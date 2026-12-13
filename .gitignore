@@ -1,11 +1,8 @@
-.gradle/
-build/
-out/
+target/
 .idea/
 *.iml
-/dist/
+.vscode/
+logs/
+data/
 /run/runtime/
 /run/emu129.jar
-/run/data/
-/run/logs/
-logs/

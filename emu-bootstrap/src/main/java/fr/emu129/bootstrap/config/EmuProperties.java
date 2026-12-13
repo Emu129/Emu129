@@ -1,0 +1,83 @@
+package fr.emu129.bootstrap.config;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.validation.annotation.Validated;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+
+/** Tous les réglages de l'émulateur (préfixe {@code emu}), validés au démarrage. */
+@Validated
+@ConfigurationProperties(prefix = "emu")
+public record EmuProperties(
+        @Valid @DefaultValue Network network,
+        @Valid @DefaultValue Login login,
+        @Valid @DefaultValue Game game,
+        @Valid @DefaultValue Characters characters,
+        @Valid @DefaultValue DefaultAccount defaultAccount,
+        @Valid @DefaultValue Lang lang,
+        @Valid @DefaultValue Plugins plugins) {
+
+    private static final String IPV4 = "^\\d{1,3}(\\.\\d{1,3}){3}$";
+
+    /**
+     * @param bindAddress   adresse d'écoute des serveurs (127.0.0.1 = ce PC uniquement)
+     * @param publicAddress adresse IPv4 annoncée au client pour rejoindre le serveur de jeu
+     */
+    public record Network(
+            @NotBlank @DefaultValue("127.0.0.1") String bindAddress,
+            @Pattern(regexp = IPV4) @DefaultValue("127.0.0.1") String publicAddress,
+            @Min(256) @DefaultValue("8192") int maxFrameLength,
+            @NotNull @DefaultValue("30m") Duration idleTimeout,
+            @NotNull @DefaultValue("1m") Duration ticketTimeToLive) {
+    }
+
+    public record Login(
+            @Min(0) @Max(65535) @DefaultValue("450") int port,
+            @NotBlank @DefaultValue("1.29.1") String clientVersion,
+            @Min(1) @DefaultValue("1") int serverId,
+            @Min(0) @DefaultValue("31536000000") long subscriptionMillis,
+            @DefaultValue("true") boolean encryptedAddress) {
+    }
+
+    public record Game(@Min(0) @Max(65535) @DefaultValue("5555") int port) {
+    }
+
+    /** Position, niveau et kamas de départ ; la position est provisoire jusqu'à l'import des cartes. */
+    public record Characters(
+            @Min(1) @Max(20) @DefaultValue("5") int maxPerAccount,
+            @Min(0) @DefaultValue("7411") int startMapId,
+            @Min(0) @DefaultValue("311") int startCellId,
+            @Min(1) @Max(200) @DefaultValue("1") int startLevel,
+            @Min(0) @DefaultValue("0") long startKamas) {
+    }
+
+    /** Compte créé au premier lancement, quand la base ne contient encore aucun compte. */
+    public record DefaultAccount(
+            @NotBlank @DefaultValue("admin") String username,
+            @NotBlank @DefaultValue("admin") String password,
+            @NotBlank @DefaultValue("Admin") String nickname,
+            @DefaultValue("What is the answer?") String secretQuestion,
+            @DefaultValue("admin") String secretAnswer,
+            @Min(0) @DefaultValue("0") int gameMasterLevel) {
+    }
+
+    /** Dossier qui contient lang/versions_fr.txt, servi au client sous http://.../dofus/. */
+    public record Lang(@NotBlank @DefaultValue("../lang") String directory) {
+    }
+
+    /** Plugins à installer, et leurs réglages : settings.&lt;id&gt;.&lt;clé&gt;. */
+    public record Plugins(
+            @NotNull @DefaultValue List<String> enabled,
+            @NotNull @DefaultValue Map<String, Map<String, String>> settings) {
+    }
+}

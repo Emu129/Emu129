@@ -1,0 +1,120 @@
+package fr.emu129.protocol.outgoing;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+import fr.emu129.protocol.codec.AddressCipher;
+
+/** Réponses du serveur de connexion. */
+public sealed interface LoginResponse extends ServerMessage {
+
+    /** HC : clé de connexion. */
+    record ConnectionKey(String key) implements LoginResponse {
+        @Override
+        public String encode() {
+            return "HC" + key;
+        }
+    }
+
+    /** AlEv : version du client refusée. */
+    record VersionRequired(String version) implements LoginResponse {
+        @Override
+        public String encode() {
+            return "AlEv" + version;
+        }
+    }
+
+    /** AlEf : identifiants incorrects. */
+    record InvalidCredentials() implements LoginResponse {
+        @Override
+        public String encode() {
+            return "AlEf";
+        }
+    }
+
+    /** AlEb : compte banni. */
+    record AccountBanned() implements LoginResponse {
+        @Override
+        public String encode() {
+            return "AlEb";
+        }
+    }
+
+    /** Ad : pseudo affiché. */
+    record Nickname(String nickname) implements LoginResponse {
+        @Override
+        public String encode() {
+            return "Ad" + nickname;
+        }
+    }
+
+    /** Ac : communauté du compte (0 = francophone). */
+    record Community(int communityId) implements LoginResponse {
+        @Override
+        public String encode() {
+            return "Ac" + communityId;
+        }
+    }
+
+    /** AH : serveurs disponibles. */
+    record ServerList(List<ServerStatus> servers) implements LoginResponse {
+        public ServerList {
+            servers = List.copyOf(servers);
+        }
+
+        @Override
+        public String encode() {
+            return "AH" + servers.stream().map(ServerStatus::encode).collect(Collectors.joining("|"));
+        }
+    }
+
+    /** AlK : droits d'administration (console). */
+    record AdminRights(boolean granted) implements LoginResponse {
+        @Override
+        public String encode() {
+            return "AlK" + (granted ? 1 : 0);
+        }
+    }
+
+    /** AQ : question secrète, espaces remplacés par +. */
+    record SecretQuestion(String question) implements LoginResponse {
+        @Override
+        public String encode() {
+            return "AQ" + question.replace(' ', '+');
+        }
+    }
+
+    /** Af : position dans la file d'attente. */
+    record QueuePosition(int position, int subscribers, int nonSubscribers, boolean subscriber, int queueId)
+            implements LoginResponse {
+        @Override
+        public String encode() {
+            return "Af" + position + "|" + subscribers + "|" + nonSubscribers + "|" + (subscriber ? 1 : 0) + "|" + queueId;
+        }
+    }
+
+    /** AxK : durée d'abonnement puis, par serveur, le nombre de personnages. */
+    record ServerCharacterCounts(long subscriptionMillis, int serverId, int characterCount) implements LoginResponse {
+        @Override
+        public String encode() {
+            return "AxK" + subscriptionMillis + (characterCount > 0 ? "|" + serverId + "," + characterCount : "");
+        }
+    }
+
+    /** AXK : adresse chiffrée du serveur de jeu puis ticket. */
+    record EncryptedGameServerAddress(String ip, int port, String ticket) implements LoginResponse {
+        @Override
+        public String encode() {
+            return "AXK" + AddressCipher.encryptIp(ip)
+                    + AddressCipher.encryptPort(port) + ticket;
+        }
+    }
+
+    /** AYK : adresse en clair du serveur de jeu puis ticket. */
+    record PlainGameServerAddress(String ip, int port, String ticket) implements LoginResponse {
+        @Override
+        public String encode() {
+            return "AYK" + ip + ":" + port + ";" + ticket;
+        }
+    }
+}

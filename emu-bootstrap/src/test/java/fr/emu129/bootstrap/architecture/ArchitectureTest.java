@@ -1,0 +1,59 @@
+package fr.emu129.bootstrap.architecture;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+
+/**
+ * Règles d'architecture vérifiées à chaque build : les dépendances vont vers le centre
+ * (domaine), et seuls le bootstrap et les adaptateurs connaissent leurs frameworks.
+ */
+@AnalyzeClasses(packages = "fr.emu129", importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureTest {
+
+    private static final String DOMAIN = "fr.emu129.domain..";
+    private static final String APPLICATION = "fr.emu129.application..";
+    private static final String PROTOCOL = "fr.emu129.protocol..";
+    private static final String NETWORK = "fr.emu129.network..";
+    private static final String INFRASTRUCTURE = "fr.emu129.infrastructure..";
+    private static final String PLUGIN_API = "fr.emu129.plugin.api..";
+    private static final String PLUGINS = "fr.emu129.plugins..";
+    private static final String BOOTSTRAP = "fr.emu129.bootstrap..";
+
+    @ArchTest
+    static final ArchRule DOMAIN_IS_PURE = noClasses().that().resideInAPackage(DOMAIN)
+            .should().dependOnClassesThat().resideInAnyPackage(APPLICATION, PROTOCOL, NETWORK, INFRASTRUCTURE,
+                    PLUGIN_API, PLUGINS, BOOTSTRAP, "org..", "io..", "com..", "jakarta..");
+
+    @ArchTest
+    static final ArchRule APPLICATION_ONLY_KNOWS_DOMAIN = noClasses().that().resideInAPackage(APPLICATION)
+            .should().dependOnClassesThat().resideInAnyPackage(PROTOCOL, NETWORK, INFRASTRUCTURE, PLUGIN_API,
+                    PLUGINS, BOOTSTRAP, "org..", "io..", "com..", "jakarta..");
+
+    @ArchTest
+    static final ArchRule PROTOCOL_IS_STANDALONE = noClasses().that().resideInAPackage(PROTOCOL)
+            .should().dependOnClassesThat().resideInAnyPackage(DOMAIN, APPLICATION, NETWORK, INFRASTRUCTURE,
+                    PLUGIN_API, PLUGINS, BOOTSTRAP, "org..", "io..", "com..", "jakarta..");
+
+    @ArchTest
+    static final ArchRule NETWORK_DOES_NOT_KNOW_INFRASTRUCTURE = noClasses().that().resideInAPackage(NETWORK)
+            .should().dependOnClassesThat().resideInAnyPackage(INFRASTRUCTURE, PLUGIN_API, PLUGINS, BOOTSTRAP,
+                    "org.springframework..");
+
+    @ArchTest
+    static final ArchRule INFRASTRUCTURE_DOES_NOT_KNOW_NETWORK = noClasses().that().resideInAPackage(INFRASTRUCTURE)
+            .should().dependOnClassesThat().resideInAnyPackage(NETWORK, PROTOCOL, PLUGINS, BOOTSTRAP,
+                    "org.springframework.boot..");
+
+    @ArchTest
+    static final ArchRule PLUGINS_ONLY_SEE_THE_PLUGIN_API = noClasses().that().resideInAnyPackage(PLUGIN_API, PLUGINS)
+            .should().dependOnClassesThat().resideInAnyPackage(APPLICATION, PROTOCOL, NETWORK, INFRASTRUCTURE,
+                    BOOTSTRAP, "org..", "io..", "com..", "jakarta..");
+
+    @ArchTest
+    static final ArchRule NOTHING_DEPENDS_ON_BOOTSTRAP = noClasses().that().resideOutsideOfPackage(BOOTSTRAP)
+            .should().dependOnClassesThat().resideInAPackage(BOOTSTRAP);
+}

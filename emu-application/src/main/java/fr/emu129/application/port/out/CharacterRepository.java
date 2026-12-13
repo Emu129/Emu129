@@ -1,0 +1,25 @@
+package fr.emu129.application.port.out;
+
+import java.util.List;
+import java.util.Optional;
+
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.PlayerCharacter;
+
+public interface CharacterRepository {
+
+    List<PlayerCharacter> findByAccount(AccountId accountId);
+
+    Optional<PlayerCharacter> findById(CharacterId id);
+
+    boolean existsByName(CharacterName name);
+
+    int countByAccount(AccountId accountId);
+
+    PlayerCharacter add(CharacterDraft draft);
+
+    void remove(CharacterId id);
+}

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>fr.emu129</groupId>
+        <artifactId>emu129-parent</artifactId>
+        <version>0.2.0-SNAPSHOT</version>
+    </parent>
+
+    <!--
+        Contrat entre le serveur et les plugins : ce qu'un plugin peut voir et faire.
+        Ne dépend que du domaine, pour que les plugins restent simples et stables.
+    -->
+    <artifactId>emu-plugin-api</artifactId>
+    <name>emu-plugin-api</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>fr.emu129</groupId>
+            <artifactId>emu-domain</artifactId>
+        </dependency>
+    </dependencies>
+</project>

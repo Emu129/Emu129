@@ -1,0 +1,138 @@
+package fr.emu129.network.login;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.function.IntSupplier;
+import java.util.random.RandomGenerator;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import fr.emu129.application.port.in.account.AuthenticationResult;
+import fr.emu129.application.port.out.GameTicket;
+import fr.emu129.domain.account.Account;
+import fr.emu129.network.transport.ConnectionSession;
+import fr.emu129.network.transport.MessageSink;
+import fr.emu129.protocol.codec.ConnectionKey;
+import fr.emu129.protocol.codec.PasswordCipher;
+import fr.emu129.protocol.incoming.ClientMessage;
+import fr.emu129.protocol.incoming.LoginMessageParser;
+import fr.emu129.protocol.incoming.LoginRequest;
+import fr.emu129.protocol.outgoing.LoginResponse;
+import fr.emu129.protocol.outgoing.ServerStatus;
+
+/**
+ * Une connexion au serveur de connexion. Les trois premiers messages sont positionnels
+ * (version, compte, mot de passe chiffré) ; une fois identifié, le client choisit son serveur.
+ */
+public final class LoginSession implements ConnectionSession {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(LoginSession.class);
+    private static final int COMMUNITY_FRENCH = 0;
+    private static final int SERVER_COMPLETION = 110;
+
+    private enum State { AWAITING_VERSION, AWAITING_USERNAME, AWAITING_PASSWORD, AUTHENTICATED }
+
+    private final MessageSink sink;
+    private final LoginSettings settings;
+    private final LoginUseCases useCases;
+    private final IntSupplier gameServerPort;
+    private final RandomGenerator random;
+    private final LoginMessageParser parser = new LoginMessageParser();
+
+    private State state = State.AWAITING_VERSION;
+    private ConnectionKey key;
+    private String username;
+    private Account account;
+
+    public LoginSession(MessageSink sink, LoginSettings settings, LoginUseCases useCases,
+                        IntSupplier gameServerPort, RandomGenerator random) {
+        this.sink = Objects.requireNonNull(sink, "sink");
+        this.settings = Objects.requireNonNull(settings, "settings");
+        this.useCases = Objects.requireNonNull(useCases, "useCases");
+        this.gameServerPort = Objects.requireNonNull(gameServerPort, "gameServerPort");
+        this.random = Objects.requireNonNull(random, "random");
+    }
+
+    @Override
+    public void onConnected() {
+        key = ConnectionKey.generate(random);
+        sink.send(new LoginResponse.ConnectionKey(key.value()));
+    }
+
+    @Override
+    public void onMessage(String rawMessage) {
+        switch (state) {
+            case AWAITING_VERSION -> checkVersion(rawMessage);
+            case AWAITING_USERNAME -> {
+                username = rawMessage.trim();
+                state = State.AWAITING_PASSWORD;
+            }
+            case AWAITING_PASSWORD -> authenticate(rawMessage);
+            case AUTHENTICATED -> handle(parser.parse(rawMessage));
+            default -> throw new IllegalStateException("Unexpected state " + state);
+        }
+    }
+
+    private void checkVersion(String version) {
+        if (!settings.clientVersion().equals(version)) {
+            sink.sendAndClose(new LoginResponse.VersionRequired(settings.clientVersion()));
+            return;
+        }
+        state = State.AWAITING_USERNAME;
+    }
+
+    private void authenticate(String encryptedPassword) {
+        String password;
+        try {
+            password = PasswordCipher.decrypt(encryptedPassword, key);
+        } catch (IllegalArgumentException malformed) {
+            sink.sendAndClose(new LoginResponse.InvalidCredentials());
+            return;
+        }
+        AuthenticationResult result = useCases.authenticateAccount().authenticate(username, password);
+        switch (result) {
+            case AuthenticationResult.Authenticated authenticated -> welcome(authenticated.account());
+            case AuthenticationResult.InvalidCredentials invalid ->
+                    sink.sendAndClose(new LoginResponse.InvalidCredentials());
+            case AuthenticationResult.Banned banned -> sink.sendAndClose(new LoginResponse.AccountBanned());
+        }
+    }
+
+    private void welcome(Account authenticated) {
+        account = authenticated;
+        state = State.AUTHENTICATED;
+        LOGGER.info("Account {} logged in from {}", account.username().value(), sink.remoteAddress());
+        sink.send(new LoginResponse.Nickname(account.nickname()));
+        sink.send(new LoginResponse.Community(COMMUNITY_FRENCH));
+        sink.send(new LoginResponse.ServerList(List.of(
+                new ServerStatus(settings.serverId(), ServerStatus.State.ONLINE, SERVER_COMPLETION, true))));
+        sink.send(new LoginResponse.AdminRights(account.isGameMaster()));
+        sink.send(new LoginResponse.SecretQuestion(account.secretChallenge().question()));
+    }
+
+    private void handle(ClientMessage message) {
+        switch (message) {
+            case LoginRequest.QueueStatus queue -> sink.send(new LoginResponse.QueuePosition(1, 1, 0, true, 1));
+            case LoginRequest.ServerCharacterCounts counts -> sink.send(new LoginResponse.ServerCharacterCounts(
+                    settings.subscriptionMillis(), settings.serverId(),
+                    useCases.countCharacters().countCharacters(account.id())));
+            case LoginRequest.ServerSelection selection -> selectServer(selection.serverId());
+            case ClientMessage.Malformed malformed ->
+                    LOGGER.warn("Malformed login message '{}': {}", malformed.raw(), malformed.reason());
+            default -> LOGGER.debug("Unhandled login message: {}", message);
+        }
+    }
+
+    private void selectServer(int serverId) {
+        if (serverId != settings.serverId()) {
+            LOGGER.warn("Unknown server {} requested", serverId);
+            return;
+        }
+        GameTicket ticket = useCases.issueGameTicket().issueTicket(account.id());
+        int port = gameServerPort.getAsInt();
+        sink.send(settings.encryptedAddress()
+                ? new LoginResponse.EncryptedGameServerAddress(settings.publicAddress(), port, ticket.value())
+                : new LoginResponse.PlainGameServerAddress(settings.publicAddress(), port, ticket.value()));
+    }
+}

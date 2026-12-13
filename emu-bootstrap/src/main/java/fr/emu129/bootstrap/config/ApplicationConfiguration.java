@@ -1,0 +1,89 @@
+package fr.emu129.bootstrap.config;
+
+import java.util.SplittableRandom;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.DomainEventPublisher;
+import fr.emu129.application.port.out.GameTicketStore;
+import fr.emu129.application.port.out.PasswordHasher;
+import fr.emu129.application.service.account.AuthenticateAccountService;
+import fr.emu129.application.service.account.IssueGameTicketService;
+import fr.emu129.application.service.account.ProvisionDefaultAccountService;
+import fr.emu129.application.service.account.RedeemGameTicketService;
+import fr.emu129.application.service.character.CreateCharacterService;
+import fr.emu129.application.service.character.DeleteCharacterService;
+import fr.emu129.application.service.character.ListCharactersService;
+import fr.emu129.application.service.character.SelectCharacterService;
+import fr.emu129.application.service.character.SuggestCharacterNameService;
+import fr.emu129.domain.character.CharacterNameGenerator;
+import fr.emu129.domain.character.CharacterRules;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.StartingConditions;
+
+/** Câblage des cas d'usage : chaque service reçoit ses ports de sortie. */
+@Configuration(proxyBeanMethods = false)
+class ApplicationConfiguration {
+
+    @Bean
+    CharacterRules characterRules(EmuProperties properties) {
+        EmuProperties.Characters characters = properties.characters();
+        return new CharacterRules(new StartingConditions(
+                new MapPosition(characters.startMapId(), characters.startCellId()),
+                new Level(characters.startLevel()),
+                new Kamas(characters.startKamas())),
+                characters.maxPerAccount());
+    }
+
+    @Bean
+    AuthenticateAccountService authenticateAccountService(AccountRepository accounts, PasswordHasher hasher,
+                                                          DomainEventPublisher events) {
+        return new AuthenticateAccountService(accounts, hasher, events);
+    }
+
+    @Bean
+    ProvisionDefaultAccountService provisionDefaultAccountService(AccountRepository accounts, PasswordHasher hasher) {
+        return new ProvisionDefaultAccountService(accounts, hasher);
+    }
+
+    @Bean
+    IssueGameTicketService issueGameTicketService(GameTicketStore tickets) {
+        return new IssueGameTicketService(tickets);
+    }
+
+    @Bean
+    RedeemGameTicketService redeemGameTicketService(GameTicketStore tickets, AccountRepository accounts) {
+        return new RedeemGameTicketService(tickets, accounts);
+    }
+
+    @Bean
+    ListCharactersService listCharactersService(CharacterRepository characters) {
+        return new ListCharactersService(characters);
+    }
+
+    @Bean
+    CreateCharacterService createCharacterService(CharacterRepository characters, DomainEventPublisher events,
+                                                  CharacterRules rules) {
+        return new CreateCharacterService(characters, events, rules);
+    }
+
+    @Bean
+    DeleteCharacterService deleteCharacterService(CharacterRepository characters, DomainEventPublisher events) {
+        return new DeleteCharacterService(characters, events);
+    }
+
+    @Bean
+    SelectCharacterService selectCharacterService(CharacterRepository characters, DomainEventPublisher events) {
+        return new SelectCharacterService(characters, events);
+    }
+
+    @Bean
+    SuggestCharacterNameService suggestCharacterNameService(CharacterRepository characters) {
+        return new SuggestCharacterNameService(new CharacterNameGenerator(new SplittableRandom()), characters);
+    }
+}

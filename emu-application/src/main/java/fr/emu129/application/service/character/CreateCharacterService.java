@@ -1,0 +1,68 @@
+package fr.emu129.application.service.character;
+
+import java.util.Objects;
+import java.util.Optional;
+
+import fr.emu129.application.port.in.character.CreateCharacterCommand;
+import fr.emu129.application.port.in.character.CreateCharacterResult;
+import fr.emu129.application.port.in.character.CreateCharacterUseCase;
+import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.DomainEventPublisher;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterCreated;
+import fr.emu129.domain.character.CharacterCreating;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.CharacterRules;
+import fr.emu129.domain.character.Color;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.StartingConditions;
+
+public final class CreateCharacterService implements CreateCharacterUseCase {
+
+    private final CharacterRepository characters;
+    private final DomainEventPublisher events;
+    private final CharacterRules rules;
+
+    public CreateCharacterService(CharacterRepository characters, DomainEventPublisher events, CharacterRules rules) {
+        this.characters = Objects.requireNonNull(characters, "characters");
+        this.events = Objects.requireNonNull(events, "events");
+        this.rules = Objects.requireNonNull(rules, "rules");
+    }
+
+    /** Synchronisé : deux créations simultanées ne doivent pas obtenir le même nom. */
+    @Override
+    public synchronized CreateCharacterResult createCharacter(CreateCharacterCommand command) {
+        Optional<CharacterName> name = CharacterName.parse(command.name());
+        if (name.isEmpty()) {
+            return new CreateCharacterResult.InvalidName();
+        }
+        if (characters.existsByName(name.get())) {
+            return new CreateCharacterResult.NameAlreadyTaken();
+        }
+        if (characters.countByAccount(command.accountId()) >= rules.maxCharactersPerAccount()) {
+            return new CreateCharacterResult.AccountFull();
+        }
+        Optional<Breed> breed = Breed.fromId(command.breedId());
+        Optional<Gender> gender = Gender.fromId(command.genderId());
+        if (breed.isEmpty() || gender.isEmpty()) {
+            return new CreateCharacterResult.InvalidAppearance();
+        }
+
+        CharacterCreating creating = events.publish(new CharacterCreating(
+                command.accountId(), name.get(), breed.get(), gender.get(), rules.startingConditions()));
+        if (creating.isVetoed()) {
+            return new CreateCharacterResult.Vetoed(creating.vetoReason());
+        }
+
+        StartingConditions start = creating.startingConditions();
+        Colors colors = new Colors(Color.of(command.primaryColor()), Color.of(command.secondaryColor()),
+                Color.of(command.tertiaryColor()));
+        PlayerCharacter created = characters.add(new CharacterDraft(command.accountId(), name.get(), breed.get(),
+                gender.get(), start.level(), colors, start.kamas(), start.position()));
+        events.publish(new CharacterCreated(created));
+        return new CreateCharacterResult.Created(created);
+    }
+}

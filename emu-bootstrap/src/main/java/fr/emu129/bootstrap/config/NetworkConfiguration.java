@@ -1,0 +1,73 @@
+package fr.emu129.bootstrap.config;
+
+import java.security.SecureRandom;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import fr.emu129.application.port.in.account.AuthenticateAccountUseCase;
+import fr.emu129.application.port.in.account.IssueGameTicketUseCase;
+import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
+import fr.emu129.application.port.in.character.CountCharactersUseCase;
+import fr.emu129.application.port.in.character.CreateCharacterUseCase;
+import fr.emu129.application.port.in.character.DeleteCharacterUseCase;
+import fr.emu129.application.port.in.character.ListCharactersUseCase;
+import fr.emu129.application.port.in.character.SelectCharacterUseCase;
+import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
+import fr.emu129.network.game.GameSession;
+import fr.emu129.network.game.GameSettings;
+import fr.emu129.network.game.GameUseCases;
+import fr.emu129.network.login.LoginSession;
+import fr.emu129.network.login.LoginSettings;
+import fr.emu129.network.login.LoginUseCases;
+import fr.emu129.network.transport.TcpServer;
+import fr.emu129.network.transport.TcpServerSettings;
+
+/** Câblage des deux serveurs TCP. Leur démarrage est piloté par {@link ServersLifecycle}. */
+@Configuration(proxyBeanMethods = false)
+class NetworkConfiguration {
+
+    @Bean
+    GameServer gameServer(EmuProperties properties, RedeemGameTicketUseCase redeemGameTicket,
+                          ListCharactersUseCase listCharacters, CreateCharacterUseCase createCharacter,
+                          DeleteCharacterUseCase deleteCharacter, SelectCharacterUseCase selectCharacter,
+                          SuggestCharacterNameUseCase suggestCharacterName) {
+        GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis());
+        GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
+                selectCharacter, suggestCharacterName);
+        return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
+                sink -> new GameSession(sink, settings, useCases)));
+    }
+
+    @Bean
+    LoginServer loginServer(EmuProperties properties, GameServer gameServer,
+                            AuthenticateAccountUseCase authenticateAccount, CountCharactersUseCase countCharacters,
+                            IssueGameTicketUseCase issueGameTicket) {
+        EmuProperties.Login login = properties.login();
+        LoginSettings settings = new LoginSettings(login.clientVersion(), login.serverId(), login.subscriptionMillis(),
+                properties.network().publicAddress(), login.encryptedAddress());
+        LoginUseCases useCases = new LoginUseCases(authenticateAccount, countCharacters, issueGameTicket);
+        SecureRandom random = new SecureRandom();
+        return new LoginServer(new TcpServer(tcpSettings("login", properties, login.port()),
+                sink -> new LoginSession(sink, settings, useCases, gameServer.server()::boundPort, random)));
+    }
+
+    @Bean
+    ServersLifecycle serversLifecycle(LoginServer loginServer, GameServer gameServer) {
+        return new ServersLifecycle(loginServer, gameServer);
+    }
+
+    private static TcpServerSettings tcpSettings(String name, EmuProperties properties, int port) {
+        EmuProperties.Network network = properties.network();
+        return new TcpServerSettings(name, network.bindAddress(), port, network.maxFrameLength(),
+                network.idleTimeout());
+    }
+
+    /** Distingue les deux serveurs pour l'injection. */
+    record LoginServer(TcpServer server) {
+    }
+
+    /** Distingue les deux serveurs pour l'injection. */
+    record GameServer(TcpServer server) {
+    }
+}

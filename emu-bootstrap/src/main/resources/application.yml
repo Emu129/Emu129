@@ -1,0 +1,64 @@
+# Réglages de l'émulateur. Chaque clé "emu" est décrite et validée dans EmuProperties.java.
+emu:
+  network:
+    bind-address: 127.0.0.1        # n'écoute que sur ce PC
+    public-address: 127.0.0.1      # adresse annoncée au client pour rejoindre le serveur de jeu
+    max-frame-length: 8192         # taille maximale d'un message client, en octets
+    idle-timeout: 30m              # connexion fermée après 30 minutes sans message
+    ticket-time-to-live: 1m
+  login:
+    port: 450                      # doit correspondre au <connserver> du config.xml du client
+    client-version: 1.29.1
+    server-id: 1
+    encrypted-address: true        # AXK (IP chiffrée) ; false pour AYK en clair
+  game:
+    port: 5555
+  characters:
+    max-per-account: 5
+    start-map-id: 7411             # provisoire : la vraie position arrive avec les cartes
+    start-cell-id: 311
+    start-level: 1
+    start-kamas: 0
+  default-account:                 # créé au premier lancement si la base est vide
+    username: admin
+    password: admin
+    nickname: Admin
+    secret-question: Quelle est la réponse ?
+    secret-answer: admin
+  lang:
+    directory: ../lang             # dossier qui contient lang/versions_fr.txt et lang/swf/
+  plugins:
+    enabled: []                    # aucun plugin : règles fidèles à la 1.29.1
+    settings:
+      start-boost:
+        level: 200
+        kamas: 1000000
+
+spring:
+  application:
+    name: emu129
+  main:
+    banner-mode: off
+  datasource:
+    url: jdbc:sqlite:./data/save.db?foreign_keys=true
+    hikari:
+      maximum-pool-size: 1          # SQLite n'accepte qu'un écrivain à la fois
+  flyway:
+    locations: classpath:db/migration/{vendor}
+
+server:
+  address: 127.0.0.1
+  port: 8080                        # fichiers lang : http://127.0.0.1:8080/dofus/
+
+---
+# Passage à PostgreSQL : lancer avec --spring.profiles.active=postgres. Rien d'autre à changer.
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://localhost:5432/emu129
+    username: emu129
+    password: emu129
+    hikari:
+      maximum-pool-size: 10

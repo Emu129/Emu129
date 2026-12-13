@@ -1,0 +1,33 @@
+package fr.emu129.protocol.incoming;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+class GameMessageParserTest {
+
+    private final GameMessageParser parser = new GameMessageParser();
+
+    @Test
+    void parsesCharacterMessages() {
+        assertThat(parser.parse("ATabc")).isEqualTo(new GameRequest.Ticket("abc"));
+        assertThat(parser.parse("ALf")).isEqualTo(new GameRequest.CharacterList());
+        assertThat(parser.parse("AAbou-tal|8|1|16711680|-1|255"))
+                .isEqualTo(new GameRequest.CharacterCreation("bou-tal", 8, 1, 16711680, -1, 255));
+        assertThat(parser.parse("AD12|Blue")).isEqualTo(new GameRequest.CharacterDeletion(12, "Blue"));
+        assertThat(parser.parse("AD12")).isEqualTo(new GameRequest.CharacterDeletion(12, ""));
+        assertThat(parser.parse("AS7")).isEqualTo(new GameRequest.CharacterSelection(7));
+        assertThat(parser.parse("Ai1234")).isEqualTo(new GameRequest.Acknowledged("Ai"));
+        assertThat(parser.parse("qping")).isEqualTo(new GameRequest.Ping(true));
+    }
+
+    @Test
+    void reportsMalformedAndUnknownMessages() {
+        assertThat(parser.parse("ASabc")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("AAname|8")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("AAname|x|1|1|1|1")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("AT")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("GC1")).isEqualTo(new ClientMessage.Unknown("GC1"));
+        assertThat(parser.parse("Z")).isEqualTo(new ClientMessage.Unknown("Z"));
+    }
+}

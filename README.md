@@ -1,17 +1,13 @@
 # Émulateur Dofus 1.29.1 (local)
 
-Serveur écrit de zéro, pour jouer seul en local avec ton propre client 1.29.1 et y expérimenter des
-concepts de gameplay. Aucun fichier du client officiel n'est inclus.
-
-Conception complète : voir le document de conception du projet.
+Serveur écrit de zéro, pour jouer seul en local avec ton propre client 1.29.1 et y expérimenter
+des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 
 ## Lancer
 
-1. Double-clique sur `run\Lancer.bat`. Java est fourni dans `run\runtime`, rien à installer.
-2. Lance le client (`Eratz\Eratz\Dofus\Dofus.exe`) et choisis la configuration **Local** si elle est proposée.
+1. Double-clique sur `run\Lancer.bat`. Java est fourni dans `run\runtime` : rien à installer.
+2. Lance le client et choisis la configuration **Local**.
 3. Connecte-toi avec `admin` / `admin`.
-
-Le serveur ouvre trois ports, uniquement sur `127.0.0.1` :
 
 | Port | Rôle |
 | --- | --- |
@@ -19,61 +15,55 @@ Le serveur ouvre trois ports, uniquement sur `127.0.0.1` :
 | 5555 | Serveur de jeu |
 | 8080 | Fichiers de langue servis au client (`http://127.0.0.1:8080/dofus/`) |
 
-Fichiers créés à côté de `Lancer.bat` :
+Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
 - `data\save.db` : comptes et personnages (SQLite). Supprime-le pour repartir de zéro.
-- `logs\packets.log` : tous les paquets échangés avec le client, horodatés.
+- `logs\packets.log` : chaque paquet échangé avec le client, horodaté.
 
-## Configuration du client
+## Architecture
 
-Dans `Dofus\config.xml`, une configuration `Local` pointe vers ce serveur :
+Architecture hexagonale : le domaine au centre, les cas d'usage autour, les adaptateurs à
+l'extérieur. Les dépendances ne vont que vers le centre, et `ArchitectureTest` (ArchUnit) fait
+échouer le build si une couche triche.
 
-```xml
-<conf name="Local">
-    <connserver name="Local" ip="127.0.0.1" port="450" />
-    <dataserver url="data/" type="local" priority="3" />
-    <dataserver url="http://127.0.0.1:8080/dofus/" priority="2" />
-</conf>
-```
+| Module | Rôle | Dépend de |
+| --- | --- | --- |
+| `emu-domain` | Comptes, personnages, objets-valeurs, règles, événements. Java pur. | rien |
+| `emu-application` | Un cas d'usage par classe ; ports d'entrée (`port.in`) et de sortie (`port.out`). Java pur. | domain |
+| `emu-protocol` | Protocole texte 1.29 : messages entrants et sortants typés, chiffrements du client. Java pur. | rien |
+| `emu-plugin-api` | Contrat des plugins : événements et réglages. | domain |
+| `emu-network` | Serveurs Netty ; une session (machine à états) par connexion. | application, protocol |
+| `emu-infrastructure` | JDBC + Flyway, BCrypt, tickets, bus d'événements. | application, plugin-api |
+| `emu-plugins` | Tes concepts de gameplay. | plugin-api |
+| `emu-bootstrap` | Application Spring Boot : configuration validée, câblage, `emu129.jar`. | tous |
 
-L'original est sauvegardé dans `config.xml.original`.
+Parcours d'un message : `FrameDecoder` (découpe) → `GameSession` (état) → `GameMessageParser`
+(typage) → cas d'usage → `GameResponse` (format du client) → `ServerMessageEncoder`.
 
-## Ce qui marche (étape 1)
+## Conventions
 
-Connexion, liste des serveurs, ticket vers le serveur de jeu, liste, création (avec nom aléatoire),
-suppression et sélection de personnage. Après la sélection, le client attend l'entrée en jeu :
-c'est l'étape 2.
-
-## Organisation du code
-
-```
-core/      règles du jeu en Java pur : comptes, personnages, bus d'événements, API des plugins
-plugins/   tes concepts, un package chacun, activés dans application.yml
-server/    application Spring Boot : réseau Netty, serveurs de connexion et de jeu, SQL, web
-run/       de quoi lancer le serveur sous Windows
-```
-
-- Le réseau ne contient aucune règle ; le cœur ne connaît ni le réseau, ni SQL, ni Spring.
-- Chaque action importante publie un événement (`CharacterCreating`, `CharacterEvents.Created`…).
-  Les événements « avant » peuvent être modifiés ou annulés par un plugin.
+- Code entièrement en anglais, commentaires en français.
+- Conventions Java standard, vérifiées par Checkstyle à chaque build (`config/checkstyle`).
+- Pas de primitives pour les notions métier (`CharacterName`, `Level`, `Kamas`…).
+- Refus attendus exprimés par des types scellés (`CreateCharacterResult`…), exceptions réservées aux bugs.
 
 ## Écrire un plugin
 
-Voir `plugins/src/main/java/fr/emu129/plugins/startboost/StartBoostPlugin.java` : un bean Spring qui
-implémente `EmuPlugin`, activé par `emu.plugins.<id>.enabled: true`.
+1. Une classe dans `emu-plugins` qui implémente `GamePlugin` (exemple : `StartBoostPlugin`).
+2. Son nom complet dans `META-INF/services/fr.emu129.plugin.api.GamePlugin`.
+3. Son id dans `emu.plugins.enabled`, ses réglages sous `emu.plugins.settings.<id>`.
 
 ## Base de données
 
-SQLite par défaut. Les requêtes sont en SQL standard (`JdbcClient`), et les migrations Flyway existent
-en deux versions (`db/migration/sqlite` et `db/migration/postgresql`) qui ne diffèrent que par les
-clés auto-incrémentées. Pour passer à PostgreSQL : `--spring.profiles.active=postgres` et les
-identifiants dans `application.yml`.
+SQLite par défaut. Requêtes en SQL standard ; les migrations Flyway existent pour SQLite et
+PostgreSQL et ne diffèrent que par les clés auto-incrémentées. Pour PostgreSQL :
+`--spring.profiles.active=postgres`.
 
-## Développer
+## Construire
 
 ```
-./gradlew test             # tests (dont un faux client qui rejoue tout le parcours)
-./gradlew :server:bootJar  # produit server/build/libs/emu129.jar
+./mvnw verify              # Checkstyle, tests unitaires, JDBC, bout en bout, ArchUnit
+./mvnw -pl emu-bootstrap -am package   # produit emu-bootstrap/target/emu129.jar
 ```
 
-Java 21 minimum pour compiler, Spring Boot 4.2, Gradle 8.14.
+Java 21 minimum pour compiler. Spring Boot 4.2, Netty 4.2, Maven 3.9.

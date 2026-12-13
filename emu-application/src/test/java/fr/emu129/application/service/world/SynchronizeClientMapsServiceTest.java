@@ -59,7 +59,10 @@ class SynchronizeClientMapsServiceTest {
         ClientMapsSynchronization result = service.synchronize();
 
         assertThat(result).isInstanceOfSatisfying(Synchronized.class,
-                done -> assertThat(done.reversioned()).containsExactly(30));
+                done -> {
+                    assertThat(done.reversioned()).containsExactly(30);
+                    assertThat(done.wantedFiles()).containsExactly("30_" + NEW + "X.swf");
+                });
         GameMap fixed = maps.findById(30).orElseThrow();
         assertThat(fixed.version()).isEqualTo(OLD);
         assertThat(MapCipher.decodeKey(fixed.key())).isEqualTo(clientKey);
@@ -81,15 +84,15 @@ class SynchronizeClientMapsServiceTest {
     }
 
     @Test
-    void removesAMapUnreadableInTheArchiveWhenTheClientHasAnotherVersion() {
+    void switchesAMapUnreadableInTheArchiveToTheClientVersion() {
+        String clientKey = key(140);
+        String clientCells = cellData();
         maps.saveAll(List.of(map(33, NEW, MapCipher.encodeKey(key(150)), "")));
-        client.add(33, OLD, encrypt(cellData(), key(140)));
+        client.add(33, OLD, encrypt(clientCells, clientKey));
 
-        ClientMapsSynchronization result = service.synchronize();
+        service.synchronize();
 
-        assertThat(result).isInstanceOfSatisfying(Synchronized.class,
-                done -> assertThat(done.removed()).containsExactly(33));
-        assertThat(maps.findById(33)).isEmpty();
+        assertThat(maps.findById(33).orElseThrow().cellData()).isEqualTo(clientCells);
     }
 
     @Test

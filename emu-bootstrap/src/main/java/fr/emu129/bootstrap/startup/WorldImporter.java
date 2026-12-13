@@ -1,5 +1,12 @@
 package fr.emu129.bootstrap.startup;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -20,6 +27,7 @@ import fr.emu129.bootstrap.config.EmuProperties;
 class WorldImporter implements SmartInitializingSingleton {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(WorldImporter.class);
+    private static final Path WANTED_FILES = Path.of("logs", "cartes-manquantes.txt");
 
     private final ImportWorldUseCase importWorld;
     private final SynchronizeClientMapsUseCase synchronizeClientMaps;
@@ -70,9 +78,30 @@ class WorldImporter implements SmartInitializingSingleton {
                         (System.nanoTime() - start) / 1_000_000, done.reversioned().size(), done.completed().size(),
                         done.removed().size());
                 if (!done.removed().isEmpty()) {
-                    LOGGER.info("Maps removed (missing from the client, client drafts or unreadable): {}", done.removed());
+                    LOGGER.info("Maps removed (missing from the client, unreadable in the archive or without key): {}",
+                            done.removed());
                 }
+                writeWantedFiles(done.wantedFiles());
             }
+        }
+    }
+
+    /** La liste n'est écrite que lors d'une synchronisation qui change la base : elle reste ensuite. */
+    private static void writeWantedFiles(List<String> wantedFiles) {
+        if (wantedFiles.isEmpty()) {
+            return;
+        }
+        List<String> lines = new ArrayList<>();
+        lines.add("# Cartes dont ton client n'a pas la version de la base monde (" + wantedFiles.size() + ").");
+        lines.add("# Copie ces fichiers dans data/maps du client, arrête le serveur, supprime data/world.db");
+        lines.add("# et relance : ces cartes reprendront la version et la clé de l'archive.");
+        lines.addAll(wantedFiles);
+        try {
+            Files.createDirectories(WANTED_FILES.getParent());
+            Files.write(WANTED_FILES, lines, StandardCharsets.UTF_8);
+            LOGGER.info("List of client map files to add written to {}", WANTED_FILES);
+        } catch (IOException exception) {
+            LOGGER.warn("Cannot write {}", WANTED_FILES, exception);
         }
     }
 }

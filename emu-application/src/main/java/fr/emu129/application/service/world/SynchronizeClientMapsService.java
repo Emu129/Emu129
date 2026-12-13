@@ -21,8 +21,8 @@ import fr.emu129.domain.world.cipher.MapKeyRecovery;
  * et la clé qui l'ouvre. L'archive du monde peut venir d'un autre client (cartes plus récentes,
  * ou absentes) : on corrige la base à partir des fichiers du client du joueur.
  *
- * <p>Une carte sans cellules dans l'archive et dans une autre version chez le client est retirée :
- * l'archive n'a pas pu la lire et la version du client est en général un brouillon (ex. 7395).
+ * <p>Le client fait foi : par exemple, le client des serveurs hispaniques (Eratz, Henual) s'est arrêté
+ * à la mise à jour de juillet 2009, alors que l'archive d'iCore vient de la version française de fin 2009.
  *
  * <p>Sans effet une fois la base alignée : les lancements suivants ne font que comparer les versions.
  */
@@ -49,12 +49,13 @@ public final class SynchronizeClientMapsService implements SynchronizeClientMaps
         List<GameMap> outdated = new ArrayList<>();
         List<GameMap> withoutCells = new ArrayList<>();
         List<Integer> removed = new ArrayList<>();
+        List<String> wantedFiles = new ArrayList<>();
         for (GameMap map : known) {
             String clientVersion = clientVersions.get(map.id());
+            if (!map.version().equals(clientVersion)) {
+                wantedFiles.add(map.id() + "_" + map.version() + "X.swf");
+            }
             if (clientVersion == null) {
-                removed.add(map.id());
-            } else if (!clientVersion.equals(map.version()) && map.cellData().isEmpty()) {
-                // Ni l'archive ni le client n'ont une version jouable : souvent un brouillon côté client.
                 removed.add(map.id());
             } else if (!clientVersion.equals(map.version())) {
                 outdated.add(map);
@@ -91,7 +92,7 @@ public final class SynchronizeClientMapsService implements SynchronizeClientMaps
         maps.deleteAll(removed);
         int upToDate = known.size() - updated.size() - removed.size();
         return new ClientMapsSynchronization.Synchronized(client.description(), upToDate, reversioned, completed,
-                removed);
+                removed, wantedFiles);
     }
 
     private Optional<String> cellsOf(int mapId, String key) {

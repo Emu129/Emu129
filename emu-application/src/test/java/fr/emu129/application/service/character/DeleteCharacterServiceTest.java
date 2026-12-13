@@ -22,6 +22,7 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
 
 class DeleteCharacterServiceTest {
 
@@ -38,7 +39,7 @@ class DeleteCharacterServiceTest {
 
     private PlayerCharacter characterAtLevel(int level) {
         return characters.add(new CharacterDraft(OWNER.id(), new CharacterName("Haut"), Breed.FECA, Gender.MALE,
-                new Level(level), Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, 1)));
+                new Level(level), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, 1)));
     }
 
     @Test

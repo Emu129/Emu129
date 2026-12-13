@@ -25,6 +25,7 @@ public record EmuProperties(
         @Valid @DefaultValue Characters characters,
         @Valid @DefaultValue DefaultAccount defaultAccount,
         @Valid @DefaultValue Lang lang,
+        @Valid @DefaultValue World world,
         @Valid @DefaultValue Plugins plugins) {
 
     private static final String IPV4 = "^\\d{1,3}(\\.\\d{1,3}){3}$";
@@ -49,10 +50,17 @@ public record EmuProperties(
             @DefaultValue("true") boolean encryptedAddress) {
     }
 
-    public record Game(@Min(0) @Max(65535) @DefaultValue("5555") int port) {
+    /**
+     * @param welcomeMessage message affiché à chaque entrée en jeu ; vide pour aucun
+     * @param welcomeColor   couleur du message, RGB hexadécimal sans #
+     */
+    public record Game(
+            @Min(0) @Max(65535) @DefaultValue("5555") int port,
+            @NotNull @DefaultValue("") String welcomeMessage,
+            @Pattern(regexp = "^[0-9a-fA-F]{6}$") @DefaultValue("000000") String welcomeColor) {
     }
 
-    /** Position, niveau et kamas de départ ; la position est provisoire jusqu'à l'import des cartes. */
+    /** Position, niveau et kamas de départ des nouveaux personnages. */
     public record Characters(
             @Min(1) @Max(20) @DefaultValue("5") int maxPerAccount,
             @Min(0) @DefaultValue("7411") int startMapId,
@@ -73,6 +81,23 @@ public record EmuProperties(
 
     /** Dossier qui contient lang/versions_fr.txt, servi au client sous http://.../dofus/. */
     public record Lang(@NotBlank @DefaultValue("../lang") String directory) {
+    }
+
+    /**
+     * Base monde (cartes, expérience), séparée de la sauvegarde des joueurs.
+     *
+     * @param archive  export MySQL lu au premier lancement pour remplir la base monde
+     * @param database connexion à la base monde
+     */
+    public record World(
+            @NotBlank @DefaultValue("../world/Database.sql") String archive,
+            @Valid @DefaultValue Database database) {
+    }
+
+    public record Database(
+            @NotBlank @DefaultValue("jdbc:sqlite:./data/world.db") String url,
+            @NotNull @DefaultValue("") String username,
+            @NotNull @DefaultValue("") String password) {
     }
 
     /** Plugins à installer, et leurs réglages : settings.&lt;id&gt;.&lt;clé&gt;. */

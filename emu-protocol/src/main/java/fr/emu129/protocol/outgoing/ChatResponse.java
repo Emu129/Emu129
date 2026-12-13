@@ -1,0 +1,48 @@
+package fr.emu129.protocol.outgoing;
+
+import java.util.Objects;
+
+/** Discussion et messages d'information. */
+public sealed interface ChatResponse extends ServerMessage {
+
+    /** cC+ : canaux activés, une lettre ou un symbole par canal. */
+    record ChannelsEnabled(String channels) implements ChatResponse {
+        @Override
+        public String encode() {
+            return "cC+" + channels;
+        }
+    }
+
+    /** cMK : message reçu. Le canal général s'écrit sans symbole. */
+    record ChatMessage(String channel, long speakerId, String speakerName, String text, String attachments)
+            implements ChatResponse {
+
+        public ChatMessage {
+            Objects.requireNonNull(channel, "channel");
+            Objects.requireNonNull(speakerName, "speakerName");
+            Objects.requireNonNull(text, "text");
+            Objects.requireNonNull(attachments, "attachments");
+        }
+
+        @Override
+        public String encode() {
+            return "cMK" + channel + '|' + speakerId + '|' + speakerName + '|' + text + '|' + attachments;
+        }
+    }
+
+    /** Im : message d'information du fichier lang (ex. 189 = bienvenue), avec ses paramètres. */
+    record InfoMessage(String id, String parameters) implements ChatResponse {
+        @Override
+        public String encode() {
+            return "Im" + id + (parameters.isEmpty() ? "" : ";" + parameters);
+        }
+    }
+
+    /** cs : message du serveur affiché en couleur (RGB hexadécimal, sans #). */
+    record ServerNotice(String text, String color) implements ChatResponse {
+        @Override
+        public String encode() {
+            return "cs<font color='#" + color + "'>" + text + "</font>";
+        }
+    }
+}

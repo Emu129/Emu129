@@ -18,6 +18,9 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
 - `data\save.db` : comptes et personnages (SQLite). Supprime-le pour repartir de zéro.
+- `data\world.db` : le monde (cartes, table d'expérience). Rempli automatiquement au premier
+  lancement depuis l'export MySQL indiqué par `emu.world.archive` (le `Database.sql` d'iCore).
+  Supprime-le pour réimporter.
 - `logs\packets.log` : chaque paquet échangé avec le client, horodaté.
 
 ## Architecture
@@ -28,17 +31,21 @@ l'extérieur. Les dépendances ne vont que vers le centre, et `ArchitectureTest`
 
 | Module | Rôle | Dépend de |
 | --- | --- | --- |
-| `emu-domain` | Comptes, personnages, objets-valeurs, règles, événements. Java pur. | rien |
+| `emu-domain` | Comptes, personnages, cartes, discussion : objets-valeurs, règles, événements. Java pur. | rien |
 | `emu-application` | Un cas d'usage par classe ; ports d'entrée (`port.in`) et de sortie (`port.out`). Java pur. | domain |
 | `emu-protocol` | Protocole texte 1.29 : messages entrants et sortants typés, chiffrements du client. Java pur. | rien |
 | `emu-plugin-api` | Contrat des plugins : événements et réglages. | domain |
 | `emu-network` | Serveurs Netty ; une session (machine à états) par connexion. | application, protocol |
-| `emu-infrastructure` | JDBC + Flyway, BCrypt, tickets, bus d'événements. | application, plugin-api |
+| `emu-infrastructure` | JDBC + Flyway (sauvegarde et monde), lecture d'export MySQL, BCrypt, tickets, présence en jeu, bus d'événements. | application, plugin-api |
 | `emu-plugins` | Tes concepts de gameplay. | plugin-api |
 | `emu-bootstrap` | Application Spring Boot : configuration validée, câblage, `emu129.jar`. | tous |
 
-Parcours d'un message : `FrameDecoder` (découpe) → `GameSession` (état) → `GameMessageParser`
-(typage) → cas d'usage → `GameResponse` (format du client) → `ServerMessageEncoder`.
+Parcours d'un message : `FrameDecoder` (découpe) → `GameSession` (état), puis `InGameHandler` une
+fois le personnage choisi → `GameMessageParser` (typage) → cas d'usage → réponses typées
+(`GameResponse`, `InGameResponse`, `ChatResponse`) → `ServerMessageEncoder`.
+
+Ce qui arrive aux autres joueurs (apparition, départ, message) passe par le port
+`PlayerConnection` : les cas d'usage notifient, l'adaptateur réseau traduit en paquets.
 
 ## Conventions
 
@@ -53,11 +60,16 @@ Parcours d'un message : `FrameDecoder` (découpe) → `GameSession` (état) → 
 2. Son nom complet dans `META-INF/services/fr.emu129.plugin.api.GamePlugin`.
 3. Son id dans `emu.plugins.enabled`, ses réglages sous `emu.plugins.settings.<id>`.
 
+Événements disponibles : `CharacterCreating` (modifiable, annulable), `CharacterCreated`,
+`CharacterDeleted`, `CharacterSelected`, `PlayerEnteredMap`, `PlayerLeftMap`, et
+`ChatMessageSending` (annulable : idéal pour des commandes comme `.start`).
+
 ## Base de données
 
-SQLite par défaut. Requêtes en SQL standard ; les migrations Flyway existent pour SQLite et
-PostgreSQL et ne diffèrent que par les clés auto-incrémentées. Pour PostgreSQL :
-`--spring.profiles.active=postgres`.
+Deux bases séparées : la sauvegarde (comptes, personnages) et le monde (données fixes du jeu,
+recréables depuis l'archive). SQLite par défaut. Requêtes en SQL standard ; les migrations Flyway
+existent pour SQLite et PostgreSQL (`db/migration` et `db/world`) et ne diffèrent que par les clés
+auto-incrémentées. Pour PostgreSQL : `--spring.profiles.active=postgres`.
 
 ## Construire
 

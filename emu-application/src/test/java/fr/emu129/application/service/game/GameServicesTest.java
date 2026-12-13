@@ -1,0 +1,157 @@
+package fr.emu129.application.service.game;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.port.in.game.EnterGameResult;
+import fr.emu129.application.port.in.game.GameEntry;
+import fr.emu129.application.port.in.game.SpeakCommand;
+import fr.emu129.application.port.in.game.SpeakResult;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.chat.ChatMessageSending;
+import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.PlayerEnteredMap;
+import fr.emu129.domain.world.PlayerLeftMap;
+
+class GameServicesTest {
+
+    private static final int MAP_ID = 7411;
+    private static final int OTHER_MAP_ID = 7412;
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final RecordingEventPublisher events = new RecordingEventPublisher();
+    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events);
+    private final DescribeMapService describeMap = new DescribeMapService(presence);
+    private final LeaveGameService leaveGame = new LeaveGameService(presence, events);
+    private final SpeakService speak = new SpeakService(presence, events);
+
+    GameServicesTest() {
+        maps.saveAll(List.of(map(MAP_ID), map(OTHER_MAP_ID)));
+    }
+
+    private static GameMap map(int id) {
+        return new GameMap(id, "0711291819", "abcd", 15, 17, new MapCoordinates(4, -19, 440), "a".repeat(4790));
+    }
+
+    private static PlayerCharacter character(long id, String name, int mapId) {
+        return new PlayerCharacter(new CharacterId(id), new AccountId(id), new CharacterName(name), Breed.CRA,
+                Gender.MALE, new Level(3), new Progress(2000, 10, 2), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(mapId, 311));
+    }
+
+    @Test
+    void enteringGivesMapCharacteristicsAndExperienceBounds() {
+        PlayerCharacter cra = character(1, "Archer", MAP_ID);
+
+        EnterGameResult result = enterGame.enterGame(cra, new RecordingConnection());
+
+        assertThat(result).isInstanceOf(EnterGameResult.Entered.class);
+        GameEntry entry = ((EnterGameResult.Entered) result).entry();
+        assertThat(entry.map().id()).isEqualTo(MAP_ID);
+        assertThat(entry.characteristics().maxLife()).isEqualTo(60);
+        assertThat(entry.experienceFloor()).isEqualTo(2000);
+        assertThat(entry.experienceCeiling()).isEqualTo(3000);
+        assertThat(events.published()).last().isInstanceOf(PlayerEnteredMap.class);
+    }
+
+    @Test
+    void unknownMapIsReported() {
+        assertThat(enterGame.enterGame(character(1, "Perdu", 1), new RecordingConnection()))
+                .isEqualTo(new EnterGameResult.MapNotFound(1));
+        assertThat(describeMap.describeMapOf(new CharacterId(1))).isEmpty();
+    }
+
+    @Test
+    void playersOnTheSameMapSeeEachOtherComeAndGo() {
+        RecordingConnection first = new RecordingConnection();
+        RecordingConnection second = new RecordingConnection();
+        RecordingConnection elsewhere = new RecordingConnection();
+        PlayerCharacter firstCharacter = character(1, "Premier", MAP_ID);
+        PlayerCharacter secondCharacter = character(2, "Second", MAP_ID);
+        enterGame.enterGame(firstCharacter, first);
+        enterGame.enterGame(character(3, "Ailleurs", OTHER_MAP_ID), elsewhere);
+        enterGame.enterGame(secondCharacter, second);
+
+        assertThat(first.received()).containsExactly(new GameNotification.PlayerAppeared(
+                new MapActor(secondCharacter, Orientation.DEFAULT)));
+        assertThat(second.received()).isEmpty();
+        assertThat(elsewhere.received()).isEmpty();
+        assertThat(describeMap.describeMapOf(secondCharacter.id()))
+                .extracting(actor -> actor.character().name().value())
+                .containsExactly("Premier", "Second");
+
+        leaveGame.leaveGame(secondCharacter.id());
+
+        assertThat(first.received()).last()
+                .isEqualTo(new GameNotification.PlayerDisappeared(secondCharacter.id()));
+        assertThat(events.published()).last().isEqualTo(new PlayerLeftMap(secondCharacter, MAP_ID));
+        assertThat(describeMap.describeMapOf(firstCharacter.id())).hasSize(1);
+    }
+
+    @Test
+    void mapChatReachesEveryoneOnTheMapIncludingTheSpeaker() {
+        RecordingConnection speaker = new RecordingConnection();
+        RecordingConnection listener = new RecordingConnection();
+        RecordingConnection elsewhere = new RecordingConnection();
+        PlayerCharacter speakerCharacter = character(1, "Bavard", MAP_ID);
+        enterGame.enterGame(speakerCharacter, speaker);
+        enterGame.enterGame(character(2, "Oreille", MAP_ID), listener);
+        enterGame.enterGame(character(3, "Sourd", OTHER_MAP_ID), elsewhere);
+        speaker.received().clear();
+
+        SpeakResult result = speak.speak(new SpeakCommand(speakerCharacter.id(), ChatChannel.MAP,
+                "Salut <b>tout</b> le monde", ""));
+
+        assertThat(result).isEqualTo(new SpeakResult.Sent(2));
+        GameNotification expected = new GameNotification.ChatMessageReceived(ChatChannel.MAP, speakerCharacter,
+                new ChatText("Salut btout/b le monde"), "");
+        assertThat(speaker.received()).containsExactly(expected);
+        assertThat(listener.received()).last().isEqualTo(expected);
+        assertThat(elsewhere.received()).isEmpty();
+    }
+
+    @Test
+    void chatCanBeVetoedOrRejected() {
+        PlayerCharacter speakerCharacter = character(1, "Bavard", MAP_ID);
+        RecordingConnection speaker = new RecordingConnection();
+        enterGame.enterGame(speakerCharacter, speaker);
+        events.onEvent(ChatMessageSending.class, event -> {
+            if (event.text().value().startsWith(".")) {
+                event.veto("command");
+            }
+        });
+
+        assertThat(speak.speak(new SpeakCommand(speakerCharacter.id(), ChatChannel.MAP, ".start", "")))
+                .isEqualTo(new SpeakResult.Vetoed("command"));
+        assertThat(speak.speak(new SpeakCommand(speakerCharacter.id(), ChatChannel.MAP, "  ", "")))
+                .isInstanceOf(SpeakResult.Rejected.class);
+        assertThat(speak.speak(new SpeakCommand(new CharacterId(99), ChatChannel.MAP, "hé", "")))
+                .isInstanceOf(SpeakResult.Rejected.class);
+        assertThat(speaker.received()).isEmpty();
+    }
+}

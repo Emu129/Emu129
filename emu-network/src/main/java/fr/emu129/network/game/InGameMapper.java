@@ -1,0 +1,63 @@
+package fr.emu129.network.game;
+
+import java.util.List;
+
+import fr.emu129.application.port.in.game.GameEntry;
+import fr.emu129.domain.character.Characteristics;
+import fr.emu129.domain.character.Color;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.world.MapActor;
+import fr.emu129.protocol.outgoing.ActorView;
+import fr.emu129.protocol.outgoing.CharacteristicsSheet;
+import fr.emu129.protocol.outgoing.InGameResponse;
+
+/** Traduit les objets du jeu en données du protocole. */
+final class InGameMapper {
+
+    static final int MAX_ENERGY = 10_000;
+    /** Symbole du canal général, en entrée comme dans la liste des canaux. */
+    static final String MAP_CHANNEL_SYMBOL = "*";
+    private static final int DEFAULT_COLOR = -1;
+    private static final int DEFAULT_SCALE = 100;
+    private static final int NEUTRAL = 0;
+
+    private InGameMapper() {
+    }
+
+    static ActorView toActor(MapActor actor) {
+        PlayerCharacter character = actor.character();
+        return new ActorView(actor.cellId(), actor.orientation().id(), character.id().value(),
+                character.name().value(), character.breed().id(), character.skin(), DEFAULT_SCALE,
+                character.gender().id(), NEUTRAL, character.level().value(), rgb(character.colors().primary()),
+                rgb(character.colors().secondary()), rgb(character.colors().tertiary()));
+    }
+
+    static CharacteristicsSheet toSheet(GameEntry entry) {
+        PlayerCharacter character = entry.character();
+        Characteristics characteristics = entry.characteristics();
+        return new CharacteristicsSheet(character.progress().experience(), entry.experienceFloor(),
+                entry.experienceCeiling(), character.kamas().amount(), character.progress().characteristicPoints(),
+                character.progress().spellPoints(), characteristics.life(), characteristics.maxLife(), MAX_ENERGY,
+                MAX_ENERGY, characteristics.initiative(), characteristics.prospection(),
+                characteristics.actionPoints(), characteristics.movementPoints(), characteristics.summons());
+    }
+
+    static List<InGameResponse.SpellList.Spell> toSpells(List<SpellSlot> slots) {
+        return slots.stream()
+                .map(slot -> new InGameResponse.SpellList.Spell(slot.spellId(), slot.level(), slot.position()))
+                .toList();
+    }
+
+    /** Symbole affiché par le client pour ce canal ; le canal général n'en a pas en sortie. */
+    static String outgoingSymbol(ChatChannel channel) {
+        return switch (channel) {
+            case MAP -> "";
+        };
+    }
+
+    private static int rgb(Color color) {
+        return color.rgb().orElse(DEFAULT_COLOR);
+    }
+}

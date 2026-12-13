@@ -12,6 +12,7 @@ public record PlayerCharacter(
         Breed breed,
         Gender gender,
         Level level,
+        Progress progress,
         Colors colors,
         Kamas kamas,
         MapPosition position) {
@@ -23,6 +24,7 @@ public record PlayerCharacter(
         Objects.requireNonNull(breed, "breed");
         Objects.requireNonNull(gender, "gender");
         Objects.requireNonNull(level, "level");
+        Objects.requireNonNull(progress, "progress");
         Objects.requireNonNull(colors, "colors");
         Objects.requireNonNull(kamas, "kamas");
         Objects.requireNonNull(position, "position");

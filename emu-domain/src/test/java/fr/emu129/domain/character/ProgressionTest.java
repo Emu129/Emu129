@@ -1,0 +1,69 @@
+package fr.emu129.domain.character;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.domain.account.AccountId;
+
+class ProgressionTest {
+
+    private static final ExperienceTable TABLE = ExperienceTable.of(Map.of(1, 0L, 2, 110L, 3, 650L));
+
+    private static PlayerCharacter character(Breed breed, int level) {
+        return new PlayerCharacter(new CharacterId(1), new AccountId(1), new CharacterName("Testeur"), breed,
+                Gender.MALE, new Level(level), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(1, 1));
+    }
+
+    @Test
+    void experienceTableGivesFloorAndCeiling() {
+        assertThat(TABLE.floorOf(new Level(2))).isEqualTo(110);
+        assertThat(TABLE.ceilingOf(new Level(2))).isEqualTo(650);
+        assertThat(TABLE.ceilingOf(new Level(3))).isEqualTo(-1);
+        assertThat(ExperienceTable.empty().floorOf(new Level(50))).isZero();
+        assertThat(TABLE.floorsByLevel()).containsEntry(3, 650L).hasSize(3);
+    }
+
+    @Test
+    void experienceTableMustBeCompleteAndIncreasing() {
+        assertThatThrownBy(() -> ExperienceTable.of(Map.of(1, 0L, 3, 650L)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ExperienceTable.of(Map.of(1, 10L, 2, 5L)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void startingProgressGrantsPointsForEachGainedLevel() {
+        assertThat(Progress.startingAt(new Level(1), TABLE)).isEqualTo(new Progress(0, 0, 0));
+        assertThat(Progress.startingAt(new Level(3), TABLE)).isEqualTo(new Progress(650, 10, 2));
+    }
+
+    @Test
+    void characteristicsFollowLevelAndBreed() {
+        Characteristics novice = Characteristics.of(character(Breed.IOP, 1));
+        assertThat(novice.maxLife()).isEqualTo(50);
+        assertThat(novice.life()).isEqualTo(50);
+        assertThat(novice.actionPoints()).isEqualTo(6);
+        assertThat(novice.movementPoints()).isEqualTo(3);
+        assertThat(novice.prospection()).isEqualTo(100);
+
+        Characteristics veteran = Characteristics.of(character(Breed.ENUTROF, 100));
+        assertThat(veteran.maxLife()).isEqualTo(545);
+        assertThat(veteran.actionPoints()).isEqualTo(7);
+        assertThat(veteran.prospection()).isEqualTo(120);
+        assertThat(veteran.initiative()).isEqualTo(123);
+        assertThat(Characteristics.of(character(Breed.SACRIER, 100)).initiative()).isEqualTo(61);
+    }
+
+    @Test
+    void everyBreedStartsWithThreeSpellsInTheBar() {
+        for (Breed breed : Breed.values()) {
+            assertThat(StartingSpells.of(breed)).extracting(SpellSlot::position).containsExactly(1, 2, 3);
+        }
+        assertThat(StartingSpells.of(Breed.CRA)).extracting(SpellSlot::spellId).containsExactly(161, 169, 164);
+    }
+}

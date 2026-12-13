@@ -43,4 +43,21 @@ public sealed interface GameRequest extends ClientMessage {
     /** ping / qping : mesure de latence. */
     record Ping(boolean quick) implements GameRequest {
     }
+
+    /** GC : création du contexte de jeu (1 = hors combat). */
+    record GameContextCreation(int type) implements GameRequest {
+    }
+
+    /** GI : la carte est chargée côté client, il demande ce qu'elle contient. */
+    record MapInformation() implements GameRequest {
+    }
+
+    /**
+     * BM : message de discussion.
+     *
+     * @param channel     symbole du canal (* = général)
+     * @param attachments objets liés, transmis tels quels
+     */
+    record ChatMessage(String channel, String text, String attachments) implements GameRequest {
+    }
 }

@@ -27,7 +27,18 @@ class GameMessageParserTest {
         assertThat(parser.parse("AAname|8")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("AAname|x|1|1|1|1")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("AT")).isInstanceOf(ClientMessage.Malformed.class);
-        assertThat(parser.parse("GC1")).isEqualTo(new ClientMessage.Unknown("GC1"));
+        assertThat(parser.parse("GA001ac5")).isEqualTo(new ClientMessage.Unknown("GA001ac5"));
         assertThat(parser.parse("Z")).isEqualTo(new ClientMessage.Unknown("Z"));
+    }
+
+    @Test
+    void parsesGameEntryAndChat() {
+        assertThat(parser.parse("GC1")).isEqualTo(new GameRequest.GameContextCreation(1));
+        assertThat(parser.parse("GI")).isEqualTo(new GameRequest.MapInformation());
+        assertThat(parser.parse("BM*|Salut|")).isEqualTo(new GameRequest.ChatMessage("*", "Salut", ""));
+        assertThat(parser.parse("BM*|a|b|c")).isEqualTo(new GameRequest.ChatMessage("*", "a|b", "c"));
+        assertThat(parser.parse("BM*|sans fin")).isEqualTo(new GameRequest.ChatMessage("*", "sans fin", ""));
+        assertThat(parser.parse("BM|vide")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("GCx")).isInstanceOf(ClientMessage.Malformed.class);
     }
 }

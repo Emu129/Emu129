@@ -21,11 +21,13 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
 
 /** SQL standard uniquement : identique sur SQLite et PostgreSQL. Couleur par défaut stockée -1. */
 public final class JdbcCharacterRepository implements CharacterRepository {
 
     private static final String COLUMNS = "id, account_id, name, breed, gender, level, "
+            + "experience, characteristic_points, spell_points, "
             + "primary_color, secondary_color, tertiary_color, kamas, map_id, cell_id";
     private static final int DEFAULT_COLOR = -1;
 
@@ -71,13 +73,16 @@ public final class JdbcCharacterRepository implements CharacterRepository {
     public PlayerCharacter add(CharacterDraft draft) {
         long id = jdbc.sql("""
                         INSERT INTO characters (account_id, name, breed, gender, level,
+                                                experience, characteristic_points, spell_points,
                                                 primary_color, secondary_color, tertiary_color,
                                                 kamas, map_id, cell_id)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         RETURNING id""")
                 .params(draft.accountId().value(), draft.name().value(), draft.breed().id(), draft.gender().id(),
-                        draft.level().value(), toColumn(draft.colors().primary()),
-                        toColumn(draft.colors().secondary()), toColumn(draft.colors().tertiary()),
+                        draft.level().value(), draft.progress().experience(),
+                        draft.progress().characteristicPoints(), draft.progress().spellPoints(),
+                        toColumn(draft.colors().primary()), toColumn(draft.colors().secondary()),
+                        toColumn(draft.colors().tertiary()),
                         draft.kamas().amount(), draft.position().mapId(), draft.position().cellId())
                 .query(Long.class)
                 .single();
@@ -101,6 +106,8 @@ public final class JdbcCharacterRepository implements CharacterRepository {
                 Breed.fromId(row.getInt("breed")).orElseThrow(() -> new SQLException("Unknown breed")),
                 Gender.fromId(row.getInt("gender")).orElseThrow(() -> new SQLException("Unknown gender")),
                 new Level(row.getInt("level")),
+                new Progress(row.getLong("experience"), row.getInt("characteristic_points"),
+                        row.getInt("spell_points")),
                 new Colors(Color.of(row.getInt("primary_color")), Color.of(row.getInt("secondary_color")),
                         Color.of(row.getInt("tertiary_color"))),
                 new Kamas(row.getLong("kamas")),

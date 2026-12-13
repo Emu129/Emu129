@@ -8,6 +8,7 @@ import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.CreateCharacterUseCase;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
+import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterCreated;
 import fr.emu129.domain.character.CharacterCreating;
@@ -18,6 +19,7 @@ import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.StartingConditions;
 
 public final class CreateCharacterService implements CreateCharacterUseCase {
@@ -25,11 +27,14 @@ public final class CreateCharacterService implements CreateCharacterUseCase {
     private final CharacterRepository characters;
     private final DomainEventPublisher events;
     private final CharacterRules rules;
+    private final ExperienceRepository experience;
 
-    public CreateCharacterService(CharacterRepository characters, DomainEventPublisher events, CharacterRules rules) {
+    public CreateCharacterService(CharacterRepository characters, DomainEventPublisher events, CharacterRules rules,
+                                  ExperienceRepository experience) {
         this.characters = Objects.requireNonNull(characters, "characters");
         this.events = Objects.requireNonNull(events, "events");
         this.rules = Objects.requireNonNull(rules, "rules");
+        this.experience = Objects.requireNonNull(experience, "experience");
     }
 
     /** Synchronisé : deux créations simultanées ne doivent pas obtenir le même nom. */
@@ -61,7 +66,8 @@ public final class CreateCharacterService implements CreateCharacterUseCase {
         Colors colors = new Colors(Color.of(command.primaryColor()), Color.of(command.secondaryColor()),
                 Color.of(command.tertiaryColor()));
         PlayerCharacter created = characters.add(new CharacterDraft(command.accountId(), name.get(), breed.get(),
-                gender.get(), start.level(), colors, start.kamas(), start.position()));
+                gender.get(), start.level(), Progress.startingAt(start.level(), experience.load()), colors,
+                start.kamas(), start.position()));
         events.publish(new CharacterCreated(created));
         return new CreateCharacterResult.Created(created);
     }

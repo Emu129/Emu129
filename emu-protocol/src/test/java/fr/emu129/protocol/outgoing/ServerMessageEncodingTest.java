@@ -44,4 +44,43 @@ class ServerMessageEncodingTest {
         assertThat(new GameResponse.CharacterCreationFailed(GameResponse.CharacterCreationFailed.Reason.ACCOUNT_FULL)
                 .encode()).isEqualTo("AAEf");
     }
+
+    @Test
+    void encodesGameEntry() {
+        assertThat(new InGameResponse.SpellList(List.of(new InGameResponse.SpellList.Spell(161, 1, 1),
+                new InGameResponse.SpellList.Spell(169, 1, 2), new InGameResponse.SpellList.Spell(1, 5, 0)))
+                .encode()).isEqualTo("SL161~1~b;169~1~c;1~5~_;");
+        assertThat(new InGameResponse.EmoteList(7667711, 0).encode()).isEqualTo("eL7667711|0");
+        assertThat(new InGameResponse.Pods(0, 1000).encode()).isEqualTo("Ow0|1000");
+        assertThat(new InGameResponse.GameContextCreated("Bou-Tal").encode()).isEqualTo("GCK|1|Bou-Tal");
+        assertThat(new InGameResponse.MapData(7411, "0711291819", "6b6579").encode())
+                .isEqualTo("GDM|7411|0711291819|6b6579");
+        assertThat(new ChatResponse.ChannelsEnabled("*#%!pi$:?^").encode()).isEqualTo("cC+*#%!pi$:?^");
+        assertThat(new ChatResponse.InfoMessage("189", "").encode()).isEqualTo("Im189");
+        assertThat(new ChatResponse.InfoMessage("0153", "127.0.0.1").encode()).isEqualTo("Im0153;127.0.0.1");
+    }
+
+    @Test
+    void encodesCharacteristicsInTheClientOrder() {
+        String sheet = new InGameResponse.Characteristics(new CharacteristicsSheet(110, 110, 650, 42, 5, 1, 55, 55,
+                10000, 10000, 1, 100, 6, 3, 1)).encode();
+
+        assertThat(sheet).startsWith("As110,110,650|42|5|1|0~0,0,0,0,0,0|55,55|10000,10000|1|100|6,0,0,0,6|3,0,0,0,3|");
+        String[] fields = sheet.split("\\|", -1);
+        assertThat(fields).hasSize(52);
+        assertThat(fields[18]).as("invocations").isEqualTo("1,0,0,0");
+        assertThat(fields[21]).as("maîtrise").isEqualTo("0,0,0,0");
+        assertThat(fields[50]).as("dernière résistance").isEqualTo("0,0,0,0,0");
+        assertThat(fields[51]).isEmpty();
+    }
+
+    @Test
+    void encodesActorsAndChat() {
+        ActorView cra = new ActorView(311, 1, 3, "Bou-Tal", 9, 90, 100, 0, 0, 120, 0xFF0000, -1, 0xFF);
+        assertThat(new InGameResponse.ActorsAdded(List.of(cra)).encode())
+                .isEqualTo("GM|+311;1;0;3;Bou-Tal;9;90^100;0;0,0,0,123;ff0000;-1;ff;,,,,;1;;;;;0;;;");
+        assertThat(new InGameResponse.ActorRemoved(3).encode()).isEqualTo("GM|-3");
+        assertThat(new ChatResponse.ChatMessage("", 3, "Bou-Tal", "Salut", "").encode())
+                .isEqualTo("cMK|3|Bou-Tal|Salut|");
+    }
 }

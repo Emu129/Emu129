@@ -8,6 +8,10 @@ import fr.emu129.application.port.in.character.DeleteCharacterUseCase;
 import fr.emu129.application.port.in.character.ListCharactersUseCase;
 import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
+import fr.emu129.application.port.in.game.DescribeMapUseCase;
+import fr.emu129.application.port.in.game.EnterGameUseCase;
+import fr.emu129.application.port.in.game.LeaveGameUseCase;
+import fr.emu129.application.port.in.game.SpeakUseCase;
 
 /** Cas d'usage dont le serveur de jeu a besoin. */
 public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
@@ -15,7 +19,11 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            CreateCharacterUseCase createCharacter,
                            DeleteCharacterUseCase deleteCharacter,
                            SelectCharacterUseCase selectCharacter,
-                           SuggestCharacterNameUseCase suggestCharacterName) {
+                           SuggestCharacterNameUseCase suggestCharacterName,
+                           EnterGameUseCase enterGame,
+                           DescribeMapUseCase describeMap,
+                           LeaveGameUseCase leaveGame,
+                           SpeakUseCase speak) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -24,5 +32,9 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(deleteCharacter, "deleteCharacter");
         Objects.requireNonNull(selectCharacter, "selectCharacter");
         Objects.requireNonNull(suggestCharacterName, "suggestCharacterName");
+        Objects.requireNonNull(enterGame, "enterGame");
+        Objects.requireNonNull(describeMap, "describeMap");
+        Objects.requireNonNull(leaveGame, "leaveGame");
+        Objects.requireNonNull(speak, "speak");
     }
 }

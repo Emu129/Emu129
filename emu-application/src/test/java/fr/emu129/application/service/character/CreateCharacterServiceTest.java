@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.port.in.character.CreateCharacterCommand;
@@ -18,6 +19,7 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.StartingConditions;
 
 class CreateCharacterServiceTest {
@@ -29,7 +31,7 @@ class CreateCharacterServiceTest {
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final RecordingEventPublisher events = new RecordingEventPublisher();
     private final CreateCharacterService service =
-            new CreateCharacterService(characters, events, new CharacterRules(START, 2));
+            new CreateCharacterService(characters, events, new CharacterRules(START, 2), new FixedExperience());
 
     private CreateCharacterResult create(AccountId account, String name, int breedId) {
         return service.createCharacter(new CreateCharacterCommand(account, name, breedId, 1, 0xFF0000, -1, 0xFF));
@@ -46,6 +48,7 @@ class CreateCharacterServiceTest {
         assertThat(created.gender()).isEqualTo(Gender.FEMALE);
         assertThat(created.position()).isEqualTo(new MapPosition(100, 200));
         assertThat(created.colors().secondary().isDefault()).isTrue();
+        assertThat(created.progress()).isEqualTo(new Progress(0, 0, 0));
         assertThat(events.published()).last().isEqualTo(new CharacterCreated(created));
     }
 
@@ -80,6 +83,7 @@ class CreateCharacterServiceTest {
 
         PlayerCharacter iop = ((CreateCharacterResult.Created) create(ACCOUNT, "Iopette", Breed.IOP.id())).character();
         assertThat(iop.level()).isEqualTo(new Level(200));
+        assertThat(iop.progress()).isEqualTo(new Progress(FixedExperience.floorOf(200), 995, 199));
         assertThat(create(ACCOUNT, "Sramy", Breed.SRAM.id())).isEqualTo(new CreateCharacterResult.Vetoed("no Sram today"));
         assertThat(characters.all()).hasSize(1);
     }

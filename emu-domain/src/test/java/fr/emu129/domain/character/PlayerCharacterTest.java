@@ -10,7 +10,7 @@ class PlayerCharacterTest {
 
     private static PlayerCharacter characterAtLevel(int level) {
         return new PlayerCharacter(new CharacterId(1), new AccountId(1), new CharacterName("Iopette"), Breed.IOP,
-                Gender.FEMALE, new Level(level), Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, 1));
+                Gender.FEMALE, new Level(level), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, 1));
     }
 
     @Test

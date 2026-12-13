@@ -8,8 +8,12 @@ import org.springframework.context.annotation.Configuration;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
+import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameTicketStore;
+import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.PasswordHasher;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.port.out.WorldArchive;
 import fr.emu129.application.service.account.AuthenticateAccountService;
 import fr.emu129.application.service.account.IssueGameTicketService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
@@ -19,6 +23,11 @@ import fr.emu129.application.service.character.DeleteCharacterService;
 import fr.emu129.application.service.character.ListCharactersService;
 import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
+import fr.emu129.application.service.game.DescribeMapService;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.LeaveGameService;
+import fr.emu129.application.service.game.SpeakService;
+import fr.emu129.application.service.world.ImportWorldService;
 import fr.emu129.domain.character.CharacterNameGenerator;
 import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Kamas;
@@ -68,8 +77,8 @@ class ApplicationConfiguration {
 
     @Bean
     CreateCharacterService createCharacterService(CharacterRepository characters, DomainEventPublisher events,
-                                                  CharacterRules rules) {
-        return new CreateCharacterService(characters, events, rules);
+                                                  CharacterRules rules, ExperienceRepository experience) {
+        return new CreateCharacterService(characters, events, rules, experience);
     }
 
     @Bean
@@ -85,5 +94,31 @@ class ApplicationConfiguration {
     @Bean
     SuggestCharacterNameService suggestCharacterNameService(CharacterRepository characters) {
         return new SuggestCharacterNameService(new CharacterNameGenerator(new SplittableRandom()), characters);
+    }
+
+    @Bean
+    ImportWorldService importWorldService(WorldArchive archive, MapRepository maps, ExperienceRepository experience) {
+        return new ImportWorldService(archive, maps, experience);
+    }
+
+    @Bean
+    EnterGameService enterGameService(MapRepository maps, ExperienceRepository experience,
+                                      PresenceRegistry presence, DomainEventPublisher events) {
+        return new EnterGameService(maps, experience, presence, events);
+    }
+
+    @Bean
+    DescribeMapService describeMapService(PresenceRegistry presence) {
+        return new DescribeMapService(presence);
+    }
+
+    @Bean
+    LeaveGameService leaveGameService(PresenceRegistry presence, DomainEventPublisher events) {
+        return new LeaveGameService(presence, events);
+    }
+
+    @Bean
+    SpeakService speakService(PresenceRegistry presence, DomainEventPublisher events) {
+        return new SpeakService(presence, events);
     }
 }

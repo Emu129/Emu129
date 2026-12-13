@@ -1,0 +1,156 @@
+package fr.emu129.network.game;
+
+import java.util.Objects;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import fr.emu129.application.port.in.game.EnterGameResult;
+import fr.emu129.application.port.in.game.GameEntry;
+import fr.emu129.application.port.in.game.SpeakCommand;
+import fr.emu129.application.port.in.game.SpeakResult;
+import fr.emu129.domain.account.Account;
+import fr.emu129.domain.character.Characteristics;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.StartingSpells;
+import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.network.transport.MessageSink;
+import fr.emu129.protocol.incoming.GameRequest;
+import fr.emu129.protocol.outgoing.ChatResponse;
+import fr.emu129.protocol.outgoing.InGameResponse;
+
+/**
+ * Le personnage choisi, de l'accueil jusqu'à la déconnexion. Séquence du client 1.29.1 :
+ * ASK puis accueil ; GC crée le contexte (fiche, carte) ; GI demande le contenu de la carte chargée.
+ */
+final class InGameHandler {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(InGameHandler.class);
+
+    /** Canaux actifs par défaut, comme sur les serveurs officiels de l'époque. */
+    static final String DEFAULT_CHANNELS = "*#%!pi$:?^";
+    static final String GAME_MASTER_CHANNELS = "@¤";
+    static final long DEFAULT_EMOTES = 7_667_711;
+    static final String NO_RESTRICTIONS = "6bk";
+    static final int LIFE_REGENERATION_MILLIS = 2000;
+    static final String WELCOME_MESSAGE_ID = "189";
+    static final String CURRENT_ADDRESS_MESSAGE_ID = "0153";
+    private static final int ROLE_PLAY_CONTEXT = 1;
+    private static final String ERROR_COLOR = "ff0000";
+
+    private final MessageSink sink;
+    private final GameSettings settings;
+    private final GameUseCases useCases;
+    private final Account account;
+    private final PlayerCharacter character;
+    private boolean inGame;
+
+    InGameHandler(MessageSink sink, GameSettings settings, GameUseCases useCases, Account account,
+                  PlayerCharacter character) {
+        this.sink = Objects.requireNonNull(sink, "sink");
+        this.settings = Objects.requireNonNull(settings, "settings");
+        this.useCases = Objects.requireNonNull(useCases, "useCases");
+        this.account = Objects.requireNonNull(account, "account");
+        this.character = Objects.requireNonNull(character, "character");
+    }
+
+    /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
+    void welcome() {
+        Characteristics characteristics = Characteristics.of(character);
+        sink.send(new InGameResponse.MountExperienceShare(0));
+        sink.send(new InGameResponse.Alignment(0));
+        sink.send(new ChatResponse.ChannelsEnabled(
+                DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")));
+        // Sorts de départ de la classe ; les sorts appris viendront avec leur propre sauvegarde.
+        sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(StartingSpells.of(character.breed()))));
+        sink.send(new InGameResponse.EmoteList(DEFAULT_EMOTES, 0));
+        sink.send(new InGameResponse.Restrictions(NO_RESTRICTIONS));
+        sink.send(new InGameResponse.Pods(0, characteristics.maxPods()));
+        sink.send(new InGameResponse.FriendConnectionAlerts(true));
+        sink.send(new ChatResponse.InfoMessage(WELCOME_MESSAGE_ID, ""));
+        sink.send(new ChatResponse.InfoMessage(CURRENT_ADDRESS_MESSAGE_ID, hostOf(sink.remoteAddress())));
+        if (!settings.welcomeMessage().isBlank()) {
+            sink.send(new ChatResponse.ServerNotice(settings.welcomeMessage(), settings.welcomeColor()));
+        }
+        sink.send(new InGameResponse.LifeRegeneration(LIFE_REGENERATION_MILLIS));
+    }
+
+    /** @return false si le message ne concerne pas le jeu */
+    boolean handle(GameRequest request) {
+        switch (request) {
+            case GameRequest.GameContextCreation creation -> createContext(creation.type());
+            case GameRequest.MapInformation information -> describeMap();
+            case GameRequest.ChatMessage message -> speak(message);
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** À la déconnexion : les autres joueurs de la carte voient le personnage disparaître. */
+    void leave() {
+        if (inGame) {
+            inGame = false;
+            useCases.leaveGame().leaveGame(character.id());
+        }
+    }
+
+    private void createContext(int type) {
+        if (type != ROLE_PLAY_CONTEXT || inGame) {
+            LOGGER.debug("Ignored game context {} (already in game: {})", type, inGame);
+            return;
+        }
+        EnterGameResult result = useCases.enterGame().enterGame(character, new SessionPlayerConnection(sink));
+        switch (result) {
+            case EnterGameResult.Entered entered -> {
+                inGame = true;
+                GameEntry entry = entered.entry();
+                LOGGER.info("{} entered map {} at cell {}", character.name().value(), entry.map().id(),
+                        character.position().cellId());
+                sink.send(new InGameResponse.GameContextCreated(character.name().value()));
+                sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(entry)));
+                sink.send(new InGameResponse.MapData(entry.map().id(), entry.map().version(), entry.map().key()));
+                sink.send(new InGameResponse.FightCount(0));
+            }
+            case EnterGameResult.MapNotFound missing -> {
+                LOGGER.error("Map {} of {} does not exist: is the world imported?", missing.mapId(),
+                        character.name().value());
+                sink.send(new ChatResponse.ServerNotice("Carte " + missing.mapId()
+                        + " introuvable : la base monde n'est pas importée.", ERROR_COLOR));
+            }
+        }
+    }
+
+    private void describeMap() {
+        if (!inGame) {
+            return;
+        }
+        sink.send(new InGameResponse.ActorsAdded(useCases.describeMap().describeMapOf(character.id()).stream()
+                .map(InGameMapper::toActor)
+                .toList()));
+        sink.send(new InGameResponse.MapLoaded());
+        sink.send(new InGameResponse.FightCount(0));
+    }
+
+    private void speak(GameRequest.ChatMessage message) {
+        if (!inGame) {
+            return;
+        }
+        if (!InGameMapper.MAP_CHANNEL_SYMBOL.equals(message.channel())) {
+            LOGGER.debug("Chat channel '{}' is not available yet", message.channel());
+            return;
+        }
+        SpeakResult result = useCases.speak().speak(new SpeakCommand(character.id(), ChatChannel.MAP,
+                message.text(), message.attachments()));
+        if (!(result instanceof SpeakResult.Sent)) {
+            LOGGER.debug("Message of {} not sent: {}", character.name().value(), result);
+        }
+    }
+
+    /** « 127.0.0.1:52344 » devient « 127.0.0.1 ». */
+    private static String hostOf(String remoteAddress) {
+        int separator = remoteAddress.lastIndexOf(':');
+        return separator > 0 ? remoteAddress.substring(0, separator) : remoteAddress;
+    }
+}

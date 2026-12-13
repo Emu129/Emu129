@@ -32,6 +32,11 @@ public final class GameMessageParser {
             case "AP" -> new GameRequest.RandomName();
             case "AA" -> parseCreation(raw, body);
             case "AD" -> parseDeletion(raw, body);
+            case "GC" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.GameContextCreation::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "context type is not a number"));
+            case "GI" -> new GameRequest.MapInformation();
+            case "BM" -> parseChatMessage(raw, body);
             case "AS" -> Numbers.parseLong(body)
                     .<ClientMessage>map(GameRequest.CharacterSelection::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "character id is not a number"));
@@ -64,5 +69,20 @@ public final class GameMessageParser {
             return new ClientMessage.Malformed(raw, "character id is not a number");
         }
         return new GameRequest.CharacterDeletion(id.get(), fields.length > 1 ? fields[1] : "");
+    }
+
+    /** BM canal|texte|objets ; le texte peut lui-même contenir des « | ». */
+    private static ClientMessage parseChatMessage(String raw, String body) {
+        int firstSeparator = body.indexOf('|');
+        if (firstSeparator < 1) {
+            return new ClientMessage.Malformed(raw, "missing chat channel");
+        }
+        String channel = body.substring(0, firstSeparator);
+        String rest = body.substring(firstSeparator + 1);
+        int lastSeparator = rest.lastIndexOf('|');
+        return lastSeparator < 0
+                ? new GameRequest.ChatMessage(channel, rest, "")
+                : new GameRequest.ChatMessage(channel, rest.substring(0, lastSeparator),
+                        rest.substring(lastSeparator + 1));
     }
 }

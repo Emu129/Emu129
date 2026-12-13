@@ -13,9 +13,11 @@ emu:
     encrypted-address: true        # AXK (IP chiffrée) ; false pour AYK en clair
   game:
     port: 5555
+    welcome-message: ""            # message affiché à chaque entrée en jeu (vide = aucun)
+    welcome-color: "000000"
   characters:
     max-per-account: 5
-    start-map-id: 7411             # provisoire : la vraie position arrive avec les cartes
+    start-map-id: 7411
     start-cell-id: 311
     start-level: 1
     start-kamas: 0
@@ -27,6 +29,10 @@ emu:
     secret-answer: admin
   lang:
     directory: ../lang             # dossier qui contient lang/versions_fr.txt et lang/swf/
+  world:
+    archive: ../world/Database.sql # export MySQL lu une seule fois, si la base monde est vide
+    database:
+      url: jdbc:sqlite:./data/world.db
   plugins:
     enabled: []                    # aucun plugin : règles fidèles à la 1.29.1
     settings:
@@ -62,3 +68,9 @@ spring:
     password: emu129
     hikari:
       maximum-pool-size: 10
+emu:
+  world:
+    database:
+      url: jdbc:postgresql://localhost:5432/emu129_world
+      username: emu129
+      password: emu129

@@ -11,6 +11,7 @@ public record CharacterDraft(
         Breed breed,
         Gender gender,
         Level level,
+        Progress progress,
         Colors colors,
         Kamas kamas,
         MapPosition position) {
@@ -21,12 +22,13 @@ public record CharacterDraft(
         Objects.requireNonNull(breed, "breed");
         Objects.requireNonNull(gender, "gender");
         Objects.requireNonNull(level, "level");
+        Objects.requireNonNull(progress, "progress");
         Objects.requireNonNull(colors, "colors");
         Objects.requireNonNull(kamas, "kamas");
         Objects.requireNonNull(position, "position");
     }
 
     public PlayerCharacter withId(CharacterId id) {
-        return new PlayerCharacter(id, accountId, name, breed, gender, level, colors, kamas, position);
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, position);
     }
 }

@@ -27,6 +27,7 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
 
 /** Vérifie les requêtes et les migrations sur une vraie base SQLite. */
 class JdbcRepositoriesTest {
@@ -56,6 +57,7 @@ class JdbcRepositoriesTest {
 
     private CharacterDraft aCharacter(Account owner, String name) {
         return new CharacterDraft(owner.id(), new CharacterName(name), Breed.SADIDA, Gender.FEMALE, new Level(12),
+                new Progress(1234, 55, 11),
                 new Colors(Color.of(0x123456), Color.DEFAULT, Color.of(0)), new Kamas(99), new MapPosition(7411, 311));
     }
 

@@ -24,7 +24,8 @@ import fr.emu129.protocol.outgoing.GameResponse.CharacterCreationFailed.Reason;
 
 /**
  * Une connexion au serveur de jeu. Tant que le ticket n'est pas validé, seul AT est accepté ;
- * ensuite le joueur gère ses personnages jusqu'à en sélectionner un.
+ * ensuite le joueur gère ses personnages jusqu'à en sélectionner un, puis {@link InGameHandler}
+ * prend le relais pour tout ce qui se passe en jeu.
  */
 public final class GameSession implements ConnectionSession {
 
@@ -40,7 +41,7 @@ public final class GameSession implements ConnectionSession {
 
     private State state = State.AWAITING_TICKET;
     private Account account;
-    private PlayerCharacter selectedCharacter;
+    private InGameHandler inGame;
 
     public GameSession(MessageSink sink, GameSettings settings, GameUseCases useCases) {
         this.sink = Objects.requireNonNull(sink, "sink");
@@ -79,7 +80,17 @@ public final class GameSession implements ConnectionSession {
         sink.send(new GameResponse.TicketAccepted());
     }
 
+    @Override
+    public void onDisconnected() {
+        if (inGame != null) {
+            inGame.leave();
+        }
+    }
+
     private void handle(ClientMessage message) {
+        if (inGame != null && message instanceof GameRequest request && inGame.handle(request)) {
+            return;
+        }
         switch (message) {
             case GameRequest.Region region -> sink.send(new GameResponse.Region(REGION_EUROPE));
             case GameRequest.Acknowledged acknowledged -> LOGGER.trace("Acknowledged {}", acknowledged.prefix());
@@ -149,11 +160,16 @@ public final class GameSession implements ConnectionSession {
             sink.send(new GameResponse.CharacterSelectionFailed());
             return;
         }
-        selectedCharacter = selected.get();
+        if (inGame != null) {
+            LOGGER.warn("{} selected a second character, ignored", sink.remoteAddress());
+            return;
+        }
+        PlayerCharacter character = selected.get();
         state = State.CHARACTER_SELECTED;
-        LOGGER.info("Character {} selected (map {}, cell {})", selectedCharacter.name().value(),
-                selectedCharacter.position().mapId(), selectedCharacter.position().cellId());
-        sink.send(new GameResponse.CharacterSelected(CharacterSummaryMapper.toSummary(selectedCharacter)));
-        // Étape 2 : caractéristiques, sorts, canaux, puis création du contexte de jeu (GC).
+        LOGGER.info("Character {} selected (map {}, cell {})", character.name().value(),
+                character.position().mapId(), character.position().cellId());
+        sink.send(new GameResponse.CharacterSelected(CharacterSummaryMapper.toSummary(character)));
+        inGame = new InGameHandler(sink, settings, useCases, account, character);
+        inGame.welcome();
     }
 }

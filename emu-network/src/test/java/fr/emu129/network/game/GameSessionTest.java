@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,30 +10,77 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
+import fr.emu129.application.port.in.game.EnterGameResult;
+import fr.emu129.application.port.in.game.GameEntry;
+import fr.emu129.application.port.in.game.SpeakCommand;
+import fr.emu129.application.port.in.game.SpeakResult;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Characteristics;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.Orientation;
 import fr.emu129.network.transport.RecordingSink;
 
 class GameSessionTest {
 
     private static final Account ADMIN = new Account(new AccountId(1), new Username("admin"), new PasswordHash("x"),
             "Admin", new SecretChallenge("", ""), 0, false);
+    private static final PlayerCharacter CRA = new PlayerCharacter(new CharacterId(9), ADMIN.id(),
+            new CharacterName("Archer"), Breed.CRA, Gender.MALE, new Level(1), new Progress(0, 0, 0),
+            Colors.DEFAULT, Kamas.ZERO, new MapPosition(7411, 311));
+    private static final GameMap ASTRUB = new GameMap(7411, "0711291819", "6b6579", 15, 17,
+            new MapCoordinates(4, -19, 440), "");
 
     private final RecordingSink sink = new RecordingSink();
-    private final GameSession session = new GameSession(sink, new GameSettings(1, 1000), new GameUseCases(
-            ticket -> ticket.value().equals("good") ? Optional.of(ADMIN) : Optional.empty(),
-            accountId -> List.of(),
-            command -> new CreateCharacterResult.AccountFull(),
-            command -> new DeleteCharacterResult.NotFound(),
-            (accountId, characterId) -> Optional.empty(),
-            () -> new CharacterName("Random")));
+    private final List<SpeakCommand> spoken = new ArrayList<>();
+    private final List<CharacterId> left = new ArrayList<>();
+    private PlayerConnection connection;
+
+    private GameSession session(Optional<PlayerCharacter> selectable, boolean mapExists) {
+        return new GameSession(sink, new GameSettings(1, 1000, "Bienvenue !", "00ff00"), new GameUseCases(
+                ticket -> ticket.value().equals("good") ? Optional.of(ADMIN) : Optional.empty(),
+                accountId -> List.of(),
+                command -> new CreateCharacterResult.AccountFull(),
+                command -> new DeleteCharacterResult.NotFound(),
+                (accountId, characterId) -> selectable,
+                () -> new CharacterName("Random"),
+                (character, playerConnection) -> {
+                    connection = playerConnection;
+                    return mapExists
+                            ? new EnterGameResult.Entered(new GameEntry(character, ASTRUB,
+                                    Characteristics.of(character), 0, 110))
+                            : new EnterGameResult.MapNotFound(7411);
+                },
+                characterId -> List.of(new MapActor(CRA, Orientation.DEFAULT)),
+                left::add,
+                command -> {
+                    spoken.add(command);
+                    return new SpeakResult.Sent(1);
+                }));
+    }
 
     @Test
     void anythingBeforeTheTicketClosesTheConnection() {
+        GameSession session = session(Optional.empty(), true);
         session.onConnected();
         session.onMessage("AL");
         assertThat(sink.sent()).containsExactly("HG");
@@ -41,6 +89,7 @@ class GameSessionTest {
 
     @Test
     void badTicketIsRejected() {
+        GameSession session = session(Optional.empty(), true);
         session.onConnected();
         session.onMessage("ATbad");
         assertThat(sink.last()).isEqualTo("ATE");
@@ -49,6 +98,7 @@ class GameSessionTest {
 
     @Test
     void mapsUseCaseResultsToResponses() {
+        GameSession session = session(Optional.empty(), true);
         session.onConnected();
         session.onMessage("ATgood");
         session.onMessage("AL");
@@ -60,5 +110,52 @@ class GameSessionTest {
         session.onMessage("ASnope");
         assertThat(sink.sent()).containsExactly("HG", "ATK0", "ALK1000|0", "APKRandom", "AAEf", "ADE", "ASE", "ASE");
         assertThat(sink.isClosed()).isFalse();
+    }
+
+    @Test
+    void entersTheGameLikeTheOriginalServer() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("GC1");
+        assertThat(sink.last()).as("GC is ignored before a character is selected").isEqualTo("ATK0");
+
+        session.onMessage("AS9");
+        assertThat(sink.sent()).containsSubsequence("ASK|9|Archer|1|9|0|90|-1|-1|-1|", "Rx0", "ZS0",
+                "cC+*#%!pi$:?^", "SL161~1~b;169~1~c;164~1~d;", "eL7667711|0", "AR6bk", "Ow0|1000", "FO+",
+                "Im189", "Im0153;test", "cs<font color='#00ff00'>Bienvenue !</font>", "ILS2000");
+
+        session.onMessage("GC1");
+        assertThat(sink.sent()).containsSubsequence("GCK|1|Archer", "GDM|7411|0711291819|6b6579", "fC0");
+        assertThat(sink.sent()).anyMatch(message -> message.startsWith("As0,0,110|0|0|0|"));
+
+        session.onMessage("GI");
+        assertThat(sink.sent()).containsSubsequence(
+                "GM|+311;1;0;9;Archer;9;90^100;0;0,0,0,10;-1;-1;-1;,,,,;0;;;;;0;;;", "GDK", "fC0");
+
+        session.onMessage("BM*|Salut|");
+        session.onMessage("BM#|Pas encore|");
+        assertThat(spoken).containsExactly(new SpeakCommand(CRA.id(), ChatChannel.MAP, "Salut", ""));
+
+        connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.MAP, CRA, new ChatText("Salut"), ""));
+        connection.notify(new GameNotification.PlayerDisappeared(new CharacterId(4)));
+        assertThat(sink.sent()).endsWith("cMK|9|Archer|Salut|", "GM|-4");
+
+        session.onDisconnected();
+        assertThat(left).containsExactly(CRA.id());
+    }
+
+    @Test
+    void missingMapIsReportedAndNothingIsLeftBehind() {
+        GameSession session = session(Optional.of(CRA), false);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        session.onMessage("GI");
+        session.onDisconnected();
+
+        assertThat(sink.last()).contains("Carte 7411 introuvable");
+        assertThat(left).isEmpty();
     }
 }

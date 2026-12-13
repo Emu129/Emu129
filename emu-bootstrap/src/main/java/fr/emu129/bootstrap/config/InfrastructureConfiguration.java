@@ -1,5 +1,6 @@
 package fr.emu129.bootstrap.config;
 
+import java.nio.file.Path;
 import java.time.Clock;
 
 import org.springframework.context.annotation.Bean;
@@ -8,9 +9,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.infrastructure.event.InMemoryEventBus;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
+import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
+import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
+import fr.emu129.infrastructure.persistence.JdbcMapRepository;
+import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
 import fr.emu129.infrastructure.ticket.InMemoryGameTicketStore;
+import fr.emu129.infrastructure.world.MysqlDumpWorldArchive;
 
 /** Câblage des adaptateurs de sortie. La source de données et Flyway viennent de Spring Boot. */
 @Configuration(proxyBeanMethods = false)
@@ -39,5 +45,25 @@ class InfrastructureConfiguration {
     @Bean
     InMemoryEventBus eventBus() {
         return new InMemoryEventBus();
+    }
+
+    @Bean
+    JdbcMapRepository mapRepository(WorldDatabase world) {
+        return new JdbcMapRepository(world.jdbc(), world.transaction());
+    }
+
+    @Bean
+    JdbcExperienceRepository experienceRepository(WorldDatabase world) {
+        return new JdbcExperienceRepository(world.jdbc(), world.transaction());
+    }
+
+    @Bean
+    MysqlDumpWorldArchive worldArchive(EmuProperties properties) {
+        return new MysqlDumpWorldArchive(Path.of(properties.world().archive()));
+    }
+
+    @Bean
+    InMemoryPresenceRegistry presenceRegistry() {
+        return new InMemoryPresenceRegistry();
     }
 }

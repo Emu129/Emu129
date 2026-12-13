@@ -25,6 +25,8 @@ public record EmuProperties(
         @Valid @DefaultValue Characters characters,
         @Valid @DefaultValue DefaultAccount defaultAccount,
         @Valid @DefaultValue Lang lang,
+        @Valid @DefaultValue Server server,
+        @Valid @DefaultValue Client client,
         @Valid @DefaultValue World world,
         @Valid @DefaultValue Plugins plugins) {
 
@@ -81,6 +83,24 @@ public record EmuProperties(
 
     /** Dossier qui contient lang/versions_fr.txt, servi au client sous http://.../dofus/. */
     public record Lang(@NotBlank @DefaultValue("../lang") String directory) {
+    }
+
+    /**
+     * Ce que le client affiche du serveur dans la liste des serveurs.
+     *
+     * @param name        nom affiché à la place de celui d'Ankama
+     * @param description texte affiché au survol
+     * @param image       illustration : numéro d'une illustration du client (clips/artworks/servers/&lt;n&gt;.swf)
+     *                    ou chemin d'un fichier .swf ; vide pour garder celle du client
+     */
+    public record Server(
+            @NotBlank @DefaultValue("Emu 1.29") String name,
+            @NotNull @DefaultValue("Serveur local.") String description,
+            @NotNull @DefaultValue("") String image) {
+    }
+
+    /** @param directory dossier du client Dofus (celui qui contient Dofus.exe) ; vide si inconnu */
+    public record Client(@NotNull @DefaultValue("") String directory) {
     }
 
     /**

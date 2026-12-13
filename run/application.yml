@@ -5,6 +5,12 @@ emu:
     directory: ../../lang          # DOFUS SERVEUR PRIVE\lang, qui contient lang\versions_fr.txt
   login:
     port: 450
+  server:                          # ce que la liste des serveurs affiche
+    name: "Mon serveur"
+    description: "Mon serveur Dofus 1.29, rien que pour moi."
+    image: ""                      # numéro d'une illustration de ton client (Eratz\Dofus\clips\artworks\servers\<n>.swf) ou chemin d'un .swf
+  client:
+    directory: "../../Eratz/Eratz/Dofus"
   game:
     port: 5555
     welcome-message: ""            # message affiché à chaque entrée en jeu, ex. "Bienvenue sur mon serveur !"

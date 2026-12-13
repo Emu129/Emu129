@@ -13,6 +13,8 @@ import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.client.SwfClientMapLibrary;
+import fr.emu129.infrastructure.lang.LangFiles;
+import fr.emu129.infrastructure.lang.ServerIdentity;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
@@ -72,6 +74,13 @@ class InfrastructureConfiguration {
     @Bean
     SwfClientMapLibrary clientMapLibrary(EmuProperties properties) {
         return SwfClientMapLibrary.configured(properties.world().clientMaps());
+    }
+
+    @Bean
+    LangFiles langFiles(EmuProperties properties) {
+        return new LangFiles(Path.of(properties.lang().directory()).toAbsolutePath().normalize(),
+                new ServerIdentity(properties.login().serverId(), properties.server().name(),
+                        properties.server().description()));
     }
 
     @Bean

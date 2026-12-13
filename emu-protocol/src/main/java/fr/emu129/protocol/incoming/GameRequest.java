@@ -79,4 +79,12 @@ public sealed interface GameRequest extends ClientMessage {
     /** GKE : le client a interrompu l'action, en s'arrêtant sur cette cellule. */
     record ActionInterrupted(int actionId, int cellId) implements GameRequest {
     }
+
+    /**
+     * cC : le joueur active (+) ou coupe (-) des canaux de discussion.
+     *
+     * @param channels symboles des canaux concernés, ex. « : » pour le commerce
+     */
+    record ChannelSubscription(boolean enabled, String channels) implements GameRequest {
+    }
 }

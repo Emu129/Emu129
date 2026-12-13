@@ -12,10 +12,11 @@ import fr.emu129.domain.world.Orientation;
 /**
  * Un personnage en jeu, avec le lien vers son client.
  *
- * @param movement déplacement annoncé mais pas encore terminé (le client anime, puis confirme par GKK)
+ * @param movement   déplacement annoncé mais pas encore terminé (le client anime, puis confirme par GKK)
+ * @param gameMaster compte maître du jeu : canal administrateur et console
  */
 public record OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
-                           Optional<MovementPath> movement) {
+                           Optional<MovementPath> movement, boolean gameMaster) {
 
     public OnlinePlayer {
         Objects.requireNonNull(character, "character");
@@ -25,7 +26,12 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
     }
 
     public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection) {
-        this(character, orientation, connection, Optional.empty());
+        this(character, orientation, connection, Optional.empty(), false);
+    }
+
+    public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
+                        boolean gameMaster) {
+        this(character, orientation, connection, Optional.empty(), gameMaster);
     }
 
     public int mapId() {
@@ -41,11 +47,11 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
     }
 
     public OnlinePlayer moving(MovementPath path) {
-        return new OnlinePlayer(character, orientation, connection, Optional.of(path));
+        return new OnlinePlayer(character, orientation, connection, Optional.of(path), gameMaster);
     }
 
     /** Position finale, déplacement terminé. */
     public OnlinePlayer standingAt(MapPosition position, Orientation newOrientation) {
-        return new OnlinePlayer(character.movedTo(position), newOrientation, connection, Optional.empty());
+        return new OnlinePlayer(character.movedTo(position), newOrientation, connection, Optional.empty(), gameMaster);
     }
 }

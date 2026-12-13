@@ -40,4 +40,9 @@ public final class InMemoryPresenceRegistry implements PresenceRegistry {
                         right.character().id().value()))
                 .toList();
     }
+
+    @Override
+    public List<OnlinePlayer> all() {
+        return List.copyOf(players.values());
+    }
 }

@@ -6,5 +6,10 @@ import fr.emu129.domain.character.PlayerCharacter;
 /** Fait apparaître le personnage sur sa carte ; les joueurs déjà présents en sont avertis. */
 public interface EnterGameUseCase {
 
-    EnterGameResult enterGame(PlayerCharacter character, PlayerConnection connection);
+    /** @param gameMaster compte maître du jeu : canal administrateur et console */
+    EnterGameResult enterGame(PlayerCharacter character, PlayerConnection connection, boolean gameMaster);
+
+    default EnterGameResult enterGame(PlayerCharacter character, PlayerConnection connection) {
+        return enterGame(character, connection, false);
+    }
 }

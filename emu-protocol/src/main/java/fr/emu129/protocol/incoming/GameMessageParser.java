@@ -41,6 +41,7 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "context type is not a number"));
             case "GI" -> new GameRequest.MapInformation();
             case "BM" -> parseChatMessage(raw, body);
+            case "cC" -> parseChannelSubscription(raw, body);
             case "GA" -> parseGameAction(raw, body);
             case "GK" -> parseActionEnd(raw, body);
             case "AS" -> Numbers.parseLong(body)
@@ -90,6 +91,14 @@ public final class GameMessageParser {
                 ? new GameRequest.ChatMessage(channel, rest, "")
                 : new GameRequest.ChatMessage(channel, rest.substring(0, lastSeparator),
                         rest.substring(lastSeparator + 1));
+    }
+
+    /** cC+canaux ou cC-canaux */
+    private static ClientMessage parseChannelSubscription(String raw, String body) {
+        if (body.length() < 2 || body.charAt(0) != '+' && body.charAt(0) != '-') {
+            return new ClientMessage.Malformed(raw, "expected +channels or -channels");
+        }
+        return new GameRequest.ChannelSubscription(body.charAt(0) == '+', body.substring(1));
     }
 
     /** GA + type d'action sur 3 chiffres + arguments ; seul le déplacement (001) est géré pour l'instant. */

@@ -24,7 +24,6 @@ final class InGameMapper {
 
     static final int MAX_ENERGY = 10_000;
     /** Symbole du canal général, en entrée comme dans la liste des canaux. */
-    static final String MAP_CHANNEL_SYMBOL = "*";
     private static final int DEFAULT_COLOR = -1;
     private static final int DEFAULT_SCALE = 100;
     private static final int NEUTRAL = 0;
@@ -79,6 +78,38 @@ final class InGameMapper {
     static String outgoingSymbol(ChatChannel channel) {
         return switch (channel) {
             case MAP -> "";
+            case PRIVATE -> "F";
+            default -> String.valueOf(subscriptionSymbol(channel));
+        };
+    }
+
+    /** Canal désigné par le client (BM) : un symbole, sinon le nom du destinataire d'un message privé. */
+    static ChatChannel incomingChannel(String symbol) {
+        return switch (symbol) {
+            case "*" -> ChatChannel.MAP;
+            case ":" -> ChatChannel.TRADE;
+            case "?" -> ChatChannel.RECRUITMENT;
+            case "!" -> ChatChannel.ALIGNMENT;
+            case "$" -> ChatChannel.PARTY;
+            case "%" -> ChatChannel.GUILD;
+            case "#" -> ChatChannel.TEAM;
+            case "@" -> ChatChannel.ADMIN;
+            default -> ChatChannel.PRIVATE;
+        };
+    }
+
+    /** Lettre du canal dans cC+ / cC- (activer ou couper un canal). */
+    static char subscriptionSymbol(ChatChannel channel) {
+        return switch (channel) {
+            case MAP -> '*';
+            case TRADE -> ':';
+            case RECRUITMENT -> '?';
+            case ALIGNMENT -> '!';
+            case PARTY -> '$';
+            case GUILD -> '%';
+            case TEAM -> '#';
+            case ADMIN -> '@';
+            case PRIVATE -> 'p';
         };
     }
 

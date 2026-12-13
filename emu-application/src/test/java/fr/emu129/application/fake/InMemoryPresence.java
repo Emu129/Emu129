@@ -32,4 +32,9 @@ public final class InMemoryPresence implements PresenceRegistry {
     public List<OnlinePlayer> playersOn(int mapId) {
         return players.values().stream().filter(player -> player.mapId() == mapId).toList();
     }
+
+    @Override
+    public List<OnlinePlayer> all() {
+        return List.copyOf(players.values());
+    }
 }

@@ -13,6 +13,22 @@ public sealed interface ChatResponse extends ServerMessage {
         }
     }
 
+    /** cC- : canaux coupés. */
+    record ChannelsDisabled(String channels) implements ChatResponse {
+        @Override
+        public String encode() {
+            return "cC-" + channels;
+        }
+    }
+
+    /** cMEf : message privé non remis, le joueur n'est pas connecté. */
+    record RecipientOffline(String name) implements ChatResponse {
+        @Override
+        public String encode() {
+            return "cMEf" + name;
+        }
+    }
+
     /** cMK : message reçu. Le canal général s'écrit sans symbole. */
     record ChatMessage(String channel, long speakerId, String speakerName, String text, String attachments)
             implements ChatResponse {

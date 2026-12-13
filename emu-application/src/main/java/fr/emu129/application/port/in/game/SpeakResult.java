@@ -1,8 +1,23 @@
 package fr.emu129.application.port.in.game;
 
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.chat.ChatText;
+
 public sealed interface SpeakResult {
 
     record Sent(int listeners) implements SpeakResult {
+    }
+
+    /** Message privé remis : l'auteur le voit s'afficher « à destinataire ». */
+    record Whispered(PlayerCharacter recipient, ChatText text, String attachments) implements SpeakResult {
+    }
+
+    /** Aucun joueur en jeu ne porte ce nom. */
+    record RecipientNotFound(String name) implements SpeakResult {
+    }
+
+    /** Canal fermé à ce joueur : pas de groupe, pas de guilde, pas maître du jeu… */
+    record Unavailable(String reason) implements SpeakResult {
     }
 
     /** Message vide, trop long, ou joueur hors jeu. */

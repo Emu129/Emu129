@@ -45,21 +45,23 @@ public final class EnterGameService implements EnterGameUseCase {
     }
 
     @Override
-    public EnterGameResult enterGame(PlayerCharacter savedCharacter, PlayerConnection connection) {
+    public EnterGameResult enterGame(PlayerCharacter savedCharacter, PlayerConnection connection,
+                                     boolean gameMaster) {
         Optional<GameMap> savedMap = maps.findById(savedCharacter.position().mapId());
         if (savedMap.isPresent()) {
-            return enter(savedCharacter, savedMap.get(), connection);
+            return enter(savedCharacter, savedMap.get(), connection, gameMaster);
         }
         Optional<GameMap> startMap = maps.findById(fallback.mapId());
         if (startMap.isEmpty()) {
             return new EnterGameResult.MapNotFound(savedCharacter.position().mapId());
         }
         characters.updatePosition(savedCharacter.id(), fallback);
-        return enter(savedCharacter.movedTo(fallback), startMap.get(), connection);
+        return enter(savedCharacter.movedTo(fallback), startMap.get(), connection, gameMaster);
     }
 
-    private EnterGameResult enter(PlayerCharacter character, GameMap map, PlayerConnection connection) {
-        OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, connection);
+    private EnterGameResult enter(PlayerCharacter character, GameMap map, PlayerConnection connection,
+                                  boolean gameMaster) {
+        OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, connection, gameMaster);
         GameNotification appeared = new GameNotification.PlayerAppeared(player.toActor());
         presence.playersOn(map.id()).stream()
                 .filter(other -> !other.character().id().equals(character.id()))

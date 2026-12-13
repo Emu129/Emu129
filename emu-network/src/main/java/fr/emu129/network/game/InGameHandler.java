@@ -40,6 +40,8 @@ final class InGameHandler {
     static final int MOVEMENT_ACTION_ID = 0;
     private static final int ROLE_PLAY_CONTEXT = 1;
     private static final String ERROR_COLOR = "ff0000";
+    /** cMKT : copie d'un message privé envoyé, affichée « à destinataire ». */
+    private static final String PRIVATE_ECHO = "T";
 
     private final MessageSink sink;
     private final GameSettings settings;
@@ -47,6 +49,7 @@ final class InGameHandler {
     private final Account account;
     private final PlayerCharacter character;
     private boolean inGame;
+    private SessionPlayerConnection connection;
 
     InGameHandler(MessageSink sink, GameSettings settings, GameUseCases useCases, Account account,
                   PlayerCharacter character) {
@@ -84,6 +87,7 @@ final class InGameHandler {
             case GameRequest.GameContextCreation creation -> createContext(creation.type());
             case GameRequest.MapInformation information -> describeMap();
             case GameRequest.ChatMessage message -> speak(message);
+            case GameRequest.ChannelSubscription subscription -> subscribe(subscription);
             case GameRequest.MovementRequest movement -> startMovement(movement);
             case GameRequest.ActionFinished finished -> finishMovement();
             case GameRequest.ActionInterrupted interrupted -> sendMovementOutcome(
@@ -108,7 +112,8 @@ final class InGameHandler {
             LOGGER.debug("Ignored game context {} (already in game: {})", type, inGame);
             return;
         }
-        EnterGameResult result = useCases.enterGame().enterGame(character, new SessionPlayerConnection(sink));
+        connection = new SessionPlayerConnection(sink);
+        EnterGameResult result = useCases.enterGame().enterGame(character, connection, account.isGameMaster());
         switch (result) {
             case EnterGameResult.Entered entered -> {
                 inGame = true;
@@ -144,15 +149,27 @@ final class InGameHandler {
         if (!inGame) {
             return;
         }
-        if (!InGameMapper.MAP_CHANNEL_SYMBOL.equals(message.channel())) {
-            LOGGER.debug("Chat channel '{}' is not available yet", message.channel());
-            return;
+        ChatChannel channel = InGameMapper.incomingChannel(message.channel());
+        SpeakCommand command = channel == ChatChannel.PRIVATE
+                ? SpeakCommand.whisper(character.id(), message.channel(), message.text(), message.attachments())
+                : new SpeakCommand(character.id(), channel, message.text(), message.attachments());
+        switch (useCases.speak().speak(command)) {
+            case SpeakResult.Sent sent -> LOGGER.trace("{} listeners", sent.listeners());
+            case SpeakResult.Whispered whispered -> sink.send(new ChatResponse.ChatMessage(PRIVATE_ECHO,
+                    whispered.recipient().id().value(), whispered.recipient().name().value(),
+                    whispered.text().value(), whispered.attachments()));
+            case SpeakResult.RecipientNotFound notFound -> sink.send(new ChatResponse.RecipientOffline(notFound.name()));
+            case SpeakResult result -> LOGGER.debug("Message of {} not sent: {}", character.name().value(), result);
         }
-        SpeakResult result = useCases.speak().speak(new SpeakCommand(character.id(), ChatChannel.MAP,
-                message.text(), message.attachments()));
-        if (!(result instanceof SpeakResult.Sent)) {
-            LOGGER.debug("Message of {} not sent: {}", character.name().value(), result);
+    }
+
+    private void subscribe(GameRequest.ChannelSubscription subscription) {
+        if (connection != null) {
+            connection.subscribe(subscription.channels(), subscription.enabled());
         }
+        sink.send(subscription.enabled()
+                ? new ChatResponse.ChannelsEnabled(subscription.channels())
+                : new ChatResponse.ChannelsDisabled(subscription.channels()));
     }
 
     private void startMovement(GameRequest.MovementRequest request) {

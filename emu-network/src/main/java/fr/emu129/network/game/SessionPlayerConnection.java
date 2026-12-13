@@ -2,6 +2,8 @@ package fr.emu129.network.game;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
@@ -13,9 +15,21 @@ import fr.emu129.protocol.outgoing.InGameResponse;
 final class SessionPlayerConnection implements PlayerConnection {
 
     private final MessageSink sink;
+    /** Canaux coupés par le joueur (cC-) : leurs messages ne lui sont pas transmis. */
+    private final Set<Character> mutedChannels = ConcurrentHashMap.newKeySet();
 
     SessionPlayerConnection(MessageSink sink) {
         this.sink = Objects.requireNonNull(sink, "sink");
+    }
+
+    void subscribe(String channels, boolean enabled) {
+        for (char channel : channels.toCharArray()) {
+            if (enabled) {
+                mutedChannels.remove(channel);
+            } else {
+                mutedChannels.add(channel);
+            }
+        }
     }
 
     @Override
@@ -28,9 +42,13 @@ final class SessionPlayerConnection implements PlayerConnection {
                     InGameMapper.toSegments(moving.path())));
             case GameNotification.PlayerDisappeared disappeared ->
                     sink.send(new InGameResponse.ActorRemoved(disappeared.characterId().value()));
-            case GameNotification.ChatMessageReceived message -> sink.send(new ChatResponse.ChatMessage(
-                    InGameMapper.outgoingSymbol(message.channel()), message.speaker().id().value(),
-                    message.speaker().name().value(), message.text().value(), message.attachments()));
+            case GameNotification.ChatMessageReceived message -> {
+                if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(message.channel()))) {
+                    sink.send(new ChatResponse.ChatMessage(InGameMapper.outgoingSymbol(message.channel()),
+                            message.speaker().id().value(), message.speaker().name().value(),
+                            message.text().value(), message.attachments()));
+                }
+            }
         }
     }
 }

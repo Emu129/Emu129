@@ -69,7 +69,7 @@ class GameSessionTest {
                 command -> new DeleteCharacterResult.NotFound(),
                 (accountId, characterId) -> selectable,
                 () -> new CharacterName("Random"),
-                (character, playerConnection) -> {
+                (character, playerConnection, gameMaster) -> {
                     connection = playerConnection;
                     return mapExists
                             ? new EnterGameResult.Entered(new GameEntry(character, ASTRUB,
@@ -161,12 +161,22 @@ class GameSessionTest {
                 "GM|+311;1;0;9;Archer;9;90^100;0;0,0,0,10;-1;-1;-1;,,,,;0;;;;;0;;;", "GDK", "fC0");
 
         session.onMessage("BM*|Salut|");
-        session.onMessage("BM#|Pas encore|");
-        assertThat(spoken).containsExactly(new SpeakCommand(CRA.id(), ChatChannel.MAP, "Salut", ""));
+        session.onMessage("BM:|Vends bouftou|");
+        session.onMessage("BMAmi|Coucou|");
+        assertThat(spoken).containsExactly(new SpeakCommand(CRA.id(), ChatChannel.MAP, "Salut", ""),
+                new SpeakCommand(CRA.id(), ChatChannel.TRADE, "Vends bouftou", ""),
+                SpeakCommand.whisper(CRA.id(), "Ami", "Coucou", ""));
 
         connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.MAP, CRA, new ChatText("Salut"), ""));
         connection.notify(new GameNotification.PlayerDisappeared(new CharacterId(4)));
         assertThat(sink.sent()).endsWith("cMK|9|Archer|Salut|", "GM|-4");
+
+        session.onMessage("cC-:");
+        connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.TRADE, CRA, new ChatText("Pub"), ""));
+        assertThat(sink.last()).isEqualTo("cC-:");
+        session.onMessage("cC+:");
+        connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.TRADE, CRA, new ChatText("Pub"), ""));
+        assertThat(sink.sent()).endsWith("cC+:", "cMK:|9|Archer|Pub|");
 
         session.onMessage("GA001bfr");
         assertThat(sink.last()).isEqualTo("GA0;1;9;ae3bfr");

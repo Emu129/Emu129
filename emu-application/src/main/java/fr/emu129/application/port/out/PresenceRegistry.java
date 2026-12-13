@@ -16,4 +16,12 @@ public interface PresenceRegistry {
     Optional<OnlinePlayer> find(CharacterId characterId);
 
     List<OnlinePlayer> playersOn(int mapId);
+
+    /** Tous les joueurs en jeu. */
+    List<OnlinePlayer> all();
+
+    /** Le joueur en jeu qui porte ce nom, sans tenir compte des majuscules. */
+    default Optional<OnlinePlayer> findByName(String name) {
+        return all().stream().filter(player -> player.character().name().value().equalsIgnoreCase(name)).findFirst();
+    }
 }

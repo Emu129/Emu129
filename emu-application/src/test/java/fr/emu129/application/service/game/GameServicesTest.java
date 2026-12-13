@@ -171,4 +171,64 @@ class GameServicesTest {
                 .isInstanceOf(SpeakResult.Rejected.class);
         assertThat(speaker.received()).isEmpty();
     }
+
+    @Test
+    void tradeAndRecruitmentReachEveryoneOnline() {
+        RecordingConnection speaker = new RecordingConnection();
+        RecordingConnection elsewhere = new RecordingConnection();
+        PlayerCharacter speakerCharacter = character(1, "Marchand", MAP_ID);
+        enterGame.enterGame(speakerCharacter, speaker);
+        enterGame.enterGame(character(2, "Client", OTHER_MAP_ID), elsewhere);
+
+        assertThat(speak.speak(new SpeakCommand(speakerCharacter.id(), ChatChannel.TRADE, "Vends bouftou", "")))
+                .isEqualTo(new SpeakResult.Sent(2));
+        assertThat(elsewhere.received()).last().isEqualTo(new GameNotification.ChatMessageReceived(
+                ChatChannel.TRADE, speakerCharacter, new ChatText("Vends bouftou"), ""));
+    }
+
+    @Test
+    void privateMessageReachesOnlyTheRecipientWhateverTheCase() {
+        RecordingConnection speaker = new RecordingConnection();
+        RecordingConnection recipient = new RecordingConnection();
+        PlayerCharacter speakerCharacter = character(1, "Bavard", MAP_ID);
+        PlayerCharacter recipientCharacter = character(2, "Discret", OTHER_MAP_ID);
+        enterGame.enterGame(speakerCharacter, speaker);
+        enterGame.enterGame(recipientCharacter, recipient);
+        speaker.received().clear();
+
+        SpeakResult result = speak.speak(SpeakCommand.whisper(speakerCharacter.id(), "discret", "psst", ""));
+
+        assertThat(result).isEqualTo(new SpeakResult.Whispered(recipientCharacter, new ChatText("psst"), ""));
+        assertThat(recipient.received()).last().isEqualTo(new GameNotification.ChatMessageReceived(
+                ChatChannel.PRIVATE, speakerCharacter, new ChatText("psst"), ""));
+        assertThat(speaker.received()).isEmpty();
+        assertThat(speak.speak(SpeakCommand.whisper(speakerCharacter.id(), "Absent", "psst", "")))
+                .isEqualTo(new SpeakResult.RecipientNotFound("Absent"));
+    }
+
+    @Test
+    void adminChannelIsReservedToGameMasters() {
+        RecordingConnection admin = new RecordingConnection();
+        RecordingConnection player = new RecordingConnection();
+        PlayerCharacter adminCharacter = character(1, "Gardien", MAP_ID);
+        PlayerCharacter playerCharacter = character(2, "Joueur", MAP_ID);
+        enterGame.enterGame(adminCharacter, admin, true);
+        enterGame.enterGame(playerCharacter, player);
+        player.received().clear();
+
+        assertThat(speak.speak(new SpeakCommand(adminCharacter.id(), ChatChannel.ADMIN, "réunion", "")))
+                .isEqualTo(new SpeakResult.Sent(1));
+        assertThat(player.received()).isEmpty();
+        assertThat(speak.speak(new SpeakCommand(playerCharacter.id(), ChatChannel.ADMIN, "moi aussi", "")))
+                .isInstanceOf(SpeakResult.Unavailable.class);
+    }
+
+    @Test
+    void channelsOfGroupsThatDoNotExistYetAreUnavailable() {
+        PlayerCharacter speakerCharacter = character(1, "Seul", MAP_ID);
+        enterGame.enterGame(speakerCharacter, new RecordingConnection());
+
+        assertThat(speak.speak(new SpeakCommand(speakerCharacter.id(), ChatChannel.GUILD, "allo ?", "")))
+                .isInstanceOf(SpeakResult.Unavailable.class);
+    }
 }

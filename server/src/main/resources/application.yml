@@ -1,0 +1,61 @@
+# Réglages de l'émulateur. Tout ce qui est sous "emu" est décrit dans EmuProperties.java.
+emu:
+  bind-address: 127.0.0.1      # n'écoute que sur ce PC
+  public-address: 127.0.0.1    # adresse annoncée au client pour rejoindre le serveur de jeu
+  client-version: 1.29.1
+  login:
+    port: 450                  # doit correspondre au <connserver> du config.xml du client
+    server-id: 1
+    encrypted-address: true    # AXK (IP chiffrée) comme iCore ; false pour AYK en clair
+  game:
+    port: 5555
+  start:                       # provisoire : la vraie position de départ arrive avec les cartes (étape 2)
+    map-id: 7411
+    cell-id: 311
+    level: 1
+    kamas: 0
+    max-characters-per-account: 5
+  default-account:             # créé au premier lancement si la base est vide
+    username: admin
+    password: admin
+    nickname: Admin
+    secret-question: Quelle est la réponse ?
+    secret-answer: admin
+    gm-level: 0
+  lang:
+    directory: ../lang         # dossier qui contient lang/versions_fr.txt et lang/swf/
+  plugins:                     # tous désactivés : jeu fidèle à la 1.29.1
+    start-boost:
+      enabled: false
+      level: 200
+      kamas: 1000000
+
+# Base de données. Pour PostgreSQL, voir le profil "postgres" plus bas.
+spring:
+  application:
+    name: emu129
+  main:
+    banner-mode: off
+  datasource:
+    url: jdbc:sqlite:./data/save.db?foreign_keys=true
+    hikari:
+      maximum-pool-size: 1      # SQLite n'accepte qu'un écrivain à la fois
+  flyway:
+    locations: classpath:db/migration/{vendor}
+
+server:
+  address: 127.0.0.1
+  port: 8080                    # fichiers lang : http://127.0.0.1:8080/dofus/
+
+---
+# Lancer avec --spring.profiles.active=postgres pour passer sur PostgreSQL. Rien d'autre à changer.
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://localhost:5432/emu129
+    username: emu129
+    password: emu129
+    hikari:
+      maximum-pool-size: 10

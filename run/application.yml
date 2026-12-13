@@ -1,0 +1,15 @@
+# Réglages locaux, lus au lancement depuis ce dossier. Ils remplacent ceux embarqués dans emu129.jar.
+# La liste complète et commentée est dans server/src/main/resources/application.yml.
+emu:
+  lang:
+    directory: ../../lang      # DOFUS SERVEUR PRIVE\lang, qui contient lang\versions_fr.txt
+  login:
+    port: 450
+  game:
+    port: 5555
+  default-account:             # utilisé seulement au tout premier lancement
+    username: admin
+    password: admin
+  plugins:
+    start-boost:
+      enabled: false

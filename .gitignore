@@ -1,0 +1,10 @@
+.gradle/
+build/
+out/
+.idea/
+*.iml
+/dist/
+/run/runtime/
+/run/emu129.jar
+/run/data/
+/run/logs/

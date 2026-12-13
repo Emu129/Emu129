@@ -7,6 +7,9 @@ emu:
     port: 450
   game:
     port: 5555
+    welcome-message: ""            # message affiché à chaque entrée en jeu, ex. "Bienvenue sur mon serveur !"
+  world:
+    archive: "../../iCore 0.2.7/Base de données/Database.sql"   # lu une seule fois pour remplir data/world.db
   default-account:                 # utilisé seulement au tout premier lancement
     username: admin
     password: admin

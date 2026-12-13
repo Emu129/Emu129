@@ -94,6 +94,13 @@ public final class JdbcCharacterRepository implements CharacterRepository {
         jdbc.sql("DELETE FROM characters WHERE id = ?").param(id.value()).update();
     }
 
+    @Override
+    public void updatePosition(CharacterId id, MapPosition position) {
+        jdbc.sql("UPDATE characters SET map_id = ?, cell_id = ? WHERE id = ?")
+                .params(position.mapId(), position.cellId(), id.value())
+                .update();
+    }
+
     private static int toColumn(Color color) {
         return color.rgb().orElse(DEFAULT_COLOR);
     }

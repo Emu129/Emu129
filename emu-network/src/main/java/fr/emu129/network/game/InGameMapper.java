@@ -1,6 +1,8 @@
 package fr.emu129.network.game;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.domain.character.Characteristics;
@@ -9,6 +11,10 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.world.MovementPath;
+import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.PathStep;
+import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.CharacteristicsSheet;
 import fr.emu129.protocol.outgoing.InGameResponse;
@@ -48,6 +54,25 @@ final class InGameMapper {
         return slots.stream()
                 .map(slot -> new InGameResponse.SpellList.Spell(slot.spellId(), slot.level(), slot.position()))
                 .toList();
+    }
+
+    static List<PathCodec.Segment> toSegments(MovementPath path) {
+        return path.steps().stream()
+                .map(step -> new PathCodec.Segment(step.direction().id(), step.cellId()))
+                .toList();
+    }
+
+    /** Vide si une direction est inconnue. */
+    static Optional<List<PathStep>> toSteps(List<PathCodec.Segment> segments) {
+        List<PathStep> steps = new ArrayList<>(segments.size());
+        for (PathCodec.Segment segment : segments) {
+            Optional<Orientation> direction = Orientation.fromId(segment.direction());
+            if (direction.isEmpty()) {
+                return Optional.empty();
+            }
+            steps.add(new PathStep(direction.get(), segment.cellId()));
+        }
+        return Optional.of(steps);
     }
 
     /** Symbole affiché par le client pour ce canal ; le canal général n'en a pas en sortie. */

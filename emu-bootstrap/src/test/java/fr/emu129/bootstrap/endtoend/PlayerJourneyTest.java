@@ -153,8 +153,24 @@ class PlayerJourneyTest {
                 String message = "cMK|" + iopId + "|Bou-Tal|Salut l'archer !|";
                 assertThat(second.read()).isEqualTo(message);
                 assertThat(first.read()).isEqualTo(message);
+
+                // L'archer marche d'une case vers le sud-est (311 -> 326), sur un téléporteur.
+                first.send("GA001bfg");
+                String movement = "GA0;1;" + archerId + ";ae3bfg";
+                assertThat(first.read()).isEqualTo(movement);
+                assertThat(second.read()).isEqualTo(movement);
+
+                first.send("GKK0");
+                assertThat(first.read()).isEqualTo("GA;2;" + archerId + ";");
+                assertThat(first.read()).isEqualTo("GDM|7412|0711291819|");
+                assertThat(first.read()).isEqualTo("fC0");
+                assertThat(second.read()).isEqualTo("GM|-" + archerId);
+
+                first.send("GI");
+                assertThat(first.read()).startsWith("GM|+36;1;0;" + archerId + ";Archer;").doesNotContain("Bou-Tal");
+                assertThat(first.read()).isEqualTo("GDK");
+                assertThat(first.read()).isEqualTo("fC0");
             }
-            assertThat(first.read()).as("the second player disconnected").startsWith("GM|-");
         }
     }
 

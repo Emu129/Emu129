@@ -18,7 +18,7 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
 - `data\save.db` : comptes et personnages (SQLite). Supprime-le pour repartir de zéro.
-- `data\world.db` : le monde (cartes, table d'expérience). Rempli automatiquement au premier
+- `data\world.db` : le monde (cartes, table d'expérience, téléporteurs des bords de carte et des portes). Rempli automatiquement au premier
   lancement depuis l'export MySQL indiqué par `emu.world.archive` (le `Database.sql` d'iCore).
   Supprime-le pour réimporter.
 - `logs\packets.log` : chaque paquet échangé avec le client, horodaté.
@@ -61,7 +61,7 @@ Ce qui arrive aux autres joueurs (apparition, départ, message) passe par le por
 3. Son id dans `emu.plugins.enabled`, ses réglages sous `emu.plugins.settings.<id>`.
 
 Événements disponibles : `CharacterCreating` (modifiable, annulable), `CharacterCreated`,
-`CharacterDeleted`, `CharacterSelected`, `PlayerEnteredMap`, `PlayerLeftMap`, et
+`CharacterDeleted`, `CharacterSelected`, `PlayerEnteredMap`, `PlayerLeftMap`, `PlayerArrivedOnCell`, et
 `ChatMessageSending` (annulable : idéal pour des commandes comme `.start`).
 
 ## Base de données

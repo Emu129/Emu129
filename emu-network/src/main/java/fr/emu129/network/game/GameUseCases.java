@@ -11,6 +11,7 @@ import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
+import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
 
 /** Cas d'usage dont le serveur de jeu a besoin. */
@@ -23,7 +24,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            EnterGameUseCase enterGame,
                            DescribeMapUseCase describeMap,
                            LeaveGameUseCase leaveGame,
-                           SpeakUseCase speak) {
+                           SpeakUseCase speak,
+                           MoveUseCase move) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -36,5 +38,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(describeMap, "describeMap");
         Objects.requireNonNull(leaveGame, "leaveGame");
         Objects.requireNonNull(speak, "speak");
+        Objects.requireNonNull(move, "move");
     }
 }

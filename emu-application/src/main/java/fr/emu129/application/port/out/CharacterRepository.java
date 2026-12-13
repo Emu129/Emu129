@@ -7,6 +7,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 
 public interface CharacterRepository {
@@ -22,4 +23,6 @@ public interface CharacterRepository {
     PlayerCharacter add(CharacterDraft draft);
 
     void remove(CharacterId id);
+
+    void updatePosition(CharacterId id, MapPosition position);
 }

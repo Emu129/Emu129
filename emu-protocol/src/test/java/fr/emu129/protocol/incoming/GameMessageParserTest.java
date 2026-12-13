@@ -2,7 +2,11 @@ package fr.emu129.protocol.incoming;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
+
+import fr.emu129.protocol.codec.PathCodec;
 
 class GameMessageParserTest {
 
@@ -27,7 +31,7 @@ class GameMessageParserTest {
         assertThat(parser.parse("AAname|8")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("AAname|x|1|1|1|1")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("AT")).isInstanceOf(ClientMessage.Malformed.class);
-        assertThat(parser.parse("GA001ac5")).isEqualTo(new ClientMessage.Unknown("GA001ac5"));
+        assertThat(parser.parse("GA500ac5")).isEqualTo(new ClientMessage.Unknown("GA500ac5"));
         assertThat(parser.parse("Z")).isEqualTo(new ClientMessage.Unknown("Z"));
     }
 
@@ -40,5 +44,17 @@ class GameMessageParserTest {
         assertThat(parser.parse("BM*|sans fin")).isEqualTo(new GameRequest.ChatMessage("*", "sans fin", ""));
         assertThat(parser.parse("BM|vide")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("GCx")).isInstanceOf(ClientMessage.Malformed.class);
+    }
+
+    @Test
+    void parsesMovement() {
+        assertThat(parser.parse("GA001bfHdgL")).isEqualTo(new GameRequest.MovementRequest(List.of(
+                new PathCodec.Segment(1, 5 * 64 + 33), new PathCodec.Segment(3, 6 * 64 + 37))));
+        assertThat(parser.parse("GA001bf")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("GA001zaa")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("GKK0")).isEqualTo(new GameRequest.ActionFinished(0));
+        assertThat(parser.parse("GKE0|311")).isEqualTo(new GameRequest.ActionInterrupted(0, 311));
+        assertThat(parser.parse("GKE0")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("GA500abc")).isInstanceOf(ClientMessage.Unknown.class);
     }
 }

@@ -1,5 +1,9 @@
 package fr.emu129.protocol.incoming;
 
+import java.util.List;
+
+import fr.emu129.protocol.codec.PathCodec;
+
 /** Messages du serveur de jeu. */
 public sealed interface GameRequest extends ClientMessage {
 
@@ -59,5 +63,20 @@ public sealed interface GameRequest extends ClientMessage {
      * @param attachments objets liés, transmis tels quels
      */
     record ChatMessage(String channel, String text, String attachments) implements GameRequest {
+    }
+
+    /** GA001 : déplacement demandé, déjà découpé en segments. */
+    record MovementRequest(List<PathCodec.Segment> path) implements GameRequest {
+        public MovementRequest {
+            path = List.copyOf(path);
+        }
+    }
+
+    /** GKK : le client a terminé l'action annoncée (fin d'animation du déplacement). */
+    record ActionFinished(int actionId) implements GameRequest {
+    }
+
+    /** GKE : le client a interrompu l'action, en s'arrêtant sur cette cellule. */
+    record ActionInterrupted(int actionId, int cellId) implements GameRequest {
     }
 }

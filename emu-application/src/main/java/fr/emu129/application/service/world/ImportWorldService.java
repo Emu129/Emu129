@@ -3,14 +3,15 @@ package fr.emu129.application.service.world;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 import fr.emu129.application.port.in.world.ImportWorldResult;
 import fr.emu129.application.port.in.world.ImportWorldUseCase;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.WorldArchive;
 import fr.emu129.domain.character.ExperienceTable;
-import fr.emu129.domain.world.GameMap;
 
 public final class ImportWorldService implements ImportWorldUseCase {
 
@@ -20,34 +21,53 @@ public final class ImportWorldService implements ImportWorldUseCase {
     private final WorldArchive archive;
     private final MapRepository maps;
     private final ExperienceRepository experience;
+    private final TeleporterRepository teleporters;
 
-    public ImportWorldService(WorldArchive archive, MapRepository maps, ExperienceRepository experience) {
+    public ImportWorldService(WorldArchive archive, MapRepository maps, ExperienceRepository experience,
+                              TeleporterRepository teleporters) {
         this.archive = Objects.requireNonNull(archive, "archive");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.experience = Objects.requireNonNull(experience, "experience");
+        this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
     }
 
+    /** Chaque partie du monde est importée séparément : une nouvelle version peut compléter une base existante. */
     @Override
     public ImportWorldResult importIfEmpty() {
-        int existing = maps.count();
-        if (existing > 0) {
-            return new ImportWorldResult.AlreadyImported(existing);
+        boolean mapsMissing = maps.count() == 0;
+        boolean experienceMissing = experience.load().isEmpty();
+        boolean teleportersMissing = teleporters.count() == 0;
+        if (!mapsMissing && !experienceMissing && !teleportersMissing) {
+            return new ImportWorldResult.AlreadyImported(maps.count());
         }
         if (!archive.isAvailable()) {
             return new ImportWorldResult.SourceUnavailable(archive.description());
         }
-        ExperienceTable table = archive.readExperience();
-        experience.save(table);
+        int levels = 0;
+        if (experienceMissing) {
+            ExperienceTable table = archive.readExperience();
+            experience.save(table);
+            levels = table.size();
+        }
+        int importedMaps = mapsMissing ? importInBatches(archive::readMaps, maps::saveAll) : 0;
+        int importedTeleporters = teleportersMissing
+                ? importInBatches(archive::readTeleporters, teleporters::saveAll)
+                : 0;
+        return new ImportWorldResult.Imported(importedMaps, levels, importedTeleporters, archive.description());
+    }
 
-        List<GameMap> batch = new ArrayList<>(BATCH_SIZE);
-        archive.readMaps(map -> {
-            batch.add(map);
+    private static <T> int importInBatches(Consumer<Consumer<T>> reader, Consumer<List<T>> writer) {
+        List<T> batch = new ArrayList<>(BATCH_SIZE);
+        int[] total = {0};
+        reader.accept(item -> {
+            batch.add(item);
+            total[0]++;
             if (batch.size() == BATCH_SIZE) {
-                maps.saveAll(batch);
+                writer.accept(batch);
                 batch.clear();
             }
         });
-        maps.saveAll(batch);
-        return new ImportWorldResult.Imported(maps.count(), table.size(), archive.description());
+        writer.accept(batch);
+        return total[0];
     }
 }

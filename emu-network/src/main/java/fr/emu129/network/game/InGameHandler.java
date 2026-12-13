@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
+import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.domain.account.Account;
@@ -35,6 +36,8 @@ final class InGameHandler {
     static final int LIFE_REGENERATION_MILLIS = 2000;
     static final String WELCOME_MESSAGE_ID = "189";
     static final String CURRENT_ADDRESS_MESSAGE_ID = "0153";
+    /** Une seule action à la fois hors combat : son numéro est toujours 0, comme sur le serveur officiel. */
+    static final int MOVEMENT_ACTION_ID = 0;
     private static final int ROLE_PLAY_CONTEXT = 1;
     private static final String ERROR_COLOR = "ff0000";
 
@@ -81,6 +84,10 @@ final class InGameHandler {
             case GameRequest.GameContextCreation creation -> createContext(creation.type());
             case GameRequest.MapInformation information -> describeMap();
             case GameRequest.ChatMessage message -> speak(message);
+            case GameRequest.MovementRequest movement -> startMovement(movement);
+            case GameRequest.ActionFinished finished -> finishMovement();
+            case GameRequest.ActionInterrupted interrupted -> sendMovementOutcome(
+                    useCases.move().interruptMovement(character.id(), interrupted.cellId()));
             default -> {
                 return false;
             }
@@ -145,6 +152,39 @@ final class InGameHandler {
                 message.text(), message.attachments()));
         if (!(result instanceof SpeakResult.Sent)) {
             LOGGER.debug("Message of {} not sent: {}", character.name().value(), result);
+        }
+    }
+
+    private void startMovement(GameRequest.MovementRequest request) {
+        if (!inGame) {
+            return;
+        }
+        MovementResult result = InGameMapper.toSteps(request.path())
+                .map(steps -> useCases.move().startMovement(character.id(), steps))
+                .orElseGet(() -> new MovementResult.Refused("unknown direction"));
+        if (result instanceof MovementResult.Refused refused) {
+            LOGGER.debug("Movement of {} refused: {}", character.name().value(), refused.reason());
+            sink.send(new InGameResponse.ActionRefused());
+        }
+    }
+
+    private void finishMovement() {
+        if (inGame) {
+            sendMovementOutcome(useCases.move().finishMovement(character.id()));
+        }
+    }
+
+    private void sendMovementOutcome(MovementResult result) {
+        switch (result) {
+            case MovementResult.Arrived arrived -> sink.send(new InGameResponse.Acknowledged());
+            case MovementResult.ChangedMap changed -> {
+                LOGGER.info("{} went to map {} cell {}", character.name().value(), changed.map().id(),
+                        changed.cellId());
+                sink.send(new InGameResponse.MapChangeStarted(character.id().value()));
+                sink.send(new InGameResponse.MapData(changed.map().id(), changed.map().version(), changed.map().key()));
+                sink.send(new InGameResponse.FightCount(0));
+            }
+            default -> LOGGER.debug("Movement outcome ignored: {}", result);
         }
     }
 

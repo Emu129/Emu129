@@ -4,11 +4,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 
+import fr.emu129.protocol.codec.PathCodec;
+
 /** Lit les messages du serveur de jeu. */
 public final class GameMessageParser {
 
     private static final List<String> ACKNOWLEDGED_PREFIXES = List.of("Ai", "Ag", "Ak");
     private static final int CREATION_FIELDS = 6;
+    private static final int ACTION_TYPE_LENGTH = 3;
+    private static final String MOVEMENT_ACTION = "001";
 
     public ClientMessage parse(String raw) {
         if (raw.equals("ping") || raw.equals("qping")) {
@@ -37,6 +41,8 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "context type is not a number"));
             case "GI" -> new GameRequest.MapInformation();
             case "BM" -> parseChatMessage(raw, body);
+            case "GA" -> parseGameAction(raw, body);
+            case "GK" -> parseActionEnd(raw, body);
             case "AS" -> Numbers.parseLong(body)
                     .<ClientMessage>map(GameRequest.CharacterSelection::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "character id is not a number"));
@@ -84,5 +90,34 @@ public final class GameMessageParser {
                 ? new GameRequest.ChatMessage(channel, rest, "")
                 : new GameRequest.ChatMessage(channel, rest.substring(0, lastSeparator),
                         rest.substring(lastSeparator + 1));
+    }
+
+    /** GA + type d'action sur 3 chiffres + arguments ; seul le déplacement (001) est géré pour l'instant. */
+    private static ClientMessage parseGameAction(String raw, String body) {
+        if (body.length() < ACTION_TYPE_LENGTH || !body.startsWith(MOVEMENT_ACTION)) {
+            return new ClientMessage.Unknown(raw);
+        }
+        return PathCodec.decode(body.substring(ACTION_TYPE_LENGTH))
+                .<ClientMessage>map(GameRequest.MovementRequest::new)
+                .orElseGet(() -> new ClientMessage.Malformed(raw, "invalid path"));
+    }
+
+    /** GKK id, ou GKE id|cellule. */
+    private static ClientMessage parseActionEnd(String raw, String body) {
+        if (body.isEmpty()) {
+            return new ClientMessage.Malformed(raw, "missing action end");
+        }
+        String[] fields = body.substring(1).split("\\|");
+        Optional<Integer> actionId = Numbers.parseInt(fields[0]);
+        if (actionId.isEmpty()) {
+            return new ClientMessage.Malformed(raw, "action id is not a number");
+        }
+        return switch (body.charAt(0)) {
+            case 'K' -> new GameRequest.ActionFinished(actionId.get());
+            case 'E' -> fields.length > 1 && Numbers.parseInt(fields[1]).isPresent()
+                    ? new GameRequest.ActionInterrupted(actionId.get(), Numbers.parseInt(fields[1]).get())
+                    : new ClientMessage.Malformed(raw, "missing cell");
+            default -> new ClientMessage.Unknown(raw);
+        };
     }
 }

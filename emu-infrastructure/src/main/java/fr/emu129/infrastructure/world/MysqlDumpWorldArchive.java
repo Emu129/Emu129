@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 import org.slf4j.Logger;
@@ -12,14 +13,19 @@ import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.out.WorldArchive;
 import fr.emu129.domain.character.ExperienceTable;
+import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.Teleporter;
 
 /** Archive du monde au format d'export MySQL des émulateurs 1.29 (tables maps et experience). */
 public final class MysqlDumpWorldArchive implements WorldArchive {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MysqlDumpWorldArchive.class);
     private static final int COORDINATE_PARTS = 3;
+    private static final int TELEPORT_ACTION = 0;
+    private static final int ON_STOP_EVENT = 1;
+    private static final String NO_CONDITION = "-1";
 
     private final Path dump;
     private final MysqlDumpReader reader;
@@ -75,6 +81,45 @@ public final class MysqlDumpWorldArchive implements WorldArchive {
                 row.integer("heigth"),
                 coordinates(row.integer("id"), row.text("mappos")),
                 row.text("mapData"))));
+    }
+
+    /**
+     * Table scripted_cells : seules les téléportations sans condition, déclenchées à l'arrêt sur la
+     * cellule (action 0, événement 1), sont reprises. Les autres actions viendront avec leurs systèmes.
+     */
+    @Override
+    public void readTeleporters(Consumer<Teleporter> consumer) {
+        int[] skipped = {0};
+        reader.readTable("scripted_cells", row -> {
+            Optional<Teleporter> teleporter = toTeleporter(row);
+            if (teleporter.isPresent()) {
+                consumer.accept(teleporter.get());
+            } else {
+                skipped[0]++;
+            }
+        });
+        if (skipped[0] > 0) {
+            LOGGER.info("{} scripted cells skipped (conditions or actions not supported yet)", skipped[0]);
+        }
+    }
+
+    private static Optional<Teleporter> toTeleporter(MysqlDumpReader.Row row) {
+        String condition = row.text("Conditions").trim();
+        if (row.integer("ActionID") != TELEPORT_ACTION || row.integer("EventID") != ON_STOP_EVENT
+                || !(condition.isEmpty() || NO_CONDITION.equals(condition))) {
+            return Optional.empty();
+        }
+        String[] target = row.text("ActionsArgs").split(",");
+        try {
+            if (target.length >= 2) {
+                return Optional.of(new Teleporter(
+                        new MapPosition(row.integer("MapID"), row.integer("CellID")),
+                        new MapPosition(Integer.parseInt(target[0].trim()), Integer.parseInt(target[1].trim()))));
+            }
+        } catch (IllegalArgumentException e) {
+            LOGGER.debug("Unreadable teleporter {}", row.values());
+        }
+        return Optional.empty();
     }
 
     /** « x,y,sous-zone » ; une valeur illisible donne des coordonnées inconnues. */

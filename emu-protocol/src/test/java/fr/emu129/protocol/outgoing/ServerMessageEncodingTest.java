@@ -6,6 +6,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.protocol.codec.PathCodec;
+
 /** Le format exact attendu par le client 1.29.1 (vérifié contre les sources d'iCore). */
 class ServerMessageEncodingTest {
 
@@ -82,5 +84,14 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.ActorRemoved(3).encode()).isEqualTo("GM|-3");
         assertThat(new ChatResponse.ChatMessage("", 3, "Bou-Tal", "Salut", "").encode())
                 .isEqualTo("cMK|3|Bou-Tal|Salut|");
+    }
+
+    @Test
+    void encodesMovement() {
+        assertThat(new InGameResponse.MovementStarted(0, 3, 311, List.of(new PathCodec.Segment(1, 337))).encode())
+                .isEqualTo("GA0;1;3;ae3bfr");
+        assertThat(PathCodec.decode("bfr")).contains(List.of(new PathCodec.Segment(1, 337)));
+        assertThat(new InGameResponse.ActionRefused().encode()).isEqualTo("GA;0");
+        assertThat(new InGameResponse.MapChangeStarted(3).encode()).isEqualTo("GA;2;3;");
     }
 }

@@ -12,6 +12,8 @@ import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
+import fr.emu129.application.port.in.game.MoveUseCase;
+import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.out.GameNotification;
@@ -37,7 +39,9 @@ import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.PathStep;
 import fr.emu129.network.transport.RecordingSink;
 
 class GameSessionTest {
@@ -49,6 +53,8 @@ class GameSessionTest {
             Colors.DEFAULT, Kamas.ZERO, new MapPosition(7411, 311));
     private static final GameMap ASTRUB = new GameMap(7411, "0711291819", "6b6579", 15, 17,
             new MapCoordinates(4, -19, 440), "");
+
+    private static final GameMap NEXT_MAP = new GameMap(7412, "0711291819", "", 15, 17, MapCoordinates.UNKNOWN, "");
 
     private final RecordingSink sink = new RecordingSink();
     private final List<SpeakCommand> spoken = new ArrayList<>();
@@ -75,6 +81,27 @@ class GameSessionTest {
                 command -> {
                     spoken.add(command);
                     return new SpeakResult.Sent(1);
+                },
+                new MoveUseCase() {
+                    @Override
+                    public MovementResult startMovement(CharacterId characterId, List<PathStep> requestedPath) {
+                        if (requestedPath.getLast().cellId() == 0) {
+                            return new MovementResult.Refused("test");
+                        }
+                        MovementPath path = new MovementPath(311, requestedPath);
+                        connection.notify(new GameNotification.PlayerMoving(characterId, path));
+                        return new MovementResult.Started(path);
+                    }
+
+                    @Override
+                    public MovementResult finishMovement(CharacterId characterId) {
+                        return new MovementResult.ChangedMap(NEXT_MAP, 36);
+                    }
+
+                    @Override
+                    public MovementResult interruptMovement(CharacterId characterId, int reachedCellId) {
+                        return new MovementResult.Arrived(reachedCellId);
+                    }
                 }));
     }
 
@@ -140,6 +167,15 @@ class GameSessionTest {
         connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.MAP, CRA, new ChatText("Salut"), ""));
         connection.notify(new GameNotification.PlayerDisappeared(new CharacterId(4)));
         assertThat(sink.sent()).endsWith("cMK|9|Archer|Salut|", "GM|-4");
+
+        session.onMessage("GA001bfr");
+        assertThat(sink.last()).isEqualTo("GA0;1;9;ae3bfr");
+        session.onMessage("GA001baa");
+        assertThat(sink.last()).isEqualTo("GA;0");
+        session.onMessage("GKE0|330");
+        assertThat(sink.last()).isEqualTo("BN");
+        session.onMessage("GKK0");
+        assertThat(sink.sent()).endsWith("GA;2;9;", "GDM|7412|0711291819|", "fC0");
 
         session.onDisconnected();
         assertThat(left).containsExactly(CRA.id());

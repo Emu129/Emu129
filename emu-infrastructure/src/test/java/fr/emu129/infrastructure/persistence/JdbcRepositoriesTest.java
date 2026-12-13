@@ -79,6 +79,9 @@ class JdbcRepositoriesTest {
         assertThat(characters.countByAccount(owner.id())).isEqualTo(1);
         assertThat(characters.existsByName(new CharacterName("SADI"))).isTrue();
 
+        characters.updatePosition(created.id(), new MapPosition(7412, 36));
+        assertThat(characters.findById(created.id()).orElseThrow().position()).isEqualTo(new MapPosition(7412, 36));
+
         characters.remove(created.id());
         assertThat(characters.findById(created.id())).isEmpty();
     }

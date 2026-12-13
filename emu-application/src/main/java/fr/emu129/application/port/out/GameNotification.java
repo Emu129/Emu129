@@ -7,6 +7,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.world.MovementPath;
 
 /** Ce qu'un joueur en jeu doit apprendre de ce qui se passe autour de lui. */
 public sealed interface GameNotification {
@@ -15,6 +16,14 @@ public sealed interface GameNotification {
     record PlayerAppeared(MapActor actor) implements GameNotification {
         public PlayerAppeared {
             Objects.requireNonNull(actor, "actor");
+        }
+    }
+
+    /** Un personnage commence à se déplacer sur la carte. */
+    record PlayerMoving(CharacterId characterId, MovementPath path) implements GameNotification {
+        public PlayerMoving {
+            Objects.requireNonNull(characterId, "characterId");
+            Objects.requireNonNull(path, "path");
         }
     }
 

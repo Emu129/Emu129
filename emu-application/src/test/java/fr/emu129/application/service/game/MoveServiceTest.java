@@ -1,0 +1,123 @@
+package fr.emu129.application.service.game;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.port.in.game.MovementResult;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.PathStep;
+import fr.emu129.domain.world.PlayerArrivedOnCell;
+import fr.emu129.domain.world.PlayerEnteredMap;
+import fr.emu129.domain.world.Teleporter;
+
+class MoveServiceTest {
+
+    private static final int MAP_ID = 7411;
+    private static final int NEXT_MAP_ID = 7412;
+    private static final String WALKABLE = "HhGaeaaaaa";
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final RecordingEventPublisher events = new RecordingEventPublisher();
+    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events);
+    private final MoveService move = new MoveService(presence, maps, teleporters, characters, events);
+    private final RecordingConnection walker = new RecordingConnection();
+    private final RecordingConnection watcher = new RecordingConnection();
+    private final RecordingConnection farAway = new RecordingConnection();
+    private final PlayerCharacter walkerCharacter;
+
+    MoveServiceTest() {
+        maps.saveAll(List.of(map(MAP_ID), map(NEXT_MAP_ID)));
+        teleporters.saveAll(List.of(new Teleporter(new MapPosition(MAP_ID, 103), new MapPosition(NEXT_MAP_ID, 300))));
+        walkerCharacter = character("Marcheur", MAP_ID);
+        enterGame.enterGame(walkerCharacter, walker);
+        enterGame.enterGame(character("Badaud", MAP_ID), watcher);
+        enterGame.enterGame(character("Voisin", NEXT_MAP_ID), farAway);
+        walker.received().clear();
+        watcher.received().clear();
+        farAway.received().clear();
+    }
+
+    private static GameMap map(int id) {
+        return new GameMap(id, "v", "", 15, 17, MapCoordinates.UNKNOWN, WALKABLE.repeat(479));
+    }
+
+    private PlayerCharacter character(String name, int mapId) {
+        return characters.add(new CharacterDraft(new AccountId(1), new CharacterName(name), Breed.IOP, Gender.MALE,
+                new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(mapId, 100)));
+    }
+
+    @Test
+    void movementIsAnnouncedToTheMapThenSavedOnArrival() {
+        MovementResult started = move.startMovement(walkerCharacter.id(),
+                List.of(new PathStep(Orientation.SOUTH_EAST, 130)));
+
+        assertThat(started).isInstanceOf(MovementResult.Started.class);
+        assertThat(walker.received()).singleElement().isInstanceOf(GameNotification.PlayerMoving.class);
+        assertThat(watcher.received()).singleElement().isInstanceOf(GameNotification.PlayerMoving.class);
+        assertThat(farAway.received()).isEmpty();
+
+        assertThat(move.finishMovement(walkerCharacter.id())).isEqualTo(new MovementResult.Arrived(130));
+        assertThat(characters.savedPosition(walkerCharacter.id())).contains(new MapPosition(MAP_ID, 130));
+        assertThat(presence.find(walkerCharacter.id()).orElseThrow().orientation()).isEqualTo(Orientation.SOUTH_EAST);
+        assertThat(events.published()).last().isInstanceOf(PlayerArrivedOnCell.class);
+        assertThat(move.finishMovement(walkerCharacter.id())).isEqualTo(new MovementResult.NothingInProgress());
+    }
+
+    @Test
+    void invalidPathIsRefused() {
+        assertThat(move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 99))))
+                .isInstanceOf(MovementResult.Refused.class);
+        assertThat(watcher.received()).isEmpty();
+    }
+
+    @Test
+    void interruptedMovementStopsOnTheReachedCellOnlyIfItIsOnThePath() {
+        move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 105)));
+        assertThat(move.interruptMovement(walkerCharacter.id(), 102)).isEqualTo(new MovementResult.Arrived(102));
+
+        move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 105)));
+        assertThat(move.interruptMovement(walkerCharacter.id(), 400)).isEqualTo(new MovementResult.Arrived(102));
+    }
+
+    @Test
+    void stoppingOnATeleporterChangesMap() {
+        move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 103)));
+        watcher.received().clear();
+
+        MovementResult result = move.finishMovement(walkerCharacter.id());
+
+        assertThat(result).isEqualTo(new MovementResult.ChangedMap(map(NEXT_MAP_ID), 300));
+        assertThat(watcher.received()).containsExactly(new GameNotification.PlayerDisappeared(walkerCharacter.id()));
+        assertThat(farAway.received()).singleElement().isInstanceOf(GameNotification.PlayerAppeared.class);
+        assertThat(presence.playersOn(NEXT_MAP_ID)).hasSize(2);
+        assertThat(characters.savedPosition(walkerCharacter.id())).contains(new MapPosition(NEXT_MAP_ID, 300));
+        assertThat(events.published()).last().isInstanceOf(PlayerEnteredMap.class);
+    }
+}

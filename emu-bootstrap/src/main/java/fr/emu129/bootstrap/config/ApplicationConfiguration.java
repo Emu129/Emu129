@@ -13,6 +13,7 @@ import fr.emu129.application.port.out.GameTicketStore;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.WorldArchive;
 import fr.emu129.application.service.account.AuthenticateAccountService;
 import fr.emu129.application.service.account.IssueGameTicketService;
@@ -26,6 +27,7 @@ import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
+import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.world.ImportWorldService;
 import fr.emu129.domain.character.CharacterNameGenerator;
@@ -97,8 +99,15 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    ImportWorldService importWorldService(WorldArchive archive, MapRepository maps, ExperienceRepository experience) {
-        return new ImportWorldService(archive, maps, experience);
+    ImportWorldService importWorldService(WorldArchive archive, MapRepository maps, ExperienceRepository experience,
+                                          TeleporterRepository teleporters) {
+        return new ImportWorldService(archive, maps, experience, teleporters);
+    }
+
+    @Bean
+    MoveService moveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
+                            CharacterRepository characters, DomainEventPublisher events) {
+        return new MoveService(presence, maps, teleporters, characters, events);
     }
 
     @Bean

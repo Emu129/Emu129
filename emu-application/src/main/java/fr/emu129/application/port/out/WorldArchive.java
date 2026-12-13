@@ -4,6 +4,7 @@ import java.util.function.Consumer;
 
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.Teleporter;
 
 /** Source externe des données du monde, lue une seule fois pour remplir la base monde. */
 public interface WorldArchive {
@@ -17,4 +18,7 @@ public interface WorldArchive {
 
     /** Lit les cartes une à une, sans tout garder en mémoire. */
     void readMaps(Consumer<GameMap> consumer);
+
+    /** Lit les téléporteurs (bords de carte, portes…) un à un. */
+    void readTeleporters(Consumer<Teleporter> consumer);
 }

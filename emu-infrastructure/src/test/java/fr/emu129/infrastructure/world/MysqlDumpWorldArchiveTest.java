@@ -15,8 +15,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.Teleporter;
 
 class MysqlDumpWorldArchiveTest {
 
@@ -45,6 +47,19 @@ class MysqlDumpWorldArchiveTest {
             INSERT INTO `maps` VALUES ('7411', '0711291819', '15', '17', 'ab|cd', '6b6579', 'Hhaaeaaaaa', '4,-19,440');
             INSERT INTO `maps` VALUES ('5', 'v', '15', '17', '|', '', 'it\\'s, (odd)', 'broken'), \
             ('6', 'w', '1', '1', NULL, '', '', '1,2,3');
+            CREATE TABLE `scripted_cells` (
+              `MapID` int(11) NOT NULL,
+              `CellID` int(11) NOT NULL,
+              `ActionID` int(11) NOT NULL,
+              `EventID` int(11) NOT NULL,
+              `ActionsArgs` text NOT NULL,
+              `Conditions` text NOT NULL,
+              KEY `MapID` (`MapID`)
+            ) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+            INSERT INTO `scripted_cells` VALUES ('7411', '456', '0', '1', '7412,36', '');
+            INSERT INTO `scripted_cells` VALUES ('7411', '22', '0', '1', '7410,458', '-1');
+            INSERT INTO `scripted_cells` VALUES ('7411', '30', '0', '1', '7410,1', 'PL>5');
+            INSERT INTO `scripted_cells` VALUES ('7411', '31', '101', '1', '1', '');
             """;
 
     @TempDir
@@ -85,5 +100,14 @@ class MysqlDumpWorldArchiveTest {
         MysqlDumpWorldArchive.repairDecreasingLevels(floors);
         assertThat(floors).containsEntry(3, 551_157_500L);
         assertThat(ExperienceTable.of(floors).size()).isEqualTo(4);
+    }
+
+    @Test
+    void readsOnlyUnconditionalTeleporters() throws IOException {
+        List<Teleporter> teleporters = new ArrayList<>();
+        archive().readTeleporters(teleporters::add);
+        assertThat(teleporters).containsExactly(
+                new Teleporter(new MapPosition(7411, 456), new MapPosition(7412, 36)),
+                new Teleporter(new MapPosition(7411, 22), new MapPosition(7410, 458)));
     }
 }

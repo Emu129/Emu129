@@ -35,8 +35,9 @@ class WorldImporter implements SmartInitializingSingleton {
         switch (importWorld.importIfEmpty()) {
             case ImportWorldResult.AlreadyImported already -> LOGGER.info("World database: {} maps", already.maps());
             case ImportWorldResult.Imported imported -> LOGGER.info(
-                    "World imported from {}: {} maps, {} experience levels in {} ms", imported.source(),
-                    imported.maps(), imported.experienceLevels(), (System.nanoTime() - start) / 1_000_000);
+                    "World imported from {}: {} maps, {} experience levels, {} teleporters in {} ms",
+                    imported.source(), imported.maps(), imported.experienceLevels(), imported.teleporters(),
+                    (System.nanoTime() - start) / 1_000_000);
             case ImportWorldResult.SourceUnavailable unavailable -> LOGGER.warn(
                     "World database is empty and {} was not found: characters cannot enter the game. "
                             + "Set emu.world.archive to the path of Database.sql.", unavailable.source());

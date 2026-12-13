@@ -13,6 +13,7 @@ import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
+import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
 import fr.emu129.infrastructure.ticket.InMemoryGameTicketStore;
@@ -55,6 +56,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcExperienceRepository experienceRepository(WorldDatabase world) {
         return new JdbcExperienceRepository(world.jdbc(), world.transaction());
+    }
+
+    @Bean
+    JdbcTeleporterRepository teleporterRepository(WorldDatabase world) {
+        return new JdbcTeleporterRepository(world.jdbc(), world.transaction());
     }
 
     @Bean

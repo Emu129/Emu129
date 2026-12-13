@@ -1,7 +1,9 @@
 package fr.emu129.application.fake;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import fr.emu129.application.port.out.CharacterRepository;
@@ -9,6 +11,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 
 public final class InMemoryCharacterRepository implements CharacterRepository {
@@ -46,6 +49,19 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     @Override
     public void remove(CharacterId id) {
         characters.removeIf(character -> character.id().equals(id));
+    }
+
+    /** Les positions sauvegardées, par personnage, pour les tests de déplacement. */
+    private final Map<CharacterId, MapPosition> savedPositions = new HashMap<>();
+
+    @Override
+    public void updatePosition(CharacterId id, MapPosition position) {
+        savedPositions.put(id, position);
+        characters.replaceAll(character -> character.id().equals(id) ? character.movedTo(position) : character);
+    }
+
+    public Optional<MapPosition> savedPosition(CharacterId id) {
+        return Optional.ofNullable(savedPositions.get(id));
     }
 
     public List<PlayerCharacter> all() {

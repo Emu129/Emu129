@@ -1,0 +1,94 @@
+package fr.emu129.domain.world;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Un trajet validé sur une carte : chaque cellule traversée existe et est marchable.
+ * Comme sur le serveur officiel, un trajet qui bute sur un obstacle s'arrête juste avant.
+ */
+public record MovementPath(int start, List<PathStep> steps) {
+
+    /** Au-delà, un segment est forcément faux : la plus grande carte ne fait pas 64 cellules de large. */
+    static final int MAX_CELLS_PER_STEP = 64;
+
+    public MovementPath {
+        Objects.requireNonNull(steps, "steps");
+        steps = List.copyOf(steps);
+        if (steps.isEmpty()) {
+            throw new IllegalArgumentException("A path has at least one step");
+        }
+    }
+
+    public int destination() {
+        return steps.getLast().cellId();
+    }
+
+    public Orientation finalOrientation() {
+        return steps.getLast().direction();
+    }
+
+    /** Vrai si le trajet passe par cette cellule (départ compris). */
+    public boolean passesThrough(int cellId, MapLayout layout) {
+        if (cellId == start) {
+            return true;
+        }
+        int current = start;
+        for (PathStep step : steps) {
+            for (int moves = 0; current != step.cellId() && moves < MAX_CELLS_PER_STEP; moves++) {
+                current = step.direction().neighbourOf(current, layout.width());
+                if (current == cellId) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Valide le trajet demandé par le client.
+     *
+     * @return vide si le trajet sort de la carte, n'atteint jamais la cible d'un segment, ou ne fait pas bouger
+     */
+    public static Optional<MovementPath> validate(MapLayout layout, int start, List<PathStep> requested) {
+        Objects.requireNonNull(layout, "layout");
+        if (layout.cell(start).isEmpty()) {
+            return Optional.empty();
+        }
+        List<PathStep> accepted = new ArrayList<>();
+        int current = start;
+        for (PathStep step : requested) {
+            if (layout.cell(step.cellId()).isEmpty()) {
+                return Optional.empty();
+            }
+            int cursor = current;
+            boolean blocked = false;
+            boolean reached = false;
+            for (int moves = 0; moves < MAX_CELLS_PER_STEP && !blocked && !reached; moves++) {
+                int next = step.direction().neighbourOf(cursor, layout.width());
+                if (layout.cell(next).isEmpty()) {
+                    return Optional.empty();
+                }
+                if (layout.isWalkable(next)) {
+                    cursor = next;
+                    reached = cursor == step.cellId();
+                } else {
+                    blocked = true;
+                }
+            }
+            if (!reached && !blocked) {
+                return Optional.empty();
+            }
+            if (cursor != current) {
+                accepted.add(new PathStep(step.direction(), cursor));
+            }
+            if (blocked) {
+                break;
+            }
+            current = cursor;
+        }
+        return accepted.isEmpty() ? Optional.empty() : Optional.of(new MovementPath(start, accepted));
+    }
+}

@@ -3,6 +3,8 @@ package fr.emu129.protocol.outgoing;
 import java.util.List;
 import java.util.Objects;
 
+import fr.emu129.protocol.codec.PathCodec;
+
 /** Messages du jeu une fois le personnage choisi : fiche, sorts, carte, personnages visibles. */
 public sealed interface InGameResponse extends ServerMessage {
 
@@ -217,6 +219,44 @@ public sealed interface InGameResponse extends ServerMessage {
         @Override
         public String encode() {
             return "GM|-" + actorId;
+        }
+    }
+
+    /** GA&lt;action&gt;;1;&lt;id&gt;;a&lt;départ&gt;&lt;trajet&gt; : un personnage se déplace. */
+    record MovementStarted(int actionId, long actorId, int startCell, List<PathCodec.Segment> path)
+            implements InGameResponse {
+
+        public MovementStarted {
+            path = List.copyOf(path);
+        }
+
+        @Override
+        public String encode() {
+            return "GA" + actionId + ";1;" + actorId + ";a" + PathCodec.encodeCell(startCell) + PathCodec.encode(path);
+        }
+    }
+
+    /** GA;0 : action refusée, le client reste sur place. */
+    record ActionRefused() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;0";
+        }
+    }
+
+    /** GA;2;id; : le personnage quitte la carte (écran de transition). */
+    record MapChangeStarted(long actorId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;2;" + actorId + ';';
+        }
+    }
+
+    /** BN : accusé de réception sans contenu. */
+    record Acknowledged() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "BN";
         }
     }
 }

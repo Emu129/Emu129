@@ -17,8 +17,10 @@ import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.Teleporter;
 
 /** Vérifie la base monde (migrations dédiées) sur une vraie base SQLite. */
 class JdbcWorldRepositoriesTest {
@@ -67,5 +69,18 @@ class JdbcWorldRepositoriesTest {
         assertThat(experience.load().ceilingOf(new Level(2))).isEqualTo(650);
         JdbcExperienceRepository reloaded = new JdbcExperienceRepository(jdbc, transaction);
         assertThat(reloaded.load().floorsByLevel()).containsOnly(Map.entry(1, 0L), Map.entry(2, 110L), Map.entry(3, 650L));
+    }
+
+    @Test
+    void storesTeleportersOnePerCell() {
+        JdbcTeleporterRepository teleporters = new JdbcTeleporterRepository(jdbc, transaction);
+        MapPosition border = new MapPosition(7411, 456);
+        teleporters.saveAll(List.of(new Teleporter(border, new MapPosition(7412, 36))));
+        teleporters.saveAll(List.of(new Teleporter(border, new MapPosition(7412, 1)),
+                new Teleporter(border, new MapPosition(7412, 37))));
+
+        assertThat(teleporters.count()).isEqualTo(1);
+        assertThat(teleporters.findAt(border)).contains(new Teleporter(border, new MapPosition(7412, 37)));
+        assertThat(teleporters.findAt(new MapPosition(7411, 1))).isEmpty();
     }
 }

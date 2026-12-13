@@ -30,6 +30,10 @@ public record PlayerCharacter(
         Objects.requireNonNull(position, "position");
     }
 
+    public PlayerCharacter movedTo(MapPosition newPosition) {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, newPosition);
+    }
+
     public int skin() {
         return breed.skinFor(gender);
     }

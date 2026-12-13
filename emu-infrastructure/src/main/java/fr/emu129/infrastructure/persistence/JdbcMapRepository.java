@@ -6,6 +6,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -14,11 +16,15 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 
-/** Cartes de la base monde. SQL standard : identique sur SQLite et PostgreSQL. */
+/**
+ * Cartes de la base monde. SQL standard : identique sur SQLite et PostgreSQL. Les cartes ne changent
+ * pas en cours de partie : chacune est gardée en mémoire après sa première lecture.
+ */
 public final class JdbcMapRepository implements MapRepository {
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;
+    private final ConcurrentMap<Integer, GameMap> cache = new ConcurrentHashMap<>();
 
     public JdbcMapRepository(JdbcTemplate jdbc, TransactionTemplate transaction) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
@@ -27,9 +33,14 @@ public final class JdbcMapRepository implements MapRepository {
 
     @Override
     public Optional<GameMap> findById(int mapId) {
+        GameMap cached = cache.get(mapId);
+        if (cached != null) {
+            return Optional.of(cached);
+        }
         List<GameMap> found = jdbc.query("""
                 SELECT id, version, encryption_key, width, height, x, y, sub_area_id, cell_data
                 FROM maps WHERE id = ?""", JdbcMapRepository::toMap, mapId);
+        found.forEach(map -> cache.put(map.id(), map));
         return found.stream().findFirst();
     }
 
@@ -48,6 +59,7 @@ public final class JdbcMapRepository implements MapRepository {
         List<Object[]> rows = maps.stream().map(map -> new Object[] {
             map.id(), map.version(), map.key(), map.width(), map.height(), map.coordinates().x(),
             map.coordinates().y(), map.coordinates().subAreaId(), map.cellData()}).toList();
+        maps.forEach(map -> cache.remove(map.id()));
         transaction.executeWithoutResult(status -> {
             jdbc.batchUpdate("DELETE FROM maps WHERE id = ?",
                     maps.stream().map(map -> new Object[] {map.id()}).toList());

@@ -119,8 +119,10 @@ class ApplicationConfiguration {
 
     @Bean
     EnterGameService enterGameService(MapRepository maps, ExperienceRepository experience,
-                                      PresenceRegistry presence, DomainEventPublisher events) {
-        return new EnterGameService(maps, experience, presence, events);
+                                      PresenceRegistry presence, DomainEventPublisher events,
+                                      CharacterRepository characters, CharacterRules rules) {
+        return new EnterGameService(maps, experience, presence, events, characters,
+                rules.startingConditions().position());
     }
 
     @Bean

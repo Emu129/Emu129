@@ -6,6 +6,7 @@ import java.util.Optional;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.GameEntry;
+import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameNotification;
@@ -15,6 +16,7 @@ import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.ExperienceTable;
+import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.Orientation;
@@ -26,32 +28,47 @@ public final class EnterGameService implements EnterGameUseCase {
     private final ExperienceRepository experience;
     private final PresenceRegistry presence;
     private final DomainEventPublisher events;
+    private final CharacterRepository characters;
+    private final MapPosition fallback;
 
+    /**
+     * @param fallback où ramener un personnage dont la carte n'existe plus (retirée de la base monde)
+     */
     public EnterGameService(MapRepository maps, ExperienceRepository experience, PresenceRegistry presence,
-                            DomainEventPublisher events) {
+                            DomainEventPublisher events, CharacterRepository characters, MapPosition fallback) {
         this.maps = Objects.requireNonNull(maps, "maps");
         this.experience = Objects.requireNonNull(experience, "experience");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.events = Objects.requireNonNull(events, "events");
+        this.characters = Objects.requireNonNull(characters, "characters");
+        this.fallback = Objects.requireNonNull(fallback, "fallback");
     }
 
     @Override
-    public EnterGameResult enterGame(PlayerCharacter character, PlayerConnection connection) {
-        int mapId = character.position().mapId();
-        Optional<GameMap> map = maps.findById(mapId);
-        if (map.isEmpty()) {
-            return new EnterGameResult.MapNotFound(mapId);
+    public EnterGameResult enterGame(PlayerCharacter savedCharacter, PlayerConnection connection) {
+        Optional<GameMap> savedMap = maps.findById(savedCharacter.position().mapId());
+        if (savedMap.isPresent()) {
+            return enter(savedCharacter, savedMap.get(), connection);
         }
+        Optional<GameMap> startMap = maps.findById(fallback.mapId());
+        if (startMap.isEmpty()) {
+            return new EnterGameResult.MapNotFound(savedCharacter.position().mapId());
+        }
+        characters.updatePosition(savedCharacter.id(), fallback);
+        return enter(savedCharacter.movedTo(fallback), startMap.get(), connection);
+    }
+
+    private EnterGameResult enter(PlayerCharacter character, GameMap map, PlayerConnection connection) {
         OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, connection);
         GameNotification appeared = new GameNotification.PlayerAppeared(player.toActor());
-        presence.playersOn(mapId).stream()
+        presence.playersOn(map.id()).stream()
                 .filter(other -> !other.character().id().equals(character.id()))
                 .forEach(other -> other.connection().notify(appeared));
         presence.place(player);
-        events.publish(new PlayerEnteredMap(character, map.get()));
+        events.publish(new PlayerEnteredMap(character, map));
 
         ExperienceTable table = experience.load();
-        return new EnterGameResult.Entered(new GameEntry(character, map.get(), Characteristics.of(character),
+        return new EnterGameResult.Entered(new GameEntry(character, map, Characteristics.of(character),
                 table.floorOf(character.level()), table.ceilingOf(character.level())));
     }
 }

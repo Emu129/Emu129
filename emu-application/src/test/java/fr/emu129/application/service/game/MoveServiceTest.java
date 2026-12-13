@@ -45,7 +45,8 @@ class MoveServiceTest {
     private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final RecordingEventPublisher events = new RecordingEventPublisher();
-    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events);
+    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events,
+            characters, new MapPosition(MAP_ID, 311));
     private final MoveService move = new MoveService(presence, maps, teleporters, characters, events);
     private final RecordingConnection walker = new RecordingConnection();
     private final RecordingConnection watcher = new RecordingConnection();

@@ -70,7 +70,7 @@ class WorldImporter implements SmartInitializingSingleton {
                         (System.nanoTime() - start) / 1_000_000, done.reversioned().size(), done.completed().size(),
                         done.removed().size());
                 if (!done.removed().isEmpty()) {
-                    LOGGER.info("Maps removed (missing from the client or unreadable): {}", done.removed());
+                    LOGGER.info("Maps removed (missing from the client, client drafts or unreadable): {}", done.removed());
                 }
             }
         }

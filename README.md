@@ -24,7 +24,9 @@ Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
   Ensuite, à chaque lancement, la base est alignée sur les cartes de ton client (`emu.world.client-maps`,
   son dossier `data\maps`) : le client reste bloqué sur une carte dont il n'a pas la version exacte.
   Une carte dont le client a une autre version prend sa version, avec la clé retrouvée à partir de
-  son fichier (environ une minute la première fois) ; une carte absente du client est retirée.
+  son fichier (environ une minute la première fois) ; une carte absente du client, ou que seul le
+  client possède sous forme de brouillon, est retirée. Un personnage resté sur une carte retirée
+  revient à la carte de départ.
 - `logs\packets.log` : chaque paquet échangé avec le client, horodaté.
 
 ## Architecture

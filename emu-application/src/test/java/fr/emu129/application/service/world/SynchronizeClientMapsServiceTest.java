@@ -53,7 +53,7 @@ class SynchronizeClientMapsServiceTest {
     void switchesAMapToTheClientVersionWithTheKeyFoundInItsFile() {
         String clientKey = key(140);
         String clientCells = cellData();
-        maps.saveAll(List.of(map(30, NEW, MapCipher.encodeKey(key(150)), "")));
+        maps.saveAll(List.of(map(30, NEW, MapCipher.encodeKey(key(150)), cellData())));
         client.add(30, OLD, encrypt(clientCells, clientKey));
 
         ClientMapsSynchronization result = service.synchronize();
@@ -78,6 +78,18 @@ class SynchronizeClientMapsServiceTest {
         assertThat(result).isInstanceOfSatisfying(Synchronized.class,
                 done -> assertThat(done.completed()).containsExactly(31));
         assertThat(maps.findById(31).orElseThrow().cellData()).isEqualTo(cells);
+    }
+
+    @Test
+    void removesAMapUnreadableInTheArchiveWhenTheClientHasAnotherVersion() {
+        maps.saveAll(List.of(map(33, NEW, MapCipher.encodeKey(key(150)), "")));
+        client.add(33, OLD, encrypt(cellData(), key(140)));
+
+        ClientMapsSynchronization result = service.synchronize();
+
+        assertThat(result).isInstanceOfSatisfying(Synchronized.class,
+                done -> assertThat(done.removed()).containsExactly(33));
+        assertThat(maps.findById(33)).isEmpty();
     }
 
     @Test

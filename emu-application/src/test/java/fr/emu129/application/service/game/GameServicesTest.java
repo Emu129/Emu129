@@ -7,6 +7,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.RecordingConnection;
@@ -41,11 +42,14 @@ class GameServicesTest {
 
     private static final int MAP_ID = 7411;
     private static final int OTHER_MAP_ID = 7412;
+    private static final int START_MAP_ID = OTHER_MAP_ID;
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
     private final RecordingEventPublisher events = new RecordingEventPublisher();
-    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events);
+    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events,
+            characters, new MapPosition(START_MAP_ID, 311));
     private final DescribeMapService describeMap = new DescribeMapService(presence);
     private final LeaveGameService leaveGame = new LeaveGameService(presence, events);
     private final SpeakService speak = new SpeakService(presence, events);
@@ -80,7 +84,20 @@ class GameServicesTest {
     }
 
     @Test
-    void unknownMapIsReported() {
+    void characterOnARemovedMapIsBroughtBackToTheStart() {
+        EnterGameResult result = enterGame.enterGame(character(1, "Perdu", 1), new RecordingConnection());
+
+        assertThat(result).isInstanceOfSatisfying(EnterGameResult.Entered.class, entered -> {
+            assertThat(entered.entry().map().id()).isEqualTo(START_MAP_ID);
+            assertThat(entered.entry().character().position()).isEqualTo(new MapPosition(START_MAP_ID, 311));
+        });
+        assertThat(characters.savedPosition(new CharacterId(1))).contains(new MapPosition(START_MAP_ID, 311));
+    }
+
+    @Test
+    void unknownMapIsReportedWhenTheStartMapIsMissingToo() {
+        maps.deleteAll(List.of(START_MAP_ID));
+
         assertThat(enterGame.enterGame(character(1, "Perdu", 1), new RecordingConnection()))
                 .isEqualTo(new EnterGameResult.MapNotFound(1));
         assertThat(describeMap.describeMapOf(new CharacterId(1))).isEmpty();

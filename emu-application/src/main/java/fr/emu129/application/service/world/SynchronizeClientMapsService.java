@@ -21,6 +21,9 @@ import fr.emu129.domain.world.cipher.MapKeyRecovery;
  * et la clé qui l'ouvre. L'archive du monde peut venir d'un autre client (cartes plus récentes,
  * ou absentes) : on corrige la base à partir des fichiers du client du joueur.
  *
+ * <p>Une carte sans cellules dans l'archive et dans une autre version chez le client est retirée :
+ * l'archive n'a pas pu la lire et la version du client est en général un brouillon (ex. 7395).
+ *
  * <p>Sans effet une fois la base alignée : les lancements suivants ne font que comparer les versions.
  */
 public final class SynchronizeClientMapsService implements SynchronizeClientMapsUseCase {
@@ -49,6 +52,9 @@ public final class SynchronizeClientMapsService implements SynchronizeClientMaps
         for (GameMap map : known) {
             String clientVersion = clientVersions.get(map.id());
             if (clientVersion == null) {
+                removed.add(map.id());
+            } else if (!clientVersion.equals(map.version()) && map.cellData().isEmpty()) {
+                // Ni l'archive ni le client n'ont une version jouable : souvent un brouillon côté client.
                 removed.add(map.id());
             } else if (!clientVersion.equals(map.version())) {
                 outdated.add(map);

@@ -114,7 +114,7 @@ final class InGameHandler {
                 inGame = true;
                 GameEntry entry = entered.entry();
                 LOGGER.info("{} entered map {} at cell {}", character.name().value(), entry.map().id(),
-                        character.position().cellId());
+                        entry.character().position().cellId());
                 sink.send(new InGameResponse.GameContextCreated(character.name().value()));
                 sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(entry)));
                 sink.send(new InGameResponse.MapData(entry.map().id(), entry.map().version(), entry.map().key()));

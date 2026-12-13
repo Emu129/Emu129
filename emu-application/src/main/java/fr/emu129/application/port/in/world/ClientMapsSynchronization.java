@@ -16,7 +16,8 @@ public sealed interface ClientMapsSynchronization {
      * @param upToDate     cartes déjà identiques au client
      * @param reversioned  cartes passées à la version du client, clé retrouvée à partir de son fichier
      * @param completed    cartes dont les cellules manquaient et ont été lues dans le fichier du client
-     * @param removed      cartes retirées : absentes du client, ou dont la clé n'a pas pu être retrouvée
+     * @param removed      cartes retirées : absentes du client, douteuses (sans cellules dans l'archive
+     *                     et d'une autre version chez le client) ou dont la clé reste introuvable
      */
     record Synchronized(String source, int upToDate, List<Integer> reversioned, List<Integer> completed,
                         List<Integer> removed) implements ClientMapsSynchronization {

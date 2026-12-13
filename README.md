@@ -21,6 +21,10 @@ Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 - `data\world.db` : le monde (cartes, table d'expérience, téléporteurs des bords de carte et des portes). Rempli automatiquement au premier
   lancement depuis l'export MySQL indiqué par `emu.world.archive` (le `Database.sql` d'iCore).
   Supprime-le pour réimporter.
+  Ensuite, à chaque lancement, la base est alignée sur les cartes de ton client (`emu.world.client-maps`,
+  son dossier `data\maps`) : le client reste bloqué sur une carte dont il n'a pas la version exacte.
+  Une carte dont le client a une autre version prend sa version, avec la clé retrouvée à partir de
+  son fichier (environ une minute la première fois) ; une carte absente du client est retirée.
 - `logs\packets.log` : chaque paquet échangé avec le client, horodaté.
 
 ## Architecture

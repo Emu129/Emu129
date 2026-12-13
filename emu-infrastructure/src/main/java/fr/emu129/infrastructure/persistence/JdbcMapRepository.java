@@ -50,6 +50,23 @@ public final class JdbcMapRepository implements MapRepository {
         return count == null ? 0 : count;
     }
 
+    @Override
+    public List<GameMap> findAll() {
+        return jdbc.query("""
+                SELECT id, version, encryption_key, width, height, x, y, sub_area_id, cell_data
+                FROM maps ORDER BY id""", JdbcMapRepository::toMap);
+    }
+
+    @Override
+    public void deleteAll(Collection<Integer> mapIds) {
+        if (mapIds.isEmpty()) {
+            return;
+        }
+        mapIds.forEach(cache::remove);
+        transaction.executeWithoutResult(status -> jdbc.batchUpdate("DELETE FROM maps WHERE id = ?",
+                mapIds.stream().map(id -> new Object[] {id}).toList()));
+    }
+
     /** Un seul lot dans une transaction : indispensable pour que SQLite importe vite. */
     @Override
     public void saveAll(Collection<GameMap> maps) {

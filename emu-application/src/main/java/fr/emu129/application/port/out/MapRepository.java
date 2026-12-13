@@ -1,6 +1,7 @@
 package fr.emu129.application.port.out;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import fr.emu129.domain.world.GameMap;
@@ -12,5 +13,10 @@ public interface MapRepository {
 
     int count();
 
+    /** Toutes les cartes : réservé au démarrage (synchronisation avec le client). */
+    List<GameMap> findAll();
+
     void saveAll(Collection<GameMap> maps);
+
+    void deleteAll(Collection<Integer> mapIds);
 }

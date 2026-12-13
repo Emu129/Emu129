@@ -1,6 +1,7 @@
 package fr.emu129.application.fake;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -27,6 +28,16 @@ public final class InMemoryMapRepository implements MapRepository {
     public void saveAll(Collection<GameMap> newMaps) {
         saveCalls++;
         newMaps.forEach(map -> maps.put(map.id(), map));
+    }
+
+    @Override
+    public List<GameMap> findAll() {
+        return List.copyOf(maps.values());
+    }
+
+    @Override
+    public void deleteAll(Collection<Integer> mapIds) {
+        mapIds.forEach(maps::remove);
     }
 
     public int saveCalls() {

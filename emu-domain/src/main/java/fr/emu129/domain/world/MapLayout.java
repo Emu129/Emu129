@@ -11,7 +11,6 @@ import java.util.Optional;
  */
 public final class MapLayout {
 
-    private static final String ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
     private static final int MOVEMENT_MASK = 56;
     private static final int MOVEMENT_SHIFT = 3;
     private static final int SIGHT_BLOCKER_MASK = 1;
@@ -46,7 +45,7 @@ public final class MapLayout {
     private static MapCell decode(int id, String data, int offset) {
         int[] values = new int[GameMap.ENCODED_CELL_LENGTH];
         for (int i = 0; i < values.length; i++) {
-            values[i] = Math.max(0, ALPHABET.indexOf(data.charAt(offset + i)));
+            values[i] = Math.max(0, CellAlphabet.valueOf(data.charAt(offset + i)));
         }
         boolean walkable = ((values[BYTE_MOVEMENT] & MOVEMENT_MASK) >> MOVEMENT_SHIFT) != 0;
         boolean blocksLineOfSight = (values[0] & SIGHT_BLOCKER_MASK) != 0;

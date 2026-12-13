@@ -86,11 +86,14 @@ public record EmuProperties(
     /**
      * Base monde (cartes, expérience), séparée de la sauvegarde des joueurs.
      *
-     * @param archive  export MySQL lu au premier lancement pour remplir la base monde
-     * @param database connexion à la base monde
+     * @param archive    export MySQL lu au premier lancement pour remplir la base monde
+     * @param clientMaps dossier data/maps du client : la base est alignée sur ses cartes à chaque
+     *                   lancement (vide pour ne rien vérifier)
+     * @param database   connexion à la base monde
      */
     public record World(
             @NotBlank @DefaultValue("../world/Database.sql") String archive,
+            @NotNull @DefaultValue("") String clientMaps,
             @Valid @DefaultValue Database database) {
     }
 

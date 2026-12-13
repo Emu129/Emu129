@@ -12,6 +12,7 @@ import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
 import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
+import fr.emu129.infrastructure.client.SwfClientMapLibrary;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
@@ -66,6 +67,11 @@ class InfrastructureConfiguration {
     @Bean
     MysqlDumpWorldArchive worldArchive(EmuProperties properties) {
         return new MysqlDumpWorldArchive(Path.of(properties.world().archive()));
+    }
+
+    @Bean
+    SwfClientMapLibrary clientMapLibrary(EmuProperties properties) {
+        return SwfClientMapLibrary.configured(properties.world().clientMaps());
     }
 
     @Bean

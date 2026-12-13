@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.ClientMapLibrary;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameTicketStore;
@@ -30,6 +31,7 @@ import fr.emu129.application.service.game.LeaveGameService;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.world.ImportWorldService;
+import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.domain.character.CharacterNameGenerator;
 import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Kamas;
@@ -102,6 +104,11 @@ class ApplicationConfiguration {
     ImportWorldService importWorldService(WorldArchive archive, MapRepository maps, ExperienceRepository experience,
                                           TeleporterRepository teleporters) {
         return new ImportWorldService(archive, maps, experience, teleporters);
+    }
+
+    @Bean
+    SynchronizeClientMapsService synchronizeClientMapsService(ClientMapLibrary client, MapRepository maps) {
+        return new SynchronizeClientMapsService(client, maps);
     }
 
     @Bean

@@ -51,6 +51,7 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
@@ -71,6 +72,7 @@ class LifeAndCombatDataTest {
     private static final int MAP = 7411;
     private static final int BREAD = 468;
     private static final int HAT = 8243;
+    private static final int LEMONADE = 8543;
     /** Niveau 1 : 50 points de vie au maximum. */
     private static final int MAX_LIFE = 50;
 
@@ -87,7 +89,9 @@ class LifeAndCombatDataTest {
             new ItemTemplate(BREAD, "Pain d'Amakna", 33, ItemSuperType.CONSUMABLE, 1, 1, 15,
                     List.of(new ItemEffect(110, 10, 10))),
             new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 1000,
-                    List.of(new ItemEffect(110, 10, 10))));
+                    List.of(new ItemEffect(110, 10, 10))),
+            new ItemTemplate(LEMONADE, "Limonade d'Incarnam", 79, ItemSuperType.CONSUMABLE, 1, 1, 15,
+                    List.of(new ItemEffect(110, 10, 10)), ItemConditions.parse("PL<16")));
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final LeaveGameService leaveGame = new LeaveGameService(presence, events, lives);
@@ -172,6 +176,19 @@ class LifeAndCombatDataTest {
         assertThat(inventoryRepository.load(admin.id()).items()).singleElement()
                 .extracting(Item::quantity).isEqualTo(1);
         assertThat(connection.received()).contains(new GameNotification.LifeRestored(10));
+    }
+
+    @Test
+    void itemsAreUsedOnlyWhenTheirConditionsAreMet() {
+        console("ITEM 8543");
+        console("LIFE 20");
+        Item lemonade = inventoryRepository.load(admin.id()).items().getFirst();
+        console("LEVEL 20");
+
+        assertThat(manage.useItem(admin.id(), lemonade.id().value()))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.CONDITIONS_NOT_MET));
+        assertThat(inventoryRepository.load(admin.id()).items()).singleElement()
+                .extracting(Item::quantity).isEqualTo(1);
     }
 
     @Test

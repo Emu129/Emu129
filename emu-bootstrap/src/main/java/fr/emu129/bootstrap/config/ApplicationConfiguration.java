@@ -152,8 +152,9 @@ class ApplicationConfiguration {
 
     @Bean
     MoveService moveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
-                            CharacterRepository characters, DomainEventPublisher events, Lives lives) {
-        return new MoveService(presence, maps, teleporters, characters, events, lives);
+                            CharacterRepository characters, DomainEventPublisher events, Lives lives,
+                            InventoryRepository inventories) {
+        return new MoveService(presence, maps, teleporters, characters, events, lives, inventories);
     }
 
     @Bean

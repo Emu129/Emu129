@@ -13,7 +13,12 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 - Dialogues des PNJ, avec les réponses qui enchaînent ou téléportent.
 - Zaaps : tous connus et gratuits.
 - Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
-  apparence vue par tous), objets jetés. Les réponses de PNJ peuvent donner des objets ou des kamas.
+  apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
+  telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
+  possédé…) ; un objet dont les conditions ne tiennent plus, par exemple après avoir retiré celui qui donnait
+  la force nécessaire, retourne dans le sac. Les conditions de métier, d'alignement ou de quête sont ignorées
+  tant que ces systèmes n'existent pas. Au-delà de ses pods (1000 + 5 par point de force + bonus de pods), un
+  personnage ne peut plus se déplacer. Les réponses de PNJ peuvent donner des objets ou des kamas.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Échange entre deux joueurs de la même carte : objets du sac et kamas, conclu quand les deux ont validé.
@@ -57,7 +62,7 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : combats, mode marchand et hôtels de vente, banque, panoplies, conditions des objets (hors niveau), métiers.
+Pas encore : combats, mode marchand et hôtels de vente, banque, panoplies, métiers.
 
 ## Lancer
 
@@ -78,7 +83,7 @@ Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
 - `data\save.db` : comptes et personnages (SQLite). Supprime-le pour repartir de zéro.
 - `data\world.db` : le monde (zones, cartes, sorties de carte, zaaps, PNJ et dialogues, monstres, objets,
-  étals des marchands, table d'expérience, sorts des classes et prix des caractéristiques, sorts niveau par niveau
+  étals des marchands, conditions des objets, table d'expérience, sorts des classes et prix des caractéristiques, sorts niveau par niveau
   et grades des monstres pour le combat). Créé et rempli au premier lancement par les migrations du code :
   supprime-le pour le recréer, tes personnages ne sont pas touchés.
   À chaque lancement, il est aligné sur les cartes de ton client (`emu.world.client-maps`, son dossier

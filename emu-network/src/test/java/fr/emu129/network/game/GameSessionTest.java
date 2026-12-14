@@ -138,6 +138,9 @@ class GameSessionTest {
                         if (requestedPath.getLast().cellId() == 0) {
                             return new MovementResult.Refused("test");
                         }
+                        if (requestedPath.getLast().cellId() == 1) {
+                            return new MovementResult.Overloaded(1001, 1000);
+                        }
                         MovementPath path = new MovementPath(311, requestedPath);
                         connection.notify(new GameNotification.PlayerMoving(characterId, path));
                         return new MovementResult.Started(path);
@@ -243,6 +246,9 @@ class GameSessionTest {
                     public InventoryResult moveItem(CharacterId characterId, long itemId, int position) {
                         if (itemId == 99) {
                             return new InventoryResult.Refused(InventoryResult.Reason.LEVEL_TOO_LOW);
+                        }
+                        if (itemId == 98) {
+                            return new InventoryResult.Refused(InventoryResult.Reason.CONDITIONS_NOT_MET);
                         }
                         connection.notify(new GameNotification.ItemMoved(new ItemId(itemId),
                                 EquipmentSlot.fromPosition(position)));
@@ -507,6 +513,8 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("GA0;1;9;ae3bfr");
         session.onMessage("GA001baa");
         assertThat(sink.last()).isEqualTo("GA;0");
+        session.onMessage("GA001bab");
+        assertThat(sink.sent()).endsWith("GA;0", "Im112");
         session.onMessage("GKE0|330");
         assertThat(sink.last()).isEqualTo("BN");
         session.onMessage("GKK0");
@@ -603,6 +611,8 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("OM12|");
         session.onMessage("OM99|6");
         assertThat(sink.last()).isEqualTo("OAEL");
+        session.onMessage("OM98|6");
+        assertThat(sink.last()).isEqualTo("Im119");
         session.onMessage("Od12|1");
         assertThat(sink.last()).isEqualTo("OAE");
         session.onMessage("OU77|");

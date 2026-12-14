@@ -11,10 +11,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
@@ -23,8 +26,11 @@ import fr.emu129.domain.item.ItemTemplate;
 public final class JdbcItemTemplateRepository implements ItemTemplateRepository {
 
     private static final String SELECT = """
-            SELECT t.id, t.name, t.type_id, y.super_type_id, t.level, t.weight, t.price
-            FROM item_templates t JOIN item_types y ON y.id = t.type_id""";
+            SELECT t.id, t.name, t.type_id, y.super_type_id, t.level, t.weight, t.price, c.expression
+            FROM item_templates t JOIN item_types y ON y.id = t.type_id
+            LEFT JOIN item_template_conditions c ON c.template_id = t.id""";
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(JdbcItemTemplateRepository.class);
 
     private final JdbcTemplate jdbc;
     private final Map<Integer, ItemTemplate> cache = new ConcurrentHashMap<>();
@@ -70,6 +76,19 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
         return found;
     }
 
+    /** Conditions lues ; une expression illisible est ignorée (l'objet n'a plus que son niveau requis). */
+    private static ItemConditions conditions(int templateId, String expression) {
+        if (expression == null) {
+            return ItemConditions.NONE;
+        }
+        try {
+            return ItemConditions.parse(expression);
+        } catch (IllegalArgumentException e) {
+            LOGGER.warn("Item template {}: unreadable conditions ignored ({})", templateId, e.getMessage());
+            return ItemConditions.NONE;
+        }
+    }
+
     private List<ItemTemplate> load(String where, Object... arguments) {
         Map<Integer, List<ItemEffect>> effects = new HashMap<>();
         jdbc.query("SELECT template_id, effect_id, min_value, max_value FROM item_template_effects "
@@ -85,7 +104,8 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                     int id = row.getInt("id");
                     templates.put(id, new ItemTemplate(id, row.getString("name"), row.getInt("type_id"),
                             ItemSuperType.fromId(row.getInt("super_type_id")).orElse(ItemSuperType.OTHER),
-                            row.getInt("level"), row.getInt("weight"), row.getInt("price"), effects.getOrDefault(id, List.of())));
+                            row.getInt("level"), row.getInt("weight"), row.getInt("price"), effects.getOrDefault(id, List.of()),
+                            conditions(id, row.getString("expression"))));
                 },
                 arguments);
         return List.copyOf(templates.values());

@@ -9,13 +9,16 @@ import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MovementPath;
@@ -31,16 +34,19 @@ public final class MoveService implements MoveUseCase {
     private final TeleporterRepository teleporters;
     private final CharacterRepository characters;
     private final DomainEventPublisher events;
+    private final InventoryRepository inventories;
     private final MapTransfer transfer;
     private final Lives lives;
 
     public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
-                       CharacterRepository characters, DomainEventPublisher events, Lives lives) {
+                       CharacterRepository characters, DomainEventPublisher events, Lives lives,
+                       InventoryRepository inventories) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.events = Objects.requireNonNull(events, "events");
+        this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.transfer = new MapTransfer(presence, characters, events);
         this.lives = Objects.requireNonNull(lives, "lives");
     }
@@ -52,6 +58,11 @@ public final class MoveService implements MoveUseCase {
             return new MovementResult.Refused("not in game");
         }
         OnlinePlayer player = found.get();
+        Inventory inventory = inventories.load(characterId);
+        int maxPods = Characteristics.of(player.character(), inventory.equipmentStats()).maxPods();
+        if (inventory.usedPods() > maxPods) {
+            return new MovementResult.Overloaded(inventory.usedPods(), maxPods);
+        }
         Optional<MapLayout> layout = maps.findById(player.mapId()).map(MapLayout::of);
         Optional<MovementPath> path = layout.flatMap(
                 cells -> MovementPath.validate(cells, player.cellId(), requestedPath));

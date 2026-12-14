@@ -24,6 +24,7 @@ import fr.emu129.domain.character.BreedProgression;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
@@ -243,5 +244,17 @@ class JdbcWorldRepositoriesTest {
         assertThat(iop.costs().tierFor(Characteristic.WISDOM, 0)).isEqualTo(new BoostCosts.Tier(0, 3, 1));
         assertThat(breeds.progressionOf(Breed.SACRIER).costs().tierFor(Characteristic.VITALITY, 50))
                 .isEqualTo(new BoostCosts.Tier(0, 1, 2));
+    }
+
+    @Test
+    void readsItemConditionsFromTheClient() {
+        List<String> expressions = jdbc.queryForList("SELECT expression FROM item_template_conditions", String.class);
+        assertThat(expressions).hasSizeGreaterThan(4000).allSatisfy(expression ->
+                assertThat(ItemConditions.parse(expression).isEmpty()).as(expression).isFalse());
+
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+        assertThat(templates.findById(7156).orElseThrow().conditions().expression())
+                .isEqualTo("CI>150&CV>150&(PG=2|PG=5)");
+        assertThat(templates.findById(2411).orElseThrow().conditions()).isEqualTo(ItemConditions.NONE);
     }
 }

@@ -7,6 +7,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import fr.emu129.domain.character.Level;
 
@@ -78,13 +80,20 @@ public final class Inventory {
                 : List.of(new InventoryChange.QuantityChanged(id, item.quantity() - quantity)));
     }
 
+    /** Comme {@link #move(ItemId, Optional, Wearer)}, pour un personnage dont on ne connaît que le niveau. */
+    public MoveResult move(ItemId id, Optional<EquipmentSlot> target, Level level) {
+        return move(id, target, Wearer.atLevel(level));
+    }
+
     /**
      * Porte un objet (un seul exemplaire de la pile) ou le range dans le sac. Ce qui occupait déjà
-     * l'emplacement retourne dans le sac.
+     * l'emplacement retourne dans le sac. Pour porter l'objet, le personnage doit avoir son niveau et
+     * remplir ses conditions, avec l'équipement qu'il garde (sans ce que l'objet remplace).
      *
      * @param target emplacement voulu ; vide pour ranger l'objet dans le sac
      */
-    public MoveResult move(ItemId id, Optional<EquipmentSlot> target, Level level) {
+    public MoveResult move(ItemId id, Optional<EquipmentSlot> target, Wearer wearer) {
+        Level level = wearer.level();
         Optional<Item> found = find(id);
         if (found.isEmpty()) {
             return new MoveResult.Refused(MoveResult.Reason.UNKNOWN_ITEM);
@@ -102,6 +111,11 @@ public final class Inventory {
         }
         if (item.slot().equals(target)) {
             return new MoveResult.Moved(List.of());
+        }
+        Optional<Item> replaced = equippedIn(slot);
+        if (!item.template().conditions().isMetBy(subject(wearer, worn -> !worn.id().equals(id)
+                && replaced.map(occupant -> !occupant.id().equals(worn.id())).orElse(true)))) {
+            return new MoveResult.Refused(MoveResult.Reason.CONDITIONS_NOT_MET);
         }
         if (item.template().superType() == ItemSuperType.DOFUS && items.stream().anyMatch(other ->
                 other.isEquipped() && !other.id().equals(id) && other.template().id() == item.template().id())) {
@@ -121,6 +135,44 @@ public final class Inventory {
             changes.add(new InventoryChange.Moved(item.id(), target));
         }
         return new MoveResult.Moved(changes);
+    }
+
+    /** Le personnage remplit-il les conditions de ce modèle, avec tout ce qu'il porte ? Pour utiliser un objet. */
+    public boolean meetsConditions(ItemTemplate template, Wearer wearer) {
+        return template.conditions().isMetBy(subject(wearer, worn -> true));
+    }
+
+    /**
+     * Range dans le sac ce que le personnage porte sans en remplir les conditions, par exemple après avoir
+     * retiré l'objet dont les bonus les remplissaient. Chaque objet est jugé sans ses propres bonus, et on
+     * recommence tant qu'un objet retiré en fait tomber un autre.
+     */
+    public List<InventoryChange> unequipUnmet(Wearer wearer) {
+        List<InventoryChange> changes = new ArrayList<>();
+        Inventory current = this;
+        Optional<Item> unmet = current.firstUnmet(wearer);
+        while (unmet.isPresent()) {
+            List<InventoryChange> step = current.unequip(unmet.get());
+            changes.addAll(step);
+            current = current.after(step);
+            unmet = current.firstUnmet(wearer);
+        }
+        return changes;
+    }
+
+    private Optional<Item> firstUnmet(Wearer wearer) {
+        return items.stream().filter(Item::isEquipped)
+                .filter(worn -> worn.template().level() > wearer.level().value()
+                        || !worn.template().conditions().isMetBy(subject(wearer, other -> !other.id().equals(worn.id()))))
+                .findFirst();
+    }
+
+    /** Ce que regardent les conditions, avec les bonus des seuls objets portés retenus. */
+    private ConditionSubject subject(Wearer wearer, Predicate<Item> keptEquipment) {
+        Stats equipment = Stats.fromEffects(items.stream().filter(Item::isEquipped).filter(keptEquipment)
+                .flatMap(item -> item.effects().stream()).toList());
+        Set<Integer> owned = items.stream().map(item -> item.template().id()).collect(Collectors.toSet());
+        return wearer.with(equipment, owned);
     }
 
     /** Range dans le sac tout ce qui est porté, en empilant les exemplaires identiques. */
@@ -187,6 +239,7 @@ public final class Inventory {
             UNKNOWN_ITEM,
             WRONG_SLOT,
             LEVEL_TOO_LOW,
+            CONDITIONS_NOT_MET,
             ALREADY_EQUIPPED
         }
     }

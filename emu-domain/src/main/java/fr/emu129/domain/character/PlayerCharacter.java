@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.item.Wearer;
 
 /**
  * Un personnage existant (nommé ainsi pour ne pas masquer java.lang.Character).
@@ -107,6 +108,12 @@ public record PlayerCharacter(
         }
         return new PlayerCharacter(id, accountId, name, breed, gender, newLevel,
                 Progress.startingAt(newLevel, experienceTable), colors, kamas, position, BaseCharacteristics.NONE);
+    }
+
+    /** Le personnage tel que son inventaire le voit pour vérifier le niveau et les conditions des objets. */
+    public Wearer wearer() {
+        return new Wearer(level, breed.id(), gender.id(), kamas.amount(), name.value(),
+                Characteristics.of(this).base());
     }
 
     public int skin() {

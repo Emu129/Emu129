@@ -20,6 +20,7 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.StatEffect;
+import fr.emu129.domain.item.Wearer;
 
 public final class ManageInventoryService implements ManageInventoryUseCase {
 
@@ -55,15 +56,18 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             return new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT);
         }
         Inventory inventory = inventories.of(characterId);
-        return switch (inventory.move(new ItemId(itemId), target, player.get().character().level())) {
+        Wearer wearer = player.get().character().wearer();
+        return switch (inventory.move(new ItemId(itemId), target, wearer)) {
             case Inventory.MoveResult.Moved moved -> {
-                inventories.apply(characterId, inventory, moved.changes());
+                Inventory after = inventories.apply(characterId, inventory, moved.changes());
+                inventories.apply(characterId, after, after.unequipUnmet(wearer));
                 yield new InventoryResult.Done();
             }
             case Inventory.MoveResult.Refused refused -> new InventoryResult.Refused(switch (refused.reason()) {
                 case UNKNOWN_ITEM -> InventoryResult.Reason.UNKNOWN_ITEM;
                 case WRONG_SLOT -> InventoryResult.Reason.WRONG_SLOT;
                 case LEVEL_TOO_LOW -> InventoryResult.Reason.LEVEL_TOO_LOW;
+                case CONDITIONS_NOT_MET -> InventoryResult.Reason.CONDITIONS_NOT_MET;
                 case ALREADY_EQUIPPED -> InventoryResult.Reason.ALREADY_EQUIPPED;
             });
         };
@@ -88,7 +92,8 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
 
     @Override
     public InventoryResult useItem(CharacterId characterId, long itemId) {
-        if (presence.find(characterId).isEmpty()) {
+        Optional<OnlinePlayer> player = presence.find(characterId);
+        if (player.isEmpty()) {
             return new InventoryResult.Refused(InventoryResult.Reason.NOT_IN_GAME);
         }
         Inventory inventory = inventories.of(characterId);
@@ -102,10 +107,13 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         if (healing.isEmpty()) {
             return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);
         }
+        if (!inventory.meetsConditions(item.get().template(), player.get().character().wearer())) {
+            return new InventoryResult.Refused(InventoryResult.Reason.CONDITIONS_NOT_MET);
+        }
         inventories.apply(characterId, inventory, inventory.remove(item.get().id(), 1).orElseThrow());
         int points = healing.stream().mapToInt(effect -> random.nextInt(effect.min(), effect.max() + 1)).sum();
         int restored = lives.heal(characterId, points);
-        presence.find(characterId).ifPresent(player -> player.connection()
+        presence.find(characterId).ifPresent(online -> online.connection()
                 .notify(new GameNotification.LifeRestored(restored)));
         inventories.showSheet(characterId);
         return new InventoryResult.Done();

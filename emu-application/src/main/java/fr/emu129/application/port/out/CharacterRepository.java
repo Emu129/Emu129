@@ -32,6 +32,12 @@ public interface CharacterRepository {
 
     void updateKamas(CharacterId id, Kamas kamas);
 
-    /** Enregistre le niveau, l'expérience, les points à répartir et les caractéristiques investies. */
+    /**
+     * Enregistre le niveau, l'expérience, les points à répartir, les caractéristiques investies et la vie qui
+     * manque (redescendre de niveau rend toute la vie).
+     */
     void updateProgression(PlayerCharacter character);
+
+    /** Enregistre les points de vie qui manquent au personnage pour être en pleine santé. */
+    void updateLifeLost(CharacterId id, int lifeLost);
 }

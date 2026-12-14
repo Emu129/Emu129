@@ -13,6 +13,7 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.application.service.character.Lives;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.GameMap;
@@ -31,15 +32,17 @@ public final class MoveService implements MoveUseCase {
     private final CharacterRepository characters;
     private final DomainEventPublisher events;
     private final MapTransfer transfer;
+    private final Lives lives;
 
     public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
-                       CharacterRepository characters, DomainEventPublisher events) {
+                       CharacterRepository characters, DomainEventPublisher events, Lives lives) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.events = Objects.requireNonNull(events, "events");
         this.transfer = new MapTransfer(presence, characters, events);
+        this.lives = Objects.requireNonNull(lives, "lives");
     }
 
     @Override
@@ -55,7 +58,8 @@ public final class MoveService implements MoveUseCase {
         if (path.isEmpty()) {
             return new MovementResult.Refused("invalid path");
         }
-        presence.place(player.moving(path.get()));
+        lives.stand(characterId);
+        presence.place(presence.find(characterId).orElse(player).moving(path.get()));
         GameNotification moving = new GameNotification.PlayerMoving(characterId, path.get());
         presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(moving));
         return new MovementResult.Started(path.get());

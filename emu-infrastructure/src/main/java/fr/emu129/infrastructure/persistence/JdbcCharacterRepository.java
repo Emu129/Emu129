@@ -34,7 +34,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
     private static final String COLUMNS = "id, account_id, name, breed, gender, level, "
             + "experience, characteristic_points, spell_points, "
             + "color_1, color_2, color_3, kamas, map_id, cell_id, "
-            + "strength, vitality, wisdom, chance, agility, intelligence";
+            + "strength, vitality, wisdom, chance, agility, intelligence, life_lost";
 
     private final JdbcClient jdbc;
 
@@ -125,15 +125,20 @@ public final class JdbcCharacterRepository implements CharacterRepository {
         jdbc.sql("""
                         UPDATE characters SET level = ?, experience = ?, characteristic_points = ?, spell_points = ?,
                                               strength = ?, vitality = ?, wisdom = ?, chance = ?, agility = ?,
-                                              intelligence = ?
+                                              intelligence = ?, life_lost = ?
                         WHERE id = ?""")
                 .params(character.level().value(), character.progress().experience(),
                         character.progress().characteristicPoints(), character.progress().spellPoints(),
                         base.get(Characteristic.STRENGTH), base.get(Characteristic.VITALITY),
                         base.get(Characteristic.WISDOM), base.get(Characteristic.CHANCE),
                         base.get(Characteristic.AGILITY), base.get(Characteristic.INTELLIGENCE),
-                        character.id().value())
+                        character.lifeLost(), character.id().value())
                 .update();
+    }
+
+    @Override
+    public void updateLifeLost(CharacterId id, int lifeLost) {
+        jdbc.sql("UPDATE characters SET life_lost = ? WHERE id = ?").params(lifeLost, id.value()).update();
     }
 
     private static BaseCharacteristics baseCharacteristics(ResultSet row) throws SQLException {
@@ -166,6 +171,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
                 new Colors(color(row, "color_1"), color(row, "color_2"), color(row, "color_3")),
                 new Kamas(row.getLong("kamas")),
                 new MapPosition(row.getInt("map_id"), row.getInt("cell_id")),
-                baseCharacteristics(row));
+                baseCharacteristics(row),
+                row.getInt("life_lost"));
     }
 }

@@ -12,8 +12,8 @@ import java.util.OptionalInt;
 import java.util.function.BiFunction;
 
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
-import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.out.MapRepository;
@@ -40,16 +40,19 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     private final Gifts gifts;
     private final MapCommands mapCommands;
     private final Progressions progressions;
+    private final CombatCommands combatCommands;
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
-                               Gifts gifts, MapCommands mapCommands, Progressions progressions) {
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions,
+                               CombatCommands combatCommands) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
         this.mapCommands = Objects.requireNonNull(mapCommands, "mapCommands");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+        this.combatCommands = Objects.requireNonNull(combatCommands, "combatCommands");
         register(new Command("HELP", "HELP", "liste des commandes", (admin, arguments) -> help()), "?");
         register(new Command("WHERE", "WHERE", "carte et cellule où tu te trouves", (admin, arguments) -> where(admin)),
                 "INFOS", "POS");
@@ -64,6 +67,15 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("LEVEL", "LEVEL <niveau> [personnage]",
                 "passer un personnage (toi par défaut) à un niveau ; en baissant, son équipement est retiré, "
                         + "ses caractéristiques et ses sorts repartent de zéro", this::changeLevel), "NIVEAU", "LVL");
+        register(new Command("LIFE", "LIFE <points|MAX> [personnage]",
+                "fixer la vie actuelle d'un personnage (toi par défaut), pour essayer la régénération ou le pain",
+                combatCommands::life), "VIE");
+        register(new Command("SPELL", "SPELL <sort> [niveau]",
+                "coût, portée, taux et effets d'un niveau de sort (1 par défaut), ex. SPELL 141 6",
+                combatCommands::spell), "SORT");
+        register(new Command("MOBINFO", "MOBINFO <monstre> [grade]",
+                "grades d'un monstre (vie, PA, PM, XP), ou le détail d'un grade : caractéristiques, résistances, sorts",
+                combatCommands::monster));
         register(new Command("MOBSPAWN", "MOBSPAWN <monstre>[:niveau] …",
                 "poser sur ta cellule un groupe temporaire (jamais réapparu), ex. MOBSPAWN 31 31:4 34",
                 mapCommands::spawnGroup), "SPAWNMOB");

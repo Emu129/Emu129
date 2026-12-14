@@ -11,6 +11,7 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.character.Lives;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
@@ -33,23 +34,33 @@ public final class Inventories {
     private final CharacterRepository characters;
     private final PresenceRegistry presence;
     private final ExperienceRepository experience;
+    private final Lives lives;
 
     public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
-                       ExperienceRepository experience) {
+                       ExperienceRepository experience, Lives lives) {
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.experience = Objects.requireNonNull(experience, "experience");
+        this.lives = Objects.requireNonNull(lives, "lives");
     }
 
     public Inventory of(CharacterId owner) {
         return inventories.load(owner);
     }
 
+    /** Fiche du personnage ; s'il est en jeu, avec la vie qu'il a regagnée jusqu'à maintenant. */
     public CharacterSheet sheetOf(PlayerCharacter character, Inventory inventory) {
+        character = lives.current(character);
         ExperienceTable table = experience.load();
         return new CharacterSheet(character, Characteristics.of(character, inventory.equipmentStats()),
                 table.floorOf(character.level()), table.ceilingOf(character.level()));
+    }
+
+    /** Envoie au joueur, s'il est en jeu, sa fiche à jour. */
+    public void showSheet(CharacterId owner) {
+        presence.find(owner).ifPresent(player -> player.connection()
+                .notify(new GameNotification.CharacteristicsChanged(sheetOf(player.character(), of(owner)))));
     }
 
     /** Donne des objets au personnage, rangés dans son sac. */
@@ -125,7 +136,7 @@ public final class Inventories {
     private void refresh(OnlinePlayer player, Inventory before, Inventory after) {
         CharacterSheet sheet = sheetOf(player.character(), after);
         if (!before.accessories().equals(after.accessories())) {
-            presence.place(player.wearing(after.accessories()));
+            presence.place(presence.find(player.character().id()).orElse(player).wearing(after.accessories()));
             GameNotification changed = new GameNotification.AccessoriesChanged(player.character().id(),
                     after.accessories());
             presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(changed));

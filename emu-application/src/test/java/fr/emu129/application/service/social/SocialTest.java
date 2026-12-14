@@ -16,9 +16,11 @@ import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.Account;
@@ -49,12 +51,14 @@ class SocialTest {
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final TestClock clock = new TestClock();
+    private final Lives lives = new Lives(characters, presence, clock);
     private final InMemoryContactRepository contacts = new InMemoryContactRepository();
     private final EnterGameService enterGame = new EnterGameService(maps,
-            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience()), presence,
+            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience(), lives), presence,
             new RecordingEventPublisher(), characters, new MapPosition(MAP, 311));
     private final ManageContactsService social = new ManageContactsService(presence, accounts, characters, contacts);
-    private final ExpressService express = new ExpressService(presence);
+    private final ExpressService express = new ExpressService(presence, lives);
     private final RecordingConnection aliceConnection = new RecordingConnection();
     private final RecordingConnection bobConnection = new RecordingConnection();
     private final PlayerCharacter alice;
@@ -130,7 +134,12 @@ class SocialTest {
         assertThat(bobConnection.received()).containsExactly(
                 new GameNotification.EmotePlayed(alice.id(), OptionalInt.of(1)),
                 new GameNotification.EmotePlayed(alice.id(), OptionalInt.empty()));
-        assertThat(aliceConnection.received()).hasSize(2);
+        // S'asseoir fait remonter la vie deux fois plus vite ; se relever remet le rythme normal.
+        assertThat(aliceConnection.received()).containsExactly(
+                new GameNotification.LifeRegenerationChanged(1000),
+                new GameNotification.EmotePlayed(alice.id(), OptionalInt.of(1)),
+                new GameNotification.LifeRegenerationChanged(2000),
+                new GameNotification.EmotePlayed(alice.id(), OptionalInt.empty()));
     }
 
     @Test

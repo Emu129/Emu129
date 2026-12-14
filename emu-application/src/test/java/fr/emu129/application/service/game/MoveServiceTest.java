@@ -14,8 +14,10 @@ import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
@@ -46,11 +48,14 @@ class MoveServiceTest {
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final TestClock clock = new TestClock();
+    private final Lives lives = new Lives(characters, presence, clock);
     private final RecordingEventPublisher events = new RecordingEventPublisher();
     private final EnterGameService enterGame = new EnterGameService(maps,
-            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience()), presence, events,
+            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience(), lives),
+            presence, events,
             characters, new MapPosition(MAP_ID, 311));
-    private final MoveService move = new MoveService(presence, maps, teleporters, characters, events);
+    private final MoveService move = new MoveService(presence, maps, teleporters, characters, events, lives);
     private final RecordingConnection walker = new RecordingConnection();
     private final RecordingConnection watcher = new RecordingConnection();
     private final RecordingConnection farAway = new RecordingConnection();

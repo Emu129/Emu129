@@ -9,6 +9,8 @@ import fr.emu129.domain.account.AccountId;
  * Un personnage existant (nommé ainsi pour ne pas masquer java.lang.Character).
  *
  * @param baseCharacteristics ce que lui ont rapporté ses points de caractéristiques
+ * @param lifeLost            points de vie qui lui manquent pour être en pleine santé : sa vie suit ainsi
+ *                            sa vie maximale quand elle change (équipement, vitalité, niveau)
  */
 public record PlayerCharacter(
         CharacterId id,
@@ -21,7 +23,8 @@ public record PlayerCharacter(
         Colors colors,
         Kamas kamas,
         MapPosition position,
-        BaseCharacteristics baseCharacteristics) {
+        BaseCharacteristics baseCharacteristics,
+        int lifeLost) {
 
     public PlayerCharacter {
         Objects.requireNonNull(id, "id");
@@ -35,9 +38,19 @@ public record PlayerCharacter(
         Objects.requireNonNull(kamas, "kamas");
         Objects.requireNonNull(position, "position");
         Objects.requireNonNull(baseCharacteristics, "baseCharacteristics");
+        if (lifeLost < 0) {
+            throw new IllegalArgumentException("Negative life lost: " + lifeLost);
+        }
     }
 
-    /** Sans aucun point investi. */
+    /** En pleine santé. */
+    public PlayerCharacter(CharacterId id, AccountId accountId, CharacterName name, Breed breed, Gender gender,
+                           Level level, Progress progress, Colors colors, Kamas kamas, MapPosition position,
+                           BaseCharacteristics baseCharacteristics) {
+        this(id, accountId, name, breed, gender, level, progress, colors, kamas, position, baseCharacteristics, 0);
+    }
+
+    /** Sans aucun point investi, en pleine santé. */
     public PlayerCharacter(CharacterId id, AccountId accountId, CharacterName name, Breed breed, Gender gender,
                            Level level, Progress progress, Colors colors, Kamas kamas, MapPosition position) {
         this(id, accountId, name, breed, gender, level, progress, colors, kamas, position, BaseCharacteristics.NONE);
@@ -45,12 +58,12 @@ public record PlayerCharacter(
 
     public PlayerCharacter movedTo(MapPosition newPosition) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, newPosition,
-                baseCharacteristics);
+                baseCharacteristics, lifeLost);
     }
 
     public PlayerCharacter withKamas(Kamas newKamas) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, newKamas, position,
-                baseCharacteristics);
+                baseCharacteristics, lifeLost);
     }
 
     /**
@@ -65,26 +78,32 @@ public record PlayerCharacter(
         }
         return Optional.of(new PlayerCharacter(id, accountId, name, breed, gender, level,
                 progress.spendingCharacteristicPoints(tier.cost()), colors, kamas, position,
-                baseCharacteristics.plus(characteristic, tier.gain())));
+                baseCharacteristics.plus(characteristic, tier.gain()), lifeLost));
     }
 
     /** Dépense des points de sorts (montée d'un sort). */
     public PlayerCharacter spendingSpellPoints(int points) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress.spendingSpellPoints(points),
-                colors, kamas, position, baseCharacteristics);
+                colors, kamas, position, baseCharacteristics, lifeLost);
+    }
+
+    /** Le même personnage, à qui il manque ce nombre de points de vie. */
+    public PlayerCharacter withLifeLost(int newLifeLost) {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, position,
+                baseCharacteristics, newLifeLost);
     }
 
     /**
      * Place le personnage à un autre niveau, au début de son expérience. En montant, il gagne les points de
      * chaque niveau ; en descendant, ses caractéristiques sont remises à zéro et il récupère tous les points
-     * de son nouveau niveau.
+     * de son nouveau niveau, et il retrouve toute sa vie.
      */
     public PlayerCharacter atLevel(Level newLevel, ExperienceTable experienceTable) {
         Objects.requireNonNull(newLevel, "newLevel");
         if (newLevel.value() >= level.value()) {
             return new PlayerCharacter(id, accountId, name, breed, gender, newLevel,
                     progress.gainingLevels(newLevel.value() - level.value(), experienceTable.floorOf(newLevel)),
-                    colors, kamas, position, baseCharacteristics);
+                    colors, kamas, position, baseCharacteristics, lifeLost);
         }
         return new PlayerCharacter(id, accountId, name, breed, gender, newLevel,
                 Progress.startingAt(newLevel, experienceTable), colors, kamas, position, BaseCharacteristics.NONE);

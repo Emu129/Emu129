@@ -3,11 +3,35 @@
 Serveur écrit de zéro, pour jouer seul en local avec ton propre client 1.29.1 et y expérimenter
 des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 
+## Ce qui fonctionne
+
+- Connexion, liste des serveurs (nom, description et illustration réglables), création, suppression et
+  choix des personnages.
+- Entrée en jeu, déplacements, changements de carte par les bords, les portes et les escaliers.
+- Discussion sur tous les canaux, messages privés.
+- PNJ et groupes de monstres sur les cartes ; les groupes se promènent tout seuls.
+- Dialogues des PNJ, avec les réponses qui enchaînent ou téléportent.
+- Zaaps : tous connus et gratuits.
+- Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
+- Console des maîtres du jeu (touche ²) :
+
+| Commande | Effet |
+| --- | --- |
+| `HELP` | liste des commandes |
+| `WHERE` | carte, coordonnées, zone et cellule où tu te trouves |
+| `TP <carte> [cellule]` | aller sur une carte par son numéro |
+| `TPPOS <x> <y> [zone]` | aller à des coordonnées ; la zone départage, ex. `TPPOS 0 0 incarnam` |
+
+Pas encore : combats, inventaire, objets, métiers.
+
 ## Lancer
 
-1. Double-clique sur `run\Lancer.bat`. Java est fourni dans `run\runtime` : rien à installer.
-2. Lance le client et choisis la configuration **Local**.
-3. Connecte-toi avec `admin` / `admin`.
+1. Construis le serveur (voir plus bas), ou récupère `emu129.jar`, et place-le dans `run`.
+2. Mets un Java 21 portable dans `run\runtime` (le script l'attend là), puis double-clique sur
+   `run\Lancer.bat`.
+3. Règle `run\application.yml` : dossier `lang` du client, dossier `data\maps` de ton client
+   (`emu.world.client-maps`), nom du serveur…
+4. Lance le client et choisis la configuration **Local**. Connecte-toi avec `admin` / `admin`.
 
 | Port | Rôle |
 | --- | --- |

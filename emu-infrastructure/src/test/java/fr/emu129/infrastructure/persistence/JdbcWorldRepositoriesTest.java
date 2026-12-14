@@ -239,6 +239,9 @@ class JdbcWorldRepositoriesTest {
         assertThat(larva.minKamas()).isEqualTo(50);
         assertThat(larva.maxKamas()).isEqualTo(70);
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(-1)).isEqualTo(MonsterLoot.none(-1));
+        MonsterLoot tofu = new JdbcCombatDataRepository(jdbc).findMonsterLoot(98);
+        assertThat(tofu.drops()).contains(new MonsterLoot.Drop(366, 30, 100, 1));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM monster_drops", Integer.class)).isGreaterThan(2000);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM monster_grades WHERE life <= 1", Integer.class))
                 .isLessThan(20);
     }

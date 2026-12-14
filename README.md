@@ -49,7 +49,7 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
   l'ennemi le plus proche avec leurs sorts et s'en approchent avec leurs PM. Le combat se termine quand une
   équipe est hors de combat, par la fuite (le groupe revient sur la carte) ou avec la commande `WIN`. Une
   victoire rapporte de l'expérience (celle des monstres, bonus de groupe, sagesse, partage selon le niveau ;
-  les niveaux passés sont montés), des kamas (selon la prospection) et des objets (table `monster_drops` :
+  les niveaux passés sont montés), des kamas (selon la prospection) et des objets (table `monster_drops`, 2 780 objets possibles sur 725 monstres :
   chance selon la prospection de l'équipe, seuil de prospection, maximum par combat). Trente secondes après
   une défaite, un nouveau groupe apparaît sur la carte (le même pour un groupe fixe ; jamais pour un groupe
   posé par un maître du jeu). Pas encore : effets qui durent (poisons, bonus, retraits de PA/PM, états),

@@ -21,6 +21,8 @@ RUN groupadd --system emu129 \
 
 COPY --from=build /emu129.jar /opt/emu129/emu129.jar
 COPY docker/application.yml /opt/emu129/defaults/application.yml
+# Textes du jeu servis au client. Monter un dossier sur /dofus/lang les remplace.
+COPY lang /dofus/lang/lang
 
 # Ordre de lecture (le dernier gagne) : réglages du jar, défauts Docker, puis le fichier facultatif
 # /emu129/config/application.yml du volume. Les variables d'environnement passent par-dessus tout.

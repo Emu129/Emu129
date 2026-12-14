@@ -6,7 +6,7 @@ emu:
     bind-address: 0.0.0.0          # dans un conteneur, il faut écouter partout pour que -p fonctionne
     public-address: 127.0.0.1      # adresse que le client utilise pour joindre le serveur de jeu
   lang:
-    directory: /dofus/lang         # monter ici le dossier qui contient lang/versions_fr.txt
+    directory: /dofus/lang         # contient lang/versions_fr.txt, fourni par l'image
   client:
     directory: /dofus/client       # monter ici le dossier du client (celui de Dofus.exe)
   world:

@@ -1,0 +1,77 @@
+package fr.emu129.domain.fight;
+
+import java.util.Objects;
+import java.util.Optional;
+
+import fr.emu129.domain.spell.SpellEffect;
+
+/**
+ * Un effet de sort qui dure sur un combattant : bonus ou malus, poison, armure, renvoi de dommages ou état.
+ *
+ * <p>La durée se compte en tours du combattant qui le porte : elle baisse d'un à la fin de chacun de ses
+ * tours, et l'effet s'en va à 0. Un effet posé pendant le tour de celui qui le reçoit compte un tour de plus,
+ * pour ne pas perdre ce tour-là.
+ *
+ * @param casterId       qui l'a posé
+ * @param source         l'effet de sort d'origine, pour l'afficher au client
+ * @param remainingTurns tours restants ; -1 pour jusqu'à la fin du combat
+ */
+public record Buff(long casterId, int spellId, SpellEffect source, int remainingTurns, Effect effect) {
+
+    public static final int FOREVER = -1;
+
+    public Buff {
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(effect, "effect");
+    }
+
+    public int effectId() {
+        return source.effectId();
+    }
+
+    /** Un tour de moins (rien ne change pour un effet sans fin). */
+    Buff elapsed() {
+        return remainingTurns == FOREVER ? this
+                : new Buff(casterId, spellId, source, remainingTurns - 1, effect);
+    }
+
+    boolean expired() {
+        return remainingTurns != FOREVER && remainingTurns <= 0;
+    }
+
+    /** Ce que fait l'effet tant qu'il dure. */
+    public sealed interface Effect {
+
+        /** Une valeur du combattant change de {@code amount}, rendue quand l'effet s'en va. */
+        record Modifier(Statistic statistic, int amount) implements Effect {
+            public Modifier {
+                Objects.requireNonNull(statistic, "statistic");
+            }
+        }
+
+        /**
+         * Dégâts (ou soins) au début de chacun des tours du porteur, calculés avec les caractéristiques du lanceur
+         * au moment du sort.
+         *
+         * @param element élément des dégâts ; vide pour des soins
+         */
+        record Poison(Optional<Element> element, FighterStats casterStats) implements Effect {
+            public Poison {
+                Objects.requireNonNull(element, "element");
+                Objects.requireNonNull(casterStats, "casterStats");
+            }
+        }
+
+        /** Chaque coup reçu est réduit de {@code amount}. */
+        record Armor(int amount) implements Effect {
+        }
+
+        /** Renvoie jusqu'à {@code amount} des dommages reçus d'un sort à celui qui l'a lancé. */
+        record Reflect(int amount) implements Effect {
+        }
+
+        /** Le porteur est dans cet état (saoul, enraciné…), ce qui permet ou interdit certains sorts. */
+        record State(int stateId) implements Effect {
+        }
+    }
+}

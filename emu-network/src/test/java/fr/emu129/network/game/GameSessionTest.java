@@ -62,13 +62,15 @@ import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Combatant;
+import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.SpellCasting;
-import fr.emu129.domain.spell.SpellAnimation;
+import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
@@ -83,6 +85,9 @@ import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.social.ContactKind;
+import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.SpellAnimation;
+import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MapCoordinates;
@@ -472,6 +477,20 @@ class GameSessionTest {
         connection.notify(new GameNotification.SpellCast(9, 161, 2, 354, SpellCasting.Kind.CRITICAL_FAILURE, 4,
                 List.of(), SpellAnimation.NONE));
         assertThat(sink.sent()).endsWith("GAS9", "GA;302;9;161", "GA;102;9;9,-4", "GAF0|9");
+        SpellEffect poison = new SpellEffect(99, 5, 9, 0, 2, 0, "1d5+4", AreaOfEffect.SINGLE_CELL);
+        connection.notify(new GameNotification.SpellCast(9, 181, 1, 354, SpellCasting.Kind.NORMAL, 3,
+                List.of(new SpellCasting.Event.PointsDodged(-1, true, 1),
+                        new SpellCasting.Event.BuffAdded(-1, new Buff(9, 181,
+                                new SpellEffect(101, 2, 0, 0, 1, 0, "", AreaOfEffect.SINGLE_CELL), 1,
+                                new Buff.Effect.Modifier(Statistic.ACTION_POINTS, -1))),
+                        new SpellCasting.Event.BuffAdded(-1, new Buff(9, 181, poison, 2,
+                                new Buff.Effect.Poison(Optional.of(Element.FIRE), FighterStats.NONE)))),
+                SpellAnimation.NONE));
+        assertThat(sink.sent()).endsWith("GA;308;9;-1,1", "GA;101;9;-1,-1,1", "GIE101;-1;1;;;;1;181",
+                "GIE99;-1;5;9;;;2;181", "GA;102;9;9,-3", "GAF0|9");
+        connection.notify(new GameNotification.LastingEffectsTriggered(-1,
+                List.of(new SpellCasting.Event.LifeChanged(-1, -7))));
+        assertThat(sink.last()).isEqualTo("GA;100;-1;-1,-7");
         connection.notify(new GameNotification.FighterTackled(9, 3));
         assertThat(sink.sent()).endsWith("GAS9", "GA;104;9;9", "GA;129;9;9,-3", "GAF2|9");
         connection.notify(new GameNotification.FightLeft());

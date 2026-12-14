@@ -61,6 +61,33 @@ public record Fighter(long id, FightTeam team, Combatant combatant, int level, i
                 initiative, resistances, stats, spells, ready, dead || clamped == 0);
     }
 
+    public Fighter withStats(FighterStats newStats) {
+        return new Fighter(id, team, combatant, level, cellId, life, maxLife, actionPoints, movementPoints,
+                initiative, resistances, newStats, spells, ready, dead);
+    }
+
+    public Fighter withResistances(Resistances newResistances) {
+        return new Fighter(id, team, combatant, level, cellId, life, maxLife, actionPoints, movementPoints,
+                initiative, newResistances, stats, spells, ready, dead);
+    }
+
+    /** PA et PM au début de ses tours ; ils peuvent passer sous 0 le temps d'un malus. */
+    public Fighter withPoints(int newActionPoints, int newMovementPoints) {
+        return new Fighter(id, team, combatant, level, cellId, life, maxLife, newActionPoints, newMovementPoints,
+                initiative, resistances, stats, spells, ready, dead);
+    }
+
+    /**
+     * Vitalité gagnée (ou perdue) : la vie et la vie maximale bougent ensemble. Une perte ne fait pas tomber :
+     * il reste au moins 1 point de vie et 1 de vie maximale.
+     */
+    public Fighter withVitality(int amount) {
+        int newMax = Math.max(1, maxLife + amount);
+        int newLife = dead ? 0 : Math.clamp((long) life + amount, 1, newMax);
+        return new Fighter(id, team, combatant, level, cellId, newLife, newMax, actionPoints, movementPoints,
+                initiative, resistances, stats, spells, ready, dead);
+    }
+
     /** Hors de combat : plus de vie. */
     public Fighter killed() {
         return new Fighter(id, team, combatant, level, cellId, 0, maxLife, actionPoints, movementPoints, initiative,

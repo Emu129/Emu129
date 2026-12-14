@@ -1,10 +1,11 @@
 package fr.emu129.domain.fight;
 
 import java.util.List;
+import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.monster.Resistances;
 
-/** Les calculs du combat 1.29 : dégâts, soins, coups critiques et tacle. */
+/** Les calculs du combat 1.29 : dégâts, soins, coups critiques, tacle et retraits de PA ou de PM. */
 public final class FightFormulas {
 
     private static final int PERCENT = 100;
@@ -16,6 +17,8 @@ public final class FightFormulas {
     private static final int TACKLE_SCALE = 300;
     private static final int MIN_ESCAPE = 10;
     private static final int MAX_ESCAPE = 90;
+    private static final double BASE_LOSS_CHANCE = 0.5;
+    private static final int WISDOM_PER_REMOVAL = 4;
 
     private FightFormulas() {
     }
@@ -62,5 +65,33 @@ public final class FightFormulas {
         int enemies = enemyAgilities.stream().mapToInt(value -> Math.max(0, value)).sum();
         int chance = TACKLE_SCALE * (own + TACKLE_OFFSET) / (own + enemies + 2 * TACKLE_OFFSET) - PERCENT;
         return Math.clamp(chance, MIN_ESCAPE, MAX_ESCAPE);
+    }
+
+    /**
+     * Retrait esquivable de PA ou de PM : chaque point part avec une chance de 50 % × (retrait du lanceur /
+     * esquive de la cible) × (points qui restent à la cible / ses points du tour), au plus 100 %. Le retrait
+     * vaut 1 + sagesse / 4, l'esquive 1 + l'esquive de la cible.
+     *
+     * @param current points qui restent à la cible (ceux de son tour si elle ne joue pas)
+     * @param total   points de la cible à chacun de ses tours
+     * @return les points perdus ; le reste est esquivé
+     */
+    public static int pointsLost(int amount, int casterWisdom, int targetDodge, int current, int total,
+                                 RandomGenerator random) {
+        if (total <= 0) {
+            return 0;
+        }
+        double attack = 1 + Math.max(0, casterWisdom) / (double) WISDOM_PER_REMOVAL;
+        double defence = 1 + Math.max(0, targetDodge);
+        int left = current;
+        int lost = 0;
+        for (int i = 0; i < amount && left > 0; i++) {
+            double chance = BASE_LOSS_CHANCE * attack / defence * left / total;
+            if (random.nextDouble() < chance) {
+                lost++;
+                left--;
+            }
+        }
+        return lost;
     }
 }

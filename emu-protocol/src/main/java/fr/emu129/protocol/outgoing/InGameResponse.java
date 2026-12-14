@@ -880,6 +880,76 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /**
+     * GA;effet;source;cible,±n,tours : une valeur de la cible change pour tant de tours (PA, PM, portée,
+     * caractéristique, résistance…), sous le numéro d'effet du sort.
+     */
+    record StatChanged(int effectId, long sourceId, long targetId, int value, int turns) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;" + effectId + ';' + sourceId + ';' + targetId + ',' + value + ',' + turns;
+        }
+    }
+
+    /** GA;308 (PA) ou GA;309 (PM);source;cible,n : la cible esquive n points d'un retrait. */
+    record PointsDodged(boolean actionPoints, long sourceId, long targetId, int amount) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;" + (actionPoints ? "308;" : "309;") + sourceId + ';' + targetId + ',' + amount;
+        }
+    }
+
+    /** GA;950;source;cible,état,1 (ou 0) : la cible entre dans un état (ou en sort). */
+    record StateChanged(long sourceId, long targetId, int stateId, boolean active) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;950;" + sourceId + ';' + targetId + ',' + stateId + ',' + (active ? 1 : 0);
+        }
+    }
+
+    /** GA;132;source;cible : désenvoûtement, la cible perd ses effets qui duraient. */
+    record BuffsRemoved(long sourceId, long targetId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;132;" + sourceId + ';' + targetId;
+        }
+    }
+
+    /** GA;140;source;cible : la cible passera son prochain tour. */
+    record TurnSkipped(long sourceId, long targetId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;140;" + sourceId + ';' + targetId;
+        }
+    }
+
+    /** GA;105;cible;cible,n : une armure de la cible réduit le coup de n. */
+    record DamageReduced(long targetId, int amount) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;105;" + targetId + ';' + targetId + ',' + amount;
+        }
+    }
+
+    /**
+     * GIEeffet;cible;p1;p2;p3;p4;tours;sort : un effet qui dure s'affiche sur la cible (dans la liste de ses
+     * effets, au survol). Un paramètre vide quand l'effet n'en a pas.
+     */
+    record BuffShown(int effectId, long targetId, String param1, String param2, String param3, int turns,
+                     int spellId) implements InGameResponse {
+        public BuffShown {
+            Objects.requireNonNull(param1, "param1");
+            Objects.requireNonNull(param2, "param2");
+            Objects.requireNonNull(param3, "param3");
+        }
+
+        @Override
+        public String encode() {
+            return "GIE" + effectId + ';' + targetId + ';' + param1 + ';' + param2 + ';' + param3 + ";;" + turns + ';'
+                    + spellId;
+        }
+    }
+
     /** GA;104;id;id : le combattant est taclé et reste sur place. */
     record FighterTackled(long fighterId) implements InGameResponse {
         @Override

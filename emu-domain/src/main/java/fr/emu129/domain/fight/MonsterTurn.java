@@ -97,14 +97,14 @@ public final class MonsterTurn {
 
     private static boolean hurts(SpellLevel spell) {
         return spell.effects().stream().anyMatch(effect -> effect.duration() == 0
-                && SpellCasting.EffectKind.of(effect.effectId())
-                .filter(kind -> !(kind instanceof SpellCasting.EffectKind.Heal)).isPresent());
+                && SpellCasting.EffectKind.of(effect.effectId()).filter(SpellCasting.EffectKind::hurts).isPresent());
     }
 
     private static boolean heals(SpellLevel spell) {
         return !hurts(spell) && spell.effects().stream().map(SpellEffect::effectId)
                 .anyMatch(id -> SpellCasting.EffectKind.of(id)
-                        .filter(kind -> kind instanceof SpellCasting.EffectKind.Heal).isPresent());
+                        .filter(kind -> kind instanceof SpellCasting.EffectKind.Heal
+                                || kind instanceof SpellCasting.EffectKind.FixedHeal).isPresent());
     }
 
     /** Vers la cellule libre atteignable la plus proche d'un ennemi ; rien s'il est déjà au plus près. */

@@ -317,6 +317,18 @@ public final class FightService implements FightUseCase {
         Fighter fighter = next.get();
         notifyPlayers(running, new GameNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis()));
         int turn = fight.turnCount();
+        List<SpellCasting.Event> lasting = SpellCasting.startTurn(fight, fighter.id(), random);
+        if (!lasting.isEmpty()) {
+            notifyPlayers(running, new GameNotification.LastingEffectsTriggered(fighter.id(), lasting));
+            afterAction(running, fighter.id(), false);
+            if (!running.active() || fight.turnCount() != turn) {
+                return;
+            }
+        }
+        if (fight.takeSkippedTurn(fighter.id())) {
+            endTurn(running);
+            return;
+        }
         Duration wait = TURN_TIME;
         if (!fighter.isPlayer()) {
             wait = playMonster(running, fighter);

@@ -21,6 +21,7 @@ import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
+import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 
 /** Cas d'usage dont le serveur de jeu a besoin. */
@@ -43,7 +44,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            ManageInventoryUseCase manageInventory,
                            ExchangeUseCase exchange,
                            ProgressCharacterUseCase progressCharacter,
-                           FightUseCase fight) {
+                           FightUseCase fight,
+                           PartyUseCase party) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -66,5 +68,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(exchange, "exchange");
         Objects.requireNonNull(progressCharacter, "progressCharacter");
         Objects.requireNonNull(fight, "fight");
+        Objects.requireNonNull(party, "party");
     }
 }

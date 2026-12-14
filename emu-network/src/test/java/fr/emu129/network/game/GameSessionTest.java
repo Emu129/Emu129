@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
+import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
@@ -118,6 +120,7 @@ class GameSessionTest {
     private final List<String> exchanges = new ArrayList<>();
     private final List<String> progression = new ArrayList<>();
     private final List<String> fightCalls = new ArrayList<>();
+    private final List<String> partyCalls = new ArrayList<>();
     private boolean inFight;
     private static final Spellbook SPELLS = new Spellbook(List.of(new SpellSlot(161, 1, 1), new SpellSlot(169, 1, 2),
             new SpellSlot(164, 1, 3)));
@@ -453,6 +456,44 @@ class GameSessionTest {
                     public boolean rejoin(CharacterId characterId) {
                         fightCalls.add("rejoin");
                         return false;
+                    }
+                },
+                new PartyUseCase() {
+                    @Override
+                    public Invitation invite(CharacterId inviterId, String invitedName) {
+                        partyCalls.add("invite " + invitedName);
+                        return invitedName.equals("Absent") ? Invitation.NOT_FOUND : Invitation.SENT;
+                    }
+
+                    @Override
+                    public void accept(CharacterId invitedId) {
+                        partyCalls.add("accept");
+                    }
+
+                    @Override
+                    public void refuse(CharacterId characterId) {
+                        partyCalls.add("refuse");
+                    }
+
+                    @Override
+                    public void leave(CharacterId characterId) {
+                        partyCalls.add("leave");
+                    }
+
+                    @Override
+                    public boolean kick(CharacterId leaderId, CharacterId memberId) {
+                        partyCalls.add("kick " + memberId.value());
+                        return false;
+                    }
+
+                    @Override
+                    public List<CharacterId> partyOf(CharacterId characterId) {
+                        return List.of();
+                    }
+
+                    @Override
+                    public CharacterId leaderOf(CharacterId characterId) {
+                        return characterId;
                     }
                 }));
     }
@@ -829,5 +870,37 @@ class GameSessionTest {
 
         assertThat(sink.last()).contains("Carte 7411 introuvable");
         assertThat(left).isEmpty();
+    }
+
+    @Test
+    void partyRequestsGoToThePartyAndItsNewsReachTheClient() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        int before = sink.sent().size();
+
+        session.onMessage("PIAmi");
+        session.onMessage("PIAbsent");
+        session.onMessage("PA");
+        session.onMessage("PR");
+        session.onMessage("PV12");
+        session.onMessage("PV");
+        assertThat(partyCalls).containsExactly("invite Ami", "invite Absent", "accept", "refuse", "kick 12", "leave");
+        assertThat(sink.sent().subList(before, sink.sent().size())).containsExactly("PIEnAbsent", "GA;0");
+
+        int start = sink.sent().size();
+        connection.notify(new GameNotification.PartyInvited("Ami", "Cra"));
+        connection.notify(new GameNotification.PartyJoined("Ami", 4, List.of(
+                new GameNotification.PartyMember(CRA, Accessories.NONE, 50, 55, 120, 100))));
+        connection.notify(new GameNotification.PartyMemberLeft(4));
+        connection.notify(new GameNotification.PartyLeaderChanged(9));
+        connection.notify(new GameNotification.PartyLeft(OptionalLong.of(4)));
+        List<String> sent = sink.sent().subList(start, sink.sent().size());
+        assertThat(sent).hasSize(7);
+        assertThat(sent.subList(0, 3)).containsExactly("PIKAmi|Cra", "PCKAmi", "PL4");
+        assertThat(sent.get(3)).startsWith("PM+9;").contains(";50,55;").endsWith(";120;100;0");
+        assertThat(sent.subList(4, 7)).containsExactly("PM-4", "PL9", "PV4");
     }
 }

@@ -27,6 +27,7 @@ import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
+import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.network.game.GameSession;
 import fr.emu129.network.game.GameSettings;
@@ -51,13 +52,13 @@ class NetworkConfiguration {
                           UseZaapUseCase useZaap, ManageContactsUseCase manageContacts,
                           ExpressUseCase express, ManageInventoryUseCase manageInventory,
                           ExchangeUseCase exchange, ProgressCharacterUseCase progressCharacter,
-                          FightUseCase fight) {
+                          FightUseCase fight, PartyUseCase party) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, move,
                 adminConsole, talkToNpc, useZaap, manageContacts, express, manageInventory, exchange,
-                progressCharacter, fight);
+                progressCharacter, fight, party);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases)));
     }

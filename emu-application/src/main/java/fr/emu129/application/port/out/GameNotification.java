@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
@@ -384,5 +385,47 @@ public sealed interface GameNotification {
 
     /** Le joueur quitte le combat sans attendre sa fin (fuite). */
     record FightLeft() implements GameNotification {
+    }
+
+    // ------------------------------------------------------------------ groupe
+
+    /** Une invitation dans un groupe, vue par celui qui invite et par l'invité. */
+    record PartyInvited(String inviterName, String invitedName) implements GameNotification {
+    }
+
+    /** L'invitation est refusée, annulée ou acceptée : la fenêtre se ferme. */
+    record PartyInvitationClosed() implements GameNotification {
+    }
+
+    /** Le joueur entre dans un groupe : son chef, puis tous les membres. */
+    record PartyJoined(String leaderName, long leaderId, List<PartyMember> members) implements GameNotification {
+        public PartyJoined {
+            members = List.copyOf(members);
+        }
+    }
+
+    /** Un nouveau membre arrive dans le groupe. */
+    record PartyMemberJoined(PartyMember member) implements GameNotification {
+    }
+
+    /** Un membre quitte le groupe. */
+    record PartyMemberLeft(long memberId) implements GameNotification {
+    }
+
+    /** Le groupe a un nouveau chef. */
+    record PartyLeaderChanged(long leaderId) implements GameNotification {
+    }
+
+    /** Le joueur n'est plus dans le groupe : parti, exclu par le chef ({@code kickerId}) ou groupe dissous. */
+    record PartyLeft(OptionalLong kickerId) implements GameNotification {
+    }
+
+    /** Ce que le groupe montre d'un membre. */
+    record PartyMember(PlayerCharacter character, Accessories accessories, int life, int maxLife, int initiative,
+                       int prospection) {
+        public PartyMember {
+            Objects.requireNonNull(character, "character");
+            Objects.requireNonNull(accessories, "accessories");
+        }
     }
 }

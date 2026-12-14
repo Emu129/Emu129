@@ -59,6 +59,7 @@ import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.social.ExpressService;
 import fr.emu129.application.service.social.ManageContactsService;
+import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.WanderMonstersService;
@@ -185,8 +186,13 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    SpeakService speakService(PresenceRegistry presence, DomainEventPublisher events) {
-        return new SpeakService(presence, events);
+    SpeakService speakService(PresenceRegistry presence, DomainEventPublisher events, PartyService parties) {
+        return new SpeakService(presence, events, parties::partyOf);
+    }
+
+    @Bean
+    PartyService partyService(PresenceRegistry presence, Inventories inventories) {
+        return new PartyService(presence, inventories);
     }
 
     @Bean

@@ -1,0 +1,197 @@
+package fr.emu129.application.service.social;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.OptionalLong;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.game.SpeakCommand;
+import fr.emu129.application.port.in.game.SpeakResult;
+import fr.emu129.application.port.in.social.PartyUseCase.Invitation;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.SpeakService;
+import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.party.Party;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+
+class PartyServiceTest {
+
+    private static final int MAP = 7411;
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
+            new FixedExperience(), new Lives(characters, presence, new TestClock()));
+    private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
+            new RecordingEventPublisher(), characters, new MapPosition(MAP, 311));
+    private final PartyService parties = new PartyService(presence, inventories);
+    private final List<PlayerCharacter> players = new ArrayList<>();
+    private final List<RecordingConnection> connections = new ArrayList<>();
+
+    PartyServiceTest() {
+        maps.saveAll(List.of(new GameMap(MAP, "v", "", 15, 17, MapCoordinates.UNKNOWN, "HhGaeaaaaa".repeat(479))));
+        for (int i = 0; i < Party.MAX_MEMBERS + 1; i++) {
+            PlayerCharacter player = characters.add(new CharacterDraft(new AccountId(i + 1),
+                    new CharacterName("Joueur" + (char) ('a' + i)), Breed.IOP, Gender.MALE, new Level(1),
+                    new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(MAP, 200 + i)));
+            RecordingConnection connection = new RecordingConnection();
+            enterGame.enterGame(player, connection);
+            connection.received().clear();
+            players.add(player);
+            connections.add(connection);
+        }
+    }
+
+    private CharacterId id(int index) {
+        return players.get(index).id();
+    }
+
+    private String name(int index) {
+        return players.get(index).name().value();
+    }
+
+    private <T extends GameNotification> List<T> received(int index, Class<T> type) {
+        return connections.get(index).received().stream().filter(type::isInstance).map(type::cast).toList();
+    }
+
+    private void join(int leader, int newcomer) {
+        assertThat(parties.invite(id(leader), name(newcomer))).isEqualTo(Invitation.SENT);
+        parties.accept(id(newcomer));
+    }
+
+    @Test
+    void anAcceptedInvitationFormsAPartyLedByTheOneWhoInvited() {
+        assertThat(parties.invite(id(0), name(1))).isEqualTo(Invitation.SENT);
+        assertThat(received(1, GameNotification.PartyInvited.class))
+                .containsExactly(new GameNotification.PartyInvited(name(0), name(1)));
+        assertThat(received(0, GameNotification.PartyInvited.class)).hasSize(1);
+
+        parties.accept(id(1));
+
+        assertThat(parties.partyOf(id(0))).containsExactly(id(0), id(1));
+        assertThat(parties.leaderOf(id(1))).isEqualTo(id(0));
+        for (int player : new int[] {0, 1}) {
+            GameNotification.PartyJoined joined = received(player, GameNotification.PartyJoined.class).getFirst();
+            assertThat(joined.leaderName()).isEqualTo(name(0));
+            assertThat(joined.members()).extracting(member -> member.character().id()).containsExactly(id(0), id(1));
+            assertThat(joined.members().getFirst().maxLife()).isPositive();
+        }
+        assertThat(received(0, GameNotification.PartyInvitationClosed.class)).hasSize(1);
+    }
+
+    @Test
+    void aThirdMemberIsAnnouncedToTheOthers() {
+        join(0, 1);
+        join(1, 2);
+
+        assertThat(parties.partyOf(id(2))).containsExactly(id(0), id(1), id(2));
+        assertThat(received(0, GameNotification.PartyMemberJoined.class))
+                .extracting(joined -> joined.member().character().id()).containsExactly(id(2));
+        assertThat(received(2, GameNotification.PartyJoined.class).getFirst().members()).hasSize(3);
+    }
+
+    @Test
+    void invitationsAreRefusedWhenTheyCannotWork() {
+        assertThat(parties.invite(id(0), "Personne")).isEqualTo(Invitation.NOT_FOUND);
+        assertThat(parties.invite(id(0), name(0))).isEqualTo(Invitation.NOT_FOUND);
+        join(0, 1);
+        assertThat(parties.invite(id(2), name(1))).isEqualTo(Invitation.ALREADY_IN_PARTY);
+        assertThat(parties.invite(id(0), name(2))).isEqualTo(Invitation.SENT);
+        assertThat(parties.invite(id(3), name(2))).as("already invited").isEqualTo(Invitation.ALREADY_IN_PARTY);
+        parties.accept(id(2));
+        for (int i = 3; i < Party.MAX_MEMBERS; i++) {
+            join(0, i);
+        }
+        assertThat(parties.invite(id(0), name(Party.MAX_MEMBERS))).isEqualTo(Invitation.FULL);
+    }
+
+    @Test
+    void refusingOrCancellingClosesTheInvitationOnBothSides() {
+        parties.invite(id(0), name(1));
+        parties.refuse(id(1));
+        parties.invite(id(0), name(1));
+        parties.refuse(id(0));
+
+        assertThat(received(0, GameNotification.PartyInvitationClosed.class)).hasSize(2);
+        assertThat(received(1, GameNotification.PartyInvitationClosed.class)).hasSize(2);
+        parties.accept(id(1));
+        assertThat(parties.partyOf(id(1))).isEmpty();
+    }
+
+    @Test
+    void whenTheLeaderLeavesTheOldestMemberLeadsAndAPartyOfOneIsDissolved() {
+        join(0, 1);
+        join(0, 2);
+
+        parties.leave(id(0));
+
+        assertThat(received(0, GameNotification.PartyLeft.class))
+                .containsExactly(new GameNotification.PartyLeft(OptionalLong.empty()));
+        assertThat(received(2, GameNotification.PartyMemberLeft.class))
+                .containsExactly(new GameNotification.PartyMemberLeft(id(0).value()));
+        assertThat(received(2, GameNotification.PartyLeaderChanged.class))
+                .containsExactly(new GameNotification.PartyLeaderChanged(id(1).value()));
+        assertThat(parties.leaderOf(id(2))).isEqualTo(id(1));
+
+        parties.leave(id(2));
+
+        assertThat(parties.partyOf(id(1))).isEmpty();
+        assertThat(received(1, GameNotification.PartyLeft.class)).hasSize(1);
+    }
+
+    @Test
+    void onlyTheLeaderKicks() {
+        join(0, 1);
+        join(0, 2);
+
+        assertThat(parties.kick(id(1), id(2))).isFalse();
+        assertThat(parties.kick(id(0), id(3))).isFalse();
+        assertThat(parties.kick(id(0), id(2))).isTrue();
+
+        assertThat(received(2, GameNotification.PartyLeft.class))
+                .containsExactly(new GameNotification.PartyLeft(OptionalLong.of(id(0).value())));
+        assertThat(parties.partyOf(id(0))).containsExactly(id(0), id(1));
+    }
+
+    @Test
+    void thePartyChannelReachesOnlyTheMembers() {
+        SpeakService speak = new SpeakService(presence, new RecordingEventPublisher(), parties::partyOf);
+        assertThat(speak.speak(new SpeakCommand(id(0), ChatChannel.PARTY, "", "salut", "")))
+                .as("no party yet").isInstanceOf(SpeakResult.Unavailable.class);
+        join(0, 1);
+        connections.forEach(connection -> connection.received().clear());
+
+        assertThat(speak.speak(new SpeakCommand(id(0), ChatChannel.PARTY, "", "salut", "")))
+                .isEqualTo(new SpeakResult.Sent(2));
+        assertThat(received(1, GameNotification.ChatMessageReceived.class)).hasSize(1);
+        assertThat(received(2, GameNotification.ChatMessageReceived.class)).isEmpty();
+    }
+}

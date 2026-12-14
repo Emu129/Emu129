@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 
 import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.incoming.GameRequest;
@@ -1106,6 +1107,111 @@ public sealed interface InGameResponse extends ServerMessage {
         @Override
         public String encode() {
             return "GV";
+        }
+    }
+
+    // ------------------------------------------------------------------ groupe
+
+    /** PIK celui qui invite|invité : la fenêtre d'invitation s'ouvre chez les deux. */
+    record PartyInvited(String inviterName, String invitedName) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "PIK" + inviterName + '|' + invitedName;
+        }
+    }
+
+    /** PIE : l'invitation échoue (a : déjà en groupe, f : groupe complet, n : personne de ce nom). */
+    record PartyInvitationFailed(Reason reason, String name) implements InGameResponse {
+
+        public enum Reason { ALREADY_IN_PARTY, FULL, NOT_FOUND }
+
+        @Override
+        public String encode() {
+            return switch (reason) {
+                case ALREADY_IN_PARTY -> "PIEa";
+                case FULL -> "PIEf";
+                case NOT_FOUND -> "PIEn" + name;
+            };
+        }
+    }
+
+    /** PR : l'invitation est close. */
+    record PartyInvitationClosed() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "PR";
+        }
+    }
+
+    /** PCK chef : le joueur entre dans un groupe. */
+    record PartyCreated(String leaderName) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "PCK" + leaderName;
+        }
+    }
+
+    /** PL identifiant : le chef du groupe. */
+    record PartyLeader(long leaderId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "PL" + leaderId;
+        }
+    }
+
+    /** PM+ membre|membre… : des membres arrivent dans le groupe. */
+    record PartyMembersAdded(List<PartyMemberView> members) implements InGameResponse {
+        public PartyMembersAdded {
+            members = List.copyOf(members);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder packet = new StringBuilder("PM+");
+            for (int i = 0; i < members.size(); i++) {
+                if (i > 0) {
+                    packet.append('|');
+                }
+                packet.append(members.get(i).encode());
+            }
+            return packet.toString();
+        }
+    }
+
+    /** PM- identifiant : un membre quitte le groupe. */
+    record PartyMemberRemoved(long memberId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "PM-" + memberId;
+        }
+    }
+
+    /** PV, ou PV suivi de l'identifiant du chef qui l'exclut : le joueur n'est plus dans le groupe. */
+    record PartyLeft(OptionalLong kickerId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return kickerId.isPresent() ? "PV" + kickerId.getAsLong() : "PV";
+        }
+    }
+
+    /**
+     * Un membre du groupe : id;nom;apparence;couleur1;couleur2;couleur3;objets portés;vie,vie max;niveau;initiative;
+     * prospection;alignement.
+     */
+    record PartyMemberView(long id, String name, int gfxId, int primaryColor, int secondaryColor, int tertiaryColor,
+                           ItemView.Accessories accessories, int life, int maxLife, int level, int initiative,
+                           int prospection) {
+
+        private static final int NEUTRAL = 0;
+
+        public String encode() {
+            return String.valueOf(id) + ';' + name + ';' + gfxId
+                    + ';' + CharacterSummary.color(primaryColor)
+                    + ';' + CharacterSummary.color(secondaryColor)
+                    + ';' + CharacterSummary.color(tertiaryColor)
+                    + ';' + accessories.encode()
+                    + ';' + life + ',' + maxLife
+                    + ';' + level + ';' + initiative + ';' + prospection + ';' + NEUTRAL;
         }
     }
 }

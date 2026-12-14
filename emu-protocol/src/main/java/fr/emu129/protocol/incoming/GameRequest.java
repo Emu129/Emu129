@@ -1,6 +1,7 @@
 package fr.emu129.protocol.incoming;
 
 import java.util.List;
+import java.util.OptionalLong;
 
 import fr.emu129.protocol.codec.PathCodec;
 
@@ -258,5 +259,21 @@ public sealed interface GameRequest extends ClientMessage {
     enum ContactListKind {
         FRIENDS,
         ENEMIES
+    }
+
+    /** PI nom : inviter ce joueur dans son groupe. */
+    record PartyInvite(String name) implements GameRequest {
+    }
+
+    /** PA : accepter l'invitation. */
+    record PartyAccept() implements GameRequest {
+    }
+
+    /** PR : refuser l'invitation, ou l'annuler pour celui qui invite. */
+    record PartyRefuse() implements GameRequest {
+    }
+
+    /** PV : quitter son groupe ; PV suivi d'un identifiant : exclure ce membre (chef seulement). */
+    record PartyLeave(OptionalLong memberId) implements GameRequest {
     }
 }

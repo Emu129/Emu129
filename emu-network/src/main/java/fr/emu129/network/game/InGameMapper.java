@@ -93,6 +93,14 @@ final class InGameMapper {
                 toAccessories(actor.accessories()));
     }
 
+    static InGameResponse.PartyMemberView toPartyMember(GameNotification.PartyMember member) {
+        PlayerCharacter character = member.character();
+        return new InGameResponse.PartyMemberView(character.id().value(), character.name().value(), character.skin(),
+                rgb(character.colors().primary()), rgb(character.colors().secondary()),
+                rgb(character.colors().tertiary()), toAccessories(member.accessories()), member.life(),
+                member.maxLife(), character.level().value(), member.initiative(), member.prospection());
+    }
+
     /** Un combattant tel que GM le montre en combat ; les combattants regardent tous vers le sud-est. */
     static ActorView toFighter(Fighter fighter) {
         Resistances resistances = fighter.resistances();

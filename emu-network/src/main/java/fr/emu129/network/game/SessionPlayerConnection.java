@@ -170,6 +170,20 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.FightEnded ended -> sink.send(new InGameResponse.FightEnded(ended.durationMillis(),
                     ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList()));
             case GameNotification.FightLeft left -> sink.send(new InGameResponse.FightLeft());
+            case GameNotification.PartyInvited invited ->
+                    sink.send(new InGameResponse.PartyInvited(invited.inviterName(), invited.invitedName()));
+            case GameNotification.PartyInvitationClosed closed -> sink.send(new InGameResponse.PartyInvitationClosed());
+            case GameNotification.PartyJoined joined -> {
+                sink.send(new InGameResponse.PartyCreated(joined.leaderName()));
+                sink.send(new InGameResponse.PartyLeader(joined.leaderId()));
+                sink.send(new InGameResponse.PartyMembersAdded(
+                        joined.members().stream().map(InGameMapper::toPartyMember).toList()));
+            }
+            case GameNotification.PartyMemberJoined joined -> sink.send(new InGameResponse.PartyMembersAdded(
+                    List.of(InGameMapper.toPartyMember(joined.member()))));
+            case GameNotification.PartyMemberLeft left -> sink.send(new InGameResponse.PartyMemberRemoved(left.memberId()));
+            case GameNotification.PartyLeaderChanged leader -> sink.send(new InGameResponse.PartyLeader(leader.leaderId()));
+            case GameNotification.PartyLeft left -> sink.send(new InGameResponse.PartyLeft(left.kickerId()));
             case GameNotification.ChallengeProposed proposed ->
                     sink.send(new InGameResponse.ChallengeProposed(proposed.challengerId(), proposed.targetId()));
             case GameNotification.ChallengeAnswered answered -> sink.send(new InGameResponse.ChallengeAnswered(

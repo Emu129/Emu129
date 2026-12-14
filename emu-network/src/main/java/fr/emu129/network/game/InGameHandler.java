@@ -152,6 +152,16 @@ final class InGameHandler {
                     sink.send(new InGameResponse.ActionRefused());
                 }
             }
+            case GameRequest.PartyInvite invite -> invite(invite.name());
+            case GameRequest.PartyAccept accept -> useCases.party().accept(character.id());
+            case GameRequest.PartyRefuse refuse -> useCases.party().refuse(character.id());
+            case GameRequest.PartyLeave leaving -> {
+                if (leaving.memberId().isEmpty() || leaving.memberId().getAsLong() == character.id().value()) {
+                    useCases.party().leave(character.id());
+                } else if (!useCases.party().kick(character.id(), new CharacterId(leaving.memberId().getAsLong()))) {
+                    sink.send(new InGameResponse.ActionRefused());
+                }
+            }
             case GameRequest.AdminCommand command -> runConsole(
                     () -> useCases.adminConsole().execute(character.id(), command.commandLine()));
             case GameRequest.AdminWorldMapTeleport click -> runConsole(
@@ -294,6 +304,18 @@ final class InGameHandler {
         }
     }
 
+    private void invite(String name) {
+        InGameResponse.PartyInvitationFailed.Reason reason = switch (useCases.party().invite(character.id(), name)) {
+            case SENT -> null;
+            case NOT_FOUND -> InGameResponse.PartyInvitationFailed.Reason.NOT_FOUND;
+            case ALREADY_IN_PARTY -> InGameResponse.PartyInvitationFailed.Reason.ALREADY_IN_PARTY;
+            case FULL -> InGameResponse.PartyInvitationFailed.Reason.FULL;
+        };
+        if (reason != null) {
+            sink.send(new InGameResponse.PartyInvitationFailed(reason, name));
+        }
+    }
+
     private void addContact(GameRequest.ContactAddition addition) {
         AddContactResult result = useCases.manageContacts().add(character.id(), kindOf(addition.kind()),
                 addition.target());
@@ -322,6 +344,7 @@ final class InGameHandler {
             inGame = false;
             useCases.fight().disconnect(character.id());
             useCases.exchange().leave(character.id());
+            useCases.party().leave(character.id());
             useCases.leaveGame().leaveGame(character.id());
         }
     }

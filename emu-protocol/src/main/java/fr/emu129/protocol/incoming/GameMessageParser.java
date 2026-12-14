@@ -2,6 +2,7 @@ package fr.emu129.protocol.incoming;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.OptionalInt;
 import java.util.function.Function;
 
@@ -116,6 +117,13 @@ public final class GameMessageParser {
             case "EB" -> parseShopBuy(raw, body);
             case "ES" -> parseShopSell(raw, body);
             case "EM" -> parseExchangeMove(raw, body);
+            case "PI" -> contactName(raw, body, GameRequest.PartyInvite::new);
+            case "PA" -> new GameRequest.PartyAccept();
+            case "PR" -> new GameRequest.PartyRefuse();
+            case "PV" -> body.isBlank() ? new GameRequest.PartyLeave(OptionalLong.empty())
+                    : Numbers.parseLong(body.trim())
+                            .<ClientMessage>map(id -> new GameRequest.PartyLeave(OptionalLong.of(id)))
+                            .orElseGet(() -> new ClientMessage.Malformed(raw, "member id is not a number"));
             default -> new ClientMessage.Unknown(raw);
         };
     }

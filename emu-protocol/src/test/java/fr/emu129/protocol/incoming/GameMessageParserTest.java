@@ -3,6 +3,7 @@ package fr.emu129.protocol.incoming;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.OptionalLong;
 
 import org.junit.jupiter.api.Test;
 
@@ -77,6 +78,13 @@ class GameMessageParserTest {
         assertThat(parser.parse("GA90112")).isEqualTo(new GameRequest.ChallengeAnswer(12, true));
         assertThat(parser.parse("GA90212")).isEqualTo(new GameRequest.ChallengeAnswer(12, false));
         assertThat(parser.parse("GA90612")).isEqualTo(new GameRequest.Aggression(12));
+        assertThat(parser.parse("PIAmi")).isEqualTo(new GameRequest.PartyInvite("Ami"));
+        assertThat(parser.parse("PI")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("PA")).isEqualTo(new GameRequest.PartyAccept());
+        assertThat(parser.parse("PR")).isEqualTo(new GameRequest.PartyRefuse());
+        assertThat(parser.parse("PV")).isEqualTo(new GameRequest.PartyLeave(OptionalLong.empty()));
+        assertThat(parser.parse("PV12")).isEqualTo(new GameRequest.PartyLeave(OptionalLong.of(12)));
+        assertThat(parser.parse("PVx")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("GA900x")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("DC-3")).isEqualTo(new GameRequest.DialogStart(-3));
         assertThat(parser.parse("DR318|259")).isEqualTo(new GameRequest.DialogAnswer(318, 259));

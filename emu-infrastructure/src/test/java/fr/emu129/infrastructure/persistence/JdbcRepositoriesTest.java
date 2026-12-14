@@ -28,6 +28,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.social.ContactKind;
 
 /** Vérifie les requêtes et les migrations sur une vraie base SQLite. */
 class JdbcRepositoriesTest {
@@ -37,6 +38,7 @@ class JdbcRepositoriesTest {
 
     private JdbcAccountRepository accounts;
     private JdbcCharacterRepository characters;
+    private JdbcContactRepository contacts;
 
     @BeforeEach
     void migrateDatabase() {
@@ -48,6 +50,7 @@ class JdbcRepositoriesTest {
         JdbcClient jdbc = JdbcClient.create(dataSource);
         accounts = new JdbcAccountRepository(jdbc);
         characters = new JdbcCharacterRepository(jdbc);
+        contacts = new JdbcContactRepository(jdbc);
     }
 
     private Account anAccount() {
@@ -67,6 +70,33 @@ class JdbcRepositoriesTest {
         assertThat(accounts.count()).isEqualTo(1);
         assertThat(accounts.findByUsername(new Username("ADMIN"))).contains(created);
         assertThat(accounts.findById(created.id())).contains(created);
+    }
+
+    @Test
+    void findsAccountsByNicknameAndCharactersByName() {
+        Account created = anAccount();
+        characters.add(aCharacter(created, "Sadi"));
+
+        assertThat(accounts.findByNickname("admin")).contains(created);
+        assertThat(accounts.findByNickname("personne")).isEmpty();
+        assertThat(characters.findByName("SADI")).hasValueSatisfying(
+                character -> assertThat(character.accountId()).isEqualTo(created.id()));
+    }
+
+    @Test
+    void storesFriendsAndEnemiesPerAccount() {
+        Account admin = anAccount();
+        Account other = accounts.add(new AccountDraft(new Username("autre"), new PasswordHash("hash"), "Autre",
+                new SecretChallenge("Q ?", "A"), 0));
+
+        contacts.add(admin.id(), other.id(), ContactKind.FRIEND);
+
+        assertThat(contacts.findContacts(admin.id(), ContactKind.FRIEND)).containsExactly(other.id());
+        assertThat(contacts.findContacts(admin.id(), ContactKind.ENEMY)).isEmpty();
+        assertThat(contacts.isContact(admin.id(), other.id(), ContactKind.FRIEND)).isTrue();
+        assertThat(contacts.isContact(other.id(), admin.id(), ContactKind.FRIEND)).isFalse();
+        assertThat(contacts.remove(admin.id(), other.id(), ContactKind.FRIEND)).isTrue();
+        assertThat(contacts.remove(admin.id(), other.id(), ContactKind.FRIEND)).isFalse();
     }
 
     @Test

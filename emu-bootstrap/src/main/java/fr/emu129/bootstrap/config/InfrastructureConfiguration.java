@@ -7,14 +7,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-import fr.emu129.infrastructure.event.InMemoryEventBus;
-import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
 import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
-import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
-import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.client.SwfClientMapLibrary;
+import fr.emu129.infrastructure.event.InMemoryEventBus;
 import fr.emu129.infrastructure.lang.LangFiles;
 import fr.emu129.infrastructure.lang.ServerIdentity;
+import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
+import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
+import fr.emu129.infrastructure.persistence.JdbcContactRepository;
+import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
 import fr.emu129.infrastructure.persistence.JdbcNpcRepository;
@@ -36,6 +37,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcCharacterRepository characterRepository(JdbcClient jdbc) {
         return new JdbcCharacterRepository(jdbc);
+    }
+
+    @Bean
+    JdbcContactRepository contactRepository(JdbcClient jdbc) {
+        return new JdbcContactRepository(jdbc);
     }
 
     @Bean

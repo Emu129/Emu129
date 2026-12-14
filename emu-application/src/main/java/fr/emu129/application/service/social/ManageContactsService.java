@@ -1,0 +1,103 @@
+package fr.emu129.application.service.social;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import fr.emu129.application.port.in.social.AddContactResult;
+import fr.emu129.application.port.in.social.Contact;
+import fr.emu129.application.port.in.social.ManageContactsUseCase;
+import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.ContactRepository;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.domain.account.Account;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.social.ContactKind;
+
+/** Les listes appartiennent au compte : tous ses personnages partagent les mêmes amis et ennemis. */
+public final class ManageContactsService implements ManageContactsUseCase {
+
+    /** Au-delà, le client affiche « liste pleine ». */
+    static final int MAX_CONTACTS = 100;
+
+    private final PresenceRegistry presence;
+    private final AccountRepository accounts;
+    private final CharacterRepository characters;
+    private final ContactRepository contacts;
+
+    public ManageContactsService(PresenceRegistry presence, AccountRepository accounts, CharacterRepository characters,
+                                 ContactRepository contacts) {
+        this.presence = Objects.requireNonNull(presence, "presence");
+        this.accounts = Objects.requireNonNull(accounts, "accounts");
+        this.characters = Objects.requireNonNull(characters, "characters");
+        this.contacts = Objects.requireNonNull(contacts, "contacts");
+    }
+
+    @Override
+    public List<Contact> list(CharacterId characterId, ContactKind kind) {
+        Optional<AccountId> owner = ownerOf(characterId);
+        if (owner.isEmpty()) {
+            return List.of();
+        }
+        return contacts.findContacts(owner.get(), kind).stream()
+                .flatMap(contact -> accounts.findById(contact).stream())
+                .map(account -> describe(owner.get(), account, kind))
+                .toList();
+    }
+
+    @Override
+    public AddContactResult add(CharacterId characterId, ContactKind kind, String name) {
+        Optional<AccountId> owner = ownerOf(characterId);
+        Optional<Account> target = resolve(name);
+        if (owner.isEmpty() || target.isEmpty()) {
+            return new AddContactResult.NotFound();
+        }
+        if (target.get().id().equals(owner.get())) {
+            return new AddContactResult.Self();
+        }
+        if (contacts.isContact(owner.get(), target.get().id(), kind)) {
+            return new AddContactResult.AlreadyListed();
+        }
+        if (contacts.findContacts(owner.get(), kind).size() >= MAX_CONTACTS) {
+            return new AddContactResult.ListFull();
+        }
+        contacts.add(owner.get(), target.get().id(), kind);
+        return new AddContactResult.Added(describe(owner.get(), target.get(), kind));
+    }
+
+    @Override
+    public boolean remove(CharacterId characterId, ContactKind kind, String name) {
+        Optional<AccountId> owner = ownerOf(characterId);
+        Optional<Account> target = resolve(name);
+        return owner.isPresent() && target.isPresent() && contacts.remove(owner.get(), target.get().id(), kind);
+    }
+
+    private Optional<AccountId> ownerOf(CharacterId characterId) {
+        return presence.find(characterId).map(player -> player.character().accountId());
+    }
+
+    /** « %Nom » : un personnage ; « *Pseudo » : un compte ; un nom seul : un personnage, sinon un pseudo. */
+    private Optional<Account> resolve(String name) {
+        String trimmed = name.strip();
+        if (trimmed.startsWith("*")) {
+            return accounts.findByNickname(trimmed.substring(1));
+        }
+        boolean characterOnly = trimmed.startsWith("%");
+        String characterName = characterOnly ? trimmed.substring(1) : trimmed;
+        Optional<Account> owner = characters.findByName(characterName)
+                .flatMap(character -> accounts.findById(character.accountId()));
+        return owner.isPresent() || characterOnly ? owner : accounts.findByNickname(trimmed);
+    }
+
+    private Contact describe(AccountId owner, Account contact, ContactKind kind) {
+        Optional<PlayerCharacter> online = presence.all().stream()
+                .map(OnlinePlayer::character)
+                .filter(character -> character.accountId().equals(contact.id()))
+                .findFirst();
+        return new Contact(contact.nickname(), online, contacts.isContact(contact.id(), owner, kind));
+    }
+}

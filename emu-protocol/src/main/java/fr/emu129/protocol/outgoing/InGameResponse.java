@@ -3,8 +3,11 @@ package fr.emu129.protocol.outgoing;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.protocol.codec.PathCodec;
+import fr.emu129.protocol.incoming.GameRequest;
 
 /** Messages du jeu une fois le personnage choisi : fiche, sorts, carte, personnages visibles. */
 public sealed interface InGameResponse extends ServerMessage {
@@ -349,5 +352,105 @@ public sealed interface InGameResponse extends ServerMessage {
         public String encode() {
             return "WUE";
         }
+    }
+
+    /**
+     * Une ligne de la liste d'amis ou d'ennemis. Hors ligne : le pseudo seul. En ligne : le personnage, avec
+     * son niveau seulement si le lien est réciproque (« ? » sinon, comme sur les serveurs officiels).
+     */
+    record ContactEntry(String accountNickname, Optional<OnlineContact> online) {
+
+        public ContactEntry {
+            Objects.requireNonNull(accountNickname, "accountNickname");
+            Objects.requireNonNull(online, "online");
+        }
+
+        String encode() {
+            return online.map(character -> accountNickname + ";" + (character.mutual() ? "1" : "?") + ";"
+                    + character.name() + ";" + (character.mutual() ? String.valueOf(character.level()) : "?")
+                    + ";-1;;" + character.gender() + ";" + character.skin())
+                    .orElse(accountNickname);
+        }
+    }
+
+    /** @param skin dessin du personnage (classe × 10 + genre) */
+    record OnlineContact(String name, int level, int gender, int skin, boolean mutual) {
+    }
+
+    /** FL|ami|ami ou iL|ennemi|ennemi */
+    record ContactList(GameRequest.ContactListKind kind, List<ContactEntry> contacts) implements InGameResponse {
+
+        public ContactList {
+            contacts = List.copyOf(contacts);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder(prefix(kind)).append("L");
+            contacts.forEach(contact -> message.append('|').append(contact.encode()));
+            return message.length() == 2 ? message.append('|').toString() : message.toString();
+        }
+    }
+
+    /** FAK ou iAK suivi du contact ajouté. */
+    record ContactAdded(GameRequest.ContactListKind kind, ContactEntry contact) implements InGameResponse {
+        @Override
+        public String encode() {
+            return prefix(kind) + "AK" + contact.encode();
+        }
+    }
+
+    /**
+     * FAE ou iAE suivi de la raison : f (introuvable), y (soi-même), a (déjà dans la liste), m (liste pleine).
+     */
+    record ContactNotAdded(GameRequest.ContactListKind kind, char reason) implements InGameResponse {
+        @Override
+        public String encode() {
+            return prefix(kind) + "AE" + reason;
+        }
+    }
+
+    /** FDK ou iDK : retiré ; FDEf ou iDEf : pas dans la liste. */
+    record ContactRemoved(GameRequest.ContactListKind kind, boolean removed) implements InGameResponse {
+        @Override
+        public String encode() {
+            return prefix(kind) + (removed ? "DK" : "DEf");
+        }
+    }
+
+    /** eUK acteur|attitude : le personnage joue l'attitude ; sans attitude, il reprend sa pose normale. */
+    record EmotePlayed(long actorId, OptionalInt emoteId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "eUK" + actorId + "|" + (emoteId.isPresent() ? String.valueOf(emoteId.getAsInt()) : "");
+        }
+    }
+
+    /** eUE : attitude refusée. */
+    record EmoteRefused() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "eUE";
+        }
+    }
+
+    /** cS acteur|smiley : un smiley apparaît au-dessus du personnage. */
+    record SmileyShown(long actorId, int smileyId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "cS" + actorId + "|" + smileyId;
+        }
+    }
+
+    /** eD acteur|direction : le personnage se tourne. */
+    record DirectionChanged(long actorId, int direction) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "eD" + actorId + "|" + direction;
+        }
+    }
+
+    private static String prefix(GameRequest.ContactListKind kind) {
+        return kind == GameRequest.ContactListKind.FRIENDS ? "F" : "i";
     }
 }

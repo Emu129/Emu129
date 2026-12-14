@@ -13,6 +13,9 @@ public interface AccountRepository {
 
     Optional<Account> findById(AccountId id);
 
+    /** Le compte qui porte ce pseudo, sans tenir compte des majuscules. */
+    Optional<Account> findByNickname(String nickname);
+
     long count();
 
     Account add(AccountDraft draft);

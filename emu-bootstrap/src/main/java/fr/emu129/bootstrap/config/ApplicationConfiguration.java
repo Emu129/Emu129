@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ClientMapLibrary;
+import fr.emu129.application.port.out.ContactRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameTicketStore;
@@ -19,10 +20,10 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.service.account.AuthenticateAccountService;
-import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.account.IssueGameTicketService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
+import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.DeleteCharacterService;
 import fr.emu129.application.service.character.ListCharactersService;
@@ -36,6 +37,8 @@ import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.npc.TalkToNpcService;
+import fr.emu129.application.service.social.ExpressService;
+import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.WanderMonstersService;
@@ -162,6 +165,17 @@ class ApplicationConfiguration {
     TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                       NpcRepository npcs, TeleportService teleport) {
         return new TalkToNpcService(presence, maps, populations, npcs, teleport);
+    }
+
+    @Bean
+    ManageContactsService manageContactsService(PresenceRegistry presence, AccountRepository accounts,
+                                                CharacterRepository characters, ContactRepository contacts) {
+        return new ManageContactsService(presence, accounts, characters, contacts);
+    }
+
+    @Bean
+    ExpressService expressService(PresenceRegistry presence) {
+        return new ExpressService(presence);
     }
 
     @Bean

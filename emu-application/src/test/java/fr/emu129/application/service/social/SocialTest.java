@@ -1,0 +1,144 @@
+package fr.emu129.application.service.social;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.OptionalInt;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryAccountRepository;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryContactRepository;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.port.in.social.AddContactResult;
+import fr.emu129.application.port.in.social.Contact;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.domain.account.Account;
+import fr.emu129.domain.account.AccountDraft;
+import fr.emu129.domain.account.PasswordHash;
+import fr.emu129.domain.account.SecretChallenge;
+import fr.emu129.domain.account.Username;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.social.ContactKind;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.Orientation;
+
+class SocialTest {
+
+    private static final int MAP = 7411;
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final InMemoryContactRepository contacts = new InMemoryContactRepository();
+    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence,
+            new RecordingEventPublisher(), characters, new MapPosition(MAP, 311));
+    private final ManageContactsService social = new ManageContactsService(presence, accounts, characters, contacts);
+    private final ExpressService express = new ExpressService(presence);
+    private final RecordingConnection aliceConnection = new RecordingConnection();
+    private final RecordingConnection bobConnection = new RecordingConnection();
+    private final PlayerCharacter alice;
+    private final PlayerCharacter bob;
+
+    SocialTest() {
+        maps.saveAll(List.of(new GameMap(MAP, "v", "", 15, 17, MapCoordinates.UNKNOWN, "HhGaeaaaaa".repeat(479))));
+        alice = character(account("AliceCompte"), "Alice");
+        bob = character(account("Bobby"), "Bob");
+        character(account("Absent"), "Carl");
+        enterGame.enterGame(alice, aliceConnection);
+        enterGame.enterGame(bob, bobConnection);
+        aliceConnection.received().clear();
+        bobConnection.received().clear();
+    }
+
+    private Account account(String nickname) {
+        return accounts.add(new AccountDraft(new Username(nickname.toLowerCase()), new PasswordHash("x"), nickname,
+                new SecretChallenge("q", "r"), 0));
+    }
+
+    private PlayerCharacter character(Account account, String name) {
+        return characters.add(new CharacterDraft(account.id(), new CharacterName(name), Breed.IOP, Gender.FEMALE,
+                new Level(12), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(MAP, 100)));
+    }
+
+    @Test
+    void friendsAreFoundByCharacterOrAccountAndShowOnlineDetailsOnlyWhenMutual() {
+        AddContactResult added = social.add(alice.id(), ContactKind.FRIEND, "%Bob");
+
+        assertThat(added).isInstanceOfSatisfying(AddContactResult.Added.class, result -> {
+            assertThat(result.contact().accountNickname()).isEqualTo("Bobby");
+            assertThat(result.contact().online()).hasValueSatisfying(
+                    character -> assertThat(character.name().value()).isEqualTo("Bob"));
+            assertThat(result.contact().mutual()).isFalse();
+        });
+        social.add(bob.id(), ContactKind.FRIEND, "*alicecompte");
+        assertThat(social.list(alice.id(), ContactKind.FRIEND)).singleElement().extracting(Contact::mutual)
+                .isEqualTo(true);
+
+        assertThat(social.add(alice.id(), ContactKind.FRIEND, "Carl")).isInstanceOfSatisfying(
+                AddContactResult.Added.class, result -> assertThat(result.contact().online()).isEmpty());
+        assertThat(social.list(alice.id(), ContactKind.FRIEND)).extracting(Contact::accountNickname)
+                .containsExactly("Bobby", "Absent");
+        assertThat(social.list(alice.id(), ContactKind.ENEMY)).isEmpty();
+    }
+
+    @Test
+    void refusalsAreExplained() {
+        assertThat(social.add(alice.id(), ContactKind.ENEMY, "Personne")).isInstanceOf(AddContactResult.NotFound.class);
+        assertThat(social.add(alice.id(), ContactKind.ENEMY, "Alice")).isInstanceOf(AddContactResult.Self.class);
+        social.add(alice.id(), ContactKind.ENEMY, "Bob");
+        assertThat(social.add(alice.id(), ContactKind.ENEMY, "%bob")).isInstanceOf(AddContactResult.AlreadyListed.class);
+    }
+
+    @Test
+    void contactsAreRemovedByCharacterNameOrNickname() {
+        social.add(alice.id(), ContactKind.FRIEND, "Bob");
+        social.add(alice.id(), ContactKind.FRIEND, "Carl");
+
+        assertThat(social.remove(alice.id(), ContactKind.FRIEND, "Bob")).isTrue();
+        assertThat(social.remove(alice.id(), ContactKind.FRIEND, "Absent")).isTrue();
+        assertThat(social.remove(alice.id(), ContactKind.FRIEND, "Absent")).isFalse();
+        assertThat(social.list(alice.id(), ContactKind.FRIEND)).isEmpty();
+    }
+
+    @Test
+    void emotesAreSeenByTheWholeMapAndTheSameEmoteStopsIt() {
+        assertThat(express.useEmote(alice.id(), 1)).isTrue();
+        assertThat(express.useEmote(alice.id(), 1)).isTrue();
+        assertThat(express.useEmote(alice.id(), 64)).isFalse();
+
+        assertThat(bobConnection.received()).containsExactly(
+                new GameNotification.EmotePlayed(alice.id(), OptionalInt.of(1)),
+                new GameNotification.EmotePlayed(alice.id(), OptionalInt.empty()));
+        assertThat(aliceConnection.received()).hasSize(2);
+    }
+
+    @Test
+    void smileysAndDirectionsAreSeenByTheWholeMap() {
+        express.showSmiley(bob.id(), 3);
+        express.showSmiley(bob.id(), 99);
+        express.turn(bob.id(), 4);
+        express.turn(bob.id(), 12);
+
+        assertThat(aliceConnection.received()).containsExactly(new GameNotification.SmileyShown(bob.id(), 3),
+                new GameNotification.DirectionChanged(bob.id(), Orientation.WEST));
+        assertThat(presence.find(bob.id()).orElseThrow().orientation()).isEqualTo(Orientation.WEST);
+    }
+}

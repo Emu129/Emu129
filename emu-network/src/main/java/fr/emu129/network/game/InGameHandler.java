@@ -14,12 +14,16 @@ import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.application.port.in.social.AddContactResult;
+import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.StartingSpells;
 import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.social.ContactKind;
+import fr.emu129.domain.social.Emotes;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
@@ -37,7 +41,6 @@ final class InGameHandler {
     /** Canaux actifs par défaut, comme sur les serveurs officiels de l'époque. */
     static final String DEFAULT_CHANNELS = "*#%!pi$:?^";
     static final String GAME_MASTER_CHANNELS = "@¤";
-    static final long DEFAULT_EMOTES = 7_667_711;
     static final String NO_RESTRICTIONS = "6bk";
     static final int LIFE_REGENERATION_MILLIS = 2000;
     static final String WELCOME_MESSAGE_ID = "189";
@@ -79,7 +82,7 @@ final class InGameHandler {
                 DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")));
         // Sorts de départ de la classe ; les sorts appris viendront avec leur propre sauvegarde.
         sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(StartingSpells.of(character.breed()))));
-        sink.send(new InGameResponse.EmoteList(DEFAULT_EMOTES, 0));
+        sink.send(new InGameResponse.EmoteList(Emotes.STARTING.mask(), 0));
         sink.send(new InGameResponse.Restrictions(NO_RESTRICTIONS));
         sink.send(new InGameResponse.Pods(0, characteristics.maxPods()));
         sink.send(new InGameResponse.FriendConnectionAlerts(true));
@@ -117,11 +120,48 @@ final class InGameHandler {
                     () -> useCases.adminConsole().teleportOnWorldMap(character.id(), click.x(), click.y()));
             case GameRequest.ActionInterrupted interrupted -> sendMovementOutcome(
                     useCases.move().interruptMovement(character.id(), interrupted.cellId()));
+            case GameRequest.ContactList list -> sink.send(new InGameResponse.ContactList(list.kind(),
+                    useCases.manageContacts().list(character.id(), kindOf(list.kind())).stream()
+                            .map(InGameHandler::toEntry).toList()));
+            case GameRequest.ContactAddition addition -> addContact(addition);
+            case GameRequest.ContactRemoval removal -> sink.send(new InGameResponse.ContactRemoved(removal.kind(),
+                    useCases.manageContacts().remove(character.id(), kindOf(removal.kind()), removal.target())));
+            case GameRequest.FriendConnectionNotice notice ->
+                    sink.send(new InGameResponse.FriendConnectionAlerts(notice.enabled()));
+            case GameRequest.EmoteUse emote -> {
+                if (!useCases.express().useEmote(character.id(), emote.emoteId())) {
+                    sink.send(new InGameResponse.EmoteRefused());
+                }
+            }
+            case GameRequest.SmileyUse smiley -> useCases.express().showSmiley(character.id(), smiley.smileyId());
+            case GameRequest.DirectionChange direction -> useCases.express().turn(character.id(), direction.direction());
             default -> {
                 return false;
             }
         }
         return true;
+    }
+
+    private void addContact(GameRequest.ContactAddition addition) {
+        AddContactResult result = useCases.manageContacts().add(character.id(), kindOf(addition.kind()),
+                addition.target());
+        sink.send(switch (result) {
+            case AddContactResult.Added added -> new InGameResponse.ContactAdded(addition.kind(), toEntry(added.contact()));
+            case AddContactResult.NotFound notFound -> new InGameResponse.ContactNotAdded(addition.kind(), 'f');
+            case AddContactResult.Self self -> new InGameResponse.ContactNotAdded(addition.kind(), 'y');
+            case AddContactResult.AlreadyListed already -> new InGameResponse.ContactNotAdded(addition.kind(), 'a');
+            case AddContactResult.ListFull full -> new InGameResponse.ContactNotAdded(addition.kind(), 'm');
+        });
+    }
+
+    private static ContactKind kindOf(GameRequest.ContactListKind kind) {
+        return kind == GameRequest.ContactListKind.FRIENDS ? ContactKind.FRIEND : ContactKind.ENEMY;
+    }
+
+    private static InGameResponse.ContactEntry toEntry(Contact contact) {
+        return new InGameResponse.ContactEntry(contact.accountNickname(), contact.online().map(online ->
+                new InGameResponse.OnlineContact(online.name().value(), online.level().value(), online.gender().id(),
+                        online.breed().skinFor(online.gender()), contact.mutual())));
     }
 
     /** À la déconnexion : les autres joueurs de la carte voient le personnage disparaître. */

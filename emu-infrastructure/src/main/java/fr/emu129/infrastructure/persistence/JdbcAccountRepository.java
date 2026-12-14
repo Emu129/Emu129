@@ -44,6 +44,14 @@ public final class JdbcAccountRepository implements AccountRepository {
     }
 
     @Override
+    public Optional<Account> findByNickname(String nickname) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM accounts WHERE LOWER(nickname) = LOWER(?) ORDER BY id")
+                .param(nickname)
+                .query(JdbcAccountRepository::toAccount)
+                .list().stream().findFirst();
+    }
+
+    @Override
     public long count() {
         return jdbc.sql("SELECT COUNT(*) FROM accounts").query(Long.class).single();
     }

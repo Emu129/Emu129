@@ -5,18 +5,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
+import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
-import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
-import fr.emu129.application.port.in.admin.ConsoleReply;
-import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
-import fr.emu129.application.port.in.game.TeleportResult;
-import fr.emu129.application.port.in.npc.DialogStep;
-import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
-import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
@@ -24,6 +21,14 @@ import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
+import fr.emu129.application.port.in.game.TeleportResult;
+import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
+import fr.emu129.application.port.in.social.AddContactResult;
+import fr.emu129.application.port.in.social.Contact;
+import fr.emu129.application.port.in.social.ExpressUseCase;
+import fr.emu129.application.port.in.social.ManageContactsUseCase;
+import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.account.Account;
@@ -44,11 +49,12 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
-import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.social.ContactKind;
+import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulation;
@@ -162,6 +168,47 @@ class GameSessionTest {
                     public Optional<TeleportResult.Teleported> travel(CharacterId characterId, int mapId) {
                         return mapId == 7412 ? Optional.of(new TeleportResult.Teleported(NEXT_MAP, 300))
                                 : Optional.empty();
+                    }
+                },
+                new ManageContactsUseCase() {
+                    @Override
+                    public List<Contact> list(CharacterId characterId, ContactKind kind) {
+                        return kind == ContactKind.FRIEND
+                                ? List.of(new Contact("Bobby", Optional.of(CRA), true),
+                                        new Contact("Absent", Optional.empty(), false))
+                                : List.of();
+                    }
+
+                    @Override
+                    public AddContactResult add(CharacterId characterId, ContactKind kind, String name) {
+                        return name.equals("%Bob") ? new AddContactResult.Added(new Contact("Bobby", Optional.of(CRA),
+                                false)) : new AddContactResult.NotFound();
+                    }
+
+                    @Override
+                    public boolean remove(CharacterId characterId, ContactKind kind, String name) {
+                        return name.equals("Bobby");
+                    }
+                },
+                new ExpressUseCase() {
+                    @Override
+                    public boolean useEmote(CharacterId characterId, int emoteId) {
+                        if (emoteId != 1) {
+                            return false;
+                        }
+                        connection.notify(new GameNotification.EmotePlayed(characterId, OptionalInt.of(1)));
+                        return true;
+                    }
+
+                    @Override
+                    public void showSmiley(CharacterId characterId, int smileyId) {
+                        connection.notify(new GameNotification.SmileyShown(characterId, smileyId));
+                    }
+
+                    @Override
+                    public void turn(CharacterId characterId, int direction) {
+                        connection.notify(new GameNotification.DirectionChanged(characterId,
+                                Orientation.fromId(direction).orElseThrow()));
                     }
                 }));
     }
@@ -287,6 +334,41 @@ class GameSessionTest {
 
         session.onDisconnected();
         assertThat(left).containsExactly(CRA.id());
+    }
+
+    @Test
+    void friendsEnemiesEmotesSmileysAndDirections() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+
+        session.onMessage("FL");
+        assertThat(sink.last()).isEqualTo("FL|Bobby;1;Archer;1;-1;;0;90|Absent");
+        session.onMessage("iL");
+        assertThat(sink.last()).isEqualTo("iL|");
+        session.onMessage("FA%Bob");
+        assertThat(sink.last()).isEqualTo("FAKBobby;?;Archer;?;-1;;0;90");
+        session.onMessage("iAPersonne");
+        assertThat(sink.last()).isEqualTo("iAEf");
+        session.onMessage("FDBobby");
+        assertThat(sink.last()).isEqualTo("FDK");
+        session.onMessage("iDBobby");
+        assertThat(sink.last()).isEqualTo("iDK");
+        session.onMessage("FDPersonne");
+        assertThat(sink.last()).isEqualTo("FDEf");
+        session.onMessage("FO-");
+        assertThat(sink.last()).isEqualTo("FO-");
+
+        session.onMessage("eU1");
+        assertThat(sink.last()).isEqualTo("eUK9|1");
+        session.onMessage("eU40");
+        assertThat(sink.last()).isEqualTo("eUE");
+        session.onMessage("BS4");
+        assertThat(sink.last()).isEqualTo("cS9|4");
+        session.onMessage("eD5");
+        assertThat(sink.last()).isEqualTo("eD9|5");
     }
 
     @Test

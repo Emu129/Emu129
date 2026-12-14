@@ -123,4 +123,42 @@ public sealed interface GameRequest extends ClientMessage {
     /** BaM : clic d'un maître du jeu sur la carte du monde, aux coordonnées x,y. */
     record AdminWorldMapTeleport(int x, int y) implements GameRequest {
     }
+
+    /** Liste d'amis (FL) ou d'ennemis (iL). */
+    record ContactList(ContactListKind kind) implements GameRequest {
+    }
+
+    /**
+     * Ajout à la liste d'amis (FA) ou d'ennemis (iA).
+     *
+     * @param target « %nom » pour un personnage, « *pseudo » pour un compte, ou un nom de personnage seul
+     */
+    record ContactAddition(ContactListKind kind, String target) implements GameRequest {
+    }
+
+    /** Retrait de la liste d'amis (FD) ou d'ennemis (iD) : nom de personnage ou pseudo de compte. */
+    record ContactRemoval(ContactListKind kind, String target) implements GameRequest {
+    }
+
+    /** FO+ ou FO- : être prévenu, ou non, quand un ami se connecte. */
+    record FriendConnectionNotice(boolean enabled) implements GameRequest {
+    }
+
+    /** eU : jouer une attitude (s'asseoir, saluer…). */
+    record EmoteUse(int emoteId) implements GameRequest {
+    }
+
+    /** BS : afficher un smiley au-dessus de son personnage. */
+    record SmileyUse(int smileyId) implements GameRequest {
+    }
+
+    /** eD : se tourner dans une direction (0 à 7). */
+    record DirectionChange(int direction) implements GameRequest {
+    }
+
+    /** Les deux listes de contacts du client. */
+    enum ContactListKind {
+        FRIENDS,
+        ENEMIES
+    }
 }

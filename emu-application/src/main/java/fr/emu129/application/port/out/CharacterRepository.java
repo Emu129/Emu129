@@ -18,6 +18,9 @@ public interface CharacterRepository {
 
     boolean existsByName(CharacterName name);
 
+    /** Le personnage qui porte ce nom, sans tenir compte des majuscules. */
+    Optional<PlayerCharacter> findByName(String name);
+
     int countByAccount(AccountId accountId);
 
     PlayerCharacter add(CharacterDraft draft);

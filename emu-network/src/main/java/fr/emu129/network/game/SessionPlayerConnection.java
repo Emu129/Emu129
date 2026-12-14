@@ -45,6 +45,12 @@ final class SessionPlayerConnection implements PlayerConnection {
                     InGameMapper.toSegments(moving.path())));
             case GameNotification.PlayerDisappeared disappeared ->
                     sink.send(new InGameResponse.ActorRemoved(disappeared.characterId().value()));
+            case GameNotification.EmotePlayed emote ->
+                    sink.send(new InGameResponse.EmotePlayed(emote.characterId().value(), emote.emoteId()));
+            case GameNotification.SmileyShown smiley ->
+                    sink.send(new InGameResponse.SmileyShown(smiley.characterId().value(), smiley.smileyId()));
+            case GameNotification.DirectionChanged turn ->
+                    sink.send(new InGameResponse.DirectionChanged(turn.characterId().value(), turn.orientation().id()));
             case GameNotification.ChatMessageReceived message -> {
                 if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(message.channel()))) {
                     sink.send(new ChatResponse.ChatMessage(InGameMapper.outgoingSymbol(message.channel()),

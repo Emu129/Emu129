@@ -3,6 +3,7 @@ package fr.emu129.protocol.incoming;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Function;
 
 import fr.emu129.protocol.codec.PathCodec;
 
@@ -57,11 +58,40 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));
             case "WV" -> new GameRequest.ZaapClose();
             case "GK" -> parseActionEnd(raw, body);
+            case "FL" -> new GameRequest.ContactList(GameRequest.ContactListKind.FRIENDS);
+            case "iL" -> new GameRequest.ContactList(GameRequest.ContactListKind.ENEMIES);
+            case "FA" -> contactName(raw, body, name -> new GameRequest.ContactAddition(
+                    GameRequest.ContactListKind.FRIENDS, name));
+            case "iA" -> contactName(raw, body, name -> new GameRequest.ContactAddition(
+                    GameRequest.ContactListKind.ENEMIES, name));
+            case "FD" -> contactName(raw, body, name -> new GameRequest.ContactRemoval(
+                    GameRequest.ContactListKind.FRIENDS, name));
+            case "iD" -> contactName(raw, body, name -> new GameRequest.ContactRemoval(
+                    GameRequest.ContactListKind.ENEMIES, name));
+            case "FO" -> body.equals("+") || body.equals("-")
+                    ? new GameRequest.FriendConnectionNotice(body.equals("+"))
+                    : new ClientMessage.Malformed(raw, "expected + or -");
+            case "eU" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.EmoteUse::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "emote id is not a number"));
+            case "BS" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.SmileyUse::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "smiley id is not a number"));
+            case "eD" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.DirectionChange::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "direction is not a number"));
             case "AS" -> Numbers.parseLong(body)
                     .<ClientMessage>map(GameRequest.CharacterSelection::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "character id is not a number"));
             default -> new ClientMessage.Unknown(raw);
         };
+    }
+
+    private static ClientMessage contactName(String raw, String body, Function<String, GameRequest> request) {
+        String name = body.trim();
+        return name.isEmpty() || name.equals("*") || name.equals("%")
+                ? new ClientMessage.Malformed(raw, "missing name")
+                : request.apply(name);
     }
 
     /** AA nom|classe|genre|couleur1|couleur2|couleur3 */

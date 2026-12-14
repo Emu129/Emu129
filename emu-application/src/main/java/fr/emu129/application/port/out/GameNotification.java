@@ -1,6 +1,7 @@
 package fr.emu129.application.port.out;
 
 import java.util.Objects;
+import java.util.OptionalInt;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
@@ -8,6 +9,7 @@ import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MovementPath;
+import fr.emu129.domain.world.Orientation;
 
 /** Ce qu'un joueur en jeu doit apprendre de ce qui se passe autour de lui. */
 public sealed interface GameNotification {
@@ -53,6 +55,29 @@ public sealed interface GameNotification {
             Objects.requireNonNull(speaker, "speaker");
             Objects.requireNonNull(text, "text");
             Objects.requireNonNull(attachments, "attachments");
+        }
+    }
+
+    /** Un personnage joue une attitude ; sans attitude, il reprend sa pose normale. */
+    record EmotePlayed(CharacterId characterId, OptionalInt emoteId) implements GameNotification {
+        public EmotePlayed {
+            Objects.requireNonNull(characterId, "characterId");
+            Objects.requireNonNull(emoteId, "emoteId");
+        }
+    }
+
+    /** Un smiley apparaît au-dessus d'un personnage. */
+    record SmileyShown(CharacterId characterId, int smileyId) implements GameNotification {
+        public SmileyShown {
+            Objects.requireNonNull(characterId, "characterId");
+        }
+    }
+
+    /** Un personnage se tourne. */
+    record DirectionChanged(CharacterId characterId, Orientation orientation) implements GameNotification {
+        public DirectionChanged {
+            Objects.requireNonNull(characterId, "characterId");
+            Objects.requireNonNull(orientation, "orientation");
         }
     }
 }

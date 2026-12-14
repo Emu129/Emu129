@@ -53,6 +53,14 @@ public final class JdbcCharacterRepository implements CharacterRepository {
     }
 
     @Override
+    public Optional<PlayerCharacter> findByName(String name) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM characters WHERE LOWER(name) = LOWER(?)")
+                .param(name)
+                .query(JdbcCharacterRepository::toCharacter)
+                .optional();
+    }
+
+    @Override
     public boolean existsByName(CharacterName name) {
         return jdbc.sql("SELECT COUNT(*) FROM characters WHERE LOWER(name) = LOWER(?)")
                 .param(name.value())

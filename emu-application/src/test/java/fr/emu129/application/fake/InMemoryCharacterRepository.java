@@ -30,6 +30,11 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     }
 
     @Override
+    public Optional<PlayerCharacter> findByName(String name) {
+        return characters.stream().filter(character -> character.name().value().equalsIgnoreCase(name)).findFirst();
+    }
+
+    @Override
     public boolean existsByName(CharacterName name) {
         return characters.stream().anyMatch(character -> character.name().value().equalsIgnoreCase(name.value()));
     }

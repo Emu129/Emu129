@@ -25,6 +25,11 @@ public final class InMemoryAccountRepository implements AccountRepository {
     }
 
     @Override
+    public Optional<Account> findByNickname(String nickname) {
+        return accounts.stream().filter(account -> account.nickname().equalsIgnoreCase(nickname)).findFirst();
+    }
+
+    @Override
     public long count() {
         return accounts.size();
     }

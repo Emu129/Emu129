@@ -123,6 +123,35 @@ public final class Inventory {
         return new MoveResult.Moved(changes);
     }
 
+    /** Range dans le sac tout ce qui est porté, en empilant les exemplaires identiques. */
+    public List<InventoryChange> unequipAll() {
+        List<InventoryChange> changes = new ArrayList<>();
+        Inventory current = this;
+        for (Item worn : items.stream().filter(Item::isEquipped).toList()) {
+            List<InventoryChange> step = current.unequip(worn);
+            changes.addAll(step);
+            current = current.after(step);
+        }
+        return changes;
+    }
+
+    /** L'inventaire une fois des changements sans création appliqués. */
+    private Inventory after(List<InventoryChange> changes) {
+        List<Item> result = new ArrayList<>(items);
+        for (InventoryChange change : changes) {
+            switch (change) {
+                case InventoryChange.QuantityChanged changed -> result.replaceAll(item -> item.id().equals(
+                        changed.itemId()) ? new Item(item.id(), item.template(), changed.quantity(), item.slot(),
+                        item.effects()) : item);
+                case InventoryChange.Moved moved -> result.replaceAll(item -> item.id().equals(moved.itemId())
+                        ? new Item(item.id(), item.template(), item.quantity(), moved.slot(), item.effects()) : item);
+                case InventoryChange.Deleted deleted -> result.removeIf(item -> item.id().equals(deleted.itemId()));
+                case InventoryChange.Created created -> throw new IllegalStateException("Unexpected " + created);
+            }
+        }
+        return new Inventory(result);
+    }
+
     private List<InventoryChange> unequip(Item item) {
         return stackFor(item.template(), item.effects())
                 .<List<InventoryChange>>map(stack -> List.of(

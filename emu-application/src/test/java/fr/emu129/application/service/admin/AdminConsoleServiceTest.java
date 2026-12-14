@@ -7,6 +7,7 @@ import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
@@ -15,12 +16,15 @@ import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
@@ -75,10 +79,15 @@ class AdminConsoleServiceTest {
     private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
     private final MapPopulations populations = new MapPopulations(npcs, monsters, new InMemoryTeleporters(),
             new MapPopulator(new SplittableRandom(3)));
+    private final InMemorySpellbookRepository spellbookRepository = new InMemorySpellbookRepository();
+    private final Spellbooks spellbooks = new Spellbooks(spellbookRepository, new FixedBreeds());
+    private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
+            spellbooks, inventories);
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,
             new TeleportService(presence, maps, characters, events),
             new Gifts(itemTemplates, inventories, new SplittableRandom(1)),
-            new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom(5)));
+            new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom(5)),
+            progressions);
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;
@@ -168,7 +177,7 @@ class AdminConsoleServiceTest {
         assertThat(errorOf("TP 1")).contains("aucune cellule praticable");
         assertThat(errorOf("TP abc")).startsWith("Usage");
         assertThat(errorOf("DANSE")).contains("Commande inconnue");
-        assertThat(console.execute(admin.id(), "help").lines()).hasSize(12);
+        assertThat(console.execute(admin.id(), "help").lines()).hasSize(13);
     }
 
     @Test

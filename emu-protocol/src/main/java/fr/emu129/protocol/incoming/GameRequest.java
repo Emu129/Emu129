@@ -199,6 +199,21 @@ public sealed interface GameRequest extends ClientMessage {
     record ExchangeKamas(long amount) implements GameRequest {
     }
 
+    /**
+     * AB caractéristique : y investir des points (10 force, 11 vitalité, 12 sagesse, 13 chance, 14 agilité,
+     * 15 intelligence).
+     */
+    record CharacteristicBoost(int characteristicId) implements GameRequest {
+    }
+
+    /** SB sort : monter un sort d'un niveau. */
+    record SpellBoost(int spellId) implements GameRequest {
+    }
+
+    /** SM sort|case : ranger un sort dans une case de la barre. */
+    record SpellMove(int spellId, int position) implements GameRequest {
+    }
+
     /** Les deux listes de contacts du client. */
     enum ContactListKind {
         FRIENDS,

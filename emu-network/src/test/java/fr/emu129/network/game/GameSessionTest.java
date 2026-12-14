@@ -15,6 +15,8 @@ import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
 import fr.emu129.application.port.in.character.SelectedCharacter;
+import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
+import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.game.EnterGameResult;
@@ -45,6 +47,7 @@ import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.CharacterSheet;
+import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
@@ -53,6 +56,8 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.item.Accessories;
@@ -95,6 +100,9 @@ class GameSessionTest {
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
+    private final List<String> progression = new ArrayList<>();
+    private static final Spellbook SPELLS = new Spellbook(List.of(new SpellSlot(161, 1, 1), new SpellSlot(169, 1, 2),
+            new SpellSlot(164, 1, 3)));
     private static final ItemTemplate BREAD = new ItemTemplate(2025, "Pain", 33, ItemSuperType.FOOD, 1, 1, 10,
             List.of());
 
@@ -105,7 +113,7 @@ class GameSessionTest {
                 command -> new CreateCharacterResult.AccountFull(),
                 command -> new DeleteCharacterResult.NotFound(),
                 (accountId, characterId) -> selectable.map(character -> new SelectedCharacter(character, inventory,
-                        Characteristics.of(character, inventory.equipmentStats()))),
+                        Characteristics.of(character, inventory.equipmentStats()), SPELLS)),
                 () -> new CharacterName("Random"),
                 (character, playerConnection, gameMaster) -> {
                     connection = playerConnection;
@@ -308,7 +316,51 @@ class GameSessionTest {
                             connection.notify(new GameNotification.ExchangeClosed(false));
                         }
                     }
+                },
+                new ProgressCharacterUseCase() {
+                    @Override
+                    public boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic) {
+                        progression.add("boost " + characteristic);
+                        return true;
+                    }
+
+                    @Override
+                    public SpellBoostResult boostSpell(CharacterId characterId, int spellId) {
+                        return spellId == 161 ? new SpellBoostResult.Boosted(161, 2)
+                                : new SpellBoostResult.Refused("test");
+                    }
+
+                    @Override
+                    public void moveSpell(CharacterId characterId, int spellId, int position) {
+                        progression.add("move " + spellId + " to " + position);
+                    }
                 }));
+    }
+
+    @Test
+    void pointsAreSpentAndLevelChangesAreShown() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+
+        session.onMessage("AB10");
+        session.onMessage("AB15");
+        session.onMessage("AB99");
+        session.onMessage("SM169|5");
+        assertThat(progression).containsExactly("boost STRENGTH", "boost INTELLIGENCE", "move 169 to 5");
+
+        session.onMessage("SB161");
+        assertThat(sink.last()).isEqualTo("SUK161~2");
+        session.onMessage("SB169");
+        assertThat(sink.last()).isEqualTo("SUE");
+
+        connection.notify(new GameNotification.LevelChanged(12));
+        connection.notify(new GameNotification.SpellLearned(171));
+        connection.notify(new GameNotification.SpellsChanged(new Spellbook(List.of(new SpellSlot(171, 1, 0),
+                new SpellSlot(161, 2, 2)))));
+        assertThat(sink.sent()).endsWith("AN12", "Im03;171", "SL161~2~c;171~1~_;");
     }
 
     @Test

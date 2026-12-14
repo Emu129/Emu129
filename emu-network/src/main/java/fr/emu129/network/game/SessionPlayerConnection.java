@@ -20,6 +20,8 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String ITEMS_RECEIVED = "021";
     /** « Tu as gagné %1 kamas ». */
     static final String KAMAS_RECEIVED = "045";
+    /** « Tu as appris le sort %1 ». */
+    static final String SPELL_LEARNED = "03";
 
     private final MessageSink sink;
     /** Canaux coupés par le joueur (cC-) : leurs messages ne lui sont pas transmis. */
@@ -81,6 +83,11 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.PodsChanged pods -> sink.send(new InGameResponse.Pods(pods.used(), pods.max()));
             case GameNotification.CharacteristicsChanged changed ->
                     sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(changed.sheet())));
+            case GameNotification.LevelChanged changed -> sink.send(new InGameResponse.LevelChanged(changed.level()));
+            case GameNotification.SpellsChanged changed ->
+                    sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(changed.spellbook())));
+            case GameNotification.SpellLearned learned ->
+                    sink.send(new ChatResponse.InfoMessage(SPELL_LEARNED, String.valueOf(learned.spellId())));
             case GameNotification.AccessoriesChanged changed -> sink.send(new InGameResponse.AccessoriesChanged(
                     changed.characterId().value(), InGameMapper.toAccessories(changed.accessories())));
             case GameNotification.TradeRequested requested -> sink.send(new InGameResponse.TradeRequested(

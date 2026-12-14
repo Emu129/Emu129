@@ -1,10 +1,15 @@
 package fr.emu129.domain.character;
 
 import java.util.Objects;
+import java.util.Optional;
 
 import fr.emu129.domain.account.AccountId;
 
-/** Un personnage existant (nommé ainsi pour ne pas masquer java.lang.Character). */
+/**
+ * Un personnage existant (nommé ainsi pour ne pas masquer java.lang.Character).
+ *
+ * @param baseCharacteristics ce que lui ont rapporté ses points de caractéristiques
+ */
 public record PlayerCharacter(
         CharacterId id,
         AccountId accountId,
@@ -15,7 +20,8 @@ public record PlayerCharacter(
         Progress progress,
         Colors colors,
         Kamas kamas,
-        MapPosition position) {
+        MapPosition position,
+        BaseCharacteristics baseCharacteristics) {
 
     public PlayerCharacter {
         Objects.requireNonNull(id, "id");
@@ -28,14 +34,60 @@ public record PlayerCharacter(
         Objects.requireNonNull(colors, "colors");
         Objects.requireNonNull(kamas, "kamas");
         Objects.requireNonNull(position, "position");
+        Objects.requireNonNull(baseCharacteristics, "baseCharacteristics");
+    }
+
+    /** Sans aucun point investi. */
+    public PlayerCharacter(CharacterId id, AccountId accountId, CharacterName name, Breed breed, Gender gender,
+                           Level level, Progress progress, Colors colors, Kamas kamas, MapPosition position) {
+        this(id, accountId, name, breed, gender, level, progress, colors, kamas, position, BaseCharacteristics.NONE);
     }
 
     public PlayerCharacter movedTo(MapPosition newPosition) {
-        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, newPosition);
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, newPosition,
+                baseCharacteristics);
     }
 
     public PlayerCharacter withKamas(Kamas newKamas) {
-        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, newKamas, position);
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, newKamas, position,
+                baseCharacteristics);
+    }
+
+    /**
+     * Investit des points dans une caractéristique, au prix du palier où elle se trouve.
+     *
+     * @return vide s'il n'a pas assez de points
+     */
+    public Optional<PlayerCharacter> boost(Characteristic characteristic, BoostCosts costs) {
+        BoostCosts.Tier tier = costs.tierFor(characteristic, baseCharacteristics.get(characteristic));
+        if (progress.characteristicPoints() < tier.cost()) {
+            return Optional.empty();
+        }
+        return Optional.of(new PlayerCharacter(id, accountId, name, breed, gender, level,
+                progress.spendingCharacteristicPoints(tier.cost()), colors, kamas, position,
+                baseCharacteristics.plus(characteristic, tier.gain())));
+    }
+
+    /** Dépense des points de sorts (montée d'un sort). */
+    public PlayerCharacter spendingSpellPoints(int points) {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress.spendingSpellPoints(points),
+                colors, kamas, position, baseCharacteristics);
+    }
+
+    /**
+     * Place le personnage à un autre niveau, au début de son expérience. En montant, il gagne les points de
+     * chaque niveau ; en descendant, ses caractéristiques sont remises à zéro et il récupère tous les points
+     * de son nouveau niveau.
+     */
+    public PlayerCharacter atLevel(Level newLevel, ExperienceTable experienceTable) {
+        Objects.requireNonNull(newLevel, "newLevel");
+        if (newLevel.value() >= level.value()) {
+            return new PlayerCharacter(id, accountId, name, breed, gender, newLevel,
+                    progress.gainingLevels(newLevel.value() - level.value(), experienceTable.floorOf(newLevel)),
+                    colors, kamas, position, baseCharacteristics);
+        }
+        return new PlayerCharacter(id, accountId, name, breed, gender, newLevel,
+                Progress.startingAt(newLevel, experienceTable), colors, kamas, position, BaseCharacteristics.NONE);
     }
 
     public int skin() {

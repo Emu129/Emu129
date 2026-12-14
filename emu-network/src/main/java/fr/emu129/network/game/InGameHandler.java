@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.SelectedCharacter;
+import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.game.EnterGameResult;
@@ -24,7 +25,6 @@ import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.PlayerCharacter;
-import fr.emu129.domain.character.StartingSpells;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.social.ContactKind;
 import fr.emu129.domain.social.Emotes;
@@ -89,8 +89,7 @@ final class InGameHandler {
         sink.send(new InGameResponse.Alignment(0));
         sink.send(new ChatResponse.ChannelsEnabled(
                 DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")));
-        // Sorts de départ de la classe ; les sorts appris viendront avec leur propre sauvegarde.
-        sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(StartingSpells.of(character.breed()))));
+        sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(selected.spellbook())));
         sink.send(new InGameResponse.EmoteList(Emotes.STARTING.mask(), 0));
         sink.send(new InGameResponse.Restrictions(NO_RESTRICTIONS));
         sink.send(new InGameResponse.Pods(selected.inventory().usedPods(), characteristics.maxPods()));
@@ -148,6 +147,13 @@ final class InGameHandler {
                     useCases.manageInventory().moveItem(character.id(), move.itemId(), move.position()));
             case GameRequest.ItemDestruction destruction -> refuseIfNeeded(
                     useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
+            case GameRequest.CharacteristicBoost boost -> boostCharacteristic(boost.characteristicId());
+            case GameRequest.SpellBoost boost -> boostSpell(boost.spellId());
+            case GameRequest.SpellMove move -> {
+                if (inGame) {
+                    useCases.progressCharacter().moveSpell(character.id(), move.spellId(), move.position());
+                }
+            }
             case GameRequest.ExchangeRequest exchange -> requestExchange(exchange);
             case GameRequest.ExchangeAccept accept -> useCases.exchange().acceptTrade(character.id());
             case GameRequest.ExchangeReady ready -> useCases.exchange().toggleReady(character.id());
@@ -169,6 +175,30 @@ final class InGameHandler {
             }
         }
         return true;
+    }
+
+    private void boostCharacteristic(int characteristicId) {
+        if (!inGame) {
+            return;
+        }
+        InGameMapper.characteristic(characteristicId).ifPresentOrElse(
+                characteristic -> useCases.progressCharacter().boostCharacteristic(character.id(), characteristic),
+                () -> LOGGER.debug("Unknown characteristic {} boosted by {}", characteristicId,
+                        character.name().value()));
+    }
+
+    private void boostSpell(int spellId) {
+        if (!inGame) {
+            return;
+        }
+        switch (useCases.progressCharacter().boostSpell(character.id(), spellId)) {
+            case SpellBoostResult.Boosted boosted ->
+                    sink.send(new InGameResponse.SpellBoosted(boosted.spellId(), boosted.level()));
+            case SpellBoostResult.Refused refused -> {
+                LOGGER.debug("Spell boost of {} refused: {}", character.name().value(), refused.reason());
+                sink.send(new InGameResponse.SpellBoostRefused());
+            }
+        }
     }
 
     /** ER0 ouvre l'étal d'un PNJ, ER1 propose un échange à un joueur ; les autres commerces viendront plus tard. */

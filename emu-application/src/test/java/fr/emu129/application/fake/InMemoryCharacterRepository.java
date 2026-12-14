@@ -71,6 +71,15 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
         characters.replaceAll(character -> character.id().equals(id) ? character.withKamas(kamas) : character);
     }
 
+    @Override
+    public void updateProgression(PlayerCharacter updated) {
+        characters.replaceAll(character -> character.id().equals(updated.id())
+                ? new PlayerCharacter(character.id(), character.accountId(), character.name(), character.breed(),
+                        character.gender(), updated.level(), updated.progress(), character.colors(),
+                        character.kamas(), character.position(), updated.baseCharacteristics())
+                : character);
+    }
+
     public Optional<MapPosition> savedPosition(CharacterId id) {
         return Optional.ofNullable(savedPositions.get(id));
     }

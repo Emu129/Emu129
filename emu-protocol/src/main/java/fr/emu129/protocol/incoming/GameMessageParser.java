@@ -83,6 +83,13 @@ public final class GameMessageParser {
             case "AS" -> Numbers.parseLong(body)
                     .<ClientMessage>map(GameRequest.CharacterSelection::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "character id is not a number"));
+            case "AB" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.CharacteristicBoost::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "characteristic is not a number"));
+            case "SB" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.SpellBoost::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "spell id is not a number"));
+            case "SM" -> parseSpellMove(raw, body);
             case "OM" -> parseItemMove(raw, body);
             case "Od" -> parseItemDestruction(raw, body);
             case "ER" -> parseExchangeRequest(raw, body);
@@ -108,6 +115,16 @@ public final class GameMessageParser {
         return id.isPresent() && position.isPresent() && quantity.isPresent()
                 ? new GameRequest.ItemMove(id.get(), position.get(), quantity.get())
                 : new ClientMessage.Malformed(raw, "id, position and quantity must be numbers");
+    }
+
+    /** SM sort|case. */
+    private static ClientMessage parseSpellMove(String raw, String body) {
+        String[] fields = body.split("\\|");
+        Optional<Integer> spellId = fields.length == 2 ? Numbers.parseInt(fields[0]) : Optional.empty();
+        Optional<Integer> position = fields.length == 2 ? Numbers.parseInt(fields[1]) : Optional.empty();
+        return spellId.isPresent() && position.isPresent()
+                ? new GameRequest.SpellMove(spellId.get(), position.get())
+                : new ClientMessage.Malformed(raw, "expected spell|position");
     }
 
     /** Od id|quantité. */

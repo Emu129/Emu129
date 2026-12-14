@@ -8,6 +8,7 @@ import java.util.OptionalInt;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.item.Accessories;
@@ -148,6 +149,21 @@ public sealed interface GameNotification {
         public CharacteristicsChanged {
             Objects.requireNonNull(sheet, "sheet");
         }
+    }
+
+    /** Le joueur passe à un autre niveau. */
+    record LevelChanged(int level) implements GameNotification {
+    }
+
+    /** Les sorts du joueur changent (appris, oubliés, remis au niveau 1). */
+    record SpellsChanged(Spellbook spellbook) implements GameNotification {
+        public SpellsChanged {
+            Objects.requireNonNull(spellbook, "spellbook");
+        }
+    }
+
+    /** Le joueur apprend un sort (message dans la discussion). */
+    record SpellLearned(int spellId) implements GameNotification {
     }
 
     /** Un personnage de la carte change d'objets visibles. */

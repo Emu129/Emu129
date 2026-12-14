@@ -69,6 +69,20 @@ class InventoryTest {
     }
 
     @Test
+    void unequippingEverythingStacksIdenticalCopiesOnce() {
+        Inventory inventory = new Inventory(List.of(item(1, RING, 1, EquipmentSlot.LEFT_RING, STRONG),
+                item(2, RING, 1, EquipmentSlot.RIGHT_RING, STRONG), item(3, SWORD, 1, EquipmentSlot.WEAPON, List.of()),
+                item(4, RING, 2, null, List.of())));
+
+        assertThat(inventory.unequipAll()).containsExactly(
+                new InventoryChange.Moved(new ItemId(1), Optional.empty()),
+                new InventoryChange.QuantityChanged(new ItemId(1), 2),
+                new InventoryChange.Deleted(new ItemId(2)),
+                new InventoryChange.Moved(new ItemId(3), Optional.empty()));
+        assertThat(new Inventory(List.of(item(4, RING, 2, null, List.of()))).unequipAll()).isEmpty();
+    }
+
+    @Test
     void theWornItemGoesBackToTheBagFirst() {
         Inventory inventory = new Inventory(List.of(item(1, SWORD, 1, EquipmentSlot.WEAPON, List.of()),
                 item(2, SWORD, 1, null, List.of(ItemEffect.fixed(111, 1)))));

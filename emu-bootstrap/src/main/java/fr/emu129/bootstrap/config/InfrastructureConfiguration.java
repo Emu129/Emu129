@@ -13,6 +13,7 @@ import fr.emu129.infrastructure.event.InMemoryEventBus;
 import fr.emu129.infrastructure.lang.LangFiles;
 import fr.emu129.infrastructure.lang.ServerIdentity;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
+import fr.emu129.infrastructure.persistence.JdbcBreedRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcContactRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
@@ -21,6 +22,7 @@ import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
 import fr.emu129.infrastructure.persistence.JdbcNpcRepository;
+import fr.emu129.infrastructure.persistence.JdbcSpellbookRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
 import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
@@ -39,6 +41,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcCharacterRepository characterRepository(JdbcClient jdbc) {
         return new JdbcCharacterRepository(jdbc);
+    }
+
+    @Bean
+    JdbcSpellbookRepository spellbookRepository(JdbcClient jdbc) {
+        return new JdbcSpellbookRepository(jdbc);
+    }
+
+    @Bean
+    JdbcBreedRepository breedRepository(WorldDatabase world) {
+        return new JdbcBreedRepository(world.jdbc());
     }
 
     @Bean

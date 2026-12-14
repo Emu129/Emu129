@@ -45,11 +45,15 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
   cible et délai de relance, zones (point, cercle, croix, ligne, ligne perpendiculaire, anneau). Effets
   appliqués : dégâts et vols de vie des cinq éléments (caractéristique de l'élément, dommages et % de dommages,
   puis résistances en % et fixes de la cible), soins (intelligence et bonus de soins), coups critiques (taux du
-  sort, bonus et agilité) et échecs critiques. Le combat se termine quand une équipe est hors de combat, par la
-  fuite (le groupe revient sur la carte) ou avec la commande `WIN`. Pas encore : effets qui durent (poisons,
-  bonus, retraits de PA/PM, états), poussées et invocations, attaques à l'arme, animations des sorts, IA des
-  monstres (qui passent leur tour), expérience et butin ; un groupe vaincu ne réapparaît qu'au prochain
-  `MOBRELOAD` ou redémarrage.
+  sort, bonus et agilité) et échecs critiques. Les monstres jouent seuls : ils soignent un allié bien entamé, frappent
+  l'ennemi le plus proche avec leurs sorts et s'en approchent avec leurs PM. Le combat se termine quand une
+  équipe est hors de combat, par la fuite (le groupe revient sur la carte) ou avec la commande `WIN`. Une
+  victoire rapporte de l'expérience (celle des monstres, bonus de groupe, sagesse, partage selon le niveau ;
+  les niveaux passés sont montés), des kamas (selon la prospection) et des objets (table `monster_drops` :
+  chance selon la prospection de l'équipe, seuil de prospection, maximum par combat). Trente secondes après
+  une défaite, un nouveau groupe apparaît sur la carte (le même pour un groupe fixe ; jamais pour un groupe
+  posé par un maître du jeu). Pas encore : effets qui durent (poisons, bonus, retraits de PA/PM, états),
+  poussées et invocations, attaques à l'arme, animations des sorts.
 - Console des maîtres du jeu (touche ²) :
 
 | Commande | Effet |
@@ -77,7 +81,7 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : IA des monstres et gains de combat, effets durables des sorts, mode marchand et hôtels de vente, banque, panoplies, métiers.
+Pas encore : effets durables des sorts, mode marchand et hôtels de vente, banque, panoplies, métiers.
 
 ## Lancer
 

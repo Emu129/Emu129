@@ -61,9 +61,13 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.FightActionFinished(7).encode()).isEqualTo("GAF2|7");
         assertThat(new InGameResponse.FightLeft().encode()).isEqualTo("GV");
         assertThat(new InGameResponse.FightEnded(5000, 7, List.of(
-                new InGameResponse.FightEnded.FightResultLine(true, 7, "Bou-Tal", 12, false, 100, 150, 200),
-                new InGameResponse.FightEnded.FightResultLine(false, -1, "31", 2, true, 0, 0, 0))).encode())
+                new InGameResponse.FightEnded.FightResultLine(true, 7, "Bou-Tal", 12, false, 100, 150, 200, 0, "", 0),
+                new InGameResponse.FightEnded.FightResultLine(false, -1, "31", 2, true, 0, 0, 0, 0, "", 0))).encode())
                 .isEqualTo("GE5000;0|7|0|2;7;Bou-Tal;12;0;100;150;200;;;;;|0;-1;31;2;1;0;0;0;;;;|");
+        assertThat(new InGameResponse.FightEnded(5000, 7, List.of(
+                new InGameResponse.FightEnded.FightResultLine(true, 7, "Bou-Tal", 12, false, 100, 180, 200, 30,
+                        "287~2,373~1", 45))).encode())
+                .isEqualTo("GE5000;0|7|0|2;7;Bou-Tal;12;0;100;180;200;30;;;287~2,373~1;45|");
     }
 
     @Test

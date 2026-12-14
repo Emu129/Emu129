@@ -7,12 +7,14 @@ import java.util.Optional;
 
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.spell.Spell;
 
 public final class InMemoryCombatData implements CombatDataRepository {
 
     private final Map<Integer, Spell> spells = new HashMap<>();
     private final Map<Integer, List<MonsterGradeStats>> grades = new HashMap<>();
+    private final Map<Integer, MonsterLoot> loot = new HashMap<>();
 
     public InMemoryCombatData save(Spell spell) {
         spells.put(spell.id(), spell);
@@ -22,6 +24,16 @@ public final class InMemoryCombatData implements CombatDataRepository {
     public InMemoryCombatData save(int monsterId, List<MonsterGradeStats> monsterGrades) {
         grades.put(monsterId, List.copyOf(monsterGrades));
         return this;
+    }
+
+    public InMemoryCombatData save(MonsterLoot monsterLoot) {
+        loot.put(monsterLoot.monsterId(), monsterLoot);
+        return this;
+    }
+
+    @Override
+    public MonsterLoot findMonsterLoot(int monsterId) {
+        return loot.getOrDefault(monsterId, MonsterLoot.none(monsterId));
     }
 
     @Override

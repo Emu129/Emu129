@@ -41,6 +41,11 @@ public record Progress(long experience, int characteristicPoints, int spellPoint
         return new Progress(experience, characteristicPoints - points, spellPoints);
     }
 
+    /** De l'expérience en plus (un gain négatif est ignoré). */
+    public Progress gainingExperience(long gained) {
+        return new Progress(experience + Math.max(0, gained), characteristicPoints, spellPoints);
+    }
+
     public Progress spendingSpellPoints(int points) {
         return new Progress(experience, characteristicPoints, spellPoints - points);
     }

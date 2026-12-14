@@ -67,6 +67,15 @@ public final class ExperienceTable {
         return floorAt(level.value()).orElse(0);
     }
 
+    /** Le niveau atteint avec cette expérience, entre 1 et le niveau maximal. */
+    public Level levelFor(long experience) {
+        int level = Level.MIN;
+        while (level < Level.MAX && level < floors.length && floors[level] <= experience) {
+            level++;
+        }
+        return new Level(level);
+    }
+
     /** Expérience du niveau suivant, ou -1 au niveau maximal. */
     public long ceilingOf(Level level) {
         return floorAt(level.value() + 1).orElse(-1);

@@ -10,7 +10,7 @@ import fr.emu129.domain.monster.Resistances;
 
 class FightFormulasTest {
 
-    private static final FighterStats STRONG = new FighterStats(100, 50, 0, 0, 5, 20, 3, 0, 0, 0, 2, 0, 0, 0);
+    private static final FighterStats STRONG = new FighterStats(100, 50, 0, 0, 5, 20, 3, 0, 0, 0, 2, 0, 0, 0, 0, 0);
 
     @Test
     void damageGrowsWithTheElementStatThePercentAndTheFixedBonus() {

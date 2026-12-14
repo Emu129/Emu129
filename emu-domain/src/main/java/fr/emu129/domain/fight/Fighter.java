@@ -94,6 +94,13 @@ public record Fighter(long id, FightTeam team, Combatant combatant, int level, i
                 initiative, resistances, stats, spells, ready, dead);
     }
 
+    /** Vie maximale réduite (érosion) ; la vie suit si elle dépasse. Il garde au moins 1 de vie maximale. */
+    public Fighter eroded(int amount) {
+        int newMax = Math.max(1, maxLife - Math.max(0, amount));
+        return new Fighter(id, team, combatant, level, cellId, Math.min(life, newMax), newMax, actionPoints,
+                movementPoints, initiative, resistances, stats, spells, ready, dead);
+    }
+
     /** Hors de combat : plus de vie. */
     public Fighter killed() {
         return new Fighter(id, team, combatant, level, cellId, 0, maxLife, actionPoints, movementPoints, initiative,

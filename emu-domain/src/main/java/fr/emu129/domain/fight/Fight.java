@@ -15,6 +15,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MovementPath;
@@ -35,6 +37,11 @@ public final class Fight {
         ACTIVE,
         FINISHED
     }
+
+    /** États du client : celui qui porte, celui qui est porté. */
+    public static final int CARRYING_STATE = 3;
+    public static final int CARRIED_STATE = 8;
+    private static final int STATE_EFFECT = 950;
 
     private final int id;
     private final int mapId;
@@ -64,6 +71,8 @@ public final class Fight {
     private final List<Mark> marks = new ArrayList<>();
     private final List<Mark> expiredMarks = new ArrayList<>();
     private CombatCatalog catalog = CombatCatalog.NONE;
+    /** Qui porte qui (Pandawa) : le porté reste sur la case de son porteur. */
+    private final Map<Long, Long> carried = new HashMap<>();
 
     /**
      * @param group    groupe de monstres attaqué, rendu à la carte si les joueurs fuient
@@ -232,7 +241,8 @@ public final class Fight {
      */
     public OptionalInt move(long fighterId, MovementPath path, MapLayout layout) {
         Fighter fighter = fighters.get(fighterId);
-        if (!isTurnOf(fighterId) || pendingMove.isPresent() || path.start() != fighter.cellId()) {
+        if (!isTurnOf(fighterId) || pendingMove.isPresent() || path.start() != fighter.cellId()
+                || carried.containsValue(fighterId)) {
             return OptionalInt.empty();
         }
         List<Integer> cells = path.cells(layout);
@@ -242,6 +252,7 @@ public final class Fight {
         }
         remainingMovementPoints -= cells.size();
         fighters.put(fighterId, fighter.at(path.destination()));
+        bringCarried(fighterId, path.destination());
         pendingMove = Optional.of(new PendingMove(fighterId, cells.size()));
         return OptionalInt.of(cells.size());
     }
@@ -388,6 +399,9 @@ public final class Fight {
         }
         Fighter hurt = target.withLife(target.life() - amount);
         fighters.put(targetId, hurt);
+        if (hurt.dead()) {
+            dropCarriedOf(targetId);
+        }
         return target.life() - hurt.life();
     }
 
@@ -411,6 +425,91 @@ public final class Fight {
         Fighter fighter = fighters.get(fighterId);
         if (fighter != null) {
             fighters.put(fighterId, fighter.at(cellId));
+            bringCarried(fighterId, cellId);
+            carried.values().remove(fighterId);
+        }
+    }
+
+    // ------------------------------------------------------------------ porter et jeter
+
+    /**
+     * Le porteur soulève la cible : elle vient sur sa case et le suit.
+     *
+     * @return faux si l'un des deux porte déjà ou est déjà porté
+     */
+    public boolean carry(long carrierId, long carriedId) {
+        Fighter carrier = fighters.get(carrierId);
+        Fighter target = fighters.get(carriedId);
+        if (carrier == null || target == null || carrier.dead() || target.dead() || carrierId == carriedId
+                || carried.containsKey(carrierId) || carried.containsKey(carriedId)
+                || carried.containsValue(carrierId) || carried.containsValue(carriedId)) {
+            return false;
+        }
+        carried.put(carrierId, carriedId);
+        fighters.put(carriedId, target.at(carrier.cellId()));
+        addState(carrierId, CARRYING_STATE);
+        addState(carriedId, CARRIED_STATE);
+        return true;
+    }
+
+    public Optional<Long> carriedBy(long carrierId) {
+        return Optional.ofNullable(carried.get(carrierId));
+    }
+
+    /** Le porté atterrit sur cette case ; plus personne ne porte personne. */
+    public void throwCarried(long carrierId, int cellId) {
+        Long target = carried.remove(carrierId);
+        if (target == null) {
+            return;
+        }
+        fighters.put(target, fighters.get(target).at(cellId));
+        removeState(carrierId, CARRYING_STATE);
+        removeState(target, CARRIED_STATE);
+    }
+
+    private void addState(long fighterId, int stateId) {
+        buffs.computeIfAbsent(fighterId, id -> new ArrayList<>()).add(new Buff(fighterId, 0,
+                new SpellEffect(STATE_EFFECT, 0, 0, stateId, -1, 0, "", AreaOfEffect.SINGLE_CELL), Buff.FOREVER,
+                new Buff.Effect.State(stateId)));
+    }
+
+    private void bringCarried(long carrierId, int cellId) {
+        Long target = carried.get(carrierId);
+        if (target != null) {
+            fighters.put(target, fighters.get(target).at(cellId));
+        }
+    }
+
+    /** Quand l'un des deux tombe, le porté reste où il est. */
+    private void dropCarriedOf(long fighterId) {
+        carried.entrySet().removeIf(entry -> {
+            boolean broken = entry.getKey() == fighterId || entry.getValue() == fighterId;
+            if (broken) {
+                removeState(entry.getKey(), CARRYING_STATE);
+                removeState(entry.getValue(), CARRIED_STATE);
+            }
+            return broken;
+        });
+    }
+
+    // ------------------------------------------------------------------ invisibilité, érosion
+
+    public boolean isInvisible(long fighterId) {
+        return buffs.getOrDefault(fighterId, List.of()).stream()
+                .anyMatch(buff -> buff.effect() instanceof Buff.Effect.Invisible);
+    }
+
+    /** @return il était invisible */
+    public boolean reveal(long fighterId) {
+        return buffs.getOrDefault(fighterId, new ArrayList<>())
+                .removeIf(buff -> buff.effect() instanceof Buff.Effect.Invisible);
+    }
+
+    /** Vie maximale perdue pour le reste du combat. */
+    public void erode(long fighterId, int amount) {
+        Fighter fighter = fighters.get(fighterId);
+        if (fighter != null && amount > 0) {
+            fighters.put(fighterId, fighter.eroded(amount));
         }
     }
 
@@ -549,6 +648,7 @@ public final class Fight {
         Fighter target = fighters.get(targetId);
         if (target != null && target.alive()) {
             fighters.put(targetId, target.killed());
+            dropCarriedOf(targetId);
         }
     }
 
@@ -709,8 +809,10 @@ public final class Fight {
                 && !summoners.containsKey(fighter.id()));
     }
 
+    /** Le combattant debout sur la case ; un porté est caché par son porteur. */
     private Optional<Fighter> occupant(int cellId) {
         return fighters.values().stream().filter(fighter -> fighter.alive() && fighter.cellId() == cellId)
+                .filter(fighter -> !carried.containsValue(fighter.id()))
                 .findFirst();
     }
 

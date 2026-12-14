@@ -232,6 +232,12 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.TurnOrder(summoned.order()));
             }
             case SpellCasting.Event.MarkPlaced placed -> showMark(placed.mark(), true);
+            case SpellCasting.Event.Revealed revealed ->
+                    sink.send(new InGameResponse.Invisibility(source, revealed.fighterId(), 0));
+            case SpellCasting.Event.Carried carried ->
+                    sink.send(new InGameResponse.FighterCarried(carried.carrierId(), carried.carriedId()));
+            case SpellCasting.Event.Thrown thrown ->
+                    sink.send(new InGameResponse.FighterThrown(thrown.carrierId(), thrown.cellId()));
         }
     }
 
@@ -256,6 +262,16 @@ final class SessionPlayerConnection implements PlayerConnection {
             case Buff.Effect.Reflect reflect -> param1 = String.valueOf(reflect.amount());
             case Buff.Effect.Poison poison -> {
                 // le jet se fait à chaque tour : les paramètres du sort suffisent
+            }
+            case Buff.Effect.Invisible invisible -> sink.send(new InGameResponse.Invisibility(buff.casterId(),
+                    targetId, buff.remainingTurns()));
+            case Buff.Effect.DamageMultiplier multiplier -> param1 = String.valueOf(multiplier.factor());
+            case Buff.Effect.Erosion erosion -> param1 = String.valueOf(erosion.percent());
+            case Buff.Effect.SpellBoost boost -> param1 = String.valueOf(boost.spellId());
+            case Buff.Effect.Dodge dodge -> param1 = String.valueOf(dodge.percent());
+            case Buff.Effect.SpellReflection reflection -> param2 = String.valueOf(reflection.maxGrade());
+            case Buff.Effect.Sacrifice sacrifice -> {
+                // rien à préciser
             }
         }
         sink.send(new InGameResponse.BuffShown(buff.effectId(), targetId, param1, param2, param3,

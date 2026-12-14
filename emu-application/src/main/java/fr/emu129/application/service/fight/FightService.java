@@ -423,7 +423,7 @@ public final class FightService implements FightUseCase {
             return;
         }
         Duration wait = TURN_TIME;
-        if (!fighter.isPlayer()) {
+        if (!fighter.isPlayer() || fight.isSummon(fighter.id())) {
             wait = playMonster(running, fighter);
             if (!running.active() || fight.turnCount() != turn) {
                 return;
@@ -629,7 +629,8 @@ public final class FightService implements FightUseCase {
     /** Les joueurs vainqueurs reçoivent expérience, kamas et objets des monstres vaincus. */
     private Map<Long, FightRewards.Reward> reward(Fight fight) {
         List<Fighter> winners = fight.fighters().stream()
-                .filter(fighter -> fighter.isPlayer() && fighter.team() == FightTeam.CHALLENGERS).toList();
+                .filter(fighter -> fighter.isPlayer() && fighter.team() == FightTeam.CHALLENGERS
+                        && !fight.isSummon(fighter.id())).toList();
         List<FightRewards.Defeated> defeated = new ArrayList<>();
         Map<Integer, MonsterLoot> loot = new HashMap<>();
         for (Fighter fighter : fight.fighters()) {
@@ -676,7 +677,7 @@ public final class FightService implements FightUseCase {
         fight.finish();
         running.deactivate();
         for (Fighter fighter : fight.fighters()) {
-            if (fighter.isPlayer()) {
+            if (fighter.isPlayer() && !fight.isSummon(fighter.id())) {
                 CharacterId id = new CharacterId(fighter.id());
                 fightsByCharacter.remove(id, running);
                 if (groupDefeated) {

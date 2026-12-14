@@ -8,8 +8,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
+import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.ChatResponse;
@@ -128,6 +130,8 @@ final class SessionPlayerConnection implements PlayerConnection {
             }
             case GameNotification.TurnStarted started ->
                     sink.send(new InGameResponse.TurnStarted(started.fighterId(), started.turnMillis()));
+            case GameNotification.LastingEffectsTriggered triggered ->
+                    triggered.events().forEach(event -> showEvent(triggered.fighterId(), event));
             case GameNotification.TurnEnded ended -> {
                 sink.send(new InGameResponse.TurnEnded(ended.fighterId()));
                 sink.send(InGameMapper.toFightersState(ended.fighters()));
@@ -177,14 +181,59 @@ final class SessionPlayerConnection implements PlayerConnection {
             sink.send(new InGameResponse.SpellCastShown(caster, spell.spellId(), spell.cellId(),
                     spell.animation().spriteId(), spell.spellLevel(), spell.animation().spriteInfos()));
         }
-        for (SpellCasting.Event event : spell.events()) {
-            switch (event) {
-                case SpellCasting.Event.LifeChanged life ->
-                        sink.send(new InGameResponse.LifeChanged(caster, life.fighterId(), life.delta()));
-                case SpellCasting.Event.Died died -> sink.send(new InGameResponse.FighterDied(caster, died.fighterId()));
-            }
-        }
+        spell.events().forEach(event -> showEvent(caster, event));
         sink.send(new InGameResponse.ActionPointsUsed(caster, spell.actionPoints()));
         sink.send(new InGameResponse.SpellActionFinished(caster));
+    }
+
+    /** Un effet de sort, vu depuis celui qui en est la source. */
+    private void showEvent(long source, SpellCasting.Event event) {
+        switch (event) {
+            case SpellCasting.Event.LifeChanged life ->
+                    sink.send(new InGameResponse.LifeChanged(source, life.fighterId(), life.delta()));
+            case SpellCasting.Event.Died died -> sink.send(new InGameResponse.FighterDied(source, died.fighterId()));
+            case SpellCasting.Event.BuffAdded added -> showBuff(added.fighterId(), added.buff());
+            case SpellCasting.Event.PointsDodged dodged -> sink.send(new InGameResponse.PointsDodged(
+                    dodged.actionPoints(), source, dodged.fighterId(), dodged.amount()));
+            case SpellCasting.Event.DamageReduced reduced ->
+                    sink.send(new InGameResponse.DamageReduced(reduced.fighterId(), reduced.amount()));
+            case SpellCasting.Event.StateRemoved removed ->
+                    sink.send(new InGameResponse.StateChanged(source, removed.fighterId(), removed.stateId(), false));
+            case SpellCasting.Event.BuffsRemoved removed ->
+                    sink.send(new InGameResponse.BuffsRemoved(source, removed.fighterId()));
+            case SpellCasting.Event.TurnSkipped skipped ->
+                    sink.send(new InGameResponse.TurnSkipped(source, skipped.fighterId()));
+        }
+    }
+
+    /** Le changement se voit tout de suite (texte au-dessus de la cible), puis l'effet rejoint sa liste. */
+    private void showBuff(long targetId, Buff buff) {
+        SpellEffect source = buff.source();
+        String param1 = parameter(source.param1());
+        String param2 = parameter(source.param2());
+        String param3 = parameter(source.param3());
+        switch (buff.effect()) {
+            case Buff.Effect.Modifier modifier -> {
+                sink.send(new InGameResponse.StatChanged(buff.effectId(), buff.casterId(), targetId,
+                        modifier.amount(), buff.remainingTurns()));
+                param1 = String.valueOf(Math.abs(modifier.amount()));
+                param2 = "";
+            }
+            case Buff.Effect.State state -> {
+                sink.send(new InGameResponse.StateChanged(buff.casterId(), targetId, state.stateId(), true));
+                param3 = String.valueOf(state.stateId());
+            }
+            case Buff.Effect.Armor armor -> param1 = String.valueOf(armor.amount());
+            case Buff.Effect.Reflect reflect -> param1 = String.valueOf(reflect.amount());
+            case Buff.Effect.Poison poison -> {
+                // le jet se fait à chaque tour : les paramètres du sort suffisent
+            }
+        }
+        sink.send(new InGameResponse.BuffShown(buff.effectId(), targetId, param1, param2, param3,
+                buff.remainingTurns(), buff.spellId()));
+    }
+
+    private static String parameter(int value) {
+        return value == 0 ? "" : String.valueOf(value);
     }
 }

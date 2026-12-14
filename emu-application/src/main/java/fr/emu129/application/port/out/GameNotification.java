@@ -300,6 +300,13 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Début de son tour : ses poisons (ou soins qui durent) agissent, dans l'ordre. */
+    record LastingEffectsTriggered(long fighterId, List<SpellCasting.Event> events) implements GameNotification {
+        public LastingEffectsTriggered {
+            events = List.copyOf(events);
+        }
+    }
+
     /** Taclé en voulant quitter le contact d'un ennemi : il perd ses PM restants. */
     record FighterTackled(long fighterId, int movementPointsLost) implements GameNotification {
     }

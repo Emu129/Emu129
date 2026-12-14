@@ -182,4 +182,17 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.ActionRefused().encode()).isEqualTo("GA;0");
         assertThat(new InGameResponse.MapChangeStarted(3).encode()).isEqualTo("GA;2;3;");
     }
+
+    @Test
+    void encodesLastingSpellEffects() {
+        assertThat(new InGameResponse.StatChanged(101, 7, -1, -2, 1).encode()).isEqualTo("GA;101;7;-1,-2,1");
+        assertThat(new InGameResponse.PointsDodged(true, 7, -1, 2).encode()).isEqualTo("GA;308;7;-1,2");
+        assertThat(new InGameResponse.PointsDodged(false, 7, -1, 1).encode()).isEqualTo("GA;309;7;-1,1");
+        assertThat(new InGameResponse.StateChanged(7, 7, 42, true).encode()).isEqualTo("GA;950;7;7,42,1");
+        assertThat(new InGameResponse.BuffsRemoved(7, -1).encode()).isEqualTo("GA;132;7;-1");
+        assertThat(new InGameResponse.TurnSkipped(7, -1).encode()).isEqualTo("GA;140;7;-1");
+        assertThat(new InGameResponse.DamageReduced(7, 4).encode()).isEqualTo("GA;105;7;7,4");
+        assertThat(new InGameResponse.BuffShown(99, -1, "5", "9", "", 2, 181).encode())
+                .isEqualTo("GIE99;-1;5;9;;;2;181");
+    }
 }

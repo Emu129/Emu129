@@ -52,6 +52,10 @@ public final class Fight {
     /** Tours à attendre avant de relancer un sort, par combattant puis par sort. */
     private final Map<Long, Map<Integer, Integer>> cooldowns = new HashMap<>();
     private Optional<PendingMove> pendingMove = Optional.empty();
+    /** Effets de sort qui durent, par combattant qui les porte, dans l'ordre où ils ont été posés. */
+    private final Map<Long, List<Buff>> buffs = new HashMap<>();
+    /** Combattants qui passeront leur prochain tour. */
+    private final Set<Long> skippingTurn = new HashSet<>();
 
     /**
      * @param group    groupe de monstres attaqué, rendu à la carte si les joueurs fuient
@@ -178,13 +182,16 @@ public final class Fight {
             return Optional.empty();
         }
         pendingMove = Optional.empty();
+        if (turnIndex >= 0) {
+            expireBuffsOf(order.get(turnIndex));
+        }
         for (int tries = 0; tries < order.size(); tries++) {
             turnIndex = (turnIndex + 1) % order.size();
             Fighter next = fighters.get(order.get(turnIndex));
             if (next != null && next.alive()) {
                 turnCount++;
-                remainingMovementPoints = next.movementPoints();
-                remainingActionPoints = next.actionPoints();
+                remainingMovementPoints = Math.max(0, next.movementPoints());
+                remainingActionPoints = Math.max(0, next.actionPoints());
                 castsThisTurn.clear();
                 castsOnTargets.clear();
                 Map<Integer, Integer> waits = cooldowns.getOrDefault(next.id(), new HashMap<>());
@@ -297,7 +304,8 @@ public final class Fight {
             return Optional.of(CastRefusal.UNKNOWN_SPELL);
         }
         SpellLevel level = known.get();
-        if (!level.requiredStates().isEmpty()) {
+        Set<Integer> states = states(casterId);
+        if (!states.containsAll(level.requiredStates()) || level.forbiddenStates().stream().anyMatch(states::contains)) {
             return Optional.of(CastRefusal.STATE);
         }
         if (level.actionPoints() > remainingActionPoints) {
@@ -387,6 +395,118 @@ public final class Fight {
         Fighter healed = target.withLife(target.life() + amount);
         fighters.put(targetId, healed);
         return healed.life() - target.life();
+    }
+
+    /** Hors de combat d'un coup, quelle que soit sa vie. */
+    public void kill(long targetId) {
+        Fighter target = fighters.get(targetId);
+        if (target != null && target.alive()) {
+            fighters.put(targetId, target.killed());
+        }
+    }
+
+    // ------------------------------------------------------------------ effets qui durent
+
+    /** Les effets qui durent sur ce combattant. */
+    public List<Buff> buffs(long fighterId) {
+        return List.copyOf(buffs.getOrDefault(fighterId, List.of()));
+    }
+
+    /** Les états dans lesquels est ce combattant. */
+    public Set<Integer> states(long fighterId) {
+        return buffs.getOrDefault(fighterId, List.of()).stream().map(Buff::effect)
+                .filter(Buff.Effect.State.class::isInstance).map(effect -> ((Buff.Effect.State) effect).stateId())
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    /**
+     * Pose un effet qui dure. Un bonus ou un malus compte tout de suite : sur celui qui joue, ses PA ou PM
+     * restants bougent aussi.
+     */
+    public void addBuff(long targetId, Buff buff) {
+        Fighter target = fighters.get(targetId);
+        if (target == null || target.dead() || buff.expired()) {
+            return;
+        }
+        if (buff.effect() instanceof Buff.Effect.Modifier modifier) {
+            modify(targetId, modifier.statistic(), modifier.amount());
+        }
+        buffs.computeIfAbsent(targetId, id -> new ArrayList<>()).add(buff);
+    }
+
+    /**
+     * Désenvoûtement : retire tous les effets qui durent sur ce combattant.
+     *
+     * @return les effets retirés
+     */
+    public List<Buff> removeBuffs(long targetId) {
+        List<Buff> removed = buffs.remove(targetId);
+        if (removed == null) {
+            return List.of();
+        }
+        removed.forEach(buff -> revert(targetId, buff));
+        return List.copyOf(removed);
+    }
+
+    /** @return le combattant était dans cet état */
+    public boolean removeState(long targetId, int stateId) {
+        List<Buff> carried = buffs.getOrDefault(targetId, new ArrayList<>());
+        return carried.removeIf(buff -> buff.effect() instanceof Buff.Effect.State state && state.stateId() == stateId);
+    }
+
+    /** Ce combattant passera son prochain tour. */
+    public void skipNextTurn(long fighterId) {
+        if (fighters.containsKey(fighterId)) {
+            skippingTurn.add(fighterId);
+        }
+    }
+
+    /**
+     * À appeler au début de son tour.
+     *
+     * @return il devait passer ce tour (une seule fois)
+     */
+    public boolean takeSkippedTurn(long fighterId) {
+        return skippingTurn.remove(fighterId);
+    }
+
+    /** Fin du tour de ce combattant : ses effets perdent un tour, ceux qui arrivent à 0 s'en vont. */
+    private void expireBuffsOf(long fighterId) {
+        List<Buff> carried = buffs.get(fighterId);
+        if (carried == null) {
+            return;
+        }
+        List<Buff> kept = new ArrayList<>();
+        for (Buff buff : carried) {
+            Buff elapsed = buff.elapsed();
+            if (elapsed.expired()) {
+                revert(fighterId, buff);
+            } else {
+                kept.add(elapsed);
+            }
+        }
+        buffs.put(fighterId, kept);
+    }
+
+    private void revert(long fighterId, Buff buff) {
+        if (buff.effect() instanceof Buff.Effect.Modifier modifier) {
+            modify(fighterId, modifier.statistic(), -modifier.amount());
+        }
+    }
+
+    private void modify(long fighterId, Statistic statistic, int amount) {
+        Fighter fighter = fighters.get(fighterId);
+        if (fighter == null) {
+            return;
+        }
+        fighters.put(fighterId, statistic.apply(fighter, amount));
+        if (isTurnOf(fighterId)) {
+            if (statistic == Statistic.ACTION_POINTS) {
+                remainingActionPoints = Math.max(0, remainingActionPoints + amount);
+            } else if (statistic == Statistic.MOVEMENT_POINTS) {
+                remainingMovementPoints = Math.max(0, remainingMovementPoints + amount);
+            }
+        }
     }
 
     /** Le combattant debout sur cette cellule. */

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.spell.SpellEffect;
@@ -11,11 +12,11 @@ import fr.emu129.domain.spell.SpellLevel;
 
 /**
  * Lance un sort dans un combat : vérifie qu'il peut partir, tire le coup critique ou l'échec critique, puis
- * applique ses effets immédiats (dégâts, vol de vie, soins) à tous les combattants debout dans chaque zone,
- * alliés compris, comme en 1.29.
+ * applique ses effets à tous les combattants debout dans chaque zone, alliés compris, comme en 1.29.
  *
- * <p>Les effets qui durent (poisons, bonus, retraits de PA ou de PM, états) et les déplacements (poussée,
- * téléportation) ne sont pas encore appliqués.
+ * <p>Les effets qui durent (poisons, bonus et malus, retraits de PA ou de PM, armures, renvois, états) sont posés
+ * sur leur cible et comptés en tours de celle-ci ; voir {@link Buff}. Les déplacements (poussée, téléportation),
+ * les invocations, les pièges et les glyphes ne sont pas encore appliqués.
  */
 public final class SpellCasting {
 
@@ -49,32 +50,181 @@ public final class SpellCasting {
             if (effect.chance() > 0 && random.nextInt(PERCENT) >= effect.chance()) {
                 continue;
             }
-            apply(fight, grid, caster, effect, targetCell, random, events);
+            apply(fight, grid, caster, level.spellId(), effect, targetCell, random, events);
         }
         return new Outcome.Cast(level, targetCell, critical ? Kind.CRITICAL_HIT : Kind.NORMAL, events, false);
     }
 
-    private static void apply(Fight fight, FightGrid grid, Fighter caster, SpellEffect effect, int targetCell,
+    private static void apply(Fight fight, FightGrid grid, Fighter caster, int spellId, SpellEffect effect,
+                              int targetCell,
                               RandomGenerator random, List<Event> events) {
-        Optional<EffectKind> kind = EffectKind.of(effect.effectId());
-        if (kind.isEmpty() || effect.duration() > 0) {
+        Optional<EffectKind> found = EffectKind.of(effect.effectId());
+        if (found.isEmpty()) {
+            return;
+        }
+        EffectKind kind = found.get();
+        if (kind instanceof EffectKind.SelfDamage) {
+            hurt(fight, caster, caster, Element.NEUTRAL, roll(effect, random), false, events);
             return;
         }
         List<Fighter> targets = grid.area(effect.area(), caster.cellId(), targetCell).stream()
                 .map(fight::fighterAt).flatMap(Optional::stream).toList();
         for (Fighter target : targets) {
-            int roll = roll(effect, random);
-            switch (kind.get()) {
-                case EffectKind.Damage damage -> hurt(fight, caster, target, damage.element(), roll, false, events);
-                case EffectKind.LifeSteal steal -> hurt(fight, caster, target, steal.element(), roll, true, events);
-                case EffectKind.Heal heal -> {
-                    int healed = fight.heal(target.id(), FightFormulas.heal(roll, caster.stats()));
-                    if (healed > 0) {
-                        events.add(new Event.LifeChanged(target.id(), healed));
-                    }
-                }
+            Fighter current = fight.fighter(target.id()).orElse(target);
+            Fighter source = fight.fighter(caster.id()).orElse(caster);
+            if (current.alive()) {
+                applyTo(fight, source, current, spellId, effect, kind, random, events);
             }
         }
+    }
+
+    private static void applyTo(Fight fight, Fighter caster, Fighter target, int spellId, SpellEffect effect,
+                                EffectKind kind,
+                                RandomGenerator random, List<Event> events) {
+        boolean lasting = effect.duration() != 0;
+        int roll = roll(effect, random);
+        switch (kind) {
+            case EffectKind.Damage damage when lasting -> poison(fight, caster, target, spellId, effect,
+                    Optional.of(damage.element()), events);
+            case EffectKind.LifeSteal steal when lasting -> poison(fight, caster, target, spellId, effect,
+                    Optional.of(steal.element()), events);
+            case EffectKind.Heal heal when lasting -> poison(fight, caster, target, spellId, effect, Optional.empty(), events);
+            case EffectKind.Damage damage -> hurt(fight, caster, target, damage.element(), roll, false, events);
+            case EffectKind.LifeSteal steal -> hurt(fight, caster, target, steal.element(), roll, true, events);
+            case EffectKind.Heal heal -> heal(fight, target, FightFormulas.heal(roll, caster.stats()), events);
+            case EffectKind.FixedHeal heal -> heal(fight, target, roll, events);
+            case EffectKind.FixedSteal steal -> {
+                int lost = loseLife(fight, target, roll, events);
+                heal(fight, caster, lost, events);
+            }
+            case EffectKind.CasterLifeDamage damage -> {
+                int dealt = FightFormulas.afterResistances(caster.life() * roll / PERCENT, damage.element(),
+                        target.resistances(), target.stats());
+                loseLife(fight, target, dealt, events);
+            }
+            case EffectKind.GiveLife give -> {
+                int given = caster.life() * roll / PERCENT;
+                if (target.id() != caster.id() && given > 0 && given < caster.life()) {
+                    loseLife(fight, caster, given, events);
+                    heal(fight, target, given, events);
+                }
+            }
+            case EffectKind.Modify modify -> {
+                Buff buff = new Buff(caster.id(), spellId, effect, turns(fight, target, effect),
+                        new Buff.Effect.Modifier(modify.statistic(), modify.sign() * roll));
+                addBuff(fight, target, buff, events);
+            }
+            case EffectKind.RemovePoints remove -> removePoints(fight, caster, target, spellId, effect, remove.actionPoints(),
+                    remove.dodgeable(), roll, false, random, events);
+            case EffectKind.StealPoints steal -> removePoints(fight, caster, target, spellId, effect, steal.actionPoints(),
+                    true, roll, true, random, events);
+            case EffectKind.Armor armor -> addBuff(fight, target, new Buff(caster.id(), spellId,
+                    effect, turns(fight, target, effect), new Buff.Effect.Armor(
+                    roll * (PERCENT + Math.max(0, caster.stats().intelligence())) / PERCENT)), events);
+            case EffectKind.Reflect reflect -> addBuff(fight, target, new Buff(caster.id(), spellId,
+                    effect, turns(fight, target, effect), new Buff.Effect.Reflect(
+                    roll * (PERCENT + Math.max(0, caster.stats().wisdom())) / PERCENT)), events);
+            case EffectKind.AddState state -> {
+                if (!fight.states(target.id()).contains(effect.param3())) {
+                    addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                            turns(fight, target, effect), new Buff.Effect.State(effect.param3())), events);
+                }
+            }
+            case EffectKind.RemoveState state -> {
+                if (fight.removeState(target.id(), effect.param3())) {
+                    events.add(new Event.StateRemoved(target.id(), effect.param3()));
+                }
+            }
+            case EffectKind.Dispel dispel -> {
+                if (!fight.removeBuffs(target.id()).isEmpty()) {
+                    events.add(new Event.BuffsRemoved(target.id()));
+                }
+            }
+            case EffectKind.SkipTurn skip -> {
+                fight.skipNextTurn(target.id());
+                events.add(new Event.TurnSkipped(target.id()));
+            }
+            case EffectKind.Kill kill -> {
+                fight.kill(target.id());
+                events.add(new Event.Died(target.id()));
+            }
+            case EffectKind.SelfDamage self -> {
+                // appliqué une seule fois, au lanceur, avant la boucle des cibles
+            }
+        }
+    }
+
+    private static void poison(Fight fight, Fighter caster, Fighter target, int spellId, SpellEffect effect,
+                               Optional<Element> element, List<Event> events) {
+        addBuff(fight, target, new Buff(caster.id(), spellId, effect, turns(fight, target, effect),
+                new Buff.Effect.Poison(element, caster.stats())), events);
+    }
+
+    private static void addBuff(Fight fight, Fighter target, Buff buff, List<Event> events) {
+        fight.addBuff(target.id(), buff);
+        events.add(new Event.BuffAdded(target.id(), buff));
+    }
+
+    /**
+     * Retrait (ou vol) de PA ou de PM : un malus sur la cible pour la durée de l'effet, au moins jusqu'à la fin
+     * de son prochain tour. Un vol donne au lanceur ce que la cible a perdu.
+     */
+    private static void removePoints(Fight fight, Fighter caster, Fighter target, int spellId, SpellEffect effect,
+                                     boolean actionPoints, boolean dodgeable, int amount, boolean steal,
+                                     RandomGenerator random, List<Event> events) {
+        int total = actionPoints ? target.actionPoints() : target.movementPoints();
+        boolean playing = fight.isTurnOf(target.id());
+        int current = playing ? (actionPoints ? fight.remainingActionPoints() : fight.remainingMovementPoints())
+                : total;
+        int lost = Math.min(amount, Math.max(0, current));
+        if (dodgeable) {
+            int dodge = actionPoints ? target.resistances().dodgeActionPoints()
+                    : target.resistances().dodgeMovementPoints();
+            lost = FightFormulas.pointsLost(amount, caster.stats().wisdom(), dodge, current, total, random);
+            if (lost < amount) {
+                events.add(new Event.PointsDodged(target.id(), actionPoints, amount - lost));
+            }
+        }
+        if (lost <= 0) {
+            return;
+        }
+        Statistic statistic = actionPoints ? Statistic.ACTION_POINTS : Statistic.MOVEMENT_POINTS;
+        addBuff(fight, target, new Buff(caster.id(), spellId, effect, turns(fight, target, effect),
+                new Buff.Effect.Modifier(statistic, -lost)), events);
+        if (steal && target.id() != caster.id()) {
+            Fighter thief = fight.fighter(caster.id()).orElse(caster);
+            addBuff(fight, thief, new Buff(caster.id(), spellId, effect,
+                    turns(fight, thief, effect), new Buff.Effect.Modifier(statistic, lost)), events);
+        }
+    }
+
+    /**
+     * Tours que durera l'effet sur cette cible : un de plus si c'est son tour, pour ne pas le perdre à la fin de
+     * celui-ci ; au moins un (un effet sans durée dure jusqu'à la fin de son prochain tour, ou de celui-ci) ;
+     * sans fin pour une durée négative.
+     */
+    private static int turns(Fight fight, Fighter target, SpellEffect effect) {
+        if (effect.duration() < 0) {
+            return Buff.FOREVER;
+        }
+        return Math.max(1, effect.duration() + (fight.isTurnOf(target.id()) ? 1 : 0));
+    }
+
+    private static void heal(Fight fight, Fighter target, int amount, List<Event> events) {
+        int healed = fight.heal(target.id(), amount);
+        if (healed > 0) {
+            events.add(new Event.LifeChanged(target.id(), healed));
+        }
+    }
+
+    /** Vie perdue sans calcul : ni caractéristiques, ni armure. */
+    private static int loseLife(Fight fight, Fighter target, int amount, List<Event> events) {
+        int lost = fight.damage(target.id(), amount);
+        events.add(new Event.LifeChanged(target.id(), -lost));
+        if (fight.fighter(target.id()).map(Fighter::dead).orElse(false)) {
+            events.add(new Event.Died(target.id()));
+        }
+        return lost;
     }
 
     private static void hurt(Fight fight, Fighter caster, Fighter target, Element element, int roll,
@@ -85,17 +235,54 @@ public final class SpellCasting {
         }
         int dealt = FightFormulas.afterResistances(FightFormulas.damage(roll, element, caster.stats()), element,
                 current.resistances(), current.stats());
-        int lost = fight.damage(current.id(), dealt);
-        events.add(new Event.LifeChanged(current.id(), -lost));
-        if (fight.fighter(current.id()).map(Fighter::dead).orElse(false)) {
-            events.add(new Event.Died(current.id()));
+        int armor = total(fight, current.id(), Buff.Effect.Armor.class, Buff.Effect.Armor::amount);
+        if (armor > 0 && dealt > 0) {
+            int reduced = Math.min(armor, dealt);
+            dealt -= reduced;
+            events.add(new Event.DamageReduced(current.id(), reduced));
         }
+        int lost = loseLife(fight, current, dealt, events);
         if (steal && lost / 2 > 0) {
-            int healed = fight.heal(caster.id(), lost / 2);
-            if (healed > 0) {
-                events.add(new Event.LifeChanged(caster.id(), healed));
+            heal(fight, caster, lost / 2, events);
+        }
+        int reflect = total(fight, current.id(), Buff.Effect.Reflect.class, Buff.Effect.Reflect::amount);
+        if (reflect > 0 && lost > 0 && caster.id() != current.id()) {
+            loseLife(fight, fight.fighter(caster.id()).orElse(caster), Math.min(reflect, lost), events);
+        }
+    }
+
+    private static <T extends Buff.Effect> int total(Fight fight, long fighterId, Class<T> type,
+                                                     ToIntFunction<T> amount) {
+        return fight.buffs(fighterId).stream().map(Buff::effect).filter(type::isInstance).map(type::cast)
+                .mapToInt(amount).sum();
+    }
+
+    /**
+     * Début du tour de ce combattant : ses poisons le blessent (ou le soignent), avec les caractéristiques de
+     * leur lanceur au moment du sort.
+     *
+     * @return ce qui s'est passé, dans l'ordre
+     */
+    public static List<Event> startTurn(Fight fight, long fighterId, RandomGenerator random) {
+        List<Event> events = new ArrayList<>();
+        for (Buff buff : fight.buffs(fighterId)) {
+            Optional<Fighter> carrier = fight.fighter(fighterId).filter(Fighter::alive);
+            if (carrier.isEmpty()) {
+                break;
+            }
+            if (buff.effect() instanceof Buff.Effect.Poison poison) {
+                int roll = roll(buff.source(), random);
+                if (poison.element().isPresent()) {
+                    Element element = poison.element().get();
+                    int dealt = FightFormulas.afterResistances(FightFormulas.damage(roll, element,
+                            poison.casterStats()), element, carrier.get().resistances(), carrier.get().stats());
+                    loseLife(fight, carrier.get(), dealt, events);
+                } else {
+                    heal(fight, carrier.get(), FightFormulas.heal(roll, poison.casterStats()), events);
+                }
             }
         }
+        return events;
     }
 
     /** Jet entre le minimum et le maximum de l'effet ; le minimum seul quand il n'y a pas de maximum. */
@@ -140,18 +327,105 @@ public final class SpellCasting {
 
         record Died(long fighterId) implements Event {
         }
+
+        /** Un effet qui dure est posé : bonus, malus, poison, armure, renvoi ou état. */
+        record BuffAdded(long fighterId, Buff buff) implements Event {
+            public BuffAdded {
+                Objects.requireNonNull(buff, "buff");
+            }
+        }
+
+        /** La cible a esquivé une partie d'un retrait de PA (ou de PM). */
+        record PointsDodged(long fighterId, boolean actionPoints, int amount) implements Event {
+        }
+
+        /** Une armure a réduit le coup. */
+        record DamageReduced(long fighterId, int amount) implements Event {
+        }
+
+        record StateRemoved(long fighterId, int stateId) implements Event {
+        }
+
+        /** Désenvoûtement : tous ses effets qui duraient sont partis. */
+        record BuffsRemoved(long fighterId) implements Event {
+        }
+
+        /** Il passera son prochain tour. */
+        record TurnSkipped(long fighterId) implements Event {
+        }
     }
 
-    /** Les effets immédiats que le combat sait appliquer, par numéro d'effet du client. */
-    sealed interface EffectKind {
+    /** Les effets que le combat sait appliquer, par numéro d'effet du client. */
+    public sealed interface EffectKind {
 
+        /** Dégâts ; poison s'ils durent. */
         record Damage(Element element) implements EffectKind {
         }
 
+        /** Dégâts dont le lanceur récupère la moitié en vie. */
         record LifeSteal(Element element) implements EffectKind {
         }
 
+        /** Soins, augmentés par l'intelligence ; soins à chaque tour s'ils durent. */
         record Heal() implements EffectKind {
+        }
+
+        /** Soins fixes. */
+        record FixedHeal() implements EffectKind {
+        }
+
+        /** Vie volée, fixe. */
+        record FixedSteal() implements EffectKind {
+        }
+
+        /** Dégâts : un pourcentage de la vie du lanceur. */
+        record CasterLifeDamage(Element element) implements EffectKind {
+        }
+
+        /** Le lanceur donne un pourcentage de sa vie à la cible. */
+        record GiveLife() implements EffectKind {
+        }
+
+        /** Dégâts au lanceur lui-même. */
+        record SelfDamage() implements EffectKind {
+        }
+
+        /** Bonus (sign 1) ou malus (sign -1) d'une valeur, pour la durée de l'effet. */
+        record Modify(Statistic statistic, int sign) implements EffectKind {
+        }
+
+        record RemovePoints(boolean actionPoints, boolean dodgeable) implements EffectKind {
+        }
+
+        record StealPoints(boolean actionPoints) implements EffectKind {
+        }
+
+        record Armor() implements EffectKind {
+        }
+
+        record Reflect() implements EffectKind {
+        }
+
+        /** État donné par le troisième paramètre de l'effet. */
+        record AddState() implements EffectKind {
+        }
+
+        record RemoveState() implements EffectKind {
+        }
+
+        record Dispel() implements EffectKind {
+        }
+
+        record SkipTurn() implements EffectKind {
+        }
+
+        record Kill() implements EffectKind {
+        }
+
+        /** Les effets qui font perdre de la vie à leur cible tout de suite. */
+        default boolean hurts() {
+            return this instanceof Damage || this instanceof LifeSteal || this instanceof FixedSteal
+                    || this instanceof CasterLifeDamage;
         }
 
         static Optional<EffectKind> of(int effectId) {
@@ -167,8 +441,86 @@ public final class SpellCasting {
                 case 99 -> new Damage(Element.FIRE);
                 case 100 -> new Damage(Element.NEUTRAL);
                 case 81, 108 -> new Heal();
-                default -> null;
+                case 143 -> new FixedHeal();
+                case 82 -> new FixedSteal();
+                case 85 -> new CasterLifeDamage(Element.WATER);
+                case 86 -> new CasterLifeDamage(Element.EARTH);
+                case 87 -> new CasterLifeDamage(Element.AIR);
+                case 88 -> new CasterLifeDamage(Element.FIRE);
+                case 89 -> new CasterLifeDamage(Element.NEUTRAL);
+                case 90 -> new GiveLife();
+                case 109 -> new SelfDamage();
+                case 101 -> new RemovePoints(true, true);
+                case 127 -> new RemovePoints(false, true);
+                case 168 -> new RemovePoints(true, false);
+                case 169 -> new RemovePoints(false, false);
+                case 84 -> new StealPoints(true);
+                case 77 -> new StealPoints(false);
+                case 105, 265 -> new Armor();
+                case 107, 220 -> new Reflect();
+                case 950 -> new AddState();
+                case 951 -> new RemoveState();
+                case 132 -> new Dispel();
+                case 140 -> new SkipTurn();
+                case 141 -> new Kill();
+                default -> modifier(effectId);
             });
+        }
+
+        private static EffectKind modifier(int effectId) {
+            return switch (effectId) {
+                case 111, 120 -> new Modify(Statistic.ACTION_POINTS, 1);
+                case 78, 128 -> new Modify(Statistic.MOVEMENT_POINTS, 1);
+                case 110, 125 -> new Modify(Statistic.VITALITY, 1);
+                case 153 -> new Modify(Statistic.VITALITY, -1);
+                case 117 -> new Modify(Statistic.RANGE, 1);
+                case 116 -> new Modify(Statistic.RANGE, -1);
+                case 112, 121 -> new Modify(Statistic.DAMAGE, 1);
+                case 144, 145 -> new Modify(Statistic.DAMAGE, -1);
+                case 138 -> new Modify(Statistic.DAMAGE_PERCENT, 1);
+                case 186 -> new Modify(Statistic.DAMAGE_PERCENT, -1);
+                case 178 -> new Modify(Statistic.HEALS, 1);
+                case 179 -> new Modify(Statistic.HEALS, -1);
+                case 115 -> new Modify(Statistic.CRITICAL_HITS, 1);
+                case 171 -> new Modify(Statistic.CRITICAL_HITS, -1);
+                case 118 -> new Modify(Statistic.STRENGTH, 1);
+                case 157 -> new Modify(Statistic.STRENGTH, -1);
+                case 126 -> new Modify(Statistic.INTELLIGENCE, 1);
+                case 155 -> new Modify(Statistic.INTELLIGENCE, -1);
+                case 123 -> new Modify(Statistic.CHANCE, 1);
+                case 152 -> new Modify(Statistic.CHANCE, -1);
+                case 119 -> new Modify(Statistic.AGILITY, 1);
+                case 154 -> new Modify(Statistic.AGILITY, -1);
+                case 124 -> new Modify(Statistic.WISDOM, 1);
+                case 156 -> new Modify(Statistic.WISDOM, -1);
+                case 176 -> new Modify(Statistic.PROSPECTION, 1);
+                case 177 -> new Modify(Statistic.PROSPECTION, -1);
+                case 160 -> new Modify(Statistic.ACTION_POINT_DODGE, 1);
+                case 162 -> new Modify(Statistic.ACTION_POINT_DODGE, -1);
+                case 161 -> new Modify(Statistic.MOVEMENT_POINT_DODGE, 1);
+                case 163 -> new Modify(Statistic.MOVEMENT_POINT_DODGE, -1);
+                case 210 -> new Modify(Statistic.EARTH_RESISTANCE_PERCENT, 1);
+                case 211 -> new Modify(Statistic.WATER_RESISTANCE_PERCENT, 1);
+                case 212 -> new Modify(Statistic.AIR_RESISTANCE_PERCENT, 1);
+                case 213 -> new Modify(Statistic.FIRE_RESISTANCE_PERCENT, 1);
+                case 214 -> new Modify(Statistic.NEUTRAL_RESISTANCE_PERCENT, 1);
+                case 215 -> new Modify(Statistic.EARTH_RESISTANCE_PERCENT, -1);
+                case 216 -> new Modify(Statistic.WATER_RESISTANCE_PERCENT, -1);
+                case 217 -> new Modify(Statistic.AIR_RESISTANCE_PERCENT, -1);
+                case 218 -> new Modify(Statistic.FIRE_RESISTANCE_PERCENT, -1);
+                case 219 -> new Modify(Statistic.NEUTRAL_RESISTANCE_PERCENT, -1);
+                case 240 -> new Modify(Statistic.EARTH_REDUCTION, 1);
+                case 241 -> new Modify(Statistic.WATER_REDUCTION, 1);
+                case 242 -> new Modify(Statistic.AIR_REDUCTION, 1);
+                case 243 -> new Modify(Statistic.FIRE_REDUCTION, 1);
+                case 244 -> new Modify(Statistic.NEUTRAL_REDUCTION, 1);
+                case 245 -> new Modify(Statistic.EARTH_REDUCTION, -1);
+                case 246 -> new Modify(Statistic.WATER_REDUCTION, -1);
+                case 247 -> new Modify(Statistic.AIR_REDUCTION, -1);
+                case 248 -> new Modify(Statistic.FIRE_REDUCTION, -1);
+                case 249 -> new Modify(Statistic.NEUTRAL_REDUCTION, -1);
+                default -> null;
+            };
         }
     }
 }

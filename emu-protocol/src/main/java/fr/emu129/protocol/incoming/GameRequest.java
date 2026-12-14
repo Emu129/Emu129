@@ -164,6 +164,41 @@ public sealed interface GameRequest extends ClientMessage {
     record ItemDestruction(long itemId, int quantity) implements GameRequest {
     }
 
+    /** ER type|cible : ouvrir l'étal d'un PNJ (0) ou proposer un échange à un joueur (1). */
+    record ExchangeRequest(int type, long targetId) implements GameRequest {
+
+        public static final int NPC_SHOP = 0;
+        public static final int PLAYER_TRADE = 1;
+    }
+
+    /** EA : accepter l'échange proposé. */
+    record ExchangeAccept() implements GameRequest {
+    }
+
+    /** EK : valider ou dévalider l'échange. */
+    record ExchangeReady() implements GameRequest {
+    }
+
+    /** EV : fermer l'étal, refuser ou annuler l'échange. */
+    record ExchangeLeave() implements GameRequest {
+    }
+
+    /** EB modèle|quantité : acheter à l'étal ouvert. */
+    record ShopBuy(int templateId, int quantity) implements GameRequest {
+    }
+
+    /** ES objet|quantité : revendre à l'étal ouvert. */
+    record ShopSell(long itemId, int quantity) implements GameRequest {
+    }
+
+    /** EMO+objet|quantité ou EMO-objet|quantité : poser ou reprendre des exemplaires sur la table d'échange. */
+    record ExchangeItemMove(boolean added, long itemId, int quantity) implements GameRequest {
+    }
+
+    /** EMG montant : kamas posés sur la table d'échange (le total). */
+    record ExchangeKamas(long amount) implements GameRequest {
+    }
+
     /** Les deux listes de contacts du client. */
     enum ContactListKind {
         FRIENDS,

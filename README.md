@@ -14,6 +14,9 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 - Zaaps : tous connus et gratuits.
 - Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
   apparence vue par tous), objets jetés. Les réponses de PNJ peuvent donner des objets ou des kamas.
+- PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
+  objet du sac pour le dixième de son prix.
+- Échange entre deux joueurs de la même carte : objets du sac et kamas, conclu quand les deux ont validé.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Console des maîtres du jeu (touche ²) :
 
@@ -26,7 +29,7 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 | `ITEM <numéro> [quantité] [MAX]` | te donner un objet par son numéro ; `MAX` pour un jet parfait, ex. `ITEM 2411 MAX` (Coiffe du Bouftou) |
 | `KAMAS <montant>` | te donner des kamas |
 
-Pas encore : combats, échanges et boutiques, panoplies, conditions des objets (hors niveau), métiers.
+Pas encore : combats, mode marchand et hôtels de vente, banque, panoplies, conditions des objets (hors niveau), métiers.
 
 ## Lancer
 
@@ -47,8 +50,8 @@ Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
 - `data\save.db` : comptes et personnages (SQLite). Supprime-le pour repartir de zéro.
 - `data\world.db` : le monde (zones, cartes, sorties de carte, zaaps, PNJ et dialogues, monstres, objets,
-  table d'expérience). Créé et rempli au premier lancement par les migrations du code : supprime-le pour le
-  recréer, tes personnages ne sont pas touchés.
+  étals des marchands, table d'expérience). Créé et rempli au premier lancement par les migrations du code :
+  supprime-le pour le recréer, tes personnages ne sont pas touchés.
   À chaque lancement, il est aligné sur les cartes de ton client (`emu.world.client-maps`, son dossier
   `data\maps`) : le client reste bloqué sur une carte dont il n'a pas la version exacte. Une carte dont
   le client a une autre version prend sa version, avec la clé retrouvée à partir de son fichier. Les

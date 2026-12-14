@@ -19,6 +19,12 @@ public record ItemView(long id, int templateId, int quantity, int position, List
                 .append(Integer.toHexString(templateId)).append('~')
                 .append(Integer.toHexString(quantity)).append('~')
                 .append(position < 0 ? "" : Integer.toHexString(position)).append('~');
+        return text.append(encodeEffects(effects)).toString();
+    }
+
+    /** Effets séparés par des virgules, tels que le client les lit partout (inventaire, échange, étal). */
+    static String encodeEffects(List<Effect> effects) {
+        StringBuilder text = new StringBuilder();
         for (int i = 0; i < effects.size(); i++) {
             if (i > 0) {
                 text.append(',');

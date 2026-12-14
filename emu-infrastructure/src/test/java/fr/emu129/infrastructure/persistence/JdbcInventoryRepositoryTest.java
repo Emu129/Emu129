@@ -106,10 +106,26 @@ class JdbcInventoryRepositoryTest {
     void readsTemplatesWithTheirFamilyAndEffects() {
         ItemTemplate hat = templates.findById(HAT).orElseThrow();
 
-        assertThat(hat).isEqualTo(new ItemTemplate(HAT, "Coiffe d'essai", TYPE_HAT, ItemSuperType.HAT, 12, 5,
+        assertThat(hat).isEqualTo(new ItemTemplate(HAT, "Coiffe d'essai", TYPE_HAT, ItemSuperType.HAT, 12, 5, 100,
                 List.of(new ItemEffect(125, 10, 20), new ItemEffect(118, 1, 5))));
         assertThat(templates.findById(BREAD).orElseThrow().superType()).isEqualTo(ItemSuperType.FOOD);
         assertThat(templates.findById(1_234_567)).isEmpty();
+    }
+
+    @Test
+    void merchantsSellTheirStallInOrder() {
+        world.update("INSERT INTO npc_sales (npc_template_id, position, item_template_id) "
+                + "SELECT MIN(id), 1000, ? FROM npc_templates", BREAD);
+        world.update("INSERT INTO npc_sales (npc_template_id, position, item_template_id) "
+                + "SELECT MIN(id), 1001, ? FROM npc_templates", HAT);
+        int npc = world.queryForObject("SELECT MIN(id) FROM npc_templates", Integer.class);
+
+        assertThat(templates.findSoldBy(npc)).extracting(ItemTemplate::id).endsWith(BREAD, HAT);
+        assertThat(templates.findSoldBy(npc).getLast().price()).isEqualTo(100);
+        assertThat(templates.findSoldBy(-5)).isEmpty();
+        Integer merchants = world.queryForObject("SELECT COUNT(DISTINCT npc_template_id) FROM npc_sales "
+                + "WHERE position < 1000", Integer.class);
+        assertThat(merchants).isGreaterThan(20);
     }
 
     @Test

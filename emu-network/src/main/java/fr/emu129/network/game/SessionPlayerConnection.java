@@ -73,6 +73,17 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(changed.sheet())));
             case GameNotification.AccessoriesChanged changed -> sink.send(new InGameResponse.AccessoriesChanged(
                     changed.characterId().value(), InGameMapper.toAccessories(changed.accessories())));
+            case GameNotification.TradeRequested requested -> sink.send(new InGameResponse.TradeRequested(
+                    requested.initiator().value(), requested.target().value()));
+            case GameNotification.TradeOpened opened -> sink.send(new InGameResponse.TradeOpened());
+            case GameNotification.TradeItemChanged changed -> sink.send(new InGameResponse.TradeItemChanged(
+                    changed.own(), InGameMapper.toItem(changed.item()), changed.quantity()));
+            case GameNotification.TradeKamasChanged changed ->
+                    sink.send(new InGameResponse.TradeKamasChanged(changed.own(), changed.kamas()));
+            case GameNotification.TradeReadinessChanged changed -> sink.send(new InGameResponse.TradeReadinessChanged(
+                    changed.characterId().value(), changed.ready()));
+            case GameNotification.ExchangeClosed closed ->
+                    sink.send(new InGameResponse.ExchangeClosed(closed.completed()));
             case GameNotification.ChatMessageReceived message -> {
                 if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(message.channel()))) {
                     sink.send(new ChatResponse.ChatMessage(InGameMapper.outgoingSymbol(message.channel()),

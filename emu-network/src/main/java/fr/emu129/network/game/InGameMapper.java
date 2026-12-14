@@ -18,6 +18,7 @@ import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -93,6 +94,12 @@ final class InGameMapper {
                 item.effects().stream()
                         .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
                         .toList());
+    }
+
+    static InGameResponse.ShopItems.ShopItem toShopItem(ItemTemplate template) {
+        return new InGameResponse.ShopItems.ShopItem(template.id(), template.effects().stream()
+                .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
+                .toList());
     }
 
     /** Position du client : celle de l'emplacement, -1 pour le sac. */

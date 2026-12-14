@@ -15,6 +15,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.ExperienceTable;
+import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
@@ -61,17 +62,26 @@ public final class Inventories {
 
     /** Donne des kamas au personnage. */
     public void giveKamas(CharacterId owner, long amount) {
-        Optional<OnlinePlayer> player = presence.find(owner);
-        Optional<PlayerCharacter> character = player.map(OnlinePlayer::character).or(() -> characters.findById(owner));
-        if (character.isEmpty()) {
-            return;
-        }
-        PlayerCharacter richer = character.get().withKamas(character.get().kamas().plus(amount));
-        characters.updateKamas(owner, richer.kamas());
-        player.ifPresent(online -> {
-            presence.place(online.withCharacter(richer));
-            online.connection().notify(new GameNotification.CharacteristicsChanged(sheetOf(richer, of(owner))));
-            online.connection().notify(new GameNotification.KamasReceived(amount));
+        kamasOf(owner).ifPresent(kamas -> {
+            setKamas(owner, kamas.plus(amount));
+            presence.find(owner).ifPresent(online -> online.connection()
+                    .notify(new GameNotification.KamasReceived(amount)));
+        });
+    }
+
+    /** Kamas du personnage, à jour s'il est en jeu ; vide s'il n'existe pas. */
+    public Optional<Kamas> kamasOf(CharacterId owner) {
+        return presence.find(owner).map(OnlinePlayer::character).or(() -> characters.findById(owner))
+                .map(PlayerCharacter::kamas);
+    }
+
+    /** Remplace les kamas du personnage ; s'il est en jeu, il reçoit sa fiche à jour. */
+    public void setKamas(CharacterId owner, Kamas kamas) {
+        characters.updateKamas(owner, kamas);
+        presence.find(owner).ifPresent(online -> {
+            PlayerCharacter updated = online.character().withKamas(kamas);
+            presence.place(online.withCharacter(updated));
+            online.connection().notify(new GameNotification.CharacteristicsChanged(sheetOf(updated, of(owner))));
         });
     }
 

@@ -25,11 +25,11 @@ import fr.emu129.domain.character.Progress;
 class InventoryTest {
 
     private static final Level LEVEL_10 = new Level(10);
-    private static final ItemTemplate RING = new ItemTemplate(100, "Anneau", 9, ItemSuperType.RING, 5, 2,
+    private static final ItemTemplate RING = new ItemTemplate(100, "Anneau", 9, ItemSuperType.RING, 5, 2, 500,
             List.of(new ItemEffect(118, 1, 10), new ItemEffect(157, 2, 2)));
-    private static final ItemTemplate SWORD = new ItemTemplate(200, "Épée", 6, ItemSuperType.WEAPON, 1, 10,
+    private static final ItemTemplate SWORD = new ItemTemplate(200, "Épée", 6, ItemSuperType.WEAPON, 1, 10, 1000,
             List.of(new ItemEffect(100, 3, 7), new ItemEffect(111, 1, 1)));
-    private static final ItemTemplate DOFUS = new ItemTemplate(300, "Dofus", 23, ItemSuperType.DOFUS, 1, 1,
+    private static final ItemTemplate DOFUS = new ItemTemplate(300, "Dofus", 23, ItemSuperType.DOFUS, 1, 1, 0,
             List.of());
     private static final List<ItemEffect> STRONG = List.of(ItemEffect.fixed(118, 10), ItemEffect.fixed(157, 2));
 

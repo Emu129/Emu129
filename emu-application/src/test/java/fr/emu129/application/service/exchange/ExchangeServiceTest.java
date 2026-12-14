@@ -1,0 +1,290 @@
+package fr.emu129.application.service.exchange;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.SplittableRandom;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.fake.InMemoryNpcRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.port.in.exchange.ExchangeUseCase.TradeRequest;
+import fr.emu129.application.port.in.exchange.ShopOpening;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemDraft;
+import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.Orientation;
+
+/** Un marchand d'Astrub, et deux joueurs qui s'échangent des objets. */
+class ExchangeServiceTest {
+
+    private static final int ASTRUB = 7411;
+    private static final int ELSEWHERE = 7412;
+    private static final ItemTemplate BREAD = new ItemTemplate(468, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15,
+            List.of());
+    private static final ItemTemplate HAT = new ItemTemplate(8243, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5,
+            1000, List.of(new ItemEffect(125, 10, 20)));
+    private static final ItemTemplate NOT_SOLD = new ItemTemplate(8244, "Coiffe du Tofu", 16, ItemSuperType.HAT, 1,
+            5, 800, List.of());
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
+    private final MapPopulations populations = new MapPopulations(npcs, new InMemoryMonsterRepository(),
+            new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)));
+    private final InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
+    private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
+            new FixedExperience());
+    private final InMemoryItemTemplates templates = new InMemoryItemTemplates().sell(100, BREAD, HAT)
+            .save(NOT_SOLD);
+    private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
+            new RecordingEventPublisher(), characters, new MapPosition(ASTRUB, 311));
+    private final ExchangeService exchange = new ExchangeService(presence, maps, populations, templates, inventories,
+            new SplittableRandom(7));
+    private final RecordingConnection buyerConnection = new RecordingConnection();
+    private final RecordingConnection friendConnection = new RecordingConnection();
+    private final PlayerCharacter buyer;
+    private final PlayerCharacter friend;
+    private final int merchant;
+    private final int mute;
+
+    ExchangeServiceTest() {
+        maps.saveAll(List.of(map(ASTRUB), map(ELSEWHERE)));
+        npcs.saveTemplates(List.of(
+                new NpcTemplate(100, "Marchand", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1),
+                new NpcTemplate(101, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1)));
+        npcs.saveSpawns(List.of(new NpcSpawn(100, new MapPosition(ASTRUB, 200), Orientation.SOUTH_WEST),
+                new NpcSpawn(101, new MapPosition(ASTRUB, 202), Orientation.SOUTH_WEST)));
+        buyer = character("Acheteur", 5_000);
+        friend = character("Ami", 300);
+        enterGame.enterGame(buyer, buyerConnection);
+        enterGame.enterGame(friend, friendConnection);
+        List<Npc> population = populations.of(maps.findById(ASTRUB).orElseThrow()).npcs();
+        merchant = population.stream().filter(npc -> npc.template().id() == 100).findFirst().orElseThrow().actorId();
+        mute = population.stream().filter(npc -> npc.template().id() == 101).findFirst().orElseThrow().actorId();
+        buyerConnection.received().clear();
+        friendConnection.received().clear();
+    }
+
+    private static GameMap map(int id) {
+        return new GameMap(id, "v", "", 15, 17, MapCoordinates.UNKNOWN, "HhGaeaaaaa".repeat(479));
+    }
+
+    private PlayerCharacter character(String name, long kamas) {
+        return characters.add(new CharacterDraft(new AccountId(1), new CharacterName(name), Breed.IOP, Gender.MALE,
+                new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, new Kamas(kamas), new MapPosition(ASTRUB, 100)));
+    }
+
+    private long kamasOf(PlayerCharacter character) {
+        return characters.findById(character.id()).orElseThrow().kamas().amount();
+    }
+
+    private List<Item> itemsOf(PlayerCharacter character) {
+        return inventoryRepository.load(character.id()).items();
+    }
+
+    private Item give(PlayerCharacter owner, ItemTemplate template, int quantity, List<ItemEffect> effects) {
+        return inventoryRepository.add(owner.id(), new ItemDraft(template, quantity, Optional.empty(), effects));
+    }
+
+    @Test
+    void theMerchantShowsWhatHeSells() {
+        assertThat(exchange.openShop(buyer.id(), merchant))
+                .isEqualTo(new ShopOpening.Opened(merchant, List.of(BREAD, HAT)));
+        assertThat(exchange.openShop(friend.id(), mute)).isInstanceOf(ShopOpening.Refused.class);
+        assertThat(exchange.openShop(friend.id(), -99)).isInstanceOf(ShopOpening.Refused.class);
+    }
+
+    @Test
+    void buyingCostsThePriceAndGivesFreshItems() {
+        exchange.openShop(buyer.id(), merchant);
+
+        assertThat(exchange.buy(buyer.id(), BREAD.id(), 10)).isTrue();
+        assertThat(exchange.buy(buyer.id(), BREAD.id(), 5)).isTrue();
+        assertThat(exchange.buy(buyer.id(), HAT.id(), 1)).isTrue();
+
+        assertThat(kamasOf(buyer)).isEqualTo(5_000 - 15 * 15 - 1_000);
+        assertThat(itemsOf(buyer)).hasSize(2);
+        assertThat(itemsOf(buyer).getFirst().quantity()).isEqualTo(15);
+        assertThat(itemsOf(buyer).getLast().effects().getFirst().min()).isBetween(10, 20);
+        assertThat(buyerConnection.received()).hasAtLeastOneElementOfType(GameNotification.ItemAdded.class)
+                .hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class)
+                .doesNotHaveAnyElementsOfTypes(GameNotification.ItemsReceived.class);
+    }
+
+    @Test
+    void buyingIsRefusedWithoutEnoughKamasOrOutsideTheShop() {
+        assertThat(exchange.buy(buyer.id(), BREAD.id(), 1)).isFalse();
+        exchange.openShop(buyer.id(), merchant);
+
+        assertThat(exchange.buy(buyer.id(), HAT.id(), 6)).isFalse();
+        assertThat(exchange.buy(buyer.id(), NOT_SOLD.id(), 1)).isFalse();
+        assertThat(exchange.buy(buyer.id(), BREAD.id(), 0)).isFalse();
+        assertThat(exchange.buy(buyer.id(), BREAD.id(), -3)).isFalse();
+        assertThat(kamasOf(buyer)).isEqualTo(5_000);
+        assertThat(itemsOf(buyer)).isEmpty();
+
+        exchange.leave(buyer.id());
+        assertThat(exchange.buy(buyer.id(), BREAD.id(), 1)).isFalse();
+        assertThat(buyerConnection.received()).contains(new GameNotification.ExchangeClosed(false));
+    }
+
+    @Test
+    void sellingGivesBackATenthOfThePrice() {
+        Item hats = give(buyer, NOT_SOLD, 3, List.of());
+        Item bread = give(buyer, BREAD, 7, List.of());
+        Item worn = inventoryRepository.add(buyer.id(), new ItemDraft(HAT, 1, Optional.of(EquipmentSlot.HAT),
+                List.of()));
+        exchange.openShop(buyer.id(), merchant);
+
+        assertThat(exchange.sell(buyer.id(), hats.id().value(), 2)).isTrue();
+        assertThat(kamasOf(buyer)).isEqualTo(5_000 + 160);
+        assertThat(exchange.sell(buyer.id(), bread.id().value(), 50)).isTrue();
+        assertThat(kamasOf(buyer)).isEqualTo(5_000 + 160 + 7 * 15 / 10);
+        assertThat(exchange.sell(buyer.id(), worn.id().value(), 1)).isFalse();
+        assertThat(exchange.sell(buyer.id(), 999, 1)).isFalse();
+
+        assertThat(itemsOf(buyer)).extracting(Item::quantity).containsExactly(1, 1);
+    }
+
+    @Test
+    void aTradeNeedsBothPlayersOnTheSameMapAndFree() {
+        assertThat(exchange.requestTrade(buyer.id(), buyer.id().value())).isEqualTo(TradeRequest.UNKNOWN_TARGET);
+        assertThat(exchange.requestTrade(buyer.id(), 12_345)).isEqualTo(TradeRequest.UNKNOWN_TARGET);
+        exchange.openShop(friend.id(), merchant);
+        assertThat(exchange.requestTrade(buyer.id(), friend.id().value())).isEqualTo(TradeRequest.BUSY);
+        exchange.leave(friend.id());
+
+        assertThat(exchange.requestTrade(buyer.id(), friend.id().value())).isEqualTo(TradeRequest.SENT);
+        GameNotification requested = new GameNotification.TradeRequested(buyer.id(), friend.id());
+        assertThat(buyerConnection.received()).contains(requested);
+        assertThat(friendConnection.received()).contains(requested);
+        assertThat(exchange.openShop(friend.id(), merchant)).isInstanceOf(ShopOpening.Refused.class);
+
+        exchange.acceptTrade(buyer.id());
+        assertThat(buyerConnection.received()).doesNotContain(new GameNotification.TradeOpened());
+        exchange.leave(friend.id());
+        assertThat(buyerConnection.received()).endsWith(new GameNotification.ExchangeClosed(false));
+        assertThat(exchange.requestTrade(friend.id(), buyer.id().value())).isEqualTo(TradeRequest.SENT);
+    }
+
+    @Test
+    void itemsAndKamasChangeHandsOnceBothAreReady() {
+        Item hat = give(buyer, HAT, 1, List.of(ItemEffect.fixed(125, 17)));
+        Item bread = give(buyer, BREAD, 10, List.of());
+        give(friend, BREAD, 2, List.of());
+        exchange.requestTrade(buyer.id(), friend.id().value());
+        exchange.acceptTrade(friend.id());
+        assertThat(buyerConnection.received()).contains(new GameNotification.TradeOpened());
+
+        exchange.offerItem(buyer.id(), hat.id().value(), 1);
+        exchange.offerItem(buyer.id(), bread.id().value(), 4);
+        exchange.offerItem(buyer.id(), bread.id().value(), 40);
+        exchange.withdrawItem(buyer.id(), bread.id().value(), 3);
+        exchange.offerKamas(friend.id(), 1_000_000);
+        assertThat(friendConnection.received()).contains(
+                new GameNotification.TradeItemChanged(false, hat, 1),
+                new GameNotification.TradeItemChanged(false, bread, 7),
+                new GameNotification.TradeKamasChanged(true, 300));
+        assertThat(buyerConnection.received()).contains(new GameNotification.TradeItemChanged(true, bread, 10),
+                new GameNotification.TradeKamasChanged(false, 300));
+
+        exchange.toggleReady(buyer.id());
+        exchange.offerKamas(friend.id(), 250);
+        assertThat(buyerConnection.received()).endsWith(
+                new GameNotification.TradeReadinessChanged(buyer.id(), false),
+                new GameNotification.TradeKamasChanged(false, 250));
+        exchange.toggleReady(friend.id());
+        assertThat(itemsOf(friend)).hasSize(1);
+        exchange.toggleReady(buyer.id());
+
+        assertThat(kamasOf(buyer)).isEqualTo(5_250);
+        assertThat(kamasOf(friend)).isEqualTo(50);
+        assertThat(itemsOf(buyer)).singleElement().satisfies(left -> {
+            assertThat(left.template()).isEqualTo(BREAD);
+            assertThat(left.quantity()).isEqualTo(3);
+        });
+        assertThat(itemsOf(friend)).extracting(item -> item.template().id(), Item::quantity, Item::effects)
+                .containsExactlyInAnyOrder(tuple(BREAD.id(), 9, List.of()),
+                        tuple(HAT.id(), 1, List.of(ItemEffect.fixed(125, 17))));
+        assertThat(buyerConnection.received()).endsWith(new GameNotification.ExchangeClosed(true));
+        assertThat(friendConnection.received()).endsWith(new GameNotification.ExchangeClosed(true));
+        assertThat(exchange.requestTrade(buyer.id(), friend.id().value())).isEqualTo(TradeRequest.SENT);
+    }
+
+    @Test
+    void aTradeIsCancelledIfSomethingOfferedIsGone() {
+        Item hat = give(buyer, HAT, 1, List.of());
+        exchange.requestTrade(buyer.id(), friend.id().value());
+        exchange.acceptTrade(friend.id());
+        exchange.offerItem(buyer.id(), hat.id().value(), 1);
+        inventoryRepository.delete(hat.id());
+
+        exchange.toggleReady(buyer.id());
+        exchange.toggleReady(friend.id());
+
+        assertThat(itemsOf(friend)).isEmpty();
+        assertThat(friendConnection.received()).endsWith(new GameNotification.ExchangeClosed(false));
+    }
+
+    @Test
+    void wornItemsCannotBeOffered() {
+        Item worn = inventoryRepository.add(buyer.id(), new ItemDraft(HAT, 1, Optional.of(EquipmentSlot.HAT),
+                List.of()));
+        exchange.requestTrade(buyer.id(), friend.id().value());
+        exchange.acceptTrade(friend.id());
+        exchange.offerItem(buyer.id(), worn.id().value(), 1);
+
+        assertThat(friendConnection.received()).doesNotHaveAnyElementsOfTypes(
+                GameNotification.TradeItemChanged.class);
+    }
+
+    @Test
+    void leavingTheGameCancelsTheTradeForThePartner() {
+        exchange.requestTrade(buyer.id(), friend.id().value());
+        exchange.acceptTrade(friend.id());
+        exchange.leave(buyer.id());
+
+        assertThat(friendConnection.received()).endsWith(new GameNotification.ExchangeClosed(false));
+        exchange.toggleReady(friend.id());
+        assertThat(friendConnection.received()).doesNotHaveAnyElementsOfTypes(
+                GameNotification.TradeReadinessChanged.class);
+    }
+}

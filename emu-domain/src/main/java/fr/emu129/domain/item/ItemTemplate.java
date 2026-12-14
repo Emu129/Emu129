@@ -10,18 +10,27 @@ import java.util.random.RandomGenerator;
  * @param typeId    type précis (épée, coiffe, ressource…), qui appartient à la famille superType
  * @param level     niveau requis pour le porter
  * @param weight    pods d'un exemplaire
+ * @param price     prix d'un exemplaire chez un PNJ marchand, en kamas
  * @param effects   fourchettes des effets, dans l'ordre du client
  */
 public record ItemTemplate(int id, String name, int typeId, ItemSuperType superType, int level, int weight,
-                           List<ItemEffect> effects) {
+                           int price, List<ItemEffect> effects) {
+
+    /** Un PNJ rachète un objet dix fois moins cher qu'il ne le vend. */
+    public static final int RESALE_DIVISOR = 10;
 
     public ItemTemplate {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(superType, "superType");
         effects = List.copyOf(effects);
-        if (id <= 0 || level < 0 || weight < 0) {
+        if (id <= 0 || level < 0 || weight < 0 || price < 0) {
             throw new IllegalArgumentException("Invalid item template " + id);
         }
+    }
+
+    /** Ce qu'un PNJ marchand rend pour des exemplaires : le dixième de leur prix, arrondi en dessous. */
+    public long resalePrice(int quantity) {
+        return (long) price * quantity / RESALE_DIVISOR;
     }
 
     /** Effets d'un nouvel exemplaire, tirés au hasard dans les fourchettes. */

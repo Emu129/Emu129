@@ -14,6 +14,7 @@ import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
@@ -280,6 +281,23 @@ public sealed interface GameNotification {
 
     /** Le déplacement est terminé : il a coûté ces PM. */
     record FighterMoved(long fighterId, int movementPointsUsed) implements GameNotification {
+    }
+
+    /**
+     * Un sort est parti : son animation, puis ce qu'il a fait, dans l'ordre.
+     *
+     * @param actionPoints PA dépensés par le lanceur
+     */
+    record SpellCast(long casterId, int spellId, int spellLevel, int cellId, SpellCasting.Kind kind,
+                     int actionPoints, List<SpellCasting.Event> events) implements GameNotification {
+        public SpellCast {
+            Objects.requireNonNull(kind, "kind");
+            events = List.copyOf(events);
+        }
+    }
+
+    /** Taclé en voulant quitter le contact d'un ennemi : il perd ses PM restants. */
+    record FighterTackled(long fighterId, int movementPointsLost) implements GameNotification {
     }
 
     /**

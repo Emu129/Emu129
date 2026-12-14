@@ -1,0 +1,24 @@
+package fr.emu129.domain.fight;
+
+/**
+ * Ce qui compte pour lancer un sort et encaisser : caractéristiques, bonus et réductions fixes, équipement
+ * compris.
+ *
+ * @param damage          dommages fixes ajoutés à chaque jet de dégâts
+ * @param damagePercent   pourcentage de dommages, ajouté à celui de la caractéristique
+ * @param heals           soins fixes ajoutés à chaque jet de soin
+ * @param criticalHits    bonus aux coups critiques : réduit le n du « 1 chance sur n »
+ * @param range           portée ajoutée aux sorts dont la portée est modifiable
+ * @param neutralReduction réduction fixe des dégâts neutres (de même pour les autres éléments)
+ */
+public record FighterStats(int strength, int intelligence, int chance, int agility, int damage, int damagePercent,
+                           int heals, int criticalHits, int range, int neutralReduction, int earthReduction,
+                           int fireReduction, int waterReduction, int airReduction) {
+
+    public static final FighterStats NONE = new FighterStats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    /** Un monstre : ses caractéristiques seules. */
+    public static FighterStats ofCharacteristics(int strength, int intelligence, int chance, int agility) {
+        return new FighterStats(strength, intelligence, chance, agility, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+}

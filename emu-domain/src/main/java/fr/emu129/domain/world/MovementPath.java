@@ -62,6 +62,28 @@ public record MovementPath(int start, List<PathStep> steps) {
     }
 
     /**
+     * Le même trajet, arrêté sur une cellule qu'il traverse.
+     *
+     * @return vide si le trajet ne passe pas par cette cellule ou s'y arrêter revient à ne pas bouger
+     */
+    public Optional<MovementPath> stoppedAt(int cellId, MapLayout layout) {
+        Objects.requireNonNull(layout, "layout");
+        List<PathStep> kept = new ArrayList<>();
+        int current = start;
+        for (PathStep step : steps) {
+            for (int moves = 0; current != step.cellId() && moves < MAX_CELLS_PER_STEP; moves++) {
+                current = step.direction().neighbourOf(current, layout.width());
+                if (current == cellId) {
+                    kept.add(new PathStep(step.direction(), cellId));
+                    return Optional.of(new MovementPath(start, kept));
+                }
+            }
+            kept.add(step);
+        }
+        return Optional.empty();
+    }
+
+    /**
      * Valide le trajet demandé par le client.
      *
      * @return vide si le trajet sort de la carte, n'atteint jamais la cible d'un segment, ou ne fait pas bouger

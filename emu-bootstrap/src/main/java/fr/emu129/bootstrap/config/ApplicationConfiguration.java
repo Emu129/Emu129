@@ -207,9 +207,9 @@ class ApplicationConfiguration {
 
     @Bean
     FightService fightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                              CombatDataRepository combat, Inventories inventories, Lives lives,
-                              FightScheduler scheduler) {
-        return new FightService(presence, maps, populations, combat, inventories, lives, scheduler,
+                              CombatDataRepository combat, Inventories inventories, SpellbookRepository spellbooks,
+                              Lives lives, FightScheduler scheduler) {
+        return new FightService(presence, maps, populations, combat, inventories, spellbooks, lives, scheduler,
                 Clock.systemUTC(), new SplittableRandom());
     }
 

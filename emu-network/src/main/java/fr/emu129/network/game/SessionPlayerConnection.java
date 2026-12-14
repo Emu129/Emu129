@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.ChatResponse;
@@ -141,6 +142,15 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.MovementPointsUsed(moved.fighterId(), moved.movementPointsUsed()));
                 sink.send(new InGameResponse.FightActionFinished(moved.fighterId()));
             }
+            case GameNotification.SpellCast spell -> showSpell(spell);
+            case GameNotification.FighterTackled tackled -> {
+                sink.send(new InGameResponse.FightActionStarted(tackled.fighterId()));
+                sink.send(new InGameResponse.FighterTackled(tackled.fighterId()));
+                if (tackled.movementPointsLost() > 0) {
+                    sink.send(new InGameResponse.MovementPointsUsed(tackled.fighterId(), tackled.movementPointsLost()));
+                }
+                sink.send(new InGameResponse.FightActionFinished(tackled.fighterId()));
+            }
             case GameNotification.FightEnded ended -> sink.send(new InGameResponse.FightEnded(ended.durationMillis(),
                     ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList()));
             case GameNotification.FightLeft left -> sink.send(new InGameResponse.FightLeft());
@@ -152,5 +162,28 @@ final class SessionPlayerConnection implements PlayerConnection {
                 }
             }
         }
+    }
+
+    /** Le sort part (ou échoue), ses effets s'affichent un à un, puis les PA dépensés. */
+    private void showSpell(GameNotification.SpellCast spell) {
+        long caster = spell.casterId();
+        sink.send(new InGameResponse.FightActionStarted(caster));
+        if (spell.kind() == SpellCasting.Kind.CRITICAL_FAILURE) {
+            sink.send(new InGameResponse.CriticalFailure(caster, spell.spellId()));
+        } else {
+            if (spell.kind() == SpellCasting.Kind.CRITICAL_HIT) {
+                sink.send(new InGameResponse.CriticalHit(caster, spell.spellId()));
+            }
+            sink.send(new InGameResponse.SpellCastShown(caster, spell.spellId(), spell.cellId(), spell.spellLevel()));
+        }
+        for (SpellCasting.Event event : spell.events()) {
+            switch (event) {
+                case SpellCasting.Event.LifeChanged life ->
+                        sink.send(new InGameResponse.LifeChanged(caster, life.fighterId(), life.delta()));
+                case SpellCasting.Event.Died died -> sink.send(new InGameResponse.FighterDied(caster, died.fighterId()));
+            }
+        }
+        sink.send(new InGameResponse.ActionPointsUsed(caster, spell.actionPoints()));
+        sink.send(new InGameResponse.SpellActionFinished(caster));
     }
 }

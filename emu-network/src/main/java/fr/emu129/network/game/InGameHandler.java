@@ -116,6 +116,11 @@ final class InGameHandler {
             case GameRequest.MovementRequest movement -> startMovement(movement);
             case GameRequest.ActionFinished finished -> finishMovement();
             case GameRequest.FightPlaceChange place -> useCases.fight().changePlace(character.id(), place.cellId());
+            case GameRequest.SpellCastRequest spell -> {
+                if (!useCases.fight().castSpell(character.id(), spell.spellId(), spell.cellId())) {
+                    sink.send(new InGameResponse.ActionRefused());
+                }
+            }
             case GameRequest.FightReady ready -> useCases.fight().setReady(character.id(), ready.ready());
             case GameRequest.TurnPass pass -> useCases.fight().passTurn(character.id());
             case GameRequest.TurnAcknowledged acknowledged -> LOGGER.trace("Turn end shown");

@@ -1,6 +1,8 @@
 package fr.emu129.domain.fight;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -8,9 +10,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MovementPath;
 
@@ -20,7 +25,8 @@ import fr.emu129.domain.world.MovementPath;
  *
  * <p>Déroulement : placement (chaque joueur choisit sa cellule parmi celles de son équipe et se déclare prêt),
  * puis les tours, dans l'ordre d'initiative en alternant les équipes ; à son tour, un combattant dépense ses PM
- * pour se déplacer. Le combat s'arrête quand une équipe n'a plus personne debout.
+ * pour se déplacer et ses PA pour lancer des sorts. Un déplacement s'arrête au contact d'un ennemi. Le combat
+ * s'arrête quand une équipe n'a plus personne debout.
  */
 public final class Fight {
 
@@ -40,6 +46,11 @@ public final class Fight {
     private int turnIndex = -1;
     private int turnCount;
     private int remainingMovementPoints;
+    private int remainingActionPoints;
+    private final Map<Integer, Integer> castsThisTurn = new HashMap<>();
+    private final Map<Integer, Map<Long, Integer>> castsOnTargets = new HashMap<>();
+    /** Tours à attendre avant de relancer un sort, par combattant puis par sort. */
+    private final Map<Long, Map<Integer, Integer>> cooldowns = new HashMap<>();
     private Optional<PendingMove> pendingMove = Optional.empty();
 
     /**
@@ -98,6 +109,10 @@ public final class Fight {
 
     public int remainingMovementPoints() {
         return remainingMovementPoints;
+    }
+
+    public int remainingActionPoints() {
+        return remainingActionPoints;
     }
 
     /** Pendant le placement : sur une cellule libre de son équipe. */
@@ -169,6 +184,12 @@ public final class Fight {
             if (next != null && next.alive()) {
                 turnCount++;
                 remainingMovementPoints = next.movementPoints();
+                remainingActionPoints = next.actionPoints();
+                castsThisTurn.clear();
+                castsOnTargets.clear();
+                Map<Integer, Integer> waits = cooldowns.getOrDefault(next.id(), new HashMap<>());
+                waits.replaceAll((spellId, turns) -> turns - 1);
+                waits.values().removeIf(turns -> turns <= 0);
                 return Optional.of(next);
             }
         }
@@ -207,6 +228,176 @@ public final class Fight {
         fighters.put(fighterId, fighter.at(path.destination()));
         pendingMove = Optional.of(new PendingMove(fighterId, cells.size()));
         return OptionalInt.of(cells.size());
+    }
+
+    /**
+     * Le trajet coupé à la première cellule qui touche un ennemi debout : on ne passe pas à côté d'un
+     * adversaire sans s'arrêter.
+     */
+    public MovementPath stopAtContact(long fighterId, MovementPath path, MapLayout layout) {
+        Fighter fighter = fighters.get(fighterId);
+        if (fighter == null) {
+            return path;
+        }
+        FightGrid grid = new FightGrid(layout);
+        for (int cell : path.cells(layout)) {
+            if (cell != path.destination() && enemyNear(fighter, cell, grid)) {
+                return path.stoppedAt(cell, layout).orElse(path);
+            }
+        }
+        return path;
+    }
+
+    private boolean enemyNear(Fighter fighter, int cellId, FightGrid grid) {
+        return fighters.values().stream().anyMatch(other -> other.alive() && other.team() != fighter.team()
+                && grid.adjacent(other.cellId(), cellId));
+    }
+
+    /** Les ennemis debout au contact de ce combattant. */
+    public List<Fighter> adjacentEnemies(long fighterId, FightGrid grid) {
+        Fighter fighter = fighters.get(fighterId);
+        if (fighter == null) {
+            return List.of();
+        }
+        return fighters.values().stream().filter(other -> other.alive() && other.team() != fighter.team()
+                && grid.adjacent(other.cellId(), fighter.cellId())).toList();
+    }
+
+    /**
+     * Taclé : le combattant dont c'est le tour ne peut plus bouger ce tour-ci.
+     *
+     * @return les PM perdus
+     */
+    public int tackle(long fighterId) {
+        if (!isTurnOf(fighterId)) {
+            return 0;
+        }
+        int lost = remainingMovementPoints;
+        remainingMovementPoints = 0;
+        return lost;
+    }
+
+    // ------------------------------------------------------------------ sorts
+
+    /**
+     * Pourquoi le combattant dont c'est le tour ne peut pas lancer ce sort sur cette cellule.
+     *
+     * @return vide s'il le peut
+     */
+    public Optional<CastRefusal> castRefusal(long casterId, int spellId, int targetCell, FightGrid grid) {
+        Fighter caster = fighters.get(casterId);
+        if (caster == null || !isTurnOf(casterId)) {
+            return Optional.of(CastRefusal.NOT_YOUR_TURN);
+        }
+        if (pendingMove.isPresent()) {
+            return Optional.of(CastRefusal.BUSY);
+        }
+        Optional<SpellLevel> known = caster.spell(spellId);
+        if (known.isEmpty()) {
+            return Optional.of(CastRefusal.UNKNOWN_SPELL);
+        }
+        SpellLevel level = known.get();
+        if (!level.requiredStates().isEmpty()) {
+            return Optional.of(CastRefusal.STATE);
+        }
+        if (level.actionPoints() > remainingActionPoints) {
+            return Optional.of(CastRefusal.NOT_ENOUGH_ACTION_POINTS);
+        }
+        if (!grid.walkable(targetCell)) {
+            return Optional.of(CastRefusal.INVALID_CELL);
+        }
+        return rangeRefusal(caster, level, targetCell, grid).or(() -> limitRefusal(caster, level, targetCell));
+    }
+
+    private Optional<CastRefusal> rangeRefusal(Fighter caster, SpellLevel level, int targetCell, FightGrid grid) {
+        SpellLevel.CastRange range = level.range();
+        int max = Math.max(range.min(), range.max() + (range.boostable() ? caster.stats().range() : 0));
+        int distance = grid.distance(caster.cellId(), targetCell);
+        if (distance < range.min() || distance > max) {
+            return Optional.of(CastRefusal.OUT_OF_RANGE);
+        }
+        if (range.lineOnly() && !grid.inLine(caster.cellId(), targetCell)) {
+            return Optional.of(CastRefusal.NOT_IN_LINE);
+        }
+        if (range.freeCell() && occupant(targetCell).isPresent()) {
+            return Optional.of(CastRefusal.CELL_NOT_FREE);
+        }
+        if (range.lineOfSight() && !grid.lineOfSight(caster.cellId(), targetCell, occupiedCells())) {
+            return Optional.of(CastRefusal.NO_LINE_OF_SIGHT);
+        }
+        return Optional.empty();
+    }
+
+    private Optional<CastRefusal> limitRefusal(Fighter caster, SpellLevel level, int targetCell) {
+        int spellId = level.spellId();
+        if (cooldowns.getOrDefault(caster.id(), Map.of()).containsKey(spellId)) {
+            return Optional.of(CastRefusal.COOLDOWN);
+        }
+        SpellLevel.CastLimits limits = level.limits();
+        if (limits.perTurn() > 0 && castsThisTurn.getOrDefault(spellId, 0) >= limits.perTurn()) {
+            return Optional.of(CastRefusal.TOO_MANY_CASTS);
+        }
+        Optional<Fighter> target = occupant(targetCell);
+        if (limits.perTarget() > 0 && target.isPresent() && castsOnTargets.getOrDefault(spellId, Map.of())
+                .getOrDefault(target.get().id(), 0) >= limits.perTarget()) {
+            return Optional.of(CastRefusal.TOO_MANY_ON_TARGET);
+        }
+        return Optional.empty();
+    }
+
+    /** Le sort part (même en échec critique) : PA dépensés, lancer compté, délai de relance posé. */
+    public void recordCast(long casterId, SpellLevel level, int targetCell) {
+        if (!isTurnOf(casterId)) {
+            throw new IllegalStateException("Not the turn of " + casterId);
+        }
+        remainingActionPoints -= level.actionPoints();
+        castsThisTurn.merge(level.spellId(), 1, Integer::sum);
+        occupant(targetCell).ifPresent(target -> castsOnTargets
+                .computeIfAbsent(level.spellId(), spellId -> new HashMap<>()).merge(target.id(), 1, Integer::sum));
+        if (level.limits().cooldown() > 0) {
+            cooldowns.computeIfAbsent(casterId, id -> new HashMap<>()).put(level.spellId(), level.limits().cooldown());
+        }
+    }
+
+    /**
+     * Retire de la vie ; à 0, le combattant tombe.
+     *
+     * @return la vie réellement perdue
+     */
+    public int damage(long targetId, int amount) {
+        Fighter target = fighters.get(targetId);
+        if (target == null || target.dead() || amount <= 0) {
+            return 0;
+        }
+        Fighter hurt = target.withLife(target.life() - amount);
+        fighters.put(targetId, hurt);
+        return target.life() - hurt.life();
+    }
+
+    /**
+     * Rend de la vie, sans dépasser le maximum.
+     *
+     * @return la vie réellement rendue
+     */
+    public int heal(long targetId, int amount) {
+        Fighter target = fighters.get(targetId);
+        if (target == null || target.dead() || amount <= 0) {
+            return 0;
+        }
+        Fighter healed = target.withLife(target.life() + amount);
+        fighters.put(targetId, healed);
+        return healed.life() - target.life();
+    }
+
+    /** Le combattant debout sur cette cellule. */
+    public Optional<Fighter> fighterAt(int cellId) {
+        return occupant(cellId);
+    }
+
+    /** Cellules où se tient un combattant debout. */
+    public Set<Integer> occupiedCells() {
+        return fighters.values().stream().filter(Fighter::alive).map(Fighter::cellId)
+                .collect(Collectors.toCollection(HashSet::new));
     }
 
     /**

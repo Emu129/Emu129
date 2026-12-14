@@ -135,9 +135,11 @@ class PlayerJourneyTest {
     void twoPlayersMeetAndChatOnTheStartMap() throws Exception {
         try (FakeClient first = joinGameServer()) {
             String archerId = createCharacter(first, "archer|9|0|-1|-1|-1");
+            // Sur la carte de départ : l'archer, puis le PNJ 537 placé en cellule 350.
             assertThat(enterGame(first, archerId, "Archer"))
-                    .isEqualTo("GM|+311;1;0;" + archerId + ";Archer;9;90^100;0;0,0,0," + (42 + Long.parseLong(archerId))
-                            + ";-1;-1;-1;,,,,;0;;;;;0;;;");
+                    .startsWith("GM|+311;1;0;" + archerId + ";Archer;9;90^100;0;0,0,0," + (42 + Long.parseLong(archerId))
+                            + ";-1;-1;-1;,,,,;0;;;;;0;;;|")
+                    .containsPattern("\\|\\+350;1;0;-\\d+;537;-4;");
 
             try (FakeClient second = joinGameServer()) {
                 String iopId = createCharacter(second, "bou-tal|8|1|16711680|-1|255");

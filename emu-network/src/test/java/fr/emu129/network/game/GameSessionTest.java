@@ -90,7 +90,7 @@ class GameSessionTest {
                             : new EnterGameResult.MapNotFound(7411);
                 },
                 characterId -> new MapContents(List.of(new MapActor(CRA, Orientation.DEFAULT)), new MapPopulation(
-                        List.of(new Npc(-1, new NpcTemplate(772, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1),
+                        List.of(new Npc(-1, new NpcTemplate(772, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1),
                                 262, Orientation.SOUTH_EAST)),
                         List.of(new MonsterGroup(-2, 200, Orientation.SOUTH_WEST, List.of(new MonsterGroup.Member(
                                 new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2)), 2)))))),

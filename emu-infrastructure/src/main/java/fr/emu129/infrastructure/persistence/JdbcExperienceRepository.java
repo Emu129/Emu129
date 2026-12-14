@@ -1,12 +1,10 @@
 package fr.emu129.infrastructure.persistence;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.domain.character.ExperienceTable;
@@ -15,12 +13,10 @@ import fr.emu129.domain.character.ExperienceTable;
 public final class JdbcExperienceRepository implements ExperienceRepository {
 
     private final JdbcTemplate jdbc;
-    private final TransactionTemplate transaction;
     private volatile ExperienceTable cached;
 
-    public JdbcExperienceRepository(JdbcTemplate jdbc, TransactionTemplate transaction) {
+    public JdbcExperienceRepository(JdbcTemplate jdbc) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
-        this.transaction = Objects.requireNonNull(transaction, "transaction");
     }
 
     @Override
@@ -36,17 +32,5 @@ public final class JdbcExperienceRepository implements ExperienceRepository {
             cached = table;
         }
         return table;
-    }
-
-    @Override
-    public void save(ExperienceTable table) {
-        List<Object[]> rows = table.floorsByLevel().entrySet().stream()
-                .map(entry -> new Object[] {entry.getKey(), entry.getValue()})
-                .toList();
-        transaction.executeWithoutResult(status -> {
-            jdbc.update("DELETE FROM experience_levels");
-            jdbc.batchUpdate("INSERT INTO experience_levels (level, character_experience) VALUES (?, ?)", rows);
-        });
-        cached = table;
     }
 }

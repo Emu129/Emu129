@@ -5,7 +5,7 @@ public sealed interface EnterGameResult {
     record Entered(GameEntry entry) implements EnterGameResult {
     }
 
-    /** La carte du personnage n'existe pas dans la base monde (monde non importé ?). */
+    /** La carte du personnage n'existe pas dans la base monde (carte retirée du contenu ?). */
     record MapNotFound(int mapId) implements EnterGameResult {
     }
 }

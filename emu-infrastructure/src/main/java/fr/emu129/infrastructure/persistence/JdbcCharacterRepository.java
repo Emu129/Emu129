@@ -23,13 +23,12 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 
-/** SQL standard uniquement : identique sur SQLite et PostgreSQL. Couleur par défaut stockée -1. */
+/** SQL standard uniquement : identique sur SQLite et PostgreSQL. Couleur par défaut stockée NULL. */
 public final class JdbcCharacterRepository implements CharacterRepository {
 
     private static final String COLUMNS = "id, account_id, name, breed, gender, level, "
             + "experience, characteristic_points, spell_points, "
-            + "primary_color, secondary_color, tertiary_color, kamas, map_id, cell_id";
-    private static final int DEFAULT_COLOR = -1;
+            + "color_1, color_2, color_3, kamas, map_id, cell_id";
 
     private final JdbcClient jdbc;
 
@@ -74,7 +73,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
         long id = jdbc.sql("""
                         INSERT INTO characters (account_id, name, breed, gender, level,
                                                 experience, characteristic_points, spell_points,
-                                                primary_color, secondary_color, tertiary_color,
+                                                color_1, color_2, color_3,
                                                 kamas, map_id, cell_id)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         RETURNING id""")
@@ -101,8 +100,13 @@ public final class JdbcCharacterRepository implements CharacterRepository {
                 .update();
     }
 
-    private static int toColumn(Color color) {
-        return color.rgb().orElse(DEFAULT_COLOR);
+    private static Integer toColumn(Color color) {
+        return color.rgb().isPresent() ? color.rgb().getAsInt() : null;
+    }
+
+    private static Color color(ResultSet row, String column) throws SQLException {
+        int rgb = row.getInt(column);
+        return row.wasNull() ? Color.DEFAULT : Color.of(rgb);
     }
 
     private static PlayerCharacter toCharacter(ResultSet row, int rowNumber) throws SQLException {
@@ -115,8 +119,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
                 new Level(row.getInt("level")),
                 new Progress(row.getLong("experience"), row.getInt("characteristic_points"),
                         row.getInt("spell_points")),
-                new Colors(Color.of(row.getInt("primary_color")), Color.of(row.getInt("secondary_color")),
-                        Color.of(row.getInt("tertiary_color"))),
+                new Colors(color(row, "color_1"), color(row, "color_2"), color(row, "color_3")),
                 new Kamas(row.getLong("kamas")),
                 new MapPosition(row.getInt("map_id"), row.getInt("cell_id")));
     }

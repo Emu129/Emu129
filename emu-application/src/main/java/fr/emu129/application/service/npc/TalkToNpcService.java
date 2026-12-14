@@ -23,7 +23,7 @@ import fr.emu129.domain.npc.NpcQuestion;
 
 /**
  * Suit la conversation de chaque joueur : seule une réponse proposée par la question en cours est acceptée.
- * Les actions non gérées (objets, kamas, métiers…) sont ignorées et le dialogue continue ou se ferme.
+ * Une réponse sans effet connu (objets, kamas… pas encore gérés) ferme simplement le dialogue.
  */
 public final class TalkToNpcService implements TalkToNpcUseCase {
 
@@ -61,7 +61,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         if (!npc.get().template().talks()) {
             return new DialogStep.Refused("NPC " + npc.get().template().id() + " has no dialog");
         }
-        return ask(player.get(), npcActorId, npc.get().template().initialQuestionId());
+        return ask(player.get(), npcActorId, npc.get().template().greetingQuestionId());
     }
 
     @Override
@@ -94,9 +94,6 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 case AnswerAction.EndDialog end -> {
                     conversations.remove(characterId);
                     return new DialogStep.Ended();
-                }
-                case AnswerAction.NotSupported ignored -> {
-                    // Pas encore gérée : on passe à l'action suivante.
                 }
             }
         }

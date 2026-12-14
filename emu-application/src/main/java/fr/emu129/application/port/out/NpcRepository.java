@@ -23,11 +23,4 @@ public interface NpcRepository {
 
     Optional<NpcAnswer> findAnswer(int id);
 
-    void saveTemplates(Collection<NpcTemplate> templates);
-
-    void saveSpawns(Collection<NpcSpawn> spawns);
-
-    void saveQuestions(Collection<NpcQuestion> questions);
-
-    void saveAnswers(Collection<NpcAnswer> answers);
 }

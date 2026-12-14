@@ -2,11 +2,9 @@ package fr.emu129.bootstrap.endtoend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -35,13 +33,10 @@ class PlayerJourneyTest {
     static Path databaseDirectory;
 
     @DynamicPropertySource
-    static void database(DynamicPropertyRegistry registry) throws URISyntaxException {
+    static void database(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url",
                 () -> "jdbc:sqlite:" + databaseDirectory.resolve("test.db") + "?foreign_keys=true");
         registry.add("emu.world.database.url", () -> "jdbc:sqlite:" + databaseDirectory.resolve("world.db"));
-        Path archive = Path.of(Objects.requireNonNull(
-                PlayerJourneyTest.class.getResource("/world/test-world.sql")).toURI());
-        registry.add("emu.world.archive", archive::toString);
     }
 
     @Autowired
@@ -112,9 +107,9 @@ class PlayerJourneyTest {
 
         game.send("GC1");
         assertThat(game.read()).isEqualTo("GCK|1|" + name);
-        // Niveau 42 (plugin start-boost) : expérience du niveau 42 et du 43 dans la table de test.
-        assertThat(game.read()).startsWith("As168100,168100,176400|1000000|205|41|");
-        assertThat(game.read()).isEqualTo("GDM|7411|0711291819|6b6579");
+        // Niveau 42 (plugin start-boost) : expérience du niveau 42 et du 43 dans la base monde.
+        assertThat(game.read()).startsWith("As2250000,2250000,2530000|1000000|205|41|");
+        assertThat(game.read()).startsWith("GDM|7411|0711291819|").hasSize("GDM|7411|0711291819|".length() + 438);
         assertThat(game.read()).isEqualTo("fC0");
 
         game.send("GI");
@@ -154,23 +149,24 @@ class PlayerJourneyTest {
                 assertThat(second.read()).isEqualTo(message);
                 assertThat(first.read()).isEqualTo(message);
 
-                // L'archer marche d'une case vers le sud-est (311 -> 326), sur un téléporteur.
-                first.send("GA001bfg");
-                String movement = "GA0;1;" + archerId + ";ae3bfg";
+                // L'archer descend de cinq cases vers le sud (311 -> 456), jusqu'à la sortie vers 7412.
+                first.send("GA001chi");
+                String movement = "GA0;1;" + archerId + ";ae3chi";
                 assertThat(first.read()).isEqualTo(movement);
                 assertThat(second.read()).isEqualTo(movement);
 
                 first.send("GKK0");
                 assertThat(first.read()).isEqualTo("GA;2;" + archerId + ";");
-                assertThat(first.read()).isEqualTo("GDM|7412|0711291819|");
+                assertThat(first.read()).startsWith("GDM|7412|");
                 assertThat(first.read()).isEqualTo("fC0");
                 assertThat(second.read()).isEqualTo("GM|-" + archerId);
 
                 first.send("GI");
-                // Sur la carte d'arrivée : un PNJ et un groupe fixe de deux larves, importés de l'archive de test.
-                assertThat(first.read()).startsWith("GM|+36;1;0;" + archerId + ";Archer;").doesNotContain("Bou-Tal")
-                        .contains("|+100;3;0;-1;772;-4;9048^100;0;1ed928;-1;a0a28e;0,1a6c,2e8,0,0;;0")
-                        .containsPattern("\\|\\+120;[1357];0;-2;31,31;-3;1563\\^100,1563\\^100;2,3;");
+                // Sur la carte d'arrivée : ses deux PNJ et des groupes de monstres.
+                assertThat(first.read()).startsWith("GM|+36;2;0;" + archerId + ";Archer;").doesNotContain("Bou-Tal")
+                        .containsPattern("\\|\\+216;3;0;-\\d+;807;-4;")
+                        .containsPattern("\\|\\+386;1;0;-\\d+;474;-4;")
+                        .containsPattern("\\|\\+\\d+;[1357];0;-\\d+;[\\d,]+;-3;");
                 assertThat(first.read()).isEqualTo("GDK");
                 assertThat(first.read()).isEqualTo("fC0");
             }

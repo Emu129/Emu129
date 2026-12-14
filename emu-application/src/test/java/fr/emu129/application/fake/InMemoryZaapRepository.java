@@ -28,7 +28,6 @@ public final class InMemoryZaapRepository implements ZaapRepository {
         return zaaps.size();
     }
 
-    @Override
     public void saveAll(Collection<Zaap> newZaaps) {
         newZaaps.forEach(zaap -> zaaps.put(zaap.mapId(), zaap));
     }

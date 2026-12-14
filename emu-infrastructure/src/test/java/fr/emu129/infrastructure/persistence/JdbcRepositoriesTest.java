@@ -44,7 +44,7 @@ class JdbcRepositoriesTest {
         config.enforceForeignKeys(true);
         SQLiteDataSource dataSource = new SQLiteDataSource(config);
         dataSource.setUrl("jdbc:sqlite:" + directory.resolve("test.db"));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/migration/sqlite").load().migrate();
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
         JdbcClient jdbc = JdbcClient.create(dataSource);
         accounts = new JdbcAccountRepository(jdbc);
         characters = new JdbcCharacterRepository(jdbc);

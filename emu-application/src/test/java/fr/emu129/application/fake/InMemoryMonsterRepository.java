@@ -44,17 +44,14 @@ public final class InMemoryMonsterRepository implements MonsterRepository {
         return fixedGroups.stream().filter(group -> group.position().mapId() == mapId).toList();
     }
 
-    @Override
     public void saveMonsters(Collection<MonsterTemplate> newMonsters) {
         newMonsters.forEach(monster -> monsters.put(monster.id(), monster));
     }
 
-    @Override
     public void saveRules(Collection<MapMonsterRules> newRules) {
         newRules.forEach(rule -> rules.put(rule.mapId(), rule));
     }
 
-    @Override
     public void saveFixedGroups(Collection<FixedMonsterGroup> groups) {
         fixedGroups.addAll(groups);
     }

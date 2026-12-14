@@ -7,7 +7,7 @@ import java.util.OptionalLong;
 
 
 /**
- * Expérience requise pour atteindre chaque niveau. Une table vide (monde pas encore importé)
+ * Expérience requise pour atteindre chaque niveau. Une table vide (base monde sans expérience)
  * répond 0 partout, ce qui garde le serveur utilisable.
  */
 public final class ExperienceTable {

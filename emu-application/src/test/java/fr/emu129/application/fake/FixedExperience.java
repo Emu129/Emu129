@@ -28,7 +28,6 @@ public final class FixedExperience implements ExperienceRepository {
         return table;
     }
 
-    @Override
     public void save(ExperienceTable newTable) {
         table = newTable;
     }

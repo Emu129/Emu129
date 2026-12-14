@@ -17,7 +17,6 @@ import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
-import fr.emu129.application.port.out.WorldArchive;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.service.account.AuthenticateAccountService;
 import fr.emu129.application.service.admin.AdminConsoleService;
@@ -37,7 +36,6 @@ import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.npc.TalkToNpcService;
-import fr.emu129.application.service.world.ImportWorldService;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.WanderMonstersService;
@@ -108,13 +106,6 @@ class ApplicationConfiguration {
     @Bean
     SuggestCharacterNameService suggestCharacterNameService(CharacterRepository characters) {
         return new SuggestCharacterNameService(new CharacterNameGenerator(new SplittableRandom()), characters);
-    }
-
-    @Bean
-    ImportWorldService importWorldService(WorldArchive archive, MapRepository maps, ExperienceRepository experience,
-                                          TeleporterRepository teleporters, NpcRepository npcs,
-                                          MonsterRepository monsters, ZaapRepository zaaps) {
-        return new ImportWorldService(archive, maps, experience, teleporters, npcs, monsters, zaaps);
     }
 
     @Bean

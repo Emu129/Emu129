@@ -5,82 +5,139 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 
-import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.monster.FixedMonsterGroup;
+import fr.emu129.domain.monster.MapMonsterRules;
+import fr.emu129.domain.monster.MonsterGrade;
+import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.DialogParameter;
+import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.GameMap;
-import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Teleporter;
 
-/** Vérifie la base monde (migrations dédiées) sur une vraie base SQLite. */
+/** Les migrations de la base monde (schéma et contenu) et les dépôts qui la lisent, sur une vraie base SQLite. */
 class JdbcWorldRepositoriesTest {
 
+    private static final int ASTRUB_START = 7411;
+
     @TempDir
-    Path directory;
+    static Path directory;
 
-    private JdbcTemplate jdbc;
-    private TransactionTemplate transaction;
-    private JdbcMapRepository maps;
-    private JdbcExperienceRepository experience;
+    private static JdbcTemplate jdbc;
+    private static JdbcMapRepository maps;
 
-    @BeforeEach
-    void migrateDatabase() {
-        SQLiteDataSource dataSource = new SQLiteDataSource();
+    @BeforeAll
+    static void migrateDatabase() {
+        SQLiteConfig config = new SQLiteConfig();
+        config.enforceForeignKeys(true);
+        SQLiteDataSource dataSource = new SQLiteDataSource(config);
         dataSource.setUrl("jdbc:sqlite:" + directory.resolve("world.db"));
-        Flyway.configure().dataSource(dataSource).locations("classpath:db/world/sqlite").load().migrate();
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/world").load().migrate();
         jdbc = new JdbcTemplate(dataSource);
-        transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
-        maps = new JdbcMapRepository(jdbc, transaction);
-        experience = new JdbcExperienceRepository(jdbc, transaction);
+        maps = new JdbcMapRepository(jdbc, new TransactionTemplate(new DataSourceTransactionManager(dataSource)));
     }
 
     @Test
-    void storesAndReplacesMaps() {
-        GameMap astrub = new GameMap(7411, "0711291819", "6b6579", 15, 17, new MapCoordinates(4, -19, 440),
-                "Hhaaeaaaaa".repeat(479));
-        maps.saveAll(List.of(astrub, new GameMap(1, "0706131721", "", 15, 17, MapCoordinates.UNKNOWN, "")));
-        assertThat(maps.count()).isEqualTo(2);
-        assertThat(maps.findById(7411)).contains(astrub);
-        assertThat(maps.findById(7411).orElseThrow().cellCount()).isEqualTo(479);
-
-        GameMap updated = new GameMap(7411, "0801010101", "", 15, 17, MapCoordinates.UNKNOWN, "");
-        maps.saveAll(List.of(updated));
-        assertThat(maps.count()).isEqualTo(2);
-        assertThat(maps.findById(7411)).contains(updated);
-        assertThat(maps.findById(42)).isEmpty();
+    void contentRespectsEveryForeignKey() {
+        assertThat(jdbc.queryForList("PRAGMA foreign_key_check")).isEmpty();
     }
 
     @Test
-    void experienceIsEmptyUntilSaved() {
-        assertThat(experience.load().isEmpty()).isTrue();
+    void readsMapsWithTheirZones() {
+        assertThat(maps.count()).isGreaterThan(5000);
+        GameMap start = maps.findById(ASTRUB_START).orElseThrow();
+        assertThat(start.cellCount()).isEqualTo(479);
+        assertThat(start.key()).isNotEmpty();
 
-        experience.save(ExperienceTable.of(Map.of(1, 0L, 2, 110L, 3, 650L)));
-
-        assertThat(experience.load().ceilingOf(new Level(2))).isEqualTo(650);
-        JdbcExperienceRepository reloaded = new JdbcExperienceRepository(jdbc, transaction);
-        assertThat(reloaded.load().floorsByLevel()).containsOnly(Map.entry(1, 0L), Map.entry(2, 110L), Map.entry(3, 650L));
+        MapPlace place = maps.findPlace(ASTRUB_START).orElseThrow();
+        assertThat(place.area()).isEqualTo("Astrub");
+        assertThat(place.superArea()).isEqualTo("Continent Amaknien");
     }
 
     @Test
-    void storesTeleportersOnePerCell() {
-        JdbcTeleporterRepository teleporters = new JdbcTeleporterRepository(jdbc, transaction);
-        MapPosition border = new MapPosition(7411, 456);
-        teleporters.saveAll(List.of(new Teleporter(border, new MapPosition(7412, 36))));
-        teleporters.saveAll(List.of(new Teleporter(border, new MapPosition(7412, 1)),
-                new Teleporter(border, new MapPosition(7412, 37))));
+    void sameCoordinatesExistInIncarnamAndOnTheContinent() {
+        List<MapPlace> places = maps.findPlacesAt(-4, 3);
 
-        assertThat(teleporters.count()).isEqualTo(1);
-        assertThat(teleporters.findAt(border)).contains(new Teleporter(border, new MapPosition(7412, 37)));
-        assertThat(teleporters.findAt(new MapPosition(7411, 1))).isEmpty();
+        assertThat(places).extracting(MapPlace::area).contains("Incarnam");
+        assertThat(places).extracting(MapPlace::superArea).contains("Zone de départ", "Continent Amaknien");
+        assertThat(places.stream().filter(found -> found.isIn("incarnam")))
+                .allMatch(found -> found.area().equals("Incarnam"));
+    }
+
+    @Test
+    void updatesTheVersionKeyAndCellsOfAMap() {
+        GameMap original = maps.findById(ASTRUB_START + 1).orElseThrow();
+        GameMap updated = new GameMap(original.id(), "0801010101", "", original.width(), original.height(),
+                original.coordinates(), original.cellData());
+
+        maps.updateAll(List.of(updated));
+
+        assertThat(maps.findById(original.id())).contains(updated);
+        assertThat(jdbc.queryForObject("SELECT cipher_key FROM maps WHERE id = ?", String.class, original.id())).isNull();
+        maps.updateAll(List.of(original));
+    }
+
+    @Test
+    void readsMapExitsAndZaaps() {
+        JdbcTeleporterRepository exits = new JdbcTeleporterRepository(jdbc);
+        List<Teleporter> fromStart = exits.findOnMap(ASTRUB_START);
+
+        assertThat(fromStart).isNotEmpty();
+        assertThat(exits.findAt(fromStart.getFirst().location())).contains(fromStart.getFirst());
+        assertThat(new JdbcZaapRepository(jdbc).count()).isEqualTo(32);
+    }
+
+    @Test
+    void readsNpcsWithNamesAccessoriesAndDialogs() {
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+        NpcTemplate hersa = npcs.findTemplates(Set.of(192)).get(192);
+
+        assertThat(hersa.name()).startsWith("Hersa Griffe Sombre");
+        assertThat(hersa.accessories()).isEqualTo("5fa,2bf,309,0,0");
+        assertThat(hersa.tertiaryColor()).isEqualTo(NpcTemplate.DEFAULT_COLOR);
+        assertThat(hersa.talks()).isTrue();
+        assertThat(npcs.countSpawns()).isGreaterThan(400);
+
+        assertThat(npcs.findQuestion(318).orElseThrow().parameters()).containsExactly(DialogParameter.BANK_COST);
+        assertThat(npcs.findAnswer(605).orElseThrow().actions())
+                .contains(new AnswerAction.Teleport(new MapPosition(1856, 226)));
+        assertThat(npcs.findQuestion(-5)).isEmpty();
+    }
+
+    @Test
+    void readsMonstersInLevelsAlthoughTablesStoreGrades() {
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc);
+
+        assertThat(monsters.findMonsters(Set.of(31)).get(31).name()).isEqualTo("Larve Bleue");
+        MapMonsterRules rules = monsters.findRules(5).orElseThrow();
+        assertThat(rules.pool()).hasSize(10);
+        for (MonsterGrade grade : rules.pool()) {
+            assertThat(monsters.findMonsters(Set.of(grade.monsterId())).get(grade.monsterId()).hasLevel(grade.level()))
+                    .isTrue();
+        }
+        List<FixedMonsterGroup> fixed = monsters.findFixedGroups(534);
+        assertThat(fixed).extracting(FixedMonsterGroup::position).contains(new MapPosition(534, 211));
+    }
+
+    @Test
+    void readsTheExperienceTable() {
+        Map<Integer, Long> floors = new JdbcExperienceRepository(jdbc).load().floorsByLevel();
+
+        assertThat(floors).hasSizeGreaterThanOrEqualTo(200).containsEntry(1, 0L);
+        assertThat(new JdbcExperienceRepository(jdbc).load().ceilingOf(new Level(1))).isPositive();
     }
 }

@@ -1,6 +1,7 @@
 package fr.emu129.application.fake;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -8,11 +9,13 @@ import java.util.TreeMap;
 
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapPlace;
 
 public final class InMemoryMapRepository implements MapRepository {
 
     private final Map<Integer, GameMap> maps = new TreeMap<>();
-    private int saveCalls;
+    private final Map<Integer, String[]> zones = new HashMap<>();
+    private int updateCalls;
 
     @Override
     public Optional<GameMap> findById(int mapId) {
@@ -24,10 +27,25 @@ public final class InMemoryMapRepository implements MapRepository {
         return maps.size();
     }
 
-    @Override
+    /** Pour préparer un test : ajoute ou remplace des cartes. */
     public void saveAll(Collection<GameMap> newMaps) {
-        saveCalls++;
         newMaps.forEach(map -> maps.put(map.id(), map));
+    }
+
+    /** Pour préparer un test : range une carte dans une sous-zone, une zone et une super-zone. */
+    public void place(int mapId, String subArea, String area, String superArea) {
+        zones.put(mapId, new String[] {subArea, area, superArea});
+    }
+
+    /** Pour préparer un test : retire des cartes. */
+    public void remove(int mapId) {
+        maps.remove(mapId);
+    }
+
+    @Override
+    public void updateAll(Collection<GameMap> updated) {
+        updateCalls++;
+        updated.forEach(map -> maps.put(map.id(), map));
     }
 
     @Override
@@ -43,11 +61,21 @@ public final class InMemoryMapRepository implements MapRepository {
     }
 
     @Override
-    public void deleteAll(Collection<Integer> mapIds) {
-        mapIds.forEach(maps::remove);
+    public Optional<MapPlace> findPlace(int mapId) {
+        return findById(mapId).map(this::placeOf);
     }
 
-    public int saveCalls() {
-        return saveCalls;
+    @Override
+    public List<MapPlace> findPlacesAt(int x, int y) {
+        return findByCoordinates(x, y).stream().map(this::placeOf).toList();
+    }
+
+    private MapPlace placeOf(GameMap map) {
+        String[] names = zones.getOrDefault(map.id(), new String[] {"Le village", "Amakna", "Continent Amaknien"});
+        return new MapPlace(map, names[0], names[1], names[2]);
+    }
+
+    public int updateCalls() {
+        return updateCalls;
     }
 }

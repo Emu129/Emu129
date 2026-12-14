@@ -1,5 +1,6 @@
 package fr.emu129.application.service.game;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -16,6 +17,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MapPlace;
 
 public final class TeleportService implements TeleportUseCase {
 
@@ -40,12 +42,34 @@ public final class TeleportService implements TeleportUseCase {
     }
 
     @Override
-    public TeleportResult teleportToCoordinates(CharacterId characterId, int x, int y) {
-        List<GameMap> found = maps.findByCoordinates(x, y);
-        if (found.isEmpty()) {
-            return new TeleportResult.MapNotFound("coordonnées " + x + "," + y);
+    public TeleportResult teleportToCoordinates(CharacterId characterId, int x, int y, Optional<String> zone) {
+        List<MapPlace> places = maps.findPlacesAt(x, y);
+        if (zone.isPresent()) {
+            places = places.stream().filter(place -> place.isIn(zone.get())).toList();
+        } else {
+            Optional<String> currentSuperArea = presence.find(characterId)
+                    .flatMap(player -> maps.findPlace(player.mapId()))
+                    .map(MapPlace::superArea);
+            List<MapPlace> nearby = places.stream()
+                    .filter(place -> currentSuperArea.filter(place.superArea()::equals).isPresent())
+                    .toList();
+            if (!nearby.isEmpty()) {
+                places = nearby;
+            }
         }
-        return teleport(characterId, found.getFirst(), OptionalInt.empty());
+        if (places.isEmpty()) {
+            return new TeleportResult.MapNotFound("coordonnées " + x + "," + y
+                    + zone.map(name -> " dans « " + name + " »").orElse(""));
+        }
+        List<String> areas = places.stream().map(MapPlace::area).distinct().sorted().toList();
+        if (areas.size() > 1) {
+            return new TeleportResult.AmbiguousCoordinates(x, y, areas);
+        }
+        MapPlace chosen = places.stream()
+                .min(Comparator.comparing((MapPlace place) -> place.subArea().startsWith("//"))
+                        .thenComparingInt(place -> place.map().id()))
+                .orElseThrow();
+        return teleport(characterId, chosen.map(), OptionalInt.empty());
     }
 
     private TeleportResult teleport(CharacterId characterId, GameMap map, OptionalInt wantedCell) {

@@ -20,9 +20,4 @@ public interface MonsterRepository {
 
     List<FixedMonsterGroup> findFixedGroups(int mapId);
 
-    void saveMonsters(Collection<MonsterTemplate> monsters);
-
-    void saveRules(Collection<MapMonsterRules> rules);
-
-    void saveFixedGroups(Collection<FixedMonsterGroup> groups);
 }

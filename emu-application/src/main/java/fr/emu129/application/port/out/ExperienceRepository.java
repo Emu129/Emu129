@@ -5,8 +5,7 @@ import fr.emu129.domain.character.ExperienceTable;
 /** Table d'expérience des personnages, stockée dans la base monde. */
 public interface ExperienceRepository {
 
-    /** Table vide tant que le monde n'est pas importé. */
+    /** Table vide si la base monde n'en contient pas. */
     ExperienceTable load();
 
-    void save(ExperienceTable table);
 }

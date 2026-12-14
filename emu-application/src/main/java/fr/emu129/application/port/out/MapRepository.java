@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapPlace;
 
 /** Cartes du monde, stockées dans la base monde. */
 public interface MapRepository {
@@ -19,7 +20,12 @@ public interface MapRepository {
     /** Toutes les cartes : réservé au démarrage (synchronisation avec le client). */
     List<GameMap> findAll();
 
-    void saveAll(Collection<GameMap> maps);
+    /** Remplace la version, la clé et les cellules de cartes existantes (alignement sur le client). */
+    void updateAll(Collection<GameMap> maps);
 
-    void deleteAll(Collection<Integer> mapIds);
+    /** La carte et les zones auxquelles elle appartient. */
+    Optional<MapPlace> findPlace(int mapId);
+
+    /** Cartes placées à ces coordonnées, avec leurs zones : Incarnam et Amakna ont chacune un 0,0. */
+    List<MapPlace> findPlacesAt(int x, int y);
 }

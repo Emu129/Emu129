@@ -22,12 +22,4 @@ public sealed interface AnswerAction {
     /** Le dialogue se ferme. */
     record EndDialog() implements AnswerAction {
     }
-
-    /** Action prévue par les données mais pas encore gérée (objets, kamas, métiers…) : elle est ignorée. */
-    record NotSupported(int type, String arguments) implements AnswerAction {
-
-        public NotSupported {
-            Objects.requireNonNull(arguments, "arguments");
-        }
-    }
 }

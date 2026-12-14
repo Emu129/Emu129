@@ -15,12 +15,23 @@ import org.springframework.transaction.support.TransactionTemplate;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPlace;
 
 /**
  * Cartes de la base monde. SQL standard : identique sur SQLite et PostgreSQL. Les cartes ne changent
  * pas en cours de partie : chacune est gardée en mémoire après sa première lecture.
  */
 public final class JdbcMapRepository implements MapRepository {
+
+    private static final String MAP_COLUMNS = "m.id, m.version, m.cipher_key, m.width, m.height, m.x, m.y, "
+            + "m.sub_area_id, m.cells";
+    private static final String PLACE_QUERY = "SELECT " + MAP_COLUMNS + """
+            , s.name AS sub_area, a.name AS area, su.name AS super_area
+            FROM maps m
+            JOIN sub_areas s ON s.id = m.sub_area_id
+            JOIN areas a ON a.id = s.area_id
+            JOIN super_areas su ON su.id = a.super_area_id
+            """;
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;
@@ -37,9 +48,8 @@ public final class JdbcMapRepository implements MapRepository {
         if (cached != null) {
             return Optional.of(cached);
         }
-        List<GameMap> found = jdbc.query("""
-                SELECT id, version, encryption_key, width, height, x, y, sub_area_id, cell_data
-                FROM maps WHERE id = ?""", JdbcMapRepository::toMap, mapId);
+        List<GameMap> found = jdbc.query("SELECT " + MAP_COLUMNS + " FROM maps m WHERE m.id = ?",
+                JdbcMapRepository::toMap, mapId);
         found.forEach(map -> cache.put(map.id(), map));
         return found.stream().findFirst();
     }
@@ -52,51 +62,48 @@ public final class JdbcMapRepository implements MapRepository {
 
     @Override
     public List<GameMap> findByCoordinates(int x, int y) {
-        return jdbc.query("""
-                SELECT id, version, encryption_key, width, height, x, y, sub_area_id, cell_data
-                FROM maps WHERE x = ? AND y = ? ORDER BY id""", JdbcMapRepository::toMap, x, y);
+        return jdbc.query("SELECT " + MAP_COLUMNS + " FROM maps m WHERE m.x = ? AND m.y = ? ORDER BY m.id",
+                JdbcMapRepository::toMap, x, y);
     }
 
     @Override
     public List<GameMap> findAll() {
-        return jdbc.query("""
-                SELECT id, version, encryption_key, width, height, x, y, sub_area_id, cell_data
-                FROM maps ORDER BY id""", JdbcMapRepository::toMap);
+        return jdbc.query("SELECT " + MAP_COLUMNS + " FROM maps m ORDER BY m.id", JdbcMapRepository::toMap);
     }
 
     @Override
-    public void deleteAll(Collection<Integer> mapIds) {
-        if (mapIds.isEmpty()) {
-            return;
-        }
-        mapIds.forEach(cache::remove);
-        transaction.executeWithoutResult(status -> jdbc.batchUpdate("DELETE FROM maps WHERE id = ?",
-                mapIds.stream().map(id -> new Object[] {id}).toList()));
+    public Optional<MapPlace> findPlace(int mapId) {
+        return jdbc.query(PLACE_QUERY + "WHERE m.id = ?", JdbcMapRepository::toPlace, mapId).stream().findFirst();
     }
 
-    /** Un seul lot dans une transaction : indispensable pour que SQLite importe vite. */
     @Override
-    public void saveAll(Collection<GameMap> maps) {
+    public List<MapPlace> findPlacesAt(int x, int y) {
+        return jdbc.query(PLACE_QUERY + "WHERE m.x = ? AND m.y = ? ORDER BY m.id", JdbcMapRepository::toPlace, x, y);
+    }
+
+    /** Un seul lot dans une transaction : indispensable pour que SQLite aille vite. */
+    @Override
+    public void updateAll(Collection<GameMap> maps) {
         if (maps.isEmpty()) {
             return;
         }
-        List<Object[]> rows = maps.stream().map(map -> new Object[] {
-            map.id(), map.version(), map.key(), map.width(), map.height(), map.coordinates().x(),
-            map.coordinates().y(), map.coordinates().subAreaId(), map.cellData()}).toList();
         maps.forEach(map -> cache.remove(map.id()));
-        transaction.executeWithoutResult(status -> {
-            jdbc.batchUpdate("DELETE FROM maps WHERE id = ?",
-                    maps.stream().map(map -> new Object[] {map.id()}).toList());
-            jdbc.batchUpdate("""
-                    INSERT INTO maps (id, version, encryption_key, width, height, x, y, sub_area_id, cell_data)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", rows);
-        });
+        transaction.executeWithoutResult(status -> jdbc.batchUpdate(
+                "UPDATE maps SET version = ?, cipher_key = ?, cells = ? WHERE id = ?",
+                maps.stream().map(map -> new Object[] {
+                    map.version(), map.key().isEmpty() ? null : map.key(), map.cellData(), map.id()}).toList()));
     }
 
     private static GameMap toMap(ResultSet row, int rowNumber) throws SQLException {
-        return new GameMap(row.getInt("id"), row.getString("version"), row.getString("encryption_key"),
+        String key = row.getString("cipher_key");
+        return new GameMap(row.getInt("id"), row.getString("version"), key == null ? "" : key,
                 row.getInt("width"), row.getInt("height"),
                 new MapCoordinates(row.getInt("x"), row.getInt("y"), row.getInt("sub_area_id")),
-                row.getString("cell_data"));
+                row.getString("cells"));
+    }
+
+    private static MapPlace toPlace(ResultSet row, int rowNumber) throws SQLException {
+        return new MapPlace(toMap(row, rowNumber), row.getString("sub_area"), row.getString("area"),
+                row.getString("super_area"));
     }
 }

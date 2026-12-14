@@ -51,22 +51,18 @@ public final class InMemoryNpcRepository implements NpcRepository {
         return Optional.ofNullable(answers.get(id));
     }
 
-    @Override
     public void saveQuestions(Collection<NpcQuestion> newQuestions) {
         newQuestions.forEach(question -> questions.put(question.id(), question));
     }
 
-    @Override
     public void saveAnswers(Collection<NpcAnswer> newAnswers) {
         newAnswers.forEach(answer -> answers.put(answer.id(), answer));
     }
 
-    @Override
     public void saveTemplates(Collection<NpcTemplate> newTemplates) {
         newTemplates.forEach(template -> templates.put(template.id(), template));
     }
 
-    @Override
     public void saveSpawns(Collection<NpcSpawn> newSpawns) {
         spawns.addAll(newSpawns);
     }

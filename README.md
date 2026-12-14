@@ -18,16 +18,13 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
 - `data\save.db` : comptes et personnages (SQLite). Supprime-le pour repartir de zéro.
-- `data\world.db` : le monde (cartes, table d'expérience, téléporteurs des bords de carte et des portes). Rempli automatiquement au premier
-  lancement depuis l'export MySQL indiqué par `emu.world.archive` (le `Database.sql` d'iCore).
-  Supprime-le pour réimporter.
-  Ensuite, à chaque lancement, la base est alignée sur les cartes de ton client (`emu.world.client-maps`,
-  son dossier `data\maps`) : le client reste bloqué sur une carte dont il n'a pas la version exacte.
-  Une carte dont le client a une autre version prend sa version, avec la clé retrouvée à partir de
-  son fichier (environ une minute la première fois) ; une carte absente du client est retirée.
-  La liste des fichiers qui manquent à ton client pour avoir les cartes de l'archive est écrite dans
-  `logs\cartes-manquantes.txt`. Un personnage resté sur une carte retirée
-  revient à la carte de départ.
+- `data\world.db` : le monde (zones, cartes, sorties de carte, zaaps, PNJ et dialogues, monstres, table
+  d'expérience). Créé et rempli au premier lancement par les migrations du code : supprime-le pour le
+  recréer, tes personnages ne sont pas touchés.
+  À chaque lancement, il est aligné sur les cartes de ton client (`emu.world.client-maps`, son dossier
+  `data\maps`) : le client reste bloqué sur une carte dont il n'a pas la version exacte. Une carte dont
+  le client a une autre version prend sa version, avec la clé retrouvée à partir de son fichier. Les
+  cartes que ton client ne peut pas afficher sont listées dans `logs\cartes-manquantes.txt`.
 - `logs\packets.log` : chaque paquet échangé avec le client, horodaté.
 
 ## Architecture
@@ -43,7 +40,7 @@ l'extérieur. Les dépendances ne vont que vers le centre, et `ArchitectureTest`
 | `emu-protocol` | Protocole texte 1.29 : messages entrants et sortants typés, chiffrements du client. Java pur. | rien |
 | `emu-plugin-api` | Contrat des plugins : événements et réglages. | domain |
 | `emu-network` | Serveurs Netty ; une session (machine à états) par connexion. | application, protocol |
-| `emu-infrastructure` | JDBC + Flyway (sauvegarde et monde), lecture d'export MySQL, BCrypt, tickets, présence en jeu, bus d'événements. | application, plugin-api |
+| `emu-infrastructure` | JDBC + Flyway (sauvegarde et monde), lecture des cartes du client, BCrypt, tickets, présence en jeu, bus d'événements. | application, plugin-api |
 | `emu-plugins` | Tes concepts de gameplay. | plugin-api |
 | `emu-bootstrap` | Application Spring Boot : configuration validée, câblage, `emu129.jar`. | tous |
 
@@ -73,10 +70,18 @@ Ce qui arrive aux autres joueurs (apparition, départ, message) passe par le por
 
 ## Base de données
 
-Deux bases séparées : la sauvegarde (comptes, personnages) et le monde (données fixes du jeu,
-recréables depuis l'archive). SQLite par défaut. Requêtes en SQL standard ; les migrations Flyway
-existent pour SQLite et PostgreSQL (`db/migration` et `db/world`) et ne diffèrent que par les clés
-auto-incrémentées. Pour PostgreSQL : `--spring.profiles.active=postgres`.
+Deux bases séparées, SQLite par défaut, PostgreSQL possible (`--spring.profiles.active=postgres`) :
+
+- **Sauvegarde** (`db/save/sqlite` et `db/save/postgresql`) : comptes et personnages. Les deux versions ne
+  diffèrent que par les clés auto-incrémentées.
+- **Monde** (`db/world`, le même SQL pour les deux) : le contenu fixe du jeu. `V1` crée les tables, les
+  migrations suivantes les remplissent. Pour ajouter ou corriger du contenu (un PNJ, un dialogue, une
+  carte), on écrit une nouvelle migration.
+
+Règles du schéma : noms en anglais, une valeur par colonne (une liste devient une table avec une colonne
+`position`), `NULL` plutôt que des valeurs magiques, clés étrangères et `CHECK` partout où c'est possible.
+Les identifiants de cartes, PNJ, monstres et dialogues sont ceux du client 1.29.1, qui s'en sert pour
+afficher dessins, noms et textes ; les noms et textes sont recopiés dans la base pour s'y retrouver.
 
 ## Construire
 

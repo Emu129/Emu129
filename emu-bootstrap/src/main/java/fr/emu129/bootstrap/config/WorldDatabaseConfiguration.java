@@ -36,7 +36,7 @@ class WorldDatabaseConfiguration {
         dataSource.setMaximumPoolSize(postgresql ? 4 : 1);
         Flyway.configure()
                 .dataSource(dataSource)
-                .locations("classpath:db/world/" + (postgresql ? "postgresql" : "sqlite"))
+                .locations("classpath:db/world")
                 .load()
                 .migrate();
         return new WorldDatabase(dataSource);

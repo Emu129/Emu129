@@ -18,13 +18,12 @@ import fr.emu129.domain.world.cipher.MapKeyRecovery;
 
 /**
  * Le client ne charge une carte que si le serveur lui donne exactement la version de son fichier
- * et la clé qui l'ouvre. L'archive du monde peut venir d'un autre client (cartes plus récentes,
- * ou absentes) : on corrige la base à partir des fichiers du client du joueur.
+ * et la clé qui l'ouvre. Si le client du joueur a d'autres versions que la base monde (carte modifiée,
+ * autre mise à jour), on met à jour la version, la clé et les cellules de ces cartes.
  *
- * <p>Le client fait foi : par exemple, le client des serveurs hispaniques (Eratz, Henual) s'est arrêté
- * à la mise à jour de juillet 2009, alors que l'archive d'iCore vient de la version française de fin 2009.
- *
- * <p>Sans effet une fois la base alignée : les lancements suivants ne font que comparer les versions.
+ * <p>Les cartes absentes du client restent dans la base : elles sont seulement signalées, car le client
+ * ne pourrait pas les afficher. Sans effet une fois la base alignée : les lancements suivants ne font que
+ * comparer les versions.
  */
 public final class SynchronizeClientMapsService implements SynchronizeClientMapsUseCase {
 
@@ -88,8 +87,7 @@ public final class SynchronizeClientMapsService implements SynchronizeClientMaps
                 }, () -> removed.add(map.id()));
             }
         }
-        maps.saveAll(updated);
-        maps.deleteAll(removed);
+        maps.updateAll(updated);
         int upToDate = known.size() - updated.size() - removed.size();
         return new ClientMapsSynchronization.Synchronized(client.description(), upToDate, reversioned, completed,
                 removed, wantedFiles);

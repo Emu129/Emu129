@@ -84,7 +84,7 @@ class SynchronizeClientMapsServiceTest {
     }
 
     @Test
-    void switchesAMapUnreadableInTheArchiveToTheClientVersion() {
+    void switchesAMapWithUnreadableCellsToTheClientVersion() {
         String clientKey = key(140);
         String clientCells = cellData();
         maps.saveAll(List.of(map(33, NEW, MapCipher.encodeKey(key(150)), "")));
@@ -96,14 +96,14 @@ class SynchronizeClientMapsServiceTest {
     }
 
     @Test
-    void removesMapsTheClientCannotShow() {
+    void reportsMapsTheClientCannotShowAndKeepsThem() {
         maps.saveAll(List.of(map(32, OLD, "", "")));
 
         ClientMapsSynchronization result = service.synchronize();
 
         assertThat(result).isInstanceOfSatisfying(Synchronized.class,
-                done -> assertThat(done.removed()).containsExactly(32));
-        assertThat(maps.findById(32)).isEmpty();
+                done -> assertThat(done.unusable()).containsExactly(32));
+        assertThat(maps.findById(32)).isPresent();
     }
 
     @Test

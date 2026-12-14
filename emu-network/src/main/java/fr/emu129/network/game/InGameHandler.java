@@ -154,7 +154,7 @@ final class InGameHandler {
                 LOGGER.error("Map {} of {} does not exist: is the world imported?", missing.mapId(),
                         character.name().value());
                 sink.send(new ChatResponse.ServerNotice("Carte " + missing.mapId()
-                        + " introuvable : la base monde n'est pas importée.", ERROR_COLOR));
+                        + " introuvable dans la base monde.", ERROR_COLOR));
             }
         }
     }

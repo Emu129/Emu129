@@ -23,7 +23,6 @@ import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
 import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
 import fr.emu129.infrastructure.ticket.InMemoryGameTicketStore;
-import fr.emu129.infrastructure.world.MysqlDumpWorldArchive;
 
 /** Câblage des adaptateurs de sortie. La source de données et Flyway viennent de Spring Boot. */
 @Configuration(proxyBeanMethods = false)
@@ -61,32 +60,27 @@ class InfrastructureConfiguration {
 
     @Bean
     JdbcExperienceRepository experienceRepository(WorldDatabase world) {
-        return new JdbcExperienceRepository(world.jdbc(), world.transaction());
+        return new JdbcExperienceRepository(world.jdbc());
     }
 
     @Bean
     JdbcTeleporterRepository teleporterRepository(WorldDatabase world) {
-        return new JdbcTeleporterRepository(world.jdbc(), world.transaction());
+        return new JdbcTeleporterRepository(world.jdbc());
     }
 
     @Bean
     JdbcNpcRepository npcRepository(WorldDatabase world) {
-        return new JdbcNpcRepository(world.jdbc(), world.transaction());
+        return new JdbcNpcRepository(world.jdbc());
     }
 
     @Bean
     JdbcZaapRepository zaapRepository(WorldDatabase world) {
-        return new JdbcZaapRepository(world.jdbc(), world.transaction());
+        return new JdbcZaapRepository(world.jdbc());
     }
 
     @Bean
     JdbcMonsterRepository monsterRepository(WorldDatabase world) {
-        return new JdbcMonsterRepository(world.jdbc(), world.transaction());
-    }
-
-    @Bean
-    MysqlDumpWorldArchive worldArchive(EmuProperties properties) {
-        return new MysqlDumpWorldArchive(Path.of(properties.world().archive()));
+        return new JdbcMonsterRepository(world.jdbc());
     }
 
     @Bean

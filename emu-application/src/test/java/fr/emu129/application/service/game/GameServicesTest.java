@@ -112,7 +112,7 @@ class GameServicesTest {
 
     @Test
     void unknownMapIsReportedWhenTheStartMapIsMissingToo() {
-        maps.deleteAll(List.of(START_MAP_ID));
+        maps.remove(START_MAP_ID);
 
         assertThat(enterGame.enterGame(character(1, "Perdu", 1), new RecordingConnection()))
                 .isEqualTo(new EnterGameResult.MapNotFound(1));
@@ -150,7 +150,7 @@ class GameServicesTest {
     void npcsAndMonstersArePlacedOnceAndStay() {
         maps.saveAll(List.of(new GameMap(MAP_ID, "0711291819", "abcd", 15, 17, new MapCoordinates(4, -19, 440),
                 "HhGaeaaaaa".repeat(479))));
-        npcs.saveTemplates(List.of(new NpcTemplate(100, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1)));
+        npcs.saveTemplates(List.of(new NpcTemplate(100, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1)));
         npcs.saveSpawns(List.of(new NpcSpawn(100, new MapPosition(MAP_ID, 200), Orientation.SOUTH_WEST)));
         monsters.saveMonsters(List.of(new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2, 3))));
         monsters.saveRules(List.of(new MapMonsterRules(MAP_ID, List.of(new MonsterGrade(31, 3)), 2, 8)));

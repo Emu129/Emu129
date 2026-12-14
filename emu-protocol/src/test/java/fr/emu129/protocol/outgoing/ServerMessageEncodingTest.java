@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.protocol.codec.PathCodec;
 
-/** Le format exact attendu par le client 1.29.1 (vérifié contre les sources d'iCore). */
+/** Le format exact attendu par le client 1.29.1. */
 class ServerMessageEncodingTest {
 
     private static final CharacterSummary BOU_TAL = new CharacterSummary(3, "Bou-Tal", 1, 81, 8, 1, 0xFF0000, -1, 0xFF);

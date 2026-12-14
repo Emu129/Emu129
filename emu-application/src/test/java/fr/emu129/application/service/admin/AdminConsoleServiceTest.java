@@ -35,6 +35,8 @@ class AdminConsoleServiceTest {
 
     private static final int START_MAP = 7411;
     private static final int OTHER_MAP = 10_300;
+    private static final int INCARNAM_MAP = 10_301;
+    private static final int FAR_MAP = 20_000;
     /** Cellule praticable, et la même avec un mouvement à 0 (troisième caractère). */
     private static final String WALKABLE = "HhGaeaaaaa";
     private static final String BLOCKED = "Hhaaeaaaaa";
@@ -56,7 +58,13 @@ class AdminConsoleServiceTest {
         maps.saveAll(List.of(
                 map(START_MAP, new MapCoordinates(4, -19, 440), WALKABLE.repeat(479)),
                 map(OTHER_MAP, new MapCoordinates(-1, 13, 95), (BLOCKED + WALKABLE).repeat(239) + BLOCKED),
-                map(1, new MapCoordinates(0, 0, 0), BLOCKED.repeat(479))));
+                map(1, new MapCoordinates(0, 0, 0), BLOCKED.repeat(479)),
+                map(INCARNAM_MAP, new MapCoordinates(-1, 13, 444), WALKABLE.repeat(479)),
+                map(FAR_MAP, new MapCoordinates(7, 7, 500), WALKABLE.repeat(479)),
+                map(FAR_MAP + 1, new MapCoordinates(7, 7, 501), WALKABLE.repeat(479))));
+        maps.place(INCARNAM_MAP, "Champs", "Incarnam", "Zone de départ");
+        maps.place(FAR_MAP, "Champs", "Incarnam", "Zone de départ");
+        maps.place(FAR_MAP + 1, "Plage", "Île des Wabbits", "Îles lointaines");
         admin = character("Gardien");
         player = character("Joueur");
         enterGame.enterGame(admin, adminConnection, true);
@@ -100,6 +108,25 @@ class AdminConsoleServiceTest {
     }
 
     @Test
+    void zoneChoosesBetweenMapsSharingCoordinates() {
+        assertThat(console.execute(admin.id(), "TPPOS -1 13 incarnam").teleported()).hasValueSatisfying(
+                teleported -> assertThat(teleported.map().id()).isEqualTo(INCARNAM_MAP));
+        assertThat(console.execute(admin.id(), "TPPOS -1,13 Continent Amaknien").teleported()).hasValueSatisfying(
+                teleported -> assertThat(teleported.map().id()).isEqualTo(OTHER_MAP));
+        assertThat(console.execute(admin.id(), "TPPOS 7 7 wabbit").teleported()).hasValueSatisfying(
+                teleported -> assertThat(teleported.map().id()).isEqualTo(FAR_MAP + 1));
+    }
+
+    @Test
+    void withoutZoneTheCurrentSuperAreaWinsOtherwiseTheChoiceIsAsked() {
+        assertThat(console.execute(admin.id(), "TPPOS -1 13").teleported()).hasValueSatisfying(
+                teleported -> assertThat(teleported.map().id()).isEqualTo(OTHER_MAP));
+
+        assertThat(errorOf("TPPOS 7 7")).contains("Incarnam", "Île des Wabbits", "TPPOS 7 7 Incarnam");
+        assertThat(errorOf("TPPOS 7 7 bonta")).contains("coordonnées 7,7 dans « bonta »");
+    }
+
+    @Test
     void mistakesAreExplained() {
         assertThat(errorOf("TP 99999")).contains("carte 99999");
         assertThat(errorOf("TPPOS 50 50")).contains("coordonnées 50,50");
@@ -121,7 +148,7 @@ class AdminConsoleServiceTest {
     @Test
     void whereShowsThePosition() {
         assertThat(console.execute(admin.id(), "where").lines()).singleElement().extracting(ConsoleLine::text)
-                .asString().startsWith("Carte 7411 (4,-19");
+                .asString().isEqualTo("Carte 7411 (4,-19 — Amakna, Le village), cellule 100");
     }
 
     private String errorOf(String commandLine) {

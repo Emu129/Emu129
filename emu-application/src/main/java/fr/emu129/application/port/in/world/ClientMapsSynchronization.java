@@ -16,22 +16,23 @@ public sealed interface ClientMapsSynchronization {
      * @param upToDate     cartes déjà identiques au client
      * @param reversioned  cartes passées à la version du client, clé retrouvée à partir de son fichier
      * @param completed    cartes dont les cellules manquaient et ont été lues dans le fichier du client
-     * @param removed      cartes retirées : absentes du client, ou dont la clé reste introuvable
+     * @param unusable     cartes que le client ne peut pas afficher : absentes de ses fichiers, ou clé
+     *                     introuvable. Elles restent dans la base.
      * @param wantedFiles  fichiers que le client devrait avoir pour afficher ces cartes comme la base
      *                     les connaît (ex. 7395_0908261118X.swf)
      */
     record Synchronized(String source, int upToDate, List<Integer> reversioned, List<Integer> completed,
-                        List<Integer> removed, List<String> wantedFiles) implements ClientMapsSynchronization {
+                        List<Integer> unusable, List<String> wantedFiles) implements ClientMapsSynchronization {
 
         public Synchronized {
             wantedFiles = List.copyOf(wantedFiles);
             reversioned = List.copyOf(reversioned);
             completed = List.copyOf(completed);
-            removed = List.copyOf(removed);
+            unusable = List.copyOf(unusable);
         }
 
         public boolean changedAnything() {
-            return !reversioned.isEmpty() || !completed.isEmpty() || !removed.isEmpty();
+            return !reversioned.isEmpty() || !completed.isEmpty();
         }
     }
 }

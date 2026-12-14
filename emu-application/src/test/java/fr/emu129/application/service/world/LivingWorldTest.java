@@ -41,6 +41,7 @@ import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
@@ -80,17 +81,17 @@ class LivingWorldTest {
     LivingWorldTest() {
         maps.saveAll(List.of(map(ASTRUB), map(AMAKNA), map(EMPTY)));
         npcs.saveTemplates(List.of(
-                new NpcTemplate(100, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, 1),
-                new NpcTemplate(101, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1)));
+                new NpcTemplate(100, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, 1),
+                new NpcTemplate(101, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1)));
         npcs.saveSpawns(List.of(new NpcSpawn(100, new MapPosition(ASTRUB, 200), Orientation.SOUTH_WEST),
                 new NpcSpawn(101, new MapPosition(ASTRUB, 202), Orientation.SOUTH_WEST)));
-        npcs.saveQuestions(List.of(new NpcQuestion(1, List.of("[name]"), List.of(11, 12)),
+        npcs.saveQuestions(List.of(new NpcQuestion(1, List.of(DialogParameter.PLAYER_NAME), List.of(11, 12)),
                 new NpcQuestion(2, List.of(), List.of(21, 22))));
         npcs.saveAnswers(List.of(
-                new NpcAnswer(11, List.of(new AnswerAction.NotSupported(5, "1,1"), new AnswerAction.AskQuestion(2))),
+                new NpcAnswer(11, List.of(new AnswerAction.AskQuestion(2))),
                 new NpcAnswer(12, List.of(new AnswerAction.EndDialog())),
                 new NpcAnswer(21, List.of(new AnswerAction.Teleport(new MapPosition(AMAKNA, 150)))),
-                new NpcAnswer(22, List.of(new AnswerAction.NotSupported(4, "100")))));
+                new NpcAnswer(22, List.of())));
         monsters.saveMonsters(List.of(new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2))));
         monsters.saveRules(List.of(new MapMonsterRules(ASTRUB, List.of(new MonsterGrade(31, 2)), 3, 2),
                 new MapMonsterRules(EMPTY, List.of(new MonsterGrade(31, 2)), 3, 2)));

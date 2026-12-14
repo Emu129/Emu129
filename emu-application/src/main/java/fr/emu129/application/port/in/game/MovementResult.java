@@ -14,6 +14,10 @@ public sealed interface MovementResult {
     record Refused(String reason) implements MovementResult {
     }
 
+    /** Le personnage porte plus de pods qu'il ne peut : il ne bouge plus tant qu'il ne s'est pas allégé. */
+    record Overloaded(int usedPods, int maxPods) implements MovementResult {
+    }
+
     /** Le personnage est arrivé sur sa cellule. */
     record Arrived(int cellId) implements MovementResult {
     }

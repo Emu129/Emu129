@@ -19,6 +19,7 @@ public sealed interface InventoryResult {
         UNKNOWN_ITEM,
         WRONG_SLOT,
         LEVEL_TOO_LOW,
+        CONDITIONS_NOT_MET,
         ALREADY_EQUIPPED
     }
 }

@@ -3,6 +3,7 @@ package fr.emu129.application.service.game;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +29,9 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.ItemDraft;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.Orientation;
@@ -47,10 +51,11 @@ class MoveServiceTest {
     private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final RecordingEventPublisher events = new RecordingEventPublisher();
+    private final InMemoryInventoryRepository inventories = new InMemoryInventoryRepository();
     private final EnterGameService enterGame = new EnterGameService(maps,
-            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience()), presence, events,
+            new Inventories(inventories, characters, presence, new FixedExperience()), presence, events,
             characters, new MapPosition(MAP_ID, 311));
-    private final MoveService move = new MoveService(presence, maps, teleporters, characters, events);
+    private final MoveService move = new MoveService(presence, maps, teleporters, characters, events, inventories);
     private final RecordingConnection walker = new RecordingConnection();
     private final RecordingConnection watcher = new RecordingConnection();
     private final RecordingConnection farAway = new RecordingConnection();
@@ -123,5 +128,15 @@ class MoveServiceTest {
         assertThat(presence.playersOn(NEXT_MAP_ID)).hasSize(2);
         assertThat(characters.savedPosition(walkerCharacter.id())).contains(new MapPosition(NEXT_MAP_ID, 300));
         assertThat(events.published()).last().isInstanceOf(PlayerEnteredMap.class);
+    }
+
+    @Test
+    void anOverloadedCharacterCannotMove() {
+        ItemTemplate anvil = new ItemTemplate(1, "Enclume", 15, ItemSuperType.RESOURCE, 1, 1001, 1, List.of());
+        inventories.add(walkerCharacter.id(), new ItemDraft(anvil, 1, Optional.empty(), List.of()));
+
+        assertThat(move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.SOUTH_EAST, 130))))
+                .isEqualTo(new MovementResult.Overloaded(1001, 1000));
+        assertThat(watcher.received()).isEmpty();
     }
 }

@@ -3,6 +3,7 @@ package fr.emu129.domain.item;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.SplittableRandom;
@@ -138,5 +139,50 @@ class InventoryTest {
         assertThat(inventory.add(RING, 1, List.of())).containsExactly(
                 new InventoryChange.Created(new ItemDraft(RING, 1, Optional.empty(), List.of())));
         assertThat(inventory.remove(new ItemId(1), 5)).contains(List.of(new InventoryChange.Deleted(new ItemId(1))));
+    }
+
+    private static final ItemTemplate DEMANDING_HAT = new ItemTemplate(400, "Coiffe exigeante", 16, ItemSuperType.HAT,
+            1, 5, 100, List.of(new ItemEffect(118, 10, 10)), ItemConditions.parse("CS>30"));
+    private static final ItemTemplate STRONG_HAT = new ItemTemplate(401, "Coiffe de force", 16, ItemSuperType.HAT,
+            1, 5, 100, List.of(new ItemEffect(118, 10, 10)));
+    private static final Wearer STRENGTH_25 = new Wearer(LEVEL_10, 9, 0, 0, "Archer",
+            Stats.of(Map.of(Stat.STRENGTH, 25)));
+
+    @Test
+    void conditionsCountTheEquipmentAlreadyWorn() {
+        Inventory bare = new Inventory(List.of(item(1, DEMANDING_HAT, 1, null, List.of(ItemEffect.fixed(118, 10)))));
+        assertThat(bare.move(new ItemId(1), Optional.of(EquipmentSlot.HAT), STRENGTH_25))
+                .isEqualTo(new Inventory.MoveResult.Refused(Inventory.MoveResult.Reason.CONDITIONS_NOT_MET));
+
+        Inventory withRing = new Inventory(List.of(item(1, DEMANDING_HAT, 1, null, List.of(ItemEffect.fixed(118, 10))),
+                item(2, RING, 1, EquipmentSlot.LEFT_RING, STRONG)));
+        assertThat(withRing.move(new ItemId(1), Optional.of(EquipmentSlot.HAT), STRENGTH_25))
+                .isEqualTo(new Inventory.MoveResult.Moved(List.of(
+                        new InventoryChange.Moved(new ItemId(1), Optional.of(EquipmentSlot.HAT)))));
+    }
+
+    @Test
+    void conditionsIgnoreTheItemBeingReplaced() {
+        Inventory inventory = new Inventory(List.of(item(1, STRONG_HAT, 1, EquipmentSlot.HAT,
+                        List.of(ItemEffect.fixed(118, 10))),
+                item(2, DEMANDING_HAT, 1, null, List.of(ItemEffect.fixed(118, 10)))));
+
+        assertThat(inventory.move(new ItemId(2), Optional.of(EquipmentSlot.HAT), STRENGTH_25))
+                .isEqualTo(new Inventory.MoveResult.Refused(Inventory.MoveResult.Reason.CONDITIONS_NOT_MET));
+    }
+
+    @Test
+    void itemsWhoseConditionsNoLongerHoldGoBackToTheBag() {
+        Inventory ringRemoved = new Inventory(List.of(item(1, DEMANDING_HAT, 1, EquipmentSlot.HAT,
+                        List.of(ItemEffect.fixed(118, 10))),
+                item(2, RING, 1, null, STRONG)));
+        assertThat(ringRemoved.unequipUnmet(STRENGTH_25))
+                .as("the hat's own strength does not count for itself")
+                .containsExactly(new InventoryChange.Moved(new ItemId(1), Optional.empty()));
+
+        Inventory ringWorn = new Inventory(List.of(item(1, DEMANDING_HAT, 1, EquipmentSlot.HAT,
+                        List.of(ItemEffect.fixed(118, 10))),
+                item(2, RING, 1, EquipmentSlot.LEFT_RING, STRONG)));
+        assertThat(ringWorn.unequipUnmet(STRENGTH_25)).isEmpty();
     }
 }

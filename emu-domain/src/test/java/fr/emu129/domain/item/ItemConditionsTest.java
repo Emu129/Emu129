@@ -1,0 +1,87 @@
+package fr.emu129.domain.item;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.Map;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+class ItemConditionsTest {
+
+    private static final int CRA = 9;
+    private static final int OSAMODAS = 2;
+    private static final int XELOR = 5;
+
+    private static ConditionSubject subject(int breedId, Map<Stat, Integer> base, Map<Stat, Integer> equipment) {
+        Stats baseStats = Stats.of(base);
+        return new ConditionSubject(60, breedId, 1, 5000, "Silaisie", baseStats, baseStats.plus(Stats.of(equipment)),
+                Set.of(2177));
+    }
+
+    @Test
+    void noConditionsAreAlwaysMet() {
+        assertThat(ItemConditions.parse("  ")).isSameAs(ItemConditions.NONE);
+        assertThat(ItemConditions.NONE.isMetBy(subject(CRA, Map.of(), Map.of()))).isTrue();
+    }
+
+    @Test
+    void uppercaseCharacteristicsCountTheEquipmentAndLowercaseOnlyTheBase() {
+        ItemConditions total = ItemConditions.parse("CS>30");
+        ItemConditions base = ItemConditions.parse("Cs<25");
+
+        ConditionSubject strong = subject(CRA, Map.of(Stat.STRENGTH, 20), Map.of(Stat.STRENGTH, 11));
+        assertThat(total.isMetBy(strong)).isTrue();
+        assertThat(base.isMetBy(strong)).isTrue();
+        assertThat(total.isMetBy(subject(CRA, Map.of(Stat.STRENGTH, 20), Map.of(Stat.STRENGTH, 10)))).isFalse();
+        assertThat(base.isMetBy(subject(CRA, Map.of(Stat.STRENGTH, 25), Map.of()))).isFalse();
+    }
+
+    @Test
+    void andBindsTighterThanOrAndParenthesesGroup() {
+        ItemConditions hammer = ItemConditions.parse("CI>150&CV>150&(PG=2|PG=5)");
+        Map<Stat, Integer> stats = Map.of(Stat.INTELLIGENCE, 151, Stat.VITALITY, 151);
+
+        assertThat(hammer.isMetBy(subject(OSAMODAS, stats, Map.of()))).isTrue();
+        assertThat(hammer.isMetBy(subject(XELOR, stats, Map.of()))).isTrue();
+        assertThat(hammer.isMetBy(subject(CRA, stats, Map.of()))).isFalse();
+        assertThat(hammer.isMetBy(subject(XELOR, Map.of(Stat.INTELLIGENCE, 151), Map.of()))).isFalse();
+
+        ItemConditions either = ItemConditions.parse("PG=9&CA>250|PG=5");
+        assertThat(either.isMetBy(subject(XELOR, Map.of(), Map.of()))).isTrue();
+        assertThat(either.isMetBy(subject(CRA, Map.of(), Map.of()))).isFalse();
+    }
+
+    @Test
+    void readsLevelGenderKamasNameAndOwnedItems() {
+        ConditionSubject subject = subject(CRA, Map.of(), Map.of());
+
+        assertThat(ItemConditions.parse("PL>59").isMetBy(subject)).isTrue();
+        assertThat(ItemConditions.parse("PL<16").isMetBy(subject)).isFalse();
+        assertThat(ItemConditions.parse("PS=0").isMetBy(subject)).isFalse();
+        assertThat(ItemConditions.parse("PK>790000").isMetBy(subject)).isFalse();
+        assertThat(ItemConditions.parse("PN~silaisie").isMetBy(subject)).isTrue();
+        assertThat(ItemConditions.parse("PO=2177").isMetBy(subject)).isTrue();
+        assertThat(ItemConditions.parse("PO!2177").isMetBy(subject)).isFalse();
+    }
+
+    @Test
+    void brokenItemsCanNeverBeWornAndUnsupportedCriteriaAreIgnored() {
+        ConditionSubject subject = subject(CRA, Map.of(), Map.of());
+
+        assertThat(ItemConditions.parse("BI=non équipable").isMetBy(subject)).isFalse();
+        assertThat(ItemConditions.parse("Ps=1&Pa>20").isMetBy(subject)).isTrue();
+        assertThat(ItemConditions.parse("PJ>2,20|PJ>24,20").isMetBy(subject)).isTrue();
+        assertThat(ItemConditions.parse("(PX=3)|(PX=4)").isMetBy(subject)).isTrue();
+        assertThat(ItemConditions.parse("POX10055&POX10054").isMetBy(subject)).isTrue();
+        assertThat(ItemConditions.parse("PL>59\r\n").expression()).isEqualTo("PL>59");
+    }
+
+    @Test
+    void malformedExpressionsAreRejected() {
+        assertThatThrownBy(() -> ItemConditions.parse("CS>4&")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ItemConditions.parse("(CS>4")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ItemConditions.parse("CS>4)")).isInstanceOf(IllegalArgumentException.class);
+    }
+}

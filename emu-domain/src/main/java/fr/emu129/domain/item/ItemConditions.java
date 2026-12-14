@@ -1,0 +1,274 @@
+package fr.emu129.domain.item;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Conditions pour porter (ou utiliser) un objet, écrites comme le client 1.29.1 les affiche : des critères
+ * reliés par {@code &} (et), {@code |} (ou) et des parenthèses, par exemple {@code CI>150&CV>150&(PG=2|PG=5)}.
+ *
+ * <p>Chaque critère tient en deux lettres, un opérateur ({@code = ! < > ~}) et une valeur :
+ * <ul>
+ *   <li>{@code CS CI CA CW CC CV CM CP} : force, intelligence, agilité, sagesse, chance, vitalité, PM et PA
+ *       totaux (équipement compris) ; en minuscule après le C ({@code Cs}…), les valeurs de base seules ;</li>
+ *   <li>{@code PL} niveau, {@code PG} classe, {@code PS} sexe (0 homme, 1 femme), {@code PK} kamas,
+ *       {@code PN} nom du personnage, {@code PO} possède l'objet (numéro de modèle) ;</li>
+ *   <li>{@code BI} : objet qu'on ne peut jamais porter.</li>
+ * </ul>
+ * Les critères qui portent sur ce que le serveur ne gère pas encore (métiers, alignement, quêtes, rang de
+ * maître du jeu, mariage…) sont considérés comme remplis.
+ */
+public final class ItemConditions {
+
+    public static final ItemConditions NONE = new ItemConditions("", Optional.empty());
+
+    private final String expression;
+    private final Optional<Node> root;
+
+    private ItemConditions(String expression, Optional<Node> root) {
+        this.expression = expression;
+        this.root = root;
+    }
+
+    /**
+     * Lit une expression du client ; vide ou blanche, l'objet n'a aucune condition.
+     *
+     * @throws IllegalArgumentException si l'expression est mal formée
+     */
+    public static ItemConditions parse(String expression) {
+        Objects.requireNonNull(expression, "expression");
+        String trimmed = expression.strip();
+        if (trimmed.isEmpty()) {
+            return NONE;
+        }
+        Parser parser = new Parser(trimmed);
+        Node root = parser.expression();
+        if (!parser.atEnd()) {
+            throw new IllegalArgumentException("Unexpected '" + parser.peek() + "' in conditions: " + trimmed);
+        }
+        return new ItemConditions(trimmed, Optional.of(root));
+    }
+
+    public String expression() {
+        return expression;
+    }
+
+    public boolean isEmpty() {
+        return root.isEmpty();
+    }
+
+    public boolean isMetBy(ConditionSubject subject) {
+        Objects.requireNonNull(subject, "subject");
+        return root.map(node -> node.isMetBy(subject)).orElse(true);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof ItemConditions conditions && expression.equals(conditions.expression);
+    }
+
+    @Override
+    public int hashCode() {
+        return expression.hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "ItemConditions[" + expression + "]";
+    }
+
+    // --- Arbre des conditions -----------------------------------------------------------------
+
+    private sealed interface Node {
+        boolean isMetBy(ConditionSubject subject);
+    }
+
+    private record All(List<Node> nodes) implements Node {
+        @Override
+        public boolean isMetBy(ConditionSubject subject) {
+            return nodes.stream().allMatch(node -> node.isMetBy(subject));
+        }
+    }
+
+    private record AnyOf(List<Node> nodes) implements Node {
+        @Override
+        public boolean isMetBy(ConditionSubject subject) {
+            return nodes.stream().anyMatch(node -> node.isMetBy(subject));
+        }
+    }
+
+    private record Criterion(String name, char operator, String value) implements Node {
+
+        @Override
+        public boolean isMetBy(ConditionSubject subject) {
+            return switch (name) {
+                case "BI" -> false;
+                case "PL" -> compare(subject.level());
+                case "PG" -> compare(subject.breedId());
+                case "PS" -> compare(subject.genderId());
+                case "PK" -> compare(subject.kamas());
+                case "PN" -> compareName(subject.name());
+                case "PO" -> owns(subject);
+                default -> characteristic(subject);
+            };
+        }
+
+        private boolean characteristic(ConditionSubject subject) {
+            if (name.charAt(0) != 'C') {
+                return true;
+            }
+            Optional<Stat> stat = switch (Character.toUpperCase(name.charAt(1))) {
+                case 'S' -> Optional.of(Stat.STRENGTH);
+                case 'I' -> Optional.of(Stat.INTELLIGENCE);
+                case 'A' -> Optional.of(Stat.AGILITY);
+                case 'W' -> Optional.of(Stat.WISDOM);
+                case 'C' -> Optional.of(Stat.CHANCE);
+                case 'V' -> Optional.of(Stat.VITALITY);
+                case 'M' -> Optional.of(Stat.MOVEMENT_POINTS);
+                case 'P' -> Optional.of(Stat.ACTION_POINTS);
+                default -> Optional.empty();
+            };
+            if (stat.isEmpty()) {
+                return true;
+            }
+            Stats stats = Character.isUpperCase(name.charAt(1)) ? subject.totalStats() : subject.baseStats();
+            return compare(stats.get(stat.get()));
+        }
+
+        private boolean owns(ConditionSubject subject) {
+            Optional<Long> templateId = number();
+            if (templateId.isEmpty()) {
+                return true;
+            }
+            boolean owned = subject.ownedTemplateIds().contains(templateId.get().intValue());
+            return switch (operator) {
+                case '=' -> owned;
+                case '!' -> !owned;
+                default -> true;
+            };
+        }
+
+        private boolean compareName(String characterName) {
+            String expected = value.strip();
+            return switch (operator) {
+                case '=' -> characterName.equals(expected);
+                case '!' -> !characterName.equals(expected);
+                case '~' -> characterName.toLowerCase(Locale.ROOT).equals(expected.toLowerCase(Locale.ROOT));
+                default -> true;
+            };
+        }
+
+        private boolean compare(long actual) {
+            Optional<Long> expected = number();
+            if (expected.isEmpty()) {
+                return true;
+            }
+            long threshold = expected.get();
+            return switch (operator) {
+                case '=', '~' -> actual == threshold;
+                case '!' -> actual != threshold;
+                case '<' -> actual < threshold;
+                case '>' -> actual > threshold;
+                default -> true;
+            };
+        }
+
+        /** Première valeur numérique ({@code PJ>2,20} : métier 2, niveau 20 ; seul le premier nombre compte ici). */
+        private Optional<Long> number() {
+            String first = value.split(",", 2)[0].strip();
+            try {
+                return Optional.of(Long.parseLong(first));
+            } catch (NumberFormatException e) {
+                return Optional.empty();
+            }
+        }
+    }
+
+    // --- Lecture ------------------------------------------------------------------------------
+
+    private static final class Parser {
+
+        private final String text;
+        private int position;
+
+        Parser(String text) {
+            this.text = text;
+        }
+
+        boolean atEnd() {
+            skipSpaces();
+            return position >= text.length();
+        }
+
+        char peek() {
+            return text.charAt(position);
+        }
+
+        Node expression() {
+            List<Node> alternatives = new ArrayList<>();
+            alternatives.add(conjunction());
+            while (accept('|')) {
+                alternatives.add(conjunction());
+            }
+            return alternatives.size() == 1 ? alternatives.getFirst() : new AnyOf(List.copyOf(alternatives));
+        }
+
+        private Node conjunction() {
+            List<Node> terms = new ArrayList<>();
+            terms.add(term());
+            while (accept('&')) {
+                terms.add(term());
+            }
+            return terms.size() == 1 ? terms.getFirst() : new All(List.copyOf(terms));
+        }
+
+        private Node term() {
+            if (accept('(')) {
+                Node inner = expression();
+                if (!accept(')')) {
+                    throw new IllegalArgumentException("Missing ')' in conditions: " + text);
+                }
+                return inner;
+            }
+            return criterion();
+        }
+
+        private Node criterion() {
+            skipSpaces();
+            if (position + 2 > text.length()
+                    || !Character.isLetter(text.charAt(position)) || !Character.isLetter(text.charAt(position + 1))) {
+                throw new IllegalArgumentException("Criterion expected at " + position + " in conditions: " + text);
+            }
+            String name = text.substring(position, position + 2);
+            position += 2;
+            char operator = position < text.length() ? text.charAt(position) : '\0';
+            if (operator == '\0' || "&|()".indexOf(operator) >= 0) {
+                return new Criterion(name, '\0', "");
+            }
+            position++;
+            int start = position;
+            while (position < text.length() && "&|()".indexOf(text.charAt(position)) < 0) {
+                position++;
+            }
+            return new Criterion(name, operator, text.substring(start, position));
+        }
+
+        private boolean accept(char expected) {
+            skipSpaces();
+            if (position < text.length() && text.charAt(position) == expected) {
+                position++;
+                return true;
+            }
+            return false;
+        }
+
+        private void skipSpaces() {
+            while (position < text.length() && Character.isWhitespace(text.charAt(position))) {
+                position++;
+            }
+        }
+    }
+}

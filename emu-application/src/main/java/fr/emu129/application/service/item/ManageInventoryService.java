@@ -13,6 +13,7 @@ import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.Wearer;
 
 public final class ManageInventoryService implements ManageInventoryUseCase {
 
@@ -41,15 +42,18 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             return new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT);
         }
         Inventory inventory = inventories.of(characterId);
-        return switch (inventory.move(new ItemId(itemId), target, player.get().character().level())) {
+        Wearer wearer = player.get().character().wearer();
+        return switch (inventory.move(new ItemId(itemId), target, wearer)) {
             case Inventory.MoveResult.Moved moved -> {
-                inventories.apply(characterId, inventory, moved.changes());
+                Inventory after = inventories.apply(characterId, inventory, moved.changes());
+                inventories.apply(characterId, after, after.unequipUnmet(wearer));
                 yield new InventoryResult.Done();
             }
             case Inventory.MoveResult.Refused refused -> new InventoryResult.Refused(switch (refused.reason()) {
                 case UNKNOWN_ITEM -> InventoryResult.Reason.UNKNOWN_ITEM;
                 case WRONG_SLOT -> InventoryResult.Reason.WRONG_SLOT;
                 case LEVEL_TOO_LOW -> InventoryResult.Reason.LEVEL_TOO_LOW;
+                case CONDITIONS_NOT_MET -> InventoryResult.Reason.CONDITIONS_NOT_MET;
                 case ALREADY_EQUIPPED -> InventoryResult.Reason.ALREADY_EQUIPPED;
             });
         };

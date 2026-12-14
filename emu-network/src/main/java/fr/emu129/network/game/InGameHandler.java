@@ -49,6 +49,10 @@ final class InGameHandler {
     static final int LIFE_REGENERATION_MILLIS = 2000;
     static final String WELCOME_MESSAGE_ID = "189";
     static final String CURRENT_ADDRESS_MESSAGE_ID = "0153";
+    /** « Tes caractéristiques ne conviennent pas » : conditions d'un objet non remplies. */
+    static final String CONDITIONS_NOT_MET_MESSAGE_ID = "119";
+    /** « Vous êtes trop chargé. Jetez quelques objets afin de pouvoir bouger. » */
+    static final String OVERLOADED_MESSAGE_ID = "112";
     /** Une seule action à la fois hors combat : son numéro est toujours 0, comme sur le serveur officiel. */
     static final int MOVEMENT_ACTION_ID = 0;
     private static final int ROLE_PLAY_CONTEXT = 1;
@@ -241,10 +245,14 @@ final class InGameHandler {
     private void refuseIfNeeded(InventoryResult result) {
         if (result instanceof InventoryResult.Refused refused) {
             LOGGER.debug("Item action of {} refused: {}", character.name().value(), refused.reason());
+            if (refused.reason() == InventoryResult.Reason.CONDITIONS_NOT_MET) {
+                sink.send(new ChatResponse.InfoMessage(CONDITIONS_NOT_MET_MESSAGE_ID, ""));
+                return;
+            }
             sink.send(new InGameResponse.ItemRefused(switch (refused.reason()) {
                 case LEVEL_TOO_LOW -> InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
                 case ALREADY_EQUIPPED -> InGameResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
-                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT -> InGameResponse.ItemRefused.Reason.OTHER;
+                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET -> InGameResponse.ItemRefused.Reason.OTHER;
             }));
         }
     }
@@ -433,7 +441,11 @@ final class InGameHandler {
         MovementResult result = InGameMapper.toSteps(request.path())
                 .map(steps -> useCases.move().startMovement(character.id(), steps))
                 .orElseGet(() -> new MovementResult.Refused("unknown direction"));
-        if (result instanceof MovementResult.Refused refused) {
+        if (result instanceof MovementResult.Overloaded) {
+            LOGGER.debug("Movement of {} refused: overloaded", character.name().value());
+            sink.send(new InGameResponse.ActionRefused());
+            sink.send(new ChatResponse.InfoMessage(OVERLOADED_MESSAGE_ID, ""));
+        } else if (result instanceof MovementResult.Refused refused) {
             LOGGER.debug("Movement of {} refused: {}", character.name().value(), refused.reason());
             sink.send(new InGameResponse.ActionRefused());
         } else {

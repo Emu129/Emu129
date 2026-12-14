@@ -15,6 +15,8 @@ import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
 import fr.emu129.application.port.in.character.SelectedCharacter;
+import fr.emu129.application.port.in.exchange.ExchangeUseCase;
+import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
@@ -92,6 +94,9 @@ class GameSessionTest {
     private final List<CharacterId> left = new ArrayList<>();
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
+    private final List<String> exchanges = new ArrayList<>();
+    private static final ItemTemplate BREAD = new ItemTemplate(2025, "Pain", 33, ItemSuperType.FOOD, 1, 1, 10,
+            List.of());
 
     private GameSession session(Optional<PlayerCharacter> selectable, boolean mapExists) {
         return new GameSession(sink, new GameSettings(1, 1000, "Bienvenue !", "00ff00"), new GameUseCases(
@@ -240,7 +245,121 @@ class GameSessionTest {
                     public InventoryResult destroyItem(CharacterId characterId, long itemId, int quantity) {
                         return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
                     }
+                },
+                new ExchangeUseCase() {
+                    @Override
+                    public ShopOpening openShop(CharacterId characterId, int npcActorId) {
+                        return npcActorId == -1
+                                ? new ShopOpening.Opened(-1, List.of(BREAD, new ItemTemplate(8243, "Coiffe du Bouftou",
+                                        16, ItemSuperType.HAT, 1, 5, 300, List.of(new ItemEffect(125, 1, 30)))))
+                                : new ShopOpening.Refused("no shop");
+                    }
+
+                    @Override
+                    public boolean buy(CharacterId characterId, int templateId, int quantity) {
+                        exchanges.add("buy " + templateId + "x" + quantity);
+                        return templateId == BREAD.id();
+                    }
+
+                    @Override
+                    public boolean sell(CharacterId characterId, long itemId, int quantity) {
+                        exchanges.add("sell " + itemId + "x" + quantity);
+                        return itemId == 12;
+                    }
+
+                    @Override
+                    public TradeRequest requestTrade(CharacterId characterId, long targetId) {
+                        if (targetId == 4) {
+                            connection.notify(new GameNotification.TradeRequested(characterId, new CharacterId(4)));
+                            return TradeRequest.SENT;
+                        }
+                        return targetId == 5 ? TradeRequest.BUSY : TradeRequest.UNKNOWN_TARGET;
+                    }
+
+                    @Override
+                    public void acceptTrade(CharacterId characterId) {
+                        connection.notify(new GameNotification.TradeOpened());
+                    }
+
+                    @Override
+                    public void offerItem(CharacterId characterId, long itemId, int quantity) {
+                        exchanges.add("offer " + itemId + "x" + quantity);
+                    }
+
+                    @Override
+                    public void withdrawItem(CharacterId characterId, long itemId, int quantity) {
+                        exchanges.add("withdraw " + itemId + "x" + quantity);
+                    }
+
+                    @Override
+                    public void offerKamas(CharacterId characterId, long amount) {
+                        exchanges.add("kamas " + amount);
+                    }
+
+                    @Override
+                    public void toggleReady(CharacterId characterId) {
+                        connection.notify(new GameNotification.TradeReadinessChanged(characterId, true));
+                    }
+
+                    @Override
+                    public void leave(CharacterId characterId) {
+                        exchanges.add("leave");
+                        if (connection != null) {
+                            connection.notify(new GameNotification.ExchangeClosed(false));
+                        }
+                    }
                 }));
+    }
+
+    @Test
+    void shopsAndTradesAreRelayedToTheExchangeUseCase() {
+        ItemTemplate hat = new ItemTemplate(8243, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 300, List.of());
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+
+        session.onMessage("ER0|-1");
+        assertThat(sink.sent()).endsWith("ECK0|-1", "EL2025;|8243;7d#1#1e#0#1d30+0");
+        session.onMessage("ER0|-7");
+        assertThat(sink.last()).isEqualTo("EREE");
+        session.onMessage("EB2025|3");
+        assertThat(sink.last()).isEqualTo("EBK");
+        session.onMessage("EB8243|1");
+        assertThat(sink.last()).isEqualTo("EBE");
+        session.onMessage("ES12|2");
+        assertThat(sink.last()).isEqualTo("ESK");
+        session.onMessage("EV");
+        assertThat(sink.last()).isEqualTo("EV");
+
+        session.onMessage("ER1|4");
+        assertThat(sink.last()).isEqualTo("ERK9|4|1");
+        session.onMessage("ER1|5");
+        assertThat(sink.last()).isEqualTo("EREO");
+        session.onMessage("EA");
+        assertThat(sink.last()).isEqualTo("ECK1");
+        session.onMessage("EMO+12|2");
+        session.onMessage("EMO-12|1");
+        session.onMessage("EMG150");
+        session.onMessage("EK");
+        assertThat(sink.last()).isEqualTo("EK19");
+
+        Item offered = new Item(new ItemId(30), hat, 1, Optional.empty(), List.of(ItemEffect.fixed(125, 20)));
+        connection.notify(new GameNotification.TradeItemChanged(true, offered, 2));
+        connection.notify(new GameNotification.TradeItemChanged(false, offered, 1));
+        connection.notify(new GameNotification.TradeItemChanged(false, offered, 0));
+        connection.notify(new GameNotification.TradeKamasChanged(true, 150));
+        connection.notify(new GameNotification.TradeKamasChanged(false, 20));
+        connection.notify(new GameNotification.TradeReadinessChanged(new CharacterId(4), false));
+        connection.notify(new GameNotification.ExchangeClosed(true));
+        assertThat(sink.sent()).endsWith("EMKO+30|2", "EmKO+30|1|8243|7d#14#0#0#0d0+20", "EmKO-30", "EMKG150",
+                "EmKG20", "EK04", "EVa");
+        assertThat(exchanges).containsExactly("buy 2025x3", "buy 8243x1", "sell 12x2", "leave", "offer 12x2",
+                "withdraw 12x1", "kamas 150");
+
+        session.onDisconnected();
+        assertThat(exchanges).endsWith("leave");
     }
 
     @Test
@@ -408,7 +527,7 @@ class GameSessionTest {
 
     @Test
     void itemsAreListedAtSelectionAndChangesReachTheClient() {
-        ItemTemplate hat = new ItemTemplate(8243, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, List.of());
+        ItemTemplate hat = new ItemTemplate(8243, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 300, List.of());
         inventory = new Inventory(List.of(new Item(new ItemId(12), hat, 1, Optional.of(EquipmentSlot.HAT),
                 List.of(ItemEffect.fixed(125, 20)))));
         GameSession session = session(Optional.of(CRA), true);

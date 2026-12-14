@@ -157,4 +157,43 @@ public sealed interface GameNotification {
             Objects.requireNonNull(accessories, "accessories");
         }
     }
+
+    /** Un joueur propose un échange à un autre ; les deux le voient. */
+    record TradeRequested(CharacterId initiator, CharacterId target) implements GameNotification {
+        public TradeRequested {
+            Objects.requireNonNull(initiator, "initiator");
+            Objects.requireNonNull(target, "target");
+        }
+    }
+
+    /** La demande est acceptée : la table d'échange s'ouvre. */
+    record TradeOpened() implements GameNotification {
+    }
+
+    /**
+     * Des exemplaires d'un objet sont posés sur la table, ou repris (quantité 0).
+     *
+     * @param own      objet du joueur lui-même ; sinon de l'autre joueur, qui doit le voir en entier
+     * @param quantity exemplaires désormais sur la table
+     */
+    record TradeItemChanged(boolean own, Item item, int quantity) implements GameNotification {
+        public TradeItemChanged {
+            Objects.requireNonNull(item, "item");
+        }
+    }
+
+    /** Kamas posés sur la table par le joueur lui-même ou par l'autre. */
+    record TradeKamasChanged(boolean own, long kamas) implements GameNotification {
+    }
+
+    /** Un des deux joueurs valide ou dévalide l'échange. */
+    record TradeReadinessChanged(CharacterId characterId, boolean ready) implements GameNotification {
+        public TradeReadinessChanged {
+            Objects.requireNonNull(characterId, "characterId");
+        }
+    }
+
+    /** Fin du commerce (étal ou échange) ; completed si l'échange a eu lieu. */
+    record ExchangeClosed(boolean completed) implements GameNotification {
+    }
 }

@@ -9,6 +9,8 @@ import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.SelectedCharacter;
+import fr.emu129.application.port.in.exchange.ExchangeUseCase;
+import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MovementResult;
@@ -55,6 +57,9 @@ final class InGameHandler {
     private static final String PRIVATE_ECHO = "T";
     /** Compétence « Utiliser » d'un zaap. */
     private static final int USE_ZAAP_SKILL = 114;
+    /** ERE : commerce impossible (cible absente…) ou joueur déjà occupé. */
+    private static final char EXCHANGE_IMPOSSIBLE = 'E';
+    private static final char EXCHANGE_BUSY = 'O';
 
     private final MessageSink sink;
     private final GameSettings settings;
@@ -143,11 +148,64 @@ final class InGameHandler {
                     useCases.manageInventory().moveItem(character.id(), move.itemId(), move.position()));
             case GameRequest.ItemDestruction destruction -> refuseIfNeeded(
                     useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
+            case GameRequest.ExchangeRequest exchange -> requestExchange(exchange);
+            case GameRequest.ExchangeAccept accept -> useCases.exchange().acceptTrade(character.id());
+            case GameRequest.ExchangeReady ready -> useCases.exchange().toggleReady(character.id());
+            case GameRequest.ExchangeLeave leaveExchange -> useCases.exchange().leave(character.id());
+            case GameRequest.ShopBuy buy -> sink.send(new InGameResponse.ShopBought(
+                    useCases.exchange().buy(character.id(), buy.templateId(), buy.quantity())));
+            case GameRequest.ShopSell sell -> sink.send(new InGameResponse.ShopSold(
+                    useCases.exchange().sell(character.id(), sell.itemId(), sell.quantity())));
+            case GameRequest.ExchangeItemMove move -> {
+                if (move.added()) {
+                    useCases.exchange().offerItem(character.id(), move.itemId(), move.quantity());
+                } else {
+                    useCases.exchange().withdrawItem(character.id(), move.itemId(), move.quantity());
+                }
+            }
+            case GameRequest.ExchangeKamas kamas -> useCases.exchange().offerKamas(character.id(), kamas.amount());
             default -> {
                 return false;
             }
         }
         return true;
+    }
+
+    /** ER0 ouvre l'étal d'un PNJ, ER1 propose un échange à un joueur ; les autres commerces viendront plus tard. */
+    private void requestExchange(GameRequest.ExchangeRequest request) {
+        if (!inGame) {
+            return;
+        }
+        switch (request.type()) {
+            case GameRequest.ExchangeRequest.NPC_SHOP -> {
+                ShopOpening opening = request.targetId() < Integer.MIN_VALUE || request.targetId() > Integer.MAX_VALUE
+                        ? new ShopOpening.Refused("NPC id out of range")
+                        : useCases.exchange().openShop(character.id(), (int) request.targetId());
+                switch (opening) {
+                    case ShopOpening.Opened opened -> {
+                        sink.send(new InGameResponse.ShopOpened(opened.npcActorId()));
+                        sink.send(new InGameResponse.ShopItems(opened.offered().stream()
+                                .map(InGameMapper::toShopItem).toList()));
+                    }
+                    case ShopOpening.Refused refused -> {
+                        LOGGER.debug("Shop of {} refused: {}", character.name().value(), refused.reason());
+                        sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                    }
+                }
+            }
+            case GameRequest.ExchangeRequest.PLAYER_TRADE -> {
+                ExchangeUseCase.TradeRequest outcome = useCases.exchange().requestTrade(character.id(),
+                        request.targetId());
+                if (outcome != ExchangeUseCase.TradeRequest.SENT) {
+                    sink.send(new InGameResponse.ExchangeRequestRefused(
+                            outcome == ExchangeUseCase.TradeRequest.BUSY ? EXCHANGE_BUSY : EXCHANGE_IMPOSSIBLE));
+                }
+            }
+            default -> {
+                LOGGER.debug("Exchange type {} not supported yet", request.type());
+                sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+            }
+        }
     }
 
     private void refuseIfNeeded(InventoryResult result) {
@@ -187,6 +245,7 @@ final class InGameHandler {
     void leave() {
         if (inGame) {
             inGame = false;
+            useCases.exchange().leave(character.id());
             useCases.leaveGame().leaveGame(character.id());
         }
     }

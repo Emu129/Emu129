@@ -23,7 +23,7 @@ import fr.emu129.domain.item.ItemTemplate;
 public final class JdbcItemTemplateRepository implements ItemTemplateRepository {
 
     private static final String SELECT = """
-            SELECT t.id, t.name, t.type_id, y.super_type_id, t.level, t.weight
+            SELECT t.id, t.name, t.type_id, y.super_type_id, t.level, t.weight, t.price
             FROM item_templates t JOIN item_types y ON y.id = t.type_id""";
 
     private final JdbcTemplate jdbc;
@@ -36,6 +36,15 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
     @Override
     public Optional<ItemTemplate> findById(int id) {
         return Optional.ofNullable(findByIds(Set.of(id)).get(id));
+    }
+
+    @Override
+    public List<ItemTemplate> findSoldBy(int npcTemplateId) {
+        List<Integer> ids = jdbc.queryForList(
+                "SELECT item_template_id FROM npc_sales WHERE npc_template_id = ? ORDER BY position",
+                Integer.class, npcTemplateId);
+        Map<Integer, ItemTemplate> found = findByIds(ids);
+        return ids.stream().map(found::get).filter(Objects::nonNull).toList();
     }
 
     /** Modèles trouvés, par identifiant ; les inconnus sont absents. */
@@ -76,7 +85,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                     int id = row.getInt("id");
                     templates.put(id, new ItemTemplate(id, row.getString("name"), row.getInt("type_id"),
                             ItemSuperType.fromId(row.getInt("super_type_id")).orElse(ItemSuperType.OTHER),
-                            row.getInt("level"), row.getInt("weight"), effects.getOrDefault(id, List.of())));
+                            row.getInt("level"), row.getInt("weight"), row.getInt("price"), effects.getOrDefault(id, List.of())));
                 },
                 arguments);
         return List.copyOf(templates.values());

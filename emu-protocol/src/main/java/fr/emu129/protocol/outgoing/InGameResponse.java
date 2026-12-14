@@ -507,4 +507,124 @@ public sealed interface InGameResponse extends ServerMessage {
             return "Oa" + actorId + '|' + accessories.encode();
         }
     }
+
+    /** ERK initiateur|invité|1 : un échange est proposé (montré aux deux joueurs). */
+    record TradeRequested(long initiatorId, long targetId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ERK" + initiatorId + '|' + targetId + "|1";
+        }
+    }
+
+    /** ERE raison : demande d'échange impossible ; E (joueur introuvable), O (occupé). */
+    record ExchangeRequestRefused(char reason) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ERE" + reason;
+        }
+    }
+
+    /** ECK0|PNJ : l'étal d'un PNJ s'ouvre. */
+    record ShopOpened(int npcActorId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ECK0|" + npcActorId;
+        }
+    }
+
+    /** ECK1 : la table d'échange entre joueurs s'ouvre. */
+    record TradeOpened() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ECK1";
+        }
+    }
+
+    /** EL modèle;fourchettes|… : ce que vend le PNJ. */
+    record ShopItems(List<ShopItem> items) implements InGameResponse {
+
+        public ShopItems {
+            items = List.copyOf(items);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder text = new StringBuilder("EL");
+            for (int i = 0; i < items.size(); i++) {
+                if (i > 0) {
+                    text.append('|');
+                }
+                text.append(items.get(i).templateId()).append(';')
+                        .append(ItemView.encodeEffects(items.get(i).effects()));
+            }
+            return text.toString();
+        }
+
+        /** Un objet de l'étal, avec les fourchettes de ses effets. */
+        public record ShopItem(int templateId, List<ItemView.Effect> effects) {
+            public ShopItem {
+                effects = List.copyOf(effects);
+            }
+        }
+    }
+
+    /** EBK : achat réussi ; EBE : achat refusé. */
+    record ShopBought(boolean done) implements InGameResponse {
+        @Override
+        public String encode() {
+            return done ? "EBK" : "EBE";
+        }
+    }
+
+    /** ESK : vente réussie ; ESE : vente refusée. */
+    record ShopSold(boolean done) implements InGameResponse {
+        @Override
+        public String encode() {
+            return done ? "ESK" : "ESE";
+        }
+    }
+
+    /**
+     * EMKO+objet|quantité (le sien) ou EmKO+objet|quantité|modèle|effets (celui de l'autre joueur) ; EMKO-objet
+     * ou EmKO-objet quand il quitte la table.
+     */
+    record TradeItemChanged(boolean own, ItemView item, int quantity) implements InGameResponse {
+        public TradeItemChanged {
+            Objects.requireNonNull(item, "item");
+        }
+
+        @Override
+        public String encode() {
+            String prefix = own ? "EMKO" : "EmKO";
+            if (quantity <= 0) {
+                return prefix + '-' + item.id();
+            }
+            return prefix + '+' + item.id() + '|' + quantity
+                    + (own ? "" : "|" + item.templateId() + '|' + ItemView.encodeEffects(item.effects()));
+        }
+    }
+
+    /** EMKG montant (les siens) ou EmKG montant (ceux de l'autre joueur) : kamas sur la table. */
+    record TradeKamasChanged(boolean own, long kamas) implements InGameResponse {
+        @Override
+        public String encode() {
+            return (own ? "EMKG" : "EmKG") + kamas;
+        }
+    }
+
+    /** EK1joueur ou EK0joueur : un joueur valide ou dévalide l'échange. */
+    record TradeReadinessChanged(long characterId, boolean ready) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "EK" + (ready ? '1' : '0') + characterId;
+        }
+    }
+
+    /** EVa : échange conclu ; EV : étal fermé, échange refusé ou annulé. */
+    record ExchangeClosed(boolean completed) implements InGameResponse {
+        @Override
+        public String encode() {
+            return completed ? "EVa" : "EV";
+        }
+    }
 }

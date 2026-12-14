@@ -32,6 +32,7 @@ import fr.emu129.application.service.character.DeleteCharacterService;
 import fr.emu129.application.service.character.ListCharactersService;
 import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
+import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
@@ -191,6 +192,12 @@ class ApplicationConfiguration {
     @Bean
     ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories) {
         return new ManageInventoryService(presence, inventories);
+    }
+
+    @Bean
+    ExchangeService exchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                                    ItemTemplateRepository itemTemplates, Inventories inventories) {
+        return new ExchangeService(presence, maps, populations, itemTemplates, inventories, new SplittableRandom());
     }
 
     @Bean

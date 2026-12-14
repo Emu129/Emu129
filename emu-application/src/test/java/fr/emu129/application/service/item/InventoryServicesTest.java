@@ -69,10 +69,10 @@ class InventoryServicesTest {
     private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
             new FixedExperience());
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(
-            new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, List.of(VITALITY)),
-            new ItemTemplate(OTHER_HAT, "Coiffe du Tofu", 16, ItemSuperType.HAT, 1, 5, List.of()),
-            new ItemTemplate(HIGH_LEVEL_HAT, "Coiffe de Maître", 16, ItemSuperType.HAT, 150, 5, List.of()),
-            new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, List.of()));
+            new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 1000, List.of(VITALITY)),
+            new ItemTemplate(OTHER_HAT, "Coiffe du Tofu", 16, ItemSuperType.HAT, 1, 5, 800, List.of()),
+            new ItemTemplate(HIGH_LEVEL_HAT, "Coiffe de Maître", 16, ItemSuperType.HAT, 150, 5, 90000, List.of()),
+            new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15, List.of()));
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,

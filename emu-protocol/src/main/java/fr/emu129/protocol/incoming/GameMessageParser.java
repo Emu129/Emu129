@@ -85,6 +85,13 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "character id is not a number"));
             case "OM" -> parseItemMove(raw, body);
             case "Od" -> parseItemDestruction(raw, body);
+            case "ER" -> parseExchangeRequest(raw, body);
+            case "EA" -> new GameRequest.ExchangeAccept();
+            case "EK" -> new GameRequest.ExchangeReady();
+            case "EV" -> new GameRequest.ExchangeLeave();
+            case "EB" -> parseShopBuy(raw, body);
+            case "ES" -> parseShopSell(raw, body);
+            case "EM" -> parseExchangeMove(raw, body);
             default -> new ClientMessage.Unknown(raw);
         };
     }
@@ -114,6 +121,66 @@ public final class GameMessageParser {
         return id.isPresent() && quantity.isPresent()
                 ? new GameRequest.ItemDestruction(id.get(), quantity.get())
                 : new ClientMessage.Malformed(raw, "id and quantity must be numbers");
+    }
+
+    /** ER type|cible, parfois suivi d'une cellule. */
+    private static ClientMessage parseExchangeRequest(String raw, String body) {
+        String[] fields = body.split("\\|");
+        if (fields.length < 2) {
+            return new ClientMessage.Malformed(raw, "expected type|target");
+        }
+        Optional<Integer> type = Numbers.parseInt(fields[0]);
+        Optional<Long> target = Numbers.parseLong(fields[1]);
+        return type.isPresent() && target.isPresent()
+                ? new GameRequest.ExchangeRequest(type.get(), target.get())
+                : new ClientMessage.Malformed(raw, "type and target must be numbers");
+    }
+
+    /** EB modèle|quantité. */
+    private static ClientMessage parseShopBuy(String raw, String body) {
+        String[] fields = body.split("\\|");
+        if (fields.length != 2) {
+            return new ClientMessage.Malformed(raw, "expected template|quantity");
+        }
+        Optional<Integer> template = Numbers.parseInt(fields[0]);
+        Optional<Integer> quantity = Numbers.parseInt(fields[1]);
+        return template.isPresent() && quantity.isPresent()
+                ? new GameRequest.ShopBuy(template.get(), quantity.get())
+                : new ClientMessage.Malformed(raw, "template and quantity must be numbers");
+    }
+
+    /** ES objet|quantité. */
+    private static ClientMessage parseShopSell(String raw, String body) {
+        String[] fields = body.split("\\|");
+        if (fields.length != 2) {
+            return new ClientMessage.Malformed(raw, "expected item|quantity");
+        }
+        Optional<Long> item = Numbers.parseLong(fields[0]);
+        Optional<Integer> quantity = Numbers.parseInt(fields[1]);
+        return item.isPresent() && quantity.isPresent()
+                ? new GameRequest.ShopSell(item.get(), quantity.get())
+                : new ClientMessage.Malformed(raw, "item and quantity must be numbers");
+    }
+
+    /** EMO+objet|quantité, EMO-objet|quantité ou EMG montant. */
+    private static ClientMessage parseExchangeMove(String raw, String body) {
+        if (body.startsWith("G")) {
+            return Numbers.parseLong(body.substring(1))
+                    .<ClientMessage>map(GameRequest.ExchangeKamas::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "kamas are not a number"));
+        }
+        if (body.length() < 2 || body.charAt(0) != 'O' || body.charAt(1) != '+' && body.charAt(1) != '-') {
+            return new ClientMessage.Unknown(raw);
+        }
+        String[] fields = body.substring(2).split("\\|");
+        if (fields.length < 2) {
+            return new ClientMessage.Malformed(raw, "expected item|quantity");
+        }
+        Optional<Long> item = Numbers.parseLong(fields[0]);
+        Optional<Integer> quantity = Numbers.parseInt(fields[1]);
+        return item.isPresent() && quantity.isPresent()
+                ? new GameRequest.ExchangeItemMove(body.charAt(1) == '+', item.get(), quantity.get())
+                : new ClientMessage.Malformed(raw, "item and quantity must be numbers");
     }
 
     private static ClientMessage contactName(String raw, String body, Function<String, GameRequest> request) {

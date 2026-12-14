@@ -84,7 +84,7 @@ class LivingWorldTest {
     private final TeleportService teleport = new TeleportService(presence, maps, characters, events);
     private final TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport,
             new Gifts(new InMemoryItemTemplates().save(new ItemTemplate(500, "Pain d'Incarnam", 33,
-                    ItemSuperType.FOOD, 1, 1, List.of())), inventories, new SplittableRandom(3)));
+                    ItemSuperType.FOOD, 1, 1, 10, List.of())), inventories, new SplittableRandom(3)));
     private final UseZaapService zaap = new UseZaapService(presence, maps, zaaps, teleport);
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter player;

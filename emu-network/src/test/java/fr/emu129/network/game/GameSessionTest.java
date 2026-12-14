@@ -14,8 +14,8 @@ import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
-import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
+import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
@@ -252,6 +252,15 @@ class GameSessionTest {
                     @Override
                     public InventoryResult destroyItem(CharacterId characterId, long itemId, int quantity) {
                         return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
+                    }
+
+                    @Override
+                    public InventoryResult useItem(CharacterId characterId, long itemId) {
+                        if (itemId != 77) {
+                            return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);
+                        }
+                        connection.notify(new GameNotification.LifeRestored(10));
+                        return new InventoryResult.Done();
                     }
                 },
                 new ExchangeUseCase() {
@@ -595,6 +604,10 @@ class GameSessionTest {
         session.onMessage("OM99|6");
         assertThat(sink.last()).isEqualTo("OAEL");
         session.onMessage("Od12|1");
+        assertThat(sink.last()).isEqualTo("OAE");
+        session.onMessage("OU77|");
+        assertThat(sink.last()).isEqualTo("Im01;10");
+        session.onMessage("OU12");
         assertThat(sink.last()).isEqualTo("OAE");
 
         connection.notify(new GameNotification.ItemAdded(new Item(new ItemId(13), hat, 2, Optional.empty(),

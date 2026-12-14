@@ -19,6 +19,8 @@ public sealed interface InventoryResult {
         UNKNOWN_ITEM,
         WRONG_SLOT,
         LEVEL_TOO_LOW,
-        ALREADY_EQUIPPED
+        ALREADY_EQUIPPED,
+        /** L'objet ne s'utilise pas (ou pas encore : seuls ceux qui rendent de la vie sont gérés). */
+        NOT_USABLE
     }
 }

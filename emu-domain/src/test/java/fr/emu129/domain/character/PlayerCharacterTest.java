@@ -30,4 +30,20 @@ class PlayerCharacterTest {
         assertThat(Color.of(0x1000000).isDefault()).isTrue();
         assertThat(Color.of(0xFF0000).rgb()).hasValue(0xFF0000);
     }
+
+    @Test
+    void lifeFollowsMaximumLifeAndNeverDropsBelowOne() {
+        PlayerCharacter wounded = characterAtLevel(1).withLifeLost(30);
+        assertThat(Characteristics.of(wounded).maxLife()).isEqualTo(50);
+        assertThat(Characteristics.of(wounded).life()).isEqualTo(20);
+        assertThat(Characteristics.of(characterAtLevel(1).withLifeLost(500)).life()).isEqualTo(1);
+        // Un niveau de plus : cinq points de vie de plus, ce qui manquait manque toujours.
+        assertThat(Characteristics.of(wounded.atLevel(new Level(2), ExperienceTable.empty())).life()).isEqualTo(25);
+    }
+
+    @Test
+    void goingBackDownALevelRestoresAllLife() {
+        PlayerCharacter wounded = characterAtLevel(10).withLifeLost(30);
+        assertThat(wounded.atLevel(new Level(5), ExperienceTable.empty()).lifeLost()).isZero();
+    }
 }

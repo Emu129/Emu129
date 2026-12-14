@@ -151,6 +151,14 @@ public sealed interface GameNotification {
         }
     }
 
+    /** La vie du joueur remonte désormais d'un point toutes les intervalMillis (debout ou assis). */
+    record LifeRegenerationChanged(int intervalMillis) implements GameNotification {
+    }
+
+    /** Le joueur regagne des points de vie (pain, potion…) : message dans la discussion. */
+    record LifeRestored(int points) implements GameNotification {
+    }
+
     /** Le joueur passe à un autre niveau. */
     record LevelChanged(int level) implements GameNotification {
     }

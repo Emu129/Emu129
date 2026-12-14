@@ -164,6 +164,10 @@ public sealed interface GameRequest extends ClientMessage {
     record ItemDestruction(long itemId, int quantity) implements GameRequest {
     }
 
+    /** OU id[|cible[|cellule]] : utiliser un objet du sac ; la cible et la cellule viendront avec le combat. */
+    record ItemUse(long itemId) implements GameRequest {
+    }
+
     /** ER type|cible : ouvrir l'étal d'un PNJ (0) ou proposer un échange à un joueur (1). */
     record ExchangeRequest(int type, long targetId) implements GameRequest {
 

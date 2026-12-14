@@ -8,9 +8,10 @@ import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
 
 /**
- * Caractéristiques d'un personnage en pleine santé, calculées comme en 1.29.1 : la base (niveau, classe,
- * points investis) plus ce que donne l'équipement.
+ * Caractéristiques d'un personnage, calculées comme en 1.29.1 : la base (niveau, classe, points investis) plus
+ * ce que donne l'équipement.
  *
+ * @param life        vie actuelle : la vie maximale moins ce qui lui manque, jamais moins de 1
  * @param maxLife     vie maximale, équipement compris
  * @param initiative  initiative totale
  * @param prospection prospection totale
@@ -18,7 +19,7 @@ import fr.emu129.domain.item.Stats;
  * @param base        valeurs de base (PA, PM, invocations, points investis…)
  * @param equipment   bonus de l'équipement porté
  */
-public record Characteristics(int maxLife, int initiative, int prospection, int maxPods, Stats base,
+public record Characteristics(int life, int maxLife, int initiative, int prospection, int maxPods, Stats base,
                               Stats equipment) {
 
     static final int BASE_LIFE = 50;
@@ -65,12 +66,9 @@ public record Characteristics(int maxLife, int initiative, int prospection, int 
         int prospection = (character.breed() == Breed.ENUTROF ? ENUTROF_PROSPECTION : BASE_PROSPECTION)
                 + total.get(Stat.PROSPECTION) + total.get(Stat.CHANCE) / CHANCE_PER_PROSPECTION;
         int maxPods = BASE_PODS + total.get(Stat.STRENGTH) * PODS_PER_STRENGTH + total.get(Stat.PODS);
-        return new Characteristics(maxLife, Math.max(0, initiative), Math.max(0, prospection), Math.max(0, maxPods),
-                baseStats, equipment);
-    }
-
-    public int life() {
-        return maxLife;
+        int life = Math.max(1, maxLife - character.lifeLost());
+        return new Characteristics(life, maxLife, Math.max(0, initiative), Math.max(0, prospection),
+                Math.max(0, maxPods), baseStats, equipment);
     }
 
     public int total(Stat stat) {

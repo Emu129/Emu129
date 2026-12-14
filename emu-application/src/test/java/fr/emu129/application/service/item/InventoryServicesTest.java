@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
@@ -22,12 +23,15 @@ import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
+import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.EnterGameService;
@@ -68,10 +72,12 @@ class InventoryServicesTest {
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final TestClock clock = new TestClock();
+    private final Lives lives = new Lives(characters, presence, clock);
     private final RecordingEventPublisher events = new RecordingEventPublisher();
     private final InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
     private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
-            new FixedExperience());
+            new FixedExperience(), lives);
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(
             new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 1000, List.of(VITALITY)),
             new ItemTemplate(OTHER_HAT, "Coiffe du Tofu", 16, ItemSuperType.HAT, 1, 5, 800, List.of()),
@@ -83,14 +89,17 @@ class InventoryServicesTest {
     private final Spellbooks spellbooks = new Spellbooks(spellbookRepository, new FixedBreeds());
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             spellbooks, inventories);
+    private final InMemoryCombatData combatData = new InMemoryCombatData();
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,
             new TeleportService(presence, maps, characters, events),
             new Gifts(templates, inventories, new SplittableRandom(1)),
             new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(),
                     new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
                     new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
-            progressions);
-    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories);
+            progressions,
+            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives));
+    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, lives,
+            new SplittableRandom(1));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;

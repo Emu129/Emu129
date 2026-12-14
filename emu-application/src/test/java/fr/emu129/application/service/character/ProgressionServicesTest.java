@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
@@ -20,11 +21,13 @@ import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
-import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
@@ -65,10 +68,12 @@ class ProgressionServicesTest {
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final TestClock clock = new TestClock();
+    private final Lives lives = new Lives(characters, presence, clock);
     private final RecordingEventPublisher events = new RecordingEventPublisher();
     private final InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
     private final FixedExperience experience = new FixedExperience();
-    private final Inventories inventories = new Inventories(inventoryRepository, characters, presence, experience);
+    private final Inventories inventories = new Inventories(inventoryRepository, characters, presence, experience, lives);
     private final InMemorySpellbookRepository spellbookRepository = new InMemorySpellbookRepository();
     private final Spellbooks spellbooks = new Spellbooks(spellbookRepository, new FixedBreeds());
     private final Progressions progressions = new Progressions(characters, presence, experience, spellbooks,
@@ -81,14 +86,17 @@ class ProgressionServicesTest {
             new ItemTemplate(RING, "Anneau", 9, ItemSuperType.RING, 1, 2, 500, List.of()));
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
+    private final InMemoryCombatData combatData = new InMemoryCombatData();
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,
             new TeleportService(presence, maps, characters, events),
             new Gifts(templates, inventories, new SplittableRandom(1)),
             new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(),
                     new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
                     new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
-            progressions);
-    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories);
+            progressions,
+            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives));
+    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, lives,
+            new SplittableRandom(1));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection playerConnection = new RecordingConnection();
     private final PlayerCharacter admin;

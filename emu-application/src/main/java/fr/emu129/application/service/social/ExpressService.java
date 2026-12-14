@@ -10,6 +10,7 @@ import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.character.Lives;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.social.Emotes;
@@ -20,13 +21,17 @@ public final class ExpressService implements ExpressUseCase {
 
     /** Le client en propose 15 dans la barre des smileys. */
     static final int MAX_SMILEY = 15;
+    /** Attitude « s'asseoir » : la vie remonte deux fois plus vite. */
+    static final int SIT_EMOTE = 1;
 
     private final PresenceRegistry presence;
+    private final Lives lives;
     /** Attitude en cours et l'endroit où elle a commencé : bouger y met fin. */
     private final Map<CharacterId, CurrentEmote> currentEmotes = new ConcurrentHashMap<>();
 
-    public ExpressService(PresenceRegistry presence) {
+    public ExpressService(PresenceRegistry presence, Lives lives) {
         this.presence = Objects.requireNonNull(presence, "presence");
+        this.lives = Objects.requireNonNull(lives, "lives");
     }
 
     @Override
@@ -44,6 +49,11 @@ public final class ExpressService implements ExpressUseCase {
         } else {
             currentEmotes.put(characterId, new CurrentEmote(emoteId, position));
             played = OptionalInt.of(emoteId);
+        }
+        if (played.isPresent() && played.getAsInt() == SIT_EMOTE) {
+            lives.sit(characterId, true);
+        } else {
+            lives.stand(characterId);
         }
         tellMap(player.get(), new GameNotification.EmotePlayed(characterId, played));
         return true;

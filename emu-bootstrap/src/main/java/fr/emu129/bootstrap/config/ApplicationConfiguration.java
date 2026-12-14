@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ClientMapLibrary;
 import fr.emu129.application.port.out.ContactRepository;
@@ -19,6 +20,7 @@ import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.service.account.AuthenticateAccountService;
@@ -30,7 +32,10 @@ import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.DeleteCharacterService;
 import fr.emu129.application.service.character.ListCharactersService;
+import fr.emu129.application.service.character.ProgressCharacterService;
+import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SelectCharacterService;
+import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.game.DescribeMapService;
@@ -110,8 +115,25 @@ class ApplicationConfiguration {
 
     @Bean
     SelectCharacterService selectCharacterService(CharacterRepository characters, InventoryRepository inventories,
-                                                  DomainEventPublisher events) {
-        return new SelectCharacterService(characters, inventories, events);
+                                                  DomainEventPublisher events, Spellbooks spellbooks) {
+        return new SelectCharacterService(characters, inventories, events, spellbooks);
+    }
+
+    @Bean
+    Spellbooks spellbooks(SpellbookRepository spellbooks, BreedRepository breeds) {
+        return new Spellbooks(spellbooks, breeds);
+    }
+
+    @Bean
+    Progressions progressions(CharacterRepository characters, PresenceRegistry presence,
+                              ExperienceRepository experience, Spellbooks spellbooks, Inventories inventories) {
+        return new Progressions(characters, presence, experience, spellbooks, inventories);
+    }
+
+    @Bean
+    ProgressCharacterService progressCharacterService(PresenceRegistry presence, Spellbooks spellbooks,
+                                                      Progressions progressions) {
+        return new ProgressCharacterService(presence, spellbooks, progressions);
     }
 
     @Bean
@@ -167,9 +189,9 @@ class ApplicationConfiguration {
     @Bean
     AdminConsoleService adminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportService teleport,
                                             Gifts gifts, MapPopulations populations, NpcRepository npcs,
-                                            MonsterRepository monsters) {
+                                            MonsterRepository monsters, Progressions progressions) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
-                new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()));
+                new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions);
     }
 
     @Bean

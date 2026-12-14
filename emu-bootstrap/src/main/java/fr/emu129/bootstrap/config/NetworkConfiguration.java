@@ -13,6 +13,7 @@ import fr.emu129.application.port.in.character.CountCharactersUseCase;
 import fr.emu129.application.port.in.character.CreateCharacterUseCase;
 import fr.emu129.application.port.in.character.DeleteCharacterUseCase;
 import fr.emu129.application.port.in.character.ListCharactersUseCase;
+import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
 import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
@@ -48,12 +49,13 @@ class NetworkConfiguration {
                           MoveUseCase move, AdminConsoleUseCase adminConsole, TalkToNpcUseCase talkToNpc,
                           UseZaapUseCase useZaap, ManageContactsUseCase manageContacts,
                           ExpressUseCase express, ManageInventoryUseCase manageInventory,
-                          ExchangeUseCase exchange) {
+                          ExchangeUseCase exchange, ProgressCharacterUseCase progressCharacter) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, move,
-                adminConsole, talkToNpc, useZaap, manageContacts, express, manageInventory, exchange);
+                adminConsole, talkToNpc, useZaap, manageContacts, express, manageInventory, exchange,
+                progressCharacter);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases)));
     }

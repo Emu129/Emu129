@@ -18,6 +18,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 
+import fr.emu129.domain.character.BoostCosts;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.BreedProgression;
+import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.FixedMonsterGroup;
@@ -172,5 +176,26 @@ class JdbcWorldRepositoriesTest {
 
         assertThat(floors).hasSizeGreaterThanOrEqualTo(200).containsEntry(1, 0L);
         assertThat(new JdbcExperienceRepository(jdbc).load().ceilingOf(new Level(1))).isPositive();
+    }
+
+    @Test
+    void readsTheProgressionOfEachBreed() {
+        JdbcBreedRepository breeds = new JdbcBreedRepository(jdbc);
+        for (Breed breed : Breed.values()) {
+            BreedProgression progression = breeds.progressionOf(breed);
+            assertThat(progression.spells()).as(breed.name()).hasSize(21);
+            assertThat(progression.spells().subList(0, 3)).allMatch(spell -> spell.learnedAt() == 1);
+            assertThat(progression.spells()).allMatch(spell -> spell.maxLevel() == 6);
+        }
+        BreedProgression iop = breeds.progressionOf(Breed.IOP);
+        assertThat(iop.spell(141)).hasValueSatisfying(spell -> {
+            assertThat(spell.name()).isEqualTo("Pression");
+            assertThat(spell.requiredLevel(6)).isEqualTo(101);
+        });
+        assertThat(iop.costs().tierFor(Characteristic.STRENGTH, 99)).isEqualTo(new BoostCosts.Tier(0, 1, 1));
+        assertThat(iop.costs().tierFor(Characteristic.STRENGTH, 100)).isEqualTo(new BoostCosts.Tier(100, 2, 1));
+        assertThat(iop.costs().tierFor(Characteristic.WISDOM, 0)).isEqualTo(new BoostCosts.Tier(0, 3, 1));
+        assertThat(breeds.progressionOf(Breed.SACRIER).costs().tierFor(Characteristic.VITALITY, 50))
+                .isEqualTo(new BoostCosts.Tier(0, 1, 2));
     }
 }

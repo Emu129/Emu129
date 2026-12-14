@@ -3,6 +3,7 @@ package fr.emu129.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,17 +18,23 @@ import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.character.BaseCharacteristics;
+import fr.emu129.domain.character.BoostCosts;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.social.ContactKind;
 
 /** Vérifie les requêtes et les migrations sur une vraie base SQLite. */
@@ -39,6 +46,7 @@ class JdbcRepositoriesTest {
     private JdbcAccountRepository accounts;
     private JdbcCharacterRepository characters;
     private JdbcContactRepository contacts;
+    private JdbcSpellbookRepository spellbooks;
 
     @BeforeEach
     void migrateDatabase() {
@@ -51,6 +59,7 @@ class JdbcRepositoriesTest {
         accounts = new JdbcAccountRepository(jdbc);
         characters = new JdbcCharacterRepository(jdbc);
         contacts = new JdbcContactRepository(jdbc);
+        spellbooks = new JdbcSpellbookRepository(jdbc);
     }
 
     private Account anAccount() {
@@ -114,5 +123,26 @@ class JdbcRepositoriesTest {
 
         characters.remove(created.id());
         assertThat(characters.findById(created.id())).isEmpty();
+    }
+
+    @Test
+    void storesProgressionAndSpells() {
+        PlayerCharacter created = characters.add(aCharacter(anAccount(), "Sadi"));
+        assertThat(created.baseCharacteristics()).isEqualTo(BaseCharacteristics.NONE);
+
+        PlayerCharacter progressed = created.atLevel(new Level(20), ExperienceTable.empty())
+                .boost(Characteristic.CHANCE, BoostCosts.DEFAULT).orElseThrow()
+                .boost(Characteristic.CHANCE, BoostCosts.DEFAULT).orElseThrow()
+                .boost(Characteristic.WISDOM, BoostCosts.DEFAULT).orElseThrow();
+        characters.updateProgression(progressed);
+        PlayerCharacter read = characters.findById(created.id()).orElseThrow();
+        assertThat(read).isEqualTo(progressed);
+        assertThat(read.baseCharacteristics().get(Characteristic.CHANCE)).isEqualTo(2);
+
+        Spellbook spellbook = new Spellbook(List.of(new SpellSlot(183, 3, 1), new SpellSlot(200, 1, 0)));
+        spellbooks.save(created.id(), spellbook);
+        assertThat(spellbooks.load(created.id())).isEqualTo(spellbook);
+        spellbooks.save(created.id(), Spellbook.EMPTY);
+        assertThat(spellbooks.load(created.id())).isEqualTo(Spellbook.EMPTY);
     }
 }

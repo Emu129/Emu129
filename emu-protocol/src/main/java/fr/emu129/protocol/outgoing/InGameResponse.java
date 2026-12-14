@@ -52,6 +52,30 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** AN : le personnage passe à ce niveau (le client affiche la fenêtre de passage de niveau). */
+    record LevelChanged(int level) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "AN" + level;
+        }
+    }
+
+    /** SUK id~niveau : le sort est monté à ce niveau. */
+    record SpellBoosted(int spellId, int level) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "SUK" + spellId + '~' + level;
+        }
+    }
+
+    /** SUE : le sort ne peut pas monter (points ou niveau insuffisants). */
+    record SpellBoostRefused() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "SUE";
+        }
+    }
+
     /** eL : émoticônes débloquées (masque de bits), puis émoticône active. */
     record EmoteList(long unlocked, int active) implements InGameResponse {
         @Override

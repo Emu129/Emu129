@@ -1,0 +1,133 @@
+package fr.emu129.application.service.character;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.ExperienceRepository;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.character.BreedProgression;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterSheet;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.SpellTemplate;
+import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.InventoryChange;
+
+/**
+ * Enregistre la progression d'un personnage, en jeu ou non, et la montre au joueur s'il est connecté.
+ * Partagé par les cas d'usage qui touchent au niveau, aux points et aux sorts.
+ */
+public final class Progressions {
+
+    private final CharacterRepository characters;
+    private final PresenceRegistry presence;
+    private final ExperienceRepository experience;
+    private final Spellbooks spellbooks;
+    private final Inventories inventories;
+
+    public Progressions(CharacterRepository characters, PresenceRegistry presence, ExperienceRepository experience,
+                        Spellbooks spellbooks, Inventories inventories) {
+        this.characters = Objects.requireNonNull(characters, "characters");
+        this.presence = Objects.requireNonNull(presence, "presence");
+        this.experience = Objects.requireNonNull(experience, "experience");
+        this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
+        this.inventories = Objects.requireNonNull(inventories, "inventories");
+    }
+
+    /** Le personnage, à jour s'il est en jeu. */
+    public Optional<PlayerCharacter> find(CharacterId id) {
+        return presence.find(id).map(OnlinePlayer::character).or(() -> characters.findById(id));
+    }
+
+    /** Le personnage qui porte ce nom, en jeu ou non, sans tenir compte des majuscules. */
+    public Optional<PlayerCharacter> findByName(String name) {
+        return presence.findByName(name).map(OnlinePlayer::character).or(() -> characters.findByName(name));
+    }
+
+    /**
+     * Place le personnage à un autre niveau. En montant, il gagne les points des niveaux passés et apprend
+     * les sorts de sa classe ; en descendant, il retire tout son équipement, ses caractéristiques et ses
+     * sorts repartent de zéro (il récupère tous les points de son nouveau niveau).
+     *
+     * @return vide si le personnage n'existe pas
+     */
+    public Optional<LevelChange> changeLevel(CharacterId id, Level level) {
+        Optional<PlayerCharacter> found = find(id);
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        PlayerCharacter before = found.get();
+        boolean lowered = level.value() < before.level().value();
+        PlayerCharacter after = before.atLevel(level, experience.load());
+        BreedProgression progression = spellbooks.progressionOf(before);
+        Spellbook spellbook = spellbooks.load(id);
+        if (lowered) {
+            spellbook = spellbook.resetFor(progression, level);
+        }
+        Spellbook.Learning learning = spellbook.learnAvailable(progression, level);
+        spellbooks.save(id, learning.spellbook());
+        save(after);
+
+        int unequipped = 0;
+        if (lowered) {
+            Inventory inventory = inventories.of(id);
+            List<InventoryChange> changes = inventory.unequipAll();
+            unequipped = (int) inventory.items().stream().filter(Item::isEquipped).count();
+            inventories.apply(id, inventory, changes);
+        }
+        presence.find(id).ifPresent(player -> {
+            player.connection().notify(new GameNotification.LevelChanged(level.value()));
+            player.connection().notify(new GameNotification.SpellsChanged(learning.spellbook()));
+            learning.learned().forEach(spell -> player.connection()
+                    .notify(new GameNotification.SpellLearned(spell.id())));
+            showSheet(player);
+        });
+        return Optional.of(new LevelChange(before, after, learning.learned(), unequipped));
+    }
+
+    /** Enregistre la progression du personnage et la garde à jour dans sa présence en jeu. */
+    public void save(PlayerCharacter character) {
+        characters.updateProgression(character);
+        presence.find(character.id()).ifPresent(player -> presence.place(player.withCharacter(character)));
+    }
+
+    /** Envoie au joueur sa fiche et ses pods, qui dépendent de ses caractéristiques. */
+    public void showSheet(CharacterId id) {
+        presence.find(id).ifPresent(this::showSheet);
+    }
+
+    private void showSheet(OnlinePlayer player) {
+        Inventory inventory = inventories.of(player.character().id());
+        CharacterSheet sheet = inventories.sheetOf(player.character(), inventory);
+        player.connection().notify(new GameNotification.CharacteristicsChanged(sheet));
+        player.connection().notify(new GameNotification.PodsChanged(inventory.usedPods(),
+                sheet.characteristics().maxPods()));
+    }
+
+    /**
+     * Un changement de niveau.
+     *
+     * @param learned    sorts appris en montant
+     * @param unequipped objets retirés en descendant
+     */
+    public record LevelChange(PlayerCharacter before, PlayerCharacter after, List<SpellTemplate> learned,
+                              int unequipped) {
+        public LevelChange {
+            Objects.requireNonNull(before, "before");
+            Objects.requireNonNull(after, "after");
+            learned = List.copyOf(learned);
+        }
+
+        public boolean lowered() {
+            return after.level().value() < before.level().value();
+        }
+    }
+}

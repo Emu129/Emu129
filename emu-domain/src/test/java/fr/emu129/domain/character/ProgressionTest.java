@@ -3,6 +3,7 @@ package fr.emu129.domain.character;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -60,10 +61,52 @@ class ProgressionTest {
     }
 
     @Test
-    void everyBreedStartsWithThreeSpellsInTheBar() {
-        for (Breed breed : Breed.values()) {
-            assertThat(StartingSpells.of(breed)).extracting(SpellSlot::position).containsExactly(1, 2, 3);
-        }
-        assertThat(StartingSpells.of(Breed.CRA)).extracting(SpellSlot::spellId).containsExactly(161, 169, 164);
+    void investedPointsFollowTheBreedTiers() {
+        BoostCosts costs = BoostCosts.of(Map.of(Characteristic.STRENGTH, List.of(
+                new BoostCosts.Tier(0, 1, 1), new BoostCosts.Tier(2, 3, 1))));
+        PlayerCharacter character = character(Breed.IOP, 1).atLevel(new Level(2), TABLE);
+        assertThat(character.progress().characteristicPoints()).isEqualTo(5);
+
+        PlayerCharacter twice = character.boost(Characteristic.STRENGTH, costs).orElseThrow()
+                .boost(Characteristic.STRENGTH, costs).orElseThrow();
+        assertThat(twice.baseCharacteristics().get(Characteristic.STRENGTH)).isEqualTo(2);
+        assertThat(twice.progress().characteristicPoints()).isEqualTo(3);
+
+        PlayerCharacter expensive = twice.boost(Characteristic.STRENGTH, costs).orElseThrow();
+        assertThat(expensive.baseCharacteristics().get(Characteristic.STRENGTH)).isEqualTo(3);
+        assertThat(expensive.progress().characteristicPoints()).isZero();
+        assertThat(expensive.boost(Characteristic.STRENGTH, costs)).isEmpty();
+        assertThat(Characteristics.of(expensive).total(fr.emu129.domain.item.Stat.STRENGTH)).isEqualTo(3);
+        assertThat(Characteristics.of(expensive).maxPods()).isEqualTo(1015);
+    }
+
+    @Test
+    void sacrierVitalityGivesTwoLifePerPoint() {
+        BoostCosts costs = BoostCosts.of(Map.of(Characteristic.VITALITY, List.of(new BoostCosts.Tier(0, 1, 2))));
+        PlayerCharacter sacrier = character(Breed.SACRIER, 2).atLevel(new Level(3), TABLE)
+                .boost(Characteristic.VITALITY, costs).orElseThrow();
+        assertThat(sacrier.baseCharacteristics().get(Characteristic.VITALITY)).isEqualTo(2);
+        assertThat(Characteristics.of(sacrier).maxLife()).isEqualTo(62);
+    }
+
+    @Test
+    void raisingTheLevelAddsPointsAndKeepsInvestments() {
+        PlayerCharacter invested = character(Breed.IOP, 1).atLevel(new Level(2), TABLE)
+                .boost(Characteristic.AGILITY, BoostCosts.DEFAULT).orElseThrow();
+        PlayerCharacter raised = invested.atLevel(new Level(3), TABLE);
+        assertThat(raised.level().value()).isEqualTo(3);
+        assertThat(raised.progress()).isEqualTo(new Progress(650, 9, 2));
+        assertThat(raised.baseCharacteristics().get(Characteristic.AGILITY)).isEqualTo(1);
+    }
+
+    @Test
+    void loweringTheLevelResetsInvestmentsAndPoints() {
+        PlayerCharacter invested = character(Breed.IOP, 1).atLevel(new Level(3), TABLE)
+                .boost(Characteristic.AGILITY, BoostCosts.DEFAULT).orElseThrow()
+                .spendingSpellPoints(1);
+        PlayerCharacter lowered = invested.atLevel(new Level(2), TABLE);
+        assertThat(lowered.level().value()).isEqualTo(2);
+        assertThat(lowered.progress()).isEqualTo(new Progress(110, 5, 1));
+        assertThat(lowered.baseCharacteristics()).isEqualTo(BaseCharacteristics.NONE);
     }
 }

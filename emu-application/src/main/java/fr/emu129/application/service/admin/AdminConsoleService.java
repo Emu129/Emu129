@@ -19,8 +19,11 @@ import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.world.MapPlace;
 
 /**
@@ -36,15 +39,17 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     private final TeleportUseCase teleport;
     private final Gifts gifts;
     private final MapCommands mapCommands;
+    private final Progressions progressions;
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
-                               Gifts gifts, MapCommands mapCommands) {
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
         this.mapCommands = Objects.requireNonNull(mapCommands, "mapCommands");
+        this.progressions = Objects.requireNonNull(progressions, "progressions");
         register(new Command("HELP", "HELP", "liste des commandes", (admin, arguments) -> help()), "?");
         register(new Command("WHERE", "WHERE", "carte et cellule où tu te trouves", (admin, arguments) -> where(admin)),
                 "INFOS", "POS");
@@ -56,6 +61,9 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("ITEM", "ITEM <numéro> [quantité] [MAX]",
                 "te donner un objet par son numéro, rangé dans ton sac (MAX : jet parfait)", this::giveItem), "OBJET");
         register(new Command("KAMAS", "KAMAS <montant>", "te donner des kamas", this::giveKamas));
+        register(new Command("LEVEL", "LEVEL <niveau> [personnage]",
+                "passer un personnage (toi par défaut) à un niveau ; en baissant, son équipement est retiré, "
+                        + "ses caractéristiques et ses sorts repartent de zéro", this::changeLevel), "NIVEAU", "LVL");
         register(new Command("MOBSPAWN", "MOBSPAWN <monstre>[:niveau] …",
                 "poser sur ta cellule un groupe temporaire (jamais réapparu), ex. MOBSPAWN 31 31:4 34",
                 mapCommands::spawnGroup), "SPAWNMOB");
@@ -163,6 +171,47 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         }
         gifts.giveKamas(admin.character().id(), amount.get());
         return ConsoleReply.of(ConsoleLine.success(amount.get() + " kamas ajoutés."));
+    }
+
+    private ConsoleReply changeLevel(OnlinePlayer admin, List<String> arguments) {
+        Optional<Integer> level = arguments.isEmpty() || arguments.size() > 2
+                ? Optional.empty()
+                : number(arguments.getFirst()).filter(value -> value >= Level.MIN && value <= Level.MAX);
+        if (level.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("Usage : LEVEL <niveau " + Level.MIN + " à " + Level.MAX
+                    + "> [personnage]"));
+        }
+        Optional<PlayerCharacter> target = arguments.size() == 2
+                ? progressions.findByName(arguments.get(1))
+                : Optional.of(admin.character());
+        if (target.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("Aucun personnage nommé " + arguments.get(1) + "."));
+        }
+        return progressions.changeLevel(target.get().id(), new Level(level.get()))
+                .map(AdminConsoleService::describe)
+                .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Personnage introuvable.")));
+    }
+
+    private static ConsoleReply describe(Progressions.LevelChange change) {
+        String name = change.after().name().value();
+        int before = change.before().level().value();
+        int after = change.after().level().value();
+        if (before == after) {
+            return ConsoleReply.of(ConsoleLine.info(name + " est déjà niveau " + after + "."));
+        }
+        StringBuilder text = new StringBuilder(name).append(" passe du niveau ").append(before)
+                .append(" au niveau ").append(after);
+        if (change.lowered()) {
+            text.append(" : ").append(count(change.unequipped(), "objet retiré", "objets retirés"))
+                    .append(", caractéristiques et sorts remis à zéro");
+        } else if (!change.learned().isEmpty()) {
+            text.append(" et apprend ").append(count(change.learned().size(), "sort", "sorts"));
+        }
+        return ConsoleReply.of(ConsoleLine.success(text.append('.').toString()));
+    }
+
+    private static String count(int amount, String singular, String plural) {
+        return amount + " " + (amount > 1 ? plural : singular);
     }
 
     @Override

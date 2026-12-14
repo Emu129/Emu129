@@ -10,10 +10,11 @@ import java.util.OptionalInt;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.domain.character.CharacterSheet;
+import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.PlayerCharacter;
-import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
@@ -130,10 +131,23 @@ final class InGameMapper {
         return templateId.orElse(-1);
     }
 
-    static List<InGameResponse.SpellList.Spell> toSpells(List<SpellSlot> slots) {
-        return slots.stream()
+    static List<InGameResponse.SpellList.Spell> toSpells(Spellbook spellbook) {
+        return spellbook.byPosition().stream()
                 .map(slot -> new InGameResponse.SpellList.Spell(slot.spellId(), slot.level(), slot.position()))
                 .toList();
+    }
+
+    /** Caractéristique désignée par le client (AB) : 10 force, 11 vitalité… 15 intelligence. */
+    static Optional<Characteristic> characteristic(int id) {
+        return switch (id) {
+            case 10 -> Optional.of(Characteristic.STRENGTH);
+            case 11 -> Optional.of(Characteristic.VITALITY);
+            case 12 -> Optional.of(Characteristic.WISDOM);
+            case 13 -> Optional.of(Characteristic.CHANCE);
+            case 14 -> Optional.of(Characteristic.AGILITY);
+            case 15 -> Optional.of(Characteristic.INTELLIGENCE);
+            default -> Optional.empty();
+        };
     }
 
     static List<PathCodec.Segment> toSegments(MovementPath path) {

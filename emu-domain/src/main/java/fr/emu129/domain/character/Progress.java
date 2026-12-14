@@ -26,4 +26,22 @@ public record Progress(long experience, int characteristicPoints, int spellPoint
         return new Progress(experienceTable.floorOf(level), gainedLevels * CHARACTERISTIC_POINTS_PER_LEVEL,
                 gainedLevels * SPELL_POINTS_PER_LEVEL);
     }
+
+    /** Gagne les points de plusieurs niveaux ; l'expérience passe au moins à experienceFloor. */
+    public Progress gainingLevels(int levels, long experienceFloor) {
+        if (levels < 0) {
+            throw new IllegalArgumentException("Negative levels: " + levels);
+        }
+        return new Progress(Math.max(experience, experienceFloor),
+                characteristicPoints + levels * CHARACTERISTIC_POINTS_PER_LEVEL,
+                spellPoints + levels * SPELL_POINTS_PER_LEVEL);
+    }
+
+    public Progress spendingCharacteristicPoints(int points) {
+        return new Progress(experience, characteristicPoints - points, spellPoints);
+    }
+
+    public Progress spendingSpellPoints(int points) {
+        return new Progress(experience, characteristicPoints, spellPoints - points);
+    }
 }

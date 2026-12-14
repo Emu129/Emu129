@@ -18,6 +18,11 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
   objet du sac pour le dixième de son prix.
 - Échange entre deux joueurs de la même carte : objets du sac et kamas, conclu quand les deux ont validé.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
+- Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
+  au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
+  à leur niveau et se rangent dans la première case libre de la barre ; monter un sort du niveau n au niveau
+  n + 1 coûte n points, le niveau 6 demande 100 niveaux de plus que l'apprentissage. Les sorts se déplacent
+  dans la barre.
 - Console des maîtres du jeu (touche ²) :
 
 | Commande | Effet |
@@ -28,6 +33,7 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 | `TPPOS <x> <y> [zone]` | aller à des coordonnées ; la zone départage, ex. `TPPOS 0 0 incarnam` |
 | `ITEM <numéro> [quantité] [MAX]` | te donner un objet par son numéro ; `MAX` pour un jet parfait, ex. `ITEM 2411 MAX` (Coiffe du Bouftou) |
 | `KAMAS <montant>` | te donner des kamas |
+| `LEVEL <niveau> [personnage]` | passer un personnage (toi par défaut, sinon par son nom, en jeu ou non) à un niveau. En montant, il gagne les points des niveaux passés et apprend ses sorts ; en baissant, tout son équipement retourne dans le sac, ses caractéristiques et ses sorts repartent de zéro avec tous les points de son nouveau niveau |
 | `MOBSPAWN <monstre>[:niveau] …` | poser sur ta cellule un groupe temporaire (1 à 8 monstres, niveau au hasard parmi ses grades si absent), ex. `MOBSPAWN 31 31:4 34` ; il disparaît au prochain `MOBRELOAD` ou redémarrage et ne réapparaît jamais |
 | `MOBRELOAD` | replacer les monstres et PNJ de la carte d'après la base monde (les groupes temporaires disparaissent) |
 | `MOBRULES [groupes taille]` | voir, ou changer, le nombre de groupes de la carte et leur taille maximale, ex. `MOBRULES 4 6` |
@@ -61,7 +67,7 @@ Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
 - `data\save.db` : comptes et personnages (SQLite). Supprime-le pour repartir de zéro.
 - `data\world.db` : le monde (zones, cartes, sorties de carte, zaaps, PNJ et dialogues, monstres, objets,
-  étals des marchands, table d'expérience). Créé et rempli au premier lancement par les migrations du code :
+  étals des marchands, table d'expérience, sorts des classes et prix des caractéristiques). Créé et rempli au premier lancement par les migrations du code :
   supprime-le pour le recréer, tes personnages ne sont pas touchés.
   À chaque lancement, il est aligné sur les cartes de ton client (`emu.world.client-maps`, son dossier
   `data\maps`) : le client reste bloqué sur une carte dont il n'a pas la version exacte. Une carte dont

@@ -31,4 +31,7 @@ public interface CharacterRepository {
     void updatePosition(CharacterId id, MapPosition position);
 
     void updateKamas(CharacterId id, Kamas kamas);
+
+    /** Enregistre le niveau, l'expérience, les points à répartir et les caractéristiques investies. */
+    void updateProgression(PlayerCharacter character);
 }

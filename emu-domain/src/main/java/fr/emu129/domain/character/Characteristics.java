@@ -8,14 +8,14 @@ import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
 
 /**
- * Caractéristiques d'un personnage en pleine santé, calculées comme en 1.29.1 : la base (niveau, classe)
- * plus ce que donne l'équipement. Les points investis viendront s'ajouter ici.
+ * Caractéristiques d'un personnage en pleine santé, calculées comme en 1.29.1 : la base (niveau, classe,
+ * points investis) plus ce que donne l'équipement.
  *
  * @param maxLife     vie maximale, équipement compris
  * @param initiative  initiative totale
  * @param prospection prospection totale
  * @param maxPods     pods transportables
- * @param base        valeurs de base (PA, PM, invocations…)
+ * @param base        valeurs de base (PA, PM, invocations, points investis…)
  * @param equipment   bonus de l'équipement porté
  */
 public record Characteristics(int maxLife, int initiative, int prospection, int maxPods, Stats base,
@@ -53,7 +53,7 @@ public record Characteristics(int maxLife, int initiative, int prospection, int 
         base.put(Stat.ACTION_POINTS, BASE_ACTION_POINTS + (level >= ACTION_POINTS_BONUS_LEVEL ? 1 : 0));
         base.put(Stat.MOVEMENT_POINTS, BASE_MOVEMENT_POINTS);
         base.put(Stat.SUMMONS, BASE_SUMMONS);
-        Stats baseStats = Stats.of(base);
+        Stats baseStats = Stats.of(base).plus(character.baseCharacteristics().toStats());
         Stats total = baseStats.plus(equipment);
 
         int levelLife = BASE_LIFE + (level - Level.MIN) * LIFE_PER_LEVEL;

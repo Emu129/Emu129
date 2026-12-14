@@ -1,0 +1,86 @@
+package fr.emu129.domain.character;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+class SpellbookTest {
+
+    private static final SpellTemplate PRESSION = spell(141, 1);
+    private static final SpellTemplate BOND = spell(142, 1);
+    private static final SpellTemplate CONCENTRATION = spell(144, 3);
+    private static final SpellTemplate EPEE = spell(145, 6);
+    private static final BreedProgression IOP = new BreedProgression(List.of(BOND, PRESSION, CONCENTRATION, EPEE),
+            BoostCosts.DEFAULT);
+
+    private static SpellTemplate spell(int id, int learnedAt) {
+        return new SpellTemplate(id, "Sort " + id, List.of(learnedAt, learnedAt, learnedAt, learnedAt, learnedAt,
+                learnedAt + 100));
+    }
+
+    @Test
+    void learnsTheSpellsOfItsLevelInTheFirstFreeCells() {
+        Spellbook.Learning learning = Spellbook.EMPTY.learnAvailable(IOP, new Level(3));
+        assertThat(learning.learned()).containsExactly(BOND, PRESSION, CONCENTRATION);
+        assertThat(learning.spellbook().slots()).containsExactly(new SpellSlot(142, 1, 1), new SpellSlot(141, 1, 2),
+                new SpellSlot(144, 1, 3));
+
+        Spellbook moved = learning.spellbook().moveTo(142, 5).orElseThrow();
+        Spellbook.Learning later = moved.learnAvailable(IOP, new Level(6));
+        assertThat(later.learned()).containsExactly(EPEE);
+        assertThat(later.spellbook().find(145)).contains(new SpellSlot(145, 1, 1));
+        assertThat(later.spellbook().learnAvailable(IOP, new Level(6)).learned()).isEmpty();
+    }
+
+    @Test
+    void boostingCostsTheCurrentLevelInPoints() {
+        Spellbook book = Spellbook.EMPTY.learnAvailable(IOP, new Level(1)).spellbook();
+        Spellbook.SpellBoost boost = book.boost(PRESSION, new Level(10), 1);
+        assertThat(boost).isInstanceOf(Spellbook.SpellBoost.Boosted.class);
+        Spellbook.SpellBoost.Boosted boosted = (Spellbook.SpellBoost.Boosted) boost;
+        assertThat(boosted.cost()).isEqualTo(1);
+        assertThat(boosted.slot()).isEqualTo(new SpellSlot(141, 2, 2));
+
+        assertThat(boosted.spellbook().boost(PRESSION, new Level(10), 1))
+                .isEqualTo(new Spellbook.SpellBoost.Refused(Spellbook.SpellBoost.Reason.NOT_ENOUGH_POINTS));
+        assertThat(book.boost(CONCENTRATION, new Level(10), 5))
+                .isEqualTo(new Spellbook.SpellBoost.Refused(Spellbook.SpellBoost.Reason.UNKNOWN_SPELL));
+    }
+
+    @Test
+    void theLastLevelNeedsAHigherCharacter() {
+        Spellbook book = new Spellbook(List.of(new SpellSlot(141, 5, 1)));
+        assertThat(book.boost(PRESSION, new Level(100), 5))
+                .isEqualTo(new Spellbook.SpellBoost.Refused(Spellbook.SpellBoost.Reason.LEVEL_TOO_LOW));
+        assertThat(book.boost(PRESSION, new Level(101), 5)).isInstanceOf(Spellbook.SpellBoost.Boosted.class);
+        assertThat(new Spellbook(List.of(new SpellSlot(141, 6, 1))).boost(PRESSION, new Level(200), 99))
+                .isEqualTo(new Spellbook.SpellBoost.Refused(Spellbook.SpellBoost.Reason.MAX_LEVEL));
+    }
+
+    @Test
+    void resetBringsSpellsBackToLevelOneAndForgetsTheTooHighOnes() {
+        Spellbook book = new Spellbook(List.of(new SpellSlot(141, 4, 7), new SpellSlot(142, 2, 1),
+                new SpellSlot(145, 3, 2), new SpellSlot(999, 3, 3)));
+        assertThat(book.resetFor(IOP, new Level(3)).slots()).containsExactly(new SpellSlot(141, 1, 7),
+                new SpellSlot(142, 1, 1), new SpellSlot(999, 3, 3));
+    }
+
+    @Test
+    void movingIntoAnOccupiedCellTakesTheOtherSpellOutOfTheBar() {
+        Spellbook book = new Spellbook(List.of(new SpellSlot(141, 1, 1), new SpellSlot(142, 1, 2)));
+        assertThat(book.moveTo(141, 2).orElseThrow().slots()).containsExactly(new SpellSlot(141, 1, 2),
+                new SpellSlot(142, 1, SpellSlot.NOT_IN_BAR));
+        assertThat(book.moveTo(141, 25)).isEmpty();
+        assertThat(book.moveTo(777, 3)).isEmpty();
+        assertThat(book.byPosition()).extracting(SpellSlot::spellId).containsExactly(141, 142);
+    }
+
+    @Test
+    void aBarCellHoldsOneSpell() {
+        assertThatThrownBy(() -> new Spellbook(List.of(new SpellSlot(141, 1, 1), new SpellSlot(142, 1, 1))))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+}

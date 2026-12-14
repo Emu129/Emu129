@@ -1,0 +1,182 @@
+package fr.emu129.domain.character;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
+
+/** Les sorts connus d'un personnage, leur niveau et leur place dans la barre. Immuable. */
+public final class Spellbook {
+
+    public static final Spellbook EMPTY = new Spellbook(List.of());
+    /** Cases de la barre de sorts, numérotées de 1 à BAR_SIZE. */
+    public static final int BAR_SIZE = 24;
+
+    private final List<SpellSlot> slots;
+
+    public Spellbook(List<SpellSlot> slots) {
+        this.slots = List.copyOf(slots);
+        if (slots.stream().map(SpellSlot::spellId).distinct().count() != slots.size()) {
+            throw new IllegalArgumentException("A spell is known twice: " + slots);
+        }
+        List<Integer> positions = slots.stream().map(SpellSlot::position)
+                .filter(position -> position != SpellSlot.NOT_IN_BAR).toList();
+        if (positions.stream().distinct().count() != positions.size()
+                || positions.stream().anyMatch(position -> position > BAR_SIZE)) {
+            throw new IllegalArgumentException("Invalid spell bar: " + slots);
+        }
+    }
+
+    public List<SpellSlot> slots() {
+        return slots;
+    }
+
+    public Optional<SpellSlot> find(int spellId) {
+        return slots.stream().filter(slot -> slot.spellId() == spellId).findFirst();
+    }
+
+    /**
+     * Apprend, au niveau 1, les sorts de la classe accessibles au niveau du personnage qu'il ne connaît pas
+     * encore ; chacun prend la première case libre de la barre.
+     */
+    public Learning learnAvailable(BreedProgression progression, Level level) {
+        List<SpellSlot> result = new ArrayList<>(slots);
+        List<SpellTemplate> learned = new ArrayList<>();
+        for (SpellTemplate spell : progression.spells()) {
+            if (spell.learnedAt() <= level.value() && find(spell.id()).isEmpty()) {
+                result.add(new SpellSlot(spell.id(), 1, firstFreePosition(result)));
+                learned.add(spell);
+            }
+        }
+        return new Learning(new Spellbook(result), learned);
+    }
+
+    /**
+     * Ramène les sorts au niveau 1 et oublie ceux que la classe n'a pas encore à ce niveau ; les places dans
+     * la barre sont gardées. Les sorts hors de la classe ne sont pas touchés.
+     */
+    public Spellbook resetFor(BreedProgression progression, Level level) {
+        return new Spellbook(slots.stream()
+                .filter(slot -> progression.spell(slot.spellId())
+                        .map(spell -> spell.learnedAt() <= level.value()).orElse(true))
+                .map(slot -> progression.spell(slot.spellId()).isPresent()
+                        ? new SpellSlot(slot.spellId(), 1, slot.position())
+                        : slot)
+                .toList());
+    }
+
+    /**
+     * Monte un sort d'un niveau : passer du niveau n au niveau n + 1 coûte n points de sorts.
+     *
+     * @param spellPoints points de sorts disponibles
+     */
+    public SpellBoost boost(SpellTemplate spell, Level level, int spellPoints) {
+        Optional<SpellSlot> known = find(spell.id());
+        if (known.isEmpty()) {
+            return new SpellBoost.Refused(SpellBoost.Reason.UNKNOWN_SPELL);
+        }
+        int current = known.get().level();
+        if (current >= spell.maxLevel()) {
+            return new SpellBoost.Refused(SpellBoost.Reason.MAX_LEVEL);
+        }
+        if (spell.requiredLevel(current + 1) > level.value()) {
+            return new SpellBoost.Refused(SpellBoost.Reason.LEVEL_TOO_LOW);
+        }
+        if (spellPoints < current) {
+            return new SpellBoost.Refused(SpellBoost.Reason.NOT_ENOUGH_POINTS);
+        }
+        SpellSlot boosted = new SpellSlot(spell.id(), current + 1, known.get().position());
+        return new SpellBoost.Boosted(replace(slot -> slot.spellId() == spell.id() ? boosted : slot), boosted,
+                current);
+    }
+
+    /**
+     * Range un sort connu dans une case de la barre ; le sort qui l'occupait en sort.
+     *
+     * @return vide si le sort est inconnu ou la case invalide
+     */
+    public Optional<Spellbook> moveTo(int spellId, int position) {
+        if (find(spellId).isEmpty() || position < 1 || position > BAR_SIZE) {
+            return Optional.empty();
+        }
+        return Optional.of(replace(slot -> {
+            if (slot.spellId() == spellId) {
+                return new SpellSlot(spellId, slot.level(), position);
+            }
+            return slot.position() == position ? new SpellSlot(slot.spellId(), slot.level(), SpellSlot.NOT_IN_BAR)
+                    : slot;
+        }));
+    }
+
+    private Spellbook replace(UnaryOperator<SpellSlot> change) {
+        return new Spellbook(slots.stream().map(change).toList());
+    }
+
+    private static int firstFreePosition(List<SpellSlot> slots) {
+        Set<Integer> used = slots.stream().map(SpellSlot::position).collect(Collectors.toSet());
+        for (int position = 1; position <= BAR_SIZE; position++) {
+            if (!used.contains(position)) {
+                return position;
+            }
+        }
+        return SpellSlot.NOT_IN_BAR;
+    }
+
+    /** Sorts triés par case de la barre, ceux hors de la barre à la fin. */
+    public List<SpellSlot> byPosition() {
+        return slots.stream().sorted(Comparator.comparingInt((SpellSlot slot) ->
+                slot.position() == SpellSlot.NOT_IN_BAR ? Integer.MAX_VALUE : slot.position())).toList();
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof Spellbook book && slots.equals(book.slots);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(slots);
+    }
+
+    @Override
+    public String toString() {
+        return "Spellbook" + slots;
+    }
+
+    /** Résultat de l'apprentissage des sorts accessibles. */
+    public record Learning(Spellbook spellbook, List<SpellTemplate> learned) {
+        public Learning {
+            Objects.requireNonNull(spellbook, "spellbook");
+            learned = List.copyOf(learned);
+        }
+    }
+
+    /** Résultat d'une montée de sort. */
+    public sealed interface SpellBoost {
+
+        /** @param cost points de sorts dépensés */
+        record Boosted(Spellbook spellbook, SpellSlot slot, int cost) implements SpellBoost {
+            public Boosted {
+                Objects.requireNonNull(spellbook, "spellbook");
+                Objects.requireNonNull(slot, "slot");
+            }
+        }
+
+        record Refused(Reason reason) implements SpellBoost {
+            public Refused {
+                Objects.requireNonNull(reason, "reason");
+            }
+        }
+
+        enum Reason {
+            UNKNOWN_SPELL,
+            MAX_LEVEL,
+            LEVEL_TOO_LOW,
+            NOT_ENOUGH_POINTS
+        }
+    }
+}

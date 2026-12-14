@@ -9,6 +9,7 @@ import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
@@ -17,6 +18,7 @@ import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
@@ -26,6 +28,8 @@ import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.MapCommands;
+import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
@@ -75,12 +79,17 @@ class InventoryServicesTest {
             new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15, List.of()));
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
+    private final InMemorySpellbookRepository spellbookRepository = new InMemorySpellbookRepository();
+    private final Spellbooks spellbooks = new Spellbooks(spellbookRepository, new FixedBreeds());
+    private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
+            spellbooks, inventories);
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,
             new TeleportService(presence, maps, characters, events),
             new Gifts(templates, inventories, new SplittableRandom(1)),
             new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(),
                     new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
-                    new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)));
+                    new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
+            progressions);
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories);
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();

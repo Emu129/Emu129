@@ -1,0 +1,68 @@
+package fr.emu129.application.service.character;
+
+import java.util.Objects;
+import java.util.Optional;
+
+import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
+import fr.emu129.application.port.in.character.SpellBoostResult;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Characteristic;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.SpellTemplate;
+import fr.emu129.domain.character.Spellbook;
+
+public final class ProgressCharacterService implements ProgressCharacterUseCase {
+
+    private final PresenceRegistry presence;
+    private final Spellbooks spellbooks;
+    private final Progressions progressions;
+
+    public ProgressCharacterService(PresenceRegistry presence, Spellbooks spellbooks, Progressions progressions) {
+        this.presence = Objects.requireNonNull(presence, "presence");
+        this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
+        this.progressions = Objects.requireNonNull(progressions, "progressions");
+    }
+
+    @Override
+    public boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic) {
+        Optional<PlayerCharacter> boosted = presence.find(characterId).map(OnlinePlayer::character)
+                .flatMap(character -> character.boost(characteristic,
+                        spellbooks.progressionOf(character).costs()));
+        boosted.ifPresent(progressions::save);
+        progressions.showSheet(characterId);
+        return boosted.isPresent();
+    }
+
+    @Override
+    public SpellBoostResult boostSpell(CharacterId characterId, int spellId) {
+        Optional<PlayerCharacter> found = presence.find(characterId).map(OnlinePlayer::character);
+        if (found.isEmpty()) {
+            return new SpellBoostResult.Refused("not in game");
+        }
+        PlayerCharacter character = found.get();
+        Optional<SpellTemplate> spell = spellbooks.progressionOf(character).spell(spellId);
+        if (spell.isEmpty()) {
+            return new SpellBoostResult.Refused("not a spell of the breed");
+        }
+        return switch (spellbooks.load(characterId).boost(spell.get(), character.level(),
+                character.progress().spellPoints())) {
+            case Spellbook.SpellBoost.Boosted boosted -> {
+                spellbooks.save(characterId, boosted.spellbook());
+                progressions.save(character.spendingSpellPoints(boosted.cost()));
+                progressions.showSheet(characterId);
+                yield new SpellBoostResult.Boosted(spellId, boosted.slot().level());
+            }
+            case Spellbook.SpellBoost.Refused refused -> new SpellBoostResult.Refused(refused.reason().name());
+        };
+    }
+
+    @Override
+    public void moveSpell(CharacterId characterId, int spellId, int position) {
+        if (presence.find(characterId).isPresent()) {
+            spellbooks.load(characterId).moveTo(spellId, position)
+                    .ifPresent(moved -> spellbooks.save(characterId, moved));
+        }
+    }
+}

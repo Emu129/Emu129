@@ -19,12 +19,14 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
     private final CharacterRepository characters;
     private final InventoryRepository inventories;
     private final DomainEventPublisher events;
+    private final Spellbooks spellbooks;
 
     public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
-                                  DomainEventPublisher events) {
+                                  DomainEventPublisher events, Spellbooks spellbooks) {
         this.characters = Objects.requireNonNull(characters, "characters");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.events = Objects.requireNonNull(events, "events");
+        this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
     }
 
     @Override
@@ -35,7 +37,7 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
                     events.publish(new CharacterSelected(character));
                     Inventory inventory = inventories.load(character.id());
                     return new SelectedCharacter(character, inventory,
-                            Characteristics.of(character, inventory.equipmentStats()));
+                            Characteristics.of(character, inventory.equipmentStats()), spellbooks.of(character));
                 });
     }
 }

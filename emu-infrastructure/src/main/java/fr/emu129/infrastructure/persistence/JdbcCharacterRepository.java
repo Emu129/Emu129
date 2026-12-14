@@ -2,7 +2,10 @@ package fr.emu129.infrastructure.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -10,10 +13,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.BaseCharacteristics;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
@@ -28,7 +33,8 @@ public final class JdbcCharacterRepository implements CharacterRepository {
 
     private static final String COLUMNS = "id, account_id, name, breed, gender, level, "
             + "experience, characteristic_points, spell_points, "
-            + "color_1, color_2, color_3, kamas, map_id, cell_id";
+            + "color_1, color_2, color_3, kamas, map_id, cell_id, "
+            + "strength, vitality, wisdom, chance, agility, intelligence";
 
     private final JdbcClient jdbc;
 
@@ -113,6 +119,31 @@ public final class JdbcCharacterRepository implements CharacterRepository {
         jdbc.sql("UPDATE characters SET kamas = ? WHERE id = ?").params(kamas.amount(), id.value()).update();
     }
 
+    @Override
+    public void updateProgression(PlayerCharacter character) {
+        BaseCharacteristics base = character.baseCharacteristics();
+        jdbc.sql("""
+                        UPDATE characters SET level = ?, experience = ?, characteristic_points = ?, spell_points = ?,
+                                              strength = ?, vitality = ?, wisdom = ?, chance = ?, agility = ?,
+                                              intelligence = ?
+                        WHERE id = ?""")
+                .params(character.level().value(), character.progress().experience(),
+                        character.progress().characteristicPoints(), character.progress().spellPoints(),
+                        base.get(Characteristic.STRENGTH), base.get(Characteristic.VITALITY),
+                        base.get(Characteristic.WISDOM), base.get(Characteristic.CHANCE),
+                        base.get(Characteristic.AGILITY), base.get(Characteristic.INTELLIGENCE),
+                        character.id().value())
+                .update();
+    }
+
+    private static BaseCharacteristics baseCharacteristics(ResultSet row) throws SQLException {
+        Map<Characteristic, Integer> values = new EnumMap<>(Characteristic.class);
+        for (Characteristic characteristic : Characteristic.values()) {
+            values.put(characteristic, row.getInt(characteristic.name().toLowerCase(Locale.ROOT)));
+        }
+        return BaseCharacteristics.of(values);
+    }
+
     private static Integer toColumn(Color color) {
         return color.rgb().isPresent() ? color.rgb().getAsInt() : null;
     }
@@ -134,6 +165,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
                         row.getInt("spell_points")),
                 new Colors(color(row, "color_1"), color(row, "color_2"), color(row, "color_3")),
                 new Kamas(row.getLong("kamas")),
-                new MapPosition(row.getInt("map_id"), row.getInt("cell_id")));
+                new MapPosition(row.getInt("map_id"), row.getInt("cell_id")),
+                baseCharacteristics(row));
     }
 }

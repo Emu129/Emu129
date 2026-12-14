@@ -51,6 +51,49 @@ Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
   cartes que ton client ne peut pas afficher sont listées dans `logs\cartes-manquantes.txt`.
 - `logs\packets.log` : chaque paquet échangé avec le client, horodaté.
 
+## Lancer avec Docker
+
+Chaque commit sur `main` publie une image prête à l'emploi sur `ghcr.io/rawz06/emu129`, taguée `latest` et
+`sha-<commit>`. Le package doit rester **privé** : les migrations du monde contiennent des données
+d'Ankama.
+
+1. Une fois, connecte Docker à ghcr.io avec un jeton GitHub (*classic*, droit `read:packages`) :
+
+   ```
+   docker login ghcr.io -u RawZ06
+   ```
+
+2. Récupère l'image et lance-la (PowerShell, adapte les chemins à ton dossier) :
+
+   ```
+   docker pull ghcr.io/rawz06/emu129:latest
+   docker run -d --name emu129 --restart unless-stopped `
+     -p 450:450 -p 5555:5555 -p 8080:8080 `
+     -v emu129-data:/emu129 `
+     -v "C:\Users\user\Documents\DOFUS SERVEUR PRIVE\lang:/dofus/lang:ro" `
+     -v "C:\Users\user\Documents\DOFUS SERVEUR PRIVE\Eratz\Eratz\Dofus:/dofus/client" `
+     -e EMU_SERVER_NAME="Mon serveur" `
+     ghcr.io/rawz06/emu129:latest
+   ```
+
+3. Lance le client en configuration **Local**, comme sans Docker. Journaux : `docker logs -f emu129`.
+
+Pour mettre à jour : `docker pull`, puis `docker rm -f emu129` et la même commande `docker run`. Les
+comptes et personnages restent dans le volume.
+
+| Dans le conteneur | Contenu |
+| --- | --- |
+| `/emu129` (volume `emu129-data`) | `data/` (bases SQLite), `logs/`, et `config/application.yml` si tu veux tes réglages |
+| `/dofus/lang` | dossier qui contient `lang/versions_fr.txt` |
+| `/dofus/client` | dossier du client (celui de `Dofus.exe`) : ses cartes `data/maps` alignent la base, l'illustration du serveur y est installée |
+
+Réglages, du plus faible au plus fort : ceux du jar, ceux de l'image (`docker/application.yml` : écoute
+sur `0.0.0.0`, chemins ci-dessus), `/emu129/config/application.yml`, puis les variables d'environnement
+(`EMU_SERVER_NAME`, `EMU_GAME_WELCOMEMESSAGE`, `EMU_PLUGINS_ENABLED_0=start-boost`…). `JAVA_OPTS` passe des
+options à Java, par exemple `-e JAVA_OPTS="-Xmx512m"`.
+
+Construire l'image soi-même : `docker build -t emu129 .`
+
 ## Architecture
 
 Architecture hexagonale : le domaine au centre, les cas d'usage autour, les adaptateurs à

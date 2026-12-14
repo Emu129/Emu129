@@ -1,0 +1,16 @@
+# Réglages par défaut de l'image Docker. Ils remplacent ceux embarqués dans emu129.jar, et sont
+# eux-mêmes remplacés par /emu129/config/application.yml (dans le volume) puis par les variables
+# d'environnement (ex. EMU_SERVER_NAME).
+emu:
+  network:
+    bind-address: 0.0.0.0          # dans un conteneur, il faut écouter partout pour que -p fonctionne
+    public-address: 127.0.0.1      # adresse que le client utilise pour joindre le serveur de jeu
+  lang:
+    directory: /dofus/lang         # monter ici le dossier qui contient lang/versions_fr.txt
+  client:
+    directory: /dofus/client       # monter ici le dossier du client (celui de Dofus.exe)
+  world:
+    client-maps: /dofus/client/data/maps
+
+server:
+  address: 0.0.0.0

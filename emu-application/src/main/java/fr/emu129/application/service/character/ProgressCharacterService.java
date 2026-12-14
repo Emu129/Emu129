@@ -2,6 +2,7 @@ package fr.emu129.application.service.character;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
 import fr.emu129.application.port.in.character.SpellBoostResult;
@@ -27,9 +28,19 @@ public final class ProgressCharacterService implements ProgressCharacterUseCase 
 
     @Override
     public boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic) {
+        return boost(characterId, character -> character.boost(characteristic,
+                spellbooks.progressionOf(character).costs()));
+    }
+
+    @Override
+    public boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic, int points) {
+        return boost(characterId, character -> character.boost(characteristic,
+                spellbooks.progressionOf(character).costs(), points));
+    }
+
+    private boolean boost(CharacterId characterId, Function<PlayerCharacter, Optional<PlayerCharacter>> spending) {
         Optional<PlayerCharacter> boosted = presence.find(characterId).map(OnlinePlayer::character)
-                .flatMap(character -> character.boost(characteristic,
-                        spellbooks.progressionOf(character).costs()));
+                .flatMap(spending);
         boosted.ifPresent(progressions::save);
         progressions.showSheet(characterId);
         return boosted.isPresent();

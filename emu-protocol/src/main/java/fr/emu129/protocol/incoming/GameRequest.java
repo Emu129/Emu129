@@ -1,6 +1,7 @@
 package fr.emu129.protocol.incoming;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 
 import fr.emu129.protocol.codec.PathCodec;
@@ -242,9 +243,10 @@ public sealed interface GameRequest extends ClientMessage {
 
     /**
      * AB caractéristique : y investir des points (10 force, 11 vitalité, 12 sagesse, 13 chance, 14 agilité,
-     * 15 intelligence).
+     * 15 intelligence). Seul, le paquet monte la caractéristique d'un cran. AB caractéristique|points y dépense
+     * d'un coup jusqu'à ce nombre de points de caractéristiques.
      */
-    record CharacteristicBoost(int characteristicId) implements GameRequest {
+    record CharacteristicBoost(int characteristicId, OptionalInt points) implements GameRequest {
     }
 
     /** SB sort : monter un sort d'un niveau. */

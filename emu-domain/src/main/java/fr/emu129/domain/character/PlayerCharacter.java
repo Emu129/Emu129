@@ -82,6 +82,31 @@ public record PlayerCharacter(
                 baseCharacteristics.plus(characteristic, tier.gain()), lifeLost));
     }
 
+    /**
+     * Dépense d'un coup jusqu'à ce nombre de points dans une caractéristique, en changeant de palier au passage.
+     * Ce qui ne suffit pas pour le cran suivant n'est pas dépensé.
+     *
+     * @return vide s'il n'y a pas de quoi monter d'un seul cran
+     */
+    public Optional<PlayerCharacter> boost(Characteristic characteristic, BoostCosts costs, int points) {
+        int budget = Math.min(points, progress.characteristicPoints());
+        int spent = 0;
+        int gained = 0;
+        int base = baseCharacteristics.get(characteristic);
+        BoostCosts.Tier tier = costs.tierFor(characteristic, base);
+        while (tier.cost() <= budget - spent) {
+            spent += tier.cost();
+            gained += tier.gain();
+            tier = costs.tierFor(characteristic, base + gained);
+        }
+        if (gained == 0) {
+            return Optional.empty();
+        }
+        return Optional.of(new PlayerCharacter(id, accountId, name, breed, gender, level,
+                progress.spendingCharacteristicPoints(spent), colors, kamas, position,
+                baseCharacteristics.plus(characteristic, gained), lifeLost));
+    }
+
     /** Gagne de l'expérience, sans changer de niveau : la montée se fait à part. */
     public PlayerCharacter gainingExperience(long gained) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress.gainingExperience(gained),

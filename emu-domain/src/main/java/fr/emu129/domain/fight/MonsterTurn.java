@@ -13,6 +13,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.random.RandomGenerator;
 
+import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.MovementPath;
@@ -29,6 +30,7 @@ public final class MonsterTurn {
     /** Un allié sous cette part de sa vie mérite un soin. */
     private static final int HEAL_BELOW_PERCENT = 50;
     private static final int PERCENT = 100;
+    private static final int SUMMON_EFFECT = 181;
     /** Garde-fou : jamais plus d'actions que cela dans un tour. */
     private static final int MAX_ACTIONS = 12;
     private static final List<Orientation> COMBAT_DIRECTIONS = List.of(Orientation.SOUTH_EAST,
@@ -57,6 +59,10 @@ public final class MonsterTurn {
             }
             Optional<Action.Move> move = approach(fight, grid, monsterId);
             move.ifPresent(actions::add);
+            if (move.isPresent()) {
+                SpellCasting.enterCell(fight, grid, monsterId, random)
+                        .ifPresent(triggered -> actions.add(new Action.Trap(triggered)));
+            }
             movedSinceLastTry = move.isPresent();
             if (move.isEmpty()) {
                 break;
@@ -82,6 +88,12 @@ public final class MonsterTurn {
                 .toList();
         for (SpellLevel spell : spells) {
             List<Fighter> targets = heals(spell) ? hurtAllies : hurts(spell) ? enemies : List.of();
+            if (summons(spell) && fight.canSummon(monsterId)) {
+                Optional<Action.Cast> summoned = summonNear(fight, grid, monster, spell, random);
+                if (summoned.isPresent()) {
+                    return summoned;
+                }
+            }
             for (Fighter target : targets) {
                 if (fight.castRefusal(monsterId, spell.spellId(), target.cellId(), grid).isEmpty()) {
                     SpellCasting.Outcome outcome = SpellCasting.cast(fight, grid, monsterId, spell.spellId(),
@@ -90,6 +102,25 @@ public final class MonsterTurn {
                         return Optional.of(new Action.Cast(spell.spellId(), done));
                     }
                 }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean summons(SpellLevel spell) {
+        return spell.effects().stream().anyMatch(effect -> effect.effectId() == SUMMON_EFFECT);
+    }
+
+    /** Invoque sur une case libre à côté de lui. */
+    private static Optional<Action.Cast> summonNear(Fight fight, FightGrid grid, Fighter monster, SpellLevel spell,
+                                                    RandomGenerator random) {
+        Set<Integer> occupied = fight.occupiedCells();
+        for (int cell : grid.area(new AreaOfEffect('C', 1), monster.cellId(), monster.cellId())) {
+            if (!occupied.contains(cell)
+                    && fight.castRefusal(monster.id(), spell.spellId(), cell, grid).isEmpty()
+                    && SpellCasting.cast(fight, grid, monster.id(), spell.spellId(), cell, random)
+                    instanceof SpellCasting.Outcome.Cast done) {
+                return Optional.of(new Action.Cast(spell.spellId(), done));
             }
         }
         return Optional.empty();
@@ -146,7 +177,7 @@ public final class MonsterTurn {
         for (int cell = best; cell != monster.cellId(); cell = cameFrom.get(cell)) {
             cells.addFirst(cell);
         }
-        MovementPath path = toPath(grid, monster.cellId(), cells);
+        MovementPath path = fight.stopAtTrap(toPath(grid, monster.cellId(), cells), grid.layout());
         OptionalInt cost = fight.move(monsterId, path, grid.layout());
         if (cost.isEmpty()) {
             return Optional.empty();
@@ -211,6 +242,13 @@ public final class MonsterTurn {
         record Cast(int spellId, SpellCasting.Outcome.Cast outcome) implements Action {
             public Cast {
                 Objects.requireNonNull(outcome, "outcome");
+            }
+        }
+
+        /** Il est entré dans un piège en se déplaçant. */
+        record Trap(SpellCasting.TrapTriggered triggered) implements Action {
+            public Trap {
+                Objects.requireNonNull(triggered, "triggered");
             }
         }
     }

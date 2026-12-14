@@ -82,8 +82,9 @@ class FightServiceTest {
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final Lives lives = new Lives(characters, presence, new TestClock());
+    private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
     private final MapPopulations populations = new MapPopulations(new InMemoryNpcRepository(),
-            new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)));
+            monsters, new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)));
     private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
             new FixedExperience(), lives);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
@@ -98,8 +99,8 @@ class FightServiceTest {
             new Spellbooks(spellbooks, new FixedBreeds()), inventories);
     private final Gifts gifts = new Gifts(new InMemoryItemTemplates().save(new ItemTemplate(500, "Gelée", 15,
             ItemSuperType.RESOURCE, 1, 1001, 1, List.of())), inventories, new SplittableRandom(3));
-    private final FightService fights = new FightService(presence, maps, populations, combatData, inventories,
-            spellbooks, lives, progressions, gifts, scheduler, new TestClock(), new SplittableRandom(2));
+    private final FightService fights = new FightService(presence, maps, populations, combatData, monsters,
+            inventories, spellbooks, lives, progressions, gifts, scheduler, new TestClock(), new SplittableRandom(2));
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection witnessConnection = new RecordingConnection();
     private final PlayerCharacter player;

@@ -20,6 +20,7 @@ import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.SpellbookRepository;
@@ -34,6 +35,7 @@ import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.fight.CombatCatalog;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightFormulas;
@@ -44,12 +46,14 @@ import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
+import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.MonsterTurn;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterLoot;
+import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellAnimation;
@@ -96,6 +100,7 @@ public final class FightService implements FightUseCase {
     private final MapRepository maps;
     private final MapPopulations populations;
     private final CombatDataRepository combatData;
+    private final MonsterRepository monsters;
     private final Inventories inventories;
     private final SpellbookRepository spellbooks;
     private final Lives lives;
@@ -108,13 +113,14 @@ public final class FightService implements FightUseCase {
     private final Map<CharacterId, Running> fightsByCharacter = new ConcurrentHashMap<>();
 
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                        CombatDataRepository combatData, Inventories inventories, SpellbookRepository spellbooks,
-                        Lives lives, Progressions progressions, Gifts gifts, FightScheduler scheduler, Clock clock,
-                        RandomGenerator random) {
+                        CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
+                        SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
+                        FightScheduler scheduler, Clock clock, RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
         this.combatData = Objects.requireNonNull(combatData, "combatData");
+        this.monsters = Objects.requireNonNull(monsters, "monsters");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
         this.lives = Objects.requireNonNull(lives, "lives");
@@ -124,6 +130,27 @@ public final class FightService implements FightUseCase {
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
     }
+
+    /** Sorts des pièges et glyphes, monstres invoqués : lus dans les données de combat. */
+    private final CombatCatalog catalog = new CombatCatalog() {
+        @Override
+        public Optional<SpellLevel> spellLevel(int spellId, int level) {
+            return combatData.findSpell(spellId).flatMap(spell -> spell.level(level));
+        }
+
+        @Override
+        public Optional<Fighter> summon(int monsterId, int grade, long id, FightTeam team, int cellId) {
+            MonsterTemplate template = monsters.findMonsters(List.of(monsterId)).get(monsterId);
+            if (template == null) {
+                return Optional.empty();
+            }
+            Optional<MonsterGradeStats> stats = combatData.findMonsterGrades(monsterId).stream()
+                    .filter(found -> found.grade() == grade).findFirst();
+            int level = stats.map(MonsterGradeStats::level).orElse(1);
+            Fighter monster = monsterFighter(id, new MonsterGroup.Member(template, level), cellId);
+            return Optional.of(team == monster.team() ? monster : monster.inTeam(team));
+        }
+    };
 
     // ------------------------------------------------------------------ engagement
 
@@ -178,6 +205,7 @@ public final class FightService implements FightUseCase {
             fighters.add(monsterFighter(-(i + 1), group.members().get(i), defenderCells.get(i)));
         }
         Fight fight = new Fight(nextFightId.getAndIncrement(), map.id(), group, places, fighters);
+        fight.useCatalog(catalog);
         Running running = new Running(fight, map, new FightGrid(layout), player.character().id().value(),
                 clock.instant());
         synchronized (running) {
@@ -317,7 +345,11 @@ public final class FightService implements FightUseCase {
         Fighter fighter = next.get();
         notifyPlayers(running, new GameNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis()));
         int turn = fight.turnCount();
-        List<SpellCasting.Event> lasting = SpellCasting.startTurn(fight, fighter.id(), random);
+        List<Mark> expired = fight.takeExpiredMarks();
+        if (!expired.isEmpty()) {
+            notifyPlayers(running, new GameNotification.MarksRemoved(expired));
+        }
+        List<SpellCasting.Event> lasting = SpellCasting.startTurn(fight, running.grid(), fighter.id(), random);
         if (!lasting.isEmpty()) {
             notifyPlayers(running, new GameNotification.LastingEffectsTriggered(fighter.id(), lasting));
             afterAction(running, fighter.id(), false);
@@ -325,7 +357,7 @@ public final class FightService implements FightUseCase {
                 return;
             }
         }
-        if (fight.takeSkippedTurn(fighter.id())) {
+        if (fight.takeSkippedTurn(fighter.id()) || !fight.playsTurns(fighter.id())) {
             endTurn(running);
             return;
         }
@@ -367,6 +399,10 @@ public final class FightService implements FightUseCase {
                             done.events(), animationOf(cast.spellId())));
                     wait = wait.plus(MONSTER_CAST_TIME);
                 }
+                case MonsterTurn.Action.Trap trap -> {
+                    notifyPlayers(running, new GameNotification.TrapTriggered(trap.triggered()));
+                    wait = wait.plus(MONSTER_CAST_TIME);
+                }
             }
         }
         afterAction(running, monster.id(), false);
@@ -400,7 +436,8 @@ public final class FightService implements FightUseCase {
                 moved[0] = true;
                 return;
             }
-            MovementPath stopped = fight.stopAtContact(characterId.value(), validated.get(), running.layout());
+            MovementPath stopped = fight.stopAtTrap(
+                    fight.stopAtContact(characterId.value(), validated.get(), running.layout()), running.layout());
             OptionalInt cost = fight.move(characterId.value(), stopped, running.layout());
             if (cost.isPresent()) {
                 moved[0] = true;
@@ -470,8 +507,13 @@ public final class FightService implements FightUseCase {
 
     @Override
     public void finishMove(CharacterId characterId) {
-        withFight(characterId, running -> running.fight().finishMove(characterId.value()).ifPresent(cost ->
-                notifyPlayers(running, new GameNotification.FighterMoved(characterId.value(), cost))));
+        withFight(characterId, running -> running.fight().finishMove(characterId.value()).ifPresent(cost -> {
+            notifyPlayers(running, new GameNotification.FighterMoved(characterId.value(), cost));
+            SpellCasting.enterCell(running.fight(), running.grid(), characterId.value(), random).ifPresent(trap -> {
+                notifyPlayers(running, new GameNotification.TrapTriggered(trap));
+                afterAction(running, characterId.value(), false);
+            });
+        }));
     }
 
     @Override
@@ -514,6 +556,7 @@ public final class FightService implements FightUseCase {
         Fight fight = running.fight();
         Map<Long, FightRewards.Reward> rewards = winner == FightTeam.CHALLENGERS ? reward(fight) : Map.of();
         List<GameNotification.FightResult> results = fight.fighters().stream()
+                .filter(fighter -> !fight.isSummon(fighter.id()))
                 .map(fighter -> result(fighter, fighter.team() == winner,
                         rewards.getOrDefault(fighter.id(), FightRewards.Reward.NONE)))
                 .toList();
@@ -529,7 +572,8 @@ public final class FightService implements FightUseCase {
         List<FightRewards.Defeated> defeated = new ArrayList<>();
         Map<Integer, MonsterLoot> loot = new HashMap<>();
         for (Fighter fighter : fight.fighters()) {
-            if (fighter.combatant() instanceof Combatant.Monster monster) {
+            if (fighter.combatant() instanceof Combatant.Monster monster && fighter.team() == FightTeam.DEFENDERS
+                    && !fight.isSummon(fighter.id())) {
                 int monsterId = monster.monster().id();
                 long experience = combatData.findMonsterGrades(monsterId).stream()
                         .filter(grade -> grade.level() == fighter.level())

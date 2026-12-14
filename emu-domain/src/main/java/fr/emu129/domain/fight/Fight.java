@@ -56,6 +56,14 @@ public final class Fight {
     private final Map<Long, List<Buff>> buffs = new HashMap<>();
     /** Combattants qui passeront leur prochain tour. */
     private final Set<Long> skippingTurn = new HashSet<>();
+    /** Invoqués, avec qui les a invoqués. */
+    private final Map<Long, Long> summoners = new HashMap<>();
+    /** Invocations statiques : elles ne jouent pas. */
+    private final Set<Long> staticSummons = new HashSet<>();
+    /** Pièges et glyphes au sol. */
+    private final List<Mark> marks = new ArrayList<>();
+    private final List<Mark> expiredMarks = new ArrayList<>();
+    private CombatCatalog catalog = CombatCatalog.NONE;
 
     /**
      * @param group    groupe de monstres attaqué, rendu à la carte si les joueurs fuient
@@ -184,6 +192,7 @@ public final class Fight {
         pendingMove = Optional.empty();
         if (turnIndex >= 0) {
             expireBuffsOf(order.get(turnIndex));
+            expireMarksOf(order.get(turnIndex));
         }
         for (int tries = 0; tries < order.size(); tries++) {
             turnIndex = (turnIndex + 1) % order.size();
@@ -405,6 +414,136 @@ public final class Fight {
         }
     }
 
+    /** Où le combat va chercher sorts de pièges et monstres invoqués. */
+    public void useCatalog(CombatCatalog newCatalog) {
+        catalog = Objects.requireNonNull(newCatalog, "catalog");
+    }
+
+    public CombatCatalog catalog() {
+        return catalog;
+    }
+
+    // ------------------------------------------------------------------ invocations
+
+    public boolean isSummon(long fighterId) {
+        return summoners.containsKey(fighterId);
+    }
+
+    /** Une invocation ne joue pas son tour (invocation statique). */
+    public boolean playsTurns(long fighterId) {
+        return !staticSummons.contains(fighterId);
+    }
+
+    /** Identifiant libre pour un nouvel invoqué : sous tous les autres. */
+    public long nextSummonId() {
+        return Math.min(-1, fighters.keySet().stream().mapToLong(Long::longValue).min().orElse(0) - 1);
+    }
+
+    /**
+     * Il peut encore invoquer une créature qui joue : une, plus ses bonus d'invocations.
+     */
+    public boolean canSummon(long casterId) {
+        long alive = summoners.entrySet().stream().filter(entry -> entry.getValue() == casterId)
+                .filter(entry -> !staticSummons.contains(entry.getKey()))
+                .filter(entry -> fighters.get(entry.getKey()).alive()).count();
+        int extra = buffs.getOrDefault(casterId, List.of()).stream().map(Buff::effect)
+                .filter(effect -> effect instanceof Buff.Effect.Modifier modifier
+                        && modifier.statistic() == Statistic.SUMMONS)
+                .mapToInt(effect -> ((Buff.Effect.Modifier) effect).amount()).sum();
+        return alive < 1 + extra;
+    }
+
+    /** L'invoqué entre dans le combat et joue juste après celui qui l'a invoqué. */
+    public void addSummon(Fighter summon, long summonerId, boolean playing) {
+        if (fighters.containsKey(summon.id()) || !fighters.containsKey(summonerId)) {
+            throw new IllegalArgumentException("Cannot summon " + summon.id() + " for " + summonerId);
+        }
+        fighters.put(summon.id(), summon);
+        summoners.put(summon.id(), summonerId);
+        if (!playing) {
+            staticSummons.add(summon.id());
+        }
+        List<Long> sequence = new ArrayList<>(order);
+        int position = sequence.indexOf(summonerId) + 1;
+        sequence.add(position, summon.id());
+        if (position <= turnIndex) {
+            turnIndex++;
+        }
+        order = List.copyOf(sequence);
+    }
+
+    /**
+     * Ceux qui tombent avec lui : ses invocations encore debout, et les leurs.
+     *
+     * @return les invoqués qui tombent
+     */
+    public List<Long> dropSummonsOf(long summonerId) {
+        List<Long> dropped = new ArrayList<>();
+        summoners.forEach((summonId, owner) -> {
+            if (owner == summonerId && fighters.get(summonId).alive()) {
+                dropped.add(summonId);
+            }
+        });
+        dropped.forEach(summonId -> fighters.put(summonId, fighters.get(summonId).killed()));
+        new ArrayList<>(dropped).forEach(summonId -> dropped.addAll(dropSummonsOf(summonId)));
+        return dropped;
+    }
+
+    // ------------------------------------------------------------------ pièges et glyphes
+
+    public List<Mark> marks() {
+        return List.copyOf(marks);
+    }
+
+    public void addMark(Mark mark) {
+        marks.add(Objects.requireNonNull(mark, "mark"));
+    }
+
+    public void removeMark(Mark mark) {
+        marks.remove(mark);
+    }
+
+    /** Le piège dans lequel ce combattant vient d'entrer. */
+    public Optional<Mark> trapAt(int cellId) {
+        return marks.stream().filter(mark -> mark.trap() && mark.cells().contains(cellId)).findFirst();
+    }
+
+    /** Les glyphes qui couvrent cette cellule. */
+    public List<Mark> glyphsAt(int cellId) {
+        return marks.stream().filter(mark -> !mark.trap() && mark.cells().contains(cellId)).toList();
+    }
+
+    /** Le trajet coupé à la première cellule piégée : on s'y arrête. */
+    public MovementPath stopAtTrap(MovementPath path, MapLayout layout) {
+        for (int cell : path.cells(layout)) {
+            if (cell != path.destination() && trapAt(cell).isPresent()) {
+                return path.stoppedAt(cell, layout).orElse(path);
+            }
+        }
+        return path;
+    }
+
+    /** Les glyphes arrivés au bout depuis le dernier appel, à retirer de l'écran. */
+    public List<Mark> takeExpiredMarks() {
+        List<Mark> taken = List.copyOf(expiredMarks);
+        expiredMarks.clear();
+        return taken;
+    }
+
+    private void expireMarksOf(long casterId) {
+        List<Mark> kept = new ArrayList<>();
+        for (Mark mark : marks) {
+            Mark next = mark.casterId() == casterId ? mark.elapsed() : mark;
+            if (next.expired()) {
+                expiredMarks.add(mark);
+            } else {
+                kept.add(next);
+            }
+        }
+        marks.clear();
+        marks.addAll(kept);
+    }
+
     /** Hors de combat d'un coup, quelle que soit sa vie. */
     public void kill(long targetId) {
         Fighter target = fighters.get(targetId);
@@ -564,8 +703,10 @@ public final class Fight {
         pendingMove = Optional.empty();
     }
 
+    /** Les combattants debout de cette équipe, sans les invocations (elles ne gagnent pas un combat). */
     private Stream<Fighter> living(FightTeam team) {
-        return fighters.values().stream().filter(fighter -> fighter.team() == team && fighter.alive());
+        return fighters.values().stream().filter(fighter -> fighter.team() == team && fighter.alive()
+                && !summoners.containsKey(fighter.id()));
     }
 
     private Optional<Fighter> occupant(int cellId) {

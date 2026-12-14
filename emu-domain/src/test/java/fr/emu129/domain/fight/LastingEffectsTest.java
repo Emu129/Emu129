@@ -139,7 +139,7 @@ class LastingEffectsTest {
         for (int turn = 0; turn < 3; turn++) {
             fight.beginNextTurn();
             assertThat(fight.isTurnOf(MONSTER)).isTrue();
-            List<SpellCasting.Event> events = SpellCasting.startTurn(fight, MONSTER, new SplittableRandom(1));
+            List<SpellCasting.Event> events = SpellCasting.startTurn(fight, GRID, MONSTER, new SplittableRandom(1));
             lives.add(fighter(fight, MONSTER).life());
             assertThat(events).hasSize(turn < 2 ? 1 : 0);
             fight.beginNextTurn();

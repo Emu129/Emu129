@@ -9,7 +9,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.fight.Buff;
+import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.network.transport.MessageSink;
@@ -132,6 +134,14 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.TurnStarted(started.fighterId(), started.turnMillis()));
             case GameNotification.LastingEffectsTriggered triggered ->
                     triggered.events().forEach(event -> showEvent(triggered.fighterId(), event));
+            case GameNotification.TrapTriggered triggered -> {
+                Mark mark = triggered.trap().mark();
+                sink.send(new InGameResponse.TrapTriggered(triggered.trap().fighterId(), mark.spell().spellId(),
+                        mark.cellId(), mark.spell().grade(), mark.casterId()));
+                showMark(mark, false);
+                triggered.trap().events().forEach(event -> showEvent(mark.casterId(), event));
+            }
+            case GameNotification.MarksRemoved removed -> removed.marks().forEach(mark -> showMark(mark, false));
             case GameNotification.TurnEnded ended -> {
                 sink.send(new InGameResponse.TurnEnded(ended.fighterId()));
                 sink.send(InGameMapper.toFightersState(ended.fighters()));
@@ -207,6 +217,12 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.FighterSlid(source, slid.fighterId(), slid.cellId()));
             case SpellCasting.Event.Teleported teleported ->
                     sink.send(new InGameResponse.FighterTeleported(source, teleported.fighterId(), teleported.cellId()));
+            case SpellCasting.Event.Summoned summoned -> {
+                sink.send(new InGameResponse.FighterSummoned(summoned.summonerId(),
+                        InGameMapper.toFighter(summoned.summon())));
+                sink.send(new InGameResponse.TurnOrder(summoned.order()));
+            }
+            case SpellCasting.Event.MarkPlaced placed -> showMark(placed.mark(), true);
         }
     }
 
@@ -235,6 +251,13 @@ final class SessionPlayerConnection implements PlayerConnection {
         }
         sink.send(new InGameResponse.BuffShown(buff.effectId(), targetId, param1, param2, param3,
                 buff.remainingTurns(), buff.spellId()));
+    }
+
+    /** Les joueurs ne voient pas les pièges des monstres. */
+    private void showMark(Mark mark, boolean added) {
+        if (!(mark.trap() && mark.team() == FightTeam.DEFENDERS)) {
+            sink.send(new InGameResponse.ZoneMarked(added, mark.cellId(), mark.size(), mark.color()));
+        }
     }
 
     private static String parameter(int value) {

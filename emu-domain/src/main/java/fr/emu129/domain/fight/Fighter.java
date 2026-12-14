@@ -61,6 +61,12 @@ public record Fighter(long id, FightTeam team, Combatant combatant, int level, i
                 initiative, resistances, stats, spells, ready, dead || clamped == 0);
     }
 
+    /** Le même, dans une autre équipe (une invocation rejoint celle de son lanceur). */
+    public Fighter inTeam(FightTeam newTeam) {
+        return new Fighter(id, newTeam, combatant, level, cellId, life, maxLife, actionPoints, movementPoints,
+                initiative, resistances, stats, spells, ready, dead);
+    }
+
     public Fighter withStats(FighterStats newStats) {
         return new Fighter(id, team, combatant, level, cellId, life, maxLife, actionPoints, movementPoints,
                 initiative, resistances, newStats, spells, ready, dead);

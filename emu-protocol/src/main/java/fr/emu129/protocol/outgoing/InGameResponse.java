@@ -966,6 +966,37 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** GA;181;lanceur;+combattant : une invocation entre dans le combat (entrée comme dans GM). */
+    record FighterSummoned(long summonerId, ActorView summon) implements InGameResponse {
+        public FighterSummoned {
+            Objects.requireNonNull(summon, "summon");
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("GA;181;").append(summonerId).append(";+");
+            summon.appendTo(message);
+            return message.toString();
+        }
+    }
+
+    /** GDZ|+cellule;taille;couleur (ou |-) : une zone de piège ou de glyphe apparaît (ou disparaît) au sol. */
+    record ZoneMarked(boolean added, int cellId, int size, int color) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GDZ|" + (added ? '+' : '-') + cellId + ';' + size + ';' + color;
+        }
+    }
+
+    /** GA;306;cible;sort,cellule,0,niveau,1,lanceur : la cible déclenche un piège. */
+    record TrapTriggered(long targetId, int spellId, int cellId, int spellLevel, long casterId)
+            implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;306;" + targetId + ';' + spellId + ',' + cellId + ",0," + spellLevel + ",1," + casterId;
+        }
+    }
+
     /** GA;104;id;id : le combattant est taclé et reste sur place. */
     record FighterTackled(long fighterId) implements InGameResponse {
         @Override

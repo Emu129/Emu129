@@ -428,4 +428,41 @@ public sealed interface GameNotification {
             Objects.requireNonNull(accessories, "accessories");
         }
     }
+
+    // ------------------------------------------------------------------ combats visibles sur la carte
+
+    /** Les épées d'un combat en placement sur la carte, une par équipe, avec qui est dedans. */
+    record FightFlagShown(int fightId, FightType type, List<FightFlag> flags) implements GameNotification {
+        public FightFlagShown {
+            flags = List.copyOf(flags);
+        }
+    }
+
+    /**
+     * Une équipe vue de la carte.
+     *
+     * @param leaderId identifiant à renvoyer pour rejoindre cette équipe
+     * @param cellId   où sont plantées ses épées
+     */
+    record FightFlag(long leaderId, int cellId, boolean monsters, List<Fighter> members) {
+        public FightFlag {
+            members = List.copyOf(members);
+        }
+    }
+
+    /** Le combat a commencé ou s'est terminé : ses épées disparaissent. */
+    record FightFlagRemoved(int fightId) implements GameNotification {
+    }
+
+    /** Un joueur arrive dans une équipe d'un combat en placement, ou en repart. */
+    record FightTeamChanged(long leaderId, List<Fighter> added, List<Long> removed) implements GameNotification {
+        public FightTeamChanged {
+            added = List.copyOf(added);
+            removed = List.copyOf(removed);
+        }
+    }
+
+    /** Un joueur abandonne le combat en cours : il tombe et quitte le combat. */
+    record FighterFled(long fighterId, String name) implements GameNotification {
+    }
 }

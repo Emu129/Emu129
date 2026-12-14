@@ -5,10 +5,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -228,6 +230,10 @@ public final class FightService implements FightUseCase {
             player.connection().notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS, places,
                     (int) PLACEMENT_TIME.toMillis(), FightType.PVM));
             player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
+            running.plantFlags(player.cellId(), group.actorId(), group.cellId());
+            GameNotification flags = flagsOf(running);
+            presence.playersOn(map.id()).stream().filter(other -> !other.fighting())
+                    .forEach(other -> other.connection().notify(flags));
         }
         scheduler.schedule(PLACEMENT_TIME, () -> {
             synchronized (running) {
@@ -457,7 +463,11 @@ public final class FightService implements FightUseCase {
         withFight(characterId, running -> {
             Fight fight = running.fight();
             if (fight.state() != Fight.State.ACTIVE) {
-                close(running, Optional.empty());
+                if (fight.type() == FightType.PVM && otherPlayers(running, characterId.value()) > 0) {
+                    leavePlacement(running, characterId);
+                } else {
+                    close(running, Optional.empty());
+                }
                 return;
             }
             running.disconnect(characterId.value());
@@ -493,6 +503,7 @@ public final class FightService implements FightUseCase {
     private void beginFight(Running running) {
         Fight fight = running.fight();
         fight.start();
+        removeFlags(running);
         notifyPlayers(running, new GameNotification.FightStarted(fight.fighters(), fight.order()));
         beginTurn(running);
     }
@@ -716,11 +727,159 @@ public final class FightService implements FightUseCase {
                 }
                 return;
             }
+            if (otherPlayers(running, characterId.value()) > 0) {
+                // Des coéquipiers restent : seul celui qui fuit s'en va, le combat continue sans lui.
+                if (fight.state() == Fight.State.PLACEMENT) {
+                    leavePlacement(running, characterId);
+                } else {
+                    abandon(running, characterId);
+                }
+                return;
+            }
             Optional<OnlinePlayer> player = presence.find(characterId);
             player.ifPresent(found -> found.connection().notify(new GameNotification.FightLeft()));
             close(running, Optional.empty());
         });
     }
+
+    /** Les autres joueurs encore dans le combat (et debout, une fois le combat commencé). */
+    private long otherPlayers(Running running, long fighterId) {
+        Fight fight = running.fight();
+        return fight.fighters().stream()
+                .filter(fighter -> fighter.isPlayer() && fighter.id() != fighterId && !running.departed(fighter.id()))
+                .filter(fighter -> fight.state() == Fight.State.PLACEMENT || fighter.alive())
+                .count();
+    }
+
+    /** Pendant le placement : le joueur sort du combat sans rien perdre et revient sur la carte. */
+    private void leavePlacement(Running running, CharacterId characterId) {
+        Fight fight = running.fight();
+        Optional<Fighter> fighter = fight.fighter(characterId.value());
+        if (fighter.isEmpty() || !fight.withdraw(characterId.value())) {
+            return;
+        }
+        fightsByCharacter.remove(characterId, running);
+        notifyPlayers(running, new GameNotification.PlayerDisappeared(characterId));
+        notifyMap(running, new GameNotification.FightTeamChanged(running.leaderOf(fighter.get().team()), List.of(),
+                List.of(characterId.value())));
+        presence.find(characterId).ifPresent(player -> {
+            player.connection().notify(new GameNotification.FightLeft());
+            rejoinMap(player, fighter.get(), Optional.empty(), false);
+        });
+        if (fight.everyPlayerReady()) {
+            beginFight(running);
+        }
+    }
+
+    /** En plein combat : le joueur tombe, quitte le combat et retourne à son point de sauvegarde. */
+    private void abandon(Running running, CharacterId characterId) {
+        Fight fight = running.fight();
+        long id = characterId.value();
+        boolean hisTurn = fight.isTurnOf(id);
+        fight.kill(id);
+        Fighter fighter = fight.fighter(id).orElseThrow();
+        notifyPlayers(running, new GameNotification.FighterFled(id, nameOf(fighter)));
+        running.depart(id);
+        fightsByCharacter.remove(characterId, running);
+        MapPosition savePoint = savePoints.sendBack(characterId);
+        presence.find(characterId).ifPresentOrElse(player -> {
+            player.connection().notify(new GameNotification.FightLeft());
+            rejoinMap(player, fighter, Optional.of(savePoint), true);
+        }, () -> keepLife(characterId, fighter));
+        if (hisTurn) {
+            afterAction(running, id, false);
+        } else {
+            fight.winner().ifPresent(winner -> finishWith(running, winner));
+        }
+    }
+
+    // ------------------------------------------------------------------ rejoindre un combat
+
+    @Override
+    public boolean joinFight(CharacterId characterId, int fightId, long teamId) {
+        Optional<OnlinePlayer> found = presence.find(characterId).filter(this::free);
+        Optional<Running> target = fightsByCharacter.values().stream()
+                .filter(running -> running.fight().id() == fightId).findFirst();
+        if (found.isEmpty() || target.isEmpty()) {
+            return false;
+        }
+        Running running = target.get();
+        synchronized (running) {
+            Fight fight = running.fight();
+            OnlinePlayer player = found.get();
+            if (!running.active() || fight.type() != FightType.PVM || fight.state() != Fight.State.PLACEMENT
+                    || fight.mapId() != player.mapId() || running.leaderOf(FightTeam.CHALLENGERS) != teamId) {
+                return false;
+            }
+            List<Integer> free = shuffled(fight.freePlaces(FightTeam.CHALLENGERS));
+            if (free.isEmpty()) {
+                return false;
+            }
+            Fighter newcomer = playerFighter(player, free.getFirst());
+            if (!fight.join(newcomer)) {
+                return false;
+            }
+            notifyPlayers(running, new GameNotification.FightersShown(List.of(newcomer)));
+            fightsByCharacter.put(characterId, running);
+            presence.place(player.inFight(true));
+            GameNotification gone = new GameNotification.PlayerDisappeared(characterId);
+            presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(gone));
+            notifyMap(running, new GameNotification.FightTeamChanged(teamId, List.of(newcomer), List.of()));
+            player.connection().notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS, fight.places(),
+                    (int) PLACEMENT_TIME.toMillis(), FightType.PVM));
+            player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
+            return true;
+        }
+    }
+
+    @Override
+    public int showFightsOnMap(CharacterId characterId) {
+        Optional<OnlinePlayer> player = presence.find(characterId);
+        if (player.isEmpty()) {
+            return 0;
+        }
+        List<Running> onMap = fightsByCharacter.values().stream().distinct()
+                .filter(running -> running.fight().mapId() == player.get().mapId())
+                .toList();
+        int count = 0;
+        for (Running running : onMap) {
+            synchronized (running) {
+                if (running.active()) {
+                    count++;
+                    if (running.flagsShown()) {
+                        player.get().connection().notify(flagsOf(running));
+                    }
+                }
+            }
+        }
+        return count;
+    }
+
+    private GameNotification flagsOf(Running running) {
+        Fight fight = running.fight();
+        List<GameNotification.FightFlag> flags = new ArrayList<>();
+        for (FightTeam team : List.of(FightTeam.CHALLENGERS, FightTeam.DEFENDERS)) {
+            List<Fighter> members = fight.fighters().stream()
+                    .filter(fighter -> fighter.team() == team && !fight.isSummon(fighter.id())).toList();
+            flags.add(new GameNotification.FightFlag(running.leaderOf(team), running.flagCellOf(team),
+                    team == FightTeam.DEFENDERS && fight.type() == FightType.PVM, members));
+        }
+        return new GameNotification.FightFlagShown(fight.id(), fight.type(), flags);
+    }
+
+    private void removeFlags(Running running) {
+        if (running.flagsShown()) {
+            running.removeFlags();
+            notifyMap(running, new GameNotification.FightFlagRemoved(running.fight().id()));
+        }
+    }
+
+    /** Les joueurs de la carte qui ne sont pas en combat. */
+    private void notifyMap(Running running, GameNotification notification) {
+        presence.playersOn(running.map().id()).stream().filter(other -> !other.fighting())
+                .forEach(other -> other.connection().notify(notification));
+    }
+
 
     /**
      * Commande des maîtres du jeu : tous les monstres du combat tombent, le joueur gagne.
@@ -740,7 +899,7 @@ public final class FightService implements FightUseCase {
     private void finishWith(Running running, FightTeam winner) {
         Fight fight = running.fight();
         Map<Long, FightRewards.Reward> rewards = winner == FightTeam.CHALLENGERS && fight.type() == FightType.PVM
-                ? reward(fight) : Map.of();
+                ? reward(running) : Map.of();
         List<GameNotification.FightResult> results = fight.fighters().stream()
                 .filter(fighter -> !fight.isSummon(fighter.id()))
                 .map(fighter -> result(fighter, fighter.team() == winner,
@@ -751,11 +910,13 @@ public final class FightService implements FightUseCase {
         close(running, Optional.of(winner));
     }
 
-    /** Les joueurs vainqueurs reçoivent expérience, kamas et objets des monstres vaincus. */
-    private Map<Long, FightRewards.Reward> reward(Fight fight) {
+    /** Les joueurs vainqueurs (sauf ceux qui ont abandonné) se partagent expérience, kamas et objets. */
+    private Map<Long, FightRewards.Reward> reward(Running running) {
+        Fight fight = running.fight();
         List<Fighter> winners = fight.fighters().stream()
                 .filter(fighter -> fighter.isPlayer() && fighter.team() == FightTeam.CHALLENGERS
-                        && !fight.isSummon(fighter.id())).toList();
+                        && !fight.isSummon(fighter.id()) && !running.departed(fighter.id()))
+                .toList();
         List<FightRewards.Defeated> defeated = new ArrayList<>();
         Map<Integer, MonsterLoot> loot = new HashMap<>();
         for (Fighter fighter : fight.fighters()) {
@@ -807,8 +968,9 @@ public final class FightService implements FightUseCase {
         Fight fight = running.fight();
         fight.finish();
         running.deactivate();
+        removeFlags(running);
         for (Fighter fighter : fight.fighters()) {
-            if (fighter.isPlayer() && !fight.isSummon(fighter.id())) {
+            if (fighter.isPlayer() && !fight.isSummon(fighter.id()) && !running.departed(fighter.id())) {
                 CharacterId id = new CharacterId(fighter.id());
                 fightsByCharacter.remove(id, running);
                 boolean lost = winner.map(team -> team != fighter.team()).orElse(true);
@@ -882,7 +1044,7 @@ public final class FightService implements FightUseCase {
 
     private void notifyPlayers(Running running, GameNotification notification) {
         for (Fighter fighter : running.fight().fighters()) {
-            if (fighter.isPlayer()) {
+            if (fighter.isPlayer() && !running.departed(fighter.id())) {
                 presence.find(new CharacterId(fighter.id()))
                         .ifPresent(player -> player.connection().notify(notification));
             }
@@ -900,6 +1062,10 @@ public final class FightService implements FightUseCase {
         private boolean active = true;
         /** Joueurs partis en plein combat, avec les tours qu'ils ont manqués depuis. */
         private final Map<Long, Integer> missedTurns = new HashMap<>();
+        /** Joueurs qui ont abandonné : ils ne sont plus du combat, même s'ils y restent comme morts. */
+        private final Set<Long> departed = new HashSet<>();
+        /** Meneur et cellule des épées de chaque équipe tant que le combat est en placement ; vide sinon. */
+        private long[] flags = new long[0];
 
         Running(Fight fight, GameMap map, FightGrid grid, long initiatorId, Instant startedAt) {
             this.fight = fight;
@@ -944,6 +1110,38 @@ public final class FightService implements FightUseCase {
 
         void disconnect(long fighterId) {
             missedTurns.putIfAbsent(fighterId, 0);
+        }
+
+        /** Les épées des deux équipes : le meneur et la cellule de chacune, sur la carte. */
+        void plantFlags(int challengersCell, long defendersLeader, int defendersCell) {
+            flags = new long[] {initiatorId, challengersCell, defendersLeader, defendersCell};
+        }
+
+        boolean flagsShown() {
+            return flags.length > 0;
+        }
+
+        void removeFlags() {
+            flags = new long[0];
+        }
+
+        long leaderOf(FightTeam team) {
+            if (flags.length == 0) {
+                return team == FightTeam.CHALLENGERS ? initiatorId : 0;
+            }
+            return team == FightTeam.CHALLENGERS ? flags[0] : flags[2];
+        }
+
+        int flagCellOf(FightTeam team) {
+            return (int) (team == FightTeam.CHALLENGERS ? flags[1] : flags[3]);
+        }
+
+        void depart(long fighterId) {
+            departed.add(fighterId);
+        }
+
+        boolean departed(long fighterId) {
+            return departed.contains(fighterId);
         }
 
         /** @return il était déconnecté */

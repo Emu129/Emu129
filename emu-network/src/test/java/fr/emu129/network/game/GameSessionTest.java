@@ -389,6 +389,17 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public boolean joinFight(CharacterId characterId, int fightId, long teamId) {
+                        fightCalls.add("join " + fightId + " " + teamId);
+                        return false;
+                    }
+
+                    @Override
+                    public int showFightsOnMap(CharacterId characterId) {
+                        return 0;
+                    }
+
+                    @Override
                     public boolean challenge(CharacterId characterId, CharacterId targetId) {
                         fightCalls.add("challenge " + targetId.value());
                         return targetId.value() != 0;

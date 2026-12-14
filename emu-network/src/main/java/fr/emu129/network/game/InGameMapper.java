@@ -93,6 +93,15 @@ final class InGameMapper {
                 toAccessories(actor.accessories()));
     }
 
+    /** Un membre d'équipe tel que le montrent les épées : le nom d'un joueur, le modèle d'un monstre. */
+    static InGameResponse.FightTeamChanged.Member toTeamMember(Fighter fighter) {
+        String name = switch (fighter.combatant()) {
+            case Combatant.Player player -> player.character().name().value();
+            case Combatant.Monster monster -> String.valueOf(monster.monster().id());
+        };
+        return new InGameResponse.FightTeamChanged.Member(fighter.id(), name, fighter.level());
+    }
+
     static InGameResponse.PartyMemberView toPartyMember(GameNotification.PartyMember member) {
         PlayerCharacter character = member.character();
         return new InGameResponse.PartyMemberView(character.id().value(), character.name().value(), character.skin(),

@@ -21,6 +21,7 @@ public final class GameMessageParser {
     private static final String ACCEPT_CHALLENGE_ACTION = "901";
     private static final String REFUSE_CHALLENGE_ACTION = "902";
     private static final String AGGRESSION_ACTION = "906";
+    private static final String JOIN_FIGHT_ACTION = "903";
 
     public ClientMessage parse(String raw) {
         if (raw.equals("ping") || raw.equals("qping")) {
@@ -324,6 +325,16 @@ public final class GameMessageParser {
                 : new ClientMessage.Malformed(raw, "cell and skill must be numbers");
     }
 
+    /** GA903 combat;équipe : rejoindre un combat, dans l'équipe désignée par l'identifiant de son meneur. */
+    private static ClientMessage parseFightJoin(String raw, String body) {
+        String[] fields = body.substring(ACTION_TYPE_LENGTH).split(";");
+        Optional<Integer> fight = Numbers.parseInt(fields[0]);
+        Optional<Long> team = fields.length > 1 ? Numbers.parseLong(fields[1]) : Optional.empty();
+        return fight.isPresent() && team.isPresent() && fields.length == 2
+                ? new GameRequest.FightJoin(fight.get(), team.get())
+                : new ClientMessage.Malformed(raw, "expected fight;team");
+    }
+
     /** GA900, GA901, GA902 ou GA906 suivi de l'identifiant de l'autre joueur : défi, réponse, agression. */
     private static ClientMessage parsePlayerAction(String raw, String body) {
         Optional<Integer> other = Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH));
@@ -362,6 +373,9 @@ public final class GameMessageParser {
         }
         if (body.startsWith(SPELL_ACTION)) {
             return parseSpellCast(raw, body);
+        }
+        if (body.startsWith(JOIN_FIGHT_ACTION)) {
+            return parseFightJoin(raw, body);
         }
         if (body.length() > ACTION_TYPE_LENGTH && body.charAt(0) == '9') {
             return parsePlayerAction(raw, body);

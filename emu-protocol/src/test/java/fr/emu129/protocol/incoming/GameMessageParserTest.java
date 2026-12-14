@@ -78,6 +78,8 @@ class GameMessageParserTest {
         assertThat(parser.parse("GA90112")).isEqualTo(new GameRequest.ChallengeAnswer(12, true));
         assertThat(parser.parse("GA90212")).isEqualTo(new GameRequest.ChallengeAnswer(12, false));
         assertThat(parser.parse("GA90612")).isEqualTo(new GameRequest.Aggression(12));
+        assertThat(parser.parse("GA9035;12")).isEqualTo(new GameRequest.FightJoin(5, 12));
+        assertThat(parser.parse("GA9035")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("PIAmi")).isEqualTo(new GameRequest.PartyInvite("Ami"));
         assertThat(parser.parse("PI")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("PA")).isEqualTo(new GameRequest.PartyAccept());

@@ -170,6 +170,23 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.FightEnded ended -> sink.send(new InGameResponse.FightEnded(ended.durationMillis(),
                     ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList()));
             case GameNotification.FightLeft left -> sink.send(new InGameResponse.FightLeft());
+            case GameNotification.FightFlagShown shown -> {
+                sink.send(new InGameResponse.FightFlagShown(shown.fightId(), shown.type().code(), shown.flags().stream()
+                        .map(flag -> new InGameResponse.FightFlagShown.Flag(flag.leaderId(), flag.cellId(),
+                                flag.monsters()))
+                        .toList()));
+                shown.flags().forEach(flag -> sink.send(new InGameResponse.FightTeamChanged(flag.leaderId(),
+                        flag.members().stream().map(InGameMapper::toTeamMember).toList(), List.of())));
+            }
+            case GameNotification.FightFlagRemoved removed -> sink.send(new InGameResponse.FightFlagRemoved(
+                    removed.fightId()));
+            case GameNotification.FightTeamChanged changed -> sink.send(new InGameResponse.FightTeamChanged(
+                    changed.leaderId(), changed.added().stream().map(InGameMapper::toTeamMember).toList(),
+                    changed.removed()));
+            case GameNotification.FighterFled fled -> {
+                sink.send(new InGameResponse.FighterDied(fled.fighterId(), fled.fighterId()));
+                sink.send(new ChatResponse.ServerNotice(fled.name() + " a abandonné le combat.", NOTICE_COLOR));
+            }
             case GameNotification.PartyInvited invited ->
                     sink.send(new InGameResponse.PartyInvited(invited.inviterName(), invited.invitedName()));
             case GameNotification.PartyInvitationClosed closed -> sink.send(new InGameResponse.PartyInvitationClosed());

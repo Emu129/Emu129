@@ -21,6 +21,17 @@ public interface FightUseCase {
     boolean isFighting(CharacterId characterId);
 
     /**
+     * Rejoindre un combat contre des monstres pendant son placement, dans l'équipe des joueurs.
+     *
+     * @param teamId identifiant du meneur de l'équipe, tel que les épées le montrent
+     * @return faux si le combat a commencé, est complet, est ailleurs ou si le joueur ne peut pas se battre
+     */
+    boolean joinFight(CharacterId characterId, int fightId, long teamId);
+
+    /** Montre au joueur, hors combat, les épées des combats en placement sur sa carte ; renvoie leur nombre. */
+    int showFightsOnMap(CharacterId characterId);
+
+    /**
      * Défier un joueur de la même carte.
      *
      * @return faux si l'un des deux ne peut pas se battre (ailleurs, occupé, déjà en défi…)

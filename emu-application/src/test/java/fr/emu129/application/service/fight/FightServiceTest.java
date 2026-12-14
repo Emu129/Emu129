@@ -10,6 +10,8 @@ import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.FixedBreeds;
+import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
@@ -25,9 +27,12 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
@@ -40,20 +45,24 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
-import fr.emu129.domain.character.SpellSlot;
-import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterLoot;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
-import fr.emu129.domain.monster.MonsterGradeStats;
-import fr.emu129.domain.monster.MonsterGroup;
-import fr.emu129.domain.monster.MonsterTemplate;
-import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
@@ -85,8 +94,12 @@ class FightServiceTest {
             new MonsterGradeStats(31, 1, 2, 12, 4, 2, 0, 10,
                     new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE, List.of())));
     private final InMemorySpellbookRepository spellbooks = new InMemorySpellbookRepository();
+    private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
+            new Spellbooks(spellbooks, new FixedBreeds()), inventories);
+    private final Gifts gifts = new Gifts(new InMemoryItemTemplates().save(new ItemTemplate(500, "Gelée", 15,
+            ItemSuperType.RESOURCE, 1, 1001, 1, List.of())), inventories, new SplittableRandom(3));
     private final FightService fights = new FightService(presence, maps, populations, combatData, inventories,
-            spellbooks, lives, scheduler, new TestClock(), new SplittableRandom(2));
+            spellbooks, lives, progressions, gifts, scheduler, new TestClock(), new SplittableRandom(2));
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection witnessConnection = new RecordingConnection();
     private final PlayerCharacter player;
@@ -210,6 +223,55 @@ class FightServiceTest {
                 new SpellCasting.Event.Died(-2));
         assertThat(received(connection, GameNotification.FightEnded.class)).hasSize(1);
         assertThat(fights.isFighting(player.id())).isFalse();
+    }
+
+    @Test
+    void winnersEarnExperienceKamasAndItemsAndTheMonstersComeBack() {
+        combatData.save(new MonsterLoot(31, 10, 10, List.of(new MonsterLoot.Drop(500, 100, 0, 1))));
+        startOnStoredPlaces();
+        connection.received().clear();
+        witnessConnection.received().clear();
+
+        assertThat(fights.winFight(player.id())).isTrue();
+
+        GameNotification.FightResult mine = received(connection, GameNotification.FightEnded.class).getFirst()
+                .results().getFirst();
+        assertThat(mine.reward().experience()).as("only the first grade has stats: 10 XP").isEqualTo(10);
+        assertThat(mine.reward().kamas()).isEqualTo(20);
+        assertThat(mine.reward().items()).containsEntry(500, 2);
+        assertThat(mine.experience()).isEqualTo(10);
+        assertThat(characters.findById(player.id()).orElseThrow().kamas().amount()).isEqualTo(20);
+        assertThat(inventories.of(player.id()).items()).extracting(item -> item.template().id(), Item::quantity)
+                .containsExactly(Tuple.tuple(500, 2));
+
+        assertThat(scheduler.delays()).contains(FightService.RESPAWN_TIME);
+        scheduler.runLatest();
+        assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class)).hasSize(1);
+        assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).hasSize(1);
+    }
+
+    @Test
+    void aMonsterWalksUpToThePlayerAndHitsHim() {
+        SpellLevel bite = new SpellLevel(777, 1, 0, 3, new SpellLevel.CastRange(1, 1, false, false, true, false),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(100, 5, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
+                Set.of());
+        combatData.save(new Spell(777, "Morsure", List.of(bite)));
+        combatData.save(31, List.of(new MonsterGradeStats(31, 1, 2, 12, 4, 4, 0, 10,
+                new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE,
+                List.of(new MonsterGradeStats.MonsterSpell(777, 1)))));
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200), List.of(230, 245)));
+        fights.engageMonsters(player.id());
+        fights.setReady(player.id(), true);
+        connection.received().clear();
+
+        fights.passTurn(player.id());
+
+        List<GameNotification.FighterMoving> moves = received(connection, GameNotification.FighterMoving.class);
+        assertThat(moves).extracting(GameNotification.FighterMoving::fighterId).contains(-1L);
+        GameNotification.SpellCast cast = received(connection, GameNotification.SpellCast.class).getFirst();
+        assertThat(cast.casterId()).isEqualTo(-1L);
+        assertThat(cast.events()).containsExactly(new SpellCasting.Event.LifeChanged(player.id().value(), -5));
     }
 
     @Test

@@ -93,6 +93,28 @@ public final class Progressions {
         return Optional.of(new LevelChange(before, after, learning.learned(), unequipped));
     }
 
+    /**
+     * Ajoute de l'expérience ; s'il passe un ou plusieurs niveaux, il les monte comme avec
+     * {@link #changeLevel}.
+     *
+     * @return le personnage après le gain ; vide s'il n'existe pas
+     */
+    public Optional<PlayerCharacter> gainExperience(CharacterId id, long gained) {
+        Optional<PlayerCharacter> found = find(id);
+        if (found.isEmpty() || gained <= 0) {
+            return found;
+        }
+        PlayerCharacter richer = found.get().gainingExperience(gained);
+        save(richer);
+        Level reached = experience.load().levelFor(richer.progress().experience());
+        if (reached.value() > richer.level().value()) {
+            changeLevel(id, reached);
+        } else {
+            presence.find(id).ifPresent(this::showSheet);
+        }
+        return find(id);
+    }
+
     /** Enregistre la progression du personnage et la garde à jour dans sa présence en jeu. */
     public void save(PlayerCharacter character) {
         characters.updateProgression(character);

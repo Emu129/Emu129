@@ -12,6 +12,7 @@ import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
@@ -316,11 +317,13 @@ public sealed interface GameNotification {
      *
      * @param experienceFloor   pour un joueur, expérience du début de son niveau (0 pour un monstre)
      * @param experienceCeiling pour un joueur, expérience du niveau suivant (0 pour un monstre)
+     * @param reward            ce qu'il a gagné (rien pour un perdant ou un monstre)
      */
     record FightResult(Fighter fighter, boolean winner, long experienceFloor, long experience,
-                       long experienceCeiling) {
+                       long experienceCeiling, FightRewards.Reward reward) {
         public FightResult {
             Objects.requireNonNull(fighter, "fighter");
+            Objects.requireNonNull(reward, "reward");
         }
     }
 

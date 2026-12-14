@@ -82,6 +82,12 @@ public record PlayerCharacter(
                 baseCharacteristics.plus(characteristic, tier.gain()), lifeLost));
     }
 
+    /** Gagne de l'expérience, sans changer de niveau : la montée se fait à part. */
+    public PlayerCharacter gainingExperience(long gained) {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress.gainingExperience(gained),
+                colors, kamas, position, baseCharacteristics, lifeLost);
+    }
+
     /** Dépense des points de sorts (montée d'un sort). */
     public PlayerCharacter spendingSpellPoints(int points) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress.spendingSpellPoints(points),

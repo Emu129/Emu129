@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.MapContents;
@@ -135,7 +136,11 @@ final class InGameMapper {
             case Combatant.Monster monster -> String.valueOf(monster.monster().id());
         };
         return new InGameResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), name, fighter.level(),
-                fighter.dead(), result.experienceFloor(), result.experience(), result.experienceCeiling());
+                fighter.dead(), result.experienceFloor(), result.experience(), result.experienceCeiling(),
+                result.reward().experience(), result.reward().sortedItems().stream()
+                        .map(item -> item.getKey() + "~" + item.getValue())
+                        .collect(Collectors.joining(",")),
+                result.reward().kamas());
     }
 
     static ItemView.Accessories toAccessories(Accessories accessories) {

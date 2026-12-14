@@ -88,6 +88,40 @@ public final class MapPopulator {
         return new MapPopulation(npcs, groups);
     }
 
+    /**
+     * Un nouveau groupe tiré au hasard selon les règles de la carte, sur une cellule praticable libre : celui
+     * qui remplace un groupe vaincu.
+     *
+     * @param takenCells cellules à éviter (autres habitants, téléporteurs)
+     * @return vide si la carte ne fait pas apparaître de monstres ou n'a plus de place
+     */
+    public Optional<MonsterGroup> randomGroup(GameMap map, MapMonsterRules rules,
+                                              Map<Integer, MonsterTemplate> monsters, Set<Integer> takenCells,
+                                              int actorId) {
+        if (rules.spawnsNothing()) {
+            return Optional.empty();
+        }
+        List<MonsterGroup.Member> candidates = rules.pool().stream()
+                .map(grade -> member(grade, monsters))
+                .flatMap(Optional::stream)
+                .toList();
+        List<Integer> freeCells = MapLayout.of(map).cells().stream()
+                .filter(MapCell::walkable)
+                .map(MapCell::id)
+                .filter(cell -> !takenCells.contains(cell))
+                .toList();
+        if (candidates.isEmpty() || freeCells.isEmpty()) {
+            return Optional.empty();
+        }
+        int cell = freeCells.get(random.nextInt(freeCells.size()));
+        int size = 1 + random.nextInt(rules.maxGroupSize());
+        List<MonsterGroup.Member> members = new ArrayList<>(size);
+        for (int j = 0; j < size; j++) {
+            members.add(candidates.get(random.nextInt(candidates.size())));
+        }
+        return Optional.of(new MonsterGroup(actorId, cell, randomOrientation(), members));
+    }
+
     private List<MonsterGroup.Member> fixedMembers(FixedMonsterGroup group, Map<Integer, MonsterTemplate> monsters) {
         List<MonsterGroup.Member> members = new ArrayList<>();
         for (FixedMonsterGroup.Member wanted : group.members()) {

@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.Spell;
@@ -82,6 +83,22 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
         return new SpellEffect(row.getInt("effect_id"), row.getInt("param_1"), row.getInt("param_2"),
                 row.getInt("param_3"), row.getInt("duration"), row.getInt("chance"), dice == null ? "" : dice,
                 new AreaOfEffect(shape == null || shape.isEmpty() ? 'P' : shape.charAt(0), row.getInt("zone_size")));
+    }
+
+    @Override
+    public MonsterLoot findMonsterLoot(int monsterId) {
+        List<long[]> kamas = jdbc.query("SELECT min_kamas, max_kamas FROM monsters WHERE id = ?",
+                (row, rowNumber) -> new long[] {row.getLong("min_kamas"), row.getLong("max_kamas")}, monsterId);
+        if (kamas.isEmpty()) {
+            return MonsterLoot.none(monsterId);
+        }
+        List<MonsterLoot.Drop> drops = jdbc.query("""
+                        SELECT item_template_id, percent, threshold, max_per_fight FROM monster_drops
+                        WHERE monster_id = ? ORDER BY item_template_id""",
+                (row, rowNumber) -> new MonsterLoot.Drop(row.getInt("item_template_id"), row.getDouble("percent"),
+                        row.getInt("threshold"), row.getInt("max_per_fight")), monsterId);
+        long min = Math.max(0, kamas.getFirst()[0]);
+        return new MonsterLoot(monsterId, min, Math.max(min, kamas.getFirst()[1]), drops);
     }
 
     @Override

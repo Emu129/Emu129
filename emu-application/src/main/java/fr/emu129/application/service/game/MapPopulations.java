@@ -18,6 +18,7 @@ import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
@@ -156,6 +157,43 @@ public final class MapPopulations {
         MapPopulation fresh = populate(map);
         MapPopulation previous = populations.put(map.id(), fresh);
         return new Repopulation(previous == null ? MapPopulation.EMPTY : previous, fresh);
+    }
+
+    /**
+     * Fait réapparaître des monstres à la place d'un groupe vaincu : un nouveau groupe tiré selon les règles de
+     * la carte, ou le même groupe à sa place si c'est un groupe fixe (donjon, quête). Un groupe posé par un
+     * maître du jeu ne revient pas.
+     *
+     * @return le groupe posé ; vide si rien ne revient
+     */
+    public Optional<MonsterGroup> respawn(GameMap map, MonsterGroup defeated) {
+        if (defeated.temporary()) {
+            return Optional.empty();
+        }
+        Optional<MapMonsterRules> rules = monsters.findRules(map.id()).filter(found -> !found.spawnsNothing());
+        if (rules.isEmpty()) {
+            return Optional.of(returnGroup(map, defeated));
+        }
+        Map<Integer, MonsterTemplate> templates = monsters.findMonsters(rules.get().pool().stream()
+                .map(MonsterGrade::monsterId).collect(Collectors.toSet()));
+        MonsterGroup[] added = new MonsterGroup[1];
+        populations.compute(map.id(), (id, current) -> {
+            MapPopulation population = current == null ? populate(map) : current;
+            Set<Integer> taken = new HashSet<>();
+            population.npcs().forEach(npc -> taken.add(npc.cellId()));
+            population.monsterGroups().forEach(group -> taken.add(group.cellId()));
+            teleporters.findOnMap(map.id()).forEach(teleporter -> taken.add(teleporter.location().cellId()));
+            Optional<MonsterGroup> group = populator.randomGroup(map, rules.get(), templates, taken,
+                    nextActorId(population));
+            if (group.isEmpty()) {
+                return population;
+            }
+            added[0] = group.get();
+            List<MonsterGroup> groups = new ArrayList<>(population.monsterGroups());
+            groups.add(added[0]);
+            return new MapPopulation(population.npcs(), groups);
+        });
+        return Optional.ofNullable(added[0]);
     }
 
     private static int nextActorId(MapPopulation population) {

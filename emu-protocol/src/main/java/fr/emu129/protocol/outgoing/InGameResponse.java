@@ -885,7 +885,8 @@ public sealed interface InGameResponse extends ServerMessage {
     /**
      * GE : tableau de fin de combat. En-tête « durée;bonus|initiateur|0| », puis une entrée par combattant :
      * 2 (gagnant) ou 0 (perdant);id;nom;niveau;hors de combat;expérience du niveau;expérience;expérience du
-     * niveau suivant;gains (expérience, guilde, monture, objets, kamas). Un monstre est nommé par son numéro.
+     * niveau suivant;gains (expérience, guilde, monture, objets « modèle~quantité » séparés par des virgules,
+     * kamas). Un monstre est nommé par son numéro.
      */
     record FightEnded(long durationMillis, long initiatorId, List<FightResultLine> lines) implements InGameResponse {
 
@@ -901,16 +902,25 @@ public sealed interface InGameResponse extends ServerMessage {
                 message.append(line.winner() ? '2' : '0').append(';').append(line.id()).append(';')
                         .append(line.name()).append(';').append(line.level()).append(';')
                         .append(line.dead() ? '1' : '0').append(';').append(line.experienceFloor()).append(';')
-                        .append(line.experience()).append(';').append(line.experienceCeiling())
-                        .append(line.winner() ? ";;;;;|" : ";;;;|");
+                        .append(line.experience()).append(';').append(line.experienceCeiling());
+                if (line.winner()) {
+                    message.append(';').append(line.experienceWon() > 0 ? String.valueOf(line.experienceWon()) : "")
+                            .append(";;;").append(line.items()).append(';')
+                            .append(line.kamasWon() > 0 ? String.valueOf(line.kamasWon()) : "").append('|');
+                } else {
+                    message.append(";;;;|");
+                }
             }
             return message.toString();
         }
 
+        /** @param items objets gagnés, « modèle~quantité » séparés par des virgules, vide sans objet */
         public record FightResultLine(boolean winner, long id, String name, int level, boolean dead,
-                                      long experienceFloor, long experience, long experienceCeiling) {
+                                      long experienceFloor, long experience, long experienceCeiling,
+                                      long experienceWon, String items, long kamasWon) {
             public FightResultLine {
                 Objects.requireNonNull(name, "name");
+                Objects.requireNonNull(items, "items");
             }
         }
     }

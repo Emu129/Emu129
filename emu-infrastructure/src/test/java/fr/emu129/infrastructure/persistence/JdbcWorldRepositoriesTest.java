@@ -31,6 +31,7 @@ import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
@@ -235,6 +236,13 @@ class JdbcWorldRepositoriesTest {
         assertThat(first.resistances()).isEqualTo(new Resistances(25, 0, -12, 6, -50, 15, 15));
         assertThat(first.spells()).extracting(MonsterGradeStats.MonsterSpell::spellId).contains(2000);
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(-1)).isEmpty();
+        MonsterLoot larva = new JdbcCombatDataRepository(jdbc).findMonsterLoot(31);
+        assertThat(larva.minKamas()).isEqualTo(50);
+        assertThat(larva.maxKamas()).isEqualTo(70);
+        assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(-1)).isEqualTo(MonsterLoot.none(-1));
+        MonsterLoot tofu = new JdbcCombatDataRepository(jdbc).findMonsterLoot(98);
+        assertThat(tofu.drops()).contains(new MonsterLoot.Drop(366, 30, 100, 1));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM monster_drops", Integer.class)).isGreaterThan(2000);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM monster_grades WHERE life <= 1", Integer.class))
                 .isLessThan(20);
     }

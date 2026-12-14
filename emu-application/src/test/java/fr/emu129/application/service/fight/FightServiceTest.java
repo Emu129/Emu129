@@ -153,9 +153,11 @@ class FightServiceTest {
         assertThat(fighters.get(1).life()).as("grade stats of the monster").isEqualTo(12);
         assertThat(fighters.get(2).life()).as("no stats for this grade: still playable").isEqualTo(40);
 
-        assertThat(witnessConnection.received()).containsExactly(
+        assertThat(witnessConnection.received()).startsWith(
                 new GameNotification.PlayerDisappeared(player.id()),
                 new GameNotification.InhabitantRemoved(group.actorId()));
+        assertThat(witnessConnection.received().getLast()).as("the swords of the fight")
+                .isInstanceOf(GameNotification.FightFlagShown.class);
         assertThat(describeMap.describeMapOf(witness.id()).players()).extracting(actor -> actor.character().id())
                 .containsExactly(witness.id());
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).isEmpty();
@@ -475,5 +477,94 @@ class FightServiceTest {
         assertThat(characters.findById(player.id()).orElseThrow().position()).isEqualTo(new MapPosition(ASTRUB, 311));
         assertThat(presence.find(witness.id()).orElseThrow().character().position())
                 .isEqualTo(new MapPosition(ASTRUB, 400));
+    }
+
+    private int startWithTwoPlaces() {
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201), List.of(10, 11)));
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+        GameNotification.FightFlagShown flags = received(witnessConnection, GameNotification.FightFlagShown.class)
+                .getFirst();
+        assertThat(flags.flags()).extracting(GameNotification.FightFlag::leaderId, GameNotification.FightFlag::monsters)
+                .containsExactly(Tuple.tuple(player.id().value(), false), Tuple.tuple((long) group.actorId(), true));
+        return flags.fightId();
+    }
+
+    @Test
+    void aSecondPlayerJoinsDuringThePlacementAndBothShareTheVictory() {
+        int fightId = startWithTwoPlaces();
+        assertThat(fights.showFightsOnMap(witness.id())).isEqualTo(1);
+
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).isTrue();
+
+        assertThat(fights.isFighting(witness.id())).isTrue();
+        assertThat(received(witnessConnection, GameNotification.FightJoined.class)).hasSize(1);
+        assertThat(received(connection, GameNotification.FightersShown.class).getLast().fighters())
+                .extracting(Fighter::id).containsExactly(witness.id().value());
+        fights.setReady(player.id(), true);
+        assertThat(received(connection, GameNotification.FightStarted.class)).as("waits for the newcomer").isEmpty();
+        fights.setReady(witness.id(), true);
+        assertThat(received(connection, GameNotification.FightStarted.class)).hasSize(1);
+
+        assertThat(fights.winFight(player.id())).isTrue();
+
+        GameNotification.FightEnded ended = received(witnessConnection, GameNotification.FightEnded.class)
+                .getFirst();
+        assertThat(ended.results()).filteredOn(result -> result.fighter().isPlayer())
+                .extracting(result -> result.fighter().id(), GameNotification.FightResult::winner)
+                .containsExactlyInAnyOrder(Tuple.tuple(player.id().value(), true),
+                        Tuple.tuple(witness.id().value(), true));
+        assertThat(ended.results()).filteredOn(result -> result.fighter().isPlayer())
+                .allMatch(result -> result.reward().experience() > 0);
+        assertThat(fights.isFighting(witness.id())).isFalse();
+    }
+
+    @Test
+    void joiningIsRefusedOutsideThePlacementOrOnTheWrongTeam() {
+        int fightId = startWithTwoPlaces();
+
+        assertThat(fights.joinFight(witness.id(), fightId, (long) group.actorId())).as("monsters' team").isFalse();
+        assertThat(fights.joinFight(witness.id(), fightId + 1, player.id().value())).as("no such fight").isFalse();
+        fights.setReady(player.id(), true);
+        assertThat(received(witnessConnection, GameNotification.FightFlagRemoved.class)).hasSize(1);
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).as("already started").isFalse();
+        assertThat(fights.showFightsOnMap(witness.id())).isEqualTo(1);
+    }
+
+    @Test
+    void leavingThePlacementLeavesTheOthersFighting() {
+        int fightId = startWithTwoPlaces();
+        fights.joinFight(witness.id(), fightId, player.id().value());
+
+        fights.flee(witness.id());
+
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(fights.isFighting(player.id())).isTrue();
+        assertThat(received(witnessConnection, GameNotification.FightLeft.class)).hasSize(1);
+        assertThat(presence.find(witness.id()).orElseThrow().character().position())
+                .isEqualTo(new MapPosition(ASTRUB, 400));
+        assertThat(received(connection, GameNotification.PlayerDisappeared.class))
+                .extracting(GameNotification.PlayerDisappeared::characterId).contains(witness.id());
+    }
+
+    @Test
+    void abandoningAStartedFightSendsOnlyThatPlayerBackAndCostsHimTheRewards() {
+        int fightId = startWithTwoPlaces();
+        fights.joinFight(witness.id(), fightId, player.id().value());
+        fights.setReady(player.id(), true);
+        fights.setReady(witness.id(), true);
+
+        fights.flee(witness.id());
+
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(fights.isFighting(player.id())).isTrue();
+        assertThat(received(connection, GameNotification.FighterFled.class)).hasSize(1);
+        assertThat(characters.findById(witness.id()).orElseThrow().position()).isEqualTo(new MapPosition(ASTRUB, 311));
+
+        witnessConnection.received().clear();
+        fights.winFight(player.id());
+        assertThat(received(witnessConnection, GameNotification.FightEnded.class)).isEmpty();
+        GameNotification.FightEnded ended = received(connection, GameNotification.FightEnded.class).getFirst();
+        assertThat(ended.results()).filteredOn(result -> result.fighter().id() == witness.id().value())
+                .allMatch(result -> result.reward().experience() == 0);
     }
 }

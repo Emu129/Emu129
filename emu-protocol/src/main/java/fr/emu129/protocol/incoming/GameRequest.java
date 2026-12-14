@@ -276,4 +276,8 @@ public sealed interface GameRequest extends ClientMessage {
     /** PV : quitter son groupe ; PV suivi d'un identifiant : exclure ce membre (chef seulement). */
     record PartyLeave(OptionalLong memberId) implements GameRequest {
     }
+
+    /** GA903 combat;équipe : rejoindre un combat en placement. */
+    record FightJoin(int fightId, long teamId) implements GameRequest {
+    }
 }

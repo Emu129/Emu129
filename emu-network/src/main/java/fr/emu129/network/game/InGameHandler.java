@@ -147,6 +147,11 @@ final class InGameHandler {
             }
             case GameRequest.ChallengeAnswer answer -> useCases.fight().answerChallenge(character.id(),
                     new CharacterId(answer.otherId()), answer.accept());
+            case GameRequest.FightJoin join -> {
+                if (!useCases.fight().joinFight(character.id(), join.fightId(), join.teamId())) {
+                    sink.send(new InGameResponse.ActionRefused());
+                }
+            }
             case GameRequest.Aggression aggression -> {
                 if (!useCases.fight().aggress(character.id(), new CharacterId(aggression.targetId()))) {
                     sink.send(new InGameResponse.ActionRefused());
@@ -413,7 +418,7 @@ final class InGameHandler {
         sink.send(new InGameResponse.ActorsAdded(
                 InGameMapper.toActors(useCases.describeMap().describeMapOf(character.id()))));
         sink.send(new InGameResponse.MapLoaded());
-        sink.send(new InGameResponse.FightCount(0));
+        sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));
     }
 
     private void speak(GameRequest.ChatMessage message) {

@@ -171,6 +171,40 @@ public final class Fight {
         return true;
     }
 
+    /** Les cellules de placement de l'équipe où personne ne se tient encore. */
+    public List<Integer> freePlaces(FightTeam team) {
+        return places.of(team).stream().filter(cell -> occupant(cell).isEmpty()).toList();
+    }
+
+    /**
+     * Un joueur rejoint le combat pendant le placement, déjà posé sur une cellule libre de son équipe.
+     *
+     * @return faux si le placement est fini, la cellule prise ou le joueur déjà là
+     */
+    public boolean join(Fighter newcomer) {
+        if (state != State.PLACEMENT || !newcomer.isPlayer() || fighters.containsKey(newcomer.id())
+                || !freePlaces(newcomer.team()).contains(newcomer.cellId())) {
+            return false;
+        }
+        fighters.put(newcomer.id(), newcomer);
+        return true;
+    }
+
+    /**
+     * Un joueur quitte le combat pendant le placement ; il faut qu'il reste un autre joueur.
+     *
+     * @return faux s'il n'y est pas, si le placement est fini ou s'il est le dernier joueur
+     */
+    public boolean withdraw(long fighterId) {
+        Fighter fighter = fighters.get(fighterId);
+        if (state != State.PLACEMENT || fighter == null || !fighter.isPlayer()
+                || fighters.values().stream().filter(Fighter::isPlayer).count() < 2) {
+            return false;
+        }
+        fighters.remove(fighterId);
+        return true;
+    }
+
     /** Tous les joueurs encore là sont prêts : le combat peut commencer sans attendre la fin du placement. */
     public boolean everyPlayerReady() {
         return fighters.values().stream().filter(Fighter::isPlayer).allMatch(Fighter::ready);

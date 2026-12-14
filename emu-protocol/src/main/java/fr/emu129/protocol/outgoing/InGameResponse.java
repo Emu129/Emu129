@@ -1214,4 +1214,62 @@ public sealed interface InGameResponse extends ServerMessage {
                     + ';' + level + ';' + initiative + ';' + prospection + ';' + NEUTRAL;
         }
     }
+
+    // ------------------------------------------------------------------ combats visibles sur la carte
+
+    /**
+     * Gc+combat;type|meneur;cellule;genre;alignement|… : les épées d'un combat sur la carte, une par équipe (genre 0 pour
+     * des joueurs, 1 pour des monstres).
+     */
+    record FightFlagShown(int fightId, int fightType, List<Flag> flags) implements InGameResponse {
+
+        private static final int NO_ALIGNMENT = -1;
+
+        public FightFlagShown {
+            flags = List.copyOf(flags);
+        }
+
+        public record Flag(long leaderId, int cellId, boolean monsters) {
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder packet = new StringBuilder("Gc+").append(fightId).append(';').append(fightType);
+            for (Flag flag : flags) {
+                packet.append('|').append(flag.leaderId()).append(';').append(flag.cellId()).append(';')
+                        .append(flag.monsters() ? 1 : 0).append(';').append(NO_ALIGNMENT);
+            }
+            return packet.toString();
+        }
+    }
+
+    /** Gc-combat : le combat a commencé ou s'est terminé, ses épées disparaissent. */
+    record FightFlagRemoved(int fightId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "Gc-" + fightId;
+        }
+    }
+
+    /** Gt meneur|+id;nom;niveau|-id… : qui est dans une équipe (survol des épées). */
+    record FightTeamChanged(long leaderId, List<Member> added, List<Long> removed) implements InGameResponse {
+
+        public FightTeamChanged {
+            added = List.copyOf(added);
+            removed = List.copyOf(removed);
+        }
+
+        /** @param name le nom d'un joueur, l'identifiant du modèle pour un monstre */
+        public record Member(long id, String name, int level) {
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder packet = new StringBuilder("Gt").append(leaderId);
+            added.forEach(member -> packet.append("|+").append(member.id()).append(';').append(member.name())
+                    .append(';').append(member.level()));
+            removed.forEach(id -> packet.append("|-").append(id));
+            return packet.toString();
+        }
+    }
 }

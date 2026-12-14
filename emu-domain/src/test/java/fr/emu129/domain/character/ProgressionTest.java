@@ -81,6 +81,24 @@ class ProgressionTest {
     }
 
     @Test
+    void manyPointsAreSpentAtOnceAcrossTiers() {
+        BoostCosts costs = BoostCosts.of(Map.of(Characteristic.STRENGTH, List.of(
+                new BoostCosts.Tier(0, 1, 1), new BoostCosts.Tier(2, 2, 1))));
+        PlayerCharacter character = character(Breed.IOP, 1).atLevel(new Level(2), TABLE);
+
+        PlayerCharacter limited = character.boost(Characteristic.STRENGTH, costs, 3).orElseThrow();
+        assertThat(limited.baseCharacteristics().get(Characteristic.STRENGTH)).isEqualTo(2);
+        assertThat(limited.progress().characteristicPoints()).as("the odd point is kept").isEqualTo(3);
+
+        PlayerCharacter everything = character.boost(Characteristic.STRENGTH, costs, 1_000).orElseThrow();
+        assertThat(everything.baseCharacteristics().get(Characteristic.STRENGTH)).isEqualTo(3);
+        assertThat(everything.progress().characteristicPoints()).isEqualTo(1);
+
+        assertThat(everything.boost(Characteristic.STRENGTH, costs, 1_000)).isEmpty();
+        assertThat(character.boost(Characteristic.STRENGTH, costs, 0)).isEmpty();
+    }
+
+    @Test
     void sacrierVitalityGivesTwoLifePerPoint() {
         BoostCosts costs = BoostCosts.of(Map.of(Characteristic.VITALITY, List.of(new BoostCosts.Tier(0, 1, 2))));
         PlayerCharacter sacrier = character(Breed.SACRIER, 2).atLevel(new Level(3), TABLE)

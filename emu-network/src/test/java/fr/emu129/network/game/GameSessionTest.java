@@ -366,6 +366,13 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic,
+                            int points) {
+                        progression.add("spend " + points + " on " + characteristic);
+                        return true;
+                    }
+
+                    @Override
                     public SpellBoostResult boostSpell(CharacterId characterId, int spellId) {
                         return spellId == 161 ? new SpellBoostResult.Boosted(161, 2)
                                 : new SpellBoostResult.Refused("test");
@@ -598,8 +605,11 @@ class GameSessionTest {
         session.onMessage("AB10");
         session.onMessage("AB15");
         session.onMessage("AB99");
+        session.onMessage("AB15|995");
+        session.onMessage("AB15|0");
         session.onMessage("SM169|5");
-        assertThat(progression).containsExactly("boost STRENGTH", "boost INTELLIGENCE", "move 169 to 5");
+        assertThat(progression).containsExactly("boost STRENGTH", "boost INTELLIGENCE",
+                "spend 995 on INTELLIGENCE", "move 169 to 5");
 
         session.onMessage("SB161");
         assertThat(sink.last()).isEqualTo("SUK161~2");

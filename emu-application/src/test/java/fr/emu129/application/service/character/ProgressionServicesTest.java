@@ -182,6 +182,20 @@ class ProgressionServicesTest {
     }
 
     @Test
+    void manyPointsAreSpentAtOnceWithASingleSheet() {
+        run("LEVEL 10 joueur");
+        playerConnection.received().clear();
+
+        assertThat(progress.boostCharacteristic(player.id(), Characteristic.STRENGTH, 15)).isTrue();
+
+        assertThat(current(player.id()).baseCharacteristics().get(Characteristic.STRENGTH)).isEqualTo(12);
+        assertThat(current(player.id()).progress().characteristicPoints()).isEqualTo(31);
+        assertThat(characters.findById(player.id()).orElseThrow().progress().characteristicPoints()).isEqualTo(31);
+        assertThat(playerConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
+                .hasSize(1);
+    }
+
+    @Test
     void withoutEnoughPointsNothingChangesButTheSheetIsSentAgain() {
         assertThat(progress.boostCharacteristic(player.id(), Characteristic.STRENGTH)).isFalse();
         assertThat(current(player.id()).baseCharacteristics()).isEqualTo(BaseCharacteristics.NONE);

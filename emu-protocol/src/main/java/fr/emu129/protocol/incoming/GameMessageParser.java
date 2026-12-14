@@ -99,9 +99,7 @@ public final class GameMessageParser {
             case "AS" -> Numbers.parseLong(body)
                     .<ClientMessage>map(GameRequest.CharacterSelection::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "character id is not a number"));
-            case "AB" -> Numbers.parseInt(body)
-                    .<ClientMessage>map(GameRequest.CharacteristicBoost::new)
-                    .orElseGet(() -> new ClientMessage.Malformed(raw, "characteristic is not a number"));
+            case "AB" -> parseCharacteristicBoost(raw, body);
             case "SB" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.SpellBoost::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "spell id is not a number"));
@@ -141,6 +139,22 @@ public final class GameMessageParser {
         return id.isPresent() && position.isPresent() && quantity.isPresent()
                 ? new GameRequest.ItemMove(id.get(), position.get(), quantity.get())
                 : new ClientMessage.Malformed(raw, "id, position and quantity must be numbers");
+    }
+
+    /** SM sort|    /** Caractéristique seule (client d'origine), ou caractéristique|points à dépenser. */
+    private static ClientMessage parseCharacteristicBoost(String raw, String body) {
+        String[] fields = body.split("\\|", -1);
+        Optional<Integer> characteristic = Numbers.parseInt(fields[0]);
+        if (characteristic.isEmpty()) {
+            return new ClientMessage.Malformed(raw, "characteristic is not a number");
+        }
+        if (fields.length == 1) {
+            return new GameRequest.CharacteristicBoost(characteristic.get(), OptionalInt.empty());
+        }
+        OptionalInt points = fields.length == 2 ? Numbers.parseIntStrict(fields[1]) : OptionalInt.empty();
+        return points.isPresent() && points.getAsInt() > 0
+                ? new GameRequest.CharacteristicBoost(characteristic.get(), points)
+                : new ClientMessage.Malformed(raw, "expected characteristic|points");
     }
 
     /** SM sort|case. */

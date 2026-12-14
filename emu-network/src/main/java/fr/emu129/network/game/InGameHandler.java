@@ -202,7 +202,7 @@ final class InGameHandler {
                     refuseIfNeeded(useCases.manageInventory().useItem(character.id(), use.itemId()));
                 }
             }
-            case GameRequest.CharacteristicBoost boost -> boostCharacteristic(boost.characteristicId());
+            case GameRequest.CharacteristicBoost boost -> boostCharacteristic(boost);
             case GameRequest.SpellBoost boost -> boostSpell(boost.spellId());
             case GameRequest.SpellMove move -> {
                 if (inGame) {
@@ -232,13 +232,20 @@ final class InGameHandler {
         return true;
     }
 
-    private void boostCharacteristic(int characteristicId) {
+    private void boostCharacteristic(GameRequest.CharacteristicBoost boost) {
         if (!inGame) {
             return;
         }
-        InGameMapper.characteristic(characteristicId).ifPresentOrElse(
-                characteristic -> useCases.progressCharacter().boostCharacteristic(character.id(), characteristic),
-                () -> LOGGER.debug("Unknown characteristic {} boosted by {}", characteristicId,
+        InGameMapper.characteristic(boost.characteristicId()).ifPresentOrElse(
+                characteristic -> {
+                    if (boost.points().isPresent()) {
+                        useCases.progressCharacter().boostCharacteristic(character.id(), characteristic,
+                                boost.points().getAsInt());
+                    } else {
+                        useCases.progressCharacter().boostCharacteristic(character.id(), characteristic);
+                    }
+                },
+                () -> LOGGER.debug("Unknown characteristic {} boosted by {}", boost.characteristicId(),
                         character.name().value()));
     }
 

@@ -13,6 +13,13 @@ public interface ProgressCharacterUseCase {
      */
     boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic);
 
+    /**
+     * Dépense d'un coup jusqu'à ce nombre de points dans une caractéristique ; le joueur reçoit une seule fiche à jour.
+     *
+     * @return false s'il n'avait pas de quoi monter d'un cran ou n'est pas en jeu
+     */
+    boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic, int points);
+
     SpellBoostResult boostSpell(CharacterId characterId, int spellId);
 
     /** Range un sort connu dans une case de la barre ; ignoré si c'est impossible. */

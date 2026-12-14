@@ -3,6 +3,7 @@ package fr.emu129.protocol.incoming;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,19 @@ class GameMessageParserTest {
         assertThat(parser.parse("GA500ac5")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("DRx|1")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("Z")).isEqualTo(new ClientMessage.Unknown("Z"));
+    }
+
+    @Test
+    void parsesCharacteristicBoostsWithAndWithoutPoints() {
+        assertThat(parser.parse("AB15")).isEqualTo(new GameRequest.CharacteristicBoost(15, OptionalInt.empty()));
+        assertThat(parser.parse("AB15|995"))
+                .isEqualTo(new GameRequest.CharacteristicBoost(15, OptionalInt.of(995)));
+        assertThat(parser.parse("ABx")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("AB15|")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("AB15|0")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("AB15|-3")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("AB15|99999999999")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("AB15|1|2")).isInstanceOf(ClientMessage.Malformed.class);
     }
 
     @Test

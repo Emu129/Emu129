@@ -1,0 +1,61 @@
+package fr.emu129.application.fake;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.domain.monster.FixedMonsterGroup;
+import fr.emu129.domain.monster.MapMonsterRules;
+import fr.emu129.domain.monster.MonsterTemplate;
+
+public final class InMemoryMonsterRepository implements MonsterRepository {
+
+    private final Map<Integer, MonsterTemplate> monsters = new HashMap<>();
+    private final Map<Integer, MapMonsterRules> rules = new HashMap<>();
+    private final List<FixedMonsterGroup> fixedGroups = new ArrayList<>();
+
+    @Override
+    public int countMonsters() {
+        return monsters.size();
+    }
+
+    @Override
+    public Map<Integer, MonsterTemplate> findMonsters(Collection<Integer> ids) {
+        Map<Integer, MonsterTemplate> found = new HashMap<>();
+        ids.forEach(id -> {
+            if (monsters.containsKey(id)) {
+                found.put(id, monsters.get(id));
+            }
+        });
+        return found;
+    }
+
+    @Override
+    public Optional<MapMonsterRules> findRules(int mapId) {
+        return Optional.ofNullable(rules.get(mapId));
+    }
+
+    @Override
+    public List<FixedMonsterGroup> findFixedGroups(int mapId) {
+        return fixedGroups.stream().filter(group -> group.position().mapId() == mapId).toList();
+    }
+
+    @Override
+    public void saveMonsters(Collection<MonsterTemplate> newMonsters) {
+        newMonsters.forEach(monster -> monsters.put(monster.id(), monster));
+    }
+
+    @Override
+    public void saveRules(Collection<MapMonsterRules> newRules) {
+        newRules.forEach(rule -> rules.put(rule.mapId(), rule));
+    }
+
+    @Override
+    public void saveFixedGroups(Collection<FixedMonsterGroup> groups) {
+        fixedGroups.addAll(groups);
+    }
+}

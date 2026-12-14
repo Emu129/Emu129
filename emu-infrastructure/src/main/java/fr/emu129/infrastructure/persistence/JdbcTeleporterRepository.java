@@ -36,6 +36,15 @@ public final class JdbcTeleporterRepository implements TeleporterRepository {
     }
 
     @Override
+    public List<Teleporter> findOnMap(int mapId) {
+        return jdbc.query("""
+                SELECT cell_id, target_map_id, target_cell_id FROM map_teleporters WHERE map_id = ?""",
+                (row, rowNumber) -> new Teleporter(new MapPosition(mapId, row.getInt("cell_id")),
+                        new MapPosition(row.getInt("target_map_id"), row.getInt("target_cell_id"))),
+                mapId);
+    }
+
+    @Override
     public int count() {
         Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM map_teleporters", Integer.class);
         return count == null ? 0 : count;

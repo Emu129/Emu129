@@ -3,17 +3,22 @@ package fr.emu129.application.service.game;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
+import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.out.GameNotification;
@@ -31,9 +36,16 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatMessageSending;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.monster.MapMonsterRules;
+import fr.emu129.domain.monster.MonsterGrade;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPopulator;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PlayerEnteredMap;
 import fr.emu129.domain.world.PlayerLeftMap;
@@ -50,7 +62,11 @@ class GameServicesTest {
     private final RecordingEventPublisher events = new RecordingEventPublisher();
     private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events,
             characters, new MapPosition(START_MAP_ID, 311));
-    private final DescribeMapService describeMap = new DescribeMapService(presence);
+    private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
+    private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
+    private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
+    private final DescribeMapService describeMap = new DescribeMapService(presence, maps,
+            new MapPopulations(npcs, monsters, teleporters, new MapPopulator(new SplittableRandom(7))));
     private final LeaveGameService leaveGame = new LeaveGameService(presence, events);
     private final SpeakService speak = new SpeakService(presence, events);
 
@@ -100,7 +116,7 @@ class GameServicesTest {
 
         assertThat(enterGame.enterGame(character(1, "Perdu", 1), new RecordingConnection()))
                 .isEqualTo(new EnterGameResult.MapNotFound(1));
-        assertThat(describeMap.describeMapOf(new CharacterId(1))).isEmpty();
+        assertThat(describeMap.describeMapOf(new CharacterId(1))).isEqualTo(MapContents.NOTHING);
     }
 
     @Test
@@ -118,7 +134,7 @@ class GameServicesTest {
                 new MapActor(secondCharacter, Orientation.DEFAULT)));
         assertThat(second.received()).isEmpty();
         assertThat(elsewhere.received()).isEmpty();
-        assertThat(describeMap.describeMapOf(secondCharacter.id()))
+        assertThat(describeMap.describeMapOf(secondCharacter.id()).players())
                 .extracting(actor -> actor.character().name().value())
                 .containsExactly("Premier", "Second");
 
@@ -127,7 +143,25 @@ class GameServicesTest {
         assertThat(first.received()).last()
                 .isEqualTo(new GameNotification.PlayerDisappeared(secondCharacter.id()));
         assertThat(events.published()).last().isEqualTo(new PlayerLeftMap(secondCharacter, MAP_ID));
-        assertThat(describeMap.describeMapOf(firstCharacter.id())).hasSize(1);
+        assertThat(describeMap.describeMapOf(firstCharacter.id()).players()).hasSize(1);
+    }
+
+    @Test
+    void npcsAndMonstersArePlacedOnceAndStay() {
+        maps.saveAll(List.of(new GameMap(MAP_ID, "0711291819", "abcd", 15, 17, new MapCoordinates(4, -19, 440),
+                "HhGaeaaaaa".repeat(479))));
+        npcs.saveTemplates(List.of(new NpcTemplate(100, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0)));
+        npcs.saveSpawns(List.of(new NpcSpawn(100, new MapPosition(MAP_ID, 200), Orientation.SOUTH_WEST)));
+        monsters.saveMonsters(List.of(new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2, 3))));
+        monsters.saveRules(List.of(new MapMonsterRules(MAP_ID, List.of(new MonsterGrade(31, 3)), 2, 8)));
+        PlayerCharacter visitor = character(1, "Visiteur", MAP_ID);
+        enterGame.enterGame(visitor, new RecordingConnection());
+
+        MapContents contents = describeMap.describeMapOf(visitor.id());
+
+        assertThat(contents.population().npcs()).singleElement().extracting(Npc::cellId).isEqualTo(200);
+        assertThat(contents.population().monsterGroups()).hasSize(2);
+        assertThat(describeMap.describeMapOf(visitor.id())).isEqualTo(contents);
     }
 
     @Test

@@ -179,11 +179,7 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
-    /**
-     * GM|+... : personnages ajoutés sur la carte.
-     * cellule;orientation;0;id;nom;classe;apparence^taille;genre;alignement,0,grade,niveau+id;
-     * c1;c2;c3;équipement;aura;émoticône;durée;guilde;blason;restrictions;monture;
-     */
+    /** GM|+... : joueurs, PNJ ou groupes de monstres ajoutés sur la carte, une entrée « + » chacun. */
     record ActorsAdded(List<ActorView> actors) implements InGameResponse {
 
         public ActorsAdded {
@@ -194,21 +190,8 @@ public sealed interface InGameResponse extends ServerMessage {
         public String encode() {
             StringBuilder message = new StringBuilder("GM");
             for (ActorView actor : actors) {
-                message.append("|+").append(actor.cellId())
-                        .append(';').append(actor.orientation())
-                        .append(";0")
-                        .append(';').append(actor.id())
-                        .append(';').append(actor.name())
-                        .append(';').append(actor.breedId())
-                        .append(';').append(actor.skin()).append('^').append(actor.scale())
-                        .append(';').append(actor.genderId())
-                        .append(';').append(actor.alignment()).append(",0,0,").append(actor.level() + actor.id())
-                        .append(';').append(CharacterSummary.color(actor.primaryColor()))
-                        .append(';').append(CharacterSummary.color(actor.secondaryColor()))
-                        .append(';').append(CharacterSummary.color(actor.tertiaryColor()))
-                        .append(";,,,,")
-                        .append(';').append(actor.aura())
-                        .append(";;;;;0;;;");
+                message.append("|+");
+                actor.appendTo(message);
             }
             return message.toString();
         }

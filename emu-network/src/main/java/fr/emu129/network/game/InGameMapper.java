@@ -6,17 +6,24 @@ import java.util.Optional;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.GameEntry;
+import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
 import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.outgoing.ActorView;
+import fr.emu129.protocol.outgoing.MonsterGroupView;
+import fr.emu129.protocol.outgoing.NpcView;
+import fr.emu129.protocol.outgoing.PlayerView;
 import fr.emu129.protocol.outgoing.CharacteristicsSheet;
 import fr.emu129.protocol.outgoing.InGameResponse;
 
@@ -28,13 +35,39 @@ final class InGameMapper {
     private static final int DEFAULT_COLOR = -1;
     private static final int DEFAULT_SCALE = 100;
     private static final int NEUTRAL = 0;
+    private static final int NO_BONUS = 0;
 
     private InGameMapper() {
     }
 
-    static ActorView toActor(MapActor actor) {
+    /** Joueurs, puis PNJ, puis groupes de monstres : tout ce que le message GM d'arrivée sur la carte décrit. */
+    static List<ActorView> toActors(MapContents contents) {
+        List<ActorView> actors = new ArrayList<>();
+        contents.players().forEach(player -> actors.add(toActor(player)));
+        contents.population().npcs().forEach(npc -> actors.add(toNpc(npc)));
+        contents.population().monsterGroups().forEach(group -> actors.add(toMonsterGroup(group)));
+        return actors;
+    }
+
+    static NpcView toNpc(Npc npc) {
+        NpcTemplate template = npc.template();
+        return new NpcView(npc.cellId(), npc.orientation().id(), npc.actorId(), template.id(), template.gfxId(),
+                template.scaleX(), template.scaleY(), template.gender(), template.primaryColor(),
+                template.secondaryColor(), template.tertiaryColor(), template.accessories(), template.extraClip(),
+                template.customArtwork());
+    }
+
+    static MonsterGroupView toMonsterGroup(MonsterGroup group) {
+        return new MonsterGroupView(group.cellId(), group.orientation().id(), NO_BONUS, group.actorId(),
+                group.members().stream()
+                        .map(member -> new MonsterGroupView.Member(member.monster().id(), member.monster().gfxId(),
+                                DEFAULT_SCALE, member.level(), member.monster().colors()))
+                        .toList());
+    }
+
+    static PlayerView toActor(MapActor actor) {
         PlayerCharacter character = actor.character();
-        return new ActorView(actor.cellId(), actor.orientation().id(), character.id().value(),
+        return new PlayerView(actor.cellId(), actor.orientation().id(), character.id().value(),
                 character.name().value(), character.breed().id(), character.skin(), DEFAULT_SCALE,
                 character.gender().id(), NEUTRAL, character.level().value(), rgb(character.colors().primary()),
                 rgb(character.colors().secondary()), rgb(character.colors().tertiary()));

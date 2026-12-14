@@ -16,6 +16,8 @@ import fr.emu129.infrastructure.client.SwfClientMapLibrary;
 import fr.emu129.infrastructure.lang.LangFiles;
 import fr.emu129.infrastructure.lang.ServerIdentity;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
+import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
+import fr.emu129.infrastructure.persistence.JdbcNpcRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
@@ -64,6 +66,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcTeleporterRepository teleporterRepository(WorldDatabase world) {
         return new JdbcTeleporterRepository(world.jdbc(), world.transaction());
+    }
+
+    @Bean
+    JdbcNpcRepository npcRepository(WorldDatabase world) {
+        return new JdbcNpcRepository(world.jdbc(), world.transaction());
+    }
+
+    @Bean
+    JdbcMonsterRepository monsterRepository(WorldDatabase world) {
+        return new JdbcMonsterRepository(world.jdbc(), world.transaction());
     }
 
     @Bean

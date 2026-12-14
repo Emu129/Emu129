@@ -16,6 +16,7 @@ import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
+import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
@@ -41,8 +42,13 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPopulation;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
@@ -80,7 +86,11 @@ class GameSessionTest {
                                     Characteristics.of(character), 0, 110))
                             : new EnterGameResult.MapNotFound(7411);
                 },
-                characterId -> List.of(new MapActor(CRA, Orientation.DEFAULT)),
+                characterId -> new MapContents(List.of(new MapActor(CRA, Orientation.DEFAULT)), new MapPopulation(
+                        List.of(new Npc(-1, new NpcTemplate(772, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0),
+                                262, Orientation.SOUTH_EAST)),
+                        List.of(new MonsterGroup(-2, 200, Orientation.SOUTH_WEST, List.of(new MonsterGroup.Member(
+                                new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2)), 2)))))),
                 left::add,
                 command -> {
                     spoken.add(command);
@@ -176,7 +186,9 @@ class GameSessionTest {
 
         session.onMessage("GI");
         assertThat(sink.sent()).containsSubsequence(
-                "GM|+311;1;0;9;Archer;9;90^100;0;0,0,0,10;-1;-1;-1;,,,,;0;;;;;0;;;", "GDK", "fC0");
+                "GM|+311;1;0;9;Archer;9;90^100;0;0,0,0,10;-1;-1;-1;,,,,;0;;;;;0;;;"
+                        + "|+262;1;0;-1;772;-4;9048^100;0;-1;-1;-1;0,0,0,0;;0"
+                        + "|+200;3;0;-2;31;-3;1563^100;2;-1,-1,-1;0,0,0,0;", "GDK", "fC0");
 
         session.onMessage("BM*|Salut|");
         session.onMessage("BM:|Vends bouftou|");

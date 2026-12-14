@@ -1,0 +1,42 @@
+package fr.emu129.protocol.outgoing;
+
+import java.util.Objects;
+
+/**
+ * Un personnage tel qu'il apparaît dans GM. Couleurs en RGB, -1 pour la couleur par défaut.
+ *
+ * @param alignment 0 neutre, 1 Bonta, 2 Brâkmar
+ */
+public record PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
+                        int genderId, int alignment, int level, int primaryColor, int secondaryColor,
+                        int tertiaryColor) implements ActorView {
+
+    public PlayerView {
+        Objects.requireNonNull(name, "name");
+    }
+
+    /** cellule;orientation;0;id;nom;classe;apparence^taille;genre;alignement,0,0,niveau+id;c1;c2;c3;équipement;aura;… */
+    @Override
+    public void appendTo(StringBuilder entry) {
+        entry.append(cellId).append(';').append(orientation).append(";0;").append(id)
+                .append(';').append(name)
+                .append(';').append(breedId)
+                .append(';').append(skin).append('^').append(scale)
+                .append(';').append(genderId)
+                .append(';').append(alignment).append(",0,0,").append(level + id)
+                .append(';').append(CharacterSummary.color(primaryColor))
+                .append(';').append(CharacterSummary.color(secondaryColor))
+                .append(';').append(CharacterSummary.color(tertiaryColor))
+                .append(";,,,,")
+                .append(';').append(aura())
+                .append(";;;;;0;;;");
+    }
+
+    /** Aura des personnages de haut niveau : 1 dès le niveau 100, 2 au niveau 200. */
+    int aura() {
+        if (level >= 200) {
+            return 2;
+        }
+        return level >= 100 ? 1 : 0;
+    }
+}

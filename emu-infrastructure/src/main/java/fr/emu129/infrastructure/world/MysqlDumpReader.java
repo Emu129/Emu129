@@ -40,6 +40,10 @@ public final class MysqlDumpReader {
             return value == null ? "" : value;
         }
 
+        public boolean has(String column) {
+            return values.containsKey(column);
+        }
+
         public int integer(String column) {
             return Integer.parseInt(text(column).trim());
         }

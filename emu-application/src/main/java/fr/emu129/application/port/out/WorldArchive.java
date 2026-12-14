@@ -3,6 +3,11 @@ package fr.emu129.application.port.out;
 import java.util.function.Consumer;
 
 import fr.emu129.domain.character.ExperienceTable;
+import fr.emu129.domain.monster.FixedMonsterGroup;
+import fr.emu129.domain.monster.MapMonsterRules;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.Teleporter;
 
@@ -21,4 +26,15 @@ public interface WorldArchive {
 
     /** Lit les téléporteurs (bords de carte, portes…) un à un. */
     void readTeleporters(Consumer<Teleporter> consumer);
+
+    void readNpcTemplates(Consumer<NpcTemplate> consumer);
+
+    void readNpcSpawns(Consumer<NpcSpawn> consumer);
+
+    void readMonsters(Consumer<MonsterTemplate> consumer);
+
+    /** Monstres que chaque carte peut faire apparaître ; les cartes sans monstres sont omises. */
+    void readMonsterRules(Consumer<MapMonsterRules> consumer);
+
+    void readFixedMonsterGroups(Consumer<FixedMonsterGroup> consumer);
 }

@@ -64,6 +64,10 @@ public final class MapLayout {
         return cells.size();
     }
 
+    public List<MapCell> cells() {
+        return cells;
+    }
+
     public Optional<MapCell> cell(int cellId) {
         return cellId >= 0 && cellId < cells.size() ? Optional.of(cells.get(cellId)) : Optional.empty();
     }

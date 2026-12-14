@@ -144,9 +144,8 @@ final class InGameHandler {
         if (!inGame) {
             return;
         }
-        sink.send(new InGameResponse.ActorsAdded(useCases.describeMap().describeMapOf(character.id()).stream()
-                .map(InGameMapper::toActor)
-                .toList()));
+        sink.send(new InGameResponse.ActorsAdded(
+                InGameMapper.toActors(useCases.describeMap().describeMapOf(character.id()))));
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(0));
     }

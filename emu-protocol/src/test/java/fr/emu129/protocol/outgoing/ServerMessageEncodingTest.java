@@ -78,12 +78,27 @@ class ServerMessageEncodingTest {
 
     @Test
     void encodesActorsAndChat() {
-        ActorView cra = new ActorView(311, 1, 3, "Bou-Tal", 9, 90, 100, 0, 0, 120, 0xFF0000, -1, 0xFF);
+        ActorView cra = new PlayerView(311, 1, 3, "Bou-Tal", 9, 90, 100, 0, 0, 120, 0xFF0000, -1, 0xFF);
         assertThat(new InGameResponse.ActorsAdded(List.of(cra)).encode())
                 .isEqualTo("GM|+311;1;0;3;Bou-Tal;9;90^100;0;0,0,0,123;ff0000;-1;ff;,,,,;1;;;;;0;;;");
         assertThat(new InGameResponse.ActorRemoved(3).encode()).isEqualTo("GM|-3");
         assertThat(new ChatResponse.ChatMessage("", 3, "Bou-Tal", "Salut", "").encode())
                 .isEqualTo("cMK|3|Bou-Tal|Salut|");
+    }
+
+    @Test
+    void encodesNpcsAndMonsterGroups() {
+        ActorView npc = new NpcView(262, 1, -1, 772, 9048, 100, 100, 0, 0x1ED8A8, -1, 0xA0A18E, "0,1a6c,2e8,0,0",
+                -1, 0);
+        ActorView tall = new NpcView(100, 3, -2, 5, 40, 80, 120, 1, -1, -1, -1, "0,0,0,0", 4, 1076);
+        ActorView larvae = new MonsterGroupView(200, 5, 0, -3, List.of(
+                new MonsterGroupView.Member(31, 1563, 100, 2, "-1,-1,-1"),
+                new MonsterGroupView.Member(34, 1568, 100, 6, "ffebcd,-1,ffebcd")));
+
+        assertThat(new InGameResponse.ActorsAdded(List.of(npc, tall, larvae)).encode()).isEqualTo("GM"
+                + "|+262;1;0;-1;772;-4;9048^100;0;1ed8a8;-1;a0a18e;0,1a6c,2e8,0,0;;0"
+                + "|+100;3;0;-2;5;-4;40^80x120;1;-1;-1;-1;0,0,0,0;4;1076"
+                + "|+200;5;0;-3;31,34;-3;1563^100,1568^100;2,6;-1,-1,-1;0,0,0,0;ffebcd,-1,ffebcd;0,0,0,0;");
     }
 
     @Test

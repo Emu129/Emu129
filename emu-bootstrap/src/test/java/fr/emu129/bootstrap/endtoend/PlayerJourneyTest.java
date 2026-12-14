@@ -167,7 +167,10 @@ class PlayerJourneyTest {
                 assertThat(second.read()).isEqualTo("GM|-" + archerId);
 
                 first.send("GI");
-                assertThat(first.read()).startsWith("GM|+36;1;0;" + archerId + ";Archer;").doesNotContain("Bou-Tal");
+                // Sur la carte d'arrivée : un PNJ et un groupe fixe de deux larves, importés de l'archive de test.
+                assertThat(first.read()).startsWith("GM|+36;1;0;" + archerId + ";Archer;").doesNotContain("Bou-Tal")
+                        .contains("|+100;3;0;-1;772;-4;9048^100;0;1ed928;-1;a0a28e;0,1a6c,2e8,0,0;;0")
+                        .containsPattern("\\|\\+120;[1357];0;-2;31,31;-3;1563\\^100,1563\\^100;2,3;");
                 assertThat(first.read()).isEqualTo("GDK");
                 assertThat(first.read()).isEqualTo("fC0");
             }

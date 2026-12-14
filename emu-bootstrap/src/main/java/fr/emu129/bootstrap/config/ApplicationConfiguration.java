@@ -12,6 +12,8 @@ import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameTicketStore;
 import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
@@ -29,6 +31,7 @@ import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
+import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
@@ -40,6 +43,7 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.StartingConditions;
+import fr.emu129.domain.world.MapPopulator;
 
 /** Câblage des cas d'usage : chaque service reçoit ses ports de sortie. */
 @Configuration(proxyBeanMethods = false)
@@ -104,8 +108,9 @@ class ApplicationConfiguration {
 
     @Bean
     ImportWorldService importWorldService(WorldArchive archive, MapRepository maps, ExperienceRepository experience,
-                                          TeleporterRepository teleporters) {
-        return new ImportWorldService(archive, maps, experience, teleporters);
+                                          TeleporterRepository teleporters, NpcRepository npcs,
+                                          MonsterRepository monsters) {
+        return new ImportWorldService(archive, maps, experience, teleporters, npcs, monsters);
     }
 
     @Bean
@@ -128,8 +133,13 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    DescribeMapService describeMapService(PresenceRegistry presence) {
-        return new DescribeMapService(presence);
+    DescribeMapService describeMapService(PresenceRegistry presence, MapRepository maps, MapPopulations populations) {
+        return new DescribeMapService(presence, maps, populations);
+    }
+
+    @Bean
+    MapPopulations mapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters) {
+        return new MapPopulations(npcs, monsters, teleporters, new MapPopulator(new SplittableRandom()));
     }
 
     @Bean

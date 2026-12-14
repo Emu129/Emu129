@@ -5,7 +5,8 @@ public sealed interface ImportWorldResult {
     record AlreadyImported(int maps) implements ImportWorldResult {
     }
 
-    record Imported(int maps, int experienceLevels, int teleporters, String source) implements ImportWorldResult {
+    record Imported(int maps, int experienceLevels, int teleporters, int npcs, int monsters,
+                    String source) implements ImportWorldResult {
     }
 
     /** La base monde est vide et l'archive est introuvable : le jeu ne pourra pas charger de carte. */

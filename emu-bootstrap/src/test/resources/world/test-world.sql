@@ -225,3 +225,44 @@ CREATE TABLE `scripted_cells` (
   `Conditions` text NOT NULL
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1;
 INSERT INTO `scripted_cells` VALUES ('7411', '326', '0', '1', '7412,36', '-1');
+CREATE TABLE `npc_template` (
+  `id` int(11) NOT NULL,
+  `bonusValue` int(11) NOT NULL,
+  `gfxID` int(11) NOT NULL,
+  `scaleX` int(11) NOT NULL,
+  `scaleY` int(11) NOT NULL,
+  `sex` int(11) NOT NULL,
+  `color1` int(11) NOT NULL,
+  `color2` int(11) NOT NULL,
+  `color3` int(11) NOT NULL,
+  `accessories` varchar(30) NOT NULL DEFAULT '0,0,0,0',
+  `extraClip` int(11) NOT NULL DEFAULT '-1',
+  `customArtWork` int(11) NOT NULL DEFAULT '0',
+  `initQuestion` int(11) NOT NULL DEFAULT '-1',
+  `ventes` text,
+  `exchange` text NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+INSERT INTO `npc_template` VALUES ('772', '0', '9048', '100', '100', '0', '2021672', '-1', '10527374', '0,1a6c,2e8,0,0', '-1', '0', '2490', '', '');
+CREATE TABLE `npcs` (
+  `mapid` int(11) NOT NULL,
+  `npcid` int(11) NOT NULL,
+  `cellid` int(11) NOT NULL,
+  `orientation` int(11) NOT NULL
+) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+INSERT INTO `npcs` VALUES ('7412', '772', '100', '3');
+CREATE TABLE `monsters` (
+  `id` int(11) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `gfxID` int(11) NOT NULL,
+  `align` int(11) NOT NULL,
+  `grades` text NOT NULL,
+  `colors` varchar(30) NOT NULL DEFAULT '-1,-1,-1'
+) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+INSERT INTO `monsters` VALUES ('31', 'Larve Bleue', '1563', '-1', '2@1;5;5;-9;-9;5;3|3@2;6;6;-8;-8;6;4|1@', '-1,-1,-1');
+CREATE TABLE `mobgroups_fix` (
+  `mapid` int(11) NOT NULL,
+  `cellid` int(11) NOT NULL,
+  `groupData` varchar(200) NOT NULL
+) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+INSERT INTO `mobgroups_fix` VALUES ('7412', '120', '31,2,2;31,3,3');

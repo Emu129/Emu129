@@ -9,6 +9,8 @@ import fr.emu129.application.port.in.world.ImportWorldResult;
 import fr.emu129.application.port.in.world.ImportWorldUseCase;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.WorldArchive;
 import fr.emu129.domain.character.ExperienceTable;
@@ -22,13 +24,17 @@ public final class ImportWorldService implements ImportWorldUseCase {
     private final MapRepository maps;
     private final ExperienceRepository experience;
     private final TeleporterRepository teleporters;
+    private final NpcRepository npcs;
+    private final MonsterRepository monsters;
 
     public ImportWorldService(WorldArchive archive, MapRepository maps, ExperienceRepository experience,
-                              TeleporterRepository teleporters) {
+                              TeleporterRepository teleporters, NpcRepository npcs, MonsterRepository monsters) {
         this.archive = Objects.requireNonNull(archive, "archive");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.experience = Objects.requireNonNull(experience, "experience");
         this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
+        this.npcs = Objects.requireNonNull(npcs, "npcs");
+        this.monsters = Objects.requireNonNull(monsters, "monsters");
     }
 
     /** Chaque partie du monde est importée séparément : une nouvelle version peut compléter une base existante. */
@@ -37,7 +43,9 @@ public final class ImportWorldService implements ImportWorldUseCase {
         boolean mapsMissing = maps.count() == 0;
         boolean experienceMissing = experience.load().isEmpty();
         boolean teleportersMissing = teleporters.count() == 0;
-        if (!mapsMissing && !experienceMissing && !teleportersMissing) {
+        boolean npcsMissing = npcs.countSpawns() == 0;
+        boolean monstersMissing = monsters.countMonsters() == 0;
+        if (!mapsMissing && !experienceMissing && !teleportersMissing && !npcsMissing && !monstersMissing) {
             return new ImportWorldResult.AlreadyImported(maps.count());
         }
         if (!archive.isAvailable()) {
@@ -53,7 +61,19 @@ public final class ImportWorldService implements ImportWorldUseCase {
         int importedTeleporters = teleportersMissing
                 ? importInBatches(archive::readTeleporters, teleporters::saveAll)
                 : 0;
-        return new ImportWorldResult.Imported(importedMaps, levels, importedTeleporters, archive.description());
+        int importedNpcs = 0;
+        if (npcsMissing) {
+            importInBatches(archive::readNpcTemplates, npcs::saveTemplates);
+            importedNpcs = importInBatches(archive::readNpcSpawns, npcs::saveSpawns);
+        }
+        int importedMonsters = 0;
+        if (monstersMissing) {
+            importedMonsters = importInBatches(archive::readMonsters, monsters::saveMonsters);
+            importInBatches(archive::readMonsterRules, monsters::saveRules);
+            importInBatches(archive::readFixedMonsterGroups, monsters::saveFixedGroups);
+        }
+        return new ImportWorldResult.Imported(importedMaps, levels, importedTeleporters, importedNpcs,
+                importedMonsters, archive.description());
     }
 
     private static <T> int importInBatches(Consumer<Consumer<T>> reader, Consumer<List<T>> writer) {

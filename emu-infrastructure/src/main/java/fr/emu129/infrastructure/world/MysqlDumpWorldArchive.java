@@ -2,7 +2,9 @@ package fr.emu129.infrastructure.world;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -14,15 +16,23 @@ import org.slf4j.LoggerFactory;
 import fr.emu129.application.port.out.WorldArchive;
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.monster.FixedMonsterGroup;
+import fr.emu129.domain.monster.MapMonsterRules;
+import fr.emu129.domain.monster.MonsterGrade;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.Teleporter;
 
-/** Archive du monde au format d'export MySQL des émulateurs 1.29 (tables maps et experience). */
+/** Archive du monde au format d'export MySQL des émulateurs 1.29 (cartes, expérience, PNJ, monstres…). */
 public final class MysqlDumpWorldArchive implements WorldArchive {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MysqlDumpWorldArchive.class);
     private static final int COORDINATE_PARTS = 3;
+    private static final int FIXED_MEMBER_PARTS = 3;
     private static final int TELEPORT_ACTION = 0;
     private static final int ON_STOP_EVENT = 1;
     private static final String NO_CONDITION = "-1";
@@ -120,6 +130,106 @@ public final class MysqlDumpWorldArchive implements WorldArchive {
             LOGGER.debug("Unreadable teleporter {}", row.values());
         }
         return Optional.empty();
+    }
+
+    @Override
+    public void readNpcTemplates(Consumer<NpcTemplate> consumer) {
+        reader.readTable("npc_template", row -> consumer.accept(new NpcTemplate(
+                row.integer("id"),
+                row.integer("gfxID"),
+                row.integer("scaleX"),
+                row.integer("scaleY"),
+                row.integer("sex"),
+                row.integer("color1"),
+                row.integer("color2"),
+                row.integer("color3"),
+                row.text("accessories"),
+                row.integer("extraClip"),
+                row.integer("customArtWork"))));
+    }
+
+    @Override
+    public void readNpcSpawns(Consumer<NpcSpawn> consumer) {
+        reader.readTable("npcs", row -> consumer.accept(new NpcSpawn(
+                row.integer("npcid"),
+                new MapPosition(row.integer("mapid"), row.integer("cellid")),
+                Orientation.fromId(row.integer("orientation")).orElse(Orientation.DEFAULT))));
+    }
+
+    /**
+     * Colonne grades : « niveau@résistances » par grade, séparés par « | ». Les entrées sans résistances
+     * (souvent un « 1@ » final) ne sont pas de vrais grades.
+     */
+    @Override
+    public void readMonsters(Consumer<MonsterTemplate> consumer) {
+        reader.readTable("monsters", row -> {
+            List<Integer> levels = new ArrayList<>();
+            for (String grade : row.text("grades").split("\\|")) {
+                int separator = grade.indexOf('@');
+                if (separator > 0 && separator < grade.length() - 1) {
+                    parseNumber(grade.substring(0, separator)).ifPresent(levels::add);
+                }
+            }
+            String colors = row.text("colors").isBlank() ? MonsterTemplate.DEFAULT_COLORS : row.text("colors");
+            consumer.accept(new MonsterTemplate(row.integer("id"), row.text("name"), row.integer("gfxID"), colors,
+                    levels));
+        });
+    }
+
+    /** Table maps : colonne monsters « |monstre,niveau|… », numgroup et groupmaxsize, quand l'export les a. */
+    @Override
+    public void readMonsterRules(Consumer<MapMonsterRules> consumer) {
+        reader.readTable("maps", row -> {
+            if (!row.has("monsters") || !row.has("numgroup") || !row.has("groupmaxsize")) {
+                return;
+            }
+            List<MonsterGrade> pool = new ArrayList<>();
+            for (String entry : row.text("monsters").split("\\|")) {
+                String[] parts = entry.split(",");
+                if (parts.length == 2) {
+                    Optional<Integer> monster = parseNumber(parts[0]);
+                    Optional<Integer> level = parseNumber(parts[1]);
+                    if (monster.isPresent() && level.isPresent()) {
+                        pool.add(new MonsterGrade(monster.get(), level.get()));
+                    }
+                }
+            }
+            if (!pool.isEmpty()) {
+                consumer.accept(new MapMonsterRules(row.integer("id"), pool,
+                        Math.max(0, row.integer("numgroup")), Math.max(0, row.integer("groupmaxsize"))));
+            }
+        });
+    }
+
+    /** Table mobgroups_fix : « monstre,niveau min,niveau max » par membre, séparés par « ; ». */
+    @Override
+    public void readFixedMonsterGroups(Consumer<FixedMonsterGroup> consumer) {
+        reader.readTable("mobgroups_fix", row -> {
+            List<FixedMonsterGroup.Member> members = new ArrayList<>();
+            for (String member : row.text("groupData").split(";")) {
+                String[] parts = member.split(",");
+                if (parts.length == FIXED_MEMBER_PARTS) {
+                    Optional<Integer> monster = parseNumber(parts[0]);
+                    Optional<Integer> min = parseNumber(parts[1]);
+                    Optional<Integer> max = parseNumber(parts[2]);
+                    if (monster.isPresent() && min.isPresent() && max.isPresent()) {
+                        members.add(new FixedMonsterGroup.Member(monster.get(), min.get(), max.get()));
+                    }
+                }
+            }
+            if (!members.isEmpty()) {
+                consumer.accept(new FixedMonsterGroup(new MapPosition(row.integer("mapid"), row.integer("cellid")),
+                        members));
+            }
+        });
+    }
+
+    private static Optional<Integer> parseNumber(String text) {
+        try {
+            return Optional.of(Integer.parseInt(text.trim()));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
     }
 
     /** « x,y,sous-zone » ; une valeur illisible donne des coordonnées inconnues. */

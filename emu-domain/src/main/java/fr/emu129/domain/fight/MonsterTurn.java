@@ -83,7 +83,7 @@ public final class MonsterTurn {
                         && ally.life() * PERCENT < ally.maxLife() * HEAL_BELOW_PERCENT)
                 .toList();
         List<Fighter> enemies = fight.fighters().stream()
-                .filter(enemy -> enemy.alive() && enemy.team() != monster.team())
+                .filter(enemy -> enemy.alive() && enemy.team() != monster.team() && !fight.isInvisible(enemy.id()))
                 .sorted(Comparator.comparingInt(enemy -> grid.distance(monster.cellId(), enemy.cellId())))
                 .toList();
         for (SpellLevel spell : spells) {
@@ -143,7 +143,8 @@ public final class MonsterTurn {
         Fighter monster = fight.fighter(monsterId).orElseThrow();
         int movementPoints = fight.remainingMovementPoints();
         List<Fighter> enemies = fight.fighters().stream()
-                .filter(enemy -> enemy.alive() && enemy.team() != monster.team()).toList();
+                .filter(enemy -> enemy.alive() && enemy.team() != monster.team() && !fight.isInvisible(enemy.id()))
+                .toList();
         if (movementPoints <= 0 || enemies.isEmpty() || touchesEnemy(grid, monster.cellId(), enemies)) {
             return Optional.empty();
         }

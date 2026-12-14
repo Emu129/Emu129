@@ -73,5 +73,33 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         /** Le porteur est dans cet état (saoul, enraciné…), ce qui permet ou interdit certains sorts. */
         record State(int stateId) implements Effect {
         }
+
+        /** Invisible : les monstres ne le voient plus, et ne le visent plus. */
+        record Invisible() implements Effect {
+        }
+
+        /** Les dommages du porteur sont multipliés par {@code factor}. */
+        record DamageMultiplier(int factor) implements Effect {
+        }
+
+        /** Le sort {@code spellId} du porteur fait {@code amount} dommages de plus. */
+        record SpellBoost(int spellId, int amount) implements Effect {
+        }
+
+        /** Esquive {@code percent} % des coups au contact, en reculant de {@code cells} cases. */
+        record Dodge(int percent, int cells) implements Effect {
+        }
+
+        /** Renvoie à leur lanceur les sorts de niveau {@code maxGrade} au plus. */
+        record SpellReflection(int maxGrade) implements Effect {
+        }
+
+        /** Sacrifice : celui qui a posé l'effet encaisse à sa place les dommages des sorts. */
+        record Sacrifice() implements Effect {
+        }
+
+        /** Érosion : {@code percent} % des dommages reçus sont perdus pour de bon (vie maximale). */
+        record Erosion(int percent) implements Effect {
+        }
     }
 }

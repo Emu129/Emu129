@@ -2,6 +2,7 @@ package fr.emu129.domain.fight;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -77,6 +78,14 @@ public final class SpellCasting {
             mark(fight, grid, caster, effect, targetCell, kind instanceof EffectKind.Trap, events);
             return;
         }
+        if (kind instanceof EffectKind.Double) {
+            summonDouble(fight, grid, caster, targetCell, events);
+            return;
+        }
+        if (kind instanceof EffectKind.Throw) {
+            throwCarried(fight, grid, caster, targetCell, events);
+            return;
+        }
         if (kind instanceof EffectKind.Teleport) {
             if (grid.walkable(targetCell) && fight.fighterAt(targetCell).isEmpty()) {
                 fight.relocate(caster.id(), targetCell);
@@ -97,16 +106,27 @@ public final class SpellCasting {
                         random, events);
                 case EffectKind.Pull pull -> pull(fight, grid, source, current, roll(effect, random), events);
                 case EffectKind.Swap swap -> swap(fight, source, current, events);
-                default -> applyTo(fight, source, current, spellId, effect, kind, random, events);
+                default -> applyTo(fight, grid, source, current, spellId, effect, kind, random, events);
             }
         }
     }
 
-    private static void applyTo(Fight fight, Fighter caster, Fighter target, int spellId, SpellEffect effect,
-                                EffectKind kind,
-                                RandomGenerator random, List<Event> events) {
+    private static void applyTo(Fight fight, FightGrid grid, Fighter caster, Fighter hit, int spellId,
+                                SpellEffect effect, EffectKind kind, RandomGenerator random, List<Event> events) {
         boolean lasting = effect.duration() != 0;
+        Fighter target = hit;
+        if (kind.hurts() && !lasting && caster.id() != hit.id()) {
+            if (dodges(fight, grid, caster, hit, random, events)) {
+                return;
+            }
+            target = redirected(fight, caster, hit, spellId);
+        }
         int roll = roll(effect, random);
+        if (kind instanceof EffectKind.Damage || kind instanceof EffectKind.LifeSteal) {
+            roll += fight.buffs(caster.id()).stream().map(Buff::effect)
+                    .filter(found -> found instanceof Buff.Effect.SpellBoost boost && boost.spellId() == spellId)
+                    .mapToInt(found -> ((Buff.Effect.SpellBoost) found).amount()).sum();
+        }
         switch (kind) {
             case EffectKind.Damage damage when lasting -> poison(fight, caster, target, spellId, effect,
                     Optional.of(damage.element()), events);
@@ -172,6 +192,47 @@ public final class SpellCasting {
                 fight.kill(target.id());
                 events.add(new Event.Died(target.id()));
                 fight.dropSummonsOf(target.id()).forEach(summon -> events.add(new Event.Died(summon)));
+            }
+            case EffectKind.Invisibility invisibility -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.Invisible()), events);
+            case EffectKind.Reveal reveal -> {
+                if (target.team() != caster.team() && fight.reveal(target.id())) {
+                    events.add(new Event.Revealed(target.id()));
+                }
+            }
+            case EffectKind.MultiplyDamage multiply -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.DamageMultiplier(Math.max(1, roll))), events);
+            case EffectKind.BoostSpell boost -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.SpellBoost(effect.param1(), effect.param3())), events);
+            case EffectKind.DodgeHits dodge -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.Dodge(effect.param1(), effect.param2())), events);
+            case EffectKind.ReflectSpells reflect -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.SpellReflection(effect.param2())), events);
+            case EffectKind.Sacrifice sacrifice -> {
+                if (target.id() != caster.id()) {
+                    addBuff(fight, target, new Buff(caster.id(), spellId, effect, turns(fight, target, effect),
+                            new Buff.Effect.Sacrifice()), events);
+                }
+            }
+            case EffectKind.Erosion erosion -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.Erosion(roll)), events);
+            case EffectKind.KillAndSummon replace -> {
+                int cell = target.cellId();
+                fight.kill(target.id());
+                events.add(new Event.Died(target.id()));
+                fight.dropSummonsOf(target.id()).forEach(summon -> events.add(new Event.Died(summon)));
+                summon(fight, grid, caster, effect, cell, true, events);
+            }
+            case EffectKind.Carry carry -> {
+                if (target.id() != caster.id() && fight.carry(caster.id(), target.id())) {
+                    events.add(new Event.Carried(caster.id(), target.id()));
+                }
+            }
+            case EffectKind.Double clone -> {
+                // le lanceur seul, avant la boucle des cibles
+            }
+            case EffectKind.Throw thrown -> {
+                // sur la case visée, avant la boucle des cibles
             }
             case EffectKind.SelfDamage self -> {
                 // appliqué une seule fois, au lanceur, avant la boucle des cibles
@@ -340,10 +401,69 @@ public final class SpellCasting {
                 switch (kind.get()) {
                     case EffectKind.Push push -> push(fight, grid, source.at(originCell), target.get(),
                             targetCell, roll(effect, random), random, events);
-                    default -> applyTo(fight, source, target.get(), spellId, effect, kind.get(), random, events);
+                    default -> applyTo(fight, grid, source, target.get(), spellId, effect, kind.get(), random,
+                            events);
                 }
             }
         }
+    }
+
+    /** Esquive au contact : le coup ne porte pas, la cible recule. */
+    private static boolean dodges(Fight fight, FightGrid grid, Fighter caster, Fighter target, RandomGenerator random,
+                                  List<Event> events) {
+        if (!grid.adjacent(caster.cellId(), target.cellId())) {
+            return false;
+        }
+        for (Buff buff : fight.buffs(target.id())) {
+            if (buff.effect() instanceof Buff.Effect.Dodge dodge && random.nextInt(PERCENT) < dodge.percent()) {
+                slide(fight, grid, target, step(grid, caster.cellId(), target.cellId()), dodge.cells(), events);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Qui encaisse vraiment un sort qui blesse : le lanceur lui-même si la cible renvoie les sorts de ce niveau,
+     * celui qui se sacrifie pour elle s'il y en a un.
+     */
+    private static Fighter redirected(Fight fight, Fighter caster, Fighter target, int spellId) {
+        int grade = caster.spell(spellId).map(SpellLevel::grade).orElse(1);
+        boolean reflected = fight.buffs(target.id()).stream().map(Buff::effect)
+                .anyMatch(found -> found instanceof Buff.Effect.SpellReflection reflection
+                        && grade <= reflection.maxGrade());
+        if (reflected) {
+            return caster;
+        }
+        return fight.buffs(target.id()).stream()
+                .filter(buff -> buff.effect() instanceof Buff.Effect.Sacrifice)
+                .map(buff -> fight.fighter(buff.casterId())).flatMap(Optional::stream)
+                .filter(Fighter::alive).filter(protector -> protector.id() != target.id())
+                .findFirst().orElse(target);
+    }
+
+    /** Double : une copie du lanceur, sans sorts, sur la case visée si elle est libre. */
+    private static void summonDouble(Fight fight, FightGrid grid, Fighter caster, int targetCell,
+                                     List<Event> events) {
+        if (!grid.walkable(targetCell) || fight.fighterAt(targetCell).isPresent() || !fight.canSummon(caster.id())) {
+            return;
+        }
+        Fighter copy = new Fighter(fight.nextSummonId(), caster.team(), caster.combatant(), caster.level(),
+                targetCell, caster.life(), caster.life(), caster.actionPoints(), caster.movementPoints(),
+                caster.initiative(), caster.resistances(), caster.stats(), Map.of(), true, false);
+        fight.addSummon(copy, caster.id(), true);
+        events.add(new Event.Summoned(caster.id(), copy, fight.order()));
+    }
+
+    /** Le lanceur jette celui qu'il porte sur la case visée, si elle est libre. */
+    private static void throwCarried(Fight fight, FightGrid grid, Fighter caster, int targetCell,
+                                     List<Event> events) {
+        Optional<Long> carried = fight.carriedBy(caster.id());
+        if (carried.isEmpty() || !grid.walkable(targetCell) || fight.fighterAt(targetCell).isPresent()) {
+            return;
+        }
+        fight.throwCarried(caster.id(), targetCell);
+        events.add(new Event.Thrown(caster.id(), carried.get(), targetCell));
     }
 
     private static void poison(Fight fight, Fighter caster, Fighter target, int spellId, SpellEffect effect,
@@ -426,8 +546,11 @@ public final class SpellCasting {
         if (current.dead()) {
             return;
         }
-        int dealt = FightFormulas.afterResistances(FightFormulas.damage(roll, element, caster.stats()), element,
-                current.resistances(), current.stats());
+        int multiplier = fight.buffs(caster.id()).stream().map(Buff::effect)
+                .filter(Buff.Effect.DamageMultiplier.class::isInstance)
+                .mapToInt(found -> ((Buff.Effect.DamageMultiplier) found).factor()).reduce(1, (a, b) -> a * b);
+        int dealt = FightFormulas.afterResistances(FightFormulas.damage(roll, element, caster.stats()) * multiplier,
+                element, current.resistances(), current.stats());
         int armor = total(fight, current.id(), Buff.Effect.Armor.class, Buff.Effect.Armor::amount);
         if (armor > 0 && dealt > 0) {
             int reduced = Math.min(armor, dealt);
@@ -435,6 +558,10 @@ public final class SpellCasting {
             events.add(new Event.DamageReduced(current.id(), reduced));
         }
         int lost = loseLife(fight, current, dealt, events);
+        int erosion = total(fight, current.id(), Buff.Effect.Erosion.class, Buff.Effect.Erosion::percent);
+        if (erosion > 0 && lost > 0) {
+            fight.erode(current.id(), lost * Math.min(PERCENT, erosion) / PERCENT);
+        }
         if (steal && lost / 2 > 0) {
             heal(fight, caster, lost / 2, events);
         }
@@ -585,6 +712,18 @@ public final class SpellCasting {
             }
         }
 
+        /** Plus invisible. */
+        record Revealed(long fighterId) implements Event {
+        }
+
+        /** Le lanceur soulève la cible : elle se déplace avec lui. */
+        record Carried(long carrierId, long carriedId) implements Event {
+        }
+
+        /** Le lanceur jette celui qu'il portait sur cette case. */
+        record Thrown(long carrierId, long carriedId, int cellId) implements Event {
+        }
+
         /** Un piège ou un glyphe est posé. */
         record MarkPlaced(Mark mark) implements Event {
             public MarkPlaced {
@@ -688,6 +827,51 @@ public final class SpellCasting {
         record Glyph() implements EffectKind {
         }
 
+        record Invisibility() implements EffectKind {
+        }
+
+        /** Les ennemis de la zone redeviennent visibles. */
+        record Reveal() implements EffectKind {
+        }
+
+        /** Copie du lanceur sur la case visée. */
+        record Double() implements EffectKind {
+        }
+
+        /** Soulever la cible (Pandawa). */
+        record Carry() implements EffectKind {
+        }
+
+        /** Jeter celui qu'on porte sur la case visée. */
+        record Throw() implements EffectKind {
+        }
+
+        /** Renvoie les sorts de niveau param2 au plus. */
+        record ReflectSpells() implements EffectKind {
+        }
+
+        /** Dommages multipliés par param1. */
+        record MultiplyDamage() implements EffectKind {
+        }
+
+        /** Le sort param1 fait param3 dommages de plus. */
+        record BoostSpell() implements EffectKind {
+        }
+
+        /** Esquive param1 % des coups au contact en reculant de param2 cases. */
+        record DodgeHits() implements EffectKind {
+        }
+
+        /** Tue la cible et invoque le monstre param1 (grade param2) à sa place. */
+        record KillAndSummon() implements EffectKind {
+        }
+
+        record Sacrifice() implements EffectKind {
+        }
+
+        record Erosion() implements EffectKind {
+        }
+
         /** Les effets qui font perdre de la vie à leur cible tout de suite. */
         default boolean hurts() {
             return this instanceof Damage || this instanceof LifeSteal || this instanceof FixedSteal
@@ -737,6 +921,18 @@ public final class SpellCasting {
                 case 185 -> new Summon(false);
                 case 400 -> new Trap();
                 case 401, 402 -> new Glyph();
+                case 150 -> new Invisibility();
+                case 202 -> new Reveal();
+                case 180 -> new Double();
+                case 50 -> new Carry();
+                case 51 -> new Throw();
+                case 106 -> new ReflectSpells();
+                case 114 -> new MultiplyDamage();
+                case 293 -> new BoostSpell();
+                case 9 -> new DodgeHits();
+                case 405 -> new KillAndSummon();
+                case 765 -> new Sacrifice();
+                case 776 -> new Erosion();
                 default -> modifier(effectId);
             });
         }

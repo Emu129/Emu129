@@ -997,6 +997,30 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** GA;150;source;cible,tours : la cible devient invisible pour tant de tours (0 : de nouveau visible). */
+    record Invisibility(long sourceId, long targetId, int turns) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;150;" + sourceId + ';' + targetId + ',' + turns;
+        }
+    }
+
+    /** GA;50;porteur;porté : le porteur soulève la cible. */
+    record FighterCarried(long carrierId, long carriedId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;50;" + carrierId + ';' + carriedId;
+        }
+    }
+
+    /** GA;51;porteur;cellule : le porteur jette celui qu'il porte sur cette cellule. */
+    record FighterThrown(long carrierId, int cellId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;51;" + carrierId + ';' + cellId;
+        }
+    }
+
     /** GA;104;id;id : le combattant est taclé et reste sur place. */
     record FighterTackled(long fighterId) implements InGameResponse {
         @Override

@@ -1,5 +1,7 @@
 package fr.emu129.protocol.outgoing;
 
+import java.util.Objects;
+
 /**
  * Ce que le client affiche d'un personnage. Couleurs en RVB, -1 pour la couleur par défaut.
  */
@@ -12,7 +14,12 @@ public record CharacterSummary(
         int genderId,
         int primaryColor,
         int secondaryColor,
-        int tertiaryColor) {
+        int tertiaryColor,
+        ItemView.Accessories accessories) {
+
+    public CharacterSummary {
+        Objects.requireNonNull(accessories, "accessories");
+    }
 
     /** Les couleurs sont envoyées en hexadécimal, ou -1. */
     static String color(int rgb) {

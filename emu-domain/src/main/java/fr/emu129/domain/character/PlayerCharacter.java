@@ -34,6 +34,10 @@ public record PlayerCharacter(
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, newPosition);
     }
 
+    public PlayerCharacter withKamas(Kamas newKamas) {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, newKamas, position);
+    }
+
     public int skin() {
         return breed.skinFor(gender);
     }

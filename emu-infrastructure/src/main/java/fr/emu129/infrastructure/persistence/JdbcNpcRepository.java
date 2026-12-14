@@ -2,6 +2,7 @@ package fr.emu129.infrastructure.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -87,9 +88,20 @@ public final class JdbcNpcRepository implements NpcRepository {
         return Optional.of(new NpcQuestion(id, parameters, answers));
     }
 
+    /** Les dons de la réponse d'abord, puis ses autres effets. */
     @Override
     public Optional<NpcAnswer> findAnswer(int id) {
-        List<AnswerAction> actions = jdbc.query("""
+        List<AnswerAction> actions = new ArrayList<>(jdbc.query("""
+                SELECT item_template_id, quantity, kamas
+                FROM dialog_answer_rewards WHERE answer_id = ? ORDER BY position""",
+                (row, rowNumber) -> {
+                    long kamas = row.getLong("kamas");
+                    return row.wasNull()
+                            ? new AnswerAction.GiveItem(row.getInt("item_template_id"), row.getInt("quantity"))
+                            : new AnswerAction.GiveKamas(kamas);
+                },
+                id));
+        actions.addAll(jdbc.query("""
                 SELECT effect, next_question_id, map_id, cell_id
                 FROM dialog_answer_effects WHERE answer_id = ? ORDER BY position""",
                 (row, rowNumber) -> switch (row.getString("effect")) {
@@ -99,7 +111,7 @@ public final class JdbcNpcRepository implements NpcRepository {
                     case "CLOSE" -> new AnswerAction.EndDialog();
                     default -> throw new IllegalStateException("Unknown dialog effect " + row.getString("effect"));
                 },
-                id);
+                id));
         return actions.isEmpty() ? Optional.empty() : Optional.of(new NpcAnswer(id, actions));
     }
 

@@ -1,12 +1,18 @@
 package fr.emu129.application.port.out;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
@@ -78,6 +84,62 @@ public sealed interface GameNotification {
         public DirectionChanged {
             Objects.requireNonNull(characterId, "characterId");
             Objects.requireNonNull(orientation, "orientation");
+        }
+    }
+
+    /** Un objet apparaît dans l'inventaire du joueur. */
+    record ItemAdded(Item item) implements GameNotification {
+        public ItemAdded {
+            Objects.requireNonNull(item, "item");
+        }
+    }
+
+    /** Le nombre d'exemplaires d'un objet du joueur change. */
+    record ItemQuantityChanged(ItemId itemId, int quantity) implements GameNotification {
+        public ItemQuantityChanged {
+            Objects.requireNonNull(itemId, "itemId");
+        }
+    }
+
+    /** Un objet du joueur est porté ailleurs, ou rangé dans le sac (emplacement vide). */
+    record ItemMoved(ItemId itemId, Optional<EquipmentSlot> slot) implements GameNotification {
+        public ItemMoved {
+            Objects.requireNonNull(itemId, "itemId");
+            Objects.requireNonNull(slot, "slot");
+        }
+    }
+
+    /** Un objet du joueur disparaît. */
+    record ItemRemoved(ItemId itemId) implements GameNotification {
+        public ItemRemoved {
+            Objects.requireNonNull(itemId, "itemId");
+        }
+    }
+
+    /** Le joueur reçoit des objets (message dans la discussion). */
+    record ItemsReceived(int templateId, int quantity) implements GameNotification {
+    }
+
+    /** Le joueur reçoit des kamas (message dans la discussion). */
+    record KamasReceived(long amount) implements GameNotification {
+    }
+
+    /** Pods utilisés et transportables du joueur. */
+    record PodsChanged(int used, int max) implements GameNotification {
+    }
+
+    /** La fiche du joueur change (équipement, kamas…). */
+    record CharacteristicsChanged(CharacterSheet sheet) implements GameNotification {
+        public CharacteristicsChanged {
+            Objects.requireNonNull(sheet, "sheet");
+        }
+    }
+
+    /** Un personnage de la carte change d'objets visibles. */
+    record AccessoriesChanged(CharacterId characterId, Accessories accessories) implements GameNotification {
+        public AccessoriesChanged {
+            Objects.requireNonNull(characterId, "characterId");
+            Objects.requireNonNull(accessories, "accessories");
         }
     }
 }

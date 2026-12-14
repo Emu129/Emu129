@@ -1,13 +1,25 @@
 package fr.emu129.domain.character;
 
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Objects;
 
+import fr.emu129.domain.item.Stat;
+import fr.emu129.domain.item.Stats;
+
 /**
- * Caractéristiques d'un personnage sans équipement ni points investis, calculées comme en 1.29.1.
- * Les bonus d'objets et les points répartis viendront s'ajouter ici.
+ * Caractéristiques d'un personnage en pleine santé, calculées comme en 1.29.1 : la base (niveau, classe)
+ * plus ce que donne l'équipement. Les points investis viendront s'ajouter ici.
+ *
+ * @param maxLife     vie maximale, équipement compris
+ * @param initiative  initiative totale
+ * @param prospection prospection totale
+ * @param maxPods     pods transportables
+ * @param base        valeurs de base (PA, PM, invocations…)
+ * @param equipment   bonus de l'équipement porté
  */
-public record Characteristics(int life, int maxLife, int initiative, int prospection, int actionPoints,
-                              int movementPoints, int summons, int maxPods) {
+public record Characteristics(int maxLife, int initiative, int prospection, int maxPods, Stats base,
+                              Stats equipment) {
 
     static final int BASE_LIFE = 50;
     static final int LIFE_PER_LEVEL = 5;
@@ -18,19 +30,62 @@ public record Characteristics(int life, int maxLife, int initiative, int prospec
     static final int ENUTROF_PROSPECTION = 120;
     static final int BASE_SUMMONS = 1;
     static final int BASE_PODS = 1000;
+    private static final int PODS_PER_STRENGTH = 5;
+    private static final int CHANCE_PER_PROSPECTION = 10;
     private static final int INITIATIVE_DIVISOR = 4;
     private static final int SACRIER_INITIATIVE_DIVISOR = 8;
 
-    /** Caractéristiques d'un personnage en pleine santé. */
+    public Characteristics {
+        Objects.requireNonNull(base, "base");
+        Objects.requireNonNull(equipment, "equipment");
+    }
+
+    /** Sans équipement. */
     public static Characteristics of(PlayerCharacter character) {
+        return of(character, Stats.NONE);
+    }
+
+    public static Characteristics of(PlayerCharacter character, Stats equipment) {
         Objects.requireNonNull(character, "character");
+        Objects.requireNonNull(equipment, "equipment");
         int level = character.level().value();
-        int maxLife = BASE_LIFE + (level - Level.MIN) * LIFE_PER_LEVEL;
+        Map<Stat, Integer> base = new EnumMap<>(Stat.class);
+        base.put(Stat.ACTION_POINTS, BASE_ACTION_POINTS + (level >= ACTION_POINTS_BONUS_LEVEL ? 1 : 0));
+        base.put(Stat.MOVEMENT_POINTS, BASE_MOVEMENT_POINTS);
+        base.put(Stat.SUMMONS, BASE_SUMMONS);
+        Stats baseStats = Stats.of(base);
+        Stats total = baseStats.plus(equipment);
+
+        int levelLife = BASE_LIFE + (level - Level.MIN) * LIFE_PER_LEVEL;
+        int maxLife = levelLife + total.get(Stat.VITALITY) + total.get(Stat.LIFE);
         int initiativeDivisor = character.breed() == Breed.SACRIER ? SACRIER_INITIATIVE_DIVISOR : INITIATIVE_DIVISOR;
-        int initiative = (maxLife - BASE_LIFE) / initiativeDivisor;
-        int actionPoints = BASE_ACTION_POINTS + (level >= ACTION_POINTS_BONUS_LEVEL ? 1 : 0);
-        int prospection = character.breed() == Breed.ENUTROF ? ENUTROF_PROSPECTION : BASE_PROSPECTION;
-        return new Characteristics(maxLife, maxLife, initiative, prospection, actionPoints, BASE_MOVEMENT_POINTS,
-                BASE_SUMMONS, BASE_PODS);
+        int initiative = (maxLife - BASE_LIFE) / initiativeDivisor + total.get(Stat.INITIATIVE)
+                + total.get(Stat.STRENGTH) + total.get(Stat.CHANCE) + total.get(Stat.AGILITY)
+                + total.get(Stat.INTELLIGENCE);
+        int prospection = (character.breed() == Breed.ENUTROF ? ENUTROF_PROSPECTION : BASE_PROSPECTION)
+                + total.get(Stat.PROSPECTION) + total.get(Stat.CHANCE) / CHANCE_PER_PROSPECTION;
+        int maxPods = BASE_PODS + total.get(Stat.STRENGTH) * PODS_PER_STRENGTH + total.get(Stat.PODS);
+        return new Characteristics(maxLife, Math.max(0, initiative), Math.max(0, prospection), Math.max(0, maxPods),
+                baseStats, equipment);
+    }
+
+    public int life() {
+        return maxLife;
+    }
+
+    public int total(Stat stat) {
+        return base.get(stat) + equipment.get(stat);
+    }
+
+    public int actionPoints() {
+        return total(Stat.ACTION_POINTS);
+    }
+
+    public int movementPoints() {
+        return total(Stat.MOVEMENT_POINTS);
+    }
+
+    public int summons() {
+        return total(Stat.SUMMONS);
     }
 }

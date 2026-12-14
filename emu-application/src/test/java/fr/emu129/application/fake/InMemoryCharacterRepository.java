@@ -11,6 +11,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 
@@ -63,6 +64,11 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     public void updatePosition(CharacterId id, MapPosition position) {
         savedPositions.put(id, position);
         characters.replaceAll(character -> character.id().equals(id) ? character.movedTo(position) : character);
+    }
+
+    @Override
+    public void updateKamas(CharacterId id, Kamas kamas) {
+        characters.replaceAll(character -> character.id().equals(id) ? character.withKamas(kamas) : character);
     }
 
     public Optional<MapPosition> savedPosition(CharacterId id) {

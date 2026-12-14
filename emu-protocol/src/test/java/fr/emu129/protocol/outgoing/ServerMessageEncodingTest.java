@@ -3,6 +3,7 @@ package fr.emu129.protocol.outgoing;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -11,7 +12,8 @@ import fr.emu129.protocol.codec.PathCodec;
 /** Le format exact attendu par le client 1.29.1. */
 class ServerMessageEncodingTest {
 
-    private static final CharacterSummary BOU_TAL = new CharacterSummary(3, "Bou-Tal", 1, 81, 8, 1, 0xFF0000, -1, 0xFF);
+    private static final CharacterSummary BOU_TAL = new CharacterSummary(3, "Bou-Tal", 1, 81, 8, 1, 0xFF0000, -1, 0xFF,
+            ItemView.Accessories.NONE);
 
     @Test
     void encodesLoginResponses() {
@@ -35,8 +37,31 @@ class ServerMessageEncodingTest {
 
     @Test
     void encodesCharacterSelection() {
-        assertThat(new GameResponse.CharacterSelected(BOU_TAL).encode())
+        assertThat(new GameResponse.CharacterSelected(BOU_TAL, List.of()).encode())
                 .isEqualTo("ASK|3|Bou-Tal|1|8|1|81|ff0000|-1|ff|");
+        ItemView hat = new ItemView(12, 8243, 1, 6, List.of(new ItemView.Effect(125, 20, 20)));
+        ItemView sword = new ItemView(13, 40, 2, -1, List.of(new ItemView.Effect(100, 3, 7),
+                new ItemView.Effect(111, 1, 1)));
+        assertThat(new GameResponse.CharacterSelected(BOU_TAL, List.of(hat, sword)).encode())
+                .isEqualTo("ASK|3|Bou-Tal|1|8|1|81|ff0000|-1|ff|c~2033~1~6~7d#14#0#0#0d0+20;"
+                        + "d~28~2~~64#3#7#0#1d5+2,6f#1#0#0#0d0+1;");
+    }
+
+    @Test
+    void encodesInventoryChanges() {
+        assertThat(new InGameResponse.ItemAdded(new ItemView(255, 8243, 3, -1, List.of())).encode())
+                .isEqualTo("OAKOff~2033~3~~");
+        assertThat(new InGameResponse.ItemQuantityChanged(255, 2).encode()).isEqualTo("OQ255|2");
+        assertThat(new InGameResponse.ItemMoved(255, 6).encode()).isEqualTo("OM255|6");
+        assertThat(new InGameResponse.ItemMoved(255, -1).encode()).isEqualTo("OM255|");
+        assertThat(new InGameResponse.ItemRemoved(255).encode()).isEqualTo("OR255");
+        assertThat(new InGameResponse.ItemRefused(InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW).encode())
+                .isEqualTo("OAEL");
+        assertThat(new InGameResponse.AccessoriesChanged(3, new ItemView.Accessories(40, 8243, -1, -1, -1)).encode())
+                .isEqualTo("Oa3|28,2033,,,");
+        assertThat(new GameResponse.CharacterList(31536000000L, 1, List.of(new CharacterSummary(3, "Bou-Tal", 1, 81,
+                8, 1, -1, -1, -1, new ItemView.Accessories(40, -1, -1, -1, -1)))).encode())
+                .isEqualTo("ALK31536000000|1|3;Bou-Tal;1;81;-1;-1;-1;28,,,,;0;1;;;");
     }
 
     @Test
@@ -65,22 +90,28 @@ class ServerMessageEncodingTest {
     @Test
     void encodesCharacteristicsInTheClientOrder() {
         String sheet = new InGameResponse.Characteristics(new CharacteristicsSheet(110, 110, 650, 42, 5, 1, 55, 55,
-                10000, 10000, 1, 100, 6, 3, 1)).encode();
+                10000, 10000, 1, 100,
+                Map.of(CharacteristicsSheet.Line.ACTION_POINTS, 6, CharacteristicsSheet.Line.MOVEMENT_POINTS, 3,
+                        CharacteristicsSheet.Line.SUMMONS, 1),
+                Map.of(CharacteristicsSheet.Line.ACTION_POINTS, 1, CharacteristicsSheet.Line.STRENGTH, 20,
+                        CharacteristicsSheet.Line.FIRE_PVP_RESISTANCE_PERCENT, 5))).encode();
 
-        assertThat(sheet).startsWith("As110,110,650|42|5|1|0~0,0,0,0,0,0|55,55|10000,10000|1|100|6,0,0,0,6|3,0,0,0,3|");
+        assertThat(sheet).startsWith("As110,110,650|42|5|1|0~0,0,0,0,0,0|55,55|10000,10000|1|100|6,1,0,0,7|3,0,0,0,3|"
+                + "0,20,0,0|");
         String[] fields = sheet.split("\\|", -1);
         assertThat(fields).hasSize(52);
         assertThat(fields[18]).as("invocations").isEqualTo("1,0,0,0");
         assertThat(fields[21]).as("maîtrise").isEqualTo("0,0,0,0");
-        assertThat(fields[50]).as("dernière résistance").isEqualTo("0,0,0,0,0");
+        assertThat(fields[50]).as("dernière résistance").isEqualTo("0,5,0,0,5");
         assertThat(fields[51]).isEmpty();
     }
 
     @Test
     void encodesActorsAndChat() {
-        ActorView cra = new PlayerView(311, 1, 3, "Bou-Tal", 9, 90, 100, 0, 0, 120, 0xFF0000, -1, 0xFF);
+        ActorView cra = new PlayerView(311, 1, 3, "Bou-Tal", 9, 90, 100, 0, 0, 120, 0xFF0000, -1, 0xFF,
+                new ItemView.Accessories(-1, 8243, -1, -1, -1));
         assertThat(new InGameResponse.ActorsAdded(List.of(cra)).encode())
-                .isEqualTo("GM|+311;1;0;3;Bou-Tal;9;90^100;0;0,0,0,123;ff0000;-1;ff;,,,,;1;;;;;0;;;");
+                .isEqualTo("GM|+311;1;0;3;Bou-Tal;9;90^100;0;0,0,0,123;ff0000;-1;ff;,2033,,,;1;;;;;0;;;");
         assertThat(new InGameResponse.ActorRemoved(3).encode()).isEqualTo("GM|-3");
         assertThat(new ChatResponse.ChatMessage("", 3, "Bou-Tal", "Salut", "").encode())
                 .isEqualTo("cMK|3|Bou-Tal|Salut|");

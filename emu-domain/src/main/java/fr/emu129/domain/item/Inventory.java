@@ -1,0 +1,164 @@
+package fr.emu129.domain.item;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+
+import fr.emu129.domain.character.Level;
+
+/**
+ * Les objets d'un personnage : son sac et ce qu'il porte. Chaque opération décrit les changements à
+ * sauvegarder et à montrer au joueur, sans modifier l'inventaire lui-même.
+ */
+public final class Inventory {
+
+    public static final Inventory EMPTY = new Inventory(List.of());
+
+    private final List<Item> items;
+
+    public Inventory(List<Item> items) {
+        this.items = List.copyOf(items);
+        Set<EquipmentSlot> used = EnumSet.noneOf(EquipmentSlot.class);
+        for (Item item : this.items) {
+            item.slot().ifPresent(slot -> {
+                if (!used.add(slot)) {
+                    throw new IllegalArgumentException("Two items in slot " + slot);
+                }
+            });
+        }
+    }
+
+    public List<Item> items() {
+        return items;
+    }
+
+    public Optional<Item> find(ItemId id) {
+        return items.stream().filter(item -> item.id().equals(id)).findFirst();
+    }
+
+    public Optional<Item> equippedIn(EquipmentSlot slot) {
+        return items.stream().filter(item -> item.slot().equals(Optional.of(slot))).findFirst();
+    }
+
+    /** Bonus apportés par tout ce qui est porté. */
+    public Stats equipmentStats() {
+        return Stats.fromEffects(items.stream().filter(Item::isEquipped).flatMap(item -> item.effects().stream())
+                .toList());
+    }
+
+    public Accessories accessories() {
+        return new Accessories(templateIn(EquipmentSlot.WEAPON), templateIn(EquipmentSlot.HAT),
+                templateIn(EquipmentSlot.CAPE), templateIn(EquipmentSlot.PET), templateIn(EquipmentSlot.SHIELD));
+    }
+
+    public int usedPods() {
+        return items.stream().mapToInt(Item::totalWeight).sum();
+    }
+
+    /** Range de nouveaux exemplaires dans le sac, sur une pile identique s'il y en a une. */
+    public List<InventoryChange> add(ItemTemplate template, int quantity, List<ItemEffect> effects) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be positive: " + quantity);
+        }
+        return stackFor(template, effects)
+                .<List<InventoryChange>>map(stack -> List.of(
+                        new InventoryChange.QuantityChanged(stack.id(), stack.quantity() + quantity)))
+                .orElseGet(() -> List.of(new InventoryChange.Created(
+                        new ItemDraft(template, quantity, Optional.empty(), effects))));
+    }
+
+    /** Jette ou consomme des exemplaires ; tous si la quantité dépasse ce qu'il y a. */
+    public Optional<List<InventoryChange>> remove(ItemId id, int quantity) {
+        return find(id).filter(item -> quantity > 0).map(item -> quantity >= item.quantity()
+                ? List.of(new InventoryChange.Deleted(id))
+                : List.of(new InventoryChange.QuantityChanged(id, item.quantity() - quantity)));
+    }
+
+    /**
+     * Porte un objet (un seul exemplaire de la pile) ou le range dans le sac. Ce qui occupait déjà
+     * l'emplacement retourne dans le sac.
+     *
+     * @param target emplacement voulu ; vide pour ranger l'objet dans le sac
+     */
+    public MoveResult move(ItemId id, Optional<EquipmentSlot> target, Level level) {
+        Optional<Item> found = find(id);
+        if (found.isEmpty()) {
+            return new MoveResult.Refused(MoveResult.Reason.UNKNOWN_ITEM);
+        }
+        Item item = found.get();
+        if (target.isEmpty()) {
+            return new MoveResult.Moved(item.isEquipped() ? unequip(item) : List.of());
+        }
+        EquipmentSlot slot = target.get();
+        if (!item.template().superType().fits(slot)) {
+            return new MoveResult.Refused(MoveResult.Reason.WRONG_SLOT);
+        }
+        if (item.template().level() > level.value()) {
+            return new MoveResult.Refused(MoveResult.Reason.LEVEL_TOO_LOW);
+        }
+        if (item.slot().equals(target)) {
+            return new MoveResult.Moved(List.of());
+        }
+        if (item.template().superType() == ItemSuperType.DOFUS && items.stream().anyMatch(other ->
+                other.isEquipped() && !other.id().equals(id) && other.template().id() == item.template().id())) {
+            return new MoveResult.Refused(MoveResult.Reason.ALREADY_EQUIPPED);
+        }
+        Optional<Item> occupant = equippedIn(slot);
+        if (occupant.isPresent() && occupant.get().template().id() == item.template().id()
+                && occupant.get().effects().equals(item.effects())) {
+            return new MoveResult.Moved(List.of());
+        }
+        List<InventoryChange> changes = new ArrayList<>();
+        occupant.ifPresent(worn -> changes.addAll(unequip(worn)));
+        if (item.quantity() > 1) {
+            changes.add(new InventoryChange.QuantityChanged(item.id(), item.quantity() - 1));
+            changes.add(new InventoryChange.Created(new ItemDraft(item.template(), 1, target, item.effects())));
+        } else {
+            changes.add(new InventoryChange.Moved(item.id(), target));
+        }
+        return new MoveResult.Moved(changes);
+    }
+
+    private List<InventoryChange> unequip(Item item) {
+        return stackFor(item.template(), item.effects())
+                .<List<InventoryChange>>map(stack -> List.of(
+                        new InventoryChange.QuantityChanged(stack.id(), stack.quantity() + item.quantity()),
+                        new InventoryChange.Deleted(item.id())))
+                .orElseGet(() -> List.of(new InventoryChange.Moved(item.id(), Optional.empty())));
+    }
+
+    private Optional<Item> stackFor(ItemTemplate template, List<ItemEffect> effects) {
+        return items.stream().filter(item -> item.stacksWith(template, effects)).findFirst();
+    }
+
+    private OptionalInt templateIn(EquipmentSlot slot) {
+        return equippedIn(slot).map(item -> OptionalInt.of(item.template().id())).orElse(OptionalInt.empty());
+    }
+
+    /** Résultat d'un déplacement d'objet. */
+    public sealed interface MoveResult {
+
+        record Moved(List<InventoryChange> changes) implements MoveResult {
+            public Moved {
+                changes = List.copyOf(changes);
+            }
+        }
+
+        record Refused(Reason reason) implements MoveResult {
+            public Refused {
+                Objects.requireNonNull(reason, "reason");
+            }
+        }
+
+        enum Reason {
+            UNKNOWN_ITEM,
+            WRONG_SLOT,
+            LEVEL_TOO_LOW,
+            ALREADY_EQUIPPED
+        }
+    }
+}

@@ -103,14 +103,6 @@ public sealed interface InGameResponse extends ServerMessage {
     /** As : fiche complète, dans l'ordre exact attendu par le client 1.29.1. */
     record Characteristics(CharacteristicsSheet sheet) implements InGameResponse {
 
-        /** Force, vitalité, sagesse, chance, agilité, intelligence. */
-        private static final int ELEMENT_LINES = 6;
-        private static final int PLAIN_LINES_AFTER_SUMMONS = 2;
-        /** Esquive PA et PM, encodées comme les résistances. */
-        private static final int DODGE_LINES = 2;
-        private static final int PLAIN_LINES_AFTER_MASTERY = 7;
-        private static final int RESISTANCE_LINES = 20;
-
         public Characteristics {
             Objects.requireNonNull(sheet, "sheet");
         }
@@ -128,34 +120,20 @@ public sealed interface InGameResponse extends ServerMessage {
                     .append(s.energy()).append(',').append(s.maxEnergy()).append('|')
                     .append(s.initiative()).append('|')
                     .append(s.prospection()).append('|');
-            withTotal(message, s.actionPoints());
-            withTotal(message, s.movementPoints());
-            for (int i = 0; i < ELEMENT_LINES; i++) {
-                plain(message, 0);
-            }
-            plain(message, 0); // portée
-            plain(message, s.summons());
-            for (int i = 0; i < PLAIN_LINES_AFTER_SUMMONS; i++) {
-                plain(message, 0);
-            }
-            message.append("0,0,0,0|");
-            for (int i = 0; i < PLAIN_LINES_AFTER_MASTERY; i++) {
-                plain(message, 0);
-            }
-            for (int i = 0; i < DODGE_LINES + RESISTANCE_LINES; i++) {
-                withTotal(message, 0);
+            for (CharacteristicsSheet.Line line : CharacteristicsSheet.Line.values()) {
+                int base = s.base(line);
+                int equipment = s.equipment(line);
+                // base,équipement,dons,bonus| ou base,équipement,dons,bonus,total|
+                message.append(base).append(',').append(equipment).append(",0,0");
+                if (line.withTotal()) {
+                    message.append(',').append(base + equipment);
+                }
+                message.append('|');
+                if (line == CharacteristicsSheet.Line.PHYSICAL_DAMAGE) {
+                    message.append("0,0,0,0|"); // maîtrise d'arme
+                }
             }
             return message.toString();
-        }
-
-        /** base,équipement,dons,bonus| */
-        private static void plain(StringBuilder message, int base) {
-            message.append(base).append(",0,0,0|");
-        }
-
-        /** base,équipement,dons,bonus,total| */
-        private static void withTotal(StringBuilder message, int base) {
-            message.append(base).append(",0,0,0,").append(base).append('|');
         }
     }
 
@@ -452,5 +430,81 @@ public sealed interface InGameResponse extends ServerMessage {
 
     private static String prefix(GameRequest.ContactListKind kind) {
         return kind == GameRequest.ContactListKind.FRIENDS ? "F" : "i";
+    }
+
+    /** OAKO : un objet apparaît dans l'inventaire. */
+    record ItemAdded(ItemView item) implements InGameResponse {
+        public ItemAdded {
+            Objects.requireNonNull(item, "item");
+        }
+
+        @Override
+        public String encode() {
+            return "OAKO" + item.encode();
+        }
+    }
+
+    /** OQ id|quantité : le nombre d'exemplaires d'un objet change. */
+    record ItemQuantityChanged(long itemId, int quantity) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "OQ" + itemId + '|' + quantity;
+        }
+    }
+
+    /** OM id|position : un objet change de place ; position vide pour le sac. */
+    record ItemMoved(long itemId, int position) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "OM" + itemId + '|' + (position < 0 ? "" : String.valueOf(position));
+        }
+    }
+
+    /** OR id : un objet disparaît de l'inventaire. */
+    record ItemRemoved(long itemId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "OR" + itemId;
+        }
+    }
+
+    /** OAE : action sur un objet refusée. */
+    record ItemRefused(Reason reason) implements InGameResponse {
+
+        public enum Reason {
+            /** Niveau insuffisant pour porter l'objet. */
+            LEVEL_TOO_LOW("L"),
+            /** Objet déjà porté (Dofus en double…). */
+            ALREADY_EQUIPPED("A"),
+            /** Toute autre impossibilité. */
+            OTHER("");
+
+            private final String code;
+
+            Reason(String code) {
+                this.code = code;
+            }
+        }
+
+        public ItemRefused {
+            Objects.requireNonNull(reason, "reason");
+        }
+
+        @Override
+        public String encode() {
+            return "OAE" + reason.code;
+        }
+    }
+
+    /** Oa id|arme,coiffe,cape,familier,bouclier : les objets visibles d'un personnage changent. */
+    record AccessoriesChanged(long actorId, ItemView.Accessories accessories) implements InGameResponse {
+        public AccessoriesChanged {
+            Objects.requireNonNull(accessories, "accessories");
+        }
+
+        @Override
+        public String encode() {
+            return "Oa" + actorId + '|' + accessories.encode();
+        }
     }
 }

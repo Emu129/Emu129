@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
@@ -22,6 +23,7 @@ import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
@@ -60,7 +62,8 @@ class GameServicesTest {
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
     private final RecordingEventPublisher events = new RecordingEventPublisher();
-    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events,
+    private final EnterGameService enterGame = new EnterGameService(maps,
+            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience()), presence, events,
             characters, new MapPosition(START_MAP_ID, 311));
     private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
     private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
@@ -93,9 +96,9 @@ class GameServicesTest {
         assertThat(result).isInstanceOf(EnterGameResult.Entered.class);
         GameEntry entry = ((EnterGameResult.Entered) result).entry();
         assertThat(entry.map().id()).isEqualTo(MAP_ID);
-        assertThat(entry.characteristics().maxLife()).isEqualTo(60);
-        assertThat(entry.experienceFloor()).isEqualTo(2000);
-        assertThat(entry.experienceCeiling()).isEqualTo(3000);
+        assertThat(entry.sheet().characteristics().maxLife()).isEqualTo(60);
+        assertThat(entry.sheet().experienceFloor()).isEqualTo(2000);
+        assertThat(entry.sheet().experienceCeiling()).isEqualTo(3000);
         assertThat(events.published()).last().isInstanceOf(PlayerEnteredMap.class);
     }
 
@@ -105,7 +108,7 @@ class GameServicesTest {
 
         assertThat(result).isInstanceOfSatisfying(EnterGameResult.Entered.class, entered -> {
             assertThat(entered.entry().map().id()).isEqualTo(START_MAP_ID);
-            assertThat(entered.entry().character().position()).isEqualTo(new MapPosition(START_MAP_ID, 311));
+            assertThat(entered.entry().sheet().character().position()).isEqualTo(new MapPosition(START_MAP_ID, 311));
         });
         assertThat(characters.savedPosition(new CharacterId(1))).contains(new MapPosition(START_MAP_ID, 311));
     }

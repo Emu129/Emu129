@@ -83,8 +83,37 @@ public final class GameMessageParser {
             case "AS" -> Numbers.parseLong(body)
                     .<ClientMessage>map(GameRequest.CharacterSelection::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "character id is not a number"));
+            case "OM" -> parseItemMove(raw, body);
+            case "Od" -> parseItemDestruction(raw, body);
             default -> new ClientMessage.Unknown(raw);
         };
+    }
+
+    /** OM id|position ou OM id|position|quantité. */
+    private static ClientMessage parseItemMove(String raw, String body) {
+        String[] fields = body.split("\\|");
+        if (fields.length < 2 || fields.length > 3) {
+            return new ClientMessage.Malformed(raw, "expected id|position[|quantity]");
+        }
+        Optional<Long> id = Numbers.parseLong(fields[0]);
+        Optional<Integer> position = Numbers.parseInt(fields[1]);
+        Optional<Integer> quantity = fields.length == 3 ? Numbers.parseInt(fields[2]) : Optional.of(1);
+        return id.isPresent() && position.isPresent() && quantity.isPresent()
+                ? new GameRequest.ItemMove(id.get(), position.get(), quantity.get())
+                : new ClientMessage.Malformed(raw, "id, position and quantity must be numbers");
+    }
+
+    /** Od id|quantité. */
+    private static ClientMessage parseItemDestruction(String raw, String body) {
+        String[] fields = body.split("\\|");
+        if (fields.length != 2) {
+            return new ClientMessage.Malformed(raw, "expected id|quantity");
+        }
+        Optional<Long> id = Numbers.parseLong(fields[0]);
+        Optional<Integer> quantity = Numbers.parseInt(fields[1]);
+        return id.isPresent() && quantity.isPresent()
+                ? new GameRequest.ItemDestruction(id.get(), quantity.get())
+                : new ClientMessage.Malformed(raw, "id and quantity must be numbers");
     }
 
     private static ClientMessage contactName(String raw, String body, Function<String, GameRequest> request) {

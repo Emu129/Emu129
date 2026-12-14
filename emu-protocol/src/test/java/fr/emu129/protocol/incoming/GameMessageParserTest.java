@@ -62,4 +62,14 @@ class GameMessageParserTest {
         assertThat(parser.parse("DR318|259")).isEqualTo(new GameRequest.DialogAnswer(318, 259));
         assertThat(parser.parse("WU7411")).isEqualTo(new GameRequest.ZaapTravel(7411));
     }
+
+    @Test
+    void parsesItemActions() {
+        assertThat(parser.parse("OM12|6")).isEqualTo(new GameRequest.ItemMove(12, 6, 1));
+        assertThat(parser.parse("OM12|-1")).isEqualTo(new GameRequest.ItemMove(12, -1, 1));
+        assertThat(parser.parse("OM12|35|4")).isEqualTo(new GameRequest.ItemMove(12, 35, 4));
+        assertThat(parser.parse("Od12|3")).isEqualTo(new GameRequest.ItemDestruction(12, 3));
+        assertThat(parser.parse("OM12")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("Odx|1")).isInstanceOf(ClientMessage.Malformed.class);
+    }
 }

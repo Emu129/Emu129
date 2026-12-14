@@ -1,0 +1,74 @@
+package fr.emu129.application.service.item;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import fr.emu129.application.port.in.item.InventoryResult;
+import fr.emu129.application.port.in.item.ManageInventoryUseCase;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.item.InventoryChange;
+import fr.emu129.domain.item.ItemId;
+
+public final class ManageInventoryService implements ManageInventoryUseCase {
+
+    /** Position que le client donne au sac. */
+    static final int BACKPACK = -1;
+
+    private final PresenceRegistry presence;
+    private final Inventories inventories;
+
+    public ManageInventoryService(PresenceRegistry presence, Inventories inventories) {
+        this.presence = Objects.requireNonNull(presence, "presence");
+        this.inventories = Objects.requireNonNull(inventories, "inventories");
+    }
+
+    @Override
+    public InventoryResult moveItem(CharacterId characterId, long itemId, int position) {
+        Optional<OnlinePlayer> player = presence.find(characterId);
+        if (player.isEmpty()) {
+            return new InventoryResult.Refused(InventoryResult.Reason.NOT_IN_GAME);
+        }
+        if (itemId <= 0) {
+            return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
+        }
+        Optional<EquipmentSlot> target = EquipmentSlot.fromPosition(position);
+        if (target.isEmpty() && position != BACKPACK) {
+            return new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT);
+        }
+        Inventory inventory = inventories.of(characterId);
+        return switch (inventory.move(new ItemId(itemId), target, player.get().character().level())) {
+            case Inventory.MoveResult.Moved moved -> {
+                inventories.apply(characterId, inventory, moved.changes());
+                yield new InventoryResult.Done();
+            }
+            case Inventory.MoveResult.Refused refused -> new InventoryResult.Refused(switch (refused.reason()) {
+                case UNKNOWN_ITEM -> InventoryResult.Reason.UNKNOWN_ITEM;
+                case WRONG_SLOT -> InventoryResult.Reason.WRONG_SLOT;
+                case LEVEL_TOO_LOW -> InventoryResult.Reason.LEVEL_TOO_LOW;
+                case ALREADY_EQUIPPED -> InventoryResult.Reason.ALREADY_EQUIPPED;
+            });
+        };
+    }
+
+    @Override
+    public InventoryResult destroyItem(CharacterId characterId, long itemId, int quantity) {
+        if (presence.find(characterId).isEmpty()) {
+            return new InventoryResult.Refused(InventoryResult.Reason.NOT_IN_GAME);
+        }
+        if (itemId <= 0) {
+            return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
+        }
+        Inventory inventory = inventories.of(characterId);
+        Optional<List<InventoryChange>> changes = inventory.remove(new ItemId(itemId), quantity);
+        if (changes.isEmpty()) {
+            return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
+        }
+        inventories.apply(characterId, inventory, changes.get());
+        return new InventoryResult.Done();
+    }
+}

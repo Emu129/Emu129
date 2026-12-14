@@ -11,6 +11,7 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryAccountRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryContactRepository;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.RecordingConnection;
@@ -19,6 +20,7 @@ import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.PasswordHash;
@@ -48,7 +50,8 @@ class SocialTest {
     private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final InMemoryContactRepository contacts = new InMemoryContactRepository();
-    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence,
+    private final EnterGameService enterGame = new EnterGameService(maps,
+            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience()), presence,
             new RecordingEventPublisher(), characters, new MapPosition(MAP, 311));
     private final ManageContactsService social = new ManageContactsService(presence, accounts, characters, contacts);
     private final ExpressService express = new ExpressService(presence);

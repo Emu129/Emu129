@@ -14,6 +14,11 @@ import fr.emu129.protocol.outgoing.InGameResponse;
 /** Envoie au client d'un joueur ce qui se passe autour de lui. */
 final class SessionPlayerConnection implements PlayerConnection {
 
+    /** « Tu as obtenu %1 × %2 » (quantité~modèle). */
+    static final String ITEMS_RECEIVED = "021";
+    /** « Tu as gagné %1 kamas ». */
+    static final String KAMAS_RECEIVED = "045";
+
     private final MessageSink sink;
     /** Canaux coupés par le joueur (cC-) : leurs messages ne lui sont pas transmis. */
     private final Set<Character> mutedChannels = ConcurrentHashMap.newKeySet();
@@ -51,6 +56,23 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.SmileyShown(smiley.characterId().value(), smiley.smileyId()));
             case GameNotification.DirectionChanged turn ->
                     sink.send(new InGameResponse.DirectionChanged(turn.characterId().value(), turn.orientation().id()));
+            case GameNotification.ItemAdded added -> sink.send(new InGameResponse.ItemAdded(
+                    InGameMapper.toItem(added.item())));
+            case GameNotification.ItemQuantityChanged changed -> sink.send(new InGameResponse.ItemQuantityChanged(
+                    changed.itemId().value(), changed.quantity()));
+            case GameNotification.ItemMoved moved -> sink.send(new InGameResponse.ItemMoved(moved.itemId().value(),
+                    InGameMapper.positionOf(moved.slot())));
+            case GameNotification.ItemRemoved removed ->
+                    sink.send(new InGameResponse.ItemRemoved(removed.itemId().value()));
+            case GameNotification.ItemsReceived received -> sink.send(new ChatResponse.InfoMessage(ITEMS_RECEIVED,
+                    received.quantity() + "~" + received.templateId()));
+            case GameNotification.KamasReceived received ->
+                    sink.send(new ChatResponse.InfoMessage(KAMAS_RECEIVED, String.valueOf(received.amount())));
+            case GameNotification.PodsChanged pods -> sink.send(new InGameResponse.Pods(pods.used(), pods.max()));
+            case GameNotification.CharacteristicsChanged changed ->
+                    sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(changed.sheet())));
+            case GameNotification.AccessoriesChanged changed -> sink.send(new InGameResponse.AccessoriesChanged(
+                    changed.characterId().value(), InGameMapper.toAccessories(changed.accessories())));
             case GameNotification.ChatMessageReceived message -> {
                 if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(message.channel()))) {
                     sink.send(new ChatResponse.ChatMessage(InGameMapper.outgoingSymbol(message.channel()),

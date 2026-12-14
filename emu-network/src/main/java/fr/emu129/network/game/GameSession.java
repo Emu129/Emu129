@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.character.CreateCharacterCommand;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterCommand;
@@ -112,7 +113,8 @@ public final class GameSession implements ConnectionSession {
     private void sendCharacterList() {
         sink.send(new GameResponse.CharacterList(settings.subscriptionMillis(), settings.serverId(),
                 useCases.listCharacters().listCharacters(account.id()).stream()
-                        .map(CharacterSummaryMapper::toSummary)
+                        .map(overview -> CharacterSummaryMapper.toSummary(overview.character(),
+                                overview.accessories()))
                         .toList()));
     }
 
@@ -153,7 +155,7 @@ public final class GameSession implements ConnectionSession {
     }
 
     private void selectCharacter(GameRequest.CharacterSelection request) {
-        Optional<PlayerCharacter> selected = request.characterId() > 0
+        Optional<SelectedCharacter> selected = request.characterId() > 0
                 ? useCases.selectCharacter().selectCharacter(account.id(), new CharacterId(request.characterId()))
                 : Optional.empty();
         if (selected.isEmpty()) {
@@ -164,12 +166,14 @@ public final class GameSession implements ConnectionSession {
             LOGGER.warn("{} selected a second character, ignored", sink.remoteAddress());
             return;
         }
-        PlayerCharacter character = selected.get();
+        PlayerCharacter character = selected.get().character();
         state = State.CHARACTER_SELECTED;
         LOGGER.info("Character {} selected (map {}, cell {})", character.name().value(),
                 character.position().mapId(), character.position().cellId());
-        sink.send(new GameResponse.CharacterSelected(CharacterSummaryMapper.toSummary(character)));
-        inGame = new InGameHandler(sink, settings, useCases, account, character);
+        sink.send(new GameResponse.CharacterSelected(
+                CharacterSummaryMapper.toSummary(character, selected.get().inventory().accessories()),
+                selected.get().inventory().items().stream().map(InGameMapper::toItem).toList()));
+        inGame = new InGameHandler(sink, settings, useCases, account, selected.get());
         inGame.welcome();
     }
 }

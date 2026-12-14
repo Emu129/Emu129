@@ -1,0 +1,160 @@
+package fr.emu129.infrastructure.persistence;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+
+import javax.sql.DataSource;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.sqlite.SQLiteConfig;
+import org.sqlite.SQLiteDataSource;
+
+import fr.emu129.domain.account.Account;
+import fr.emu129.domain.account.AccountDraft;
+import fr.emu129.domain.account.PasswordHash;
+import fr.emu129.domain.account.SecretChallenge;
+import fr.emu129.domain.account.Username;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemDraft;
+import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.npc.AnswerAction;
+
+/** Modèles d'objets de la base monde et objets des personnages dans la sauvegarde, sur de vraies bases SQLite. */
+class JdbcInventoryRepositoryTest {
+
+    /** Identifiants hors de ceux du client, pour ne pas croiser le contenu des migrations. */
+    private static final int HAT = 990_001;
+    private static final int BREAD = 990_002;
+    private static final int TYPE_HAT = 9901;
+    private static final int TYPE_BREAD = 9902;
+
+    @TempDir
+    static Path worldDirectory;
+
+    @TempDir
+    Path saveDirectory;
+
+    private static JdbcTemplate world;
+    private static JdbcItemTemplateRepository templates;
+    private JdbcInventoryRepository inventories;
+    private JdbcCharacterRepository characters;
+    private PlayerCharacter owner;
+
+    private static DataSource sqlite(Path file) {
+        SQLiteConfig config = new SQLiteConfig();
+        config.enforceForeignKeys(true);
+        SQLiteDataSource dataSource = new SQLiteDataSource(config);
+        dataSource.setUrl("jdbc:sqlite:" + file);
+        return dataSource;
+    }
+
+    @BeforeAll
+    static void migrateWorld() {
+        DataSource dataSource = sqlite(worldDirectory.resolve("world.db"));
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/world").load().migrate();
+        world = new JdbcTemplate(dataSource);
+        world.update("INSERT INTO item_types (id, super_type_id, name) VALUES (?, 10, 'Chapeau test'), "
+                + "(?, 16, 'Pain test')", TYPE_HAT, TYPE_BREAD);
+        world.update("INSERT INTO item_templates (id, type_id, name, level, weight, price) VALUES "
+                + "(?, ?, 'Coiffe d''essai', 12, 5, 100), (?, ?, 'Pain d''essai', 1, 1, 2)",
+                HAT, TYPE_HAT, BREAD, TYPE_BREAD);
+        world.update("INSERT INTO item_template_effects (template_id, position, effect_id, min_value, max_value) "
+                + "VALUES (?, 0, 125, 10, 20), (?, 1, 118, 1, 5)", HAT, HAT);
+        int answer = world.queryForObject("SELECT MIN(id) FROM dialog_answers", Integer.class);
+        world.update("INSERT INTO dialog_answer_rewards (answer_id, position, item_template_id, quantity, kamas) "
+                + "VALUES (?, 0, ?, 3, NULL), (?, 1, NULL, NULL, 500)", answer, BREAD, answer);
+        templates = new JdbcItemTemplateRepository(world);
+    }
+
+    @BeforeEach
+    void migrateSave() {
+        DataSource dataSource = sqlite(saveDirectory.resolve("save.db"));
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+        JdbcClient jdbc = JdbcClient.create(dataSource);
+        inventories = new JdbcInventoryRepository(jdbc, templates);
+        characters = new JdbcCharacterRepository(jdbc);
+        Account account = new JdbcAccountRepository(jdbc).add(new AccountDraft(new Username("admin"),
+                new PasswordHash("hash"), "Admin", new SecretChallenge("Q ?", "A"), 0));
+        owner = characters.add(new CharacterDraft(account.id(), new CharacterName("Porteur"), Breed.IOP, Gender.MALE,
+                new Level(20), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(7411, 311)));
+    }
+
+    @Test
+    void readsTemplatesWithTheirFamilyAndEffects() {
+        ItemTemplate hat = templates.findById(HAT).orElseThrow();
+
+        assertThat(hat).isEqualTo(new ItemTemplate(HAT, "Coiffe d'essai", TYPE_HAT, ItemSuperType.HAT, 12, 5,
+                List.of(new ItemEffect(125, 10, 20), new ItemEffect(118, 1, 5))));
+        assertThat(templates.findById(BREAD).orElseThrow().superType()).isEqualTo(ItemSuperType.FOOD);
+        assertThat(templates.findById(1_234_567)).isEmpty();
+    }
+
+    @Test
+    void storesItemsAndTheirChanges() {
+        ItemTemplate hat = templates.findById(HAT).orElseThrow();
+        Item worn = inventories.add(owner.id(), new ItemDraft(hat, 1, Optional.of(EquipmentSlot.HAT),
+                List.of(ItemEffect.fixed(125, 17), ItemEffect.fixed(118, 3))));
+        Item bread = inventories.add(owner.id(), new ItemDraft(templates.findById(BREAD).orElseThrow(), 4,
+                Optional.empty(), List.of()));
+
+        assertThat(inventories.load(owner.id()).items()).containsExactly(worn, bread);
+
+        inventories.updateQuantity(bread.id(), 9);
+        inventories.move(worn.id(), Optional.empty());
+        assertThat(inventories.load(owner.id()).items()).extracting(Item::quantity, Item::slot)
+                .containsExactly(tuple(1, Optional.empty()),
+                        tuple(9, Optional.empty()));
+
+        inventories.delete(worn.id());
+        assertThat(inventories.load(owner.id()).items()).containsExactly(
+                new Item(bread.id(), bread.template(), 9, Optional.empty(), List.of()));
+    }
+
+    @Test
+    void deletingTheCharacterDeletesItsItems() {
+        inventories.add(owner.id(), new ItemDraft(templates.findById(HAT).orElseThrow(), 1, Optional.empty(),
+                List.of(ItemEffect.fixed(125, 10))));
+
+        characters.remove(owner.id());
+
+        assertThat(inventories.load(owner.id()).items()).isEmpty();
+    }
+
+    @Test
+    void keepsKamas() {
+        characters.updateKamas(owner.id(), new Kamas(12_345));
+
+        assertThat(characters.findById(owner.id()).orElseThrow().kamas()).isEqualTo(new Kamas(12_345));
+    }
+
+    @Test
+    void dialogRewardsComeBeforeTheOtherEffects() {
+        int answer = world.queryForObject("SELECT MIN(id) FROM dialog_answers", Integer.class);
+
+        assertThat(new JdbcNpcRepository(world).findAnswer(answer).orElseThrow().actions())
+                .startsWith(new AnswerAction.GiveItem(BREAD, 3), new AnswerAction.GiveKamas(500));
+    }
+}

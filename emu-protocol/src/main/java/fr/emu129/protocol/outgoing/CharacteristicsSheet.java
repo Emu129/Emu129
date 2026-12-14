@@ -1,13 +1,88 @@
 package fr.emu129.protocol.outgoing;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 /**
- * Valeurs de base de la fiche de caractéristiques (As). Tout ce qui n'est pas ici
- * (équipement, dons, bonus, résistances) vaut 0 pour l'instant.
+ * Fiche de caractéristiques (As). Chaque ligne a une valeur de base et un bonus d'équipement ; les dons et
+ * bonus temporaires valent 0 pour l'instant.
  *
  * @param experienceCeiling expérience du niveau suivant, -1 au niveau maximal
  */
 public record CharacteristicsSheet(long experience, long experienceFloor, long experienceCeiling, long kamas,
                                    int characteristicPoints, int spellPoints, int life, int maxLife, int energy,
-                                   int maxEnergy, int initiative, int prospection, int actionPoints,
-                                   int movementPoints, int summons) {
+                                   int maxEnergy, int initiative, int prospection, Map<Line, Integer> base,
+                                   Map<Line, Integer> equipment) {
+
+    public CharacteristicsSheet {
+        base = copy(base);
+        equipment = copy(equipment);
+    }
+
+    public int base(Line line) {
+        return base.getOrDefault(line, 0);
+    }
+
+    public int equipment(Line line) {
+        return equipment.getOrDefault(line, 0);
+    }
+
+    private static Map<Line, Integer> copy(Map<Line, Integer> values) {
+        return values.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(values));
+    }
+
+    /** Lignes de la fiche, dans l'ordre exact attendu par le client 1.29.1 ; certaines ont un total. */
+    public enum Line {
+        ACTION_POINTS(true),
+        MOVEMENT_POINTS(true),
+        STRENGTH(false),
+        VITALITY(false),
+        WISDOM(false),
+        CHANCE(false),
+        AGILITY(false),
+        INTELLIGENCE(false),
+        RANGE(false),
+        SUMMONS(false),
+        DAMAGE(false),
+        PHYSICAL_DAMAGE(false),
+        DAMAGE_PERCENT(false),
+        HEALS(false),
+        TRAP_DAMAGE(false),
+        TRAP_DAMAGE_PERCENT(false),
+        DAMAGE_REFLECTION(false),
+        CRITICAL_HITS(false),
+        CRITICAL_FAILURES(false),
+        ACTION_POINT_DODGE(true),
+        MOVEMENT_POINT_DODGE(true),
+        NEUTRAL_RESISTANCE(true),
+        NEUTRAL_RESISTANCE_PERCENT(true),
+        NEUTRAL_PVP_RESISTANCE(true),
+        NEUTRAL_PVP_RESISTANCE_PERCENT(true),
+        EARTH_RESISTANCE(true),
+        EARTH_RESISTANCE_PERCENT(true),
+        EARTH_PVP_RESISTANCE(true),
+        EARTH_PVP_RESISTANCE_PERCENT(true),
+        WATER_RESISTANCE(true),
+        WATER_RESISTANCE_PERCENT(true),
+        WATER_PVP_RESISTANCE(true),
+        WATER_PVP_RESISTANCE_PERCENT(true),
+        AIR_RESISTANCE(true),
+        AIR_RESISTANCE_PERCENT(true),
+        AIR_PVP_RESISTANCE(true),
+        AIR_PVP_RESISTANCE_PERCENT(true),
+        FIRE_RESISTANCE(true),
+        FIRE_RESISTANCE_PERCENT(true),
+        FIRE_PVP_RESISTANCE(true),
+        FIRE_PVP_RESISTANCE_PERCENT(true);
+
+        private final boolean withTotal;
+
+        Line(boolean withTotal) {
+            this.withTotal = withTotal;
+        }
+
+        boolean withTotal() {
+            return withTotal;
+        }
+    }
 }

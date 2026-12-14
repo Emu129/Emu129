@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.item.Accessories;
 import fr.emu129.protocol.outgoing.CharacterSummary;
 
 /** Traduit un personnage du domaine en données du protocole. */
@@ -12,7 +13,7 @@ final class CharacterSummaryMapper {
     private CharacterSummaryMapper() {
     }
 
-    static CharacterSummary toSummary(PlayerCharacter character) {
+    static CharacterSummary toSummary(PlayerCharacter character, Accessories accessories) {
         return new CharacterSummary(
                 character.id().value(),
                 character.name().value(),
@@ -22,7 +23,8 @@ final class CharacterSummaryMapper {
                 character.gender().id(),
                 rgb(character.colors().primary()),
                 rgb(character.colors().secondary()),
-                rgb(character.colors().tertiary()));
+                rgb(character.colors().tertiary()),
+                InGameMapper.toAccessories(accessories));
     }
 
     private static int rgb(Color color) {

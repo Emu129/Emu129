@@ -47,7 +47,7 @@ public sealed interface GameResponse extends ServerMessage {
 
     /**
      * ALK : abonnement|nombre|id;nom;niveau;apparence;c1;c2;c3;équipement;marchand;serveur;morts;niveauMax;
-     * L'équipement (arme, coiffe, cape, familier, bouclier) est vide tant que les objets n'existent pas.
+     * L'équipement est arme,coiffe,cape,familier,bouclier (modèles en hexadécimal).
      */
     record CharacterList(long subscriptionMillis, int serverId, List<CharacterSummary> characters)
             implements GameResponse {
@@ -64,7 +64,7 @@ public sealed interface GameResponse extends ServerMessage {
                         .append(';').append(character.level())
                         .append(';').append(character.skin())
                         .append(';').append(character.colors(";"))
-                        .append(';').append(",,,,")
+                        .append(';').append(character.accessories().encode())
                         .append(';').append(0)
                         .append(';').append(serverId)
                         .append(";;;");
@@ -119,13 +119,18 @@ public sealed interface GameResponse extends ServerMessage {
         }
     }
 
-    /** ASK|id|nom|niveau|classe|genre|apparence|c1|c2|c3|objets */
-    record CharacterSelected(CharacterSummary character) implements GameResponse {
+    /** ASK|id|nom|niveau|classe|genre|apparence|c1|c2|c3|objets, chaque objet suivi d'un « ; ». */
+    record CharacterSelected(CharacterSummary character, List<ItemView> items) implements GameResponse {
+
+        public CharacterSelected {
+            items = List.copyOf(items);
+        }
+
         @Override
         public String encode() {
             return "ASK|" + character.id() + '|' + character.name() + '|' + character.level()
                     + '|' + character.breedId() + '|' + character.genderId() + '|' + character.skin()
-                    + '|' + character.colors("|") + '|';
+                    + '|' + character.colors("|") + '|' + ItemView.encodeAll(items);
         }
     }
 

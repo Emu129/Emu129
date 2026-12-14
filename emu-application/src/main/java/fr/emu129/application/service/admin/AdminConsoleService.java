@@ -19,6 +19,7 @@ import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.item.Gifts;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.world.MapPlace;
 
@@ -28,15 +29,20 @@ import fr.emu129.domain.world.MapPlace;
  */
 public final class AdminConsoleService implements AdminConsoleUseCase {
 
+    static final int MAX_QUANTITY = 100_000;
+
     private final PresenceRegistry presence;
     private final MapRepository maps;
     private final TeleportUseCase teleport;
+    private final Gifts gifts;
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
-    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport) {
+    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
+                               Gifts gifts) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
+        this.gifts = Objects.requireNonNull(gifts, "gifts");
         register(new Command("HELP", "HELP", "liste des commandes", (admin, arguments) -> help()), "?");
         register(new Command("WHERE", "WHERE", "carte et cellule où tu te trouves", (admin, arguments) -> where(admin)),
                 "INFOS", "POS");
@@ -45,6 +51,9 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("TPPOS", "TPPOS <x> <y> [zone]",
                 "aller sur une carte par ses coordonnées (zone : Incarnam, Amakna, Astrub…)",
                 this::teleportToCoordinates), "GOTO");
+        register(new Command("ITEM", "ITEM <numéro> [quantité] [MAX]",
+                "te donner un objet par son numéro, rangé dans ton sac (MAX : jet parfait)", this::giveItem), "OBJET");
+        register(new Command("KAMAS", "KAMAS <montant>", "te donner des kamas", this::giveKamas));
     }
 
     @Override
@@ -113,6 +122,33 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         return reply(teleport.teleportToCoordinates(admin.character().id(), x.get(), y.get(), zone));
     }
 
+    private ConsoleReply giveItem(OnlinePlayer admin, List<String> arguments) {
+        List<String> words = new ArrayList<>(arguments);
+        boolean perfect = !words.isEmpty() && words.getLast().equalsIgnoreCase("MAX");
+        if (perfect) {
+            words.removeLast();
+        }
+        Optional<Integer> templateId = words.isEmpty() ? Optional.empty() : number(words.getFirst());
+        int quantity = words.size() < 2 ? 1 : number(words.get(1)).orElse(0);
+        if (templateId.isEmpty() || words.size() > 2 || quantity < 1 || quantity > MAX_QUANTITY) {
+            return ConsoleReply.of(ConsoleLine.error("Usage : ITEM <numéro> [quantité 1 à " + MAX_QUANTITY
+                    + "] [MAX]"));
+        }
+        return gifts.giveItem(admin.character().id(), templateId.get(), quantity, perfect)
+                .map(template -> ConsoleReply.of(ConsoleLine.success(quantity + " × " + template.name() + " ("
+                        + template.id() + ")" + (perfect ? ", jet parfait" : "") + " dans ton sac.")))
+                .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Aucun objet numéro " + templateId.get() + ".")));
+    }
+
+    private ConsoleReply giveKamas(OnlinePlayer admin, List<String> arguments) {
+        Optional<Long> amount = arguments.size() == 1 ? longNumber(arguments.getFirst()) : Optional.empty();
+        if (amount.isEmpty() || amount.get() <= 0) {
+            return ConsoleReply.of(ConsoleLine.error("Usage : KAMAS <montant>"));
+        }
+        gifts.giveKamas(admin.character().id(), amount.get());
+        return ConsoleReply.of(ConsoleLine.success(amount.get() + " kamas ajoutés."));
+    }
+
     @Override
     public ConsoleReply teleportOnWorldMap(CharacterId gameMaster, int x, int y) {
         Optional<OnlinePlayer> admin = presence.find(gameMaster);
@@ -149,6 +185,14 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     private static Optional<Integer> number(String text) {
         try {
             return Optional.of(Integer.parseInt(text));
+        } catch (NumberFormatException exception) {
+            return Optional.empty();
+        }
+    }
+
+    private static Optional<Long> longNumber(String text) {
+        try {
+            return Optional.of(Long.parseLong(text));
         } catch (NumberFormatException exception) {
             return Optional.empty();
         }

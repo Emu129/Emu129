@@ -397,6 +397,14 @@ public final class Fight {
         return healed.life() - target.life();
     }
 
+    /** Déplacé par un sort (poussée, téléportation…), sans dépenser de PM. */
+    public void relocate(long fighterId, int cellId) {
+        Fighter fighter = fighters.get(fighterId);
+        if (fighter != null) {
+            fighters.put(fighterId, fighter.at(cellId));
+        }
+    }
+
     /** Hors de combat d'un coup, quelle que soit sa vie. */
     public void kill(long targetId) {
         Fighter target = fighters.get(targetId);

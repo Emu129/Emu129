@@ -116,7 +116,7 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.ExchangeClosed closed ->
                     sink.send(new InGameResponse.ExchangeClosed(closed.completed()));
             case GameNotification.FightJoined joined -> {
-                sink.send(new InGameResponse.FightJoined(joined.placementMillis()));
+                sink.send(new InGameResponse.FightJoined(joined.placementMillis(), joined.type().code()));
                 sink.send(new InGameResponse.FightPlaces(joined.places().challengers(), joined.places().defenders(),
                         joined.team().id()));
             }
@@ -170,6 +170,12 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.FightEnded ended -> sink.send(new InGameResponse.FightEnded(ended.durationMillis(),
                     ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList()));
             case GameNotification.FightLeft left -> sink.send(new InGameResponse.FightLeft());
+            case GameNotification.ChallengeProposed proposed ->
+                    sink.send(new InGameResponse.ChallengeProposed(proposed.challengerId(), proposed.targetId()));
+            case GameNotification.ChallengeAnswered answered -> sink.send(new InGameResponse.ChallengeAnswered(
+                    answered.challengerId(), answered.targetId(), answered.accepted()));
+            case GameNotification.PlayerAggressed aggressed ->
+                    sink.send(new InGameResponse.PlayerAggressed(aggressed.attackerId(), aggressed.targetId()));
             case GameNotification.FighterDisconnected gone -> sink.send(new ChatResponse.ServerNotice(gone.name()
                     + " s'est déconnecté : il a " + gone.turnsToComeBack() + " tours pour revenir.", NOTICE_COLOR));
             case GameNotification.FighterAbandoned abandoned -> {

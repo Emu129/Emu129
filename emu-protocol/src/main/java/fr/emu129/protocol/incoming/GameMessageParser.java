@@ -16,6 +16,10 @@ public final class GameMessageParser {
     private static final String MOVEMENT_ACTION = "001";
     private static final String INTERACTION_ACTION = "500";
     private static final String SPELL_ACTION = "300";
+    private static final String CHALLENGE_ACTION = "900";
+    private static final String ACCEPT_CHALLENGE_ACTION = "901";
+    private static final String REFUSE_CHALLENGE_ACTION = "902";
+    private static final String AGGRESSION_ACTION = "906";
 
     public ClientMessage parse(String raw) {
         if (raw.equals("ping") || raw.equals("qping")) {
@@ -312,6 +316,21 @@ public final class GameMessageParser {
                 : new ClientMessage.Malformed(raw, "cell and skill must be numbers");
     }
 
+    /** GA900, GA901, GA902 ou GA906 suivi de l'identifiant de l'autre joueur : défi, réponse, agression. */
+    private static ClientMessage parsePlayerAction(String raw, String body) {
+        Optional<Integer> other = Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH));
+        if (other.isEmpty()) {
+            return new ClientMessage.Malformed(raw, "player id must be a number");
+        }
+        return switch (body.substring(0, ACTION_TYPE_LENGTH)) {
+            case CHALLENGE_ACTION -> new GameRequest.Challenge(other.get());
+            case ACCEPT_CHALLENGE_ACTION -> new GameRequest.ChallengeAnswer(other.get(), true);
+            case REFUSE_CHALLENGE_ACTION -> new GameRequest.ChallengeAnswer(other.get(), false);
+            case AGGRESSION_ACTION -> new GameRequest.Aggression(other.get());
+            default -> new ClientMessage.Unknown(raw);
+        };
+    }
+
     /** GA300 sort;cellule : lancer un sort en combat. */
     private static ClientMessage parseSpellCast(String raw, String body) {
         String[] fields = body.substring(ACTION_TYPE_LENGTH).split(";");
@@ -326,8 +345,8 @@ public final class GameMessageParser {
     }
 
     /**
-     * GA + type d'action sur 3 chiffres + arguments : déplacement (001), sort (300) et objets interactifs
-     * (500).
+     * GA + type d'action sur 3 chiffres + arguments : déplacement (001), sort (300), objets interactifs
+     * (500), défis (900 à 902) et agression (906).
      */
     private static ClientMessage parseGameAction(String raw, String body) {
         if (body.startsWith(INTERACTION_ACTION)) {
@@ -335,6 +354,9 @@ public final class GameMessageParser {
         }
         if (body.startsWith(SPELL_ACTION)) {
             return parseSpellCast(raw, body);
+        }
+        if (body.length() > ACTION_TYPE_LENGTH && body.charAt(0) == '9') {
+            return parsePlayerAction(raw, body);
         }
         if (body.length() < ACTION_TYPE_LENGTH || !body.startsWith(MOVEMENT_ACTION)) {
             return new ClientMessage.Unknown(raw);

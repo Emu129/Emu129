@@ -67,6 +67,7 @@ import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.SpellCasting;
@@ -385,6 +386,23 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public boolean challenge(CharacterId characterId, CharacterId targetId) {
+                        fightCalls.add("challenge " + targetId.value());
+                        return targetId.value() != 0;
+                    }
+
+                    @Override
+                    public void answerChallenge(CharacterId characterId, CharacterId otherId, boolean accept) {
+                        fightCalls.add((accept ? "accept " : "refuse ") + otherId.value());
+                    }
+
+                    @Override
+                    public boolean aggress(CharacterId characterId, CharacterId targetId) {
+                        fightCalls.add("aggress " + targetId.value());
+                        return true;
+                    }
+
+                    @Override
                     public void changePlace(CharacterId characterId, int cellId) {
                         fightCalls.add("place " + cellId);
                     }
@@ -456,7 +474,7 @@ class GameSessionTest {
         Fighter larvaFighter = new Fighter(-1, FightTeam.DEFENDERS, new Combatant.Monster(larva, 1), 2, 354, 12,
                 12, 4, 2, 0, Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
         connection.notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS,
-                new FightPlaces(List.of(228), List.of(354)), 45000));
+                new FightPlaces(List.of(228), List.of(354)), 45000, FightType.PVM));
         connection.notify(new GameNotification.FightersShown(List.of(me, larvaFighter)));
         assertThat(sink.sent()).endsWith("GJK2|0|1|0|45000|4", "GPdK|fI|0",
                 "GM|+228;1;0;9;Archer;9;90^100;0;1;0,0,0,9;-1;-1;-1;,,,,;50;6;3;0;0;0;0;0;0;0;0;;"

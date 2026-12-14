@@ -50,6 +50,7 @@ import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.item.Item;
@@ -401,5 +402,78 @@ class FightServiceTest {
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).isEmpty();
         assertThat(describeMap.describeMapOf(witness.id()).players()).hasSize(2);
         assertThat(fights.winFight(player.id())).as("no fight any more").isFalse();
+    }
+
+    @Test
+    void anAcceptedChallengePutsBothPlayersInAChallengeFight() {
+        assertThat(fights.challenge(player.id(), witness.id())).isTrue();
+        assertThat(received(witnessConnection, GameNotification.ChallengeProposed.class)).hasSize(1);
+        assertThat(fights.challenge(player.id(), witness.id())).as("one challenge at a time").isFalse();
+
+        fights.answerChallenge(witness.id(), player.id(), true);
+
+        assertThat(received(connection, GameNotification.ChallengeAnswered.class).getFirst().accepted()).isTrue();
+        assertThat(fights.isFighting(player.id())).isTrue();
+        assertThat(fights.isFighting(witness.id())).isTrue();
+        GameNotification.FightJoined joined = received(witnessConnection, GameNotification.FightJoined.class)
+                .getFirst();
+        assertThat(joined.type()).isEqualTo(FightType.CHALLENGE);
+        assertThat(joined.team()).isEqualTo(FightTeam.DEFENDERS);
+        assertThat(received(connection, GameNotification.FightJoined.class).getFirst().team())
+                .isEqualTo(FightTeam.CHALLENGERS);
+    }
+
+    @Test
+    void aRefusedOrCancelledChallengeStartsNothing() {
+        fights.challenge(player.id(), witness.id());
+        fights.answerChallenge(witness.id(), player.id(), false);
+        assertThat(received(connection, GameNotification.ChallengeAnswered.class).getFirst().accepted()).isFalse();
+
+        fights.challenge(player.id(), witness.id());
+        fights.answerChallenge(player.id(), witness.id(), true);
+
+        assertThat(received(witnessConnection, GameNotification.ChallengeAnswered.class)).hasSize(2)
+                .allMatch(answer -> !answer.accepted());
+        assertThat(fights.isFighting(player.id())).isFalse();
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(fights.challenge(player.id(), player.id())).as("not oneself").isFalse();
+    }
+
+    @Test
+    void fleeingAChallengeHandsTheVictoryToTheOtherAndKeepsLifeAndPlace() {
+        fights.challenge(player.id(), witness.id());
+        fights.answerChallenge(witness.id(), player.id(), true);
+        fights.setReady(player.id(), true);
+        fights.setReady(witness.id(), true);
+
+        fights.flee(player.id());
+
+        GameNotification.FightEnded ended = received(witnessConnection, GameNotification.FightEnded.class)
+                .getFirst();
+        assertThat(ended.results()).extracting(result -> result.fighter().id(), GameNotification.FightResult::winner)
+                .containsExactlyInAnyOrder(Tuple.tuple(player.id().value(), false),
+                        Tuple.tuple(witness.id().value(), true));
+        assertThat(fights.isFighting(player.id())).isFalse();
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(characters.findById(player.id()).orElseThrow().position())
+                .isEqualTo(new MapPosition(ASTRUB, 100));
+        assertThat(characters.findById(player.id()).orElseThrow().lifeLost()).isZero();
+    }
+
+    @Test
+    void anAggressionStartsAtOnceAndTheLoserGoesBackToHisSavePoint() {
+        assertThat(fights.aggress(witness.id(), player.id())).isTrue();
+
+        assertThat(received(connection, GameNotification.PlayerAggressed.class)).hasSize(1);
+        assertThat(received(connection, GameNotification.FightJoined.class).getFirst().type())
+                .isEqualTo(FightType.AGGRESSION);
+        assertThat(fights.aggress(witness.id(), player.id())).as("already fighting").isFalse();
+
+        fights.flee(player.id());
+
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(characters.findById(player.id()).orElseThrow().position()).isEqualTo(new MapPosition(ASTRUB, 311));
+        assertThat(presence.find(witness.id()).orElseThrow().character().position())
+                .isEqualTo(new MapPosition(ASTRUB, 400));
     }
 }

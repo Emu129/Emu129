@@ -45,7 +45,8 @@ public final class Fight {
 
     private final int id;
     private final int mapId;
-    private final MonsterGroup group;
+    private final FightType type;
+    private final Optional<MonsterGroup> group;
     private final FightPlaces places;
     private final Map<Long, Fighter> fighters = new LinkedHashMap<>();
     private State state = State.PLACEMENT;
@@ -79,8 +80,17 @@ public final class Fight {
      * @param fighters combattants déjà posés sur une cellule de placement de leur équipe
      */
     public Fight(int id, int mapId, MonsterGroup group, FightPlaces places, List<Fighter> fighters) {
+        this(id, mapId, FightType.PVM, Optional.of(group), places, fighters);
+    }
+
+    /**
+     * @param group groupe de monstres d'un combat contre des monstres ; vide entre joueurs
+     */
+    public Fight(int id, int mapId, FightType type, Optional<MonsterGroup> group, FightPlaces places,
+                 List<Fighter> fighters) {
         this.id = id;
         this.mapId = mapId;
+        this.type = Objects.requireNonNull(type, "type");
         this.group = Objects.requireNonNull(group, "group");
         this.places = Objects.requireNonNull(places, "places");
         fighters.forEach(fighter -> this.fighters.put(fighter.id(), fighter));
@@ -98,7 +108,12 @@ public final class Fight {
         return mapId;
     }
 
-    public MonsterGroup group() {
+    public FightType type() {
+        return type;
+    }
+
+    /** Le groupe de monstres attaqué ; vide pour un combat entre joueurs. */
+    public Optional<MonsterGroup> group() {
         return group;
     }
 

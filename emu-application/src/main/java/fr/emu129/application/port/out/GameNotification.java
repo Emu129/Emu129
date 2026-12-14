@@ -14,6 +14,7 @@ import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
@@ -233,12 +234,27 @@ public sealed interface GameNotification {
      *
      * @param team            son équipe
      * @param placementMillis temps laissé pour se placer
+     * @param type            défi, agression ou combat contre des monstres
      */
-    record FightJoined(FightTeam team, FightPlaces places, int placementMillis) implements GameNotification {
+    record FightJoined(FightTeam team, FightPlaces places, int placementMillis, FightType type)
+            implements GameNotification {
         public FightJoined {
             Objects.requireNonNull(team, "team");
             Objects.requireNonNull(places, "places");
+            Objects.requireNonNull(type, "type");
         }
+    }
+
+    /** Un joueur en défie un autre : le défié peut accepter ou refuser. */
+    record ChallengeProposed(long challengerId, long targetId) implements GameNotification {
+    }
+
+    /** Le défi est accepté (le combat commence) ou refusé, ou annulé. */
+    record ChallengeAnswered(long challengerId, long targetId, boolean accepted) implements GameNotification {
+    }
+
+    /** Un joueur en agresse un autre : le combat commence. */
+    record PlayerAggressed(long attackerId, long targetId) implements GameNotification {
     }
 
     /** Les combattants du combat, à dessiner sur leurs cellules. */

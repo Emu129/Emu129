@@ -73,6 +73,11 @@ class GameMessageParserTest {
         assertThat(parser.parse("GKE0|311")).isEqualTo(new GameRequest.ActionInterrupted(0, 311));
         assertThat(parser.parse("GKE0")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("GA500268;114")).isEqualTo(new GameRequest.Interaction(268, 114));
+        assertThat(parser.parse("GA90012")).isEqualTo(new GameRequest.Challenge(12));
+        assertThat(parser.parse("GA90112")).isEqualTo(new GameRequest.ChallengeAnswer(12, true));
+        assertThat(parser.parse("GA90212")).isEqualTo(new GameRequest.ChallengeAnswer(12, false));
+        assertThat(parser.parse("GA90612")).isEqualTo(new GameRequest.Aggression(12));
+        assertThat(parser.parse("GA900x")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("DC-3")).isEqualTo(new GameRequest.DialogStart(-3));
         assertThat(parser.parse("DR318|259")).isEqualTo(new GameRequest.DialogAnswer(318, 259));
         assertThat(parser.parse("WU7411")).isEqualTo(new GameRequest.ZaapTravel(7411));

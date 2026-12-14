@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -21,6 +22,7 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
@@ -28,16 +30,22 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
+import fr.emu129.domain.fight.FightFormulas;
+import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.FightPlacement;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.FighterStats;
+import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MovementPath;
@@ -45,8 +53,8 @@ import fr.emu129.domain.world.PathStep;
 
 /**
  * Combats d'un joueur contre un groupe de monstres : engagement, placement, tours et déplacements, fin du
- * combat. Les sorts, l'intelligence des monstres et les gains viendront ensuite : pour l'instant, un monstre
- * passe son tour, et seule la commande des maîtres du jeu fait gagner.
+ * combat, sorts (portée, ligne de vue, zones, dégâts, soins, coups critiques) et tacle. L'intelligence des
+ * monstres et les gains viendront ensuite : pour l'instant, un monstre passe son tour.
  *
  * <p>Chaque combat n'est touché que par un fil à la fois (verrou sur le combat) : les demandes des joueurs et
  * les minuteurs peuvent arriver en même temps.
@@ -65,12 +73,14 @@ public final class FightService implements FightUseCase {
     private static final int FALLBACK_LIFE_PER_LEVEL = 10;
     private static final int FALLBACK_ACTION_POINTS = 6;
     private static final int FALLBACK_MOVEMENT_POINTS = 3;
+    private static final int PERCENT = 100;
 
     private final PresenceRegistry presence;
     private final MapRepository maps;
     private final MapPopulations populations;
     private final CombatDataRepository combatData;
     private final Inventories inventories;
+    private final SpellbookRepository spellbooks;
     private final Lives lives;
     private final FightScheduler scheduler;
     private final Clock clock;
@@ -79,13 +89,14 @@ public final class FightService implements FightUseCase {
     private final Map<CharacterId, Running> fightsByCharacter = new ConcurrentHashMap<>();
 
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                        CombatDataRepository combatData, Inventories inventories, Lives lives,
-                        FightScheduler scheduler, Clock clock, RandomGenerator random) {
+                        CombatDataRepository combatData, Inventories inventories, SpellbookRepository spellbooks,
+                        Lives lives, FightScheduler scheduler, Clock clock, RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
         this.combatData = Objects.requireNonNull(combatData, "combatData");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
+        this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
         this.lives = Objects.requireNonNull(lives, "lives");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -145,7 +156,8 @@ public final class FightService implements FightUseCase {
             fighters.add(monsterFighter(-(i + 1), group.members().get(i), defenderCells.get(i)));
         }
         Fight fight = new Fight(nextFightId.getAndIncrement(), map.id(), group, places, fighters);
-        Running running = new Running(fight, map, layout, player.character().id().value(), clock.instant());
+        Running running = new Running(fight, map, new FightGrid(layout), player.character().id().value(),
+                clock.instant());
         synchronized (running) {
             fightsByCharacter.put(player.character().id(), running);
             presence.place(player.inFight(true));
@@ -186,11 +198,23 @@ public final class FightService implements FightUseCase {
                 stats.total(Stat.EARTH_RESISTANCE_PERCENT), stats.total(Stat.FIRE_RESISTANCE_PERCENT),
                 stats.total(Stat.WATER_RESISTANCE_PERCENT), stats.total(Stat.AIR_RESISTANCE_PERCENT),
                 stats.total(Stat.ACTION_POINT_DODGE), stats.total(Stat.MOVEMENT_POINT_DODGE));
+        FighterStats fighterStats = new FighterStats(stats.total(Stat.STRENGTH), stats.total(Stat.INTELLIGENCE),
+                stats.total(Stat.CHANCE), stats.total(Stat.AGILITY), stats.total(Stat.DAMAGE),
+                stats.total(Stat.DAMAGE_PERCENT), stats.total(Stat.HEALS), stats.total(Stat.CRITICAL_HITS),
+                stats.total(Stat.RANGE), stats.total(Stat.NEUTRAL_RESISTANCE), stats.total(Stat.EARTH_RESISTANCE),
+                stats.total(Stat.FIRE_RESISTANCE), stats.total(Stat.WATER_RESISTANCE),
+                stats.total(Stat.AIR_RESISTANCE));
+        Map<Integer, SpellLevel> spells = new HashMap<>();
+        for (SpellSlot slot : spellbooks.load(player.character().id()).slots()) {
+            combatData.findSpell(slot.spellId()).flatMap(spell -> spell.level(slot.level()))
+                    .ifPresent(level -> spells.put(slot.spellId(), level));
+        }
         int maxLife = Math.max(1, stats.maxLife());
         return new Fighter(player.character().id().value(), FightTeam.CHALLENGERS,
                 new Combatant.Player(sheet.character(), player.accessories()), sheet.character().level().value(),
                 cellId, Math.clamp(stats.life(), 1, maxLife), maxLife, Math.max(0, stats.actionPoints()),
-                Math.max(0, stats.movementPoints()), stats.initiative(), resistances, false, false);
+                Math.max(0, stats.movementPoints()), stats.initiative(), resistances, fighterStats, spells, false,
+                false);
     }
 
     private Fighter monsterFighter(long id, MonsterGroup.Member member, int cellId) {
@@ -200,14 +224,22 @@ public final class FightService implements FightUseCase {
         if (grade.isEmpty()) {
             int life = Math.max(1, member.level() * FALLBACK_LIFE_PER_LEVEL);
             return new Fighter(id, FightTeam.DEFENDERS, new Combatant.Monster(member.monster(), 1), member.level(),
-                    cellId, life, life, FALLBACK_ACTION_POINTS, FALLBACK_MOVEMENT_POINTS, 0, Resistances.NONE, true,
-                    false);
+                    cellId, life, life, FALLBACK_ACTION_POINTS, FALLBACK_MOVEMENT_POINTS, 0, Resistances.NONE,
+                    FighterStats.NONE, Map.of(), true, false);
         }
         MonsterGradeStats stats = grade.get();
         int life = Math.max(1, stats.life());
+        MonsterGradeStats.MonsterCharacteristics characteristics = stats.characteristics();
+        FighterStats fighterStats = FighterStats.ofCharacteristics(characteristics.strength(),
+                characteristics.intelligence(), characteristics.chance(), characteristics.agility());
+        Map<Integer, SpellLevel> spells = new HashMap<>();
+        for (MonsterGradeStats.MonsterSpell known : stats.spells()) {
+            combatData.findSpell(known.spellId()).flatMap(spell -> spell.level(known.level()))
+                    .ifPresent(level -> spells.put(known.spellId(), level));
+        }
         return new Fighter(id, FightTeam.DEFENDERS, new Combatant.Monster(member.monster(), stats.grade()),
                 member.level(), cellId, life, life, stats.actionPoints(), stats.movementPoints(), stats.initiative(),
-                stats.resistances(), true, false);
+                stats.resistances(), fighterStats, spells, true, false);
     }
 
     // ------------------------------------------------------------------ placement
@@ -291,16 +323,75 @@ public final class FightService implements FightUseCase {
                 return;
             }
             Optional<MovementPath> validated = MovementPath.validate(running.layout(), fighter.get().cellId(), path);
-            if (validated.isEmpty()) {
+            if (validated.isEmpty() || !fight.isTurnOf(characterId.value()) || fight.moving()
+                    || fight.remainingMovementPoints() == 0) {
                 return;
             }
-            OptionalInt cost = fight.move(characterId.value(), validated.get(), running.layout());
+            if (tackled(running, fighter.get())) {
+                moved[0] = true;
+                return;
+            }
+            MovementPath stopped = fight.stopAtContact(characterId.value(), validated.get(), running.layout());
+            OptionalInt cost = fight.move(characterId.value(), stopped, running.layout());
             if (cost.isPresent()) {
                 moved[0] = true;
-                notifyPlayers(running, new GameNotification.FighterMoving(characterId.value(), validated.get()));
+                notifyPlayers(running, new GameNotification.FighterMoving(characterId.value(), stopped));
             }
         });
         return moved[0];
+    }
+
+    /** Au contact d'ennemis, il faut d'abord leur échapper : sinon, plus de PM pour ce tour. */
+    private boolean tackled(Running running, Fighter fighter) {
+        List<Fighter> enemies = running.fight().adjacentEnemies(fighter.id(), running.grid());
+        if (enemies.isEmpty()) {
+            return false;
+        }
+        int escape = FightFormulas.escapeChance(fighter.stats().agility(),
+                enemies.stream().map(enemy -> enemy.stats().agility()).toList());
+        if (random.nextInt(PERCENT) < escape) {
+            return false;
+        }
+        int lost = running.fight().tackle(fighter.id());
+        notifyPlayers(running, new GameNotification.FighterTackled(fighter.id(), lost));
+        return true;
+    }
+
+    @Override
+    public boolean castSpell(CharacterId characterId, int spellId, int cellId) {
+        boolean[] cast = new boolean[1];
+        withFight(characterId, running -> {
+            Fight fight = running.fight();
+            if (fight.state() != Fight.State.ACTIVE) {
+                return;
+            }
+            SpellCasting.Outcome outcome = SpellCasting.cast(fight, running.grid(), characterId.value(), spellId,
+                    cellId, random);
+            if (outcome instanceof SpellCasting.Outcome.Cast done) {
+                cast[0] = true;
+                notifyPlayers(running, new GameNotification.SpellCast(characterId.value(), spellId,
+                        done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events()));
+                afterAction(running, characterId.value(), done.endsTurn());
+            }
+        });
+        return cast[0];
+    }
+
+    /** Après un sort : le combat peut être fini, ou le tour du lanceur (tombé, ou échec critique). */
+    private void afterAction(Running running, long actorId, boolean endsTurn) {
+        Fight fight = running.fight();
+        Optional<FightTeam> winner = fight.winner();
+        if (winner.isPresent()) {
+            finishWith(running, winner.get());
+            return;
+        }
+        if (fight.fighter(actorId).map(Fighter::dead).orElse(true)) {
+            // Tombé pendant son propre tour : son tour s'arrête là.
+            notifyPlayers(running, new GameNotification.TurnEnded(actorId, fight.fighters()));
+            beginTurn(running);
+        } else if (endsTurn) {
+            endTurn(running);
+        }
     }
 
     @Override
@@ -428,15 +519,15 @@ public final class FightService implements FightUseCase {
 
         private final Fight fight;
         private final GameMap map;
-        private final MapLayout layout;
+        private final FightGrid grid;
         private final long initiatorId;
         private final Instant startedAt;
         private boolean active = true;
 
-        Running(Fight fight, GameMap map, MapLayout layout, long initiatorId, Instant startedAt) {
+        Running(Fight fight, GameMap map, FightGrid grid, long initiatorId, Instant startedAt) {
             this.fight = fight;
             this.map = map;
-            this.layout = layout;
+            this.grid = grid;
             this.initiatorId = initiatorId;
             this.startedAt = startedAt;
         }
@@ -450,7 +541,11 @@ public final class FightService implements FightUseCase {
         }
 
         MapLayout layout() {
-            return layout;
+            return grid.layout();
+        }
+
+        FightGrid grid() {
+            return grid;
         }
 
         long initiatorId() {

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -65,6 +66,8 @@ import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.FighterStats;
+import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
@@ -387,6 +390,12 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public boolean castSpell(CharacterId characterId, int spellId, int cellId) {
+                        fightCalls.add("cast " + spellId + " on " + cellId);
+                        return cellId != 0;
+                    }
+
+                    @Override
                     public void finishMove(CharacterId characterId) {
                         fightCalls.add("moved");
                     }
@@ -421,9 +430,9 @@ class GameSessionTest {
         inFight = true;
         MonsterTemplate larva = new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2));
         Fighter me = new Fighter(9, FightTeam.CHALLENGERS, new Combatant.Player(CRA, Accessories.NONE), 1, 228, 50,
-                55, 6, 3, 10, Resistances.NONE, false, false);
+                55, 6, 3, 10, Resistances.NONE, FighterStats.NONE, Map.of(), false, false);
         Fighter larvaFighter = new Fighter(-1, FightTeam.DEFENDERS, new Combatant.Monster(larva, 1), 2, 354, 12,
-                12, 4, 2, 0, Resistances.NONE, true, false);
+                12, 4, 2, 0, Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
         connection.notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS,
                 new FightPlaces(List.of(228), List.of(354)), 45000));
         connection.notify(new GameNotification.FightersShown(List.of(me, larvaFighter)));
@@ -437,13 +446,16 @@ class GameSessionTest {
         session.onMessage("GA001baa");
         assertThat(sink.last()).isEqualTo("GA;0");
         session.onMessage("GKK0");
+        session.onMessage("GA300161;0");
+        assertThat(sink.last()).isEqualTo("GA;0");
+        session.onMessage("GA300161;354");
         session.onMessage("Gt");
         session.onMessage("GT");
         session.onMessage("GI");
         assertThat(sink.last()).isEqualTo("GDK");
         session.onMessage("GQ");
         assertThat(fightCalls).containsExactly("engage", "place 228", "ready true", "move 337", "move 0", "moved",
-                "pass", "show", "flee");
+                "cast 161 on 0", "cast 161 on 354", "pass", "show", "flee");
 
         connection.notify(new GameNotification.FightStarted(List.of(me, larvaFighter), List.of(9L, -1L)));
         assertThat(sink.sent()).endsWith("GIC|9;228;1|-1;354;1|", "GS", "GTL|9|-1", "GTM|9;0;50;6;3;228;;55|-1;0;12;4;2;354;;12");
@@ -451,6 +463,16 @@ class GameSessionTest {
                 List.of(new PathStep(Orientation.EAST, 230)))));
         connection.notify(new GameNotification.FighterMoved(9, 2));
         assertThat(sink.sent()).endsWith("GAS9", "GA0;1;9;adKadM", "GA;129;9;9,-2", "GAF2|9");
+        connection.notify(new GameNotification.SpellCast(9, 161, 2, 354, SpellCasting.Kind.CRITICAL_HIT, 4,
+                List.of(new SpellCasting.Event.LifeChanged(-1, -12), new SpellCasting.Event.Died(-1),
+                        new SpellCasting.Event.LifeChanged(9, 6))));
+        assertThat(sink.sent()).endsWith("GAS9", "GA;301;9;161", "GA;300;9;161,354,0,2,", "GA;100;9;-1,-12",
+                "GA;103;9;-1", "GA;100;9;9,+6", "GA;102;9;9,-4", "GAF0|9");
+        connection.notify(new GameNotification.SpellCast(9, 161, 2, 354, SpellCasting.Kind.CRITICAL_FAILURE, 4,
+                List.of()));
+        assertThat(sink.sent()).endsWith("GAS9", "GA;302;9;161", "GA;102;9;9,-4", "GAF0|9");
+        connection.notify(new GameNotification.FighterTackled(9, 3));
+        assertThat(sink.sent()).endsWith("GAS9", "GA;104;9;9", "GA;129;9;9,-3", "GAF2|9");
         connection.notify(new GameNotification.FightLeft());
         assertThat(sink.last()).isEqualTo("GV");
 

@@ -72,6 +72,10 @@ public sealed interface GameRequest extends ClientMessage {
         }
     }
 
+    /** GA300 sort;cellule : lancer un sort pendant son tour de combat. */
+    record SpellCastRequest(int spellId, int cellId) implements GameRequest {
+    }
+
     /** GKK : le client a terminé l'action annoncée (fin d'animation du déplacement). */
     record ActionFinished(int actionId) implements GameRequest {
     }

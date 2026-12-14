@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -46,12 +47,12 @@ class FightTest {
                 new CharacterName("Iop"), Breed.IOP, Gender.MALE, new Level(1), new Progress(0, 0, 0),
                 Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, cell));
         return new Fighter(id, FightTeam.CHALLENGERS, new Combatant.Player(character, Accessories.NONE), 1, cell,
-                55, 55, 6, 3, initiative, Resistances.NONE, false, false);
+                55, 55, 6, 3, initiative, Resistances.NONE, FighterStats.NONE, Map.of(), false, false);
     }
 
     private static Fighter monster(long id, int cell, int initiative) {
         return new Fighter(id, FightTeam.DEFENDERS, new Combatant.Monster(LARVA, 1), 2, cell, 10, 10, 4, 2,
-                initiative, Resistances.NONE, true, false);
+                initiative, Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
     }
 
     private static Fight fight(int playerInitiative, int monsterInitiative) {

@@ -13,7 +13,7 @@ public final class MapLayout {
 
     private static final int MOVEMENT_MASK = 56;
     private static final int MOVEMENT_SHIFT = 3;
-    private static final int SIGHT_BLOCKER_MASK = 1;
+    private static final int LINE_OF_SIGHT_MASK = 1;
     private static final int OBJECT_HIGH_BIT_MASK = 2;
     private static final int OBJECT_HIGH_BIT_SHIFT = 12;
     private static final int OBJECT_INTERACTIVE_MASK = 2;
@@ -51,12 +51,12 @@ public final class MapLayout {
             values[i] = Math.max(0, CellAlphabet.valueOf(data.charAt(offset + i)));
         }
         boolean walkable = ((values[BYTE_MOVEMENT] & MOVEMENT_MASK) >> MOVEMENT_SHIFT) != 0;
-        boolean blocksLineOfSight = (values[0] & SIGHT_BLOCKER_MASK) != 0;
+        boolean lineOfSight = (values[0] & LINE_OF_SIGHT_MASK) != 0;
         int object = ((values[0] & OBJECT_HIGH_BIT_MASK) << OBJECT_HIGH_BIT_SHIFT)
                 + ((values[BYTE_OBJECT_FLAGS] & 1) << OBJECT_HIGH_BIT_SHIFT)
                 + (values[BYTE_OBJECT_MIDDLE] << SIX_BITS) + values[BYTE_OBJECT_LOW];
         boolean interactive = (values[BYTE_OBJECT_FLAGS] & OBJECT_INTERACTIVE_MASK) != 0;
-        return new MapCell(id, walkable, blocksLineOfSight, interactive ? object : MapCell.NO_OBJECT);
+        return new MapCell(id, walkable, lineOfSight, interactive ? object : MapCell.NO_OBJECT);
     }
 
     public int width() {

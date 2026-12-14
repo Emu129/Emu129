@@ -3,6 +3,7 @@ package fr.emu129.application.service.fight;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 import org.assertj.core.groups.Tuple;
@@ -16,6 +17,7 @@ import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
@@ -41,6 +43,13 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.spell.SpellEffect;
+import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -75,8 +84,9 @@ class FightServiceTest {
     private final InMemoryCombatData combatData = new InMemoryCombatData().save(31, List.of(
             new MonsterGradeStats(31, 1, 2, 12, 4, 2, 0, 10,
                     new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE, List.of())));
+    private final InMemorySpellbookRepository spellbooks = new InMemorySpellbookRepository();
     private final FightService fights = new FightService(presence, maps, populations, combatData, inventories,
-            lives, scheduler, new TestClock(), new SplittableRandom(2));
+            spellbooks, lives, scheduler, new TestClock(), new SplittableRandom(2));
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection witnessConnection = new RecordingConnection();
     private final PlayerCharacter player;
@@ -178,6 +188,28 @@ class FightServiceTest {
         assertThat(received(connection, GameNotification.TurnStarted.class))
                 .extracting(GameNotification.TurnStarted::fighterId)
                 .containsExactly(player.id().value(), -1L, -2L, player.id().value());
+    }
+
+    @Test
+    void aSpellThatDownsEveryMonsterWinsTheFight() {
+        SpellLevel blast = new SpellLevel(999, 1, 1, 4, new SpellLevel.CastRange(0, 60, false, false, false, false),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(100, 100, 0, 0, 0, 0, "", new AreaOfEffect('C', 2))), List.of(), Set.of(),
+                Set.of());
+        combatData.save(new Spell(999, "Test", List.of(blast)));
+        spellbooks.save(player.id(), new Spellbook(List.of(new SpellSlot(999, 1, 1))));
+        startOnStoredPlaces();
+
+        assertThat(fights.castSpell(player.id(), 998, 10)).as("unknown spell").isFalse();
+        assertThat(fights.castSpell(player.id(), 999, 10)).isTrue();
+
+        GameNotification.SpellCast cast = received(connection, GameNotification.SpellCast.class).getFirst();
+        assertThat(cast.actionPoints()).isEqualTo(4);
+        assertThat(cast.events()).contains(new SpellCasting.Event.LifeChanged(-1, -12),
+                new SpellCasting.Event.Died(-1), new SpellCasting.Event.LifeChanged(-2, -40),
+                new SpellCasting.Event.Died(-2));
+        assertThat(received(connection, GameNotification.FightEnded.class)).hasSize(1);
+        assertThat(fights.isFighting(player.id())).isFalse();
     }
 
     @Test

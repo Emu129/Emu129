@@ -36,13 +36,20 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
   coups critiques et d'échecs, limites de lancer, effets normaux et critiques avec leur zone, états requis ou
   interdits) et chaque grade de monstre (vie, PA, PM, initiative, expérience, caractéristiques, résistances,
   esquives, sorts). On les consulte avec `SPELL` et `MOBINFO`.
-- Combats contre les monstres (premier jet) : marcher sur un groupe ou juste à côté lance le combat. Placement
-  sur les cellules de son équipe (celles de la carte, ou choisies autour du joueur et du groupe si la carte n'en a
-  pas), 45 secondes ou jusqu'à ce que le joueur soit prêt. Les tours suivent l'initiative en alternant les
-  équipes, 30 secondes chacun ; à son tour, on se déplace avec ses PM. Le combat se termine par la fuite (le
-  groupe revient sur la carte) ou par la victoire, pour l'instant avec la commande `WIN`. Les sorts, l'IA des
-  monstres (qui passent leur tour), l'expérience et le butin viendront ensuite ; un groupe vaincu ne réapparaît
-  qu'au prochain `MOBRELOAD` ou redémarrage.
+- Combats contre les monstres : marcher sur un groupe ou juste à côté lance le combat. Placement sur les
+  cellules de son équipe (celles de la carte, ou choisies autour du joueur et du groupe si la carte n'en a pas),
+  45 secondes ou jusqu'à ce que le joueur soit prêt. Les tours suivent l'initiative en alternant les équipes,
+  30 secondes chacun. À son tour, on se déplace avec ses PM (un déplacement s'arrête au contact d'un ennemi, et
+  le quitter demande d'échapper au tacle selon l'agilité) et on lance ses sorts avec ses PA : portée (et bonus de
+  portée), lancer en ligne, ligne de vue (murs et combattants la coupent), case libre, limites par tour, par
+  cible et délai de relance, zones (point, cercle, croix, ligne, ligne perpendiculaire, anneau). Effets
+  appliqués : dégâts et vols de vie des cinq éléments (caractéristique de l'élément, dommages et % de dommages,
+  puis résistances en % et fixes de la cible), soins (intelligence et bonus de soins), coups critiques (taux du
+  sort, bonus et agilité) et échecs critiques. Le combat se termine quand une équipe est hors de combat, par la
+  fuite (le groupe revient sur la carte) ou avec la commande `WIN`. Pas encore : effets qui durent (poisons,
+  bonus, retraits de PA/PM, états), poussées et invocations, attaques à l'arme, animations des sorts, IA des
+  monstres (qui passent leur tour), expérience et butin ; un groupe vaincu ne réapparaît qu'au prochain
+  `MOBRELOAD` ou redémarrage.
 - Console des maîtres du jeu (touche ²) :
 
 | Commande | Effet |
@@ -70,7 +77,7 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : sorts et dégâts en combat, mode marchand et hôtels de vente, banque, panoplies, métiers.
+Pas encore : IA des monstres et gains de combat, effets durables des sorts, mode marchand et hôtels de vente, banque, panoplies, métiers.
 
 ## Lancer
 

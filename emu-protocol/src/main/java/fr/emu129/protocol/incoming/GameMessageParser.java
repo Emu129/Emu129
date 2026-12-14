@@ -15,6 +15,7 @@ public final class GameMessageParser {
     private static final int ACTION_TYPE_LENGTH = 3;
     private static final String MOVEMENT_ACTION = "001";
     private static final String INTERACTION_ACTION = "500";
+    private static final String SPELL_ACTION = "300";
 
     public ClientMessage parse(String raw) {
         if (raw.equals("ping") || raw.equals("qping")) {
@@ -311,10 +312,29 @@ public final class GameMessageParser {
                 : new ClientMessage.Malformed(raw, "cell and skill must be numbers");
     }
 
-    /** GA + type d'action sur 3 chiffres + arguments : déplacement (001) et objets interactifs (500). */
+    /** GA300 sort;cellule : lancer un sort en combat. */
+    private static ClientMessage parseSpellCast(String raw, String body) {
+        String[] fields = body.substring(ACTION_TYPE_LENGTH).split(";");
+        if (fields.length != 2) {
+            return new ClientMessage.Malformed(raw, "expected spell;cell");
+        }
+        Optional<Integer> spell = Numbers.parseInt(fields[0]);
+        Optional<Integer> cell = Numbers.parseInt(fields[1]);
+        return spell.isPresent() && cell.isPresent()
+                ? new GameRequest.SpellCastRequest(spell.get(), cell.get())
+                : new ClientMessage.Malformed(raw, "spell and cell must be numbers");
+    }
+
+    /**
+     * GA + type d'action sur 3 chiffres + arguments : déplacement (001), sort (300) et objets interactifs
+     * (500).
+     */
     private static ClientMessage parseGameAction(String raw, String body) {
         if (body.startsWith(INTERACTION_ACTION)) {
             return parseInteraction(raw, body);
+        }
+        if (body.startsWith(SPELL_ACTION)) {
+            return parseSpellCast(raw, body);
         }
         if (body.length() < ACTION_TYPE_LENGTH || !body.startsWith(MOVEMENT_ACTION)) {
             return new ClientMessage.Unknown(raw);

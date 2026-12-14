@@ -33,6 +33,13 @@ public interface FightUseCase {
      */
     boolean move(CharacterId characterId, List<PathStep> path);
 
+    /**
+     * Lancer un sort pendant son tour, en dépensant ses PA.
+     *
+     * @return faux si le sort ne peut pas partir (portée, ligne de vue, PA…) : le client doit être débloqué
+     */
+    boolean castSpell(CharacterId characterId, int spellId, int cellId);
+
     /** Le client a fini d'animer le déplacement. */
     void finishMove(CharacterId characterId);
 

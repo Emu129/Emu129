@@ -815,6 +815,73 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** GAF0|id : le sort de ce combattant a fini de s'appliquer. */
+    record SpellActionFinished(long fighterId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GAF0|" + fighterId;
+        }
+    }
+
+    /**
+     * GA;300;lanceur;sort,cellule,animation,niveau,paramètres : un sort part. L'animation n'est pas connue du
+     * serveur : 0, le client applique les effets sans la jouer.
+     */
+    record SpellCastShown(long casterId, int spellId, int cellId, int spellLevel) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;300;" + casterId + ';' + spellId + ',' + cellId + ",0," + spellLevel + ',';
+        }
+    }
+
+    /** GA;301;lanceur;sort : coup critique. */
+    record CriticalHit(long casterId, int spellId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;301;" + casterId + ';' + spellId;
+        }
+    }
+
+    /** GA;302;lanceur;sort : échec critique, le sort ne fait rien. */
+    record CriticalFailure(long casterId, int spellId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;302;" + casterId + ';' + spellId;
+        }
+    }
+
+    /** GA;100;source;cible,±n : la cible gagne (+) ou perd (-) n points de vie. */
+    record LifeChanged(long sourceId, long targetId, int delta) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;100;" + sourceId + ';' + targetId + ',' + (delta >= 0 ? "+" : "") + delta;
+        }
+    }
+
+    /** GA;103;source;cible : la cible tombe. */
+    record FighterDied(long sourceId, long targetId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;103;" + sourceId + ';' + targetId;
+        }
+    }
+
+    /** GA;102;id;id,-n : le combattant a dépensé n PA. */
+    record ActionPointsUsed(long fighterId, int used) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;102;" + fighterId + ';' + fighterId + ",-" + used;
+        }
+    }
+
+    /** GA;104;id;id : le combattant est taclé et reste sur place. */
+    record FighterTackled(long fighterId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;104;" + fighterId + ';' + fighterId;
+        }
+    }
+
     /**
      * GE : tableau de fin de combat. En-tête « durée;bonus|initiateur|0| », puis une entrée par combattant :
      * 2 (gagnant) ou 0 (perdant);id;nom;niveau;hors de combat;expérience du niveau;expérience;expérience du

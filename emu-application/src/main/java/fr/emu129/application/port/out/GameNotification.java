@@ -16,6 +16,7 @@ import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
@@ -290,9 +291,11 @@ public sealed interface GameNotification {
      * @param actionPoints PA dépensés par le lanceur
      */
     record SpellCast(long casterId, int spellId, int spellLevel, int cellId, SpellCasting.Kind kind,
-                     int actionPoints, List<SpellCasting.Event> events) implements GameNotification {
+                     int actionPoints, List<SpellCasting.Event> events, SpellAnimation animation)
+            implements GameNotification {
         public SpellCast {
             Objects.requireNonNull(kind, "kind");
+            Objects.requireNonNull(animation, "animation");
             events = List.copyOf(events);
         }
     }

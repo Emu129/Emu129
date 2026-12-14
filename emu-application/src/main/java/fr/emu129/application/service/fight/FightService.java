@@ -51,6 +51,8 @@ import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
@@ -350,7 +352,7 @@ public final class FightService implements FightUseCase {
                     SpellCasting.Outcome.Cast done = cast.outcome();
                     notifyPlayers(running, new GameNotification.SpellCast(monster.id(), cast.spellId(),
                             done.level().grade(), done.targetCell(), done.kind(), done.level().actionPoints(),
-                            done.events()));
+                            done.events(), animationOf(cast.spellId())));
                     wait = wait.plus(MONSTER_CAST_TIME);
                 }
             }
@@ -425,11 +427,16 @@ public final class FightService implements FightUseCase {
             if (outcome instanceof SpellCasting.Outcome.Cast done) {
                 cast[0] = true;
                 notifyPlayers(running, new GameNotification.SpellCast(characterId.value(), spellId,
-                        done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events()));
+                        done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events(),
+                        animationOf(spellId)));
                 afterAction(running, characterId.value(), done.endsTurn());
             }
         });
         return cast[0];
+    }
+
+    private SpellAnimation animationOf(int spellId) {
+        return combatData.findSpell(spellId).map(Spell::animation).orElse(SpellAnimation.NONE);
     }
 
     /** Après un sort : le combat peut être fini, ou le tour du lanceur (tombé, ou échec critique). */

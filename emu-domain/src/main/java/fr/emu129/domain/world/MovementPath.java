@@ -47,6 +47,20 @@ public record MovementPath(int start, List<PathStep> steps) {
         return false;
     }
 
+    /** Les cellules traversées une à une, départ exclu, arrivée comprise : leur nombre est le coût en PM. */
+    public List<Integer> cells(MapLayout layout) {
+        Objects.requireNonNull(layout, "layout");
+        List<Integer> cells = new ArrayList<>();
+        int current = start;
+        for (PathStep step : steps) {
+            for (int moves = 0; current != step.cellId() && moves < MAX_CELLS_PER_STEP; moves++) {
+                current = step.direction().neighbourOf(current, layout.width());
+                cells.add(current);
+            }
+        }
+        return List.copyOf(cells);
+    }
+
     /**
      * Valide le trajet demandé par le client.
      *

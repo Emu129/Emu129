@@ -20,6 +20,7 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Level;
@@ -41,11 +42,20 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     private final MapCommands mapCommands;
     private final Progressions progressions;
     private final CombatCommands combatCommands;
+    private final Optional<FightService> fights;
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
                                Gifts gifts, MapCommands mapCommands, Progressions progressions,
                                CombatCommands combatCommands) {
+        this(presence, maps, teleport, gifts, mapCommands, progressions, combatCommands, Optional.empty());
+    }
+
+    /** @param fights combats en cours, pour la commande WIN ; vide si le serveur n'en gère pas */
+    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions,
+                               CombatCommands combatCommands, Optional<FightService> fights) {
+        this.fights = Objects.requireNonNull(fights, "fights");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
@@ -90,6 +100,8 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 mapCommands::addNpc), "ADDNPC");
         register(new Command("NPCDEL", "NPCDEL [cellule]", "retirer le PNJ sur ou à côté de toi (enregistré)",
                 mapCommands::removeNpc), "DELNPC");
+        register(new Command("WIN", "WIN", "gagner tout de suite ton combat en cours : tous les monstres tombent",
+                this::winFight), "GAGNER");
     }
 
     @Override
@@ -174,6 +186,16 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 .map(template -> ConsoleReply.of(ConsoleLine.success(quantity + " × " + template.name() + " ("
                         + template.id() + ")" + (perfect ? ", jet parfait" : "") + " dans ton sac.")))
                 .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Aucun objet numéro " + templateId.get() + ".")));
+    }
+
+    private ConsoleReply winFight(OnlinePlayer admin, List<String> arguments) {
+        if (!arguments.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("Usage : WIN"));
+        }
+        boolean won = fights.map(service -> service.winFight(admin.character().id())).orElse(false);
+        return ConsoleReply.of(won
+                ? ConsoleLine.success("Combat gagné.")
+                : ConsoleLine.error("Tu n'es pas en combat."));
     }
 
     private ConsoleReply giveKamas(OnlinePlayer admin, List<String> arguments) {

@@ -38,6 +38,18 @@ class GameMessageParserTest {
     }
 
     @Test
+    void parsesFightMessages() {
+        assertThat(parser.parse("Gp263")).isEqualTo(new GameRequest.FightPlaceChange(263));
+        assertThat(parser.parse("GR1")).isEqualTo(new GameRequest.FightReady(true));
+        assertThat(parser.parse("GR0")).isEqualTo(new GameRequest.FightReady(false));
+        assertThat(parser.parse("Gt")).isEqualTo(new GameRequest.TurnPass());
+        assertThat(parser.parse("GT")).isEqualTo(new GameRequest.TurnAcknowledged());
+        assertThat(parser.parse("GQ")).isEqualTo(new GameRequest.FightLeave());
+        assertThat(parser.parse("Gpx")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("GR2")).isInstanceOf(ClientMessage.Malformed.class);
+    }
+
+    @Test
     void parsesGameEntryAndChat() {
         assertThat(parser.parse("GC1")).isEqualTo(new GameRequest.GameContextCreation(1));
         assertThat(parser.parse("GI")).isEqualTo(new GameRequest.MapInformation());

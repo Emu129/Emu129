@@ -184,7 +184,8 @@ class AdminConsoleServiceTest {
         assertThat(errorOf("TP 1")).contains("aucune cellule praticable");
         assertThat(errorOf("TP abc")).startsWith("Usage");
         assertThat(errorOf("DANSE")).contains("Commande inconnue");
-        assertThat(console.execute(admin.id(), "help").lines()).hasSize(16);
+        assertThat(console.execute(admin.id(), "help").lines()).hasSize(17);
+        assertThat(errorOf("WIN")).as("no fight here").contains("pas en combat");
     }
 
     @Test

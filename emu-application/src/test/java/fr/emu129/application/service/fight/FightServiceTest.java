@@ -1,0 +1,251 @@
+package fr.emu129.application.service.fight;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.SplittableRandom;
+
+import org.assertj.core.groups.Tuple;
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryCombatData;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.fake.InMemoryNpcRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.ManualFightScheduler;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.game.DescribeMapService;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.PathStep;
+
+class FightServiceTest {
+
+    private static final int ASTRUB = 7411;
+    private static final String WALKABLE = "HhGaeaaaaa";
+    private static final MonsterTemplate LARVA = new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1",
+            List.of(2, 4));
+    private static final GameMap MAP = new GameMap(ASTRUB, "v", "", 15, 17, MapCoordinates.UNKNOWN,
+            WALKABLE.repeat(479));
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final Lives lives = new Lives(characters, presence, new TestClock());
+    private final MapPopulations populations = new MapPopulations(new InMemoryNpcRepository(),
+            new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)));
+    private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
+            new FixedExperience(), lives);
+    private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
+            new RecordingEventPublisher(), characters, new MapPosition(ASTRUB, 311));
+    private final DescribeMapService describeMap = new DescribeMapService(presence, maps, populations);
+    private final ManualFightScheduler scheduler = new ManualFightScheduler();
+    private final InMemoryCombatData combatData = new InMemoryCombatData().save(31, List.of(
+            new MonsterGradeStats(31, 1, 2, 12, 4, 2, 0, 10,
+                    new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE, List.of())));
+    private final FightService fights = new FightService(presence, maps, populations, combatData, inventories,
+            lives, scheduler, new TestClock(), new SplittableRandom(2));
+    private final RecordingConnection connection = new RecordingConnection();
+    private final RecordingConnection witnessConnection = new RecordingConnection();
+    private final PlayerCharacter player;
+    private final PlayerCharacter witness;
+    private final MonsterGroup group;
+
+    FightServiceTest() {
+        maps.saveAll(List.of(MAP));
+        player = characters.add(character("Combattant", 100));
+        witness = characters.add(character("Spectateur", 400));
+        enterGame.enterGame(player, connection);
+        enterGame.enterGame(witness, witnessConnection);
+        describeMap.describeMapOf(player.id());
+        group = populations.addMonsterGroup(MAP, 101, Orientation.SOUTH_WEST,
+                List.of(new MonsterGroup.Member(LARVA, 2), new MonsterGroup.Member(LARVA, 4)), false);
+        connection.received().clear();
+        witnessConnection.received().clear();
+    }
+
+    private static CharacterDraft character(String name, int cell) {
+        return new CharacterDraft(new AccountId(1), new CharacterName(name), Breed.IOP, Gender.MALE, new Level(1),
+                new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(ASTRUB, cell));
+    }
+
+    private <T extends GameNotification> List<T> received(RecordingConnection recording, Class<T> type) {
+        return recording.received().stream().filter(type::isInstance).map(type::cast).toList();
+    }
+
+    private void startOnStoredPlaces() {
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200), List.of(10, 11)));
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+        fights.setReady(player.id(), true);
+    }
+
+    @Test
+    void walkingIntoAGroupStartsThePlacementAndHidesBothFromTheMap() {
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+
+        assertThat(fights.isFighting(player.id())).isTrue();
+        GameNotification.FightJoined joined = received(connection, GameNotification.FightJoined.class).getFirst();
+        assertThat(joined.team()).isEqualTo(FightTeam.CHALLENGERS);
+        assertThat(joined.placementMillis()).isEqualTo(45_000);
+        List<Fighter> fighters = received(connection, GameNotification.FightersShown.class).getFirst().fighters();
+        assertThat(fighters).extracting(Fighter::id).containsExactly(player.id().value(), -1L, -2L);
+        assertThat(fighters).allMatch(fighter -> joined.places().of(fighter.team()).contains(fighter.cellId()));
+        assertThat(fighters.get(1).life()).as("grade stats of the monster").isEqualTo(12);
+        assertThat(fighters.get(2).life()).as("no stats for this grade: still playable").isEqualTo(40);
+
+        assertThat(witnessConnection.received()).containsExactly(
+                new GameNotification.PlayerDisappeared(player.id()),
+                new GameNotification.InhabitantRemoved(group.actorId()));
+        assertThat(describeMap.describeMapOf(witness.id()).players()).extracting(actor -> actor.character().id())
+                .containsExactly(witness.id());
+        assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).isEmpty();
+        assertThat(fights.engageMonsters(witness.id())).as("the group is already taken").isFalse();
+    }
+
+    @Test
+    void aGroupTooFarAwayIsNotAttacked() {
+        populations.takeGroup(ASTRUB, group.actorId());
+        populations.addMonsterGroup(MAP, 300, Orientation.SOUTH_WEST, List.of(new MonsterGroup.Member(LARVA, 2)),
+                false);
+
+        assertThat(fights.engageMonsters(player.id())).isFalse();
+        assertThat(connection.received()).isEmpty();
+    }
+
+    @Test
+    void storedPlacesAreUsedAndThePlayerMovesAmongHisOwn() {
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 230), List.of(10, 11)));
+        fights.engageMonsters(player.id());
+        Fighter me = received(connection, GameNotification.FightersShown.class).getFirst().fighters().getFirst();
+        int other = me.cellId() == 200 ? 230 : 200;
+
+        fights.changePlace(player.id(), 10);
+        fights.changePlace(player.id(), other);
+
+        assertThat(received(connection, GameNotification.FighterPlaced.class))
+                .containsExactly(new GameNotification.FighterPlaced(player.id().value(), other));
+    }
+
+    @Test
+    void beingReadyStartsTheFightAndMonstersHandBackTheirTurn() {
+        startOnStoredPlaces();
+
+        assertThat(received(connection, GameNotification.FighterReadinessChanged.class)).hasSize(1);
+        GameNotification.FightStarted started = received(connection, GameNotification.FightStarted.class)
+                .getFirst();
+        assertThat(started.order()).containsExactly(player.id().value(), -1L, -2L);
+        assertThat(received(connection, GameNotification.TurnStarted.class))
+                .containsExactly(new GameNotification.TurnStarted(player.id().value(), 30_000));
+
+        fights.passTurn(player.id());
+        assertThat(received(connection, GameNotification.TurnEnded.class)).extracting(
+                GameNotification.TurnEnded::fighterId).containsExactly(player.id().value());
+        scheduler.runLatest();
+        scheduler.runLatest();
+
+        assertThat(received(connection, GameNotification.TurnStarted.class))
+                .extracting(GameNotification.TurnStarted::fighterId)
+                .containsExactly(player.id().value(), -1L, -2L, player.id().value());
+    }
+
+    @Test
+    void aStaleTurnTimerDoesNothing() {
+        startOnStoredPlaces();
+        List<Runnable> stale = List.of(scheduler::runNext, scheduler::runNext);
+        fights.passTurn(player.id());
+        connection.received().clear();
+
+        stale.forEach(Runnable::run);
+
+        assertThat(connection.received()).as("placement and first turn timers are outdated").isEmpty();
+    }
+
+    @Test
+    void thePlacementTimerStartsTheFightOnItsOwn() {
+        fights.engageMonsters(player.id());
+
+        scheduler.runNext();
+
+        assertThat(received(connection, GameNotification.FightStarted.class)).hasSize(1);
+    }
+
+    @Test
+    void movingSpendsMovementPointsUntilThereAreNoneLeft() {
+        startOnStoredPlaces();
+
+        assertThat(fights.move(player.id(), List.of(new PathStep(Orientation.EAST, 202)))).isTrue();
+        fights.finishMove(player.id());
+        assertThat(fights.move(player.id(), List.of(new PathStep(Orientation.EAST, 204)))).isFalse();
+
+        assertThat(received(connection, GameNotification.FighterMoving.class)).hasSize(1);
+        assertThat(received(connection, GameNotification.FighterMoved.class))
+                .containsExactly(new GameNotification.FighterMoved(player.id().value(), 2));
+    }
+
+    @Test
+    void fleeingGivesTheGroupBackAndShowsThePlayerAgain() {
+        startOnStoredPlaces();
+        witnessConnection.received().clear();
+
+        fights.flee(player.id());
+
+        assertThat(fights.isFighting(player.id())).isFalse();
+        assertThat(received(connection, GameNotification.FightLeft.class)).hasSize(1);
+        assertThat(received(witnessConnection, GameNotification.PlayerAppeared.class)).hasSize(1);
+        assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class).getFirst()
+                .monsterGroups()).containsExactly(group);
+        assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).containsExactly(group);
+        assertThat(enterGame.resume(player.id()).orElseThrow().map().id()).isEqualTo(ASTRUB);
+    }
+
+    @Test
+    void theWinCommandEndsTheFightWithAVictory() {
+        startOnStoredPlaces();
+        assertThat(enterGame.resume(player.id())).as("no roleplay context during a fight").isEmpty();
+
+        assertThat(fights.winFight(player.id())).isTrue();
+
+        GameNotification.FightEnded ended = received(connection, GameNotification.FightEnded.class).getFirst();
+        assertThat(ended.initiatorId()).isEqualTo(player.id().value());
+        assertThat(ended.results()).extracting(result -> result.fighter().id(), GameNotification.FightResult::winner)
+                .containsExactly(Tuple.tuple(player.id().value(), true),
+                        Tuple.tuple(-1L, false),
+                        Tuple.tuple(-2L, false));
+        assertThat(fights.isFighting(player.id())).isFalse();
+        assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).isEmpty();
+        assertThat(describeMap.describeMapOf(witness.id()).players()).hasSize(2);
+        assertThat(fights.winFight(player.id())).as("no fight any more").isFalse();
+    }
+}

@@ -15,6 +15,7 @@ public interface PresenceRegistry {
 
     Optional<OnlinePlayer> find(CharacterId characterId);
 
+    /** Les joueurs visibles sur la carte : ceux qui combattent n'y sont plus pour les autres. */
     List<OnlinePlayer> playersOn(int mapId);
 
     /** Tous les joueurs en jeu. */

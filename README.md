@@ -36,6 +36,13 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
   coups critiques et d'échecs, limites de lancer, effets normaux et critiques avec leur zone, états requis ou
   interdits) et chaque grade de monstre (vie, PA, PM, initiative, expérience, caractéristiques, résistances,
   esquives, sorts). On les consulte avec `SPELL` et `MOBINFO`.
+- Combats contre les monstres (premier jet) : marcher sur un groupe ou juste à côté lance le combat. Placement
+  sur les cellules de son équipe (celles de la carte, ou choisies autour du joueur et du groupe si la carte n'en a
+  pas), 45 secondes ou jusqu'à ce que le joueur soit prêt. Les tours suivent l'initiative en alternant les
+  équipes, 30 secondes chacun ; à son tour, on se déplace avec ses PM. Le combat se termine par la fuite (le
+  groupe revient sur la carte) ou par la victoire, pour l'instant avec la commande `WIN`. Les sorts, l'IA des
+  monstres (qui passent leur tour), l'expérience et le butin viendront ensuite ; un groupe vaincu ne réapparaît
+  qu'au prochain `MOBRELOAD` ou redémarrage.
 - Console des maîtres du jeu (touche ²) :
 
 | Commande | Effet |
@@ -56,13 +63,14 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 | `MOBPOOL` | lister les monstres qui peuvent apparaître sur la carte, avec leurs niveaux |
 | `MOBPOOL ADD <monstre> [niveau]` / `MOBPOOL DEL <monstre> [niveau]` | ajouter ou retirer un monstre du pool de la carte ; sans niveau, tous ses grades |
 | `NPCADD <pnj> [orientation]` | poser un PNJ sur ta cellule, tourné comme toi ou selon l'orientation (0 à 7) |
+| `WIN` | gagner tout de suite le combat en cours : tous les monstres tombent |
 | `NPCDEL [cellule]` | retirer le PNJ sur ta cellule ou juste à côté, ou celui de la cellule donnée |
 
 `MOBRULES`, `MOBPOOL ADD/DEL`, `NPCADD` et `NPCDEL` écrivent dans `data\world.db` et s'appliquent tout de
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : combats, mode marchand et hôtels de vente, banque, panoplies, métiers.
+Pas encore : sorts et dégâts en combat, mode marchand et hôtels de vente, banque, panoplies, métiers.
 
 ## Lancer
 

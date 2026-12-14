@@ -24,6 +24,7 @@ import fr.emu129.domain.character.BreedProgression;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
@@ -39,6 +40,7 @@ import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.Teleporter;
@@ -82,6 +84,17 @@ class JdbcWorldRepositoriesTest {
         MapPlace place = maps.findPlace(ASTRUB_START).orElseThrow();
         assertThat(place.area()).isEqualTo("Astrub");
         assertThat(place.superArea()).isEqualTo("Continent Amaknien");
+    }
+
+    @Test
+    void readsFightPlacesOnWalkableCells() {
+        FightPlaces places = maps.findFightPlaces(5).orElseThrow();
+        MapLayout layout = MapLayout.of(maps.findById(5).orElseThrow());
+
+        assertThat(places.challengers()).isNotEmpty().allMatch(layout::isWalkable);
+        assertThat(places.defenders()).isNotEmpty().allMatch(layout::isWalkable);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM map_fight_places", Integer.class)).isGreaterThan(4000);
+        assertThat(maps.findFightPlaces(-1)).isEmpty();
     }
 
     @Test

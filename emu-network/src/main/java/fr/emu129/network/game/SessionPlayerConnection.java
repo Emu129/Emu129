@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
+import fr.emu129.domain.fight.Fighter;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.ChatResponse;
@@ -107,6 +108,42 @@ final class SessionPlayerConnection implements PlayerConnection {
                     changed.characterId().value(), changed.ready()));
             case GameNotification.ExchangeClosed closed ->
                     sink.send(new InGameResponse.ExchangeClosed(closed.completed()));
+            case GameNotification.FightJoined joined -> {
+                sink.send(new InGameResponse.FightJoined(joined.placementMillis()));
+                sink.send(new InGameResponse.FightPlaces(joined.places().challengers(), joined.places().defenders(),
+                        joined.team().id()));
+            }
+            case GameNotification.FightersShown shown -> sink.send(new InGameResponse.ActorsAdded(
+                    shown.fighters().stream().filter(Fighter::alive).map(InGameMapper::toFighter).toList()));
+            case GameNotification.FighterPlaced placed -> sink.send(new InGameResponse.FightersPlaced(List.of(
+                    new InGameResponse.FightersPlaced.FighterCell(placed.fighterId(), placed.cellId()))));
+            case GameNotification.FighterReadinessChanged ready ->
+                    sink.send(new InGameResponse.FighterReady(ready.fighterId(), ready.ready()));
+            case GameNotification.FightStarted started -> {
+                sink.send(new InGameResponse.FightersPlaced(InGameMapper.toFighterCells(started.fighters())));
+                sink.send(new InGameResponse.FightStarted());
+                sink.send(new InGameResponse.TurnOrder(started.order()));
+                sink.send(InGameMapper.toFightersState(started.fighters()));
+            }
+            case GameNotification.TurnStarted started ->
+                    sink.send(new InGameResponse.TurnStarted(started.fighterId(), started.turnMillis()));
+            case GameNotification.TurnEnded ended -> {
+                sink.send(new InGameResponse.TurnEnded(ended.fighterId()));
+                sink.send(InGameMapper.toFightersState(ended.fighters()));
+                sink.send(new InGameResponse.TurnReady(ended.fighterId()));
+            }
+            case GameNotification.FighterMoving moving -> {
+                sink.send(new InGameResponse.FightActionStarted(moving.fighterId()));
+                sink.send(new InGameResponse.MovementStarted(InGameHandler.MOVEMENT_ACTION_ID, moving.fighterId(),
+                        moving.path().start(), InGameMapper.toSegments(moving.path())));
+            }
+            case GameNotification.FighterMoved moved -> {
+                sink.send(new InGameResponse.MovementPointsUsed(moved.fighterId(), moved.movementPointsUsed()));
+                sink.send(new InGameResponse.FightActionFinished(moved.fighterId()));
+            }
+            case GameNotification.FightEnded ended -> sink.send(new InGameResponse.FightEnded(ended.durationMillis(),
+                    ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList()));
+            case GameNotification.FightLeft left -> sink.send(new InGameResponse.FightLeft());
             case GameNotification.ChatMessageReceived message -> {
                 if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(message.channel()))) {
                     sink.send(new ChatResponse.ChatMessage(InGameMapper.outgoingSymbol(message.channel()),

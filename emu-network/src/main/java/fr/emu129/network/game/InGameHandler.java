@@ -115,6 +115,11 @@ final class InGameHandler {
             case GameRequest.ChannelSubscription subscription -> subscribe(subscription);
             case GameRequest.MovementRequest movement -> startMovement(movement);
             case GameRequest.ActionFinished finished -> finishMovement();
+            case GameRequest.FightPlaceChange place -> useCases.fight().changePlace(character.id(), place.cellId());
+            case GameRequest.FightReady ready -> useCases.fight().setReady(character.id(), ready.ready());
+            case GameRequest.TurnPass pass -> useCases.fight().passTurn(character.id());
+            case GameRequest.TurnAcknowledged acknowledged -> LOGGER.trace("Turn end shown");
+            case GameRequest.FightLeave flee -> useCases.fight().flee(character.id());
             case GameRequest.ServerTimeRequest time -> sendServerTime();
             case GameRequest.DialogStart start -> startDialog(start.npcActorId());
             case GameRequest.DialogAnswer answer -> showDialogStep(
@@ -130,8 +135,13 @@ final class InGameHandler {
                     () -> useCases.adminConsole().execute(character.id(), command.commandLine()));
             case GameRequest.AdminWorldMapTeleport click -> runConsole(
                     () -> useCases.adminConsole().teleportOnWorldMap(character.id(), click.x(), click.y()));
-            case GameRequest.ActionInterrupted interrupted -> sendMovementOutcome(
-                    useCases.move().interruptMovement(character.id(), interrupted.cellId()));
+            case GameRequest.ActionInterrupted interrupted -> {
+                if (fighting()) {
+                    useCases.fight().finishMove(character.id());
+                } else {
+                    sendMovementOutcome(useCases.move().interruptMovement(character.id(), interrupted.cellId()));
+                }
+            }
             case GameRequest.ContactList list -> sink.send(new InGameResponse.ContactList(list.kind(),
                     useCases.manageContacts().list(character.id(), kindOf(list.kind())).stream()
                             .map(InGameHandler::toEntry).toList()));
@@ -289,13 +299,18 @@ final class InGameHandler {
     void leave() {
         if (inGame) {
             inGame = false;
+            useCases.fight().flee(character.id());
             useCases.exchange().leave(character.id());
             useCases.leaveGame().leaveGame(character.id());
         }
     }
 
     private void createContext(int type) {
-        if (type != ROLE_PLAY_CONTEXT || inGame) {
+        if (type == ROLE_PLAY_CONTEXT && inGame) {
+            resumeContext();
+            return;
+        }
+        if (type != ROLE_PLAY_CONTEXT) {
             LOGGER.debug("Ignored game context {} (already in game: {})", type, inGame);
             return;
         }
@@ -321,8 +336,31 @@ final class InGameHandler {
         }
     }
 
+    /**
+     * À la fin d'un combat, le client quitte le mode combat puis recrée son contexte (GC1) : il reçoit de
+     * nouveau sa fiche et la carte, qu'il rechargera avant d'en demander le contenu.
+     */
+    private void resumeContext() {
+        useCases.enterGame().resume(character.id()).ifPresentOrElse(entry -> {
+            sink.send(new InGameResponse.GameContextCreated(character.name().value()));
+            sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(entry.sheet())));
+            sink.send(new InGameResponse.LifeRegeneration(LIFE_REGENERATION_MILLIS));
+            sink.send(new InGameResponse.MapData(entry.map().id(), entry.map().version(), entry.map().key()));
+            sink.send(new InGameResponse.FightCount(0));
+        }, () -> LOGGER.debug("Game context of {} not recreated (in fight or gone)", character.name().value()));
+    }
+
+    private boolean fighting() {
+        return useCases.fight().isFighting(character.id());
+    }
+
     private void describeMap() {
         if (!inGame) {
+            return;
+        }
+        if (fighting()) {
+            useCases.fight().showFighters(character.id());
+            sink.send(new InGameResponse.MapLoaded());
             return;
         }
         sink.send(new InGameResponse.ActorsAdded(
@@ -444,6 +482,15 @@ final class InGameHandler {
         if (!inGame) {
             return;
         }
+        if (fighting()) {
+            boolean moved = InGameMapper.toSteps(request.path())
+                    .map(steps -> useCases.fight().move(character.id(), steps))
+                    .orElse(false);
+            if (!moved) {
+                sink.send(new InGameResponse.ActionRefused());
+            }
+            return;
+        }
         MovementResult result = InGameMapper.toSteps(request.path())
                 .map(steps -> useCases.move().startMovement(character.id(), steps))
                 .orElseGet(() -> new MovementResult.Refused("unknown direction"));
@@ -461,7 +508,9 @@ final class InGameHandler {
     }
 
     private void finishMovement() {
-        if (inGame) {
+        if (inGame && fighting()) {
+            useCases.fight().finishMove(character.id());
+        } else if (inGame) {
             sendMovementOutcome(useCases.move().finishMovement(character.id()));
         }
     }
@@ -473,7 +522,9 @@ final class InGameHandler {
         switch (result) {
             case MovementResult.Arrived arrived -> {
                 sink.send(new InGameResponse.Acknowledged());
-                if (pending != null) {
+                if (useCases.fight().engageMonsters(character.id())) {
+                    LOGGER.info("{} attacked a monster group", character.name().value());
+                } else if (pending != null) {
                     interact(pending);
                 }
             }

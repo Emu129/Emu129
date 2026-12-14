@@ -19,6 +19,7 @@ import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
+import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
@@ -60,6 +61,10 @@ import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.fight.Combatant;
+import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
@@ -70,6 +75,7 @@ import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.social.ContactKind;
@@ -101,6 +107,8 @@ class GameSessionTest {
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
     private final List<String> progression = new ArrayList<>();
+    private final List<String> fightCalls = new ArrayList<>();
+    private boolean inFight;
     private static final Spellbook SPELLS = new Spellbook(List.of(new SpellSlot(161, 1, 1), new SpellSlot(169, 1, 2),
             new SpellSlot(164, 1, 3)));
     private static final ItemTemplate BREAD = new ItemTemplate(2025, "Pain", 33, ItemSuperType.FOOD, 1, 1, 10,
@@ -349,7 +357,106 @@ class GameSessionTest {
                     public void moveSpell(CharacterId characterId, int spellId, int position) {
                         progression.add("move " + spellId + " to " + position);
                     }
+                },
+                new FightUseCase() {
+                    @Override
+                    public boolean engageMonsters(CharacterId characterId) {
+                        fightCalls.add("engage");
+                        return false;
+                    }
+
+                    @Override
+                    public boolean isFighting(CharacterId characterId) {
+                        return inFight;
+                    }
+
+                    @Override
+                    public void changePlace(CharacterId characterId, int cellId) {
+                        fightCalls.add("place " + cellId);
+                    }
+
+                    @Override
+                    public void setReady(CharacterId characterId, boolean ready) {
+                        fightCalls.add("ready " + ready);
+                    }
+
+                    @Override
+                    public boolean move(CharacterId characterId, List<PathStep> path) {
+                        fightCalls.add("move " + path.getLast().cellId());
+                        return path.getLast().cellId() != 0;
+                    }
+
+                    @Override
+                    public void finishMove(CharacterId characterId) {
+                        fightCalls.add("moved");
+                    }
+
+                    @Override
+                    public void passTurn(CharacterId characterId) {
+                        fightCalls.add("pass");
+                    }
+
+                    @Override
+                    public void flee(CharacterId characterId) {
+                        fightCalls.add("flee");
+                    }
+
+                    @Override
+                    public void showFighters(CharacterId characterId) {
+                        fightCalls.add("show");
+                    }
                 }));
+    }
+
+    @Test
+    void fightRequestsGoToTheFightAndItsNewsReachTheClient() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        session.onMessage("GKE0|330");
+        assertThat(fightCalls).containsExactly("engage");
+
+        inFight = true;
+        MonsterTemplate larva = new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2));
+        Fighter me = new Fighter(9, FightTeam.CHALLENGERS, new Combatant.Player(CRA, Accessories.NONE), 1, 228, 50,
+                55, 6, 3, 10, Resistances.NONE, false, false);
+        Fighter larvaFighter = new Fighter(-1, FightTeam.DEFENDERS, new Combatant.Monster(larva, 1), 2, 354, 12,
+                12, 4, 2, 0, Resistances.NONE, true, false);
+        connection.notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS,
+                new FightPlaces(List.of(228), List.of(354)), 45000));
+        connection.notify(new GameNotification.FightersShown(List.of(me, larvaFighter)));
+        assertThat(sink.sent()).endsWith("GJK2|0|1|0|45000|4", "GPdK|fI|0",
+                "GM|+228;1;0;9;Archer;9;90^100;0;1;0,0,0,9;-1;-1;-1;,,,,;50;6;3;0;0;0;0;0;0;0;0;;"
+                        + "|+354;1;0;-1;31;-2;1563^100;1;-1;-1;-1;0,0,0,0;12;4;2;1");
+
+        session.onMessage("Gp228");
+        session.onMessage("GR1");
+        session.onMessage("GA001bfr");
+        session.onMessage("GA001baa");
+        assertThat(sink.last()).isEqualTo("GA;0");
+        session.onMessage("GKK0");
+        session.onMessage("Gt");
+        session.onMessage("GT");
+        session.onMessage("GI");
+        assertThat(sink.last()).isEqualTo("GDK");
+        session.onMessage("GQ");
+        assertThat(fightCalls).containsExactly("engage", "place 228", "ready true", "move 337", "move 0", "moved",
+                "pass", "show", "flee");
+
+        connection.notify(new GameNotification.FightStarted(List.of(me, larvaFighter), List.of(9L, -1L)));
+        assertThat(sink.sent()).endsWith("GIC|9;228;1|-1;354;1|", "GS", "GTL|9|-1", "GTM|9;0;50;6;3;228;;55|-1;0;12;4;2;354;;12");
+        connection.notify(new GameNotification.FighterMoving(9, new MovementPath(228,
+                List.of(new PathStep(Orientation.EAST, 230)))));
+        connection.notify(new GameNotification.FighterMoved(9, 2));
+        assertThat(sink.sent()).endsWith("GAS9", "GA0;1;9;adKadM", "GA;129;9;9,-2", "GAF2|9");
+        connection.notify(new GameNotification.FightLeft());
+        assertThat(sink.last()).isEqualTo("GV");
+
+        inFight = false;
+        session.onMessage("GC1");
+        assertThat(sink.last()).as("no context to resume in this fake").isEqualTo("GV");
     }
 
     @Test

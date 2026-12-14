@@ -9,6 +9,7 @@ import java.util.OptionalInt;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.MapContents;
+import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Characteristics;
@@ -16,6 +17,8 @@ import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.fight.Combatant;
+import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
@@ -23,6 +26,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.MapActor;
@@ -31,12 +35,15 @@ import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
 import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.outgoing.ActorView;
+import fr.emu129.protocol.outgoing.CharacteristicsSheet;
+import fr.emu129.protocol.outgoing.FighterStats;
+import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.ItemView;
+import fr.emu129.protocol.outgoing.MonsterFighterView;
 import fr.emu129.protocol.outgoing.MonsterGroupView;
 import fr.emu129.protocol.outgoing.NpcView;
+import fr.emu129.protocol.outgoing.PlayerFighterView;
 import fr.emu129.protocol.outgoing.PlayerView;
-import fr.emu129.protocol.outgoing.CharacteristicsSheet;
-import fr.emu129.protocol.outgoing.InGameResponse;
 
 /** Traduit les objets du jeu en données du protocole. */
 final class InGameMapper {
@@ -83,6 +90,52 @@ final class InGameMapper {
                 character.gender().id(), NEUTRAL, character.level().value(), rgb(character.colors().primary()),
                 rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
                 toAccessories(actor.accessories()));
+    }
+
+    /** Un combattant tel que GM le montre en combat ; les combattants regardent tous vers le sud-est. */
+    static ActorView toFighter(Fighter fighter) {
+        Resistances resistances = fighter.resistances();
+        FighterStats stats = new FighterStats(fighter.life(), fighter.actionPoints(), fighter.movementPoints(),
+                resistances.neutral(), resistances.earth(), resistances.fire(), resistances.water(), resistances.air(),
+                resistances.dodgeActionPoints(), resistances.dodgeMovementPoints(), fighter.team().id());
+        int orientation = Orientation.SOUTH_EAST.id();
+        return switch (fighter.combatant()) {
+            case Combatant.Player player -> {
+                PlayerCharacter character = player.character();
+                yield new PlayerFighterView(fighter.cellId(), orientation, fighter.id(), character.name().value(),
+                        character.breed().id(), character.skin(), DEFAULT_SCALE, character.gender().id(),
+                        fighter.level(), NEUTRAL, rgb(character.colors().primary()),
+                        rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
+                        toAccessories(player.accessories()), stats);
+            }
+            case Combatant.Monster monster -> new MonsterFighterView(fighter.cellId(), orientation, fighter.id(),
+                    monster.monster().id(), monster.monster().gfxId(), DEFAULT_SCALE, monster.grade(),
+                    monster.monster().colors(), stats);
+        };
+    }
+
+    static List<InGameResponse.FightersPlaced.FighterCell> toFighterCells(List<Fighter> fighters) {
+        return fighters.stream().filter(Fighter::alive)
+                .map(fighter -> new InGameResponse.FightersPlaced.FighterCell(fighter.id(), fighter.cellId()))
+                .toList();
+    }
+
+    static InGameResponse.FightersState toFightersState(List<Fighter> fighters) {
+        return new InGameResponse.FightersState(fighters.stream()
+                .map(fighter -> new InGameResponse.FightersState.FighterState(fighter.id(), fighter.dead(),
+                        fighter.life(), fighter.actionPoints(), fighter.movementPoints(), fighter.cellId(),
+                        fighter.maxLife()))
+                .toList());
+    }
+
+    static InGameResponse.FightEnded.FightResultLine toResultLine(GameNotification.FightResult result) {
+        Fighter fighter = result.fighter();
+        String name = switch (fighter.combatant()) {
+            case Combatant.Player player -> player.character().name().value();
+            case Combatant.Monster monster -> String.valueOf(monster.monster().id());
+        };
+        return new InGameResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), name, fighter.level(),
+                fighter.dead(), result.experienceFloor(), result.experience(), result.experienceCeiling());
     }
 
     static ItemView.Accessories toAccessories(Accessories accessories) {

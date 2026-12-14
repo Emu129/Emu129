@@ -4,19 +4,29 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Un sort du client 1.29.1, de classe ou de monstre, avec ses niveaux du premier au dernier. */
-public record Spell(int id, String name, List<SpellLevel> levels) {
+/**
+ * Un sort du client 1.29.1, de classe ou de monstre, avec ses niveaux du premier au dernier.
+ *
+ * @param animation ce que le client joue quand il part
+ */
+public record Spell(int id, String name, List<SpellLevel> levels, SpellAnimation animation) {
 
     public static final int MAX_LEVEL = 6;
 
     public Spell {
         Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(animation, "animation");
         levels = List.copyOf(levels);
         for (int index = 0; index < levels.size(); index++) {
             if (levels.get(index).grade() != index + 1 || levels.get(index).spellId() != id) {
                 throw new IllegalArgumentException("Levels of spell " + id + " are not in order");
             }
         }
+    }
+
+    /** Sans animation connue. */
+    public Spell(int id, String name, List<SpellLevel> levels) {
+        this(id, name, levels, SpellAnimation.NONE);
     }
 
     public Optional<SpellLevel> level(int grade) {

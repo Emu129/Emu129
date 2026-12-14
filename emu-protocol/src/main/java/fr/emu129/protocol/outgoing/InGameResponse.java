@@ -824,13 +824,19 @@ public sealed interface InGameResponse extends ServerMessage {
     }
 
     /**
-     * GA;300;lanceur;sort,cellule,animation,niveau,paramètres : un sort part. L'animation n'est pas connue du
-     * serveur : 0, le client applique les effets sans la jouer.
+     * GA;300;lanceur;sort,cellule,dessin,niveau,paramètres du dessin : un sort part, le client joue son
+     * animation (aucune pour le dessin -1).
      */
-    record SpellCastShown(long casterId, int spellId, int cellId, int spellLevel) implements InGameResponse {
+    record SpellCastShown(long casterId, int spellId, int cellId, int spriteId, int spellLevel, String spriteInfos)
+            implements InGameResponse {
+        public SpellCastShown {
+            Objects.requireNonNull(spriteInfos, "spriteInfos");
+        }
+
         @Override
         public String encode() {
-            return "GA;300;" + casterId + ';' + spellId + ',' + cellId + ",0," + spellLevel + ',';
+            return "GA;300;" + casterId + ';' + spellId + ',' + cellId + ',' + spriteId + ',' + spellLevel + ','
+                    + spriteInfos;
         }
     }
 

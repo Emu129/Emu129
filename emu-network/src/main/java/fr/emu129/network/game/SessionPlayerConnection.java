@@ -174,7 +174,8 @@ final class SessionPlayerConnection implements PlayerConnection {
             if (spell.kind() == SpellCasting.Kind.CRITICAL_HIT) {
                 sink.send(new InGameResponse.CriticalHit(caster, spell.spellId()));
             }
-            sink.send(new InGameResponse.SpellCastShown(caster, spell.spellId(), spell.cellId(), spell.spellLevel()));
+            sink.send(new InGameResponse.SpellCastShown(caster, spell.spellId(), spell.cellId(),
+                    spell.animation().spriteId(), spell.spellLevel(), spell.animation().spriteInfos()));
         }
         for (SpellCasting.Event event : spell.events()) {
             switch (event) {

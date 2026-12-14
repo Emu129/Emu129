@@ -68,6 +68,7 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
@@ -465,11 +466,11 @@ class GameSessionTest {
         assertThat(sink.sent()).endsWith("GAS9", "GA0;1;9;adKadM", "GA;129;9;9,-2", "GAF2|9");
         connection.notify(new GameNotification.SpellCast(9, 161, 2, 354, SpellCasting.Kind.CRITICAL_HIT, 4,
                 List.of(new SpellCasting.Event.LifeChanged(-1, -12), new SpellCasting.Event.Died(-1),
-                        new SpellCasting.Event.LifeChanged(9, 6))));
-        assertThat(sink.sent()).endsWith("GAS9", "GA;301;9;161", "GA;300;9;161,354,0,2,", "GA;100;9;-1,-12",
+                        new SpellCasting.Event.LifeChanged(9, 6)), new SpellAnimation(102, "11,1,1")));
+        assertThat(sink.sent()).endsWith("GAS9", "GA;301;9;161", "GA;300;9;161,354,102,2,11,1,1", "GA;100;9;-1,-12",
                 "GA;103;9;-1", "GA;100;9;9,+6", "GA;102;9;9,-4", "GAF0|9");
         connection.notify(new GameNotification.SpellCast(9, 161, 2, 354, SpellCasting.Kind.CRITICAL_FAILURE, 4,
-                List.of()));
+                List.of(), SpellAnimation.NONE));
         assertThat(sink.sent()).endsWith("GAS9", "GA;302;9;161", "GA;102;9;9,-4", "GAF0|9");
         connection.notify(new GameNotification.FighterTackled(9, 3));
         assertThat(sink.sent()).endsWith("GAS9", "GA;104;9;9", "GA;129;9;9,-3", "GAF2|9");

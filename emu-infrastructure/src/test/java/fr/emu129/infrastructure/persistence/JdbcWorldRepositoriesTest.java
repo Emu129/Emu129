@@ -39,6 +39,7 @@ import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
@@ -205,6 +206,7 @@ class JdbcWorldRepositoriesTest {
         JdbcCombatDataRepository combat = new JdbcCombatDataRepository(jdbc);
         Spell pressure = combat.findSpell(141).orElseThrow();
         assertThat(pressure.name()).isEqualTo("Pression");
+        assertThat(pressure.animation()).isEqualTo(new SpellAnimation(806, "21,2,1"));
         assertThat(pressure.maxLevel()).isEqualTo(6);
         SpellLevel first = pressure.level(1).orElseThrow();
         assertThat(first.actionPoints()).isEqualTo(5);

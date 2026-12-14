@@ -20,6 +20,7 @@ import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 
@@ -43,6 +44,9 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
         if (names.isEmpty()) {
             return Optional.empty();
         }
+        SpellAnimation animation = jdbc.queryForObject("SELECT sprite_id, sprite_infos FROM spells WHERE id = ?",
+                (row, rowNumber) -> new SpellAnimation(row.getInt("sprite_id"), row.getString("sprite_infos")),
+                spellId);
         Map<Integer, List<SpellEffect>> effects = new HashMap<>();
         Map<Integer, List<SpellEffect>> criticalEffects = new HashMap<>();
         jdbc.query("""
@@ -74,7 +78,7 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
                             effects.getOrDefault(grade, List.of()), criticalEffects.getOrDefault(grade, List.of()),
                             required.getOrDefault(grade, Set.of()), forbidden.getOrDefault(grade, Set.of()));
                 }, spellId);
-        return Optional.of(new Spell(spellId, names.getFirst(), levels));
+        return Optional.of(new Spell(spellId, names.getFirst(), levels, animation));
     }
 
     private static SpellEffect toEffect(ResultSet row) throws SQLException {

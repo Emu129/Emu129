@@ -26,6 +26,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.item.ItemConditions;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
@@ -277,5 +278,20 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findById(7156).orElseThrow().conditions().expression())
                 .isEqualTo("CI>150&CV>150&(PG=2|PG=5)");
         assertThat(templates.findById(2411).orElseThrow().conditions()).isEqualTo(ItemConditions.NONE);
+    }
+
+    @Test
+    void readsItemEffectsWithVitalityRatherThanLife() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+        assertThat(templates.findById(6031).orElseThrow().effects()).containsExactly(
+                new ItemEffect(812, 10, 10), new ItemEffect(97, 7, 10), new ItemEffect(157, 5, 5),
+                new ItemEffect(125, 10, 10), new ItemEffect(119, 5, 5));
+        assertThat(templates.findById(3117).orElseThrow().effects()).contains(new ItemEffect(119, 125, 125));
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM item_template_effects e
+                JOIN item_templates t ON t.id = e.template_id
+                JOIN item_types ty ON ty.id = t.type_id
+                WHERE e.effect_id = 110 AND ty.super_type_id IN (1, 2, 3, 4, 5, 7, 10, 11, 13)""", Integer.class))
+                .isZero();
     }
 }

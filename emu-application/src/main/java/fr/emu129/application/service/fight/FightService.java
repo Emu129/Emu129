@@ -26,6 +26,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
@@ -95,6 +96,8 @@ public final class FightService implements FightUseCase {
     private static final int FALLBACK_ACTION_POINTS = 6;
     private static final int FALLBACK_MOVEMENT_POINTS = 3;
     private static final int PERCENT = 100;
+    /** Tours qu'un joueur déconnecté peut manquer avant d'être compté hors de combat. */
+    static final int MAX_MISSED_TURNS = 20;
 
     private final PresenceRegistry presence;
     private final MapRepository maps;
@@ -106,6 +109,7 @@ public final class FightService implements FightUseCase {
     private final Lives lives;
     private final Progressions progressions;
     private final Gifts gifts;
+    private final SavePoints savePoints;
     private final FightScheduler scheduler;
     private final Clock clock;
     private final RandomGenerator random;
@@ -115,7 +119,7 @@ public final class FightService implements FightUseCase {
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                         CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
                         SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                        FightScheduler scheduler, Clock clock, RandomGenerator random) {
+                        SavePoints savePoints, FightScheduler scheduler, Clock clock, RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
@@ -126,6 +130,7 @@ public final class FightService implements FightUseCase {
         this.lives = Objects.requireNonNull(lives, "lives");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
+        this.savePoints = Objects.requireNonNull(savePoints, "savePoints");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
@@ -323,8 +328,54 @@ public final class FightService implements FightUseCase {
 
     @Override
     public void showFighters(CharacterId characterId) {
-        withFight(characterId, running -> presence.find(characterId).ifPresent(player -> player.connection()
-                .notify(new GameNotification.FightersShown(running.fight().fighters()))));
+        withFight(characterId, running -> presence.find(characterId).ifPresent(player -> {
+            Fight fight = running.fight();
+            player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
+            if (fight.state() == Fight.State.ACTIVE) {
+                // Retour en plein combat : le combat a déjà commencé, et quelqu'un joue.
+                player.connection().notify(new GameNotification.FightStarted(fight.fighters(), fight.order()));
+                fight.current().ifPresent(current -> player.connection().notify(
+                        new GameNotification.TurnStarted(current.id(), (int) TURN_TIME.toMillis())));
+            }
+        }));
+    }
+
+    @Override
+    public void disconnect(CharacterId characterId) {
+        withFight(characterId, running -> {
+            Fight fight = running.fight();
+            if (fight.state() != Fight.State.ACTIVE) {
+                close(running, false);
+                return;
+            }
+            running.disconnect(characterId.value());
+            notifyPlayers(running, new GameNotification.FighterDisconnected(characterId.value(),
+                    nameOf(fight.fighter(characterId.value()).orElseThrow()), MAX_MISSED_TURNS));
+            if (fight.isTurnOf(characterId.value())) {
+                endTurn(running);
+            }
+        });
+    }
+
+    @Override
+    public boolean rejoin(CharacterId characterId) {
+        boolean[] rejoined = new boolean[1];
+        withFight(characterId, running -> {
+            Optional<OnlinePlayer> player = presence.find(characterId);
+            if (player.isEmpty() || !running.reconnect(characterId.value())) {
+                return;
+            }
+            rejoined[0] = true;
+            presence.place(player.get().inFight(true));
+            GameNotification gone = new GameNotification.PlayerDisappeared(characterId);
+            presence.playersOn(running.map().id()).stream()
+                    .filter(other -> !other.character().id().equals(characterId))
+                    .forEach(other -> other.connection().notify(gone));
+            Fighter fighter = running.fight().fighter(characterId.value()).orElseThrow();
+            player.get().connection().notify(new GameNotification.FightJoined(fighter.team(),
+                    running.fight().places(), 0));
+        });
+        return rejoined[0];
     }
 
     private void beginFight(Running running) {
@@ -356,6 +407,16 @@ public final class FightService implements FightUseCase {
             if (!running.active() || fight.turnCount() != turn) {
                 return;
             }
+        }
+        if (running.disconnected(fighter.id())) {
+            if (running.missTurn(fighter.id()) > MAX_MISSED_TURNS) {
+                fight.kill(fighter.id());
+                notifyPlayers(running, new GameNotification.FighterAbandoned(fighter.id(), nameOf(fighter)));
+                afterAction(running, fighter.id(), false);
+            } else {
+                endTurn(running);
+            }
+            return;
         }
         if (fight.takeSkippedTurn(fighter.id()) || !fight.playsTurns(fighter.id())) {
             endTurn(running);
@@ -618,7 +679,14 @@ public final class FightService implements FightUseCase {
             if (fighter.isPlayer()) {
                 CharacterId id = new CharacterId(fighter.id());
                 fightsByCharacter.remove(id, running);
-                presence.find(id).ifPresent(player -> rejoinMap(player, fighter));
+                if (groupDefeated) {
+                    presence.find(id).ifPresent(player -> rejoinMap(player, fighter, Optional.empty()));
+                } else {
+                    // Défaite (ou fuite) : retour au point de sauvegarde, avec ce qui lui reste de vie.
+                    MapPosition savePoint = savePoints.sendBack(id);
+                    presence.find(id).ifPresentOrElse(player -> rejoinMap(player, fighter, Optional.of(savePoint)),
+                            () -> keepLife(id, fighter));
+                }
             }
         }
         if (!groupDefeated) {
@@ -634,18 +702,29 @@ public final class FightService implements FightUseCase {
         presence.playersOn(map.id()).forEach(other -> other.connection().notify(appeared));
     }
 
-    private void rejoinMap(OnlinePlayer player, Fighter fighter) {
-        // La vie du combat devient celle du personnage ; la régénération repart de la fin du combat.
-        int roleplayMaxLife = inventories.sheetOf(player.character(), inventories.of(player.character().id()))
-                .characteristics().maxLife();
-        lives.setLifeLost(player.character().id(), Math.max(0, roleplayMaxLife - Math.max(1, fighter.life())));
-        OnlinePlayer back = presence.find(player.character().id()).orElse(player).inFight(false);
+    private void rejoinMap(OnlinePlayer player, Fighter fighter, Optional<MapPosition> sentTo) {
+        keepLife(player.character().id(), fighter);
+        OnlinePlayer current = presence.find(player.character().id()).orElse(player).inFight(false);
+        OnlinePlayer back = sentTo.map(position -> current.standingAt(position, current.orientation())).orElse(current);
         presence.place(back);
         MapPosition position = back.character().position();
         GameNotification appeared = new GameNotification.PlayerAppeared(back.toActor());
         presence.playersOn(position.mapId()).stream()
                 .filter(other -> !other.character().id().equals(back.character().id()))
                 .forEach(other -> other.connection().notify(appeared));
+    }
+
+    private static String nameOf(Fighter fighter) {
+        return fighter.combatant() instanceof Combatant.Player player ? player.character().name().value()
+                : String.valueOf(fighter.id());
+    }
+
+    /** La vie du combat devient celle du personnage ; la régénération repart de la fin du combat. */
+    private void keepLife(CharacterId id, Fighter fighter) {
+        progressions.find(id).ifPresent(character -> {
+            int roleplayMaxLife = inventories.sheetOf(character, inventories.of(id)).characteristics().maxLife();
+            lives.setLifeLost(id, Math.max(0, roleplayMaxLife - Math.max(1, fighter.life())));
+        });
     }
 
     // ------------------------------------------------------------------ outils
@@ -680,6 +759,8 @@ public final class FightService implements FightUseCase {
         private final long initiatorId;
         private final Instant startedAt;
         private boolean active = true;
+        /** Joueurs partis en plein combat, avec les tours qu'ils ont manqués depuis. */
+        private final Map<Long, Integer> missedTurns = new HashMap<>();
 
         Running(Fight fight, GameMap map, FightGrid grid, long initiatorId, Instant startedAt) {
             this.fight = fight;
@@ -719,6 +800,25 @@ public final class FightService implements FightUseCase {
 
         void deactivate() {
             active = false;
+        }
+
+
+        void disconnect(long fighterId) {
+            missedTurns.putIfAbsent(fighterId, 0);
+        }
+
+        /** @return il était déconnecté */
+        boolean reconnect(long fighterId) {
+            return missedTurns.remove(fighterId) != null;
+        }
+
+        boolean disconnected(long fighterId) {
+            return missedTurns.containsKey(fighterId);
+        }
+
+        /** @return les tours manqués, celui-ci compris */
+        int missTurn(long fighterId) {
+            return missedTurns.merge(fighterId, 1, Integer::sum);
         }
     }
 }

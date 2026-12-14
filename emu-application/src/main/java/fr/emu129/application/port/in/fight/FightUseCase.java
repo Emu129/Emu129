@@ -49,6 +49,19 @@ public interface FightUseCase {
     /** Quitter le combat ; sans effet hors combat. */
     void flee(CharacterId characterId);
 
+    /**
+     * Le joueur quitte le jeu. Pendant le placement, il quitte le combat ; en plein combat, ses tours passent
+     * jusqu'à son retour (ou jusqu'à ce qu'il ait manqué trop de tours).
+     */
+    void disconnect(CharacterId characterId);
+
+    /**
+     * Il revient en jeu alors que son combat continue : il le rejoint.
+     *
+     * @return faux s'il n'avait pas de combat en cours
+     */
+    boolean rejoin(CharacterId characterId);
+
     /** Le client recharge la carte du combat : il reçoit de nouveau les combattants. */
     void showFighters(CharacterId characterId);
 }

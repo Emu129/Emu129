@@ -14,6 +14,13 @@ public interface UseZaapUseCase {
     /** @return vide si le joueur n'est pas devant un zaap, ou si la destination n'en est pas un */
     Optional<TeleportResult.Teleported> travel(CharacterId characterId, int destinationMapId);
 
+    /**
+     * Se sauvegarder au zaap de la carte : après une défaite, on reviendra là.
+     *
+     * @return faux s'il n'y a pas de zaap ici
+     */
+    boolean save(CharacterId characterId);
+
     sealed interface ZaapMenu {
     }
 

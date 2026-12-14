@@ -30,6 +30,8 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String SPELL_LEARNED = "03";
     /** « Tu as récupéré %1 points de vie. » */
     static final String LIFE_RESTORED = "01";
+    /** Couleur des messages du serveur sur le combat. */
+    private static final String NOTICE_COLOR = "888888";
 
     private final MessageSink sink;
     /** Canaux coupés par le joueur (cC-) : leurs messages ne lui sont pas transmis. */
@@ -168,6 +170,13 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.FightEnded ended -> sink.send(new InGameResponse.FightEnded(ended.durationMillis(),
                     ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList()));
             case GameNotification.FightLeft left -> sink.send(new InGameResponse.FightLeft());
+            case GameNotification.FighterDisconnected gone -> sink.send(new ChatResponse.ServerNotice(gone.name()
+                    + " s'est déconnecté : il a " + gone.turnsToComeBack() + " tours pour revenir.", NOTICE_COLOR));
+            case GameNotification.FighterAbandoned abandoned -> {
+                sink.send(new InGameResponse.FighterDied(abandoned.fighterId(), abandoned.fighterId()));
+                sink.send(new ChatResponse.ServerNotice(abandoned.name() + " n'est pas revenu à temps.",
+                        NOTICE_COLOR));
+            }
             case GameNotification.ChatMessageReceived message -> {
                 if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(message.channel()))) {
                     sink.send(new ChatResponse.ChatMessage(InGameMapper.outgoingSymbol(message.channel()),

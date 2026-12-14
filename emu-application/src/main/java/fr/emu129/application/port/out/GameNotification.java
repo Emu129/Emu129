@@ -322,6 +322,20 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Un joueur a quitté le jeu en plein combat : ses tours passent tant qu'il n'est pas revenu. */
+    record FighterDisconnected(long fighterId, String name, int turnsToComeBack) implements GameNotification {
+        public FighterDisconnected {
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
+    /** Un joueur déconnecté n'est pas revenu à temps : il est hors de combat. */
+    record FighterAbandoned(long fighterId, String name) implements GameNotification {
+        public FighterAbandoned {
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
     /** Taclé en voulant quitter le contact d'un ennemi : il perd ses PM restants. */
     record FighterTackled(long fighterId, int movementPointsLost) implements GameNotification {
     }

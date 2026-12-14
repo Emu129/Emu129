@@ -1,7 +1,8 @@
 # Émulateur Dofus 1.29.1 (local)
 
 Serveur écrit de zéro, pour jouer seul en local avec ton propre client 1.29.1 et y expérimenter
-des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
+des concepts de gameplay. Le dépôt doit rester **privé** : `lang/` et les migrations du monde contiennent des
+données d'Ankama. Le client lui-même n'est pas inclus.
 
 ## Ce qui fonctionne
 
@@ -88,7 +89,7 @@ Pas encore : effets durables des sorts, mode marchand et hôtels de vente, banqu
 1. Construis le serveur (voir plus bas), ou récupère `emu129.jar`, et place-le dans `run`.
 2. Mets un Java 21 portable dans `run\runtime` (le script l'attend là), puis double-clique sur
    `run\Lancer.bat`.
-3. Règle `run\application.yml` : dossier `lang` du client, dossier `data\maps` de ton client
+3. Règle `run\application.yml` : dossier `data\maps` de ton client
    (`emu.world.client-maps`), nom du serveur…
 4. Lance le client et choisis la configuration **Local**. Connecte-toi avec `admin` / `admin`.
 
@@ -96,7 +97,7 @@ Pas encore : effets durables des sorts, mode marchand et hôtels de vente, banqu
 | --- | --- |
 | 450 | Serveur de connexion (doit correspondre au `<connserver>` du `config.xml` du client) |
 | 5555 | Serveur de jeu |
-| 8080 | Fichiers de langue servis au client (`http://127.0.0.1:8080/dofus/`) |
+| 8080 | Fichiers du dossier `lang` servis au client (`http://127.0.0.1:8080/dofus/`) |
 
 Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
@@ -114,7 +115,7 @@ Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 ## Lancer avec Docker
 
 Chaque commit sur `main` publie une image prête à l'emploi sur `ghcr.io/rawz06/emu129`, taguée `latest` et
-`sha-<commit>`. Le package doit rester **privé** : les migrations du monde contiennent des données
+`sha-<commit>`. Le package doit rester **privé** : `lang/` et les migrations du monde contiennent des données
 d'Ankama.
 
 1. Une fois, connecte Docker à ghcr.io avec un jeton GitHub (*classic*, droit `read:packages`) :
@@ -130,7 +131,6 @@ d'Ankama.
    docker run -d --name emu129 --restart unless-stopped `
      -p 450:450 -p 5555:5555 -p 8080:8080 `
      -v emu129-data:/emu129 `
-     -v "C:\Users\user\Documents\DOFUS SERVEUR PRIVE\lang:/dofus/lang:ro" `
      -v "C:\Users\user\Documents\DOFUS SERVEUR PRIVE\Eratz\Eratz\Dofus:/dofus/client" `
      -e EMU_SERVER_NAME="Mon serveur" `
      ghcr.io/rawz06/emu129:latest
@@ -144,7 +144,7 @@ comptes et personnages restent dans le volume.
 | Dans le conteneur | Contenu |
 | --- | --- |
 | `/emu129` (volume `emu129-data`) | `data/` (bases SQLite), `logs/`, et `config/application.yml` si tu veux tes réglages |
-| `/dofus/lang` | dossier qui contient `lang/versions_fr.txt` |
+| `/dofus/lang` | textes du jeu (`lang/versions_fr.txt` et `lang/swf/`), inclus dans l'image ; monte un dossier ici seulement pour les remplacer |
 | `/dofus/client` | dossier du client (celui de `Dofus.exe`) : ses cartes `data/maps` alignent la base, l'illustration du serveur y est installée |
 
 Réglages, du plus faible au plus fort : ceux du jar, ceux de l'image (`docker/application.yml` : écoute

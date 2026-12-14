@@ -164,8 +164,8 @@ class ApplicationConfiguration {
 
     @Bean
     AdminConsoleService adminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportService teleport,
-                                            ItemTemplateRepository itemTemplates, Gifts gifts) {
-        return new AdminConsoleService(presence, maps, teleport, itemTemplates, gifts);
+                                            Gifts gifts) {
+        return new AdminConsoleService(presence, maps, teleport, gifts);
     }
 
     @Bean

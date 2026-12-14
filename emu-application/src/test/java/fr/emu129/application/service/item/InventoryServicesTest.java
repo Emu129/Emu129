@@ -70,7 +70,7 @@ class InventoryServicesTest {
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,
-            new TeleportService(presence, maps, characters, events), templates,
+            new TeleportService(presence, maps, characters, events),
             new Gifts(templates, inventories, new SplittableRandom(1)));
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories);
     private final RecordingConnection adminConnection = new RecordingConnection();
@@ -113,9 +113,9 @@ class InventoryServicesTest {
 
     @Test
     void identicalItemsStackAndRollsStayInTheirRange() {
-        console.execute(admin.id(), "item pain 3");
+        console.execute(admin.id(), "item 468 3");
         console.execute(admin.id(), "ITEM 468 2");
-        console.execute(admin.id(), "ITEM Coiffe du Bouftou");
+        console.execute(admin.id(), "ITEM 8243");
 
         assertThat(items()).hasSize(2);
         assertThat(items().getFirst().quantity()).isEqualTo(5);
@@ -124,8 +124,11 @@ class InventoryServicesTest {
     }
 
     @Test
-    void ambiguousOrUnknownNamesAreExplained() {
-        assertThat(console.execute(admin.id(), "ITEM coiffe").lines()).hasSize(4);
+    void itemsAreGivenByNumberOnly() {
+        assertThat(console.execute(admin.id(), "ITEM Coiffe du Bouftou").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(admin.id(), "ITEM 8243 coiffe").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
         assertThat(console.execute(admin.id(), "ITEM 99999").lines()).singleElement()
                 .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
         assertThat(console.execute(admin.id(), "ITEM").lines()).singleElement()

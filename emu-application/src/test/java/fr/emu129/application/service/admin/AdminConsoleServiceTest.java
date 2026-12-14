@@ -56,7 +56,7 @@ class AdminConsoleServiceTest {
             characters, new MapPosition(START_MAP, 311));
     private final InMemoryItemTemplates itemTemplates = new InMemoryItemTemplates();
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,
-            new TeleportService(presence, maps, characters, events), itemTemplates,
+            new TeleportService(presence, maps, characters, events),
             new Gifts(itemTemplates, inventories, new SplittableRandom(1)));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();

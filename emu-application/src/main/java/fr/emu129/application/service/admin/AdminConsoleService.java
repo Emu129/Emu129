@@ -16,13 +16,11 @@ import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
-import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.world.MapPlace;
 
 /**
@@ -32,21 +30,18 @@ import fr.emu129.domain.world.MapPlace;
 public final class AdminConsoleService implements AdminConsoleUseCase {
 
     static final int MAX_QUANTITY = 100_000;
-    static final int MAX_MATCHES = 10;
 
     private final PresenceRegistry presence;
     private final MapRepository maps;
     private final TeleportUseCase teleport;
-    private final ItemTemplateRepository itemTemplates;
     private final Gifts gifts;
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
-                               ItemTemplateRepository itemTemplates, Gifts gifts) {
+                               Gifts gifts) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
-        this.itemTemplates = Objects.requireNonNull(itemTemplates, "itemTemplates");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
         register(new Command("HELP", "HELP", "liste des commandes", (admin, arguments) -> help()), "?");
         register(new Command("WHERE", "WHERE", "carte et cellule où tu te trouves", (admin, arguments) -> where(admin)),
@@ -56,8 +51,8 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("TPPOS", "TPPOS <x> <y> [zone]",
                 "aller sur une carte par ses coordonnées (zone : Incarnam, Amakna, Astrub…)",
                 this::teleportToCoordinates), "GOTO");
-        register(new Command("ITEM", "ITEM <numéro ou nom> [quantité] [MAX]",
-                "te donner un objet, rangé dans ton sac (MAX : jet parfait)", this::giveItem), "OBJET");
+        register(new Command("ITEM", "ITEM <numéro> [quantité] [MAX]",
+                "te donner un objet par son numéro, rangé dans ton sac (MAX : jet parfait)", this::giveItem), "OBJET");
         register(new Command("KAMAS", "KAMAS <montant>", "te donner des kamas", this::giveKamas));
     }
 
@@ -133,40 +128,16 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         if (perfect) {
             words.removeLast();
         }
-        int quantity = 1;
-        if (words.size() > 1 && number(words.getLast()).isPresent()) {
-            quantity = number(words.removeLast()).get();
-        }
-        if (words.isEmpty() || quantity < 1 || quantity > MAX_QUANTITY) {
-            return ConsoleReply.of(ConsoleLine.error("Usage : ITEM <numéro ou nom> [quantité 1 à " + MAX_QUANTITY
+        Optional<Integer> templateId = words.isEmpty() ? Optional.empty() : number(words.getFirst());
+        int quantity = words.size() < 2 ? 1 : number(words.get(1)).orElse(0);
+        if (templateId.isEmpty() || words.size() > 2 || quantity < 1 || quantity > MAX_QUANTITY) {
+            return ConsoleReply.of(ConsoleLine.error("Usage : ITEM <numéro> [quantité 1 à " + MAX_QUANTITY
                     + "] [MAX]"));
         }
-        String wanted = String.join(" ", words);
-        Optional<Integer> templateId = number(wanted);
-        if (templateId.isEmpty()) {
-            List<ItemTemplate> matches = itemTemplates.findByName(wanted, MAX_MATCHES + 1);
-            Optional<ItemTemplate> exact = matches.stream()
-                    .filter(template -> template.name().equalsIgnoreCase(wanted)).findFirst();
-            if (exact.isPresent() || matches.size() == 1) {
-                templateId = Optional.of(exact.orElse(matches.getFirst()).id());
-            } else if (matches.isEmpty()) {
-                return ConsoleReply.of(ConsoleLine.error("Aucun objet ne s'appelle « " + wanted + " »."));
-            } else {
-                List<ConsoleLine> lines = new ArrayList<>();
-                lines.add(ConsoleLine.info("Plusieurs objets correspondent, précise le numéro :"));
-                matches.stream().limit(MAX_MATCHES).forEach(template -> lines.add(ConsoleLine.info(
-                        "  " + template.id() + " : " + template.name() + " (niveau " + template.level() + ")")));
-                if (matches.size() > MAX_MATCHES) {
-                    lines.add(ConsoleLine.info("  …"));
-                }
-                return new ConsoleReply(lines, Optional.empty());
-            }
-        }
-        int given = quantity;
         return gifts.giveItem(admin.character().id(), templateId.get(), quantity, perfect)
-                .map(template -> ConsoleReply.of(ConsoleLine.success(given + " × " + template.name() + " ("
+                .map(template -> ConsoleReply.of(ConsoleLine.success(quantity + " × " + template.name() + " ("
                         + template.id() + ")" + (perfect ? ", jet parfait" : "") + " dans ton sac.")))
-                .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Aucun objet numéro " + wanted + ".")));
+                .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Aucun objet numéro " + templateId.get() + ".")));
     }
 
     private ConsoleReply giveKamas(OnlinePlayer admin, List<String> arguments) {

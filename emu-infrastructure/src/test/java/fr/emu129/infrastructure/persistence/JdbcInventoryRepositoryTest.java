@@ -110,8 +110,6 @@ class JdbcInventoryRepositoryTest {
                 List.of(new ItemEffect(125, 10, 20), new ItemEffect(118, 1, 5))));
         assertThat(templates.findById(BREAD).orElseThrow().superType()).isEqualTo(ItemSuperType.FOOD);
         assertThat(templates.findById(1_234_567)).isEmpty();
-        assertThat(templates.findByName("D'ESSAI", 10)).extracting(ItemTemplate::id).containsExactly(HAT, BREAD);
-        assertThat(templates.findByName("100%", 10)).isEmpty();
     }
 
     @Test

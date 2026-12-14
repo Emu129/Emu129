@@ -5,7 +5,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -60,17 +59,6 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
             });
         }
         return found;
-    }
-
-    @Override
-    public List<ItemTemplate> findByName(String fragment, int limit) {
-        String pattern = "%" + fragment.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%")
-                .replace("_", "!_") + "%";
-        List<Integer> ids = jdbc.query("SELECT id FROM item_templates WHERE LOWER(name) LIKE ? ESCAPE '!' "
-                        + "ORDER BY id LIMIT ?",
-                (row, rowNumber) -> row.getInt("id"), pattern, limit);
-        Map<Integer, ItemTemplate> found = findByIds(ids);
-        return ids.stream().map(found::get).filter(Objects::nonNull).toList();
     }
 
     private List<ItemTemplate> load(String where, Object... arguments) {

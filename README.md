@@ -23,7 +23,7 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 | `WHERE` | carte, coordonnées, zone et cellule où tu te trouves |
 | `TP <carte> [cellule]` | aller sur une carte par son numéro |
 | `TPPOS <x> <y> [zone]` | aller à des coordonnées ; la zone départage, ex. `TPPOS 0 0 incarnam` |
-| `ITEM <numéro ou nom> [quantité] [MAX]` | te donner un objet dans ton sac ; `MAX` pour un jet parfait, ex. `ITEM coiffe du bouftou MAX` |
+| `ITEM <numéro> [quantité] [MAX]` | te donner un objet par son numéro ; `MAX` pour un jet parfait, ex. `ITEM 2411 MAX` (Coiffe du Bouftou) |
 | `KAMAS <montant>` | te donner des kamas |
 
 Pas encore : combats, échanges et boutiques, panoplies, conditions des objets (hors niveau), métiers.

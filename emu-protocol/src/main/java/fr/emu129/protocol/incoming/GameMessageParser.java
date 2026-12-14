@@ -43,6 +43,7 @@ public final class GameMessageParser {
             case "BM" -> parseChatMessage(raw, body);
             case "cC" -> parseChannelSubscription(raw, body);
             case "BA" -> new GameRequest.AdminCommand(body);
+            case "BD" -> new GameRequest.ServerTimeRequest();
             case "Ba" -> parseWorldMapTeleport(raw, body);
             case "GA" -> parseGameAction(raw, body);
             case "GK" -> parseActionEnd(raw, body);

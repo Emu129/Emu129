@@ -32,6 +32,7 @@ public final class ServerListPatcher {
 
     private static final int ACTION_PUSH = 0x96;
     private static final int ACTION_GET_VARIABLE = 0x1C;
+    private static final int ACTION_SET_VARIABLE = 0x1D;
     private static final int ACTION_INIT_ARRAY = 0x42;
     private static final int ACTION_INIT_OBJECT = 0x43;
     private static final int ACTION_SET_MEMBER = 0x4F;
@@ -70,7 +71,7 @@ public final class ServerListPatcher {
         return result;
     }
 
-    /** SR[id] = {n, d, l, p, t, c, date, rlng: []}, comme les entrées d'Ankama. */
+    /** SR[id] = {n, d, l, p, t, c, date, rlng: []}, comme les entrées d'Ankama, puis VERSION. */
     private byte[] entryCode() {
         ByteArrayOutputStream code = new ByteArrayOutputStream();
         push(code, "SR");
@@ -100,6 +101,12 @@ public final class ServerListPatcher {
         action(code, ACTION_PUSH, count.toByteArray());
         code.write(ACTION_INIT_OBJECT);
         code.write(ACTION_SET_MEMBER);
+        // VERSION = notre version : le client la garde en cache et ne retélécharge plus le fichier.
+        ByteArrayOutputStream version = new ByteArrayOutputStream();
+        string(version, "VERSION");
+        integer(version, version());
+        action(code, ACTION_PUSH, version.toByteArray());
+        code.write(ACTION_SET_VARIABLE);
         code.write(0);
         return code.toByteArray();
     }

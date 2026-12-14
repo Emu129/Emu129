@@ -27,16 +27,20 @@ class LangFilesTest {
     void setUp() throws IOException {
         Path swf = Files.createDirectories(directory.resolve("lang").resolve("swf"));
         Files.writeString(directory.resolve("lang").resolve("versions_fr.txt"),
-                "&f=guilds,fr,93|servers,fr,282|shortcuts,fr,226|");
+                "&f=guilds,fr,93|servers,fr,282|shortcuts,fr,226|npc,fr,494|");
         Files.write(swf.resolve("servers_fr_282.swf"), minimalSwf());
+        Files.write(swf.resolve("guilds_fr_91.swf"), minimalSwf());
+        Files.write(swf.resolve("guilds_fr_109.swf"), minimalSwf());
+        Files.write(swf.resolve("shortcuts_fr_226.swf"), minimalSwf());
         lang = new LangFiles(directory, SERVER);
         version = new ServerListPatcher(SERVER).version();
     }
 
     @Test
-    void announcesItsOwnVersionOfTheServerList() {
+    void announcesItsOwnServerListAndOnlyFilesThatExist() {
+        // guilds 93 n'existe pas : la version 109 présente est annoncée, sinon le client s'arrête dessus.
         assertThat(lang.versions("fr"))
-                .contains("&f=guilds,fr,93|servers,fr," + version + "|shortcuts,fr,226|");
+                .contains("&f=guilds,fr,109|servers,fr," + version + "|shortcuts,fr,226|npc,fr,494|");
     }
 
     @Test
@@ -53,6 +57,7 @@ class LangFilesTest {
         String content = new String(patched, StandardCharsets.UTF_8);
         assertThat(content).contains("Mon serveur", "Rien que pour moi", "rlng");
         assertThat(content.indexOf("Mon serveur")).isLessThan(patched.length - 4);
+        assertThat(content).contains("VERSION");
     }
 
     @Test

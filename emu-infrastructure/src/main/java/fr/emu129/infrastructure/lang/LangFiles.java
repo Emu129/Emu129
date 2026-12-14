@@ -5,12 +5,19 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Les fichiers lang servis au client, avec la liste des serveurs remplacée par la nôtre :
@@ -19,11 +26,14 @@ import java.util.regex.Pattern;
  */
 public final class LangFiles {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(LangFiles.class);
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2}");
+    private static final String SERVERS = "servers";
 
     private final Path directory;
     private final ServerListPatcher patcher;
     private final Map<String, byte[]> patchedServerLists = new ConcurrentHashMap<>();
+    private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
     /** @param directory dossier qui contient lang/versions_fr.txt et lang/swf/ */
     public LangFiles(Path directory, ServerIdentity server) {
@@ -31,15 +41,19 @@ public final class LangFiles {
         this.patcher = new ServerListPatcher(server);
     }
 
-    /** versions_&lt;langue&gt;.txt, avec notre version du fichier « servers » s'il y en a un. */
+    /**
+     * versions_&lt;langue&gt;.txt tel que le client doit le lire : chaque fichier annoncé existe vraiment
+     * dans lang/swf (sinon sa version la plus récente présente est annoncée à la place), et le fichier
+     * « servers » est remplacé par le nôtre. Un seul fichier introuvable suffit à arrêter le chargement
+     * des fichiers lang dans le client : noms des PNJ, des cartes et raccourcis clavier manquent alors.
+     */
     public Optional<String> versions(String language) {
-        if (!LANGUAGE.matcher(language).matches() || !Files.isRegularFile(versionsFile(language))) {
-            return Optional.empty();
-        }
-        String versions = read(versionsFile(language));
-        return Optional.of(originalServerListVersion(language).map(original -> versions.replace(
-                serversEntry(language, original), serversEntry(language, String.valueOf(patcher.version()))))
-                .orElse(versions));
+        return entries(language).map(entries -> {
+            StringBuilder versions = new StringBuilder("&f=");
+            entries.forEach((name, version) -> versions.append(name).append(',').append(language).append(',')
+                    .append(name.equals(SERVERS) ? String.valueOf(patcher.version()) : version).append('|'));
+            return versions.toString();
+        });
     }
 
     /** servers_&lt;langue&gt;_&lt;version&gt;.swf, pour la version que nous avons annoncée. */
@@ -47,25 +61,57 @@ public final class LangFiles {
         if (version != patcher.version()) {
             return Optional.empty();
         }
-        return originalServerListVersion(language).map(original -> patchedServerLists.computeIfAbsent(language,
-                ignored -> patcher.patch(readBytes(directory.resolve("lang").resolve("swf")
-                        .resolve("servers_" + language + "_" + original + ".swf")))));
+        return entries(language).map(entries -> entries.get(SERVERS)).map(original ->
+                patchedServerLists.computeIfAbsent(language, ignored -> patcher.patch(readBytes(
+                        swf(language, SERVERS, original)))));
     }
 
-    private Optional<String> originalServerListVersion(String language) {
+    /** Fichiers annoncés par versions_&lt;langue&gt;.txt, dans l'ordre, avec la version réellement présente. */
+    private Optional<Map<String, String>> entries(String language) {
         if (!LANGUAGE.matcher(language).matches() || !Files.isRegularFile(versionsFile(language))) {
             return Optional.empty();
         }
-        Matcher entry = Pattern.compile("servers," + language + ",(\\d+)").matcher(read(versionsFile(language)));
-        return entry.find() ? Optional.of(entry.group(1)) : Optional.empty();
+        Map<String, String> entries = new LinkedHashMap<>();
+        Matcher entry = Pattern.compile("([A-Za-z]+)," + language + ",(\\d+)").matcher(read(versionsFile(language)));
+        while (entry.find()) {
+            String name = entry.group(1);
+            String version = entry.group(2);
+            if (!Files.isRegularFile(swf(language, name, version))) {
+                Optional<String> present = latestPresentVersion(language, name);
+                if (present.isPresent()) {
+                    if (warned.add(language + name)) {
+                        LOGGER.warn("lang/swf/{}_{}_{}.swf is missing: version {} announced instead", name,
+                                language, version, present.get());
+                    }
+                    version = present.get();
+                } else if (warned.add(language + name)) {
+                    LOGGER.warn("lang/swf/{}_{}_{}.swf is missing and has no other version", name, language,
+                            version);
+                }
+            }
+            entries.put(name, version);
+        }
+        return Optional.of(entries);
+    }
+
+    private Optional<String> latestPresentVersion(String language, String name) {
+        Pattern file = Pattern.compile(Pattern.quote(name + "_" + language + "_") + "(\\d+)\\.swf");
+        try (Stream<Path> files = Files.list(directory.resolve("lang").resolve("swf"))) {
+            return files.map(path -> file.matcher(path.getFileName().toString()))
+                    .filter(Matcher::matches)
+                    .map(matcher -> matcher.group(1))
+                    .max(Comparator.comparingInt(Integer::parseInt));
+        } catch (IOException exception) {
+            return Optional.empty();
+        }
+    }
+
+    private Path swf(String language, String name, String version) {
+        return directory.resolve("lang").resolve("swf").resolve(name + "_" + language + "_" + version + ".swf");
     }
 
     private Path versionsFile(String language) {
         return directory.resolve("lang").resolve("versions_" + language + ".txt");
-    }
-
-    private static String serversEntry(String language, String version) {
-        return "servers," + language + "," + version + "|";
     }
 
     private static String read(Path file) {

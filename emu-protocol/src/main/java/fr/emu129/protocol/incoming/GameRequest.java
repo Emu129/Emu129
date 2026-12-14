@@ -92,6 +92,10 @@ public sealed interface GameRequest extends ClientMessage {
     record AdminCommand(String commandLine) implements GameRequest {
     }
 
+    /** BD : le client demande la date et l'heure du serveur, pour son horloge et le calendrier du jeu. */
+    record ServerTimeRequest() implements GameRequest {
+    }
+
     /** BaM : clic d'un maître du jeu sur la carte du monde, aux coordonnées x,y. */
     record AdminWorldMapTeleport(int x, int y) implements GameRequest {
     }

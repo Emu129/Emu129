@@ -1,5 +1,6 @@
 package fr.emu129.network.game;
 
+import java.time.ZonedDateTime;
 import java.util.Objects;
 import java.util.function.Supplier;
 
@@ -92,6 +93,7 @@ final class InGameHandler {
             case GameRequest.ChannelSubscription subscription -> subscribe(subscription);
             case GameRequest.MovementRequest movement -> startMovement(movement);
             case GameRequest.ActionFinished finished -> finishMovement();
+            case GameRequest.ServerTimeRequest time -> sendServerTime();
             case GameRequest.AdminCommand command -> runConsole(
                     () -> useCases.adminConsole().execute(character.id(), command.commandLine()));
             case GameRequest.AdminWorldMapTeleport click -> runConsole(
@@ -175,6 +177,13 @@ final class InGameHandler {
         sink.send(subscription.enabled()
                 ? new ChatResponse.ChannelsEnabled(subscription.channels())
                 : new ChatResponse.ChannelsDisabled(subscription.channels()));
+    }
+
+    private void sendServerTime() {
+        ZonedDateTime now = ZonedDateTime.now();
+        sink.send(new InGameResponse.ServerDate(now.toLocalDate()));
+        sink.send(new InGameResponse.ServerTime(now.toInstant().toEpochMilli()
+                + now.getOffset().getTotalSeconds() * 1000L));
     }
 
     private void runConsole(Supplier<ConsoleReply> command) {

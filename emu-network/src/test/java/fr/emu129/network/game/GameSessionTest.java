@@ -217,6 +217,10 @@ class GameSessionTest {
         session.onMessage("GKK0");
         assertThat(sink.sent()).endsWith("GA;2;9;", "GDM|7412|0711291819|", "fC0");
 
+        session.onMessage("BD");
+        assertThat(sink.sent().get(sink.sent().size() - 2)).matches("BD6\\d\\d\\|\\d{1,2}\\|\\d{1,2}");
+        assertThat(sink.last()).matches("BT\\d{13}");
+
         session.onMessage("BAhop");
         assertThat(sink.last()).isEqualTo("BAT1Commande inconnue : hop");
         session.onMessage("BATP 7412");

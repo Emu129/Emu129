@@ -1,5 +1,6 @@
 package fr.emu129.protocol.outgoing;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -240,6 +241,32 @@ public sealed interface InGameResponse extends ServerMessage {
         @Override
         public String encode() {
             return "BN";
+        }
+    }
+
+    /**
+     * BD : date du calendrier du jeu. L'année du jeu est l'année réelle moins 1370, le mois commence à 0.
+     */
+    record ServerDate(LocalDate date) implements InGameResponse {
+
+        private static final int GAME_YEAR_OFFSET = 1370;
+
+        public ServerDate {
+            Objects.requireNonNull(date, "date");
+        }
+
+        @Override
+        public String encode() {
+            return "BD" + (date.getYear() - GAME_YEAR_OFFSET) + '|' + (date.getMonthValue() - 1) + '|'
+                    + date.getDayOfMonth();
+        }
+    }
+
+    /** BT : heure du serveur, en millisecondes depuis 1970 décalées du fuseau local (le client l'affiche telle quelle). */
+    record ServerTime(long localMillis) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "BT" + localMillis;
         }
     }
 }

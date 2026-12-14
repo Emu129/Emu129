@@ -17,6 +17,14 @@ public record MapMonsterRules(int mapId, List<MonsterGrade> pool, int groupCount
         }
     }
 
+    public MapMonsterRules withSettings(int newGroupCount, int newMaxGroupSize) {
+        return new MapMonsterRules(mapId, pool, newGroupCount, newMaxGroupSize);
+    }
+
+    public MapMonsterRules withPool(List<MonsterGrade> newPool) {
+        return new MapMonsterRules(mapId, newPool, groupCount, maxGroupSize);
+    }
+
     public boolean spawnsNothing() {
         return pool.isEmpty() || groupCount == 0 || maxGroupSize == 0;
     }

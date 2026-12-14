@@ -14,15 +14,20 @@ import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
-import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
@@ -43,6 +48,7 @@ import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPopulator;
 
 /** Le maître du jeu se donne des objets, les porte, et les autres le voient. */
 class InventoryServicesTest {
@@ -71,7 +77,10 @@ class InventoryServicesTest {
             new MapPosition(MAP, 311));
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,
             new TeleportService(presence, maps, characters, events),
-            new Gifts(templates, inventories, new SplittableRandom(1)));
+            new Gifts(templates, inventories, new SplittableRandom(1)),
+            new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(),
+                    new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
+                    new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)));
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories);
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();

@@ -1,5 +1,6 @@
 package fr.emu129.application.service.game;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,9 @@ import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapPopulation;
 import fr.emu129.domain.world.MapPopulator;
@@ -25,7 +28,7 @@ import fr.emu129.domain.world.Orientation;
 
 /**
  * PNJ et monstres de chaque carte, placés la première fois qu'un joueur la regarde puis gardés tant que
- * le serveur tourne. Sans combat, rien ne les fait disparaître.
+ * le serveur tourne. Sans combat, seule la console des maîtres du jeu les change.
  */
 public final class MapPopulations {
 
@@ -57,9 +60,66 @@ public final class MapPopulations {
         populations.computeIfPresent(mapId, (id, population) -> new MapPopulation(population.npcs(),
                 population.monsterGroups().stream()
                         .map(group -> group.actorId() == actorId
-                                ? new MonsterGroup(actorId, cellId, orientation, group.members())
+                                ? group.movedTo(cellId, orientation)
                                 : group)
                         .toList()));
+    }
+
+    /** Pose un groupe de plus sur la carte ; il reçoit un identifiant libre. */
+    public MonsterGroup addMonsterGroup(GameMap map, int cellId, Orientation orientation,
+                                        List<MonsterGroup.Member> members, boolean temporary) {
+        MonsterGroup[] added = new MonsterGroup[1];
+        populations.compute(map.id(), (id, current) -> {
+            MapPopulation population = current == null ? populate(map) : current;
+            added[0] = new MonsterGroup(nextActorId(population), cellId, orientation, members, temporary);
+            List<MonsterGroup> groups = new ArrayList<>(population.monsterGroups());
+            groups.add(added[0]);
+            return new MapPopulation(population.npcs(), groups);
+        });
+        return added[0];
+    }
+
+    /** Pose un PNJ de plus sur la carte ; il reçoit un identifiant libre. */
+    public Npc addNpc(GameMap map, NpcTemplate template, int cellId, Orientation orientation) {
+        Npc[] added = new Npc[1];
+        populations.compute(map.id(), (id, current) -> {
+            MapPopulation population = current == null ? populate(map) : current;
+            added[0] = new Npc(nextActorId(population), template, cellId, orientation);
+            List<Npc> npcList = new ArrayList<>(population.npcs());
+            npcList.add(added[0]);
+            return new MapPopulation(npcList, population.monsterGroups());
+        });
+        return added[0];
+    }
+
+    /** Retire un PNJ de la carte ; sans effet s'il n'y est plus. */
+    public void removeNpc(int mapId, int actorId) {
+        populations.computeIfPresent(mapId, (id, population) -> new MapPopulation(
+                population.npcs().stream().filter(npc -> npc.actorId() != actorId).toList(),
+                population.monsterGroups()));
+    }
+
+    /**
+     * Replace PNJ et monstres d'après la base, comme au premier regard sur la carte : les groupes temporaires
+     * disparaissent.
+     *
+     * @return l'ancienne population (vide si la carte n'était pas peuplée) et la nouvelle
+     */
+    public Repopulation repopulate(GameMap map) {
+        MapPopulation fresh = populate(map);
+        MapPopulation previous = populations.put(map.id(), fresh);
+        return new Repopulation(previous == null ? MapPopulation.EMPTY : previous, fresh);
+    }
+
+    private static int nextActorId(MapPopulation population) {
+        int lowest = Stream.concat(population.npcs().stream().map(Npc::actorId),
+                        population.monsterGroups().stream().map(MonsterGroup::actorId))
+                .min(Integer::compare)
+                .orElse(0);
+        return Math.min(lowest, 0) - 1;
+    }
+
+    public record Repopulation(MapPopulation previous, MapPopulation current) {
     }
 
     private MapPopulation populate(GameMap map) {

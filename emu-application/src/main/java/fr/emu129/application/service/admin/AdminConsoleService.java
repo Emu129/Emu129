@@ -35,14 +35,16 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     private final MapRepository maps;
     private final TeleportUseCase teleport;
     private final Gifts gifts;
+    private final MapCommands mapCommands;
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
-                               Gifts gifts) {
+                               Gifts gifts, MapCommands mapCommands) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
+        this.mapCommands = Objects.requireNonNull(mapCommands, "mapCommands");
         register(new Command("HELP", "HELP", "liste des commandes", (admin, arguments) -> help()), "?");
         register(new Command("WHERE", "WHERE", "carte et cellule où tu te trouves", (admin, arguments) -> where(admin)),
                 "INFOS", "POS");
@@ -54,6 +56,20 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("ITEM", "ITEM <numéro> [quantité] [MAX]",
                 "te donner un objet par son numéro, rangé dans ton sac (MAX : jet parfait)", this::giveItem), "OBJET");
         register(new Command("KAMAS", "KAMAS <montant>", "te donner des kamas", this::giveKamas));
+        register(new Command("MOBSPAWN", "MOBSPAWN <monstre>[:niveau] …",
+                "poser sur ta cellule un groupe temporaire (jamais réapparu), ex. MOBSPAWN 31 31:4 34",
+                mapCommands::spawnGroup), "SPAWNMOB");
+        register(new Command("MOBRELOAD", "MOBRELOAD", "replacer les monstres et PNJ de la carte d'après la base",
+                mapCommands::reload), "RELOADMOBS");
+        register(new Command("MOBRULES", "MOBRULES [groupes taille]",
+                "voir ou changer le nombre de groupes et leur taille maximale sur la carte", mapCommands::rules),
+                "MOBPROPS");
+        register(new Command("MOBPOOL", "MOBPOOL [ADD|DEL <monstre> [niveau]]",
+                "voir, ajouter ou retirer les monstres possibles sur la carte", mapCommands::pool));
+        register(new Command("NPCADD", "NPCADD <pnj> [orientation]", "poser un PNJ sur ta cellule (enregistré)",
+                mapCommands::addNpc), "ADDNPC");
+        register(new Command("NPCDEL", "NPCDEL [cellule]", "retirer le PNJ sur ou à côté de toi (enregistré)",
+                mapCommands::removeNpc), "DELNPC");
     }
 
     @Override

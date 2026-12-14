@@ -310,6 +310,11 @@ class GameSessionTest {
         connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.MAP, CRA, new ChatText("Salut"), ""));
         connection.notify(new GameNotification.PlayerDisappeared(new CharacterId(4)));
         assertThat(sink.sent()).endsWith("cMK|9|Archer|Salut|", "GM|-4");
+        connection.notify(new GameNotification.InhabitantsAppeared(List.of(), List.of(new MonsterGroup(-5, 200,
+                Orientation.SOUTH_WEST, List.of(new MonsterGroup.Member(
+                        new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2)), 2)), true))));
+        connection.notify(new GameNotification.InhabitantRemoved(-5));
+        assertThat(sink.sent()).endsWith("GM|+200;3;0;-5;31;-3;1563^100;2;-1,-1,-1;0,0,0,0;", "GM|--5");
 
         session.onMessage("cC-:");
         connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.TRADE, CRA, new ChatText("Pub"), ""));

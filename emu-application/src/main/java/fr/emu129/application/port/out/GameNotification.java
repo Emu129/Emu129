@@ -1,5 +1,6 @@
 package fr.emu129.application.port.out;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -13,6 +14,8 @@ import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
@@ -40,6 +43,18 @@ public sealed interface GameNotification {
         public MonsterGroupMoving {
             Objects.requireNonNull(path, "path");
         }
+    }
+
+    /** Des PNJ ou des groupes de monstres apparaissent sur la carte. */
+    record InhabitantsAppeared(List<Npc> npcs, List<MonsterGroup> monsterGroups) implements GameNotification {
+        public InhabitantsAppeared {
+            npcs = List.copyOf(npcs);
+            monsterGroups = List.copyOf(monsterGroups);
+        }
+    }
+
+    /** Un PNJ ou un groupe de monstres quitte la carte. */
+    record InhabitantRemoved(int actorId) implements GameNotification {
     }
 
     /** Un personnage quitte la carte. */

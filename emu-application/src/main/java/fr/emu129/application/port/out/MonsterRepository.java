@@ -20,4 +20,9 @@ public interface MonsterRepository {
 
     List<FixedMonsterGroup> findFixedGroups(int mapId);
 
+    /**
+     * Remplace ce que la carte fait apparaître (nombre et taille des groupes, monstres possibles). Chaque niveau
+     * du pool doit être l'un des grades du monstre.
+     */
+    void replaceRules(MapMonsterRules rules);
 }

@@ -12,13 +12,17 @@ import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
-import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
@@ -33,8 +37,17 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.monster.MapMonsterRules;
+import fr.emu129.domain.monster.MonsterGrade;
+import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.Orientation;
 
 class AdminConsoleServiceTest {
 
@@ -45,6 +58,9 @@ class AdminConsoleServiceTest {
     /** Cellule praticable, et la même avec un mouvement à 0 (troisième caractère). */
     private static final String WALKABLE = "HhGaeaaaaa";
     private static final String BLOCKED = "Hhaaeaaaaa";
+    private static final int LARVA = 31;
+    private static final int TOFU = 34;
+    private static final int GUARD = 100;
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -55,9 +71,14 @@ class AdminConsoleServiceTest {
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events,
             characters, new MapPosition(START_MAP, 311));
     private final InMemoryItemTemplates itemTemplates = new InMemoryItemTemplates();
+    private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
+    private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
+    private final MapPopulations populations = new MapPopulations(npcs, monsters, new InMemoryTeleporters(),
+            new MapPopulator(new SplittableRandom(3)));
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,
             new TeleportService(presence, maps, characters, events),
-            new Gifts(itemTemplates, inventories, new SplittableRandom(1)));
+            new Gifts(itemTemplates, inventories, new SplittableRandom(1)),
+            new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom(5)));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;
@@ -74,6 +95,11 @@ class AdminConsoleServiceTest {
         maps.place(INCARNAM_MAP, "Champs", "Incarnam", "Zone de départ");
         maps.place(FAR_MAP, "Champs", "Incarnam", "Zone de départ");
         maps.place(FAR_MAP + 1, "Plage", "Île des Wabbits", "Îles lointaines");
+        monsters.saveMonsters(List.of(
+                new MonsterTemplate(LARVA, "Larve Bleue", 1563, MonsterTemplate.DEFAULT_COLORS, List.of(2, 4, 6)),
+                new MonsterTemplate(TOFU, "Tofu", 1559, MonsterTemplate.DEFAULT_COLORS, List.of(1))));
+        npcs.saveTemplates(List.of(new NpcTemplate(GUARD, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0,
+                -1)));
         admin = character("Gardien");
         player = character("Joueur");
         enterGame.enterGame(admin, adminConnection, true);
@@ -142,7 +168,7 @@ class AdminConsoleServiceTest {
         assertThat(errorOf("TP 1")).contains("aucune cellule praticable");
         assertThat(errorOf("TP abc")).startsWith("Usage");
         assertThat(errorOf("DANSE")).contains("Commande inconnue");
-        assertThat(console.execute(admin.id(), "help").lines()).hasSize(6);
+        assertThat(console.execute(admin.id(), "help").lines()).hasSize(12);
     }
 
     @Test
@@ -158,6 +184,102 @@ class AdminConsoleServiceTest {
     void whereShowsThePosition() {
         assertThat(console.execute(admin.id(), "where").lines()).singleElement().extracting(ConsoleLine::text)
                 .asString().isEqualTo("Carte 7411 (4,-19 — Amakna, Le village), cellule 100");
+    }
+
+    @Test
+    void temporaryGroupAppearsOnTheGameMasterCellUntilTheMapIsReloaded() {
+        assertThat(successOf("MOBSPAWN 31 31:4 34")).contains("cellule 100", "Larve Bleue (31) niv. 4", "Tofu");
+
+        GameNotification.InhabitantsAppeared appeared = (GameNotification.InhabitantsAppeared)
+                neighbour.received().getFirst();
+        MonsterGroup group = appeared.monsterGroups().getFirst();
+        assertThat(group.temporary()).isTrue();
+        assertThat(group.cellId()).isEqualTo(100);
+        assertThat(group.members()).extracting(MonsterGroup.Member::level).hasSize(3).element(1).isEqualTo(4);
+        assertThat(populations.ifPopulated(START_MAP).orElseThrow().monsterGroups()).containsExactly(group);
+
+        neighbour.received().clear();
+        assertThat(successOf("MOBRELOAD")).contains("0 groupe(s)");
+        assertThat(neighbour.received()).containsExactly(new GameNotification.InhabitantRemoved(group.actorId()));
+        assertThat(populations.ifPopulated(START_MAP).orElseThrow().monsterGroups()).isEmpty();
+    }
+
+    @Test
+    void spawnRefusesUnknownMonstersAndLevels() {
+        assertThat(errorOf("MOBSPAWN 31:5")).contains("Larve Bleue (31) n'existe qu'aux niveaux 2, 4, 6");
+        assertThat(errorOf("MOBSPAWN 999")).contains("Aucun monstre numéro 999");
+        assertThat(errorOf("MOBSPAWN")).startsWith("Usage");
+        assertThat(errorOf("MOBSPAWN 31 31 31 31 31 31 31 31 31")).startsWith("Usage");
+        assertThat(neighbour.received()).isEmpty();
+    }
+
+    @Test
+    void npcsArePlacedAndRemovedInTheWorldDatabase() {
+        assertThat(successOf("NPCADD 100 3")).contains("Garde (100) posé cellule 100, orientation 3");
+        assertThat(npcs.findSpawnsOn(START_MAP)).containsExactly(
+                new NpcSpawn(GUARD, new MapPosition(START_MAP, 100), Orientation.fromId(3).orElseThrow()));
+        Npc npc = ((GameNotification.InhabitantsAppeared) neighbour.received().getFirst()).npcs().getFirst();
+        assertThat(npc.cellId()).isEqualTo(100);
+
+        assertThat(errorOf("NPCADD 100")).contains("occupe déjà");
+        assertThat(errorOf("NPCADD 555")).contains("Aucun PNJ numéro 555");
+
+        neighbour.received().clear();
+        assertThat(successOf("NPCDEL")).contains("Garde (100) retiré de la cellule 100");
+        assertThat(npcs.findSpawnsOn(START_MAP)).isEmpty();
+        assertThat(neighbour.received()).containsExactly(new GameNotification.InhabitantRemoved(npc.actorId()));
+        assertThat(errorOf("NPCDEL")).contains("Cette carte n'en a aucun");
+    }
+
+    @Test
+    void npcAwayFromTheGameMasterIsRemovedByItsCell() {
+        npcs.placeNpc(new NpcSpawn(GUARD, new MapPosition(START_MAP, 300), Orientation.DEFAULT));
+
+        assertThat(errorOf("NPCDEL")).contains("Garde (100) cellule 300");
+        assertThat(successOf("NPCDEL 300")).contains("retiré de la cellule 300");
+        assertThat(npcs.findSpawnsOn(START_MAP)).isEmpty();
+    }
+
+    @Test
+    void spawnRulesAndPoolAreShownChangedAndAppliedAtOnce() {
+        assertThat(infoOf("MOBRULES")).contains("Aucune règle");
+        assertThat(infoOf("MOBPOOL")).contains("Aucun monstre possible");
+
+        assertThat(successOf("MOBPOOL ADD 31")).contains("niveau 2, 4, 6", "Règle créée : 3 groupe(s)",
+                "3 groupe(s) de monstres");
+        assertThat(neighbour.received()).singleElement().isInstanceOfSatisfying(
+                GameNotification.InhabitantsAppeared.class,
+                appeared -> assertThat(appeared.monsterGroups()).hasSize(3));
+        successOf("MOBPOOL ADD 31 4");
+        successOf("MOBRULES 5 2");
+        assertThat(monsters.findRules(START_MAP)).contains(new MapMonsterRules(START_MAP, List.of(
+                new MonsterGrade(LARVA, 2), new MonsterGrade(LARVA, 4), new MonsterGrade(LARVA, 6),
+                new MonsterGrade(LARVA, 4)), 5, 2));
+        assertThat(populations.ifPopulated(START_MAP).orElseThrow().monsterGroups()).hasSize(5)
+                .allSatisfy(group -> assertThat(group.members()).hasSizeLessThanOrEqualTo(2));
+        assertThat(infoOf("MOBRULES")).contains("5 groupe(s) à la fois, jusqu'à 2 monstre(s)", "1 monstre(s) possible");
+        assertThat(console.execute(admin.id(), "MOBPOOL").lines()).extracting(ConsoleLine::text)
+                .contains("Larve Bleue (31) : niveau 2, 4 (×2), 6");
+
+        successOf("MOBPOOL DEL 31 4");
+        assertThat(monsters.findRules(START_MAP).orElseThrow().pool()).extracting(MonsterGrade::level)
+                .containsExactly(2, 6);
+        assertThat(errorOf("MOBPOOL DEL 34")).contains("n'est pas dans le pool");
+        assertThat(errorOf("MOBPOOL ADD 31 5")).contains("niveaux 2, 4, 6");
+        assertThat(errorOf("MOBRULES 0 9")).startsWith("Usage");
+        assertThat(errorOf("MOBPOOL KEEP 31")).startsWith("Usage");
+    }
+
+    private String successOf(String commandLine) {
+        ConsoleReply reply = console.execute(admin.id(), commandLine);
+        assertThat(reply.lines()).singleElement().extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
+        return reply.lines().getFirst().text();
+    }
+
+    private String infoOf(String commandLine) {
+        ConsoleReply reply = console.execute(admin.id(), commandLine);
+        assertThat(reply.lines()).singleElement().extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.INFO);
+        return reply.lines().getFirst().text();
     }
 
     private String errorOf(String commandLine) {

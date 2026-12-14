@@ -1,6 +1,7 @@
 package fr.emu129.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -24,9 +25,11 @@ import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
+import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapPlace;
+import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.Teleporter;
 
 /** Les migrations de la base monde (schéma et contenu) et les dépôts qui la lisent, sur une vraie base SQLite. */
@@ -39,6 +42,7 @@ class JdbcWorldRepositoriesTest {
 
     private static JdbcTemplate jdbc;
     private static JdbcMapRepository maps;
+    private static TransactionTemplate transaction;
 
     @BeforeAll
     static void migrateDatabase() {
@@ -48,7 +52,8 @@ class JdbcWorldRepositoriesTest {
         dataSource.setUrl("jdbc:sqlite:" + directory.resolve("world.db"));
         Flyway.configure().dataSource(dataSource).locations("classpath:db/world").load().migrate();
         jdbc = new JdbcTemplate(dataSource);
-        maps = new JdbcMapRepository(jdbc, new TransactionTemplate(new DataSourceTransactionManager(dataSource)));
+        transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        maps = new JdbcMapRepository(jdbc, transaction);
     }
 
     @Test
@@ -120,7 +125,7 @@ class JdbcWorldRepositoriesTest {
 
     @Test
     void readsMonstersInLevelsAlthoughTablesStoreGrades() {
-        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc);
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
 
         assertThat(monsters.findMonsters(Set.of(31)).get(31).name()).isEqualTo("Larve Bleue");
         MapMonsterRules rules = monsters.findRules(5).orElseThrow();
@@ -131,6 +136,34 @@ class JdbcWorldRepositoriesTest {
         }
         List<FixedMonsterGroup> fixed = monsters.findFixedGroups(534);
         assertThat(fixed).extracting(FixedMonsterGroup::position).contains(new MapPosition(534, 211));
+    }
+
+    @Test
+    void gameMastersEditNpcsAndMonsterRulesOfAMap() {
+        int mapId = jdbc.queryForObject(
+                "SELECT MIN(id) FROM maps WHERE id NOT IN (SELECT map_id FROM map_monster_spawns)", Integer.class);
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+        NpcSpawn spawn = new NpcSpawn(192, new MapPosition(mapId, 1), Orientation.SOUTH_WEST);
+
+        npcs.placeNpc(spawn);
+        assertThat(npcs.findSpawnsOn(mapId)).contains(spawn);
+        assertThat(npcs.removeNpc(spawn.position())).isTrue();
+        assertThat(npcs.removeNpc(spawn.position())).isFalse();
+        assertThat(npcs.findSpawnsOn(mapId)).doesNotContain(spawn);
+
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+        int larva = monsters.findMonsters(Set.of(31)).get(31).levels().getFirst();
+        MapMonsterRules rules = new MapMonsterRules(mapId, List.of(new MonsterGrade(31, larva),
+                new MonsterGrade(31, larva)), 2, 5);
+        monsters.replaceRules(rules);
+        assertThat(monsters.findRules(mapId)).contains(rules);
+        monsters.replaceRules(rules.withSettings(4, 1).withPool(List.of()));
+        assertThat(monsters.findRules(mapId)).contains(new MapMonsterRules(mapId, List.of(), 4, 1));
+        assertThatThrownBy(() -> monsters.replaceRules(rules.withPool(List.of(new MonsterGrade(31, 999)))))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(monsters.findRules(mapId)).as("a refused pool changes nothing")
+                .contains(new MapMonsterRules(mapId, List.of(), 4, 1));
+        assertThat(jdbc.queryForList("PRAGMA foreign_key_check")).isEmpty();
     }
 
     @Test

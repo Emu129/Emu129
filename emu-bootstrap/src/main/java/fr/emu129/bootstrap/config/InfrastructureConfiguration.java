@@ -88,7 +88,7 @@ class InfrastructureConfiguration {
 
     @Bean
     JdbcMonsterRepository monsterRepository(WorldDatabase world) {
-        return new JdbcMonsterRepository(world.jdbc());
+        return new JdbcMonsterRepository(world.jdbc(), world.transaction());
     }
 
     @Bean

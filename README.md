@@ -25,6 +25,17 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 | `TPPOS <x> <y> [zone]` | aller à des coordonnées ; la zone départage, ex. `TPPOS 0 0 incarnam` |
 | `ITEM <numéro> [quantité] [MAX]` | te donner un objet par son numéro ; `MAX` pour un jet parfait, ex. `ITEM 2411 MAX` (Coiffe du Bouftou) |
 | `KAMAS <montant>` | te donner des kamas |
+| `MOBSPAWN <monstre>[:niveau] …` | poser sur ta cellule un groupe temporaire (1 à 8 monstres, niveau au hasard parmi ses grades si absent), ex. `MOBSPAWN 31 31:4 34` ; il disparaît au prochain `MOBRELOAD` ou redémarrage et ne réapparaît jamais |
+| `MOBRELOAD` | replacer les monstres et PNJ de la carte d'après la base monde (les groupes temporaires disparaissent) |
+| `MOBRULES [groupes taille]` | voir, ou changer, le nombre de groupes de la carte et leur taille maximale, ex. `MOBRULES 4 6` |
+| `MOBPOOL` | lister les monstres qui peuvent apparaître sur la carte, avec leurs niveaux |
+| `MOBPOOL ADD <monstre> [niveau]` / `MOBPOOL DEL <monstre> [niveau]` | ajouter ou retirer un monstre du pool de la carte ; sans niveau, tous ses grades |
+| `NPCADD <pnj> [orientation]` | poser un PNJ sur ta cellule, tourné comme toi ou selon l'orientation (0 à 7) |
+| `NPCDEL [cellule]` | retirer le PNJ sur ta cellule ou juste à côté, ou celui de la cellule donnée |
+
+`MOBRULES`, `MOBPOOL ADD/DEL`, `NPCADD` et `NPCDEL` écrivent dans `data\world.db` et s'appliquent tout de
+suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
+une migration.
 
 Pas encore : combats, échanges et boutiques, panoplies, conditions des objets (hors niveau), métiers.
 

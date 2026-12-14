@@ -115,6 +115,18 @@ public final class JdbcNpcRepository implements NpcRepository {
         return actions.isEmpty() ? Optional.empty() : Optional.of(new NpcAnswer(id, actions));
     }
 
+    @Override
+    public void placeNpc(NpcSpawn spawn) {
+        jdbc.update("INSERT INTO npc_placements (map_id, cell_id, template_id, orientation) VALUES (?, ?, ?, ?)",
+                spawn.position().mapId(), spawn.position().cellId(), spawn.templateId(), spawn.orientation().id());
+    }
+
+    @Override
+    public boolean removeNpc(MapPosition position) {
+        return jdbc.update("DELETE FROM npc_placements WHERE map_id = ? AND cell_id = ?", position.mapId(),
+                position.cellId()) > 0;
+    }
+
     /** Format attendu par le client : cinq numéros de dessin hexadécimaux, 0 pour un emplacement vide. */
     private static String accessories(ResultSet row) throws SQLException {
         StringBuilder text = new StringBuilder();

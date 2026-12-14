@@ -55,4 +55,9 @@ public final class InMemoryMonsterRepository implements MonsterRepository {
     public void saveFixedGroups(Collection<FixedMonsterGroup> groups) {
         fixedGroups.addAll(groups);
     }
+
+    @Override
+    public void replaceRules(MapMonsterRules newRules) {
+        rules.put(newRules.mapId(), newRules);
+    }
 }

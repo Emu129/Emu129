@@ -6,8 +6,8 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.world.PathStep;
 
 /**
- * Combats contre les monstres. Tout ce que voient les combattants leur parvient par leur connexion ; les
- * méthodes ne disent que si la demande a été prise en compte.
+ * Combats contre les monstres et entre joueurs (défis, agressions). Tout ce que voient les combattants leur parvient
+ * par leur connexion ; les méthodes ne disent que si la demande a été prise en compte.
  */
 public interface FightUseCase {
 
@@ -19,6 +19,26 @@ public interface FightUseCase {
     boolean engageMonsters(CharacterId characterId);
 
     boolean isFighting(CharacterId characterId);
+
+    /**
+     * Défier un joueur de la même carte.
+     *
+     * @return faux si l'un des deux ne peut pas se battre (ailleurs, occupé, déjà en défi…)
+     */
+    boolean challenge(CharacterId characterId, CharacterId targetId);
+
+    /**
+     * Répondre à un défi (le défié), ou l'annuler (celui qui défie) : {@code otherId} est l'autre joueur.
+     * Accepté, le combat commence.
+     */
+    void answerChallenge(CharacterId characterId, CharacterId otherId, boolean accept);
+
+    /**
+     * Agresser un joueur de la même carte : le combat commence tout de suite.
+     *
+     * @return faux si l'un des deux ne peut pas se battre
+     */
+    boolean aggress(CharacterId characterId, CharacterId targetId);
 
     /** Pendant le placement, aller sur une autre cellule de son équipe. */
     void changePlace(CharacterId characterId, int cellId);

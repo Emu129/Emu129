@@ -136,6 +136,18 @@ public sealed interface GameRequest extends ClientMessage {
     record Interaction(int cellId, int skillId) implements GameRequest {
     }
 
+    /** GA900 : défier ce joueur. */
+    record Challenge(int targetId) implements GameRequest {
+    }
+
+    /** GA901 (accepter) ou GA902 (refuser, ou annuler son propre défi) : réponse au défi de l'autre joueur. */
+    record ChallengeAnswer(int otherId, boolean accept) implements GameRequest {
+    }
+
+    /** GA906 : agresser ce joueur. */
+    record Aggression(int targetId) implements GameRequest {
+    }
+
     /** WU : voyager vers le zaap de cette carte. */
     record ZaapTravel(int mapId) implements GameRequest {
     }

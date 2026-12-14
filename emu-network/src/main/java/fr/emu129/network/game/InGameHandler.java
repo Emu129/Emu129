@@ -24,6 +24,7 @@ import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.character.Characteristics;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.social.ContactKind;
@@ -139,6 +140,18 @@ final class InGameHandler {
             case GameRequest.Interaction interaction -> interact(interaction);
             case GameRequest.ZaapTravel travel -> travelByZaap(travel.mapId());
             case GameRequest.ZaapClose close -> sink.send(new InGameResponse.ZaapClosed());
+            case GameRequest.Challenge challenge -> {
+                if (!useCases.fight().challenge(character.id(), new CharacterId(challenge.targetId()))) {
+                    sink.send(new InGameResponse.ActionRefused());
+                }
+            }
+            case GameRequest.ChallengeAnswer answer -> useCases.fight().answerChallenge(character.id(),
+                    new CharacterId(answer.otherId()), answer.accept());
+            case GameRequest.Aggression aggression -> {
+                if (!useCases.fight().aggress(character.id(), new CharacterId(aggression.targetId()))) {
+                    sink.send(new InGameResponse.ActionRefused());
+                }
+            }
             case GameRequest.AdminCommand command -> runConsole(
                     () -> useCases.adminConsole().execute(character.id(), command.commandLine()));
             case GameRequest.AdminWorldMapTeleport click -> runConsole(

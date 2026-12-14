@@ -656,16 +656,45 @@ public sealed interface InGameResponse extends ServerMessage {
 
     /**
      * GJK : le client passe en mode combat, phase de placement. Champs : état (2 = placement), bouton
-     * d'abandon, défi, spectateur, temps de placement en millisecondes, type de combat (4 = contre des monstres).
+     * d'abandon, défi, spectateur, temps de placement en millisecondes, type de combat (0 = défi, 1 = agression,
+     * 4 = contre des monstres).
      */
-    record FightJoined(int placementMillis) implements InGameResponse {
+    record FightJoined(int placementMillis, int fightType) implements InGameResponse {
 
         private static final int PLACEMENT_STATE = 2;
-        private static final int MONSTER_FIGHT = 4;
+        public static final int MONSTER_FIGHT = 4;
+
+        public FightJoined(int placementMillis) {
+            this(placementMillis, MONSTER_FIGHT);
+        }
 
         @Override
         public String encode() {
-            return "GJK" + PLACEMENT_STATE + "|0|1|0|" + placementMillis + '|' + MONSTER_FIGHT;
+            return "GJK" + PLACEMENT_STATE + "|0|1|0|" + placementMillis + '|' + fightType;
+        }
+    }
+
+    /** GA;900;celui qui défie;défié : un défi est lancé, le défié peut accepter ou refuser. */
+    record ChallengeProposed(long challengerId, long targetId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;900;" + challengerId + ';' + targetId;
+        }
+    }
+
+    /** GA;901;défié;celui qui défie (accepté) ou GA;902;… (refusé ou annulé). */
+    record ChallengeAnswered(long challengerId, long targetId, boolean accepted) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;" + (accepted ? "901;" : "902;") + targetId + ';' + challengerId;
+        }
+    }
+
+    /** GA;906;agresseur;agressé : une agression, le combat commence. */
+    record PlayerAggressed(long attackerId, long targetId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;906;" + attackerId + ';' + targetId;
         }
     }
 

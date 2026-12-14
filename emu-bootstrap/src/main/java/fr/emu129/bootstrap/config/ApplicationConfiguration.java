@@ -1,5 +1,6 @@
 package fr.emu129.bootstrap.config;
 
+import java.time.Clock;
 import java.util.SplittableRandom;
 
 import org.springframework.context.annotation.Bean;
@@ -9,6 +10,7 @@ import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ClientMapLibrary;
+import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.ContactRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.ExperienceRepository;
@@ -28,10 +30,12 @@ import fr.emu129.application.service.account.IssueGameTicketService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.DeleteCharacterService;
 import fr.emu129.application.service.character.ListCharactersService;
+import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.ProgressCharacterService;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SelectCharacterService;
@@ -148,9 +152,9 @@ class ApplicationConfiguration {
 
     @Bean
     MoveService moveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
-                            CharacterRepository characters, DomainEventPublisher events,
+                            CharacterRepository characters, DomainEventPublisher events, Lives lives,
                             InventoryRepository inventories) {
-        return new MoveService(presence, maps, teleporters, characters, events, inventories);
+        return new MoveService(presence, maps, teleporters, characters, events, lives, inventories);
     }
 
     @Bean
@@ -172,8 +176,8 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    LeaveGameService leaveGameService(PresenceRegistry presence, DomainEventPublisher events) {
-        return new LeaveGameService(presence, events);
+    LeaveGameService leaveGameService(PresenceRegistry presence, DomainEventPublisher events, Lives lives) {
+        return new LeaveGameService(presence, events, lives);
     }
 
     @Bean
@@ -190,9 +194,11 @@ class ApplicationConfiguration {
     @Bean
     AdminConsoleService adminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportService teleport,
                                             Gifts gifts, MapPopulations populations, NpcRepository npcs,
-                                            MonsterRepository monsters, Progressions progressions) {
+                                            MonsterRepository monsters, Progressions progressions,
+                                            CombatDataRepository combat, Inventories inventories, Lives lives) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
-                new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions);
+                new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions,
+                new CombatCommands(combat, monsters, progressions, inventories, lives));
     }
 
     @Bean
@@ -203,8 +209,13 @@ class ApplicationConfiguration {
 
     @Bean
     Inventories inventories(InventoryRepository inventories, CharacterRepository characters,
-                            PresenceRegistry presence, ExperienceRepository experience) {
-        return new Inventories(inventories, characters, presence, experience);
+                            PresenceRegistry presence, ExperienceRepository experience, Lives lives) {
+        return new Inventories(inventories, characters, presence, experience, lives);
+    }
+
+    @Bean
+    Lives lives(CharacterRepository characters, PresenceRegistry presence) {
+        return new Lives(characters, presence, Clock.systemUTC());
     }
 
     @Bean
@@ -213,8 +224,8 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories) {
-        return new ManageInventoryService(presence, inventories);
+    ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories, Lives lives) {
+        return new ManageInventoryService(presence, inventories, lives, new SplittableRandom());
     }
 
     @Bean
@@ -230,8 +241,8 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    ExpressService expressService(PresenceRegistry presence) {
-        return new ExpressService(presence);
+    ExpressService expressService(PresenceRegistry presence, Lives lives) {
+        return new ExpressService(presence, lives);
     }
 
     @Bean

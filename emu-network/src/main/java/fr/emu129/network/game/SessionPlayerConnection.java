@@ -22,6 +22,8 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String KAMAS_RECEIVED = "045";
     /** « Tu as appris le sort %1 ». */
     static final String SPELL_LEARNED = "03";
+    /** « Tu as récupéré %1 points de vie. » */
+    static final String LIFE_RESTORED = "01";
 
     private final MessageSink sink;
     /** Canaux coupés par le joueur (cC-) : leurs messages ne lui sont pas transmis. */
@@ -86,6 +88,10 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.LevelChanged changed -> sink.send(new InGameResponse.LevelChanged(changed.level()));
             case GameNotification.SpellsChanged changed ->
                     sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(changed.spellbook())));
+            case GameNotification.LifeRegenerationChanged changed ->
+                    sink.send(new InGameResponse.LifeRegeneration(changed.intervalMillis()));
+            case GameNotification.LifeRestored restored ->
+                    sink.send(new ChatResponse.InfoMessage(LIFE_RESTORED, String.valueOf(restored.points())));
             case GameNotification.SpellLearned learned ->
                     sink.send(new ChatResponse.InfoMessage(SPELL_LEARNED, String.valueOf(learned.spellId())));
             case GameNotification.AccessoriesChanged changed -> sink.send(new InGameResponse.AccessoriesChanged(

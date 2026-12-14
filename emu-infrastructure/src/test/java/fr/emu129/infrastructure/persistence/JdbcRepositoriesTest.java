@@ -145,4 +145,18 @@ class JdbcRepositoriesTest {
         spellbooks.save(created.id(), Spellbook.EMPTY);
         assertThat(spellbooks.load(created.id())).isEqualTo(Spellbook.EMPTY);
     }
+
+    @Test
+    void storesTheLifeThatIsMissing() {
+        PlayerCharacter created = characters.add(aCharacter(anAccount(), "Blesse"));
+        assertThat(created.lifeLost()).isZero();
+
+        characters.updateLifeLost(created.id(), 37);
+        assertThat(characters.findById(created.id())).hasValueSatisfying(read ->
+                assertThat(read.lifeLost()).isEqualTo(37));
+
+        characters.updateProgression(created.withLifeLost(0));
+        assertThat(characters.findById(created.id())).hasValueSatisfying(read ->
+                assertThat(read.lifeLost()).isZero());
+    }
 }

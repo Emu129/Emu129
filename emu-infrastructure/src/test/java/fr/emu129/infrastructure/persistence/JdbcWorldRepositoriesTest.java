@@ -28,10 +28,16 @@ import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
+import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.spell.SpellEffect;
+import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Orientation;
@@ -177,6 +183,46 @@ class JdbcWorldRepositoriesTest {
 
         assertThat(floors).hasSizeGreaterThanOrEqualTo(200).containsEntry(1, 0L);
         assertThat(new JdbcExperienceRepository(jdbc).load().ceilingOf(new Level(1))).isPositive();
+    }
+
+    @Test
+    void readsSpellLevelsWithTheirEffects() {
+        JdbcCombatDataRepository combat = new JdbcCombatDataRepository(jdbc);
+        Spell pressure = combat.findSpell(141).orElseThrow();
+        assertThat(pressure.name()).isEqualTo("Pression");
+        assertThat(pressure.maxLevel()).isEqualTo(6);
+        SpellLevel first = pressure.level(1).orElseThrow();
+        assertThat(first.actionPoints()).isEqualTo(5);
+        assertThat(first.range()).isEqualTo(new SpellLevel.CastRange(1, 2, false, false, true, false));
+        assertThat(first.criticalHitRate()).isEqualTo(40);
+        assertThat(first.effects()).singleElement()
+                .isEqualTo(new SpellEffect(97, 5, 9, 0, 0, 0, "1d5+4", AreaOfEffect.SINGLE_CELL));
+        assertThat(first.criticalEffects()).singleElement().extracting(SpellEffect::min).isEqualTo(7);
+        assertThat(pressure.level(6).orElseThrow().requiredLevel()).isEqualTo(101);
+
+        // Les sorts de monstres sont là aussi, sans niveau requis.
+        Spell bite = combat.findSpell(2000).orElseThrow();
+        assertThat(bite.level(1).orElseThrow().requiredLevel()).isZero();
+        assertThat(combat.findSpell(-5)).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM spells", Integer.class)).isGreaterThan(2000);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM spell_effects WHERE zone_shape = 'C'", Integer.class))
+                .isPositive();
+    }
+
+    @Test
+    void readsMonsterGradesForCombat() {
+        List<MonsterGradeStats> bouftou = new JdbcCombatDataRepository(jdbc).findMonsterGrades(36);
+        assertThat(bouftou).hasSize(6);
+        MonsterGradeStats first = bouftou.getFirst();
+        assertThat(first.level()).isEqualTo(1);
+        assertThat(first.life()).isEqualTo(30);
+        assertThat(first.actionPoints()).isEqualTo(5);
+        assertThat(first.movementPoints()).isEqualTo(2);
+        assertThat(first.resistances()).isEqualTo(new Resistances(25, 0, -12, 6, -50, 15, 15));
+        assertThat(first.spells()).extracting(MonsterGradeStats.MonsterSpell::spellId).contains(2000);
+        assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(-1)).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM monster_grades WHERE life <= 1", Integer.class))
+                .isLessThan(20);
     }
 
     @Test

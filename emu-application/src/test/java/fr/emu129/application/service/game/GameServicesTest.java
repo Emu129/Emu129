@@ -17,12 +17,14 @@ import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
@@ -61,16 +63,19 @@ class GameServicesTest {
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
+    private final TestClock clock = new TestClock();
+    private final Lives lives = new Lives(characters, presence, clock);
     private final RecordingEventPublisher events = new RecordingEventPublisher();
     private final EnterGameService enterGame = new EnterGameService(maps,
-            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience()), presence, events,
+            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience(), lives),
+            presence, events,
             characters, new MapPosition(START_MAP_ID, 311));
     private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
     private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
     private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
     private final DescribeMapService describeMap = new DescribeMapService(presence, maps,
             new MapPopulations(npcs, monsters, teleporters, new MapPopulator(new SplittableRandom(7))));
-    private final LeaveGameService leaveGame = new LeaveGameService(presence, events);
+    private final LeaveGameService leaveGame = new LeaveGameService(presence, events, lives);
     private final SpeakService speak = new SpeakService(presence, events);
 
     GameServicesTest() {

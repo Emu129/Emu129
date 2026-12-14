@@ -137,6 +137,11 @@ public final class Inventory {
         return new MoveResult.Moved(changes);
     }
 
+    /** Le personnage remplit-il les conditions de ce modèle, avec tout ce qu'il porte ? Pour utiliser un objet. */
+    public boolean meetsConditions(ItemTemplate template, Wearer wearer) {
+        return template.conditions().isMetBy(subject(wearer, worn -> true));
+    }
+
     /**
      * Range dans le sac ce que le personnage porte sans en remplir les conditions, par exemple après avoir
      * retiré l'objet dont les bonus les remplissaient. Chaque objet est jugé sans ses propres bonus, et on

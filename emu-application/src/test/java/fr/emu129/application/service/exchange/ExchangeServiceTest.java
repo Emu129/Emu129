@@ -20,9 +20,11 @@ import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase.TradeRequest;
 import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
@@ -66,12 +68,14 @@ class ExchangeServiceTest {
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final TestClock clock = new TestClock();
+    private final Lives lives = new Lives(characters, presence, clock);
     private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
     private final MapPopulations populations = new MapPopulations(npcs, new InMemoryMonsterRepository(),
             new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)));
     private final InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
     private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
-            new FixedExperience());
+            new FixedExperience(), lives);
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates().sell(100, BREAD, HAT)
             .save(NOT_SOLD);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,

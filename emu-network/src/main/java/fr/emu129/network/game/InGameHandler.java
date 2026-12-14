@@ -151,6 +151,11 @@ final class InGameHandler {
                     useCases.manageInventory().moveItem(character.id(), move.itemId(), move.position()));
             case GameRequest.ItemDestruction destruction -> refuseIfNeeded(
                     useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
+            case GameRequest.ItemUse use -> {
+                if (inGame) {
+                    refuseIfNeeded(useCases.manageInventory().useItem(character.id(), use.itemId()));
+                }
+            }
             case GameRequest.CharacteristicBoost boost -> boostCharacteristic(boost.characteristicId());
             case GameRequest.SpellBoost boost -> boostSpell(boost.spellId());
             case GameRequest.SpellMove move -> {
@@ -252,7 +257,8 @@ final class InGameHandler {
             sink.send(new InGameResponse.ItemRefused(switch (refused.reason()) {
                 case LEVEL_TOO_LOW -> InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
                 case ALREADY_EQUIPPED -> InGameResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
-                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET -> InGameResponse.ItemRefused.Reason.OTHER;
+                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE ->
+                        InGameResponse.ItemRefused.Reason.OTHER;
             }));
         }
     }

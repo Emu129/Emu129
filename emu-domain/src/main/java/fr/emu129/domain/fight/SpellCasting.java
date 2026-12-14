@@ -15,8 +15,9 @@ import fr.emu129.domain.spell.SpellLevel;
  * applique ses effets à tous les combattants debout dans chaque zone, alliés compris, comme en 1.29.
  *
  * <p>Les effets qui durent (poisons, bonus et malus, retraits de PA ou de PM, armures, renvois, états) sont posés
- * sur leur cible et comptés en tours de celle-ci ; voir {@link Buff}. Les déplacements (poussée, téléportation),
- * les invocations, les pièges et les glyphes ne sont pas encore appliqués.
+ * sur leur cible et comptés en tours de celle-ci ; voir {@link Buff}. Poussées, attirances, téléportations et
+ * échanges de places déplacent les combattants. Les invocations, les pièges et les glyphes ne sont pas encore
+ * appliqués.
  */
 public final class SpellCasting {
 
@@ -67,13 +68,27 @@ public final class SpellCasting {
             hurt(fight, caster, caster, Element.NEUTRAL, roll(effect, random), false, events);
             return;
         }
+        if (kind instanceof EffectKind.Teleport) {
+            if (grid.walkable(targetCell) && fight.fighterAt(targetCell).isEmpty()) {
+                fight.relocate(caster.id(), targetCell);
+                events.add(new Event.Teleported(caster.id(), targetCell));
+            }
+            return;
+        }
         List<Fighter> targets = grid.area(effect.area(), caster.cellId(), targetCell).stream()
                 .map(fight::fighterAt).flatMap(Optional::stream).toList();
         for (Fighter target : targets) {
             Fighter current = fight.fighter(target.id()).orElse(target);
             Fighter source = fight.fighter(caster.id()).orElse(caster);
-            if (current.alive()) {
-                applyTo(fight, source, current, spellId, effect, kind, random, events);
+            if (current.dead()) {
+                continue;
+            }
+            switch (kind) {
+                case EffectKind.Push push -> push(fight, grid, source, current, targetCell, roll(effect, random),
+                        random, events);
+                case EffectKind.Pull pull -> pull(fight, grid, source, current, roll(effect, random), events);
+                case EffectKind.Swap swap -> swap(fight, source, current, events);
+                default -> applyTo(fight, source, current, spellId, effect, kind, random, events);
             }
         }
     }
@@ -151,7 +166,88 @@ public final class SpellCasting {
             case EffectKind.SelfDamage self -> {
                 // appliqué une seule fois, au lanceur, avant la boucle des cibles
             }
+            case EffectKind.Teleport teleport -> {
+                // le lanceur seul, avant la boucle des cibles
+            }
+            case EffectKind.Push push -> {
+                // déplacements : avant applyTo
+            }
+            case EffectKind.Pull pull -> {
+                // déplacements : avant applyTo
+            }
+            case EffectKind.Swap swap -> {
+                // déplacements : avant applyTo
+            }
         }
+    }
+
+    /**
+     * Poussée : la cible recule de {@code cells} cases, en s'éloignant du lanceur si elle est sur la case visée,
+     * du centre de la zone sinon. Arrêtée par un obstacle ou un combattant, elle perd de la vie pour chaque case
+     * qui lui restait à faire.
+     */
+    private static void push(Fight fight, FightGrid grid, Fighter caster, Fighter target, int targetCell, int cells,
+                             RandomGenerator random, List<Event> events) {
+        int origin = target.cellId() == targetCell ? caster.cellId() : targetCell;
+        if (origin == target.cellId()) {
+            return;
+        }
+        int[] step = step(grid, origin, target.cellId());
+        int moved = slide(fight, grid, target, step, cells, events);
+        int remaining = cells - moved;
+        if (remaining > 0) {
+            loseLife(fight, fight.fighter(target.id()).orElse(target),
+                    FightFormulas.pushDamage(remaining, caster.level(), random), events);
+        }
+    }
+
+    /** Attirance : la cible avance de {@code cells} cases vers le lanceur, jusqu'au premier obstacle. */
+    private static void pull(Fight fight, FightGrid grid, Fighter caster, Fighter target, int cells,
+                             List<Event> events) {
+        if (caster.id() != target.id() && caster.cellId() != target.cellId()) {
+            slide(fight, grid, target, step(grid, target.cellId(), caster.cellId()), cells, events);
+        }
+    }
+
+    /** Le lanceur et la cible échangent leurs places. */
+    private static void swap(Fight fight, Fighter caster, Fighter target, List<Event> events) {
+        if (caster.id() == target.id()) {
+            return;
+        }
+        int casterCell = caster.cellId();
+        fight.relocate(caster.id(), target.cellId());
+        fight.relocate(target.id(), casterCell);
+        events.add(new Event.Teleported(caster.id(), target.cellId()));
+        events.add(new Event.Teleported(target.id(), casterCell));
+    }
+
+    /** Fait glisser le combattant case par case dans cette direction ; renvoie le nombre de cases parcourues. */
+    private static int slide(Fight fight, FightGrid grid, Fighter fighter, int[] step, int cells,
+                             List<Event> events) {
+        int cell = fighter.cellId();
+        int moved = 0;
+        while (moved < cells) {
+            Optional<Integer> next = grid.cellAt(grid.x(cell) + step[0], grid.y(cell) + step[1]);
+            if (next.isEmpty() || !grid.walkable(next.get()) || fight.fighterAt(next.get()).isPresent()) {
+                break;
+            }
+            cell = next.get();
+            moved++;
+        }
+        if (moved > 0) {
+            fight.relocate(fighter.id(), cell);
+            events.add(new Event.Slid(fighter.id(), cell));
+        }
+        return moved;
+    }
+
+    /** Un pas de {@code from} vers {@code to} : sur l'axe le plus long, en diagonale s'ils sont égaux. */
+    private static int[] step(FightGrid grid, int from, int to) {
+        int dx = grid.x(to) - grid.x(from);
+        int dy = grid.y(to) - grid.y(from);
+        int sx = Math.abs(dx) >= Math.abs(dy) ? Integer.signum(dx) : 0;
+        int sy = Math.abs(dy) >= Math.abs(dx) ? Integer.signum(dy) : 0;
+        return new int[] {sx, sy};
     }
 
     private static void poison(Fight fight, Fighter caster, Fighter target, int spellId, SpellEffect effect,
@@ -353,6 +449,14 @@ public final class SpellCasting {
         /** Il passera son prochain tour. */
         record TurnSkipped(long fighterId) implements Event {
         }
+
+        /** Poussé ou attiré jusqu'à cette case, en glissant. */
+        record Slid(long fighterId, int cellId) implements Event {
+        }
+
+        /** Téléporté sur cette case (téléportation, échange de places). */
+        record Teleported(long fighterId, int cellId) implements Event {
+        }
     }
 
     /** Les effets que le combat sait appliquer, par numéro d'effet du client. */
@@ -422,6 +526,22 @@ public final class SpellCasting {
         record Kill() implements EffectKind {
         }
 
+        /** Recul de la cible, de param1 cases. */
+        record Push() implements EffectKind {
+        }
+
+        /** La cible est attirée vers le lanceur, de param1 cases. */
+        record Pull() implements EffectKind {
+        }
+
+        /** Le lanceur saute sur la case visée, si elle est libre. */
+        record Teleport() implements EffectKind {
+        }
+
+        /** Le lanceur et la cible échangent leurs places. */
+        record Swap() implements EffectKind {
+        }
+
         /** Les effets qui font perdre de la vie à leur cible tout de suite. */
         default boolean hurts() {
             return this instanceof Damage || this instanceof LifeSteal || this instanceof FixedSteal
@@ -463,6 +583,10 @@ public final class SpellCasting {
                 case 132 -> new Dispel();
                 case 140 -> new SkipTurn();
                 case 141 -> new Kill();
+                case 5 -> new Push();
+                case 6 -> new Pull();
+                case 4 -> new Teleport();
+                case 8 -> new Swap();
                 default -> modifier(effectId);
             });
         }

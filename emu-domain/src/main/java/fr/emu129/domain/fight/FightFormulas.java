@@ -19,6 +19,8 @@ public final class FightFormulas {
     private static final int MAX_ESCAPE = 90;
     private static final double BASE_LOSS_CHANCE = 0.5;
     private static final int WISDOM_PER_REMOVAL = 4;
+    private static final int PUSH_BASE = 8;
+    private static final int PUSH_LEVEL_DIVISOR = 50;
 
     private FightFormulas() {
     }
@@ -93,5 +95,17 @@ public final class FightFormulas {
             }
         }
         return lost;
+    }
+
+    /**
+     * Dommages d'une poussée arrêtée par un obstacle : pour chaque case qui restait à faire,
+     * 8 + (1 à 8) × niveau du lanceur / 50.
+     */
+    public static int pushDamage(int remainingCells, int casterLevel, RandomGenerator random) {
+        int total = 0;
+        for (int i = 0; i < remainingCells; i++) {
+            total += PUSH_BASE + (1 + random.nextInt(PUSH_BASE)) * Math.max(1, casterLevel) / PUSH_LEVEL_DIVISOR;
+        }
+        return total;
     }
 }

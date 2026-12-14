@@ -203,6 +203,10 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.BuffsRemoved(source, removed.fighterId()));
             case SpellCasting.Event.TurnSkipped skipped ->
                     sink.send(new InGameResponse.TurnSkipped(source, skipped.fighterId()));
+            case SpellCasting.Event.Slid slid ->
+                    sink.send(new InGameResponse.FighterSlid(source, slid.fighterId(), slid.cellId()));
+            case SpellCasting.Event.Teleported teleported ->
+                    sink.send(new InGameResponse.FighterTeleported(source, teleported.fighterId(), teleported.cellId()));
         }
     }
 

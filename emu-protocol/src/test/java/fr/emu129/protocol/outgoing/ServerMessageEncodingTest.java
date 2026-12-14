@@ -194,5 +194,7 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.DamageReduced(7, 4).encode()).isEqualTo("GA;105;7;7,4");
         assertThat(new InGameResponse.BuffShown(99, -1, "5", "9", "", 2, 181).encode())
                 .isEqualTo("GIE99;-1;5;9;;;2;181");
+        assertThat(new InGameResponse.FighterSlid(7, -1, 260).encode()).isEqualTo("GA;5;7;-1,260");
+        assertThat(new InGameResponse.FighterTeleported(7, 7, 230).encode()).isEqualTo("GA;4;7;7,230");
     }
 }

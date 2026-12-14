@@ -950,6 +950,22 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** GA;5;source;cible,cellule : la cible glisse jusqu'à cette cellule (poussée, attirance). */
+    record FighterSlid(long sourceId, long targetId, int cellId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;5;" + sourceId + ';' + targetId + ',' + cellId;
+        }
+    }
+
+    /** GA;4;source;cible,cellule : la cible apparaît sur cette cellule (téléportation, échange de places). */
+    record FighterTeleported(long sourceId, long targetId, int cellId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;4;" + sourceId + ';' + targetId + ',' + cellId;
+        }
+    }
+
     /** GA;104;id;id : le combattant est taclé et reste sur place. */
     record FighterTackled(long fighterId) implements InGameResponse {
         @Override

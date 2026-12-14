@@ -25,6 +25,7 @@ import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
@@ -89,7 +90,8 @@ class LivingWorldTest {
     private final TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport,
             new Gifts(new InMemoryItemTemplates().save(new ItemTemplate(500, "Pain d'Incarnam", 33,
                     ItemSuperType.FOOD, 1, 1, 10, List.of())), inventories, new SplittableRandom(3)));
-    private final UseZaapService zaap = new UseZaapService(presence, maps, zaaps, teleport);
+    private final UseZaapService zaap = new UseZaapService(presence, maps, zaaps, teleport,
+            new SavePoints(characters, new MapPosition(ASTRUB, 311)));
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter player;
 
@@ -203,5 +205,14 @@ class LivingWorldTest {
         teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
         assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.NoZaapHere());
         assertThat(zaap.travel(player.id(), ASTRUB)).isEmpty();
+    }
+
+    @Test
+    void savingAtAZaapKeepsItsArrivalAsTheSavePoint() {
+        assertThat(zaap.save(player.id())).isTrue();
+        assertThat(characters.findSavePoint(player.id())).contains(new MapPosition(ASTRUB, 268));
+
+        teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
+        assertThat(zaap.save(player.id())).isFalse();
     }
 }

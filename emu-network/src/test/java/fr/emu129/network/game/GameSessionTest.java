@@ -216,6 +216,11 @@ class GameSessionTest {
                         return mapId == 7412 ? Optional.of(new TeleportResult.Teleported(NEXT_MAP, 300))
                                 : Optional.empty();
                     }
+
+                    @Override
+                    public boolean save(CharacterId characterId) {
+                        return true;
+                    }
                 },
                 new ManageContactsUseCase() {
                     @Override
@@ -420,6 +425,17 @@ class GameSessionTest {
                     public void showFighters(CharacterId characterId) {
                         fightCalls.add("show");
                     }
+
+                    @Override
+                    public void disconnect(CharacterId characterId) {
+                        fightCalls.add("disconnect");
+                    }
+
+                    @Override
+                    public boolean rejoin(CharacterId characterId) {
+                        fightCalls.add("rejoin");
+                        return false;
+                    }
                 }));
     }
 
@@ -431,7 +447,7 @@ class GameSessionTest {
         session.onMessage("AS9");
         session.onMessage("GC1");
         session.onMessage("GKE0|330");
-        assertThat(fightCalls).containsExactly("engage");
+        assertThat(fightCalls).containsExactly("rejoin", "engage");
 
         inFight = true;
         MonsterTemplate larva = new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2));
@@ -460,7 +476,7 @@ class GameSessionTest {
         session.onMessage("GI");
         assertThat(sink.last()).isEqualTo("GDK");
         session.onMessage("GQ");
-        assertThat(fightCalls).containsExactly("engage", "place 228", "ready true", "move 337", "move 0", "moved",
+        assertThat(fightCalls).containsExactly("rejoin", "engage", "place 228", "ready true", "move 337", "move 0", "moved",
                 "cast 161 on 0", "cast 161 on 354", "pass", "show", "flee");
 
         connection.notify(new GameNotification.FightStarted(List.of(me, larvaFighter), List.of(9L, -1L)));

@@ -28,6 +28,7 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
@@ -99,8 +100,10 @@ class FightServiceTest {
             new Spellbooks(spellbooks, new FixedBreeds()), inventories);
     private final Gifts gifts = new Gifts(new InMemoryItemTemplates().save(new ItemTemplate(500, "Gelée", 15,
             ItemSuperType.RESOURCE, 1, 1001, 1, List.of())), inventories, new SplittableRandom(3));
+    private final SavePoints savePoints = new SavePoints(characters, new MapPosition(ASTRUB, 311));
     private final FightService fights = new FightService(presence, maps, populations, combatData, monsters,
-            inventories, spellbooks, lives, progressions, gifts, scheduler, new TestClock(), new SplittableRandom(2));
+            inventories, spellbooks, lives, progressions, gifts, savePoints, scheduler, new TestClock(),
+            new SplittableRandom(2));
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection witnessConnection = new RecordingConnection();
     private final PlayerCharacter player;
@@ -323,6 +326,62 @@ class FightServiceTest {
                 .monsterGroups()).containsExactly(group);
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).containsExactly(group);
         assertThat(enterGame.resume(player.id()).orElseThrow().map().id()).isEqualTo(ASTRUB);
+    }
+
+    @Test
+    void aDefeatSendsThePlayerBackToHisSavePoint() {
+        savePoints.save(player.id(), new MapPosition(ASTRUB, 250));
+        startOnStoredPlaces();
+
+        fights.flee(player.id());
+
+        assertThat(presence.find(player.id()).orElseThrow().character().position())
+                .isEqualTo(new MapPosition(ASTRUB, 250));
+        assertThat(characters.findById(player.id()).orElseThrow().position()).isEqualTo(new MapPosition(ASTRUB, 250));
+    }
+
+    @Test
+    void aPlayerWhoLeavesInTheMiddleOfAFightCanComeBackToIt() {
+        startOnStoredPlaces();
+        fights.disconnect(player.id());
+        presence.remove(player.id());
+        assertThat(fights.isFighting(player.id())).as("his turns pass while he is away").isTrue();
+        scheduler.runLatest();
+        scheduler.runLatest();
+
+        RecordingConnection back = new RecordingConnection();
+        enterGame.enterGame(characters.findById(player.id()).orElseThrow(), back);
+        assertThat(fights.rejoin(player.id())).isTrue();
+        assertThat(presence.find(player.id()).orElseThrow().fighting()).isTrue();
+        assertThat(received(back, GameNotification.FightJoined.class)).hasSize(1);
+
+        fights.showFighters(player.id());
+        assertThat(received(back, GameNotification.FightStarted.class)).hasSize(1);
+        assertThat(received(back, GameNotification.TurnStarted.class)).isNotEmpty();
+        assertThat(fights.rejoin(player.id())).as("only once").isFalse();
+    }
+
+    @Test
+    void aPlayerWhoDoesNotComeBackLosesTheFight() {
+        startOnStoredPlaces();
+        fights.disconnect(player.id());
+        presence.remove(player.id());
+
+        for (int i = 0; i < 200 && fights.isFighting(player.id()); i++) {
+            scheduler.runLatest();
+        }
+
+        assertThat(fights.isFighting(player.id())).isFalse();
+        assertThat(characters.findById(player.id()).orElseThrow().position()).isEqualTo(new MapPosition(ASTRUB, 311));
+    }
+
+    @Test
+    void leavingDuringThePlacementLeavesTheFight() {
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+
+        fights.disconnect(player.id());
+
+        assertThat(fights.isFighting(player.id())).isFalse();
     }
 
     @Test

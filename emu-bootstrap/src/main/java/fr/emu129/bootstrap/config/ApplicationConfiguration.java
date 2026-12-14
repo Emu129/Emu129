@@ -40,6 +40,7 @@ import fr.emu129.application.service.character.ListCharactersService;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.ProgressCharacterService;
 import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
@@ -209,9 +210,14 @@ class ApplicationConfiguration {
     FightService fightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                               CombatDataRepository combat, MonsterRepository monsters, Inventories inventories,
                               SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                              FightScheduler scheduler) {
+                              SavePoints savePoints, FightScheduler scheduler) {
         return new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
-                progressions, gifts, scheduler, Clock.systemUTC(), new SplittableRandom());
+                progressions, gifts, savePoints, scheduler, Clock.systemUTC(), new SplittableRandom());
+    }
+
+    @Bean
+    SavePoints savePoints(CharacterRepository characters, CharacterRules rules) {
+        return new SavePoints(characters, rules.startingConditions().position());
     }
 
     @Bean
@@ -260,8 +266,8 @@ class ApplicationConfiguration {
 
     @Bean
     UseZaapService useZaapService(PresenceRegistry presence, MapRepository maps, ZaapRepository zaaps,
-                                  TeleportService teleport) {
-        return new UseZaapService(presence, maps, zaaps, teleport);
+                                  TeleportService teleport, SavePoints savePoints) {
+        return new UseZaapService(presence, maps, zaaps, teleport, savePoints);
     }
 
     /** Chaque groupe d'une carte occupée a une chance sur cinq de bouger à chaque passage. */

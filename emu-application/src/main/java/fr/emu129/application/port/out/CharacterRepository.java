@@ -40,4 +40,9 @@ public interface CharacterRepository {
 
     /** Enregistre les points de vie qui manquent au personnage pour être en pleine santé. */
     void updateLifeLost(CharacterId id, int lifeLost);
+
+    /** Le zaap où il s'est sauvegardé ; vide s'il ne l'a jamais fait. */
+    Optional<MapPosition> findSavePoint(CharacterId id);
+
+    void updateSavePoint(CharacterId id, MapPosition position);
 }

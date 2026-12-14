@@ -92,4 +92,16 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     public List<PlayerCharacter> all() {
         return List.copyOf(characters);
     }
+
+    private final Map<CharacterId, MapPosition> savePoints = new HashMap<>();
+
+    @Override
+    public Optional<MapPosition> findSavePoint(CharacterId id) {
+        return Optional.ofNullable(savePoints.get(id));
+    }
+
+    @Override
+    public void updateSavePoint(CharacterId id, MapPosition position) {
+        savePoints.put(id, position);
+    }
 }

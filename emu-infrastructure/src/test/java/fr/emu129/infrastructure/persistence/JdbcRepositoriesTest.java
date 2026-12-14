@@ -147,6 +147,16 @@ class JdbcRepositoriesTest {
     }
 
     @Test
+    void storesTheSavePoint() {
+        PlayerCharacter created = characters.add(aCharacter(anAccount(), "Voyageur"));
+        assertThat(characters.findSavePoint(created.id())).isEmpty();
+
+        characters.updateSavePoint(created.id(), new MapPosition(7411, 268));
+
+        assertThat(characters.findSavePoint(created.id())).contains(new MapPosition(7411, 268));
+    }
+
+    @Test
     void storesTheLifeThatIsMissing() {
         PlayerCharacter created = characters.add(aCharacter(anAccount(), "Blesse"));
         assertThat(created.lifeLost()).isZero();

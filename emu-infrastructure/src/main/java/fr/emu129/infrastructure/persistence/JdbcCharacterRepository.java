@@ -141,6 +141,20 @@ public final class JdbcCharacterRepository implements CharacterRepository {
         jdbc.sql("UPDATE characters SET life_lost = ? WHERE id = ?").params(lifeLost, id.value()).update();
     }
 
+    @Override
+    public Optional<MapPosition> findSavePoint(CharacterId id) {
+        return jdbc.sql("SELECT save_map_id, save_cell_id FROM characters WHERE id = ? AND save_map_id IS NOT NULL")
+                .param(id.value())
+                .query((row, index) -> new MapPosition(row.getInt("save_map_id"), row.getInt("save_cell_id")))
+                .optional();
+    }
+
+    @Override
+    public void updateSavePoint(CharacterId id, MapPosition position) {
+        jdbc.sql("UPDATE characters SET save_map_id = ?, save_cell_id = ? WHERE id = ?")
+                .params(position.mapId(), position.cellId(), id.value()).update();
+    }
+
     private static BaseCharacteristics baseCharacteristics(ResultSet row) throws SQLException {
         Map<Characteristic, Integer> values = new EnumMap<>(Characteristic.class);
         for (Characteristic characteristic : Characteristic.values()) {

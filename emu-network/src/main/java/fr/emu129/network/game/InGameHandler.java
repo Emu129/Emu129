@@ -61,6 +61,9 @@ final class InGameHandler {
     private static final String PRIVATE_ECHO = "T";
     /** Compétence « Utiliser » d'un zaap. */
     private static final int USE_ZAAP_SKILL = 114;
+    /** Compétence « Sauvegarder » d'un zaap, et le message « position sauvegardée ». */
+    private static final int SAVE_AT_ZAAP_SKILL = 44;
+    private static final String POSITION_SAVED_MESSAGE_ID = "06";
     /** ERE : commerce impossible (cible absente…) ou joueur déjà occupé. */
     private static final char EXCHANGE_IMPOSSIBLE = 'E';
     private static final char EXCHANGE_BUSY = 'O';
@@ -304,7 +307,7 @@ final class InGameHandler {
     void leave() {
         if (inGame) {
             inGame = false;
-            useCases.fight().flee(character.id());
+            useCases.fight().disconnect(character.id());
             useCases.exchange().leave(character.id());
             useCases.leaveGame().leaveGame(character.id());
         }
@@ -331,6 +334,9 @@ final class InGameHandler {
                 sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(entry.sheet())));
                 sink.send(new InGameResponse.MapData(entry.map().id(), entry.map().version(), entry.map().key()));
                 sink.send(new InGameResponse.FightCount(0));
+                if (useCases.fight().rejoin(character.id())) {
+                    LOGGER.info("{} rejoined a fight", character.name().value());
+                }
             }
             case EnterGameResult.MapNotFound missing -> {
                 LOGGER.error("Map {} of {} does not exist: is the world imported?", missing.mapId(),
@@ -440,6 +446,10 @@ final class InGameHandler {
                                 .toList()));
                 case UseZaapUseCase.NoZaapHere none -> LOGGER.debug("No zaap on the map of {}",
                         character.name().value());
+            }
+        } else if (interaction.skillId() == SAVE_AT_ZAAP_SKILL) {
+            if (useCases.useZaap().save(character.id())) {
+                sink.send(new ChatResponse.InfoMessage(POSITION_SAVED_MESSAGE_ID, ""));
             }
         } else {
             LOGGER.debug("Skill {} on cell {} not supported yet", interaction.skillId(), interaction.cellId());

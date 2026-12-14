@@ -1,0 +1,47 @@
+package fr.emu129.protocol.outgoing;
+
+import java.util.Objects;
+
+/**
+ * Un personnage dans GM pendant un combat :
+ * cellule;orientation;0;id;nom;classe;apparence^taille;genre;niveau;alignement,0,0,id;c1;c2;c3;équipement;
+ * vie;PA;PM;neutre;terre;feu;eau;air;esquive PA;esquive PM;équipe;; (la dernière case : monture).
+ */
+public record PlayerFighterView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
+                                int genderId, int level, int alignment, int primaryColor, int secondaryColor,
+                                int tertiaryColor, ItemView.Accessories accessories, FighterStats stats)
+        implements ActorView {
+
+    public PlayerFighterView {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(accessories, "accessories");
+        Objects.requireNonNull(stats, "stats");
+    }
+
+    @Override
+    public void appendTo(StringBuilder entry) {
+        entry.append(cellId).append(';').append(orientation).append(";0;").append(id)
+                .append(';').append(name)
+                .append(';').append(breedId)
+                .append(';').append(skin).append('^').append(scale)
+                .append(';').append(genderId)
+                .append(';').append(level)
+                .append(';').append(alignment).append(",0,0,").append(id)
+                .append(';').append(CharacterSummary.color(primaryColor))
+                .append(';').append(CharacterSummary.color(secondaryColor))
+                .append(';').append(CharacterSummary.color(tertiaryColor))
+                .append(';').append(accessories.encode())
+                .append(';').append(stats.life())
+                .append(';').append(stats.actionPoints())
+                .append(';').append(stats.movementPoints())
+                .append(';').append(stats.neutral())
+                .append(';').append(stats.earth())
+                .append(';').append(stats.fire())
+                .append(';').append(stats.water())
+                .append(';').append(stats.air())
+                .append(';').append(stats.dodgeActionPoints())
+                .append(';').append(stats.dodgeMovementPoints())
+                .append(';').append(stats.team())
+                .append(";;");
+    }
+}

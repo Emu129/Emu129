@@ -651,4 +651,208 @@ public sealed interface InGameResponse extends ServerMessage {
             return completed ? "EVa" : "EV";
         }
     }
+
+    // ------------------------------------------------------------------ combats
+
+    /**
+     * GJK : le client passe en mode combat, phase de placement. Champs : état (2 = placement), bouton
+     * d'abandon, défi, spectateur, temps de placement en millisecondes, type de combat (4 = contre des monstres).
+     */
+    record FightJoined(int placementMillis) implements InGameResponse {
+
+        private static final int PLACEMENT_STATE = 2;
+        private static final int MONSTER_FIGHT = 4;
+
+        @Override
+        public String encode() {
+            return "GJK" + PLACEMENT_STATE + "|0|1|0|" + placementMillis + '|' + MONSTER_FIGHT;
+        }
+    }
+
+    /**
+     * GP : cellules de placement des deux équipes (2 caractères par cellule), puis celle du joueur (0 ou 1).
+     */
+    record FightPlaces(List<Integer> firstTeam, List<Integer> secondTeam, int team) implements InGameResponse {
+
+        public FightPlaces {
+            firstTeam = List.copyOf(firstTeam);
+            secondTeam = List.copyOf(secondTeam);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("GP");
+            firstTeam.forEach(cell -> message.append(PathCodec.encodeCell(cell)));
+            message.append('|');
+            secondTeam.forEach(cell -> message.append(PathCodec.encodeCell(cell)));
+            return message.append('|').append(team).toString();
+        }
+    }
+
+    /** GIC|id;cellule;1|… : combattants posés sur leurs cellules. */
+    record FightersPlaced(List<FighterCell> fighters) implements InGameResponse {
+
+        public FightersPlaced {
+            fighters = List.copyOf(fighters);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("GIC|");
+            fighters.forEach(fighter -> message.append(fighter.id()).append(';').append(fighter.cellId())
+                    .append(";1|"));
+            return message.toString();
+        }
+
+        public record FighterCell(long id, int cellId) {
+        }
+    }
+
+    /** GR : un combattant est prêt (1) ou ne l'est plus (0) pendant le placement. */
+    record FighterReady(long fighterId, boolean ready) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GR" + (ready ? '1' : '0') + fighterId;
+        }
+    }
+
+    /** GS : fin du placement, le combat commence. */
+    record FightStarted() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GS";
+        }
+    }
+
+    /** GTL|id|id… : ordre de jeu. */
+    record TurnOrder(List<Long> fighterIds) implements InGameResponse {
+
+        public TurnOrder {
+            fighterIds = List.copyOf(fighterIds);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("GTL");
+            fighterIds.forEach(id -> message.append('|').append(id));
+            return message.toString();
+        }
+    }
+
+    /** GTM|id;0;vie;PA;PM;cellule;;vie max|… (un combattant hors de combat : id;1). */
+    record FightersState(List<FighterState> fighters) implements InGameResponse {
+
+        public FightersState {
+            fighters = List.copyOf(fighters);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("GTM");
+            for (FighterState fighter : fighters) {
+                message.append('|').append(fighter.id()).append(';');
+                if (fighter.dead()) {
+                    message.append('1');
+                } else {
+                    message.append("0;").append(fighter.life()).append(';').append(fighter.actionPoints())
+                            .append(';').append(fighter.movementPoints()).append(';').append(fighter.cellId())
+                            .append(";;").append(fighter.maxLife());
+                }
+            }
+            return message.toString();
+        }
+
+        public record FighterState(long id, boolean dead, int life, int actionPoints, int movementPoints,
+                                   int cellId, int maxLife) {
+        }
+    }
+
+    /** GTS id|temps : début du tour de ce combattant, qui a tant de millisecondes pour jouer. */
+    record TurnStarted(long fighterId, int turnMillis) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GTS" + fighterId + '|' + turnMillis;
+        }
+    }
+
+    /** GTF id : fin du tour de ce combattant. */
+    record TurnEnded(long fighterId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GTF" + fighterId;
+        }
+    }
+
+    /** GTR id : le client doit confirmer (GT) qu'il a affiché la fin de ce tour. */
+    record TurnReady(long fighterId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GTR" + fighterId;
+        }
+    }
+
+    /** GAS id : une action de ce combattant commence (le client bloque les autres en attendant). */
+    record FightActionStarted(long fighterId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GAS" + fighterId;
+        }
+    }
+
+    /** GA;129;id;id,-n : le combattant a dépensé n PM. */
+    record MovementPointsUsed(long fighterId, int used) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;129;" + fighterId + ';' + fighterId + ",-" + used;
+        }
+    }
+
+    /** GAF2|id : l'action en cours de ce combattant est terminée. */
+    record FightActionFinished(long fighterId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GAF2|" + fighterId;
+        }
+    }
+
+    /**
+     * GE : tableau de fin de combat. En-tête « durée;bonus|initiateur|0| », puis une entrée par combattant :
+     * 2 (gagnant) ou 0 (perdant);id;nom;niveau;hors de combat;expérience du niveau;expérience;expérience du
+     * niveau suivant;gains (expérience, guilde, monture, objets, kamas). Un monstre est nommé par son numéro.
+     */
+    record FightEnded(long durationMillis, long initiatorId, List<FightResultLine> lines) implements InGameResponse {
+
+        public FightEnded {
+            lines = List.copyOf(lines);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("GE").append(durationMillis).append(";0|")
+                    .append(initiatorId).append("|0|");
+            for (FightResultLine line : lines) {
+                message.append(line.winner() ? '2' : '0').append(';').append(line.id()).append(';')
+                        .append(line.name()).append(';').append(line.level()).append(';')
+                        .append(line.dead() ? '1' : '0').append(';').append(line.experienceFloor()).append(';')
+                        .append(line.experience()).append(';').append(line.experienceCeiling())
+                        .append(line.winner() ? ";;;;;|" : ";;;;|");
+            }
+            return message.toString();
+        }
+
+        public record FightResultLine(boolean winner, long id, String name, int level, boolean dead,
+                                      long experienceFloor, long experience, long experienceCeiling) {
+            public FightResultLine {
+                Objects.requireNonNull(name, "name");
+            }
+        }
+    }
+
+    /** GV : le joueur quitte le combat avant la fin ; le client revient hors combat. */
+    record FightLeft() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GV";
+        }
+    }
 }

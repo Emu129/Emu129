@@ -14,6 +14,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.Inventory;
@@ -56,6 +57,16 @@ public final class EnterGameService implements EnterGameUseCase {
         }
         characters.updatePosition(savedCharacter.id(), fallback);
         return enter(savedCharacter.movedTo(fallback), startMap.get(), connection, gameMaster);
+    }
+
+    @Override
+    public Optional<GameEntry> resume(CharacterId characterId) {
+        return presence.find(characterId)
+                .filter(player -> !player.fighting())
+                .flatMap(player -> maps.findById(player.mapId()).map(map -> {
+                    Inventory inventory = inventories.of(characterId);
+                    return new GameEntry(inventories.sheetOf(player.character(), inventory), map, inventory);
+                }));
     }
 
     private EnterGameResult enter(PlayerCharacter character, GameMap map, PlayerConnection connection,

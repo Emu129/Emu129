@@ -16,9 +16,11 @@ import fr.emu129.domain.world.Orientation;
  * @param movement    déplacement annoncé mais pas encore terminé (le client anime, puis confirme par GKK)
  * @param gameMaster  compte maître du jeu : canal administrateur et console
  * @param accessories objets portés visibles des autres joueurs
+ * @param fighting    en combat : il a quitté la carte aux yeux des autres joueurs, qui ne le voient plus
  */
 public record OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
-                           Optional<MovementPath> movement, boolean gameMaster, Accessories accessories) {
+                           Optional<MovementPath> movement, boolean gameMaster, Accessories accessories,
+                           boolean fighting) {
 
     public OnlinePlayer {
         Objects.requireNonNull(character, "character");
@@ -29,12 +31,17 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
     }
 
     public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection) {
-        this(character, orientation, connection, Optional.empty(), false, Accessories.NONE);
+        this(character, orientation, connection, Optional.empty(), false, Accessories.NONE, false);
+    }
+
+    public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
+                        Optional<MovementPath> movement, boolean gameMaster, Accessories accessories) {
+        this(character, orientation, connection, movement, gameMaster, accessories, false);
     }
 
     public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
                         boolean gameMaster) {
-        this(character, orientation, connection, Optional.empty(), gameMaster, Accessories.NONE);
+        this(character, orientation, connection, Optional.empty(), gameMaster, Accessories.NONE, false);
     }
 
     public int mapId() {
@@ -50,20 +57,27 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
     }
 
     public OnlinePlayer moving(MovementPath path) {
-        return new OnlinePlayer(character, orientation, connection, Optional.of(path), gameMaster, accessories);
+        return new OnlinePlayer(character, orientation, connection, Optional.of(path), gameMaster, accessories,
+                fighting);
     }
 
     /** Position finale, déplacement terminé. */
     public OnlinePlayer standingAt(MapPosition position, Orientation newOrientation) {
         return new OnlinePlayer(character.movedTo(position), newOrientation, connection, Optional.empty(), gameMaster,
-                accessories);
+                accessories, fighting);
     }
 
     public OnlinePlayer withCharacter(PlayerCharacter updated) {
-        return new OnlinePlayer(updated, orientation, connection, movement, gameMaster, accessories);
+        return new OnlinePlayer(updated, orientation, connection, movement, gameMaster, accessories, fighting);
     }
 
     public OnlinePlayer wearing(Accessories worn) {
-        return new OnlinePlayer(character, orientation, connection, movement, gameMaster, worn);
+        return new OnlinePlayer(character, orientation, connection, movement, gameMaster, worn, fighting);
+    }
+
+    /** Entre en combat (ou en sort) ; un déplacement hors combat en cours est abandonné. */
+    public OnlinePlayer inFight(boolean inFight) {
+        return new OnlinePlayer(character, orientation, connection, Optional.empty(), gameMaster, accessories,
+                inFight);
     }
 }

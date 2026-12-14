@@ -2,6 +2,7 @@ package fr.emu129.infrastructure.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -13,6 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPlace;
@@ -79,6 +81,19 @@ public final class JdbcMapRepository implements MapRepository {
     @Override
     public List<MapPlace> findPlacesAt(int x, int y) {
         return jdbc.query(PLACE_QUERY + "WHERE m.x = ? AND m.y = ? ORDER BY m.id", JdbcMapRepository::toPlace, x, y);
+    }
+
+    @Override
+    public Optional<FightPlaces> findFightPlaces(int mapId) {
+        return jdbc.query("SELECT first_team, second_team FROM map_fight_places WHERE map_id = ?",
+                (row, rowNumber) -> new FightPlaces(cells(row.getString("first_team")),
+                        cells(row.getString("second_team"))), mapId).stream().findFirst();
+    }
+
+    /** « 12,34,56 » devient la liste des cellules. */
+    private static List<Integer> cells(String list) {
+        return Arrays.stream(list.split(",")).map(String::strip).filter(cell -> !cell.isEmpty())
+                .map(Integer::valueOf).toList();
     }
 
     /** Un seul lot dans une transaction : indispensable pour que SQLite aille vite. */

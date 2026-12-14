@@ -58,6 +58,15 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));
             case "WV" -> new GameRequest.ZaapClose();
             case "GK" -> parseActionEnd(raw, body);
+            case "Gp" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.FightPlaceChange::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "cell is not a number"));
+            case "GR" -> body.equals("1") || body.equals("0")
+                    ? new GameRequest.FightReady(body.equals("1"))
+                    : new ClientMessage.Malformed(raw, "ready must be 0 or 1");
+            case "Gt" -> new GameRequest.TurnPass();
+            case "GT" -> new GameRequest.TurnAcknowledged();
+            case "GQ" -> new GameRequest.FightLeave();
             case "FL" -> new GameRequest.ContactList(GameRequest.ContactListKind.FRIENDS);
             case "iL" -> new GameRequest.ContactList(GameRequest.ContactListKind.ENEMIES);
             case "FA" -> contactName(raw, body, name -> new GameRequest.ContactAddition(

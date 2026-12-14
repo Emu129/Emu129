@@ -28,7 +28,8 @@ import fr.emu129.domain.world.Orientation;
 
 /**
  * PNJ et monstres de chaque carte, placés la première fois qu'un joueur la regarde puis gardés tant que
- * le serveur tourne. Sans combat, seule la console des maîtres du jeu les change.
+ * le serveur tourne. Un groupe attaqué quitte la carte le temps du combat ; la console des maîtres du jeu
+ * peut aussi les changer.
  */
 public final class MapPopulations {
 
@@ -63,6 +64,52 @@ public final class MapPopulations {
                                 ? group.movedTo(cellId, orientation)
                                 : group)
                         .toList()));
+    }
+
+    /**
+     * Retire un groupe de la carte pour un combat. Un seul appelant l'obtient : deux joueurs ne peuvent pas
+     * attaquer le même groupe.
+     *
+     * @return le groupe tel qu'il était ; vide s'il n'est plus là
+     */
+    public Optional<MonsterGroup> takeGroup(int mapId, int actorId) {
+        MonsterGroup[] taken = new MonsterGroup[1];
+        populations.computeIfPresent(mapId, (id, population) -> {
+            List<MonsterGroup> groups = new ArrayList<>();
+            for (MonsterGroup group : population.monsterGroups()) {
+                if (group.actorId() == actorId && taken[0] == null) {
+                    taken[0] = group;
+                } else {
+                    groups.add(group);
+                }
+            }
+            return new MapPopulation(population.npcs(), groups);
+        });
+        return Optional.ofNullable(taken[0]);
+    }
+
+    /**
+     * Rend à la carte un groupe retiré pour un combat (les joueurs ont fui). Si son identifiant a été repris
+     * entre-temps, il en reçoit un nouveau.
+     *
+     * @return le groupe tel qu'il est reposé
+     */
+    public MonsterGroup returnGroup(GameMap map, MonsterGroup group) {
+        MonsterGroup[] returned = new MonsterGroup[1];
+        populations.compute(map.id(), (id, current) -> {
+            MapPopulation population = current == null ? populate(map) : current;
+            boolean idTaken = Stream.concat(population.npcs().stream().map(Npc::actorId),
+                    population.monsterGroups().stream().map(MonsterGroup::actorId))
+                    .anyMatch(actorId -> actorId == group.actorId());
+            returned[0] = idTaken
+                    ? new MonsterGroup(nextActorId(population), group.cellId(), group.orientation(), group.members(),
+                    group.temporary())
+                    : group;
+            List<MonsterGroup> groups = new ArrayList<>(population.monsterGroups());
+            groups.add(returned[0]);
+            return new MapPopulation(population.npcs(), groups);
+        });
+        return returned[0];
     }
 
     /** Pose un groupe de plus sur la carte ; il reçoit un identifiant libre. */

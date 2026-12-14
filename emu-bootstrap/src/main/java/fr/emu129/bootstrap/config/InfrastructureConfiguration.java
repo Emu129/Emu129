@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
+import fr.emu129.infrastructure.schedule.ExecutorFightScheduler;
 import fr.emu129.infrastructure.client.SwfClientMapLibrary;
 import fr.emu129.infrastructure.event.InMemoryEventBus;
 import fr.emu129.infrastructure.lang.LangFiles;
@@ -33,6 +34,11 @@ import fr.emu129.infrastructure.ticket.InMemoryGameTicketStore;
 /** Câblage des adaptateurs de sortie. La source de données et Flyway viennent de Spring Boot. */
 @Configuration(proxyBeanMethods = false)
 class InfrastructureConfiguration {
+
+    @Bean
+    ExecutorFightScheduler fightScheduler() {
+        return new ExecutorFightScheduler();
+    }
 
     @Bean
     JdbcAccountRepository accountRepository(JdbcClient jdbc) {

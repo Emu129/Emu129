@@ -88,6 +88,26 @@ public sealed interface GameRequest extends ClientMessage {
     record ChannelSubscription(boolean enabled, String channels) implements GameRequest {
     }
 
+    /** Gp : pendant le placement, aller sur cette cellule. */
+    record FightPlaceChange(int cellId) implements GameRequest {
+    }
+
+    /** GR : prêt (1) ou plus prêt (0) pendant le placement. */
+    record FightReady(boolean ready) implements GameRequest {
+    }
+
+    /** Gt : le joueur finit son tour. */
+    record TurnPass() implements GameRequest {
+    }
+
+    /** GT : le client a fini d'afficher la fin d'un tour ; rien à faire. */
+    record TurnAcknowledged() implements GameRequest {
+    }
+
+    /** GQ : quitter le combat (sans cible : soi-même). */
+    record FightLeave() implements GameRequest {
+    }
+
     /** BA : ligne tapée dans la console des maîtres du jeu. */
     record AdminCommand(String commandLine) implements GameRequest {
     }

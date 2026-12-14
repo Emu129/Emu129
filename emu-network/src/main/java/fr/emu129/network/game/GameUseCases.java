@@ -11,6 +11,7 @@ import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
 import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
+import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
@@ -41,7 +42,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            ExpressUseCase express,
                            ManageInventoryUseCase manageInventory,
                            ExchangeUseCase exchange,
-                           ProgressCharacterUseCase progressCharacter) {
+                           ProgressCharacterUseCase progressCharacter,
+                           FightUseCase fight) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -63,5 +65,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(manageInventory, "manageInventory");
         Objects.requireNonNull(exchange, "exchange");
         Objects.requireNonNull(progressCharacter, "progressCharacter");
+        Objects.requireNonNull(fight, "fight");
     }
 }

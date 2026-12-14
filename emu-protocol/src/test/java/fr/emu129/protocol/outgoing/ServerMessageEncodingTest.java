@@ -29,6 +29,44 @@ class ServerMessageEncodingTest {
     }
 
     @Test
+    void encodesFightPlacementAndFighters() {
+        assertThat(new InGameResponse.FightJoined(45000).encode()).isEqualTo("GJK2|0|1|0|45000|4");
+        assertThat(new InGameResponse.FightPlaces(List.of(228, 213), List.of(354), 0).encode())
+                .isEqualTo("GPdKdv|fI|0");
+        assertThat(new InGameResponse.FightersPlaced(List.of(new InGameResponse.FightersPlaced.FighterCell(7, 228),
+                new InGameResponse.FightersPlaced.FighterCell(-1, 354))).encode()).isEqualTo("GIC|7;228;1|-1;354;1|");
+        assertThat(new InGameResponse.FighterReady(7, true).encode()).isEqualTo("GR17");
+        FighterStats stats = new FighterStats(55, 6, 3, 1, 2, 3, 4, 5, 6, 7, 0);
+        assertThat(new InGameResponse.ActorsAdded(List.of(new PlayerFighterView(228, 1, 7, "Bou-Tal", 8, 81, 100, 1,
+                12, 0, 0xFF0000, -1, 0xFF, ItemView.Accessories.NONE, stats))).encode())
+                .isEqualTo("GM|+228;1;0;7;Bou-Tal;8;81^100;1;12;0,0,0,7;ff0000;-1;ff;,,,,;55;6;3;1;2;3;4;5;6;7;0;;");
+        assertThat(new InGameResponse.ActorsAdded(List.of(new MonsterFighterView(354, 1, -1, 31, 1563, 100, 2,
+                "-1,-1,-1", new FighterStats(12, 4, 2, 0, 0, 0, 0, 0, 0, 0, 1)))).encode())
+                .isEqualTo("GM|+354;1;0;-1;31;-2;1563^100;2;-1;-1;-1;0,0,0,0;12;4;2;1");
+    }
+
+    @Test
+    void encodesTurnsAndTheEndOfAFight() {
+        assertThat(new InGameResponse.FightStarted().encode()).isEqualTo("GS");
+        assertThat(new InGameResponse.TurnOrder(List.of(7L, -1L)).encode()).isEqualTo("GTL|7|-1");
+        assertThat(new InGameResponse.FightersState(List.of(
+                new InGameResponse.FightersState.FighterState(7, false, 55, 6, 3, 228, 55),
+                new InGameResponse.FightersState.FighterState(-1, true, 0, 4, 2, 354, 12))).encode())
+                .isEqualTo("GTM|7;0;55;6;3;228;;55|-1;1");
+        assertThat(new InGameResponse.TurnStarted(7, 30000).encode()).isEqualTo("GTS7|30000");
+        assertThat(new InGameResponse.TurnEnded(7).encode()).isEqualTo("GTF7");
+        assertThat(new InGameResponse.TurnReady(7).encode()).isEqualTo("GTR7");
+        assertThat(new InGameResponse.FightActionStarted(7).encode()).isEqualTo("GAS7");
+        assertThat(new InGameResponse.MovementPointsUsed(7, 2).encode()).isEqualTo("GA;129;7;7,-2");
+        assertThat(new InGameResponse.FightActionFinished(7).encode()).isEqualTo("GAF2|7");
+        assertThat(new InGameResponse.FightLeft().encode()).isEqualTo("GV");
+        assertThat(new InGameResponse.FightEnded(5000, 7, List.of(
+                new InGameResponse.FightEnded.FightResultLine(true, 7, "Bou-Tal", 12, false, 100, 150, 200),
+                new InGameResponse.FightEnded.FightResultLine(false, -1, "31", 2, true, 0, 0, 0))).encode())
+                .isEqualTo("GE5000;0|7|0|2;7;Bou-Tal;12;0;100;150;200;;;;;|0;-1;31;2;1;0;0;0;;;;|");
+    }
+
+    @Test
     void encodesCharacterList() {
         assertThat(new GameResponse.CharacterList(31536000000L, 1, List.of()).encode()).isEqualTo("ALK31536000000|0");
         assertThat(new GameResponse.CharacterList(31536000000L, 1, List.of(BOU_TAL)).encode())

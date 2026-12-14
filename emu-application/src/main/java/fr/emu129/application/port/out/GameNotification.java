@@ -11,6 +11,9 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
@@ -219,5 +222,91 @@ public sealed interface GameNotification {
 
     /** Fin du commerce (étal ou échange) ; completed si l'échange a eu lieu. */
     record ExchangeClosed(boolean completed) implements GameNotification {
+    }
+
+    /**
+     * Le joueur entre dans un combat, en phase de placement.
+     *
+     * @param team            son équipe
+     * @param placementMillis temps laissé pour se placer
+     */
+    record FightJoined(FightTeam team, FightPlaces places, int placementMillis) implements GameNotification {
+        public FightJoined {
+            Objects.requireNonNull(team, "team");
+            Objects.requireNonNull(places, "places");
+        }
+    }
+
+    /** Les combattants du combat, à dessiner sur leurs cellules. */
+    record FightersShown(List<Fighter> fighters) implements GameNotification {
+        public FightersShown {
+            fighters = List.copyOf(fighters);
+        }
+    }
+
+    /** Un combattant change de cellule pendant le placement. */
+    record FighterPlaced(long fighterId, int cellId) implements GameNotification {
+    }
+
+    /** Un combattant se déclare prêt, ou ne l'est plus. */
+    record FighterReadinessChanged(long fighterId, boolean ready) implements GameNotification {
+    }
+
+    /** Fin du placement : les combattants sur leurs cellules, puis l'ordre de jeu. */
+    record FightStarted(List<Fighter> fighters, List<Long> order) implements GameNotification {
+        public FightStarted {
+            fighters = List.copyOf(fighters);
+            order = List.copyOf(order);
+        }
+    }
+
+    /** Le tour d'un combattant commence ; il a tant de temps pour jouer. */
+    record TurnStarted(long fighterId, int turnMillis) implements GameNotification {
+    }
+
+    /** Le tour d'un combattant s'achève : l'état de chacun suit. */
+    record TurnEnded(long fighterId, List<Fighter> fighters) implements GameNotification {
+        public TurnEnded {
+            fighters = List.copyOf(fighters);
+        }
+    }
+
+    /** Un combattant se déplace pendant son tour. */
+    record FighterMoving(long fighterId, MovementPath path) implements GameNotification {
+        public FighterMoving {
+            Objects.requireNonNull(path, "path");
+        }
+    }
+
+    /** Le déplacement est terminé : il a coûté ces PM. */
+    record FighterMoved(long fighterId, int movementPointsUsed) implements GameNotification {
+    }
+
+    /**
+     * Fin du combat : le tableau des résultats.
+     *
+     * @param initiatorId celui qui a lancé le combat
+     */
+    record FightEnded(long durationMillis, long initiatorId, List<FightResult> results) implements GameNotification {
+        public FightEnded {
+            results = List.copyOf(results);
+        }
+    }
+
+    /**
+     * Une ligne du tableau de fin de combat.
+     *
+     * @param experienceFloor   pour un joueur, expérience du début de son niveau (0 pour un monstre)
+     * @param experienceCeiling pour un joueur, expérience du niveau suivant (0 pour un monstre)
+     */
+    record FightResult(Fighter fighter, boolean winner, long experienceFloor, long experience,
+                       long experienceCeiling) {
+        public FightResult {
+            Objects.requireNonNull(fighter, "fighter");
+        }
+    }
+
+    /** Le joueur quitte le combat sans attendre sa fin (fuite). */
+    record FightLeft() implements GameNotification {
     }
 }

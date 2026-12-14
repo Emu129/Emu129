@@ -1,6 +1,7 @@
 package fr.emu129.bootstrap.config;
 
 import java.time.Clock;
+import java.util.Optional;
 import java.util.SplittableRandom;
 
 import org.springframework.context.annotation.Bean;
@@ -14,6 +15,7 @@ import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.ContactRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.ExperienceRepository;
+import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameTicketStore;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
@@ -42,6 +44,7 @@ import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.exchange.ExchangeService;
+import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
@@ -195,10 +198,19 @@ class ApplicationConfiguration {
     AdminConsoleService adminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportService teleport,
                                             Gifts gifts, MapPopulations populations, NpcRepository npcs,
                                             MonsterRepository monsters, Progressions progressions,
-                                            CombatDataRepository combat, Inventories inventories, Lives lives) {
+                                            CombatDataRepository combat, Inventories inventories, Lives lives,
+                                            FightService fights) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions,
-                new CombatCommands(combat, monsters, progressions, inventories, lives));
+                new CombatCommands(combat, monsters, progressions, inventories, lives), Optional.of(fights));
+    }
+
+    @Bean
+    FightService fightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                              CombatDataRepository combat, Inventories inventories, Lives lives,
+                              FightScheduler scheduler) {
+        return new FightService(presence, maps, populations, combat, inventories, lives, scheduler,
+                Clock.systemUTC(), new SplittableRandom());
     }
 
     @Bean

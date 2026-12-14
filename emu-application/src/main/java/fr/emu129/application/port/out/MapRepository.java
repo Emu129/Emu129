@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapPlace;
 
@@ -28,4 +29,7 @@ public interface MapRepository {
 
     /** Cartes placées à ces coordonnées, avec leurs zones : Incarnam et Amakna ont chacune un 0,0. */
     List<MapPlace> findPlacesAt(int x, int y);
+
+    /** Cellules de placement des combats de la carte ; vide si la base n'en a pas pour elle. */
+    Optional<FightPlaces> findFightPlaces(int mapId);
 }

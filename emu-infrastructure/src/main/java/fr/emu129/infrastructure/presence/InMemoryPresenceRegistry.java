@@ -35,7 +35,7 @@ public final class InMemoryPresenceRegistry implements PresenceRegistry {
     @Override
     public List<OnlinePlayer> playersOn(int mapId) {
         return players.values().stream()
-                .filter(player -> player.mapId() == mapId)
+                .filter(player -> player.mapId() == mapId && !player.fighting())
                 .sorted((left, right) -> Long.compare(left.character().id().value(),
                         right.character().id().value()))
                 .toList();

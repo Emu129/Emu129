@@ -2,7 +2,7 @@
 # La liste complète et commentée est dans emu-bootstrap/src/main/resources/application.yml.
 emu:
   lang:
-    directory: ../../lang          # DOFUS SERVEUR PRIVE\lang, qui contient lang\versions_fr.txt
+    directory: ..                  # dossier qui contient lang\versions_fr.txt : la racine du dépôt
   login:
     port: 450
   server:                          # ce que la liste des serveurs affiche

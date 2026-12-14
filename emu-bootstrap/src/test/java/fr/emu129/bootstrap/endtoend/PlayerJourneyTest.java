@@ -135,7 +135,7 @@ class PlayerJourneyTest {
     void twoPlayersMeetAndChatOnTheStartMap() throws Exception {
         try (FakeClient first = joinGameServer()) {
             String archerId = createCharacter(first, "archer|9|0|-1|-1|-1");
-            // Le personnage, puis le PNJ que la carte de départ accueille depuis V20.
+            // Sur la carte de départ : l'archer, puis le PNJ 537 placé en cellule 350.
             assertThat(enterGame(first, archerId, "Archer"))
                     .startsWith("GM|+311;1;0;" + archerId + ";Archer;9;90^100;0;0,0,0," + (42 + Long.parseLong(archerId))
                             + ";-1;-1;-1;,,,,;0;;;;;0;;;|")

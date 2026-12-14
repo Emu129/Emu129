@@ -196,5 +196,9 @@ class ServerMessageEncodingTest {
                 .isEqualTo("GIE99;-1;5;9;;;2;181");
         assertThat(new InGameResponse.FighterSlid(7, -1, 260).encode()).isEqualTo("GA;5;7;-1,260");
         assertThat(new InGameResponse.FighterTeleported(7, 7, 230).encode()).isEqualTo("GA;4;7;7,230");
+        assertThat(new InGameResponse.ZoneMarked(true, 260, 1, 4).encode()).isEqualTo("GDZ|+260;1;4");
+        assertThat(new InGameResponse.ZoneMarked(false, 260, 1, 4).encode()).isEqualTo("GDZ|-260;1;4");
+        assertThat(new InGameResponse.TrapTriggered(-1, 2007, 230, 3, 7).encode())
+                .isEqualTo("GA;306;-1;2007,230,0,3,1,7");
     }
 }

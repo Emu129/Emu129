@@ -15,6 +15,7 @@ import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.item.Accessories;
@@ -304,6 +305,20 @@ public sealed interface GameNotification {
     record LastingEffectsTriggered(long fighterId, List<SpellCasting.Event> events) implements GameNotification {
         public LastingEffectsTriggered {
             events = List.copyOf(events);
+        }
+    }
+
+    /** Un combattant est entré dans un piège : le piège disparaît et lance son sort. */
+    record TrapTriggered(SpellCasting.TrapTriggered trap) implements GameNotification {
+        public TrapTriggered {
+            Objects.requireNonNull(trap, "trap");
+        }
+    }
+
+    /** Des glyphes arrivés au bout de leur durée s'en vont. */
+    record MarksRemoved(List<Mark> marks) implements GameNotification {
+        public MarksRemoved {
+            marks = List.copyOf(marks);
         }
     }
 

@@ -207,10 +207,11 @@ class ApplicationConfiguration {
 
     @Bean
     FightService fightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                              CombatDataRepository combat, Inventories inventories, SpellbookRepository spellbooks,
-                              Lives lives, Progressions progressions, Gifts gifts, FightScheduler scheduler) {
-        return new FightService(presence, maps, populations, combat, inventories, spellbooks, lives, progressions,
-                gifts, scheduler, Clock.systemUTC(), new SplittableRandom());
+                              CombatDataRepository combat, MonsterRepository monsters, Inventories inventories,
+                              SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
+                              FightScheduler scheduler) {
+        return new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
+                progressions, gifts, scheduler, Clock.systemUTC(), new SplittableRandom());
     }
 
     @Bean

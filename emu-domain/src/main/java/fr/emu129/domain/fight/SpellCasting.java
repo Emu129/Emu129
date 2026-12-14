@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
@@ -16,8 +17,8 @@ import fr.emu129.domain.spell.SpellLevel;
  *
  * <p>Les effets qui durent (poisons, bonus et malus, retraits de PA ou de PM, armures, renvois, états) sont posés
  * sur leur cible et comptés en tours de celle-ci ; voir {@link Buff}. Poussées, attirances, téléportations et
- * échanges de places déplacent les combattants. Les invocations, les pièges et les glyphes ne sont pas encore
- * appliqués.
+ * échanges de places déplacent les combattants. Les invocations entrent dans l'ordre de jeu après leur
+ * lanceur ; les pièges et les glyphes restent au sol (voir {@link Mark}).
  */
 public final class SpellCasting {
 
@@ -66,6 +67,14 @@ public final class SpellCasting {
         EffectKind kind = found.get();
         if (kind instanceof EffectKind.SelfDamage) {
             hurt(fight, caster, caster, Element.NEUTRAL, roll(effect, random), false, events);
+            return;
+        }
+        if (kind instanceof EffectKind.Summon summon) {
+            summon(fight, grid, caster, effect, targetCell, summon.playing(), events);
+            return;
+        }
+        if (kind instanceof EffectKind.Trap || kind instanceof EffectKind.Glyph) {
+            mark(fight, grid, caster, effect, targetCell, kind instanceof EffectKind.Trap, events);
             return;
         }
         if (kind instanceof EffectKind.Teleport) {
@@ -162,12 +171,22 @@ public final class SpellCasting {
             case EffectKind.Kill kill -> {
                 fight.kill(target.id());
                 events.add(new Event.Died(target.id()));
+                fight.dropSummonsOf(target.id()).forEach(summon -> events.add(new Event.Died(summon)));
             }
             case EffectKind.SelfDamage self -> {
                 // appliqué une seule fois, au lanceur, avant la boucle des cibles
             }
             case EffectKind.Teleport teleport -> {
                 // le lanceur seul, avant la boucle des cibles
+            }
+            case EffectKind.Summon summon -> {
+                // sur la case visée, avant la boucle des cibles
+            }
+            case EffectKind.Trap trap -> {
+                // sur la case visée, avant la boucle des cibles
+            }
+            case EffectKind.Glyph glyph -> {
+                // sur la case visée, avant la boucle des cibles
             }
             case EffectKind.Push push -> {
                 // déplacements : avant applyTo
@@ -250,6 +269,83 @@ public final class SpellCasting {
         return new int[] {sx, sy};
     }
 
+    /**
+     * Invocation du monstre param1 au grade param2 sur la case visée, si elle est libre et que le lanceur peut
+     * encore invoquer (les invocations statiques ne comptent pas).
+     */
+    private static void summon(Fight fight, FightGrid grid, Fighter caster, SpellEffect effect, int targetCell,
+                               boolean playing, List<Event> events) {
+        if (!grid.walkable(targetCell) || fight.fighterAt(targetCell).isPresent()
+                || playing && !fight.canSummon(caster.id())) {
+            return;
+        }
+        long id = fight.nextSummonId();
+        fight.catalog().summon(effect.param1(), Math.max(1, effect.param2()), id, caster.team(), targetCell)
+                .ifPresent(summoned -> {
+                    fight.addSummon(summoned, caster.id(), playing);
+                    events.add(new Event.Summoned(caster.id(), summoned, fight.order()));
+                });
+    }
+
+    /** Piège ou glyphe : le sort param1 au niveau param2, couleur param3, sur la zone de l'effet. */
+    private static void mark(Fight fight, FightGrid grid, Fighter caster, SpellEffect effect, int targetCell,
+                             boolean trap, List<Event> events) {
+        Optional<SpellLevel> spell = fight.catalog().spellLevel(effect.param1(), Math.max(1, effect.param2()));
+        if (spell.isEmpty() || !grid.walkable(targetCell)) {
+            return;
+        }
+        int turns = effect.duration() + (fight.isTurnOf(caster.id()) ? 1 : 0);
+        Mark mark = new Mark(caster.id(), caster.team(), targetCell,
+                Set.copyOf(grid.area(effect.area(), caster.cellId(), targetCell)), effect.area().size(),
+                effect.param3(), spell.get(), trap, Math.max(1, turns));
+        fight.addMark(mark);
+        events.add(new Event.MarkPlaced(mark));
+    }
+
+    /**
+     * Le combattant vient d'arriver sur sa cellule : s'il entre dans un piège, celui-ci disparaît et lance son
+     * sort autour de lui.
+     *
+     * @return le piège déclenché et ce qu'il a fait ; vide s'il n'y en avait pas
+     */
+    public static Optional<TrapTriggered> enterCell(Fight fight, FightGrid grid, long fighterId,
+                                                    RandomGenerator random) {
+        Optional<Fighter> fighter = fight.fighter(fighterId).filter(Fighter::alive);
+        Optional<Mark> trap = fighter.flatMap(found -> fight.trapAt(found.cellId()));
+        if (trap.isEmpty()) {
+            return Optional.empty();
+        }
+        Mark mark = trap.get();
+        fight.removeMark(mark);
+        Fighter caster = fight.fighter(mark.casterId()).orElse(fighter.get());
+        List<Event> events = new ArrayList<>();
+        for (SpellEffect effect : mark.spell().effects()) {
+            applyFrom(fight, grid, caster, mark.cellId(), mark.spell().spellId(), effect, mark.cellId(), random,
+                    events);
+        }
+        return Optional.of(new TrapTriggered(fighterId, mark, events));
+    }
+
+    /** Un sort lancé depuis une case (piège, glyphe) plutôt que depuis le lanceur. */
+    private static void applyFrom(Fight fight, FightGrid grid, Fighter caster, int originCell, int spellId,
+                                  SpellEffect effect, int targetCell, RandomGenerator random, List<Event> events) {
+        Optional<EffectKind> kind = EffectKind.of(effect.effectId());
+        if (kind.isEmpty() || effect.chance() > 0 && random.nextInt(PERCENT) >= effect.chance()) {
+            return;
+        }
+        for (int cell : grid.area(effect.area(), originCell, targetCell)) {
+            Optional<Fighter> target = fight.fighterAt(cell);
+            if (target.isPresent()) {
+                Fighter source = fight.fighter(caster.id()).orElse(caster);
+                switch (kind.get()) {
+                    case EffectKind.Push push -> push(fight, grid, source.at(originCell), target.get(),
+                            targetCell, roll(effect, random), random, events);
+                    default -> applyTo(fight, source, target.get(), spellId, effect, kind.get(), random, events);
+                }
+            }
+        }
+    }
+
     private static void poison(Fight fight, Fighter caster, Fighter target, int spellId, SpellEffect effect,
                                Optional<Element> element, List<Event> events) {
         addBuff(fight, target, new Buff(caster.id(), spellId, effect, turns(fight, target, effect),
@@ -317,8 +413,9 @@ public final class SpellCasting {
     private static int loseLife(Fight fight, Fighter target, int amount, List<Event> events) {
         int lost = fight.damage(target.id(), amount);
         events.add(new Event.LifeChanged(target.id(), -lost));
-        if (fight.fighter(target.id()).map(Fighter::dead).orElse(false)) {
+        if (lost > 0 && fight.fighter(target.id()).map(Fighter::dead).orElse(false)) {
             events.add(new Event.Died(target.id()));
+            fight.dropSummonsOf(target.id()).forEach(summon -> events.add(new Event.Died(summon)));
         }
         return lost;
     }
@@ -359,8 +456,18 @@ public final class SpellCasting {
      *
      * @return ce qui s'est passé, dans l'ordre
      */
-    public static List<Event> startTurn(Fight fight, long fighterId, RandomGenerator random) {
+    public static List<Event> startTurn(Fight fight, FightGrid grid, long fighterId, RandomGenerator random) {
         List<Event> events = new ArrayList<>();
+        Optional<Fighter> standing = fight.fighter(fighterId).filter(Fighter::alive);
+        for (Mark glyph : standing.map(found -> fight.glyphsAt(found.cellId())).orElse(List.of())) {
+            Fighter caster = fight.fighter(glyph.casterId()).orElse(standing.get());
+            int cell = fight.fighter(fighterId).orElseThrow().cellId();
+            for (SpellEffect effect : glyph.spell().effects()) {
+                if (fight.fighter(fighterId).map(Fighter::alive).orElse(false)) {
+                    applyFrom(fight, grid, caster, cell, glyph.spell().spellId(), effect, cell, random, events);
+                }
+            }
+        }
         for (Buff buff : fight.buffs(fighterId)) {
             Optional<Fighter> carrier = fight.fighter(fighterId).filter(Fighter::alive);
             if (carrier.isEmpty()) {
@@ -414,6 +521,18 @@ public final class SpellCasting {
         }
     }
 
+    /**
+     * Un piège déclenché.
+     *
+     * @param fighterId celui qui est entré dedans
+     */
+    public record TrapTriggered(long fighterId, Mark mark, List<Event> events) {
+        public TrapTriggered {
+            Objects.requireNonNull(mark, "mark");
+            events = List.copyOf(events);
+        }
+    }
+
     /** Un changement à montrer aux joueurs, dans l'ordre où il s'est produit. */
     public sealed interface Event {
 
@@ -456,6 +575,21 @@ public final class SpellCasting {
 
         /** Téléporté sur cette case (téléportation, échange de places). */
         record Teleported(long fighterId, int cellId) implements Event {
+        }
+
+        /** Un monstre invoqué entre dans le combat ; l'ordre de jeu change. */
+        record Summoned(long summonerId, Fighter summon, List<Long> order) implements Event {
+            public Summoned {
+                Objects.requireNonNull(summon, "summon");
+                order = List.copyOf(order);
+            }
+        }
+
+        /** Un piège ou un glyphe est posé. */
+        record MarkPlaced(Mark mark) implements Event {
+            public MarkPlaced {
+                Objects.requireNonNull(mark, "mark");
+            }
         }
     }
 
@@ -542,6 +676,18 @@ public final class SpellCasting {
         record Swap() implements EffectKind {
         }
 
+        /** Invoque le monstre param1 au grade param2 ; une invocation statique ne joue pas. */
+        record Summon(boolean playing) implements EffectKind {
+        }
+
+        /** Pose un piège : le sort param1 au niveau param2. */
+        record Trap() implements EffectKind {
+        }
+
+        /** Pose un glyphe : le sort param1 au niveau param2. */
+        record Glyph() implements EffectKind {
+        }
+
         /** Les effets qui font perdre de la vie à leur cible tout de suite. */
         default boolean hurts() {
             return this instanceof Damage || this instanceof LifeSteal || this instanceof FixedSteal
@@ -587,6 +733,10 @@ public final class SpellCasting {
                 case 6 -> new Pull();
                 case 4 -> new Teleport();
                 case 8 -> new Swap();
+                case 181 -> new Summon(true);
+                case 185 -> new Summon(false);
+                case 400 -> new Trap();
+                case 401, 402 -> new Glyph();
                 default -> modifier(effectId);
             });
         }
@@ -643,6 +793,7 @@ public final class SpellCasting {
                 case 247 -> new Modify(Statistic.AIR_REDUCTION, -1);
                 case 248 -> new Modify(Statistic.FIRE_REDUCTION, -1);
                 case 249 -> new Modify(Statistic.NEUTRAL_REDUCTION, -1);
+                case 182 -> new Modify(Statistic.SUMMONS, 1);
                 default -> null;
             };
         }

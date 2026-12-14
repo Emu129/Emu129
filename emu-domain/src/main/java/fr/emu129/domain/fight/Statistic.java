@@ -30,7 +30,9 @@ public enum Statistic {
     EARTH_REDUCTION,
     FIRE_REDUCTION,
     WATER_REDUCTION,
-    AIR_REDUCTION;
+    AIR_REDUCTION,
+    /** Invocations en plus : rien ne change sur le combattant, le combat les compte d'après ses effets. */
+    SUMMONS;
 
     /** Le combattant avec cette valeur changée de {@code amount} (négatif : retirée). */
     public Fighter apply(Fighter fighter, int amount) {
@@ -40,6 +42,7 @@ public enum Statistic {
             case ACTION_POINTS -> fighter.withPoints(fighter.actionPoints() + amount, fighter.movementPoints());
             case MOVEMENT_POINTS -> fighter.withPoints(fighter.actionPoints(), fighter.movementPoints() + amount);
             case VITALITY -> fighter.withVitality(amount);
+            case SUMMONS -> fighter;
             case NEUTRAL_RESISTANCE_PERCENT, EARTH_RESISTANCE_PERCENT, FIRE_RESISTANCE_PERCENT,
                  WATER_RESISTANCE_PERCENT, AIR_RESISTANCE_PERCENT, ACTION_POINT_DODGE, MOVEMENT_POINT_DODGE ->
                     fighter.withResistances(resistances(r, amount));

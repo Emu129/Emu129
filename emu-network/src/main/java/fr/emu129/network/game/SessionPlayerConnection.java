@@ -1,5 +1,6 @@
 package fr.emu129.network.game;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -8,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.network.transport.MessageSink;
+import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.InGameResponse;
 
@@ -48,6 +50,14 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.MonsterGroupMoving moving -> sink.send(new InGameResponse.MovementStarted(
                     InGameHandler.MOVEMENT_ACTION_ID, moving.actorId(), moving.path().start(),
                     InGameMapper.toSegments(moving.path())));
+            case GameNotification.InhabitantsAppeared appeared -> {
+                List<ActorView> actors = new ArrayList<>();
+                appeared.npcs().forEach(npc -> actors.add(InGameMapper.toNpc(npc)));
+                appeared.monsterGroups().forEach(group -> actors.add(InGameMapper.toMonsterGroup(group)));
+                sink.send(new InGameResponse.ActorsAdded(actors));
+            }
+            case GameNotification.InhabitantRemoved removed ->
+                    sink.send(new InGameResponse.ActorRemoved(removed.actorId()));
             case GameNotification.PlayerDisappeared disappeared ->
                     sink.send(new InGameResponse.ActorRemoved(disappeared.characterId().value()));
             case GameNotification.EmotePlayed emote ->

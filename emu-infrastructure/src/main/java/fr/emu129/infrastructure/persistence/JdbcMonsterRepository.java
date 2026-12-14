@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.domain.character.MapPosition;
@@ -27,9 +28,11 @@ import fr.emu129.domain.monster.MonsterTemplate;
 public final class JdbcMonsterRepository implements MonsterRepository {
 
     private final JdbcTemplate jdbc;
+    private final TransactionTemplate transaction;
 
-    public JdbcMonsterRepository(JdbcTemplate jdbc) {
+    public JdbcMonsterRepository(JdbcTemplate jdbc, TransactionTemplate transaction) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.transaction = Objects.requireNonNull(transaction, "transaction");
     }
 
     @Override
@@ -96,6 +99,33 @@ public final class JdbcMonsterRepository implements MonsterRepository {
         return byCell.entrySet().stream()
                 .map(entry -> new FixedMonsterGroup(new MapPosition(mapId, entry.getKey()), entry.getValue()))
                 .toList();
+    }
+
+    /** Le pool est réécrit en entier ; chaque niveau redevient le premier grade du monstre qui l'a. */
+    @Override
+    public void replaceRules(MapMonsterRules rules) {
+        transaction.executeWithoutResult(status -> {
+            jdbc.update("DELETE FROM map_monster_candidates WHERE map_id = ?", rules.mapId());
+            int updated = jdbc.update(
+                    "UPDATE map_monster_spawns SET group_count = ?, max_group_size = ? WHERE map_id = ?",
+                    rules.groupCount(), rules.maxGroupSize(), rules.mapId());
+            if (updated == 0) {
+                jdbc.update("INSERT INTO map_monster_spawns (map_id, group_count, max_group_size) VALUES (?, ?, ?)",
+                        rules.mapId(), rules.groupCount(), rules.maxGroupSize());
+            }
+            int position = 0;
+            for (MonsterGrade grade : rules.pool()) {
+                int inserted = jdbc.update("""
+                        INSERT INTO map_monster_candidates (map_id, position, monster_id, grade)
+                        SELECT ?, ?, monster_id, MIN(grade) FROM monster_grades
+                        WHERE monster_id = ? AND level = ? GROUP BY monster_id""",
+                        rules.mapId(), position++, grade.monsterId(), grade.level());
+                if (inserted == 0) {
+                    throw new IllegalArgumentException("Monster " + grade.monsterId() + " has no level "
+                            + grade.level());
+                }
+            }
+        });
     }
 
     /** Format attendu par le client : trois couleurs hexadécimales, -1 pour celle du dessin. */

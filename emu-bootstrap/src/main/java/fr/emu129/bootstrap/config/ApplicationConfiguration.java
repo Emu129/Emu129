@@ -26,6 +26,7 @@ import fr.emu129.application.service.account.IssueGameTicketService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.DeleteCharacterService;
 import fr.emu129.application.service.character.ListCharactersService;
@@ -164,8 +165,10 @@ class ApplicationConfiguration {
 
     @Bean
     AdminConsoleService adminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportService teleport,
-                                            Gifts gifts) {
-        return new AdminConsoleService(presence, maps, teleport, gifts);
+                                            Gifts gifts, MapPopulations populations, NpcRepository npcs,
+                                            MonsterRepository monsters) {
+        return new AdminConsoleService(presence, maps, teleport, gifts,
+                new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()));
     }
 
     @Bean

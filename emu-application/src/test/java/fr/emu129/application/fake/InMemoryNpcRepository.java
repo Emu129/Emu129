@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import fr.emu129.application.port.out.NpcRepository;
+import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
@@ -65,5 +66,18 @@ public final class InMemoryNpcRepository implements NpcRepository {
 
     public void saveSpawns(Collection<NpcSpawn> newSpawns) {
         spawns.addAll(newSpawns);
+    }
+
+    @Override
+    public void placeNpc(NpcSpawn spawn) {
+        if (spawns.stream().anyMatch(existing -> existing.position().equals(spawn.position()))) {
+            throw new IllegalStateException("An NPC already stands on " + spawn.position());
+        }
+        spawns.add(spawn);
+    }
+
+    @Override
+    public boolean removeNpc(MapPosition position) {
+        return spawns.removeIf(spawn -> spawn.position().equals(position));
     }
 }

@@ -5,7 +5,7 @@ public sealed interface ImportWorldResult {
     record AlreadyImported(int maps) implements ImportWorldResult {
     }
 
-    record Imported(int maps, int experienceLevels, int teleporters, int npcs, int monsters,
+    record Imported(int maps, int experienceLevels, int teleporters, int npcs, int monsters, int zaaps,
                     String source) implements ImportWorldResult {
     }
 

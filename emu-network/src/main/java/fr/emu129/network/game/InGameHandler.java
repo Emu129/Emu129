@@ -13,11 +13,14 @@ import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
+import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.StartingSpells;
 import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.world.GameMap;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.ChatResponse;
@@ -45,6 +48,8 @@ final class InGameHandler {
     private static final String ERROR_COLOR = "ff0000";
     /** cMKT : copie d'un message privé envoyé, affichée « à destinataire ». */
     private static final String PRIVATE_ECHO = "T";
+    /** Compétence « Utiliser » d'un zaap. */
+    private static final int USE_ZAAP_SKILL = 114;
 
     private final MessageSink sink;
     private final GameSettings settings;
@@ -53,6 +58,8 @@ final class InGameHandler {
     private final PlayerCharacter character;
     private boolean inGame;
     private SessionPlayerConnection connection;
+    private boolean moving;
+    private GameRequest.Interaction pendingInteraction;
 
     InGameHandler(MessageSink sink, GameSettings settings, GameUseCases useCases, Account account,
                   PlayerCharacter character) {
@@ -94,6 +101,16 @@ final class InGameHandler {
             case GameRequest.MovementRequest movement -> startMovement(movement);
             case GameRequest.ActionFinished finished -> finishMovement();
             case GameRequest.ServerTimeRequest time -> sendServerTime();
+            case GameRequest.DialogStart start -> startDialog(start.npcActorId());
+            case GameRequest.DialogAnswer answer -> showDialogStep(
+                    useCases.talkToNpc().answer(character.id(), answer.questionId(), answer.answerId()));
+            case GameRequest.DialogLeave leave -> {
+                useCases.talkToNpc().leaveDialog(character.id());
+                sink.send(new InGameResponse.DialogClosed());
+            }
+            case GameRequest.Interaction interaction -> interact(interaction);
+            case GameRequest.ZaapTravel travel -> travelByZaap(travel.mapId());
+            case GameRequest.ZaapClose close -> sink.send(new InGameResponse.ZaapClosed());
             case GameRequest.AdminCommand command -> runConsole(
                     () -> useCases.adminConsole().execute(character.id(), command.commandLine()));
             case GameRequest.AdminWorldMapTeleport click -> runConsole(
@@ -179,6 +196,66 @@ final class InGameHandler {
                 : new ChatResponse.ChannelsDisabled(subscription.channels()));
     }
 
+    private void startDialog(int npcActorId) {
+        DialogStep step = useCases.talkToNpc().startDialog(character.id(), npcActorId);
+        if (step instanceof DialogStep.Question) {
+            sink.send(new InGameResponse.DialogOpened(npcActorId));
+        }
+        showDialogStep(step);
+    }
+
+    private void showDialogStep(DialogStep step) {
+        switch (step) {
+            case DialogStep.Question question -> sink.send(new InGameResponse.DialogQuestion(
+                    question.questionId(), question.parameters(), question.answers()));
+            case DialogStep.Ended ended -> sink.send(new InGameResponse.DialogClosed());
+            case DialogStep.Teleported teleported -> {
+                sink.send(new InGameResponse.DialogClosed());
+                sendMapChange(teleported.destination().map());
+            }
+            case DialogStep.Refused refused -> {
+                LOGGER.debug("Dialog of {} refused: {}", character.name().value(), refused.reason());
+                sink.send(new InGameResponse.DialogRefused());
+            }
+        }
+    }
+
+    /** Le client envoie GA500 dès le clic : si le personnage marche encore, on attend qu'il arrive. */
+    private void interact(GameRequest.Interaction interaction) {
+        if (moving) {
+            pendingInteraction = interaction;
+            return;
+        }
+        if (interaction.skillId() == USE_ZAAP_SKILL) {
+            switch (useCases.useZaap().open(character.id())) {
+                case UseZaapUseCase.Opened opened -> sink.send(new InGameResponse.ZaapList(opened.currentMapId(),
+                        opened.destinations().stream()
+                                .map(destination -> new InGameResponse.ZaapList.ZaapDestination(destination.mapId(),
+                                        destination.cost()))
+                                .toList()));
+                case UseZaapUseCase.NoZaapHere none -> LOGGER.debug("No zaap on the map of {}",
+                        character.name().value());
+            }
+        } else {
+            LOGGER.debug("Skill {} on cell {} not supported yet", interaction.skillId(), interaction.cellId());
+        }
+    }
+
+    private void travelByZaap(int mapId) {
+        useCases.useZaap().travel(character.id(), mapId).ifPresentOrElse(teleported -> {
+            sink.send(new InGameResponse.ZaapClosed());
+            LOGGER.info("{} took the zaap to map {}", character.name().value(), teleported.map().id());
+            sendMapChange(teleported.map());
+        }, () -> sink.send(new InGameResponse.ZaapRefused()));
+    }
+
+    /** GA;2 puis GDM : le client quitte sa carte et charge la nouvelle, puis demandera son contenu (GI). */
+    private void sendMapChange(GameMap map) {
+        sink.send(new InGameResponse.MapChangeStarted(character.id().value()));
+        sink.send(new InGameResponse.MapData(map.id(), map.version(), map.key()));
+        sink.send(new InGameResponse.FightCount(0));
+    }
+
     private void sendServerTime() {
         ZonedDateTime now = ZonedDateTime.now();
         sink.send(new InGameResponse.ServerDate(now.toLocalDate()));
@@ -197,10 +274,7 @@ final class InGameHandler {
         reply.teleported().ifPresent(teleported -> {
             LOGGER.info("{} teleported to map {} cell {}", character.name().value(), teleported.map().id(),
                     teleported.cellId());
-            sink.send(new InGameResponse.MapChangeStarted(character.id().value()));
-            sink.send(new InGameResponse.MapData(teleported.map().id(), teleported.map().version(),
-                    teleported.map().key()));
-            sink.send(new InGameResponse.FightCount(0));
+            sendMapChange(teleported.map());
         });
     }
 
@@ -214,6 +288,9 @@ final class InGameHandler {
         if (result instanceof MovementResult.Refused refused) {
             LOGGER.debug("Movement of {} refused: {}", character.name().value(), refused.reason());
             sink.send(new InGameResponse.ActionRefused());
+        } else {
+            moving = true;
+            pendingInteraction = null;
         }
     }
 
@@ -224,14 +301,20 @@ final class InGameHandler {
     }
 
     private void sendMovementOutcome(MovementResult result) {
+        moving = false;
+        GameRequest.Interaction pending = pendingInteraction;
+        pendingInteraction = null;
         switch (result) {
-            case MovementResult.Arrived arrived -> sink.send(new InGameResponse.Acknowledged());
+            case MovementResult.Arrived arrived -> {
+                sink.send(new InGameResponse.Acknowledged());
+                if (pending != null) {
+                    interact(pending);
+                }
+            }
             case MovementResult.ChangedMap changed -> {
                 LOGGER.info("{} went to map {} cell {}", character.name().value(), changed.map().id(),
                         changed.cellId());
-                sink.send(new InGameResponse.MapChangeStarted(character.id().value()));
-                sink.send(new InGameResponse.MapData(changed.map().id(), changed.map().version(), changed.map().key()));
-                sink.send(new InGameResponse.FightCount(0));
+                sendMapChange(changed.map());
             }
             default -> LOGGER.debug("Movement outcome ignored: {}", result);
         }

@@ -40,6 +40,9 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.PlayerMoving moving -> sink.send(new InGameResponse.MovementStarted(
                     InGameHandler.MOVEMENT_ACTION_ID, moving.characterId().value(), moving.path().start(),
                     InGameMapper.toSegments(moving.path())));
+            case GameNotification.MonsterGroupMoving moving -> sink.send(new InGameResponse.MovementStarted(
+                    InGameHandler.MOVEMENT_ACTION_ID, moving.actorId(), moving.path().start(),
+                    InGameMapper.toSegments(moving.path())));
             case GameNotification.PlayerDisappeared disappeared ->
                     sink.send(new InGameResponse.ActorRemoved(disappeared.characterId().value()));
             case GameNotification.ChatMessageReceived message -> {

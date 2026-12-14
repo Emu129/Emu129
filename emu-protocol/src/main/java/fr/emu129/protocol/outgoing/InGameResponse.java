@@ -269,4 +269,85 @@ public sealed interface InGameResponse extends ServerMessage {
             return "BT" + localMillis;
         }
     }
+
+    /** DCK : le dialogue avec ce PNJ s'ouvre. */
+    record DialogOpened(int npcActorId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "DCK" + npcActorId;
+        }
+    }
+
+    /** DQ question;paramètres|réponse;réponse : le texte vient du fichier lang « dialog ». */
+    record DialogQuestion(int questionId, List<String> parameters, List<Integer> answers) implements InGameResponse {
+
+        public DialogQuestion {
+            parameters = List.copyOf(parameters);
+            answers = List.copyOf(answers);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("DQ").append(questionId);
+            if (!parameters.isEmpty()) {
+                message.append(';').append(String.join(",", parameters));
+            }
+            message.append('|');
+            for (int i = 0; i < answers.size(); i++) {
+                message.append(i == 0 ? "" : ";").append(answers.get(i));
+            }
+            return message.toString();
+        }
+    }
+
+    /** DV : le dialogue se ferme. */
+    record DialogClosed() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "DV";
+        }
+    }
+
+    /** DCE : pas de dialogue possible. */
+    record DialogRefused() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "DCE";
+        }
+    }
+
+    /** WC carte actuelle|carte;coût|… : la liste des zaaps s'ouvre. */
+    record ZaapList(int currentMapId, List<ZaapDestination> destinations) implements InGameResponse {
+
+        public ZaapList {
+            destinations = List.copyOf(destinations);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("WC").append(currentMapId);
+            destinations.forEach(destination -> message.append('|').append(destination.mapId()).append(';')
+                    .append(destination.cost()));
+            return message.toString();
+        }
+
+        public record ZaapDestination(int mapId, int cost) {
+        }
+    }
+
+    /** WV : la liste des zaaps se ferme. */
+    record ZaapClosed() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "WV";
+        }
+    }
+
+    /** WUE : voyage impossible. */
+    record ZaapRefused() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "WUE";
+        }
+    }
 }

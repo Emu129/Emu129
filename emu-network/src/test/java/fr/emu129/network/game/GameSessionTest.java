@@ -14,6 +14,9 @@ import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.game.TeleportResult;
+import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
+import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
@@ -87,7 +90,7 @@ class GameSessionTest {
                             : new EnterGameResult.MapNotFound(7411);
                 },
                 characterId -> new MapContents(List.of(new MapActor(CRA, Orientation.DEFAULT)), new MapPopulation(
-                        List.of(new Npc(-1, new NpcTemplate(772, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0),
+                        List.of(new Npc(-1, new NpcTemplate(772, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1),
                                 262, Orientation.SOUTH_EAST)),
                         List.of(new MonsterGroup(-2, 200, Orientation.SOUTH_WEST, List.of(new MonsterGroup.Member(
                                 new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2)), 2)))))),
@@ -129,6 +132,36 @@ class GameSessionTest {
                     @Override
                     public ConsoleReply teleportOnWorldMap(CharacterId gameMaster, int x, int y) {
                         return execute(gameMaster, "TP");
+                    }
+                },
+                new TalkToNpcUseCase() {
+                    @Override
+                    public DialogStep startDialog(CharacterId characterId, int npcActorId) {
+                        return npcActorId == -1 ? new DialogStep.Question(-1, 1, List.of("Archer"), List.of(11, 12))
+                                : new DialogStep.Refused("mute");
+                    }
+
+                    @Override
+                    public DialogStep answer(CharacterId characterId, int questionId, int answerId) {
+                        return answerId == 11 ? new DialogStep.Ended()
+                                : new DialogStep.Teleported(new TeleportResult.Teleported(NEXT_MAP, 100));
+                    }
+
+                    @Override
+                    public void leaveDialog(CharacterId characterId) {
+                        spoken.clear();
+                    }
+                },
+                new UseZaapUseCase() {
+                    @Override
+                    public ZaapMenu open(CharacterId characterId) {
+                        return new Opened(7411, List.of(new Destination(7411, 0), new Destination(7412, 0)));
+                    }
+
+                    @Override
+                    public Optional<TeleportResult.Teleported> travel(CharacterId characterId, int mapId) {
+                        return mapId == 7412 ? Optional.of(new TeleportResult.Teleported(NEXT_MAP, 300))
+                                : Optional.empty();
                     }
                 }));
     }
@@ -216,6 +249,30 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("BN");
         session.onMessage("GKK0");
         assertThat(sink.sent()).endsWith("GA;2;9;", "GDM|7412|0711291819|", "fC0");
+
+        session.onMessage("DC-1");
+        assertThat(sink.sent()).endsWith("DCK-1", "DQ1;Archer|11;12");
+        session.onMessage("DR1|11");
+        assertThat(sink.last()).isEqualTo("DV");
+        session.onMessage("DC-2");
+        assertThat(sink.last()).isEqualTo("DCE");
+        session.onMessage("DR1|12");
+        assertThat(sink.sent()).endsWith("DV", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
+
+        // Clic sur un zaap pendant la marche : la liste s'ouvre à l'arrivée.
+        session.onMessage("GA001bfr");
+        session.onMessage("GA500268;114");
+        assertThat(sink.last()).startsWith("GA0;1;9;");
+        session.onMessage("GKE0|337");
+        assertThat(sink.sent()).endsWith("BN", "WC7411|7411;0|7412;0");
+        session.onMessage("WU7411");
+        assertThat(sink.last()).isEqualTo("WUE");
+        session.onMessage("WU7412");
+        assertThat(sink.sent()).endsWith("WV", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
+
+        connection.notify(new GameNotification.MonsterGroupMoving(-3, new MovementPath(311,
+                List.of(new PathStep(Orientation.SOUTH_EAST, 326)))));
+        assertThat(sink.last()).startsWith("GA0;1;-3;");
 
         session.onMessage("BD");
         assertThat(sink.sent().get(sink.sent().size() - 2)).matches("BD6\\d\\d\\|\\d{1,2}\\|\\d{1,2}");

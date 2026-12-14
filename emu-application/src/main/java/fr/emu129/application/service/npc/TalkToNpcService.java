@@ -1,0 +1,125 @@
+package fr.emu129.application.service.npc;
+
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.concurrent.ConcurrentHashMap;
+
+import fr.emu129.application.port.in.game.TeleportResult;
+import fr.emu129.application.port.in.game.TeleportUseCase;
+import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
+import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.NpcRepository;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
+
+/**
+ * Suit la conversation de chaque joueur : seule une réponse proposée par la question en cours est acceptée.
+ * Les actions non gérées (objets, kamas, métiers…) sont ignorées et le dialogue continue ou se ferme.
+ */
+public final class TalkToNpcService implements TalkToNpcUseCase {
+
+    private final PresenceRegistry presence;
+    private final MapRepository maps;
+    private final MapPopulations populations;
+    private final NpcRepository npcs;
+    private final TeleportUseCase teleport;
+    private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
+
+    public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                            NpcRepository npcs, TeleportUseCase teleport) {
+        this.presence = Objects.requireNonNull(presence, "presence");
+        this.maps = Objects.requireNonNull(maps, "maps");
+        this.populations = Objects.requireNonNull(populations, "populations");
+        this.npcs = Objects.requireNonNull(npcs, "npcs");
+        this.teleport = Objects.requireNonNull(teleport, "teleport");
+    }
+
+    @Override
+    public DialogStep startDialog(CharacterId characterId, int npcActorId) {
+        conversations.remove(characterId);
+        Optional<OnlinePlayer> player = presence.find(characterId);
+        if (player.isEmpty()) {
+            return new DialogStep.Refused("not in game");
+        }
+        Optional<Npc> npc = maps.findById(player.get().mapId())
+                .map(populations::of)
+                .flatMap(population -> population.npcs().stream()
+                        .filter(found -> found.actorId() == npcActorId)
+                        .findFirst());
+        if (npc.isEmpty()) {
+            return new DialogStep.Refused("no NPC " + npcActorId + " on map " + player.get().mapId());
+        }
+        if (!npc.get().template().talks()) {
+            return new DialogStep.Refused("NPC " + npc.get().template().id() + " has no dialog");
+        }
+        return ask(player.get(), npcActorId, npc.get().template().initialQuestionId());
+    }
+
+    @Override
+    public DialogStep answer(CharacterId characterId, int questionId, int answerId) {
+        Conversation conversation = conversations.get(characterId);
+        Optional<OnlinePlayer> player = presence.find(characterId);
+        if (conversation == null || player.isEmpty() || conversation.question().id() != questionId
+                || !conversation.question().answers().contains(answerId)) {
+            conversations.remove(characterId);
+            return new DialogStep.Refused("unexpected answer " + answerId + " to question " + questionId);
+        }
+        Optional<NpcAnswer> answer = npcs.findAnswer(answerId);
+        if (answer.isEmpty()) {
+            conversations.remove(characterId);
+            return new DialogStep.Ended();
+        }
+        for (AnswerAction action : answer.get().actions()) {
+            switch (action) {
+                case AnswerAction.AskQuestion next -> {
+                    return ask(player.get(), conversation.npcActorId(), next.questionId());
+                }
+                case AnswerAction.Teleport destination -> {
+                    conversations.remove(characterId);
+                    TeleportResult result = teleport.teleport(characterId, destination.destination().mapId(),
+                            OptionalInt.of(destination.destination().cellId()));
+                    return result instanceof TeleportResult.Teleported teleported
+                            ? new DialogStep.Teleported(teleported)
+                            : new DialogStep.Ended();
+                }
+                case AnswerAction.EndDialog end -> {
+                    conversations.remove(characterId);
+                    return new DialogStep.Ended();
+                }
+                case AnswerAction.NotSupported ignored -> {
+                    // Pas encore gérée : on passe à l'action suivante.
+                }
+            }
+        }
+        conversations.remove(characterId);
+        return new DialogStep.Ended();
+    }
+
+    @Override
+    public void leaveDialog(CharacterId characterId) {
+        conversations.remove(characterId);
+    }
+
+    private DialogStep ask(OnlinePlayer player, int npcActorId, int questionId) {
+        Optional<NpcQuestion> question = npcs.findQuestion(questionId);
+        if (question.isEmpty()) {
+            conversations.remove(player.character().id());
+            return new DialogStep.Ended();
+        }
+        conversations.put(player.character().id(), new Conversation(npcActorId, question.get()));
+        return new DialogStep.Question(npcActorId, questionId,
+                question.get().parametersFor(player.character().name().value()), question.get().answers());
+    }
+
+    private record Conversation(int npcActorId, NpcQuestion question) {
+    }
+}

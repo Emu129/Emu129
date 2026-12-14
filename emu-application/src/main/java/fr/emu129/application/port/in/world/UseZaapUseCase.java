@@ -1,0 +1,34 @@
+package fr.emu129.application.port.in.world;
+
+import java.util.List;
+import java.util.Optional;
+
+import fr.emu129.application.port.in.game.TeleportResult;
+import fr.emu129.domain.character.CharacterId;
+
+/** Voyager de zaap en zaap. Tous les zaaps sont connus et le voyage est gratuit (serveur solo). */
+public interface UseZaapUseCase {
+
+    ZaapMenu open(CharacterId characterId);
+
+    /** @return vide si le joueur n'est pas devant un zaap, ou si la destination n'en est pas un */
+    Optional<TeleportResult.Teleported> travel(CharacterId characterId, int destinationMapId);
+
+    sealed interface ZaapMenu {
+    }
+
+    /** @param currentMapId carte du zaap utilisé, que le client met en avant */
+    record Opened(int currentMapId, List<Destination> destinations) implements ZaapMenu {
+
+        public Opened {
+            destinations = List.copyOf(destinations);
+        }
+    }
+
+    record NoZaapHere() implements ZaapMenu {
+    }
+
+    record Destination(int mapId, int cost) {
+    }
+
+}

@@ -31,7 +31,9 @@ class GameMessageParserTest {
         assertThat(parser.parse("AAname|8")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("AAname|x|1|1|1|1")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("AT")).isInstanceOf(ClientMessage.Malformed.class);
-        assertThat(parser.parse("GA500ac5")).isEqualTo(new ClientMessage.Unknown("GA500ac5"));
+        assertThat(parser.parse("GA300ac5")).isEqualTo(new ClientMessage.Unknown("GA300ac5"));
+        assertThat(parser.parse("GA500ac5")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("DRx|1")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("Z")).isEqualTo(new ClientMessage.Unknown("Z"));
     }
 
@@ -55,6 +57,9 @@ class GameMessageParserTest {
         assertThat(parser.parse("GKK0")).isEqualTo(new GameRequest.ActionFinished(0));
         assertThat(parser.parse("GKE0|311")).isEqualTo(new GameRequest.ActionInterrupted(0, 311));
         assertThat(parser.parse("GKE0")).isInstanceOf(ClientMessage.Malformed.class);
-        assertThat(parser.parse("GA500abc")).isInstanceOf(ClientMessage.Unknown.class);
+        assertThat(parser.parse("GA500268;114")).isEqualTo(new GameRequest.Interaction(268, 114));
+        assertThat(parser.parse("DC-3")).isEqualTo(new GameRequest.DialogStart(-3));
+        assertThat(parser.parse("DR318|259")).isEqualTo(new GameRequest.DialogAnswer(318, 259));
+        assertThat(parser.parse("WU7411")).isEqualTo(new GameRequest.ZaapTravel(7411));
     }
 }

@@ -16,10 +16,12 @@ import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
+import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapPopulation;
 import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.Orientation;
 
 /**
  * PNJ et monstres de chaque carte, placés la première fois qu'un joueur la regarde puis gardés tant que
@@ -43,6 +45,21 @@ public final class MapPopulations {
 
     public MapPopulation of(GameMap map) {
         return populations.computeIfAbsent(map.id(), id -> populate(map));
+    }
+
+    /** Habitants d'une carte déjà peuplée ; vide si aucun joueur ne l'a encore regardée. */
+    public Optional<MapPopulation> ifPopulated(int mapId) {
+        return Optional.ofNullable(populations.get(mapId));
+    }
+
+    /** Déplace un groupe de monstres ; sans effet si le groupe n'est plus là. */
+    public void moveGroup(int mapId, int actorId, int cellId, Orientation orientation) {
+        populations.computeIfPresent(mapId, (id, population) -> new MapPopulation(population.npcs(),
+                population.monsterGroups().stream()
+                        .map(group -> group.actorId() == actorId
+                                ? new MonsterGroup(actorId, cellId, orientation, group.members())
+                                : group)
+                        .toList()));
     }
 
     private MapPopulation populate(GameMap map) {

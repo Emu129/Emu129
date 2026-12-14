@@ -48,9 +48,10 @@ class WorldImporter implements SmartInitializingSingleton {
         switch (importWorld.importIfEmpty()) {
             case ImportWorldResult.AlreadyImported already -> LOGGER.info("World database: {} maps", already.maps());
             case ImportWorldResult.Imported imported -> LOGGER.info(
-                    "World imported from {}: {} maps, {} experience levels, {} teleporters, {} NPCs, {} monsters in {} ms",
+                    "World imported from {}: {} maps, {} experience levels, {} teleporters, {} NPCs, {} monsters, "
+                            + "{} zaaps in {} ms",
                     imported.source(), imported.maps(), imported.experienceLevels(), imported.teleporters(),
-                    imported.npcs(), imported.monsters(),
+                    imported.npcs(), imported.monsters(), imported.zaaps(),
                     (System.nanoTime() - start) / 1_000_000);
             case ImportWorldResult.SourceUnavailable unavailable -> LOGGER.warn(
                     "World database is empty and {} was not found: characters cannot enter the game. "

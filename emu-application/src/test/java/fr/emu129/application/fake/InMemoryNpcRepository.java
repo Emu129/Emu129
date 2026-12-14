@@ -5,8 +5,11 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import fr.emu129.application.port.out.NpcRepository;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 
@@ -14,6 +17,8 @@ public final class InMemoryNpcRepository implements NpcRepository {
 
     private final Map<Integer, NpcTemplate> templates = new HashMap<>();
     private final List<NpcSpawn> spawns = new ArrayList<>();
+    private final Map<Integer, NpcQuestion> questions = new HashMap<>();
+    private final Map<Integer, NpcAnswer> answers = new HashMap<>();
 
     @Override
     public int countSpawns() {
@@ -34,6 +39,26 @@ public final class InMemoryNpcRepository implements NpcRepository {
             }
         });
         return found;
+    }
+
+    @Override
+    public Optional<NpcQuestion> findQuestion(int id) {
+        return Optional.ofNullable(questions.get(id));
+    }
+
+    @Override
+    public Optional<NpcAnswer> findAnswer(int id) {
+        return Optional.ofNullable(answers.get(id));
+    }
+
+    @Override
+    public void saveQuestions(Collection<NpcQuestion> newQuestions) {
+        newQuestions.forEach(question -> questions.put(question.id(), question));
+    }
+
+    @Override
+    public void saveAnswers(Collection<NpcAnswer> newAnswers) {
+        newAnswers.forEach(answer -> answers.put(answer.id(), answer));
     }
 
     @Override

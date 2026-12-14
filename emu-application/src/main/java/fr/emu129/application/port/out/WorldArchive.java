@@ -6,10 +6,13 @@ import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.Teleporter;
+import fr.emu129.domain.world.Zaap;
 
 /** Source externe des données du monde, lue une seule fois pour remplir la base monde. */
 public interface WorldArchive {
@@ -30,6 +33,12 @@ public interface WorldArchive {
     void readNpcTemplates(Consumer<NpcTemplate> consumer);
 
     void readNpcSpawns(Consumer<NpcSpawn> consumer);
+
+    void readNpcQuestions(Consumer<NpcQuestion> consumer);
+
+    void readNpcAnswers(Consumer<NpcAnswer> consumer);
+
+    void readZaaps(Consumer<Zaap> consumer);
 
     void readMonsters(Consumer<MonsterTemplate> consumer);
 

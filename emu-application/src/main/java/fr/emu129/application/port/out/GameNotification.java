@@ -27,6 +27,13 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Un groupe de monstres se promène sur la carte. */
+    record MonsterGroupMoving(int actorId, MovementPath path) implements GameNotification {
+        public MonsterGroupMoving {
+            Objects.requireNonNull(path, "path");
+        }
+    }
+
     /** Un personnage quitte la carte. */
     record PlayerDisappeared(CharacterId characterId) implements GameNotification {
         public PlayerDisappeared {

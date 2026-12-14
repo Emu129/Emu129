@@ -13,6 +13,7 @@ public final class GameMessageParser {
     private static final int CREATION_FIELDS = 6;
     private static final int ACTION_TYPE_LENGTH = 3;
     private static final String MOVEMENT_ACTION = "001";
+    private static final String INTERACTION_ACTION = "500";
 
     public ClientMessage parse(String raw) {
         if (raw.equals("ping") || raw.equals("qping")) {
@@ -46,6 +47,15 @@ public final class GameMessageParser {
             case "BD" -> new GameRequest.ServerTimeRequest();
             case "Ba" -> parseWorldMapTeleport(raw, body);
             case "GA" -> parseGameAction(raw, body);
+            case "DC" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.DialogStart::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "NPC id is not a number"));
+            case "DR" -> parseDialogAnswer(raw, body);
+            case "DV" -> new GameRequest.DialogLeave();
+            case "WU" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.ZaapTravel::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));
+            case "WV" -> new GameRequest.ZaapClose();
             case "GK" -> parseActionEnd(raw, body);
             case "AS" -> Numbers.parseLong(body)
                     .<ClientMessage>map(GameRequest.CharacterSelection::new)
@@ -120,8 +130,37 @@ public final class GameMessageParser {
                 : new ClientMessage.Malformed(raw, "coordinates are not numbers");
     }
 
-    /** GA + type d'action sur 3 chiffres + arguments ; seul le déplacement (001) est géré pour l'instant. */
+    /** DR question|réponse */
+    private static ClientMessage parseDialogAnswer(String raw, String body) {
+        String[] fields = body.split("\\|");
+        if (fields.length != 2) {
+            return new ClientMessage.Malformed(raw, "expected question|answer");
+        }
+        Optional<Integer> question = Numbers.parseInt(fields[0]);
+        Optional<Integer> answer = Numbers.parseInt(fields[1]);
+        return question.isPresent() && answer.isPresent()
+                ? new GameRequest.DialogAnswer(question.get(), answer.get())
+                : new ClientMessage.Malformed(raw, "question and answer must be numbers");
+    }
+
+    /** GA500 cellule;compétence : utiliser un objet interactif (zaap, puits…). */
+    private static ClientMessage parseInteraction(String raw, String body) {
+        String[] fields = body.substring(ACTION_TYPE_LENGTH).split(";");
+        if (fields.length != 2) {
+            return new ClientMessage.Malformed(raw, "expected cell;skill");
+        }
+        Optional<Integer> cell = Numbers.parseInt(fields[0]);
+        Optional<Integer> skill = Numbers.parseInt(fields[1]);
+        return cell.isPresent() && skill.isPresent()
+                ? new GameRequest.Interaction(cell.get(), skill.get())
+                : new ClientMessage.Malformed(raw, "cell and skill must be numbers");
+    }
+
+    /** GA + type d'action sur 3 chiffres + arguments : déplacement (001) et objets interactifs (500). */
     private static ClientMessage parseGameAction(String raw, String body) {
+        if (body.startsWith(INTERACTION_ACTION)) {
+            return parseInteraction(raw, body);
+        }
         if (body.length() < ACTION_TYPE_LENGTH || !body.startsWith(MOVEMENT_ACTION)) {
             return new ClientMessage.Unknown(raw);
         }

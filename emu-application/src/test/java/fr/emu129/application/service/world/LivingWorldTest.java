@@ -1,0 +1,172 @@
+package fr.emu129.application.service.world;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.OptionalInt;
+import java.util.SplittableRandom;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.fake.InMemoryNpcRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.InMemoryZaapRepository;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.application.port.in.world.UseZaapUseCase;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.game.DescribeMapService;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.npc.TalkToNpcService;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.monster.MapMonsterRules;
+import fr.emu129.domain.monster.MonsterGrade;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.Zaap;
+
+class LivingWorldTest {
+
+    private static final int ASTRUB = 7411;
+    private static final int AMAKNA = 7412;
+    private static final int EMPTY = 7413;
+    private static final String WALKABLE = "HhGaeaaaaa";
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final RecordingEventPublisher events = new RecordingEventPublisher();
+    private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
+    private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
+    private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
+    private final InMemoryZaapRepository zaaps = new InMemoryZaapRepository();
+    private final MapPopulations populations = new MapPopulations(npcs, monsters, teleporters,
+            new MapPopulator(new SplittableRandom(1)));
+    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events,
+            characters, new MapPosition(ASTRUB, 311));
+    private final DescribeMapService describeMap = new DescribeMapService(presence, maps, populations);
+    private final TeleportService teleport = new TeleportService(presence, maps, characters, events);
+    private final TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport);
+    private final UseZaapService zaap = new UseZaapService(presence, maps, zaaps, teleport);
+    private final RecordingConnection connection = new RecordingConnection();
+    private final PlayerCharacter player;
+
+    LivingWorldTest() {
+        maps.saveAll(List.of(map(ASTRUB), map(AMAKNA), map(EMPTY)));
+        npcs.saveTemplates(List.of(
+                new NpcTemplate(100, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, 1),
+                new NpcTemplate(101, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1)));
+        npcs.saveSpawns(List.of(new NpcSpawn(100, new MapPosition(ASTRUB, 200), Orientation.SOUTH_WEST),
+                new NpcSpawn(101, new MapPosition(ASTRUB, 202), Orientation.SOUTH_WEST)));
+        npcs.saveQuestions(List.of(new NpcQuestion(1, List.of("[name]"), List.of(11, 12)),
+                new NpcQuestion(2, List.of(), List.of(21, 22))));
+        npcs.saveAnswers(List.of(
+                new NpcAnswer(11, List.of(new AnswerAction.NotSupported(5, "1,1"), new AnswerAction.AskQuestion(2))),
+                new NpcAnswer(12, List.of(new AnswerAction.EndDialog())),
+                new NpcAnswer(21, List.of(new AnswerAction.Teleport(new MapPosition(AMAKNA, 150)))),
+                new NpcAnswer(22, List.of(new AnswerAction.NotSupported(4, "100")))));
+        monsters.saveMonsters(List.of(new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2))));
+        monsters.saveRules(List.of(new MapMonsterRules(ASTRUB, List.of(new MonsterGrade(31, 2)), 3, 2),
+                new MapMonsterRules(EMPTY, List.of(new MonsterGrade(31, 2)), 3, 2)));
+        zaaps.saveAll(List.of(new Zaap(new MapPosition(ASTRUB, 268)), new Zaap(new MapPosition(AMAKNA, 300))));
+        player = characters.add(new CharacterDraft(new AccountId(1), new CharacterName("Voyageur"), Breed.IOP,
+                Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(ASTRUB, 100)));
+        enterGame.enterGame(player, connection);
+        describeMap.describeMapOf(player.id());
+        connection.received().clear();
+    }
+
+    private static GameMap map(int id) {
+        return new GameMap(id, "v", "", 15, 17, MapCoordinates.UNKNOWN, WALKABLE.repeat(479));
+    }
+
+    @Test
+    void groupsWanderOnlyOnMapsWithPlayersAndEveryoneSeesIt() {
+        WanderMonstersService wander = new WanderMonstersService(presence, maps, teleporters, populations,
+                new SplittableRandom(5), 1);
+        List<Integer> before = describeMap.describeMapOf(player.id()).population().monsterGroups().stream()
+                .map(group -> group.cellId()).toList();
+
+        int moved = wander.wander();
+
+        assertThat(moved).isPositive();
+        assertThat(populations.ifPopulated(EMPTY)).isEmpty();
+        assertThat(connection.received()).hasSize(moved)
+                .allMatch(GameNotification.MonsterGroupMoving.class::isInstance);
+        assertThat(describeMap.describeMapOf(player.id()).population().monsterGroups())
+                .extracting(group -> group.cellId())
+                .isNotEqualTo(before)
+                .doesNotHaveDuplicates()
+                .doesNotContain(200, 202);
+    }
+
+    @Test
+    void dialogFollowsTheAnswersUntilATeleport() {
+        DialogStep first = talk.startDialog(player.id(), -1);
+        assertThat(first).isEqualTo(new DialogStep.Question(-1, 1, List.of("Voyageur"), List.of(11, 12)));
+
+        assertThat(talk.answer(player.id(), 1, 21)).isInstanceOf(DialogStep.Refused.class);
+        talk.startDialog(player.id(), -1);
+        assertThat(talk.answer(player.id(), 1, 11))
+                .isEqualTo(new DialogStep.Question(-1, 2, List.of(), List.of(21, 22)));
+
+        DialogStep last = talk.answer(player.id(), 2, 21);
+        assertThat(last).isInstanceOfSatisfying(DialogStep.Teleported.class, teleported ->
+                assertThat(teleported.destination().map().id()).isEqualTo(AMAKNA));
+        assertThat(presence.find(player.id()).orElseThrow().mapId()).isEqualTo(AMAKNA);
+    }
+
+    @Test
+    void dialogEndsWhenNothingFollowsAndMuteNpcsRefuse() {
+        talk.startDialog(player.id(), -1);
+        assertThat(talk.answer(player.id(), 1, 12)).isEqualTo(new DialogStep.Ended());
+        talk.startDialog(player.id(), -1);
+        talk.answer(player.id(), 1, 11);
+        assertThat(talk.answer(player.id(), 2, 22)).isEqualTo(new DialogStep.Ended());
+        assertThat(talk.startDialog(player.id(), -2)).isInstanceOf(DialogStep.Refused.class);
+        assertThat(talk.startDialog(player.id(), -9)).isInstanceOf(DialogStep.Refused.class);
+    }
+
+    @Test
+    void zaapListsEveryZaapAndTravelsForFree() {
+        assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(ASTRUB, List.of(
+                new UseZaapUseCase.Destination(ASTRUB, 0), new UseZaapUseCase.Destination(AMAKNA, 0))));
+
+        assertThat(zaap.travel(player.id(), EMPTY)).isEmpty();
+        assertThat(zaap.travel(player.id(), AMAKNA)).hasValueSatisfying(teleported -> {
+            assertThat(teleported.map().id()).isEqualTo(AMAKNA);
+            assertThat(teleported.cellId()).isEqualTo(300);
+        });
+
+        teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
+        assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.NoZaapHere());
+        assertThat(zaap.travel(player.id(), ASTRUB)).isEmpty();
+    }
+}

@@ -14,6 +14,8 @@ import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
+import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
+import fr.emu129.application.port.in.world.UseZaapUseCase;
 
 /** Cas d'usage dont le serveur de jeu a besoin. */
 public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
@@ -27,7 +29,9 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            LeaveGameUseCase leaveGame,
                            SpeakUseCase speak,
                            MoveUseCase move,
-                           AdminConsoleUseCase adminConsole) {
+                           AdminConsoleUseCase adminConsole,
+                           TalkToNpcUseCase talkToNpc,
+                           UseZaapUseCase useZaap) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -42,5 +46,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(speak, "speak");
         Objects.requireNonNull(move, "move");
         Objects.requireNonNull(adminConsole, "adminConsole");
+        Objects.requireNonNull(talkToNpc, "talkToNpc");
+        Objects.requireNonNull(useZaap, "useZaap");
     }
 }

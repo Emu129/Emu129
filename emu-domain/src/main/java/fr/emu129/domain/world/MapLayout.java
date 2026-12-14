@@ -23,6 +23,9 @@ public final class MapLayout {
     private static final int BYTE_OBJECT_MIDDLE = 8;
     private static final int BYTE_OBJECT_LOW = 9;
 
+    /** Distances à l'écran (une ligne vaut 1 en x, 1 en y) : voisin est-ouest 1, diagonale 1,12. */
+    private static final double MAX_NEIGHBOUR_DISTANCE = 1.2;
+
     private final int width;
     private final List<MapCell> cells;
 
@@ -93,6 +96,12 @@ public final class MapLayout {
             }
         }
         return Optional.ofNullable(nearest);
+    }
+
+    /** Vrai si les deux cellules se touchent à l'écran : évite de « passer » d'un bord de carte à l'autre. */
+    public boolean areNeighbours(int first, int second) {
+        return cell(first).isPresent() && cell(second).isPresent() && first != second
+                && distance(first, second) <= MAX_NEIGHBOUR_DISTANCE;
     }
 
     /** Distance à l'écran : une ligne sur deux est décalée d'une demi-cellule. */

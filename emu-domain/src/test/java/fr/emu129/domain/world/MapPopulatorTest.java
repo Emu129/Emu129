@@ -30,7 +30,7 @@ class MapPopulatorTest {
             List.of(2, 3, 4, 5, 6));
     private static final MonsterTemplate BOAR = new MonsterTemplate(52, "Sanglier", 1500, "-1,-1,-1",
             List.of(10, 12));
-    private static final NpcTemplate GUARD = new NpcTemplate(100, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0);
+    private static final NpcTemplate GUARD = new NpcTemplate(100, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1);
 
     private final MapPopulator populator = new MapPopulator(new SplittableRandom(42));
 

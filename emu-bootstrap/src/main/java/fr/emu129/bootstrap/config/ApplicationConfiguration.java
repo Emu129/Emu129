@@ -18,6 +18,7 @@ import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.WorldArchive;
+import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.service.account.AuthenticateAccountService;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.account.IssueGameTicketService;
@@ -35,8 +36,11 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.world.ImportWorldService;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
+import fr.emu129.application.service.world.UseZaapService;
+import fr.emu129.application.service.world.WanderMonstersService;
 import fr.emu129.domain.character.CharacterNameGenerator;
 import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Kamas;
@@ -109,8 +113,8 @@ class ApplicationConfiguration {
     @Bean
     ImportWorldService importWorldService(WorldArchive archive, MapRepository maps, ExperienceRepository experience,
                                           TeleporterRepository teleporters, NpcRepository npcs,
-                                          MonsterRepository monsters) {
-        return new ImportWorldService(archive, maps, experience, teleporters, npcs, monsters);
+                                          MonsterRepository monsters, ZaapRepository zaaps) {
+        return new ImportWorldService(archive, maps, experience, teleporters, npcs, monsters, zaaps);
     }
 
     @Bean
@@ -161,5 +165,24 @@ class ApplicationConfiguration {
     @Bean
     AdminConsoleService adminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportService teleport) {
         return new AdminConsoleService(presence, maps, teleport);
+    }
+
+    @Bean
+    TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                                      NpcRepository npcs, TeleportService teleport) {
+        return new TalkToNpcService(presence, maps, populations, npcs, teleport);
+    }
+
+    @Bean
+    UseZaapService useZaapService(PresenceRegistry presence, MapRepository maps, ZaapRepository zaaps,
+                                  TeleportService teleport) {
+        return new UseZaapService(presence, maps, zaaps, teleport);
+    }
+
+    /** Chaque groupe d'une carte occupée a une chance sur cinq de bouger à chaque passage. */
+    @Bean
+    WanderMonstersService wanderMonstersService(PresenceRegistry presence, MapRepository maps,
+                                                TeleporterRepository teleporters, MapPopulations populations) {
+        return new WanderMonstersService(presence, maps, teleporters, populations, new SplittableRandom(), 5);
     }
 }

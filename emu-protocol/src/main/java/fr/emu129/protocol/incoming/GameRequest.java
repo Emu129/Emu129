@@ -96,6 +96,30 @@ public sealed interface GameRequest extends ClientMessage {
     record ServerTimeRequest() implements GameRequest {
     }
 
+    /** DC : parler à un PNJ de la carte. */
+    record DialogStart(int npcActorId) implements GameRequest {
+    }
+
+    /** DR : réponse choisie à une question. */
+    record DialogAnswer(int questionId, int answerId) implements GameRequest {
+    }
+
+    /** DV : le joueur ferme le dialogue. */
+    record DialogLeave() implements GameRequest {
+    }
+
+    /** GA500 : utiliser un objet interactif de la carte avec une compétence (114 : utiliser un zaap). */
+    record Interaction(int cellId, int skillId) implements GameRequest {
+    }
+
+    /** WU : voyager vers le zaap de cette carte. */
+    record ZaapTravel(int mapId) implements GameRequest {
+    }
+
+    /** WV : fermer la liste des zaaps. */
+    record ZaapClose() implements GameRequest {
+    }
+
     /** BaM : clic d'un maître du jeu sur la carte du monde, aux coordonnées x,y. */
     record AdminWorldMapTeleport(int x, int y) implements GameRequest {
     }

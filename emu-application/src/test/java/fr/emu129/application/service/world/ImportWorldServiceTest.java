@@ -14,6 +14,7 @@ import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.InMemoryZaapRepository;
 import fr.emu129.application.port.in.world.ImportWorldResult;
 import fr.emu129.application.port.out.WorldArchive;
 import fr.emu129.domain.character.ExperienceTable;
@@ -23,12 +24,16 @@ import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.Teleporter;
+import fr.emu129.domain.world.Zaap;
 
 class ImportWorldServiceTest {
 
@@ -39,6 +44,7 @@ class ImportWorldServiceTest {
     private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
     private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
     private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
+    private final InMemoryZaapRepository zaaps = new InMemoryZaapRepository();
 
     ImportWorldServiceTest() {
         experience.save(ExperienceTable.empty());
@@ -68,7 +74,7 @@ class ImportWorldServiceTest {
 
             @Override
             public void readNpcTemplates(Consumer<NpcTemplate> consumer) {
-                consumer.accept(new NpcTemplate(100, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0));
+                consumer.accept(new NpcTemplate(100, 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1));
             }
 
             @Override
@@ -94,6 +100,21 @@ class ImportWorldServiceTest {
             }
 
             @Override
+            public void readNpcQuestions(Consumer<NpcQuestion> consumer) {
+                consumer.accept(new NpcQuestion(10, List.of(), List.of(20)));
+            }
+
+            @Override
+            public void readNpcAnswers(Consumer<NpcAnswer> consumer) {
+                consumer.accept(new NpcAnswer(20, List.of(new AnswerAction.EndDialog())));
+            }
+
+            @Override
+            public void readZaaps(Consumer<Zaap> consumer) {
+                consumer.accept(new Zaap(new MapPosition(1, 300)));
+            }
+
+            @Override
             public void readMaps(Consumer<GameMap> consumer) {
                 IntStream.rangeClosed(1, MAP_COUNT).mapToObj(id -> new GameMap(id, "0706131721", "", 15, 17,
                         MapCoordinates.UNKNOWN, "")).forEach(consumer);
@@ -102,16 +123,20 @@ class ImportWorldServiceTest {
     }
 
     private ImportWorldService service(boolean archiveAvailable) {
-        return new ImportWorldService(archive(archiveAvailable), maps, experience, teleporters, npcs, monsters);
+        return new ImportWorldService(archive(archiveAvailable), maps, experience, teleporters, npcs, monsters,
+                zaaps);
     }
 
     @Test
     void importsMapsInBatchesAndExperienceOnce() {
         ImportWorldResult result = service(true).importIfEmpty();
 
-        assertThat(result).isEqualTo(new ImportWorldResult.Imported(MAP_COUNT, 3, 1, 2, 1, "test archive"));
+        assertThat(result).isEqualTo(new ImportWorldResult.Imported(MAP_COUNT, 3, 1, 2, 1, 1, "test archive"));
         assertThat(teleporters.findAt(new MapPosition(1, 10))).isPresent();
         assertThat(npcs.findSpawnsOn(2)).hasSize(1);
+        assertThat(npcs.findQuestion(10)).isPresent();
+        assertThat(npcs.findAnswer(20)).isPresent();
+        assertThat(zaaps.findOnMap(1)).isPresent();
         assertThat(monsters.findRules(1)).isPresent();
         assertThat(monsters.findFixedGroups(2)).hasSize(1);
         assertThat(maps.saveCalls()).isEqualTo(2);

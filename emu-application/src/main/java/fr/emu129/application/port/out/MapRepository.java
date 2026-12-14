@@ -13,6 +13,9 @@ public interface MapRepository {
 
     int count();
 
+    /** Cartes placées à ces coordonnées du monde (plusieurs zones peuvent les partager). */
+    List<GameMap> findByCoordinates(int x, int y);
+
     /** Toutes les cartes : réservé au démarrage (synchronisation avec le client). */
     List<GameMap> findAll();
 

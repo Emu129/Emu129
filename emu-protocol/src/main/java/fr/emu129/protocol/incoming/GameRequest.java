@@ -87,4 +87,12 @@ public sealed interface GameRequest extends ClientMessage {
      */
     record ChannelSubscription(boolean enabled, String channels) implements GameRequest {
     }
+
+    /** BA : ligne tapée dans la console des maîtres du jeu. */
+    record AdminCommand(String commandLine) implements GameRequest {
+    }
+
+    /** BaM : clic d'un maître du jeu sur la carte du monde, aux coordonnées x,y. */
+    record AdminWorldMapTeleport(int x, int y) implements GameRequest {
+    }
 }

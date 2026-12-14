@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Color;
@@ -115,5 +116,14 @@ final class InGameMapper {
 
     private static int rgb(Color color) {
         return color.rgb().orElse(DEFAULT_COLOR);
+    }
+
+    /** Type de ligne attendu par la console du client : 0 information, 1 erreur, 2 réussite. */
+    static int consoleType(ConsoleReply.Level level) {
+        return switch (level) {
+            case INFO -> 0;
+            case ERROR -> 1;
+            case SUCCESS -> 2;
+        };
     }
 }

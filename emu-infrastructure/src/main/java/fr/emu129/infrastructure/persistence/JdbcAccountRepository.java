@@ -63,6 +63,13 @@ public final class JdbcAccountRepository implements AccountRepository {
         return draft.withId(new AccountId(id));
     }
 
+    @Override
+    public void updateGameMasterLevel(AccountId id, int gameMasterLevel) {
+        jdbc.sql("UPDATE accounts SET game_master_level = ? WHERE id = ?")
+                .params(gameMasterLevel, id.value())
+                .update();
+    }
+
     private static Account toAccount(ResultSet row, int rowNumber) throws SQLException {
         return new Account(
                 new AccountId(row.getLong("id")),

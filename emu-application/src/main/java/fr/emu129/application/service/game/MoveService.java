@@ -21,8 +21,6 @@ import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
 import fr.emu129.domain.world.PlayerArrivedOnCell;
-import fr.emu129.domain.world.PlayerEnteredMap;
-import fr.emu129.domain.world.PlayerLeftMap;
 import fr.emu129.domain.world.Teleporter;
 
 public final class MoveService implements MoveUseCase {
@@ -32,6 +30,7 @@ public final class MoveService implements MoveUseCase {
     private final TeleporterRepository teleporters;
     private final CharacterRepository characters;
     private final DomainEventPublisher events;
+    private final MapTransfer transfer;
 
     public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                        CharacterRepository characters, DomainEventPublisher events) {
@@ -40,6 +39,7 @@ public final class MoveService implements MoveUseCase {
         this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.events = Objects.requireNonNull(events, "events");
+        this.transfer = new MapTransfer(presence, characters, events);
     }
 
     @Override
@@ -74,7 +74,7 @@ public final class MoveService implements MoveUseCase {
         Optional<Teleporter> teleporter = teleporters.findAt(arrived.character().position());
         Optional<GameMap> destinationMap = teleporter.flatMap(target -> maps.findById(target.destination().mapId()));
         if (teleporter.isPresent() && destinationMap.isPresent()) {
-            changeMap(arrived, destinationMap.get(), teleporter.get().destination());
+            transfer.transfer(arrived, destinationMap.get(), teleporter.get().destination());
             return new MovementResult.ChangedMap(destinationMap.get(), teleporter.get().destination().cellId());
         }
         return new MovementResult.Arrived(path.destination());
@@ -103,19 +103,5 @@ public final class MoveService implements MoveUseCase {
         characters.updatePosition(settled.character().id(), settled.character().position());
         events.publish(new PlayerArrivedOnCell(settled.character()));
         return settled;
-    }
-
-    private void changeMap(OnlinePlayer player, GameMap destination, MapPosition position) {
-        presence.remove(player.character().id());
-        GameNotification disappeared = new GameNotification.PlayerDisappeared(player.character().id());
-        presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(disappeared));
-        events.publish(new PlayerLeftMap(player.character(), player.mapId()));
-
-        OnlinePlayer moved = player.standingAt(position, player.orientation());
-        characters.updatePosition(moved.character().id(), position);
-        GameNotification appeared = new GameNotification.PlayerAppeared(moved.toActor());
-        presence.playersOn(position.mapId()).forEach(other -> other.connection().notify(appeared));
-        presence.place(moved);
-        events.publish(new PlayerEnteredMap(moved.character(), destination));
     }
 }

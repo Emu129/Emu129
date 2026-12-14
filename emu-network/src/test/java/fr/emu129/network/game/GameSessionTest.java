@@ -10,6 +10,10 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
+import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
+import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MoveUseCase;
@@ -102,6 +106,20 @@ class GameSessionTest {
                     public MovementResult interruptMovement(CharacterId characterId, int reachedCellId) {
                         return new MovementResult.Arrived(reachedCellId);
                     }
+                },
+                new AdminConsoleUseCase() {
+                    @Override
+                    public ConsoleReply execute(CharacterId gameMaster, String commandLine) {
+                        return commandLine.startsWith("TP")
+                                ? new ConsoleReply(List.of(ConsoleLine.success("Téléporté.")),
+                                        Optional.of(new TeleportResult.Teleported(NEXT_MAP, 200)))
+                                : ConsoleReply.of(ConsoleLine.error("Commande inconnue : " + commandLine));
+                    }
+
+                    @Override
+                    public ConsoleReply teleportOnWorldMap(CharacterId gameMaster, int x, int y) {
+                        return execute(gameMaster, "TP");
+                    }
                 }));
     }
 
@@ -186,6 +204,13 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("BN");
         session.onMessage("GKK0");
         assertThat(sink.sent()).endsWith("GA;2;9;", "GDM|7412|0711291819|", "fC0");
+
+        session.onMessage("BAhop");
+        assertThat(sink.last()).isEqualTo("BAT1Commande inconnue : hop");
+        session.onMessage("BATP 7412");
+        assertThat(sink.sent()).endsWith("BAT2Téléporté.", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
+        session.onMessage("BaM4,-19");
+        assertThat(sink.sent()).endsWith("BAT2Téléporté.", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
 
         session.onDisconnected();
         assertThat(left).containsExactly(CRA.id());

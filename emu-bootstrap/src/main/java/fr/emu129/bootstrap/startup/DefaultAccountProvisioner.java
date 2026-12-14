@@ -9,7 +9,10 @@ import fr.emu129.application.port.in.account.NewAccountCommand;
 import fr.emu129.application.port.in.account.ProvisionDefaultAccountUseCase;
 import fr.emu129.bootstrap.config.EmuProperties;
 
-/** Crée le compte par défaut au premier lancement, pour ne jamais rester bloqué à l'écran de connexion. */
+/**
+ * Crée le compte par défaut au premier lancement, pour ne jamais rester bloqué à l'écran de connexion.
+ * Aux lancements suivants, lui réapplique le niveau de maître du jeu de la configuration.
+ */
 @Component
 class DefaultAccountProvisioner implements SmartInitializingSingleton {
 
@@ -30,6 +33,8 @@ class DefaultAccountProvisioner implements SmartInitializingSingleton {
                 account.gameMasterLevel()));
         if (created) {
             LOGGER.info("Default account created: {} / {}", account.username(), account.password());
+        } else if (provisionDefaultAccount.applyGameMasterLevel(account.username(), account.gameMasterLevel())) {
+            LOGGER.info("Game master level of {} set to {}", account.username(), account.gameMasterLevel());
         }
     }
 }

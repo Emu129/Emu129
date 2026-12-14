@@ -78,7 +78,7 @@ public record EmuProperties(
             @NotBlank @DefaultValue("Admin") String nickname,
             @DefaultValue("What is the answer?") String secretQuestion,
             @DefaultValue("admin") String secretAnswer,
-            @Min(0) @DefaultValue("0") int gameMasterLevel) {
+            @Min(0) @DefaultValue("1") int gameMasterLevel) {
     }
 
     /** Dossier qui contient lang/versions_fr.txt, servi au client sous http://.../dofus/. */

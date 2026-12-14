@@ -42,6 +42,8 @@ public final class GameMessageParser {
             case "GI" -> new GameRequest.MapInformation();
             case "BM" -> parseChatMessage(raw, body);
             case "cC" -> parseChannelSubscription(raw, body);
+            case "BA" -> new GameRequest.AdminCommand(body);
+            case "Ba" -> parseWorldMapTeleport(raw, body);
             case "GA" -> parseGameAction(raw, body);
             case "GK" -> parseActionEnd(raw, body);
             case "AS" -> Numbers.parseLong(body)
@@ -99,6 +101,22 @@ public final class GameMessageParser {
             return new ClientMessage.Malformed(raw, "expected +channels or -channels");
         }
         return new GameRequest.ChannelSubscription(body.charAt(0) == '+', body.substring(1));
+    }
+
+    /** BaM x,y */
+    private static ClientMessage parseWorldMapTeleport(String raw, String body) {
+        if (!body.startsWith("M")) {
+            return new ClientMessage.Unknown(raw);
+        }
+        String[] coordinates = body.substring(1).split(",");
+        if (coordinates.length != 2) {
+            return new ClientMessage.Malformed(raw, "expected x,y");
+        }
+        Optional<Integer> x = Numbers.parseInt(coordinates[0]);
+        Optional<Integer> y = Numbers.parseInt(coordinates[1]);
+        return x.isPresent() && y.isPresent()
+                ? new GameRequest.AdminWorldMapTeleport(x.get(), y.get())
+                : new ClientMessage.Malformed(raw, "coordinates are not numbers");
     }
 
     /** GA + type d'action sur 3 chiffres + arguments ; seul le déplacement (001) est géré pour l'instant. */

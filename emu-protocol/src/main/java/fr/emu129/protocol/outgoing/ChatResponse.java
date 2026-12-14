@@ -61,4 +61,17 @@ public sealed interface ChatResponse extends ServerMessage {
             return "cs<font color='#" + color + "'>" + text + "</font>";
         }
     }
+
+    /** BAT : ligne de la console des maîtres du jeu. Type 0 information, 1 erreur, 2 réussite. */
+    record ConsoleMessage(int type, String text) implements ChatResponse {
+
+        public ConsoleMessage {
+            Objects.requireNonNull(text, "text");
+        }
+
+        @Override
+        public String encode() {
+            return "BAT" + type + text;
+        }
+    }
 }

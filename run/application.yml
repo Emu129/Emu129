@@ -20,5 +20,6 @@ emu:
   default-account:                 # utilisé seulement au tout premier lancement
     username: admin
     password: admin
+    game-master-level: 1           # 1 = maître du jeu (console admin), 0 = simple joueur
   plugins:
     enabled: []                    # par exemple [start-boost]

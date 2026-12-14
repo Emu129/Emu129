@@ -36,6 +36,13 @@ public final class InMemoryAccountRepository implements AccountRepository {
         return account;
     }
 
+    @Override
+    public void updateGameMasterLevel(AccountId id, int gameMasterLevel) {
+        findById(id).ifPresent(account -> replace(new Account(account.id(), account.username(),
+                account.passwordHash(), account.nickname(), account.secretChallenge(), gameMasterLevel,
+                account.banned())));
+    }
+
     public void replace(Account account) {
         accounts.replaceAll(existing -> existing.id().equals(account.id()) ? account : existing);
     }

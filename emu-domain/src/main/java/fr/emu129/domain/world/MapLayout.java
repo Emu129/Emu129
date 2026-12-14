@@ -71,4 +71,37 @@ public final class MapLayout {
     public boolean isWalkable(int cellId) {
         return cell(cellId).map(MapCell::walkable).orElse(false);
     }
+
+    /**
+     * La cellule praticable la plus proche de {@code cellId} (elle-même si elle l'est), pour poser
+     * un personnage téléporté ; vide si la carte n'a aucune cellule praticable.
+     */
+    public Optional<Integer> nearestWalkable(int cellId) {
+        double best = Double.MAX_VALUE;
+        Integer nearest = null;
+        for (MapCell cell : cells) {
+            if (cell.walkable()) {
+                double distance = distance(cellId, cell.id());
+                if (distance < best) {
+                    best = distance;
+                    nearest = cell.id();
+                }
+            }
+        }
+        return Optional.ofNullable(nearest);
+    }
+
+    /** Distance à l'écran : une ligne sur deux est décalée d'une demi-cellule. */
+    private double distance(int from, int to) {
+        double[] a = screenPosition(from);
+        double[] b = screenPosition(to);
+        return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    }
+
+    private double[] screenPosition(int cellId) {
+        int rowPair = cellId / (2 * width - 1);
+        int column = cellId % (2 * width - 1);
+        boolean shifted = column >= width;
+        return new double[] {shifted ? column - width + 0.5 : column, rowPair * 2 + (shifted ? 1 : 0)};
+    }
 }

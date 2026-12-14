@@ -17,6 +17,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.WorldArchive;
 import fr.emu129.application.service.account.AuthenticateAccountService;
+import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.account.IssueGameTicketService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
@@ -30,6 +31,7 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
+import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.world.ImportWorldService;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.domain.character.CharacterNameGenerator;
@@ -138,5 +140,16 @@ class ApplicationConfiguration {
     @Bean
     SpeakService speakService(PresenceRegistry presence, DomainEventPublisher events) {
         return new SpeakService(presence, events);
+    }
+
+    @Bean
+    TeleportService teleportService(PresenceRegistry presence, MapRepository maps, CharacterRepository characters,
+                                    DomainEventPublisher events) {
+        return new TeleportService(presence, maps, characters, events);
+    }
+
+    @Bean
+    AdminConsoleService adminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportService teleport) {
+        return new AdminConsoleService(presence, maps, teleport);
     }
 }

@@ -1,10 +1,12 @@
 package fr.emu129.network.game;
 
 import java.util.Objects;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MovementResult;
@@ -90,6 +92,10 @@ final class InGameHandler {
             case GameRequest.ChannelSubscription subscription -> subscribe(subscription);
             case GameRequest.MovementRequest movement -> startMovement(movement);
             case GameRequest.ActionFinished finished -> finishMovement();
+            case GameRequest.AdminCommand command -> runConsole(
+                    () -> useCases.adminConsole().execute(character.id(), command.commandLine()));
+            case GameRequest.AdminWorldMapTeleport click -> runConsole(
+                    () -> useCases.adminConsole().teleportOnWorldMap(character.id(), click.x(), click.y()));
             case GameRequest.ActionInterrupted interrupted -> sendMovementOutcome(
                     useCases.move().interruptMovement(character.id(), interrupted.cellId()));
             default -> {
@@ -170,6 +176,24 @@ final class InGameHandler {
         sink.send(subscription.enabled()
                 ? new ChatResponse.ChannelsEnabled(subscription.channels())
                 : new ChatResponse.ChannelsDisabled(subscription.channels()));
+    }
+
+    private void runConsole(Supplier<ConsoleReply> command) {
+        if (!inGame) {
+            return;
+        }
+        ConsoleReply reply = command.get();
+        for (ConsoleReply.ConsoleLine line : reply.lines()) {
+            sink.send(new ChatResponse.ConsoleMessage(InGameMapper.consoleType(line.level()), line.text()));
+        }
+        reply.teleported().ifPresent(teleported -> {
+            LOGGER.info("{} teleported to map {} cell {}", character.name().value(), teleported.map().id(),
+                    teleported.cellId());
+            sink.send(new InGameResponse.MapChangeStarted(character.id().value()));
+            sink.send(new InGameResponse.MapData(teleported.map().id(), teleported.map().version(),
+                    teleported.map().key()));
+            sink.send(new InGameResponse.FightCount(0));
+        });
     }
 
     private void startMovement(GameRequest.MovementRequest request) {

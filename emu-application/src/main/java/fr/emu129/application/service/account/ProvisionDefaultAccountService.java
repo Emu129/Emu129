@@ -33,4 +33,15 @@ public final class ProvisionDefaultAccountService implements ProvisionDefaultAcc
                 command.gameMasterLevel()));
         return true;
     }
+
+    @Override
+    public synchronized boolean applyGameMasterLevel(String username, int gameMasterLevel) {
+        return accounts.findByUsername(new Username(username))
+                .filter(account -> account.gameMasterLevel() != gameMasterLevel)
+                .map(account -> {
+                    accounts.updateGameMasterLevel(account.id(), gameMasterLevel);
+                    return true;
+                })
+                .orElse(false);
+    }
 }

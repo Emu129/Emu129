@@ -57,7 +57,7 @@ class PlayerJourneyTest {
             assertThat(login.read()).isEqualTo("AdAdmin");
             assertThat(login.read()).isEqualTo("Ac0");
             assertThat(login.read()).isEqualTo("AH1;1;110;1");
-            assertThat(login.read()).isEqualTo("AlK0");
+            assertThat(login.read()).isEqualTo("AlK1");
             assertThat(login.read()).isEqualTo("AQQuelle+est+la+réponse+?");
             assertThat(login.read()).isEqualTo("Af1|1|0|1|1");
 
@@ -108,7 +108,7 @@ class PlayerJourneyTest {
     private static String enterGame(FakeClient game, String id, String name) throws Exception {
         game.send("AS" + id);
         assertThat(game.read()).startsWith("ASK|" + id + "|" + name + "|");
-        assertThat(readUntil(game, "ILS2000")).contains("Rx0", "ZS0", "cC+*#%!pi$:?^", "eL7667711|0", "Im189");
+        assertThat(readUntil(game, "ILS2000")).contains("Rx0", "ZS0", "cC+*#%!pi$:?^@¤", "eL7667711|0", "Im189");
 
         game.send("GC1");
         assertThat(game.read()).isEqualTo("GCK|1|" + name);

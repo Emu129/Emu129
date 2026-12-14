@@ -51,6 +51,13 @@ public final class JdbcMapRepository implements MapRepository {
     }
 
     @Override
+    public List<GameMap> findByCoordinates(int x, int y) {
+        return jdbc.query("""
+                SELECT id, version, encryption_key, width, height, x, y, sub_area_id, cell_data
+                FROM maps WHERE x = ? AND y = ? ORDER BY id""", JdbcMapRepository::toMap, x, y);
+    }
+
+    @Override
     public List<GameMap> findAll() {
         return jdbc.query("""
                 SELECT id, version, encryption_key, width, height, x, y, sub_area_id, cell_data

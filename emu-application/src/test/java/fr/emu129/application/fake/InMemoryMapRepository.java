@@ -31,6 +31,13 @@ public final class InMemoryMapRepository implements MapRepository {
     }
 
     @Override
+    public List<GameMap> findByCoordinates(int x, int y) {
+        return maps.values().stream()
+                .filter(map -> map.coordinates().x() == x && map.coordinates().y() == y)
+                .toList();
+    }
+
+    @Override
     public List<GameMap> findAll() {
         return List.copyOf(maps.values());
     }

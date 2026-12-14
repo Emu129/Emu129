@@ -3,6 +3,7 @@ package fr.emu129.network.game;
 import java.util.Objects;
 
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
+import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.character.CreateCharacterUseCase;
 import fr.emu129.application.port.in.character.DeleteCharacterUseCase;
 import fr.emu129.application.port.in.character.ListCharactersUseCase;
@@ -25,7 +26,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            DescribeMapUseCase describeMap,
                            LeaveGameUseCase leaveGame,
                            SpeakUseCase speak,
-                           MoveUseCase move) {
+                           MoveUseCase move,
+                           AdminConsoleUseCase adminConsole) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -39,5 +41,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(leaveGame, "leaveGame");
         Objects.requireNonNull(speak, "speak");
         Objects.requireNonNull(move, "move");
+        Objects.requireNonNull(adminConsole, "adminConsole");
     }
 }

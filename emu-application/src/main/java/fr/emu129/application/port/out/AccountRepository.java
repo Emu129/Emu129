@@ -16,4 +16,6 @@ public interface AccountRepository {
     long count();
 
     Account add(AccountDraft draft);
+
+    void updateGameMasterLevel(AccountId id, int gameMasterLevel);
 }

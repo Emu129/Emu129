@@ -8,16 +8,15 @@ import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
-import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.domain.character.Characteristics;
-import fr.emu129.domain.character.ExperienceTable;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PlayerEnteredMap;
@@ -25,7 +24,7 @@ import fr.emu129.domain.world.PlayerEnteredMap;
 public final class EnterGameService implements EnterGameUseCase {
 
     private final MapRepository maps;
-    private final ExperienceRepository experience;
+    private final Inventories inventories;
     private final PresenceRegistry presence;
     private final DomainEventPublisher events;
     private final CharacterRepository characters;
@@ -34,10 +33,10 @@ public final class EnterGameService implements EnterGameUseCase {
     /**
      * @param fallback où ramener un personnage dont la carte n'existe plus (retirée de la base monde)
      */
-    public EnterGameService(MapRepository maps, ExperienceRepository experience, PresenceRegistry presence,
+    public EnterGameService(MapRepository maps, Inventories inventories, PresenceRegistry presence,
                             DomainEventPublisher events, CharacterRepository characters, MapPosition fallback) {
         this.maps = Objects.requireNonNull(maps, "maps");
-        this.experience = Objects.requireNonNull(experience, "experience");
+        this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.events = Objects.requireNonNull(events, "events");
         this.characters = Objects.requireNonNull(characters, "characters");
@@ -61,7 +60,9 @@ public final class EnterGameService implements EnterGameUseCase {
 
     private EnterGameResult enter(PlayerCharacter character, GameMap map, PlayerConnection connection,
                                   boolean gameMaster) {
-        OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, connection, gameMaster);
+        Inventory inventory = inventories.of(character.id());
+        OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, connection, Optional.empty(), gameMaster,
+                inventory.accessories());
         GameNotification appeared = new GameNotification.PlayerAppeared(player.toActor());
         presence.playersOn(map.id()).stream()
                 .filter(other -> !other.character().id().equals(character.id()))
@@ -69,8 +70,6 @@ public final class EnterGameService implements EnterGameUseCase {
         presence.place(player);
         events.publish(new PlayerEnteredMap(character, map));
 
-        ExperienceTable table = experience.load();
-        return new EnterGameResult.Entered(new GameEntry(character, map, Characteristics.of(character),
-                table.floorOf(character.level()), table.ceilingOf(character.level())));
+        return new EnterGameResult.Entered(new GameEntry(inventories.sheetOf(character, inventory), map, inventory));
     }
 }

@@ -1,0 +1,128 @@
+package fr.emu129.domain.item;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.SplittableRandom;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Characteristics;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+
+class InventoryTest {
+
+    private static final Level LEVEL_10 = new Level(10);
+    private static final ItemTemplate RING = new ItemTemplate(100, "Anneau", 9, ItemSuperType.RING, 5, 2,
+            List.of(new ItemEffect(118, 1, 10), new ItemEffect(157, 2, 2)));
+    private static final ItemTemplate SWORD = new ItemTemplate(200, "Épée", 6, ItemSuperType.WEAPON, 1, 10,
+            List.of(new ItemEffect(100, 3, 7), new ItemEffect(111, 1, 1)));
+    private static final ItemTemplate DOFUS = new ItemTemplate(300, "Dofus", 23, ItemSuperType.DOFUS, 1, 1,
+            List.of());
+    private static final List<ItemEffect> STRONG = List.of(ItemEffect.fixed(118, 10), ItemEffect.fixed(157, 2));
+
+    private static Item item(long id, ItemTemplate template, int quantity, EquipmentSlot slot,
+                             List<ItemEffect> effects) {
+        return new Item(new ItemId(id), template, quantity, Optional.ofNullable(slot), effects);
+    }
+
+    @Test
+    void rollsOnlyCharacteristicEffects() {
+        List<ItemEffect> rolled = SWORD.roll(new SplittableRandom(1));
+
+        assertThat(rolled.getFirst()).as("weapon damage keeps its range").isEqualTo(new ItemEffect(100, 3, 7));
+        assertThat(rolled.getLast()).isEqualTo(ItemEffect.fixed(111, 1));
+        assertThat(RING.perfectRoll()).isEqualTo(STRONG);
+    }
+
+    @Test
+    void equippingOneCopySplitsTheStack() {
+        Inventory inventory = new Inventory(List.of(item(1, RING, 3, null, STRONG)));
+
+        Inventory.MoveResult result = inventory.move(new ItemId(1), Optional.of(EquipmentSlot.LEFT_RING), LEVEL_10);
+
+        assertThat(result).isEqualTo(new Inventory.MoveResult.Moved(List.of(
+                new InventoryChange.QuantityChanged(new ItemId(1), 2),
+                new InventoryChange.Created(new ItemDraft(RING, 1, Optional.of(EquipmentSlot.LEFT_RING), STRONG)))));
+    }
+
+    @Test
+    void unequippingMergesIntoAnIdenticalStack() {
+        Inventory inventory = new Inventory(List.of(item(1, RING, 2, null, STRONG),
+                item(2, RING, 1, EquipmentSlot.RIGHT_RING, STRONG)));
+
+        assertThat(inventory.move(new ItemId(2), Optional.empty(), LEVEL_10)).isEqualTo(
+                new Inventory.MoveResult.Moved(List.of(new InventoryChange.QuantityChanged(new ItemId(1), 3),
+                        new InventoryChange.Deleted(new ItemId(2)))));
+    }
+
+    @Test
+    void theWornItemGoesBackToTheBagFirst() {
+        Inventory inventory = new Inventory(List.of(item(1, SWORD, 1, EquipmentSlot.WEAPON, List.of()),
+                item(2, SWORD, 1, null, List.of(ItemEffect.fixed(111, 1)))));
+
+        assertThat(inventory.move(new ItemId(2), Optional.of(EquipmentSlot.WEAPON), LEVEL_10)).isEqualTo(
+                new Inventory.MoveResult.Moved(List.of(new InventoryChange.Moved(new ItemId(1), Optional.empty()),
+                        new InventoryChange.Moved(new ItemId(2), Optional.of(EquipmentSlot.WEAPON)))));
+    }
+
+    @Test
+    void refusesWrongSlotsLevelsAndDuplicateDofus() {
+        Inventory inventory = new Inventory(List.of(item(1, RING, 1, null, STRONG),
+                item(2, DOFUS, 1, EquipmentSlot.DOFUS_1, List.of()), item(3, DOFUS, 1, null, List.of())));
+
+        assertThat(inventory.move(new ItemId(1), Optional.of(EquipmentSlot.HAT), LEVEL_10))
+                .isEqualTo(new Inventory.MoveResult.Refused(Inventory.MoveResult.Reason.WRONG_SLOT));
+        assertThat(inventory.move(new ItemId(1), Optional.of(EquipmentSlot.LEFT_RING), new Level(4)))
+                .isEqualTo(new Inventory.MoveResult.Refused(Inventory.MoveResult.Reason.LEVEL_TOO_LOW));
+        assertThat(inventory.move(new ItemId(3), Optional.of(EquipmentSlot.DOFUS_2), LEVEL_10))
+                .isEqualTo(new Inventory.MoveResult.Refused(Inventory.MoveResult.Reason.ALREADY_EQUIPPED));
+        assertThat(inventory.move(new ItemId(9), Optional.empty(), LEVEL_10))
+                .isEqualTo(new Inventory.MoveResult.Refused(Inventory.MoveResult.Reason.UNKNOWN_ITEM));
+    }
+
+    @Test
+    void wornItemsGiveTheirBonusesAndLook() {
+        Inventory inventory = new Inventory(List.of(item(1, RING, 1, EquipmentSlot.LEFT_RING, STRONG),
+                item(2, SWORD, 1, EquipmentSlot.WEAPON, SWORD.perfectRoll()),
+                item(3, RING, 4, null, STRONG)));
+
+        Stats stats = inventory.equipmentStats();
+        assertThat(stats.get(Stat.STRENGTH)).isEqualTo(8);
+        assertThat(stats.get(Stat.ACTION_POINTS)).isEqualTo(1);
+        assertThat(inventory.accessories()).isEqualTo(new Accessories(OptionalInt.of(200), OptionalInt.empty(),
+                OptionalInt.empty(), OptionalInt.empty(), OptionalInt.empty()));
+        assertThat(inventory.usedPods()).isEqualTo(2 + 10 + 8);
+
+        PlayerCharacter iop = new PlayerCharacter(new CharacterId(1), new AccountId(1), new CharacterName("Iopette"),
+                Breed.IOP, Gender.FEMALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(7411, 311));
+        Characteristics characteristics = Characteristics.of(iop, stats);
+        assertThat(characteristics.actionPoints()).isEqualTo(7);
+        assertThat(characteristics.maxPods()).isEqualTo(1040);
+        assertThat(characteristics.initiative()).isEqualTo(8);
+    }
+
+    @Test
+    void addingStacksOnIdenticalCopies() {
+        Inventory inventory = new Inventory(List.of(item(1, RING, 2, null, STRONG)));
+
+        assertThat(inventory.add(RING, 3, STRONG))
+                .containsExactly(new InventoryChange.QuantityChanged(new ItemId(1), 5));
+        assertThat(inventory.add(RING, 1, List.of())).containsExactly(
+                new InventoryChange.Created(new ItemDraft(RING, 1, Optional.empty(), List.of())));
+        assertThat(inventory.remove(new ItemId(1), 5)).contains(List.of(new InventoryChange.Deleted(new ItemId(1))));
+    }
+}

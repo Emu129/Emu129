@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
@@ -26,6 +28,8 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.npc.TalkToNpcService;
+import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -40,6 +44,8 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.NpcAnswer;
@@ -69,11 +75,16 @@ class LivingWorldTest {
     private final InMemoryZaapRepository zaaps = new InMemoryZaapRepository();
     private final MapPopulations populations = new MapPopulations(npcs, monsters, teleporters,
             new MapPopulator(new SplittableRandom(1)));
-    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events,
+    private final InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
+    private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
+            new FixedExperience());
+    private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events,
             characters, new MapPosition(ASTRUB, 311));
     private final DescribeMapService describeMap = new DescribeMapService(presence, maps, populations);
     private final TeleportService teleport = new TeleportService(presence, maps, characters, events);
-    private final TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport);
+    private final TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport,
+            new Gifts(new InMemoryItemTemplates().save(new ItemTemplate(500, "Pain d'Incarnam", 33,
+                    ItemSuperType.FOOD, 1, 1, List.of())), inventories, new SplittableRandom(3)));
     private final UseZaapService zaap = new UseZaapService(presence, maps, zaaps, teleport);
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter player;
@@ -86,12 +97,14 @@ class LivingWorldTest {
         npcs.saveSpawns(List.of(new NpcSpawn(100, new MapPosition(ASTRUB, 200), Orientation.SOUTH_WEST),
                 new NpcSpawn(101, new MapPosition(ASTRUB, 202), Orientation.SOUTH_WEST)));
         npcs.saveQuestions(List.of(new NpcQuestion(1, List.of(DialogParameter.PLAYER_NAME), List.of(11, 12)),
-                new NpcQuestion(2, List.of(), List.of(21, 22))));
+                new NpcQuestion(2, List.of(), List.of(21, 22, 23))));
         npcs.saveAnswers(List.of(
                 new NpcAnswer(11, List.of(new AnswerAction.AskQuestion(2))),
                 new NpcAnswer(12, List.of(new AnswerAction.EndDialog())),
                 new NpcAnswer(21, List.of(new AnswerAction.Teleport(new MapPosition(AMAKNA, 150)))),
-                new NpcAnswer(22, List.of())));
+                new NpcAnswer(22, List.of()),
+                new NpcAnswer(23, List.of(new AnswerAction.GiveItem(500, 2), new AnswerAction.GiveKamas(150),
+                        new AnswerAction.EndDialog()))));
         monsters.saveMonsters(List.of(new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2))));
         monsters.saveRules(List.of(new MapMonsterRules(ASTRUB, List.of(new MonsterGrade(31, 2)), 3, 2),
                 new MapMonsterRules(EMPTY, List.of(new MonsterGrade(31, 2)), 3, 2)));
@@ -136,7 +149,7 @@ class LivingWorldTest {
         assertThat(talk.answer(player.id(), 1, 21)).isInstanceOf(DialogStep.Refused.class);
         talk.startDialog(player.id(), -1);
         assertThat(talk.answer(player.id(), 1, 11))
-                .isEqualTo(new DialogStep.Question(-1, 2, List.of(), List.of(21, 22)));
+                .isEqualTo(new DialogStep.Question(-1, 2, List.of(), List.of(21, 22, 23)));
 
         DialogStep last = talk.answer(player.id(), 2, 21);
         assertThat(last).isInstanceOfSatisfying(DialogStep.Teleported.class, teleported ->
@@ -153,6 +166,23 @@ class LivingWorldTest {
         assertThat(talk.answer(player.id(), 2, 22)).isEqualTo(new DialogStep.Ended());
         assertThat(talk.startDialog(player.id(), -2)).isInstanceOf(DialogStep.Refused.class);
         assertThat(talk.startDialog(player.id(), -9)).isInstanceOf(DialogStep.Refused.class);
+    }
+
+    @Test
+    void answersCanGiveItemsAndKamasBeforeClosing() {
+        talk.startDialog(player.id(), -1);
+        talk.answer(player.id(), 1, 11);
+
+        assertThat(talk.answer(player.id(), 2, 23)).isEqualTo(new DialogStep.Ended());
+
+        assertThat(inventoryRepository.load(player.id()).items()).singleElement().satisfies(item -> {
+            assertThat(item.template().id()).isEqualTo(500);
+            assertThat(item.quantity()).isEqualTo(2);
+        });
+        assertThat(presence.find(player.id()).orElseThrow().character().kamas()).isEqualTo(new Kamas(150));
+        assertThat(characters.findById(player.id()).orElseThrow().kamas()).isEqualTo(new Kamas(150));
+        assertThat(connection.received()).contains(new GameNotification.ItemsReceived(500, 2),
+                new GameNotification.KamasReceived(150));
     }
 
     @Test

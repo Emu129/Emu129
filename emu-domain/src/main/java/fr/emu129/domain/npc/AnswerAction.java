@@ -22,4 +22,24 @@ public sealed interface AnswerAction {
     /** Le dialogue se ferme. */
     record EndDialog() implements AnswerAction {
     }
+
+    /** Le PNJ donne des objets ; le dialogue continue avec l'effet suivant. */
+    record GiveItem(int templateId, int quantity) implements AnswerAction {
+
+        public GiveItem {
+            if (quantity <= 0) {
+                throw new IllegalArgumentException("Quantity must be positive: " + quantity);
+            }
+        }
+    }
+
+    /** Le PNJ donne des kamas ; le dialogue continue avec l'effet suivant. */
+    record GiveKamas(long amount) implements AnswerAction {
+
+        public GiveKamas {
+            if (amount <= 0) {
+                throw new IllegalArgumentException("Amount must be positive: " + amount);
+            }
+        }
+    }
 }

@@ -10,8 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.bootstrap.config.ServersLifecycle;
 import fr.emu129.protocol.codec.AddressCipher;
@@ -169,6 +171,48 @@ class PlayerJourneyTest {
                         .containsPattern("\\|\\+\\d+;[1357];0;-\\d+;[\\d,]+;-3;");
                 assertThat(first.read()).isEqualTo("GDK");
                 assertThat(first.read()).isEqualTo("fC0");
+            }
+        }
+    }
+
+    @Test
+    void gameMasterGivesHimselfAHatAndOthersSeeItOnHisHead() throws Exception {
+        // La base monde des tests n'a pas encore d'objets : un modèle d'essai suffit.
+        SQLiteDataSource worldDatabase = new SQLiteDataSource();
+        worldDatabase.setUrl("jdbc:sqlite:" + databaseDirectory.resolve("world.db"));
+        JdbcTemplate world = new JdbcTemplate(worldDatabase);
+        world.update("INSERT INTO item_types (id, super_type_id, name) VALUES (9901, 10, 'Chapeau test')");
+        world.update("INSERT INTO item_templates (id, type_id, name, level, weight, price) "
+                + "VALUES (990001, 9901, 'Coiffe d''essai', 1, 5, 100)");
+        world.update("INSERT INTO item_template_effects (template_id, position, effect_id, min_value, max_value) "
+                + "VALUES (990001, 0, 125, 10, 20)");
+        String hat = Integer.toHexString(990001);
+
+        try (FakeClient first = joinGameServer()) {
+            String gardienId = createCharacter(first, "gardien|8|0|-1|-1|-1");
+            enterGame(first, gardienId, "Gardien");
+
+            first.send("BAITEM 990001 MAX");
+            List<String> given = readUntil(first, "BAT21 × Coiffe d'essai (990001), jet parfait dans ton sac.");
+            assertThat(given).first().asString().startsWith("OAKO").endsWith("~" + hat + "~1~~7d#14#0#0#0d0+20");
+            assertThat(given).contains("Ow5|1000", "Im021;1~990001");
+            String itemId = String.valueOf(Long.parseLong(given.getFirst().substring(4).split("~")[0], 16));
+
+            first.send("OM" + itemId + "|6");
+            assertThat(first.read()).isEqualTo("OM" + itemId + "|6");
+            assertThat(first.read()).isEqualTo("Oa" + gardienId + "|," + hat + ",,,");
+            assertThat(first.read()).startsWith("As").contains("|275,275|");
+            assertThat(first.read()).isEqualTo("Ow5|1000");
+
+            try (FakeClient second = joinGameServer()) {
+                String iopId = createCharacter(second, "voisin|8|1|-1|-1|-1");
+                assertThat(enterGame(second, iopId, "Voisin")).contains(";Gardien;8;80^100;0;0,0,0,"
+                        + (42 + Long.parseLong(gardienId)) + ";-1;-1;-1;," + hat + ",,,;");
+                assertThat(first.read()).startsWith("GM|+311;1;0;" + iopId + ";Voisin;");
+
+                first.send("OM" + itemId + "|-1");
+                assertThat(first.read()).isEqualTo("OM" + itemId + "|");
+                assertThat(second.read()).isEqualTo("Oa" + gardienId + "|,,,,");
             }
         }
     }

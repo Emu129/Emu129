@@ -1,0 +1,216 @@
+package fr.emu129.application.service.item;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.SplittableRandom;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.item.InventoryResult;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+
+/** Le maître du jeu se donne des objets, les porte, et les autres le voient. */
+class InventoryServicesTest {
+
+    private static final int MAP = 7411;
+    private static final int HAT = 8243;
+    private static final int OTHER_HAT = 8244;
+    private static final int HIGH_LEVEL_HAT = 8245;
+    private static final int BREAD = 468;
+    /** +10 à +20 vitalité. */
+    private static final ItemEffect VITALITY = new ItemEffect(125, 10, 20);
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final RecordingEventPublisher events = new RecordingEventPublisher();
+    private final InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
+    private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
+            new FixedExperience());
+    private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(
+            new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, List.of(VITALITY)),
+            new ItemTemplate(OTHER_HAT, "Coiffe du Tofu", 16, ItemSuperType.HAT, 1, 5, List.of()),
+            new ItemTemplate(HIGH_LEVEL_HAT, "Coiffe de Maître", 16, ItemSuperType.HAT, 150, 5, List.of()),
+            new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, List.of()));
+    private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
+            new MapPosition(MAP, 311));
+    private final AdminConsoleService console = new AdminConsoleService(presence, maps,
+            new TeleportService(presence, maps, characters, events), templates,
+            new Gifts(templates, inventories, new SplittableRandom(1)));
+    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories);
+    private final RecordingConnection adminConnection = new RecordingConnection();
+    private final RecordingConnection neighbour = new RecordingConnection();
+    private final PlayerCharacter admin;
+
+    InventoryServicesTest() {
+        maps.saveAll(List.of(new GameMap(MAP, "v", "", 15, 17, new MapCoordinates(4, -19, 440),
+                "HhGaeaaaaa".repeat(479))));
+        admin = character("Gardien");
+        enterGame.enterGame(admin, adminConnection, true);
+        enterGame.enterGame(character("Voisin"), neighbour, false);
+        adminConnection.received().clear();
+        neighbour.received().clear();
+    }
+
+    private PlayerCharacter character(String name) {
+        return characters.add(new CharacterDraft(new AccountId(1), new CharacterName(name), Breed.IOP, Gender.MALE,
+                new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(MAP, 100)));
+    }
+
+    private List<Item> items() {
+        return inventoryRepository.load(admin.id()).items();
+    }
+
+    @Test
+    void itemCommandPutsTheItemInTheBag() {
+        ConsoleReply reply = console.execute(admin.id(), "ITEM 8243 MAX");
+
+        assertThat(reply.lines()).singleElement().extracting(ConsoleLine::level)
+                .isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(items()).singleElement().satisfies(item -> {
+            assertThat(item.template().id()).isEqualTo(HAT);
+            assertThat(item.slot()).isEmpty();
+            assertThat(item.effects()).containsExactly(ItemEffect.fixed(125, 20));
+        });
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.ItemAdded.class)
+                .contains(new GameNotification.ItemsReceived(HAT, 1), new GameNotification.PodsChanged(5, 1000));
+    }
+
+    @Test
+    void identicalItemsStackAndRollsStayInTheirRange() {
+        console.execute(admin.id(), "item pain 3");
+        console.execute(admin.id(), "ITEM 468 2");
+        console.execute(admin.id(), "ITEM Coiffe du Bouftou");
+
+        assertThat(items()).hasSize(2);
+        assertThat(items().getFirst().quantity()).isEqualTo(5);
+        int vitality = items().getLast().effects().getFirst().min();
+        assertThat(vitality).isBetween(10, 20);
+    }
+
+    @Test
+    void ambiguousOrUnknownNamesAreExplained() {
+        assertThat(console.execute(admin.id(), "ITEM coiffe").lines()).hasSize(4);
+        assertThat(console.execute(admin.id(), "ITEM 99999").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(admin.id(), "ITEM").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(items()).isEmpty();
+    }
+
+    @Test
+    void wearingAHatChangesLookAndCharacteristics() {
+        console.execute(admin.id(), "ITEM 8243 MAX");
+        ItemId hat = items().getFirst().id();
+        adminConnection.received().clear();
+
+        assertThat(manage.moveItem(admin.id(), hat.value(), EquipmentSlot.HAT.position()))
+                .isEqualTo(new InventoryResult.Done());
+
+        assertThat(items().getFirst().slot()).contains(EquipmentSlot.HAT);
+        GameNotification.AccessoriesChanged look = new GameNotification.AccessoriesChanged(admin.id(),
+                presence.find(admin.id()).orElseThrow().accessories());
+        assertThat(look.accessories().hat()).isEqualTo(OptionalInt.of(HAT));
+        assertThat(neighbour.received()).containsExactly(look);
+        assertThat(adminConnection.received()).contains(
+                new GameNotification.ItemMoved(hat, Optional.of(EquipmentSlot.HAT)), look);
+        assertThat(adminConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
+                .singleElement()
+                .satisfies(changed -> assertThat(((GameNotification.CharacteristicsChanged) changed).sheet()
+                        .characteristics().maxLife()).isEqualTo(70));
+        assertThat(presence.find(admin.id()).orElseThrow().toActor().accessories().hat()).hasValue(HAT);
+    }
+
+    @Test
+    void anotherHatTakesThePlaceAndTheFirstGoesBackToTheBag() {
+        console.execute(admin.id(), "ITEM 8243");
+        console.execute(admin.id(), "ITEM 8244");
+        long first = items().getFirst().id().value();
+        long second = items().getLast().id().value();
+        manage.moveItem(admin.id(), first, EquipmentSlot.HAT.position());
+
+        manage.moveItem(admin.id(), second, EquipmentSlot.HAT.position());
+
+        assertThat(items()).extracting(Item::slot).containsExactly(Optional.empty(), Optional.of(EquipmentSlot.HAT));
+        manage.moveItem(admin.id(), second, -1);
+        assertThat(items()).extracting(Item::slot).containsOnly(Optional.empty());
+        assertThat(presence.find(admin.id()).orElseThrow().accessories().hat()).isEmpty();
+    }
+
+    @Test
+    void wrongSlotsAndHighLevelsAreRefused() {
+        console.execute(admin.id(), "ITEM 8245");
+        console.execute(admin.id(), "ITEM 468");
+        long highLevel = items().getFirst().id().value();
+        long bread = items().getLast().id().value();
+
+        assertThat(manage.moveItem(admin.id(), highLevel, EquipmentSlot.HAT.position()))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.LEVEL_TOO_LOW));
+        assertThat(manage.moveItem(admin.id(), bread, EquipmentSlot.HAT.position()))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT));
+        assertThat(manage.moveItem(admin.id(), 999, EquipmentSlot.HAT.position()))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM));
+        assertThat(manage.moveItem(admin.id(), bread, 40))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT));
+    }
+
+    @Test
+    void destroyingRemovesSomeOrAllCopies() {
+        console.execute(admin.id(), "ITEM 468 5");
+        ItemId bread = items().getFirst().id();
+
+        manage.destroyItem(admin.id(), bread.value(), 2);
+        assertThat(items().getFirst().quantity()).isEqualTo(3);
+        manage.destroyItem(admin.id(), bread.value(), 3);
+        assertThat(items()).isEmpty();
+        assertThat(adminConnection.received()).contains(new GameNotification.ItemRemoved(bread));
+    }
+
+    @Test
+    void kamasCommandAddsKamasAndRefreshesTheSheet() {
+        assertThat(console.execute(admin.id(), "KAMAS 1500").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
+
+        assertThat(characters.findById(admin.id()).orElseThrow().kamas()).isEqualTo(new Kamas(1500));
+        assertThat(presence.find(admin.id()).orElseThrow().character().kamas()).isEqualTo(new Kamas(1500));
+        assertThat(adminConnection.received()).contains(new GameNotification.KamasReceived(1500))
+                .hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
+        assertThat(console.execute(admin.id(), "KAMAS -3").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+    }
+}

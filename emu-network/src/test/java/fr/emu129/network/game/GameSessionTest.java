@@ -14,6 +14,7 @@ import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
+import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
@@ -22,6 +23,8 @@ import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.game.TeleportResult;
+import fr.emu129.application.port.in.item.InventoryResult;
+import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.AddContactResult;
@@ -39,6 +42,7 @@ import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
@@ -49,6 +53,14 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
@@ -79,6 +91,7 @@ class GameSessionTest {
     private final List<SpeakCommand> spoken = new ArrayList<>();
     private final List<CharacterId> left = new ArrayList<>();
     private PlayerConnection connection;
+    private Inventory inventory = Inventory.EMPTY;
 
     private GameSession session(Optional<PlayerCharacter> selectable, boolean mapExists) {
         return new GameSession(sink, new GameSettings(1, 1000, "Bienvenue !", "00ff00"), new GameUseCases(
@@ -86,13 +99,14 @@ class GameSessionTest {
                 accountId -> List.of(),
                 command -> new CreateCharacterResult.AccountFull(),
                 command -> new DeleteCharacterResult.NotFound(),
-                (accountId, characterId) -> selectable,
+                (accountId, characterId) -> selectable.map(character -> new SelectedCharacter(character, inventory,
+                        Characteristics.of(character, inventory.equipmentStats()))),
                 () -> new CharacterName("Random"),
                 (character, playerConnection, gameMaster) -> {
                     connection = playerConnection;
                     return mapExists
-                            ? new EnterGameResult.Entered(new GameEntry(character, ASTRUB,
-                                    Characteristics.of(character), 0, 110))
+                            ? new EnterGameResult.Entered(new GameEntry(new CharacterSheet(character,
+                                    Characteristics.of(character), 0, 110), ASTRUB, inventory))
                             : new EnterGameResult.MapNotFound(7411);
                 },
                 characterId -> new MapContents(List.of(new MapActor(CRA, Orientation.DEFAULT)), new MapPopulation(
@@ -209,6 +223,22 @@ class GameSessionTest {
                     public void turn(CharacterId characterId, int direction) {
                         connection.notify(new GameNotification.DirectionChanged(characterId,
                                 Orientation.fromId(direction).orElseThrow()));
+                    }
+                },
+                new ManageInventoryUseCase() {
+                    @Override
+                    public InventoryResult moveItem(CharacterId characterId, long itemId, int position) {
+                        if (itemId == 99) {
+                            return new InventoryResult.Refused(InventoryResult.Reason.LEVEL_TOO_LOW);
+                        }
+                        connection.notify(new GameNotification.ItemMoved(new ItemId(itemId),
+                                EquipmentSlot.fromPosition(position)));
+                        return new InventoryResult.Done();
+                    }
+
+                    @Override
+                    public InventoryResult destroyItem(CharacterId characterId, long itemId, int quantity) {
+                        return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
                     }
                 }));
     }
@@ -369,6 +399,40 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("cS9|4");
         session.onMessage("eD5");
         assertThat(sink.last()).isEqualTo("eD9|5");
+    }
+
+    @Test
+    void itemsAreListedAtSelectionAndChangesReachTheClient() {
+        ItemTemplate hat = new ItemTemplate(8243, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, List.of());
+        inventory = new Inventory(List.of(new Item(new ItemId(12), hat, 1, Optional.of(EquipmentSlot.HAT),
+                List.of(ItemEffect.fixed(125, 20)))));
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        assertThat(sink.sent()).contains("ASK|9|Archer|1|9|0|90|-1|-1|-1|c~2033~1~6~7d#14#0#0#0d0+20;", "Ow5|1000");
+
+        session.onMessage("GC1");
+        assertThat(sink.sent()).anyMatch(message -> message.startsWith("As0,0,110|0|0|0|"));
+        session.onMessage("OM12|-1");
+        assertThat(sink.last()).isEqualTo("OM12|");
+        session.onMessage("OM99|6");
+        assertThat(sink.last()).isEqualTo("OAEL");
+        session.onMessage("Od12|1");
+        assertThat(sink.last()).isEqualTo("OAE");
+
+        connection.notify(new GameNotification.ItemAdded(new Item(new ItemId(13), hat, 2, Optional.empty(),
+                List.of())));
+        connection.notify(new GameNotification.ItemQuantityChanged(new ItemId(13), 1));
+        connection.notify(new GameNotification.ItemRemoved(new ItemId(13)));
+        connection.notify(new GameNotification.ItemsReceived(8243, 2));
+        connection.notify(new GameNotification.KamasReceived(150));
+        connection.notify(new GameNotification.PodsChanged(10, 1000));
+        connection.notify(new GameNotification.AccessoriesChanged(new CharacterId(4), new Accessories(
+                OptionalInt.of(40), OptionalInt.of(8243), OptionalInt.empty(), OptionalInt.empty(),
+                OptionalInt.empty())));
+        assertThat(sink.sent()).endsWith("OAKOd~2033~2~~", "OQ13|1", "OR13", "Im021;2~8243", "Im045;150",
+                "Ow10|1000", "Oa4|28,2033,,,");
     }
 
     @Test

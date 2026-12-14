@@ -108,6 +108,11 @@ public final class JdbcCharacterRepository implements CharacterRepository {
                 .update();
     }
 
+    @Override
+    public void updateKamas(CharacterId id, Kamas kamas) {
+        jdbc.sql("UPDATE characters SET kamas = ? WHERE id = ?").params(kamas.amount(), id.value()).update();
+    }
+
     private static Integer toColumn(Color color) {
         return color.rgb().isPresent() ? color.rgb().getAsInt() : null;
     }

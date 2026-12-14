@@ -12,6 +12,8 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 - PNJ et groupes de monstres sur les cartes ; les groupes se promènent tout seuls.
 - Dialogues des PNJ, avec les réponses qui enchaînent ou téléportent.
 - Zaaps : tous connus et gratuits.
+- Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
+  apparence vue par tous), objets jetés. Les réponses de PNJ peuvent donner des objets ou des kamas.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Console des maîtres du jeu (touche ²) :
 
@@ -21,8 +23,10 @@ des concepts de gameplay. Aucun fichier du client officiel n'est inclus.
 | `WHERE` | carte, coordonnées, zone et cellule où tu te trouves |
 | `TP <carte> [cellule]` | aller sur une carte par son numéro |
 | `TPPOS <x> <y> [zone]` | aller à des coordonnées ; la zone départage, ex. `TPPOS 0 0 incarnam` |
+| `ITEM <numéro ou nom> [quantité] [MAX]` | te donner un objet dans ton sac ; `MAX` pour un jet parfait, ex. `ITEM coiffe du bouftou MAX` |
+| `KAMAS <montant>` | te donner des kamas |
 
-Pas encore : combats, inventaire, objets, métiers.
+Pas encore : combats, échanges et boutiques, panoplies, conditions des objets (hors niveau), métiers.
 
 ## Lancer
 
@@ -42,8 +46,8 @@ Pas encore : combats, inventaire, objets, métiers.
 Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
 - `data\save.db` : comptes et personnages (SQLite). Supprime-le pour repartir de zéro.
-- `data\world.db` : le monde (zones, cartes, sorties de carte, zaaps, PNJ et dialogues, monstres, table
-  d'expérience). Créé et rempli au premier lancement par les migrations du code : supprime-le pour le
+- `data\world.db` : le monde (zones, cartes, sorties de carte, zaaps, PNJ et dialogues, monstres, objets,
+  table d'expérience). Créé et rempli au premier lancement par les migrations du code : supprime-le pour le
   recréer, tes personnages ne sont pas touchés.
   À chaque lancement, il est aligné sur les cartes de ton client (`emu.world.client-maps`, son dossier
   `data\maps`) : le client reste bloqué sur une carte dont il n'a pas la version exacte. Une carte dont
@@ -139,7 +143,7 @@ Ce qui arrive aux autres joueurs (apparition, départ, message) passe par le por
 
 Deux bases séparées, SQLite par défaut, PostgreSQL possible (`--spring.profiles.active=postgres`) :
 
-- **Sauvegarde** (`db/save/sqlite` et `db/save/postgresql`) : comptes et personnages. Les deux versions ne
+- **Sauvegarde** (`db/save/sqlite` et `db/save/postgresql`) : comptes, personnages et leurs objets. Les deux versions ne
   diffèrent que par les clés auto-incrémentées.
 - **Monde** (`db/world`, le même SQL pour les deux) : le contenu fixe du jeu. `V1` crée les tables, les
   migrations suivantes les remplissent. Pour ajouter ou corriger du contenu (un PNJ, un dialogue, une

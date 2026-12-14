@@ -8,11 +8,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
+import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
@@ -58,6 +60,7 @@ final class InGameHandler {
     private final GameSettings settings;
     private final GameUseCases useCases;
     private final Account account;
+    private final SelectedCharacter selected;
     private final PlayerCharacter character;
     private boolean inGame;
     private SessionPlayerConnection connection;
@@ -65,17 +68,18 @@ final class InGameHandler {
     private GameRequest.Interaction pendingInteraction;
 
     InGameHandler(MessageSink sink, GameSettings settings, GameUseCases useCases, Account account,
-                  PlayerCharacter character) {
+                  SelectedCharacter selected) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.useCases = Objects.requireNonNull(useCases, "useCases");
         this.account = Objects.requireNonNull(account, "account");
-        this.character = Objects.requireNonNull(character, "character");
+        this.selected = Objects.requireNonNull(selected, "selected");
+        this.character = selected.character();
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
     void welcome() {
-        Characteristics characteristics = Characteristics.of(character);
+        Characteristics characteristics = selected.characteristics();
         sink.send(new InGameResponse.MountExperienceShare(0));
         sink.send(new InGameResponse.Alignment(0));
         sink.send(new ChatResponse.ChannelsEnabled(
@@ -84,7 +88,7 @@ final class InGameHandler {
         sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(StartingSpells.of(character.breed()))));
         sink.send(new InGameResponse.EmoteList(Emotes.STARTING.mask(), 0));
         sink.send(new InGameResponse.Restrictions(NO_RESTRICTIONS));
-        sink.send(new InGameResponse.Pods(0, characteristics.maxPods()));
+        sink.send(new InGameResponse.Pods(selected.inventory().usedPods(), characteristics.maxPods()));
         sink.send(new InGameResponse.FriendConnectionAlerts(true));
         sink.send(new ChatResponse.InfoMessage(WELCOME_MESSAGE_ID, ""));
         sink.send(new ChatResponse.InfoMessage(CURRENT_ADDRESS_MESSAGE_ID, hostOf(sink.remoteAddress())));
@@ -135,11 +139,26 @@ final class InGameHandler {
             }
             case GameRequest.SmileyUse smiley -> useCases.express().showSmiley(character.id(), smiley.smileyId());
             case GameRequest.DirectionChange direction -> useCases.express().turn(character.id(), direction.direction());
+            case GameRequest.ItemMove move -> refuseIfNeeded(
+                    useCases.manageInventory().moveItem(character.id(), move.itemId(), move.position()));
+            case GameRequest.ItemDestruction destruction -> refuseIfNeeded(
+                    useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
             default -> {
                 return false;
             }
         }
         return true;
+    }
+
+    private void refuseIfNeeded(InventoryResult result) {
+        if (result instanceof InventoryResult.Refused refused) {
+            LOGGER.debug("Item action of {} refused: {}", character.name().value(), refused.reason());
+            sink.send(new InGameResponse.ItemRefused(switch (refused.reason()) {
+                case LEVEL_TOO_LOW -> InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
+                case ALREADY_EQUIPPED -> InGameResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
+                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT -> InGameResponse.ItemRefused.Reason.OTHER;
+            }));
+        }
     }
 
     private void addContact(GameRequest.ContactAddition addition) {
@@ -184,9 +203,9 @@ final class InGameHandler {
                 inGame = true;
                 GameEntry entry = entered.entry();
                 LOGGER.info("{} entered map {} at cell {}", character.name().value(), entry.map().id(),
-                        entry.character().position().cellId());
+                        entry.sheet().character().position().cellId());
                 sink.send(new InGameResponse.GameContextCreated(character.name().value()));
-                sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(entry)));
+                sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(entry.sheet())));
                 sink.send(new InGameResponse.MapData(entry.map().id(), entry.map().version(), entry.map().key()));
                 sink.send(new InGameResponse.FightCount(0));
             }

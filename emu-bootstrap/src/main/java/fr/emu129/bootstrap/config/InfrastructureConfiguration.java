@@ -16,6 +16,8 @@ import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcContactRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
+import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
+import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
 import fr.emu129.infrastructure.persistence.JdbcNpcRepository;
@@ -87,6 +89,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcMonsterRepository monsterRepository(WorldDatabase world) {
         return new JdbcMonsterRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcItemTemplateRepository itemTemplateRepository(WorldDatabase world) {
+        return new JdbcItemTemplateRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcInventoryRepository inventoryRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+        return new JdbcInventoryRepository(jdbc, templates);
     }
 
     @Bean

@@ -156,6 +156,14 @@ public sealed interface GameRequest extends ClientMessage {
     record DirectionChange(int direction) implements GameRequest {
     }
 
+    /** OM id|position[|quantité] : déplacer un objet (équiper, ranger dans le sac : -1). */
+    record ItemMove(long itemId, int position, int quantity) implements GameRequest {
+    }
+
+    /** Od id|quantité : détruire des exemplaires d'un objet. */
+    record ItemDestruction(long itemId, int quantity) implements GameRequest {
+    }
+
     /** Les deux listes de contacts du client. */
     enum ContactListKind {
         FRIENDS,

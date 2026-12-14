@@ -9,10 +9,11 @@ import java.util.Objects;
  */
 public record PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                         int genderId, int alignment, int level, int primaryColor, int secondaryColor,
-                        int tertiaryColor) implements ActorView {
+                        int tertiaryColor, ItemView.Accessories accessories) implements ActorView {
 
     public PlayerView {
         Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(accessories, "accessories");
     }
 
     /** cellule;orientation;0;id;nom;classe;apparence^taille;genre;alignement,0,0,niveau+id;c1;c2;c3;équipement;aura;… */
@@ -27,7 +28,7 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
                 .append(';').append(CharacterSummary.color(primaryColor))
                 .append(';').append(CharacterSummary.color(secondaryColor))
                 .append(';').append(CharacterSummary.color(tertiaryColor))
-                .append(";,,,,")
+                .append(';').append(accessories.encode())
                 .append(';').append(aura())
                 .append(";;;;;0;;;");
     }

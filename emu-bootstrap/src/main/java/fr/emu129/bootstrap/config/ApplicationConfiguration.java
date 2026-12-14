@@ -12,6 +12,8 @@ import fr.emu129.application.port.out.ContactRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameTicketStore;
+import fr.emu129.application.port.out.InventoryRepository;
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.NpcRepository;
@@ -36,6 +38,9 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.social.ExpressService;
 import fr.emu129.application.service.social.ManageContactsService;
@@ -86,8 +91,8 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    ListCharactersService listCharactersService(CharacterRepository characters) {
-        return new ListCharactersService(characters);
+    ListCharactersService listCharactersService(CharacterRepository characters, InventoryRepository inventories) {
+        return new ListCharactersService(characters, inventories);
     }
 
     @Bean
@@ -102,8 +107,9 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    SelectCharacterService selectCharacterService(CharacterRepository characters, DomainEventPublisher events) {
-        return new SelectCharacterService(characters, events);
+    SelectCharacterService selectCharacterService(CharacterRepository characters, InventoryRepository inventories,
+                                                  DomainEventPublisher events) {
+        return new SelectCharacterService(characters, inventories, events);
     }
 
     @Bean
@@ -123,10 +129,10 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    EnterGameService enterGameService(MapRepository maps, ExperienceRepository experience,
+    EnterGameService enterGameService(MapRepository maps, Inventories inventories,
                                       PresenceRegistry presence, DomainEventPublisher events,
                                       CharacterRepository characters, CharacterRules rules) {
-        return new EnterGameService(maps, experience, presence, events, characters,
+        return new EnterGameService(maps, inventories, presence, events, characters,
                 rules.startingConditions().position());
     }
 
@@ -157,14 +163,31 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    AdminConsoleService adminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportService teleport) {
-        return new AdminConsoleService(presence, maps, teleport);
+    AdminConsoleService adminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportService teleport,
+                                            ItemTemplateRepository itemTemplates, Gifts gifts) {
+        return new AdminConsoleService(presence, maps, teleport, itemTemplates, gifts);
     }
 
     @Bean
     TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                                      NpcRepository npcs, TeleportService teleport) {
-        return new TalkToNpcService(presence, maps, populations, npcs, teleport);
+                                      NpcRepository npcs, TeleportService teleport, Gifts gifts) {
+        return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts);
+    }
+
+    @Bean
+    Inventories inventories(InventoryRepository inventories, CharacterRepository characters,
+                            PresenceRegistry presence, ExperienceRepository experience) {
+        return new Inventories(inventories, characters, presence, experience);
+    }
+
+    @Bean
+    Gifts gifts(ItemTemplateRepository itemTemplates, Inventories inventories) {
+        return new Gifts(itemTemplates, inventories, new SplittableRandom());
+    }
+
+    @Bean
+    ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories) {
+        return new ManageInventoryService(presence, inventories);
     }
 
     @Bean

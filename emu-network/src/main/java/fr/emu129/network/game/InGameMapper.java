@@ -1,17 +1,25 @@
 package fr.emu129.network.game;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
-import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
+import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.Stat;
+import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
@@ -21,6 +29,7 @@ import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
 import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.outgoing.ActorView;
+import fr.emu129.protocol.outgoing.ItemView;
 import fr.emu129.protocol.outgoing.MonsterGroupView;
 import fr.emu129.protocol.outgoing.NpcView;
 import fr.emu129.protocol.outgoing.PlayerView;
@@ -70,17 +79,48 @@ final class InGameMapper {
         return new PlayerView(actor.cellId(), actor.orientation().id(), character.id().value(),
                 character.name().value(), character.breed().id(), character.skin(), DEFAULT_SCALE,
                 character.gender().id(), NEUTRAL, character.level().value(), rgb(character.colors().primary()),
-                rgb(character.colors().secondary()), rgb(character.colors().tertiary()));
+                rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
+                toAccessories(actor.accessories()));
     }
 
-    static CharacteristicsSheet toSheet(GameEntry entry) {
-        PlayerCharacter character = entry.character();
-        Characteristics characteristics = entry.characteristics();
-        return new CharacteristicsSheet(character.progress().experience(), entry.experienceFloor(),
-                entry.experienceCeiling(), character.kamas().amount(), character.progress().characteristicPoints(),
+    static ItemView.Accessories toAccessories(Accessories accessories) {
+        return new ItemView.Accessories(templateOf(accessories.weapon()), templateOf(accessories.hat()),
+                templateOf(accessories.cape()), templateOf(accessories.pet()), templateOf(accessories.shield()));
+    }
+
+    static ItemView toItem(Item item) {
+        return new ItemView(item.id().value(), item.template().id(), item.quantity(), positionOf(item.slot()),
+                item.effects().stream()
+                        .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
+                        .toList());
+    }
+
+    /** Position du client : celle de l'emplacement, -1 pour le sac. */
+    static int positionOf(Optional<EquipmentSlot> slot) {
+        return slot.map(EquipmentSlot::position).orElse(-1);
+    }
+
+    static CharacteristicsSheet toSheet(CharacterSheet sheet) {
+        PlayerCharacter character = sheet.character();
+        Characteristics characteristics = sheet.characteristics();
+        return new CharacteristicsSheet(character.progress().experience(), sheet.experienceFloor(),
+                sheet.experienceCeiling(), character.kamas().amount(), character.progress().characteristicPoints(),
                 character.progress().spellPoints(), characteristics.life(), characteristics.maxLife(), MAX_ENERGY,
                 MAX_ENERGY, characteristics.initiative(), characteristics.prospection(),
-                characteristics.actionPoints(), characteristics.movementPoints(), characteristics.summons());
+                toLines(characteristics.base()), toLines(characteristics.equipment()));
+    }
+
+    /** Chaque ligne de la fiche porte le nom de la caractéristique qu'elle affiche. */
+    static Map<CharacteristicsSheet.Line, Integer> toLines(Stats stats) {
+        Map<CharacteristicsSheet.Line, Integer> lines = new EnumMap<>(CharacteristicsSheet.Line.class);
+        for (CharacteristicsSheet.Line line : CharacteristicsSheet.Line.values()) {
+            lines.put(line, stats.get(Stat.valueOf(line.name())));
+        }
+        return lines;
+    }
+
+    private static int templateOf(OptionalInt templateId) {
+        return templateId.orElse(-1);
     }
 
     static List<InGameResponse.SpellList.Spell> toSpells(List<SpellSlot> slots) {

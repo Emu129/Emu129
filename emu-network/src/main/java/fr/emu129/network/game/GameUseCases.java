@@ -14,6 +14,7 @@ import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
+import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
@@ -35,7 +36,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            TalkToNpcUseCase talkToNpc,
                            UseZaapUseCase useZaap,
                            ManageContactsUseCase manageContacts,
-                           ExpressUseCase express) {
+                           ExpressUseCase express,
+                           ManageInventoryUseCase manageInventory) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -54,5 +56,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(useZaap, "useZaap");
         Objects.requireNonNull(manageContacts, "manageContacts");
         Objects.requireNonNull(express, "express");
+        Objects.requireNonNull(manageInventory, "manageInventory");
     }
 }

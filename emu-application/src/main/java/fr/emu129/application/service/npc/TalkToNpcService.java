@@ -15,6 +15,7 @@ import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.application.service.item.Gifts;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.Npc;
@@ -23,7 +24,8 @@ import fr.emu129.domain.npc.NpcQuestion;
 
 /**
  * Suit la conversation de chaque joueur : seule une réponse proposée par la question en cours est acceptée.
- * Une réponse sans effet connu (objets, kamas… pas encore gérés) ferme simplement le dialogue.
+ * Les effets d'une réponse s'enchaînent dans l'ordre : dons d'objets ou de kamas, puis question suivante,
+ * téléportation ou fermeture. Une réponse sans effet ferme simplement le dialogue.
  */
 public final class TalkToNpcService implements TalkToNpcUseCase {
 
@@ -32,15 +34,17 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private final MapPopulations populations;
     private final NpcRepository npcs;
     private final TeleportUseCase teleport;
+    private final Gifts gifts;
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
 
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                            NpcRepository npcs, TeleportUseCase teleport) {
+                            NpcRepository npcs, TeleportUseCase teleport, Gifts gifts) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
         this.npcs = Objects.requireNonNull(npcs, "npcs");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
+        this.gifts = Objects.requireNonNull(gifts, "gifts");
     }
 
     @Override
@@ -95,6 +99,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     conversations.remove(characterId);
                     return new DialogStep.Ended();
                 }
+                case AnswerAction.GiveItem gift -> gifts.giveItem(characterId, gift.templateId(), gift.quantity(), false);
+                case AnswerAction.GiveKamas gift -> gifts.giveKamas(characterId, gift.amount());
             }
         }
         conversations.remove(characterId);

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
@@ -15,6 +16,7 @@ import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -45,7 +47,8 @@ class MoveServiceTest {
     private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final RecordingEventPublisher events = new RecordingEventPublisher();
-    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events,
+    private final EnterGameService enterGame = new EnterGameService(maps,
+            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience()), presence, events,
             characters, new MapPosition(MAP_ID, 311));
     private final MoveService move = new MoveService(presence, maps, teleporters, characters, events);
     private final RecordingConnection walker = new RecordingConnection();

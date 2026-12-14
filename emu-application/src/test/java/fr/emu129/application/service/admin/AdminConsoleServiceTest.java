@@ -3,11 +3,14 @@ package fr.emu129.application.service.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.RecordingConnection;
@@ -17,6 +20,8 @@ import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -45,10 +50,14 @@ class AdminConsoleServiceTest {
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final RecordingEventPublisher events = new RecordingEventPublisher();
-    private final EnterGameService enterGame = new EnterGameService(maps, new FixedExperience(), presence, events,
+    private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
+            new FixedExperience());
+    private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events,
             characters, new MapPosition(START_MAP, 311));
+    private final InMemoryItemTemplates itemTemplates = new InMemoryItemTemplates();
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,
-            new TeleportService(presence, maps, characters, events));
+            new TeleportService(presence, maps, characters, events), itemTemplates,
+            new Gifts(itemTemplates, inventories, new SplittableRandom(1)));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;
@@ -133,7 +142,7 @@ class AdminConsoleServiceTest {
         assertThat(errorOf("TP 1")).contains("aucune cellule praticable");
         assertThat(errorOf("TP abc")).startsWith("Usage");
         assertThat(errorOf("DANSE")).contains("Commande inconnue");
-        assertThat(console.execute(admin.id(), "help").lines()).hasSize(4);
+        assertThat(console.execute(admin.id(), "help").lines()).hasSize(6);
     }
 
     @Test

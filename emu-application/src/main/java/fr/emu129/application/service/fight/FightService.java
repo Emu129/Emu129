@@ -92,6 +92,8 @@ public final class FightService implements FightUseCase {
     public static final Duration RESPAWN_TIME = Duration.ofSeconds(30);
     /** Expérience comme sur les serveurs officiels. */
     private static final double EXPERIENCE_RATE = 1.0;
+    /** Étoiles des groupes et challenges ne sont pas encore gérés : aucun bonus d'expérience en pour cent. */
+    private static final int NO_EXPERIENCE_BONUS = 0;
     /** Cellules de placement générées par équipe, pour une carte qui n'en a pas. */
     static final int GENERATED_PLACES_PER_TEAM = 8;
     /** Monstre dont la base n'a pas les caractéristiques du grade : de quoi combattre quand même. */
@@ -926,12 +928,12 @@ public final class FightService implements FightUseCase {
                 long experience = combatData.findMonsterGrades(monsterId).stream()
                         .filter(grade -> grade.level() == fighter.level())
                         .mapToLong(MonsterGradeStats::experience).findFirst().orElse(0);
-                defeated.add(new FightRewards.Defeated(monsterId, experience));
+                defeated.add(new FightRewards.Defeated(monsterId, fighter.level(), experience));
                 loot.computeIfAbsent(monsterId, combatData::findMonsterLoot);
             }
         }
         Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, defeated, loot, EXPERIENCE_RATE,
-                random);
+                NO_EXPERIENCE_BONUS, random);
         rewards.forEach((fighterId, reward) -> {
             CharacterId id = new CharacterId(fighterId);
             progressions.gainExperience(id, reward.experience());

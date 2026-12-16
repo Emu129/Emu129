@@ -12,16 +12,28 @@ import fr.emu129.domain.monster.MonsterLoot;
 /**
  * Ce que gagnent les joueurs d'une équipe victorieuse contre des monstres : expérience, kamas et objets.
  *
- * <p>Expérience : celle des monstres vaincus, multipliée par le bonus de groupe (selon le nombre de joueurs)
- * et la sagesse de chacun, puis partagée selon le niveau de chacun. Kamas : un tirage par monstre, partagé
+ * <p>Expérience, formule des serveurs 1.29 : la somme de l'expérience des monstres vaincus (fois le taux du
+ * serveur), multipliée par
+ * <ul>
+ *   <li>le rapport des niveaux : 1 + niveaux des monstres / niveaux des gagnants, plafonné à 1,3 ;</li>
+ *   <li>le bonus de groupe, selon le nombre de gagnants dont le niveau dépasse le tiers du plus haut ;</li>
+ *   <li>la part du joueur : 1 + son niveau / niveaux des gagnants ;</li>
+ *   <li>la sagesse : 1 + sagesse / 100 ;</li>
+ *   <li>le bonus en pour cent des étoiles du groupe et des challenges réussis : 1 + bonus / 100.</li>
+ * </ul>
+ * Le résultat est tronqué. Kamas : un tirage par monstre, partagé
  * selon la prospection. Objets : un tirage par objet possible de chaque monstre, si la prospection de
  * l'équipe atteint son seuil ; la chance grandit avec la prospection de l'équipe, et l'objet va à un joueur
  * tiré selon sa prospection.
  */
 public final class FightRewards {
 
-    /** Bonus d'expérience selon le nombre de joueurs de l'équipe gagnante (1 à 8). */
-    private static final double[] GROUP_BONUS = {1.0, 1.1, 1.5, 2.3, 3.1, 3.6, 4.2, 4.7};
+    /** Bonus d'expérience selon le nombre de gagnants qui comptent (1 à 8 et plus). */
+    private static final double[] GROUP_BONUS = {1.0, 1.1, 1.3, 2.2, 2.5, 2.8, 3.1, 3.5};
+    /** Plafond du rapport entre les niveaux des monstres et ceux des gagnants. */
+    private static final double MAX_LEVELS_RATE = 1.3;
+    /** Un gagnant compte pour le bonus de groupe si son niveau dépasse le plus haut niveau divisé par ce nombre. */
+    private static final int GROUP_LEVEL_DIVISOR = 3;
     private static final double PERCENT = 100.0;
 
     private FightRewards() {
@@ -32,19 +44,23 @@ public final class FightRewards {
      * @param defeated  monstres vaincus et l'expérience que rapporte chacun
      * @param loot      ce que laisse chaque espèce, par numéro de monstre
      * @param rate      multiplicateur d'expérience du serveur (1 : officiel)
+     * @param experienceBonus bonus d'expérience en pour cent : étoiles du groupe et challenges réussis
      * @return le gain de chaque joueur, par identifiant de combattant, dans l'ordre des gagnants
      */
     public static Map<Long, Reward> distribute(List<Fighter> winners, List<Defeated> defeated,
                                                Map<Integer, MonsterLoot> loot, double rate,
-                                               RandomGenerator random) {
+                                               int experienceBonus, RandomGenerator random) {
         Objects.requireNonNull(random, "random");
         Map<Long, Reward> rewards = new LinkedHashMap<>();
         if (winners.isEmpty()) {
             return rewards;
         }
-        long monstersExperience = defeated.stream().mapToLong(Defeated::experience).sum();
-        int levels = winners.stream().mapToInt(Fighter::level).sum();
-        double groupBonus = GROUP_BONUS[Math.min(winners.size(), GROUP_BONUS.length) - 1];
+        long monstersExperience = (long) (defeated.stream().mapToLong(Defeated::experience).sum() * rate);
+        int levels = Math.max(1, winners.stream().mapToInt(Fighter::level).sum());
+        int monstersLevels = defeated.stream().mapToInt(Defeated::level).sum();
+        double levelsRate = Math.min(MAX_LEVELS_RATE, 1 + (double) monstersLevels / levels);
+        double groupBonus = groupBonus(winners);
+        double bonus = 1 + Math.max(0, experienceBonus) / PERCENT;
         int teamProspection = winners.stream().mapToInt(FightRewards::prospection).sum();
 
         long kamas = 0;
@@ -71,15 +87,22 @@ public final class FightRewards {
         for (int i = 0; i < winners.size(); i++) {
             Fighter winner = winners.get(i);
             double wisdom = (PERCENT + Math.max(0, winner.stats().wisdom())) / PERCENT;
-            long experience = Math.round(monstersExperience * groupBonus * wisdom * rate * winner.level()
-                    / Math.max(1, levels));
-            long share = i == winners.size() - 1 ? kamasLeft
+            double share = 1 + (double) winner.level() / levels;
+            long experience = (long) (monstersExperience * levelsRate * groupBonus * share * wisdom * bonus);
+            long kamasShare = i == winners.size() - 1 ? kamasLeft
                     : teamProspection == 0 ? kamas / winners.size()
                     : kamas * prospection(winner) / teamProspection;
-            kamasLeft -= share;
-            rewards.put(winner.id(), new Reward(experience, share, items.get(winner.id())));
+            kamasLeft -= kamasShare;
+            rewards.put(winner.id(), new Reward(Math.max(0, experience), kamasShare, items.get(winner.id())));
         }
         return rewards;
+    }
+
+    /** Seuls les gagnants dont le niveau dépasse le tiers du plus haut niveau comptent pour le bonus de groupe. */
+    private static double groupBonus(List<Fighter> winners) {
+        int threshold = winners.stream().mapToInt(Fighter::level).max().orElse(0) / GROUP_LEVEL_DIVISOR;
+        long counted = winners.stream().filter(winner -> winner.level() > threshold).count();
+        return GROUP_BONUS[(int) Math.min(Math.max(counted, 1), GROUP_BONUS.length) - 1];
     }
 
     private static int prospection(Fighter fighter) {
@@ -104,8 +127,8 @@ public final class FightRewards {
         return max > min ? min + random.nextLong(max - min + 1) : min;
     }
 
-    /** Un monstre vaincu. */
-    public record Defeated(int monsterId, long experience) {
+    /** Un monstre vaincu, son niveau et l'expérience de base qu'il rapporte. */
+    public record Defeated(int monsterId, int level, long experience) {
     }
 
     /**

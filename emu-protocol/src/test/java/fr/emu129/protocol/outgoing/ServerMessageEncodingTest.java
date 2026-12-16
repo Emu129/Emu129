@@ -3,6 +3,7 @@ package fr.emu129.protocol.outgoing;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -84,14 +85,26 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.MovementPointsUsed(7, 2).encode()).isEqualTo("GA;129;7;7,-2");
         assertThat(new InGameResponse.FightActionFinished(7).encode()).isEqualTo("GAF2|7");
         assertThat(new InGameResponse.FightLeft().encode()).isEqualTo("GV");
-        assertThat(new InGameResponse.FightEnded(5000, 7, List.of(
+        assertThat(new InGameResponse.FightEnded(5000, 0, 7, List.of(
                 new InGameResponse.FightEnded.FightResultLine(true, 7, "Bou-Tal", 12, false, 100, 150, 200, 0, "", 0),
                 new InGameResponse.FightEnded.FightResultLine(false, -1, "31", 2, true, 0, 0, 0, 0, "", 0))).encode())
                 .isEqualTo("GE5000;0|7|0|2;7;Bou-Tal;12;0;100;150;200;;;;;|0;-1;31;2;1;0;0;0;;;;|");
-        assertThat(new InGameResponse.FightEnded(5000, 7, List.of(
+        assertThat(new InGameResponse.FightEnded(5000, 40, 7, List.of(
                 new InGameResponse.FightEnded.FightResultLine(true, 7, "Bou-Tal", 12, false, 100, 180, 200, 30,
                         "287~2,373~1", 45))).encode())
-                .isEqualTo("GE5000;0|7|0|2;7;Bou-Tal;12;0;100;180;200;30;;;287~2,373~1;45|");
+                .as("the stars of the defeated group come after the duration")
+                .isEqualTo("GE5000;40|7|0|2;7;Bou-Tal;12;0;100;180;200;30;;;287~2,373~1;45|");
+    }
+
+    @Test
+    void encodesFightChallenges() {
+        assertThat(new InGameResponse.FightChallengeShown(1, OptionalLong.empty(), 44, 44).encode())
+                .isEqualTo("Gd1;0;;44;0;44;0");
+        assertThat(new InGameResponse.FightChallengeShown(3, OptionalLong.of(-2), 32, 32).encode())
+                .isEqualTo("Gd3;1;-2;32;0;32;0");
+        assertThat(new InGameResponse.ChallengeTargetShown(-2, 245).encode()).isEqualTo("Gf-2|245");
+        assertThat(new InGameResponse.FightChallengeResolved(3, true).encode()).isEqualTo("GdOK3");
+        assertThat(new InGameResponse.FightChallengeResolved(17, false).encode()).isEqualTo("GdKO17");
     }
 
     @Test

@@ -91,4 +91,21 @@ class FightRewardsTest {
         assertThat(dropped).as("always drops at 200 prospection, once per monster").isEqualTo(2);
         assertThat(rewards.values()).allMatch(reward -> !reward.items().containsKey(373));
     }
+
+    @Test
+    void starsAndChallengesAlsoRaiseTheProspectionThresholdOfTheTeam() {
+        MonsterLoot loot = new MonsterLoot(31, 0, 0, List.of(new MonsterLoot.Drop(373, 100, 300, 0)));
+        List<FightRewards.Defeated> defeated = twoMonsters(1, 0);
+        List<Fighter> winners = List.of(winner(1, 10, 0, 100), winner(2, 10, 0, 100));
+
+        Map<Long, FightRewards.Reward> plain = FightRewards.distribute(winners, defeated, Map.of(31, loot), 1.0, 0,
+                new SplittableRandom(4));
+        Map<Long, FightRewards.Reward> boosted = FightRewards.distribute(winners, defeated, Map.of(31, loot), 1.0,
+                50, new SplittableRandom(4));
+
+        assertThat(plain.values()).as("200 prospection, under the threshold of 300")
+                .allMatch(reward -> reward.items().isEmpty());
+        assertThat(boosted.values().stream().mapToInt(reward -> reward.items().getOrDefault(373, 0)).sum())
+                .as("200 prospection + 50 % reaches the threshold").isEqualTo(2);
+    }
 }

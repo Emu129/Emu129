@@ -54,6 +54,9 @@ import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.MonsterTurn;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.challenge.Challenge;
+import fr.emu129.domain.fight.challenge.ChallengeUpdate;
+import fr.emu129.domain.fight.challenge.FightChallenges;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -93,8 +96,8 @@ public final class FightService implements FightUseCase {
     public static final Duration RESPAWN_TIME = Duration.ofSeconds(30);
     /** Expérience comme sur les serveurs officiels. */
     private static final double EXPERIENCE_RATE = 1.0;
-    /** Étoiles des groupes et challenges ne sont pas encore gérés : aucun bonus d'expérience en pour cent. */
-    private static final int NO_EXPERIENCE_BONUS = 0;
+    /** Challenges tirés pour un combat contre des monstres (deux en donjon, quand les donjons existeront). */
+    static final int CHALLENGES_PER_FIGHT = 1;
     /** Cellules de placement générées par équipe, pour une carte qui n'en a pas. */
     static final int GENERATED_PLACES_PER_TEAM = 8;
     /** Monstre dont la base n'a pas les caractéristiques du grade : de quoi combattre quand même. */
@@ -233,6 +236,7 @@ public final class FightService implements FightUseCase {
         fight.useCatalog(catalog);
         Running running = new Running(fight, map, new FightGrid(layout), player.character().id().value(),
                 clock.instant());
+        running.starBonus(populations.starBonus(group));
         synchronized (running) {
             fightsByCharacter.put(player.character().id(), running);
             presence.place(player.inFight(true));
@@ -520,6 +524,15 @@ public final class FightService implements FightUseCase {
         fight.start();
         removeFlags(running);
         notifyPlayers(running, new GameNotification.FightStarted(fight.fighters(), fight.order()));
+        if (fight.type() == FightType.PVM) {
+            FightChallenges challenges = FightChallenges.draw(fight, CHALLENGES_PER_FIGHT, random);
+            running.challenges(challenges);
+            for (Challenge challenge : challenges.challenges()) {
+                notifyPlayers(running, new GameNotification.ChallengeShown(challenge));
+                challenge.target().ifPresent(target -> fight.fighter(target).ifPresent(found -> notifyPlayers(
+                        running, new GameNotification.ChallengeTargetShown(found.id(), found.cellId()))));
+            }
+        }
         beginTurn(running);
     }
 
@@ -533,6 +546,8 @@ public final class FightService implements FightUseCase {
         }
         Fighter fighter = next.get();
         notifyPlayers(running, new GameNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis()));
+        running.challenges().ifPresent(challenges -> showChallenges(running,
+                challenges.turnStarted(fight, fighter.id())));
         int turn = fight.turnCount();
         List<Mark> expired = fight.takeExpiredMarks();
         if (!expired.isEmpty()) {
@@ -541,6 +556,8 @@ public final class FightService implements FightUseCase {
         List<SpellCasting.Event> lasting = SpellCasting.startTurn(fight, running.grid(), fighter.id(), random);
         if (!lasting.isEmpty()) {
             notifyPlayers(running, new GameNotification.LastingEffectsTriggered(fighter.id(), lasting));
+            running.challenges().ifPresent(challenges -> showChallenges(running,
+                    challenges.effectsApplied(fight, fighter.id(), lasting)));
             afterAction(running, fighter.id(), false);
             if (!running.active() || fight.turnCount() != turn) {
                 return;
@@ -596,10 +613,14 @@ public final class FightService implements FightUseCase {
                     notifyPlayers(running, new GameNotification.SpellCast(monster.id(), cast.spellId(),
                             done.level().grade(), done.targetCell(), done.kind(), done.level().actionPoints(),
                             done.events(), animationOf(cast.spellId())));
+                    running.challenges().ifPresent(challenges -> showChallenges(running,
+                            challenges.spellCast(fight, monster.id(), done.level(), done.kind(), done.events())));
                     wait = wait.plus(MONSTER_CAST_TIME);
                 }
                 case MonsterTurn.Action.Trap trap -> {
                     notifyPlayers(running, new GameNotification.TrapTriggered(trap.triggered()));
+                    running.challenges().ifPresent(challenges -> showChallenges(running,
+                            challenges.effectsApplied(fight, monster.id(), trap.triggered().events())));
                     wait = wait.plus(MONSTER_CAST_TIME);
                 }
             }
@@ -612,6 +633,8 @@ public final class FightService implements FightUseCase {
         Fight fight = running.fight();
         fight.current().ifPresent(fighter -> {
             fight.finishMove(fighter.id());
+            running.challenges().ifPresent(challenges -> showChallenges(running,
+                    challenges.turnEnded(fight, running.grid(), fighter.id())));
             notifyPlayers(running, new GameNotification.TurnEnded(fighter.id(), fight.fighters()));
         });
         beginTurn(running);
@@ -677,6 +700,8 @@ public final class FightService implements FightUseCase {
                 notifyPlayers(running, new GameNotification.SpellCast(characterId.value(), spellId,
                         done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events(),
                         animationOf(spellId)));
+                running.challenges().ifPresent(challenges -> showChallenges(running, challenges.spellCast(fight,
+                        characterId.value(), done.level(), done.kind(), done.events())));
                 afterAction(running, characterId.value(), done.endsTurn());
             }
         });
@@ -710,6 +735,8 @@ public final class FightService implements FightUseCase {
             notifyPlayers(running, new GameNotification.FighterMoved(characterId.value(), cost));
             SpellCasting.enterCell(running.fight(), running.grid(), characterId.value(), random).ifPresent(trap -> {
                 notifyPlayers(running, new GameNotification.TrapTriggered(trap));
+                running.challenges().ifPresent(challenges -> showChallenges(running,
+                        challenges.effectsApplied(running.fight(), characterId.value(), trap.events())));
                 afterAction(running, characterId.value(), false);
             });
         }));
@@ -913,6 +940,7 @@ public final class FightService implements FightUseCase {
 
     private void finishWith(Running running, FightTeam winner) {
         Fight fight = running.fight();
+        running.challenges().ifPresent(challenges -> showChallenges(running, challenges.fightEnded(fight, winner)));
         Map<Long, FightRewards.Reward> rewards = winner == FightTeam.CHALLENGERS && fight.type() == FightType.PVM
                 ? reward(running) : Map.of();
         List<GameNotification.FightResult> results = fight.fighters().stream()
@@ -921,7 +949,8 @@ public final class FightService implements FightUseCase {
                         rewards.getOrDefault(fighter.id(), FightRewards.Reward.NONE)))
                 .toList();
         notifyPlayers(running, new GameNotification.FightEnded(
-                Duration.between(running.startedAt(), clock.instant()).toMillis(), running.initiatorId(), results));
+                Duration.between(running.startedAt(), clock.instant()).toMillis(), running.starBonus(),
+                running.initiatorId(), results));
         close(running, Optional.of(winner));
     }
 
@@ -945,8 +974,9 @@ public final class FightService implements FightUseCase {
                 loot.computeIfAbsent(monsterId, combatData::findMonsterLoot);
             }
         }
+        int bonus = running.starBonus() + running.challenges().map(FightChallenges::bonus).orElse(0);
         Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, defeated, loot, EXPERIENCE_RATE,
-                NO_EXPERIENCE_BONUS, random);
+                bonus, random);
         rewards.forEach((fighterId, reward) -> {
             CharacterId id = new CharacterId(fighterId);
             progressions.gainExperience(id, reward.experience());
@@ -1052,6 +1082,19 @@ public final class FightService implements FightUseCase {
 
     // ------------------------------------------------------------------ outils
 
+    /** Les joueurs voient les challenges réussis ou ratés, et les nouvelles cibles. */
+    private void showChallenges(Running running, List<ChallengeUpdate> updates) {
+        for (ChallengeUpdate update : updates) {
+            notifyPlayers(running, switch (update) {
+                case ChallengeUpdate.TargetDesignated target ->
+                        new GameNotification.ChallengeTargetShown(target.fighterId(), target.cellId());
+                case ChallengeUpdate.Succeeded succeeded ->
+                        new GameNotification.ChallengeResolved(succeeded.type(), true);
+                case ChallengeUpdate.Failed failed -> new GameNotification.ChallengeResolved(failed.type(), false);
+            });
+        }
+    }
+
     private void withFight(CharacterId characterId, Consumer<Running> action) {
         Running running = fightsByCharacter.get(characterId);
         if (running == null) {
@@ -1088,6 +1131,10 @@ public final class FightService implements FightUseCase {
         private final Set<Long> departed = new HashSet<>();
         /** Meneur et cellule des épées de chaque équipe tant que le combat est en placement ; vide sinon. */
         private long[] flags = new long[0];
+        /** Bonus des étoiles du groupe attaqué, figé au début du combat. */
+        private int starBonus;
+        /** Challenges d'un combat contre des monstres, une fois le combat commencé. */
+        private FightChallenges challenges;
 
         Running(Fight fight, GameMap map, FightGrid grid, long initiatorId, Instant startedAt) {
             this.fight = fight;
@@ -1127,6 +1174,22 @@ public final class FightService implements FightUseCase {
 
         void deactivate() {
             active = false;
+        }
+
+        int starBonus() {
+            return starBonus;
+        }
+
+        void starBonus(int bonus) {
+            starBonus = bonus;
+        }
+
+        Optional<FightChallenges> challenges() {
+            return Optional.ofNullable(challenges);
+        }
+
+        void challenges(FightChallenges drawn) {
+            challenges = drawn;
         }
 
 

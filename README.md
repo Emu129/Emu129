@@ -63,7 +63,14 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   les niveaux passés sont montés), des kamas (selon la prospection) et des objets (table `monster_drops`, 2 780 objets possibles sur 725 monstres :
   chance selon la prospection de l'équipe, seuil de prospection, maximum par combat). Trente secondes après
   une défaite, un nouveau groupe apparaît sur la carte (le même pour un groupe fixe ; jamais pour un groupe
-  posé par un maître du jeu). Pas encore : effets qui durent (poisons, bonus, retraits de PA/PM, états),
+  posé par un maître du jeu). Étoiles : un groupe gagne une étoile (+20 %) par heure passée sur la carte sans être
+  vaincu, jusqu'à dix (200 %) ; il les garde en se promenant ou après une fuite, et repart de zéro quand il
+  réapparaît. Challenges : chaque combat contre des monstres en tire un (lang `fightChallenge`), choisi parmi ceux qui
+  ont un sens pour les équipes (plusieurs monstres, plusieurs joueurs, les deux sexes…), avec sa cible marquée
+  quand il en désigne une ; il est réussi à la victoire s'il n'a pas échoué entre-temps. 37 challenges sont suivis
+  (Zombie, Statue, Désigné volontaire, Cruel, Intouchable, Économe, Élémentaire, Hardi, Duel, Partage…) ; pas encore
+  Jardinier, Fossoyeur, Casino Royal, Araknophile, Barbare, Mystique, Contamination et Les mules d'abord. Le bonus des
+  étoiles et des challenges réussis s'ajoute à l'expérience et à la prospection de l'équipe pour le butin. Pas encore : effets qui durent (poisons, bonus, retraits de PA/PM, états),
   poussées et invocations, attaques à l'arme, animations des sorts.
 - Donjons (31) : le gardien à l'entrée fait entrer dans la première salle quand on choisit « donner la clef »,
   sans la demander pour l'instant. Chaque victoire dans une salle envoie les vainqueurs, ensemble, dans la salle

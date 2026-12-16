@@ -577,6 +577,11 @@ public final class Fight {
         return summoners.containsKey(fighterId);
     }
 
+    /** Celui qui a invoqué ce combattant ; vide si ce n'est pas une invocation. */
+    public Optional<Long> summonerOf(long fighterId) {
+        return Optional.ofNullable(summoners.get(fighterId));
+    }
+
     /** Une invocation ne joue pas son tour (invocation statique). */
     public boolean playsTurns(long fighterId) {
         return !staticSummons.contains(fighterId);

@@ -18,6 +18,8 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
+import fr.emu129.domain.fight.challenge.Challenge;
+import fr.emu129.domain.fight.challenge.ChallengeType;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.item.Accessories;
@@ -400,10 +402,30 @@ public sealed interface GameNotification {
      * Fin du combat : le tableau des résultats.
      *
      * @param initiatorId celui qui a lancé le combat
+     * @param starBonus   bonus en pour cent des étoiles du groupe vaincu (0 sans étoile)
      */
-    record FightEnded(long durationMillis, long initiatorId, List<FightResult> results) implements GameNotification {
+    record FightEnded(long durationMillis, int starBonus, long initiatorId, List<FightResult> results)
+            implements GameNotification {
         public FightEnded {
             results = List.copyOf(results);
+        }
+    }
+
+    /** Un challenge du combat, montré au début : son numéro, sa cible éventuelle, son bonus. */
+    record ChallengeShown(Challenge challenge) implements GameNotification {
+        public ChallengeShown {
+            Objects.requireNonNull(challenge, "challenge");
+        }
+    }
+
+    /** La cible d'un challenge, marquée sur sa cellule. */
+    record ChallengeTargetShown(long fighterId, int cellId) implements GameNotification {
+    }
+
+    /** Un challenge vient d'être réussi ou raté. */
+    record ChallengeResolved(ChallengeType type, boolean succeeded) implements GameNotification {
+        public ChallengeResolved {
+            Objects.requireNonNull(type, "type");
         }
     }
 

@@ -10,12 +10,11 @@ peut encore servir. Rien ici n'est compilé ni copié dans l'image Docker (`.doc
 | `client-data/` | Exports du lang 1.29.1 (PNJ, dialogues) comparés à la base monde. | `donnees-client/` du projet |
 | `reports/` | `item_effects_to_decide.tsv` : effets d'objets à trancher. | `bilans/` du projet |
 | `ruffle-prototype/` | Premier essai du client sous Ruffle : notes (`TODO.md`, `README.md`), page, lanceurs et outils. Remplacé par Emu129-client-ruffle. Sans la copie du client ni les binaires Ruffle. | `dofus129-ruffle` |
-| `saves/save-2026-12-15.db` | Dernière base des comptes et personnages joués en local (comptes `admin` et `admin2`). Pour la reprendre : la copier en `data/save.db` du volume avant le premier lancement. | `server/run/data/save.db` |
 
 ## Laissé sur le PC, volontairement
 
-- `world.db` et `run/sauvegardes/` : la base monde se reconstruit à partir des migrations, et les anciennes
-  sauvegardes datent d'avant des refontes.
+- Les bases SQLite locales (`save.db`, `world.db`) et `run/sauvegardes/` : elles se reconstruisent à partir des
+  migrations.
 - `lang/` et `tmp/lang.rar` : déjà dans `lang/` à la racine du dépôt.
 - `Emu129-client`, `Emu129-client-ruffle` : déjà sur GitHub, sans modification locale.
 - `Eratz`, `tmp/Eratz.zip`, `tmp/retroclient` : d'autres clients (un 1.29 complet, et Dofus Retro), sans lien avec

@@ -35,6 +35,9 @@ public final class GameMessageParser {
         if (ACKNOWLEDGED_PREFIXES.contains(prefix)) {
             return new GameRequest.Acknowledged(prefix);
         }
+        if (MountMessageParser.handles(prefix)) {
+            return MountMessageParser.parse(raw, prefix, body);
+        }
         return switch (prefix) {
             case "AT" -> body.isBlank()
                     ? new ClientMessage.Malformed(raw, "empty ticket")

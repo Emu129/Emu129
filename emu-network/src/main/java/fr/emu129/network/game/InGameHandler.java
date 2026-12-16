@@ -66,6 +66,8 @@ final class InGameHandler {
     private static final int USE_ZAAP_SKILL = 114;
     /** Compétence « Sauvegarder » d'un zaap, et le message « position sauvegardée ». */
     private static final int SAVE_AT_ZAAP_SKILL = 44;
+    /** Compétence « Accéder » de la barrière d'un enclos. */
+    private static final int OPEN_MOUNT_PARK_SKILL = 175;
     private static final String POSITION_SAVED_MESSAGE_ID = "06";
     /** « Vous n'exercez pas le métier nécessaire. » : ressources et ateliers, tant que les métiers n'existent pas. */
     static final String JOB_REQUIRED_MESSAGE_ID = "0209";
@@ -86,6 +88,7 @@ final class InGameHandler {
     private final Account account;
     private final SelectedCharacter selected;
     private final PlayerCharacter character;
+    private final MountHandler mounts;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -99,12 +102,13 @@ final class InGameHandler {
         this.account = Objects.requireNonNull(account, "account");
         this.selected = Objects.requireNonNull(selected, "selected");
         this.character = selected.character();
+        this.mounts = new MountHandler(sink, useCases.mounts(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
     void welcome() {
         Characteristics characteristics = selected.characteristics();
-        sink.send(new InGameResponse.MountExperienceShare(0));
+        mounts.welcome();
         sink.send(new InGameResponse.Alignment(0));
         sink.send(new ChatResponse.ChannelsEnabled(
                 DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")));
@@ -223,7 +227,15 @@ final class InGameHandler {
             case GameRequest.ExchangeRequest exchange -> requestExchange(exchange);
             case GameRequest.ExchangeAccept accept -> useCases.exchange().acceptTrade(character.id());
             case GameRequest.ExchangeReady ready -> useCases.exchange().toggleReady(character.id());
-            case GameRequest.ExchangeLeave leaveExchange -> useCases.exchange().leave(character.id());
+            case GameRequest.ExchangeLeave leaveExchange -> {
+                mounts.leavePark();
+                useCases.exchange().leave(character.id());
+            }
+            case GameRequest.MountRequest mount -> {
+                if (inGame) {
+                    mounts.handle(mount);
+                }
+            }
             case GameRequest.ShopBuy buy -> sink.send(new InGameResponse.ShopBought(
                     useCases.exchange().buy(character.id(), buy.templateId(), buy.quantity())));
             case GameRequest.ShopSell sell -> sink.send(new InGameResponse.ShopSold(
@@ -367,6 +379,7 @@ final class InGameHandler {
             inGame = false;
             useCases.fight().disconnect(character.id());
             useCases.exchange().leave(character.id());
+            mounts.leavePark();
             useCases.party().leave(character.id());
             useCases.leaveGame().leaveGame(character.id());
         }
@@ -438,6 +451,7 @@ final class InGameHandler {
         describeObjects();
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));
+        mounts.showPark();
     }
 
     /** Maisons de la carte (pour le menu de leurs portes), puis objets du décor qui ne sont pas pleins. */
@@ -545,6 +559,8 @@ final class InGameHandler {
                 case UseZaapUseCase.NoZaapHere none -> LOGGER.debug("No zaap on the map of {}",
                         character.name().value());
             }
+        } else if (interaction.skillId() == OPEN_MOUNT_PARK_SKILL) {
+            mounts.openPark();
         } else if (interaction.skillId() == SAVE_AT_ZAAP_SKILL) {
             if (useCases.useZaap().save(character.id())) {
                 sink.send(new ChatResponse.InfoMessage(POSITION_SAVED_MESSAGE_ID, ""));

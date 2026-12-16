@@ -11,6 +11,14 @@ import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.port.out.MountNotice;
+import fr.emu129.domain.mount.ExperienceShare;
+import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountId;
+import fr.emu129.domain.mount.MountModel;
+import fr.emu129.domain.mount.MountPark;
+import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
@@ -129,6 +137,7 @@ class GameSessionTest {
     private final List<String> fightCalls = new ArrayList<>();
     private final List<String> partyCalls = new ArrayList<>();
     private final List<String> objectCalls = new ArrayList<>();
+    private final FakeMountUseCase mounts = new FakeMountUseCase();
     private boolean inFight;
     private static final Spellbook SPELLS = new Spellbook(List.of(new SpellSlot(161, 1, 1), new SpellSlot(169, 1, 2),
             new SpellSlot(164, 1, 3)));
@@ -559,7 +568,7 @@ class GameSessionTest {
                     public CharacterId leaderOf(CharacterId characterId) {
                         return characterId;
                     }
-                }), connections);
+                }, mounts), connections);
     }
 
     @Test
@@ -908,6 +917,53 @@ class GameSessionTest {
 
         session.onDisconnected();
         assertThat(left).containsExactly(CRA.id());
+    }
+
+    @Test
+    void mountsAndPublicMountPark() {
+        Mount mount = new Mount(new MountId(7), CRA.id(), new MountModel(3, "Dragodinde Ebène", 7808,
+                List.of(new ItemEffect(125, 1, 50), new ItemEffect(119, 1, 80))), "Fulgur", Gender.FEMALE, 50, 600,
+                MountPlace.EQUIPPED, OptionalInt.empty(), false);
+        mounts.equipped = Optional.of(new MountSheet(mount, 500, 700));
+        mounts.park = Optional.of(new MountPark(8743, 605, 5));
+        mounts.share = new ExperienceShare(10);
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        assertThat(sink.sent()).contains("Re+7:3:,,,,,,,,,,,,,::Fulgur:1:600,500,700:50:1:1250:0:0,10000:1000,1000:"
+                + "5500,5500:0,-10000,10000:0,10000:-1:0:7d#19#0#0,77#28#0#0:0,240:0,20:", "Rx10");
+        session.onMessage("GC1");
+        session.onMessage("GI");
+        assertThat(sink.last()).isEqualTo("Rp-1;0;5;0;;");
+
+        session.onMessage("Rd7|1234");
+        assertThat(sink.last()).startsWith("Rd7:3:");
+        session.onMessage("Rr");
+        assertThat(sink.last()).isEqualTo("ReEr");
+        session.onMessage("RnÉclair");
+        session.onMessage("Rx45");
+        session.onMessage("Rf");
+
+        session.onMessage("GA500605;175");
+        assertThat(sink.last()).startsWith("ECK16|~");
+        session.onMessage("ErC12");
+        session.onMessage("Erg7");
+        session.onMessage("Erp7");
+        session.onMessage("Erc7");
+        session.onMessage("EV");
+        assertThat(mounts.calls).containsExactly("ride", "rename Éclair", "share 45", "free",
+                "CERTIFICATE_TO_STABLE 12", "STABLE_TO_EQUIPPED 7", "EQUIPPED_TO_STABLE 7",
+                "STABLE_TO_CERTIFICATE 7", "leave");
+        assertThat(sink.last()).isEqualTo("EV");
+
+        connection.notify(new GameNotification.MountChanged(new MountNotice.RidingChanged(true)));
+        assertThat(sink.last()).isEqualTo("Rr+");
+        connection.notify(new GameNotification.MountChanged(new MountNotice.StableRemoved(new MountId(7))));
+        assertThat(sink.last()).isEqualTo("Ee-7");
+        connection.notify(new GameNotification.MountChanged(new MountNotice.RiderChanged(
+                new MapActor(CRA, Orientation.DEFAULT, Accessories.NONE, OptionalInt.of(3)))));
+        assertThat(sink.last()).startsWith("GM|~").endsWith(";0;3;;");
     }
 
     @Test

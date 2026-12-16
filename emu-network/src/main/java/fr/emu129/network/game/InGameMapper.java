@@ -90,7 +90,7 @@ final class InGameMapper {
                 character.name().value(), character.breed().id(), character.skin(), DEFAULT_SCALE,
                 character.gender().id(), NEUTRAL, character.level().value(), rgb(character.colors().primary()),
                 rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
-                toAccessories(actor.accessories()));
+                toAccessories(actor.accessories()), actor.mount().orElse(0));
     }
 
     /** Un membre d'équipe tel que le montrent les épées : le nom d'un joueur, le modèle d'un monstre. */

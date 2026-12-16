@@ -282,4 +282,35 @@ public sealed interface GameRequest extends ClientMessage {
     /** GA903 combat;équipe : rejoindre un combat en placement. */
     record FightJoin(int fightId, long teamId) implements GameRequest {
     }
+
+    /** Dragodindes : fiche, chevauchée, étable de l'enclos. */
+    sealed interface MountRequest extends GameRequest {
+
+        /** Rd id|date : la fiche d'une dragodinde, depuis son certificat. */
+        record Description(long mountId) implements MountRequest {
+        }
+
+        /** Rn nom : renommer sa dragodinde équipée. */
+        record Rename(String name) implements MountRequest {
+        }
+
+        /** Rr : monter sur sa dragodinde ou en descendre. */
+        record Ride() implements MountRequest {
+        }
+
+        /** Rx pourcentage : part de son expérience de combat donnée à la dragodinde. */
+        record ExperienceShare(int percent) implements MountRequest {
+        }
+
+        /** Rf : libérer sa dragodinde équipée. */
+        record Free() implements MountRequest {
+        }
+
+        /**
+         * Er action id : déplacement dans l'étable ; C certificat vers étable, c étable vers certificat, g étable
+         * vers équipée, p équipée vers étable.
+         */
+        record ParkMove(char action, long id) implements MountRequest {
+        }
+    }
 }

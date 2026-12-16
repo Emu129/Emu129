@@ -2,6 +2,7 @@ package fr.emu129.application.service.game;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
@@ -72,8 +73,10 @@ public final class EnterGameService implements EnterGameUseCase {
     private EnterGameResult enter(PlayerCharacter character, GameMap map, PlayerConnection connection,
                                   boolean gameMaster) {
         Inventory inventory = inventories.of(character.id());
+        OptionalInt mount = inventories.riddenMount(character.id())
+                .map(ridden -> OptionalInt.of(ridden.model().id())).orElse(OptionalInt.empty());
         OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, connection, Optional.empty(), gameMaster,
-                inventory.accessories());
+                inventory.accessories(), false, mount);
         GameNotification appeared = new GameNotification.PlayerAppeared(player.toActor());
         presence.playersOn(map.id()).stream()
                 .filter(other -> !other.character().id().equals(character.id()))

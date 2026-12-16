@@ -32,6 +32,7 @@ import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.mount.RiderExperience;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
@@ -124,6 +125,7 @@ public final class FightService implements FightUseCase {
     private final Map<CharacterId, Running> fightsByCharacter = new ConcurrentHashMap<>();
     /** Défis en attente de réponse : qui défie qui. */
     private final Map<CharacterId, CharacterId> challenges = new ConcurrentHashMap<>();
+    private final RiderExperience riderExperience;
 
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                         CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
@@ -139,7 +141,21 @@ public final class FightService implements FightUseCase {
                         SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
                         SavePoints savePoints, FightScheduler scheduler, Optional<Dungeons> dungeons, Clock clock,
                         RandomGenerator random) {
+        this(presence, maps, populations, combatData, monsters, inventories, spellbooks, lives, progressions, gifts,
+                savePoints, scheduler, dungeons, clock, random, RiderExperience.NONE);
+    }
+
+    /**
+     * @param dungeons        salles de donjon, où une victoire fait passer à la suivante ; vide sans donjons
+     * @param riderExperience part de l'expérience des vainqueurs que prend la dragodinde qu'ils chevauchent
+     */
+    public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                        CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
+                        SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
+                        SavePoints savePoints, FightScheduler scheduler, Optional<Dungeons> dungeons, Clock clock,
+                        RandomGenerator random, RiderExperience riderExperience) {
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
+        this.riderExperience = Objects.requireNonNull(riderExperience, "riderExperience");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
@@ -949,7 +965,8 @@ public final class FightService implements FightUseCase {
                 NO_EXPERIENCE_BONUS, random);
         rewards.forEach((fighterId, reward) -> {
             CharacterId id = new CharacterId(fighterId);
-            progressions.gainExperience(id, reward.experience());
+            int riderLevel = progressions.find(id).map(character -> character.level().value()).orElse(1);
+            progressions.gainExperience(id, riderExperience.keep(id, riderLevel, reward.experience()));
             if (reward.kamas() > 0) {
                 gifts.giveKamas(id, reward.kamas());
             }

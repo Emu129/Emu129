@@ -9,6 +9,7 @@ import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.InventoryRepository;
+import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Lives;
@@ -22,6 +23,8 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.mount.Mount;
 
 /**
  * Applique les changements d'inventaire et de kamas : sauvegarde, puis prévient le joueur (objets, fiche,
@@ -35,9 +38,18 @@ public final class Inventories {
     private final PresenceRegistry presence;
     private final ExperienceRepository experience;
     private final Lives lives;
+    private final MountRepository mounts;
 
+    /** Sans dragodindes. */
     public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
                        ExperienceRepository experience, Lives lives) {
+        this(inventories, characters, presence, experience, lives, MountRepository.NONE);
+    }
+
+    /** @param mounts dragodindes : celle que le personnage chevauche lui donne ses bonus */
+    public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
+                       ExperienceRepository experience, Lives lives, MountRepository mounts) {
+        this.mounts = Objects.requireNonNull(mounts, "mounts");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -49,12 +61,22 @@ public final class Inventories {
         return inventories.load(owner);
     }
 
-    /** Fiche du personnage ; s'il est en jeu, avec la vie qu'il a regagnée jusqu'à maintenant. */
+    /**
+     * Fiche du personnage ; s'il est en jeu, avec la vie qu'il a regagnée jusqu'à maintenant. Les bonus de la
+     * dragodinde qu'il chevauche s'ajoutent à ceux de son équipement.
+     */
     public CharacterSheet sheetOf(PlayerCharacter character, Inventory inventory) {
         character = lives.current(character);
         ExperienceTable table = experience.load();
-        return new CharacterSheet(character, Characteristics.of(character, inventory.equipmentStats()),
+        Stats bonus = inventory.equipmentStats()
+                .plus(riddenMount(character.id()).map(Mount::bonus).orElse(Stats.NONE));
+        return new CharacterSheet(character, Characteristics.of(character, bonus),
                 table.floorOf(character.level()), table.ceilingOf(character.level()));
+    }
+
+    /** La dragodinde que le personnage chevauche, s'il en chevauche une. */
+    public Optional<Mount> riddenMount(CharacterId owner) {
+        return mounts.findEquipped(owner).filter(Mount::ridden);
     }
 
     /** Envoie au joueur, s'il est en jeu, sa fiche à jour. */

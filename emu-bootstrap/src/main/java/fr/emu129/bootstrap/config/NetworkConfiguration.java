@@ -29,6 +29,7 @@ import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
+import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.game.GameSession;
 import fr.emu129.network.game.GameSettings;
 import fr.emu129.network.game.GameUseCases;
@@ -43,7 +44,13 @@ import fr.emu129.network.transport.TcpServerSettings;
 class NetworkConfiguration {
 
     @Bean
-    GameServer gameServer(EmuProperties properties, RedeemGameTicketUseCase redeemGameTicket,
+    AccountConnections accountConnections() {
+        return new AccountConnections();
+    }
+
+    @Bean
+    GameServer gameServer(EmuProperties properties, AccountConnections connections,
+                          RedeemGameTicketUseCase redeemGameTicket,
                           ListCharactersUseCase listCharacters, CreateCharacterUseCase createCharacter,
                           DeleteCharacterUseCase deleteCharacter, SelectCharacterUseCase selectCharacter,
                           SuggestCharacterNameUseCase suggestCharacterName, EnterGameUseCase enterGame,
@@ -60,11 +67,11 @@ class NetworkConfiguration {
                 adminConsole, talkToNpc, useZaap, manageContacts, express, manageInventory, exchange,
                 progressCharacter, fight, party);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
-                sink -> new GameSession(sink, settings, useCases)));
+                sink -> new GameSession(sink, settings, useCases, connections)));
     }
 
     @Bean
-    LoginServer loginServer(EmuProperties properties, GameServer gameServer,
+    LoginServer loginServer(EmuProperties properties, GameServer gameServer, AccountConnections connections,
                             AuthenticateAccountUseCase authenticateAccount, CountCharactersUseCase countCharacters,
                             IssueGameTicketUseCase issueGameTicket) {
         EmuProperties.Login login = properties.login();
@@ -73,7 +80,8 @@ class NetworkConfiguration {
         LoginUseCases useCases = new LoginUseCases(authenticateAccount, countCharacters, issueGameTicket);
         SecureRandom random = new SecureRandom();
         return new LoginServer(new TcpServer(tcpSettings("login", properties, login.port()),
-                sink -> new LoginSession(sink, settings, useCases, gameServer.server()::boundPort, random)));
+                sink -> new LoginSession(sink, settings, useCases, gameServer.server()::boundPort, random,
+                        connections)));
     }
 
     @Bean

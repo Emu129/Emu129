@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import fr.emu129.application.port.in.account.AuthenticationResult;
 import fr.emu129.application.port.out.GameTicket;
 import fr.emu129.domain.account.Account;
+import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.transport.ConnectionSession;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.codec.ConnectionKey;
@@ -38,6 +39,7 @@ public final class LoginSession implements ConnectionSession {
     private final LoginUseCases useCases;
     private final IntSupplier gameServerPort;
     private final RandomGenerator random;
+    private final AccountConnections connections;
     private final LoginMessageParser parser = new LoginMessageParser();
 
     private State state = State.AWAITING_VERSION;
@@ -46,12 +48,13 @@ public final class LoginSession implements ConnectionSession {
     private Account account;
 
     public LoginSession(MessageSink sink, LoginSettings settings, LoginUseCases useCases,
-                        IntSupplier gameServerPort, RandomGenerator random) {
+                        IntSupplier gameServerPort, RandomGenerator random, AccountConnections connections) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.useCases = Objects.requireNonNull(useCases, "useCases");
         this.gameServerPort = Objects.requireNonNull(gameServerPort, "gameServerPort");
         this.random = Objects.requireNonNull(random, "random");
+        this.connections = Objects.requireNonNull(connections, "connections");
     }
 
     @Override
@@ -92,7 +95,15 @@ public final class LoginSession implements ConnectionSession {
         }
         AuthenticationResult result = useCases.authenticateAccount().authenticate(username, password);
         switch (result) {
-            case AuthenticationResult.Authenticated authenticated -> welcome(authenticated.account());
+            case AuthenticationResult.Authenticated authenticated -> {
+                // Comme en 1.29 : une connexion depuis un autre poste coupe la précédente, puis le client
+                // affiche « Tu viens de déconnecter un personnage utilisant déjà ce compte. » et se reconnecte.
+                if (connections.disconnectOthers(authenticated.account().id(), sink)) {
+                    sink.sendAndClose(new LoginResponse.PreviousConnectionClosed());
+                    return;
+                }
+                welcome(authenticated.account());
+            }
             case AuthenticationResult.InvalidCredentials invalid ->
                     sink.sendAndClose(new LoginResponse.InvalidCredentials());
             case AuthenticationResult.Banned banned -> sink.sendAndClose(new LoginResponse.AccountBanned());
@@ -102,6 +113,7 @@ public final class LoginSession implements ConnectionSession {
     private void welcome(Account authenticated) {
         account = authenticated;
         state = State.AUTHENTICATED;
+        connections.loggedIn(account.id(), sink);
         LOGGER.info("Account {} logged in from {}", account.username().value(), sink.remoteAddress());
         sink.send(new LoginResponse.Nickname(account.nickname()));
         sink.send(new LoginResponse.Community(COMMUNITY_FRENCH));
@@ -109,6 +121,13 @@ public final class LoginSession implements ConnectionSession {
                 new ServerStatus(settings.serverId(), ServerStatus.State.ONLINE, SERVER_COMPLETION, true))));
         sink.send(new LoginResponse.AdminRights(account.isGameMaster()));
         sink.send(new LoginResponse.SecretQuestion(account.secretChallenge().question()));
+    }
+
+    @Override
+    public void onDisconnected() {
+        if (account != null) {
+            connections.loginClosed(account.id(), sink);
+        }
     }
 
     private void handle(ClientMessage message) {

@@ -98,6 +98,7 @@ import fr.emu129.domain.world.MapPopulation;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
+import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.transport.RecordingSink;
 
 class GameSessionTest {
@@ -113,6 +114,7 @@ class GameSessionTest {
     private static final GameMap NEXT_MAP = new GameMap(7412, "0711291819", "", 15, 17, MapCoordinates.UNKNOWN, "");
 
     private final RecordingSink sink = new RecordingSink();
+    private final AccountConnections connections = new AccountConnections();
     private final List<SpeakCommand> spoken = new ArrayList<>();
     private final List<CharacterId> left = new ArrayList<>();
     private PlayerConnection connection;
@@ -128,7 +130,11 @@ class GameSessionTest {
             List.of());
 
     private GameSession session(Optional<PlayerCharacter> selectable, boolean mapExists) {
-        return new GameSession(sink, new GameSettings(1, 1000, "Bienvenue !", "00ff00"), new GameUseCases(
+        return session(sink, selectable, mapExists);
+    }
+
+    private GameSession session(RecordingSink target, Optional<PlayerCharacter> selectable, boolean mapExists) {
+        return new GameSession(target, new GameSettings(1, 1000, "Bienvenue !", "00ff00"), new GameUseCases(
                 ticket -> ticket.value().equals("good") ? Optional.of(ADMIN) : Optional.empty(),
                 accountId -> List.of(),
                 command -> new CreateCharacterResult.AccountFull(),
@@ -513,7 +519,33 @@ class GameSessionTest {
                     public CharacterId leaderOf(CharacterId characterId) {
                         return characterId;
                     }
-                }));
+                }), connections);
+    }
+
+    @Test
+    void aSecondGameConnectionOfTheAccountClosesTheFirstOne() {
+        GameSession first = session(Optional.of(CRA), true);
+        first.onConnected();
+        first.onMessage("ATgood");
+
+        RecordingSink otherSink = new RecordingSink();
+        GameSession second = session(otherSink, Optional.of(CRA), true);
+        second.onConnected();
+        second.onMessage("ATgood");
+
+        assertThat(sink.isClosed()).isTrue();
+        assertThat(otherSink.isClosed()).isFalse();
+    }
+
+    @Test
+    void aClosedGameConnectionNoLongerCountsForTheAccount() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onDisconnected();
+
+        RecordingSink login = new RecordingSink();
+        assertThat(connections.disconnectOthers(ADMIN.id(), login)).isFalse();
     }
 
     @Test

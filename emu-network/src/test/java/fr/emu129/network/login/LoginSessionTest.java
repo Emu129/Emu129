@@ -14,6 +14,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.transport.RecordingSink;
 import fr.emu129.protocol.codec.ConnectionKey;
 import fr.emu129.protocol.codec.PasswordCipher;
@@ -23,6 +24,7 @@ class LoginSessionTest {
     private static final Account ADMIN = new Account(new AccountId(1), new Username("admin"), new PasswordHash("x"),
             "Admin", new SecretChallenge("Who ?", "me"), 0, false);
 
+    private final AccountConnections connections = new AccountConnections();
     private final RecordingSink sink = new RecordingSink();
     private final LoginUseCases useCases = new LoginUseCases(
             (username, password) -> username.equals("admin") && password.equals("secret")
@@ -30,10 +32,22 @@ class LoginSessionTest {
                     : new AuthenticationResult.InvalidCredentials(),
             accountId -> 2,
             accountId -> new GameTicket("ticket"));
-    private final LoginSession session = new LoginSession(sink,
-            new LoginSettings("1.29.1", 1, 1000, "127.0.0.1", false), useCases, () -> 5555, new SplittableRandom(1));
+    private final LoginSession session = newSession(sink);
 
     private ConnectionKey key;
+
+    private LoginSession newSession(RecordingSink target) {
+        return new LoginSession(target, new LoginSettings("1.29.1", 1, 1000, "127.0.0.1", false), useCases,
+                () -> 5555, new SplittableRandom(1), connections);
+    }
+
+    private static void logIn(LoginSession login, RecordingSink target) {
+        login.onConnected();
+        ConnectionKey loginKey = new ConnectionKey(target.last().substring(2));
+        login.onMessage("1.29.1");
+        login.onMessage("admin");
+        login.onMessage(PasswordCipher.encrypt("secret", loginKey));
+    }
 
     @BeforeEach
     void connect() {
@@ -70,5 +84,60 @@ class LoginSessionTest {
         session.onMessage("not-encrypted");
         assertThat(sink.last()).isEqualTo("AlEf");
         assertThat(sink.isClosed()).isTrue();
+    }
+
+    @Test
+    void loggingInFromAnotherComputerClosesTheGameConnection() {
+        RecordingSink game = new RecordingSink();
+        connections.enteredGame(ADMIN.id(), game);
+
+        RecordingSink other = new RecordingSink();
+        logIn(newSession(other), other);
+
+        assertThat(game.isClosed()).isTrue();
+        assertThat(other.last()).isEqualTo("AlEd");
+        assertThat(other.isClosed()).isTrue();
+    }
+
+    @Test
+    void loggingInAgainOnceTheKickedGameIsGoneSucceeds() {
+        RecordingSink game = new RecordingSink();
+        connections.enteredGame(ADMIN.id(), game);
+        RecordingSink first = new RecordingSink();
+        logIn(newSession(first), first);
+        connections.gameClosed(ADMIN.id(), game);
+
+        RecordingSink second = new RecordingSink();
+        logIn(newSession(second), second);
+
+        assertThat(second.sent()).contains("AlK0").doesNotContain("AlEd");
+        assertThat(second.isClosed()).isFalse();
+    }
+
+    @Test
+    void aSecondLoginClosesTheFirstOneStillChoosingItsServer() {
+        session.onMessage("1.29.1");
+        session.onMessage("admin");
+        session.onMessage(PasswordCipher.encrypt("secret", key));
+
+        RecordingSink other = new RecordingSink();
+        logIn(newSession(other), other);
+
+        assertThat(sink.isClosed()).isTrue();
+        assertThat(other.last()).isEqualTo("AlEd");
+    }
+
+    @Test
+    void aClosedLoginIsForgotten() {
+        session.onMessage("1.29.1");
+        session.onMessage("admin");
+        session.onMessage(PasswordCipher.encrypt("secret", key));
+        session.onDisconnected();
+
+        RecordingSink other = new RecordingSink();
+        logIn(newSession(other), other);
+
+        assertThat(sink.isClosed()).isFalse();
+        assertThat(other.sent()).contains("AlK0").doesNotContain("AlEd");
     }
 }

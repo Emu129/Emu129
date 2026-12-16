@@ -243,10 +243,11 @@ class FightServiceTest {
 
         GameNotification.FightResult mine = received(connection, GameNotification.FightEnded.class).getFirst()
                 .results().getFirst();
-        assertThat(mine.reward().experience()).as("only the first grade has stats: 10 XP").isEqualTo(10);
+        // Seul le premier grade a des statistiques : 10 XP × rapport plafonné 1,3 × part (1 + 1/1).
+        assertThat(mine.reward().experience()).isEqualTo(26);
         assertThat(mine.reward().kamas()).isEqualTo(20);
         assertThat(mine.reward().items()).containsEntry(500, 2);
-        assertThat(mine.experience()).isEqualTo(10);
+        assertThat(mine.experience()).isEqualTo(26);
         assertThat(characters.findById(player.id()).orElseThrow().kamas().amount()).isEqualTo(20);
         assertThat(inventories.of(player.id()).items()).extracting(item -> item.template().id(), Item::quantity)
                 .containsExactly(Tuple.tuple(500, 2));

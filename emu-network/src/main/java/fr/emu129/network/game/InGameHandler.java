@@ -21,6 +21,7 @@ import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.character.Characteristics;
@@ -65,6 +66,11 @@ final class InGameHandler {
     /** Compétence « Sauvegarder » d'un zaap, et le message « position sauvegardée ». */
     private static final int SAVE_AT_ZAAP_SKILL = 44;
     private static final String POSITION_SAVED_MESSAGE_ID = "06";
+    /** « Vous n'exercez pas le métier nécessaire. » : ressources et ateliers, tant que les métiers n'existent pas. */
+    static final String JOB_REQUIRED_MESSAGE_ID = "0209";
+    /** « Incarnam ne vous est plus accessible désormais… » : statue de classe au-delà du niveau 15. */
+    static final String INCARNAM_CLOSED_MESSAGE_ID = "1127";
+    static final String HOUSE_CLOSED_NOTICE = "L'intérieur de cette maison n'est pas encore ouvert.";
     /** ERE : commerce impossible (cible absente…) ou joueur déjà occupé. */
     private static final char EXCHANGE_IMPOSSIBLE = 'E';
     private static final char EXCHANGE_BUSY = 'O';
@@ -424,8 +430,22 @@ final class InGameHandler {
         }
         sink.send(new InGameResponse.ActorsAdded(
                 InGameMapper.toActors(useCases.describeMap().describeMapOf(character.id()))));
+        describeObjects();
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));
+    }
+
+    /** Maisons de la carte (pour le menu de leurs portes), puis objets du décor qui ne sont pas pleins. */
+    private void describeObjects() {
+        UseInteractiveObjectUseCase.ObjectsOnMap objects = useCases.useInteractiveObject()
+                .objectsAround(character.id());
+        objects.houseIds().forEach(houseId -> sink.send(new InGameResponse.HouseProperties(houseId)));
+        if (!objects.frames().isEmpty()) {
+            sink.send(new InGameResponse.InteractiveObjectFrames(objects.frames().stream()
+                    .map(frame -> new InGameResponse.InteractiveObjectFrames.Frame(frame.cellId(),
+                            frame.frame().frame(), frame.frame().usable()))
+                    .toList()));
+        }
     }
 
     private void speak(GameRequest.ChatMessage message) {
@@ -485,6 +505,9 @@ final class InGameHandler {
             pendingInteraction = interaction;
             return;
         }
+        if (!inGame) {
+            return;
+        }
         if (interaction.skillId() == USE_ZAAP_SKILL) {
             switch (useCases.useZaap().open(character.id())) {
                 case UseZaapUseCase.Opened opened -> sink.send(new InGameResponse.ZaapList(opened.currentMapId(),
@@ -500,7 +523,36 @@ final class InGameHandler {
                 sink.send(new ChatResponse.InfoMessage(POSITION_SAVED_MESSAGE_ID, ""));
             }
         } else {
-            LOGGER.debug("Skill {} on cell {} not supported yet", interaction.skillId(), interaction.cellId());
+            useObject(interaction);
+        }
+    }
+
+    /** Puits, sources, portes de maisons, statues… et les ressources des métiers, refusées pour l'instant. */
+    private void useObject(GameRequest.Interaction interaction) {
+        UseInteractiveObjectUseCase.InteractionResult result = useCases.useInteractiveObject()
+                .use(character.id(), interaction.cellId(), interaction.skillId());
+        switch (result) {
+            case UseInteractiveObjectUseCase.Started started -> LOGGER.debug("{} uses the object on cell {}",
+                    character.name().value(), interaction.cellId());
+            case UseInteractiveObjectUseCase.Healed healed -> LOGGER.debug("{} regenerated {} life points",
+                    character.name().value(), healed.points());
+            case UseInteractiveObjectUseCase.Teleported teleported -> {
+                LOGGER.info("{} went to map {} through the object on cell {}", character.name().value(),
+                        teleported.teleported().map().id(), interaction.cellId());
+                sendMapChange(teleported.teleported().map());
+            }
+            case UseInteractiveObjectUseCase.Refused refused -> {
+                LOGGER.debug("Skill {} on cell {} refused to {}: {}", interaction.skillId(), interaction.cellId(),
+                        character.name().value(), refused.reason());
+                switch (refused.reason()) {
+                    case JOB_REQUIRED -> sink.send(new ChatResponse.InfoMessage(JOB_REQUIRED_MESSAGE_ID, ""));
+                    case INCARNAM_CLOSED -> sink.send(new ChatResponse.InfoMessage(INCARNAM_CLOSED_MESSAGE_ID, ""));
+                    case HOUSE_CLOSED -> sink.send(new ChatResponse.ServerNotice(HOUSE_CLOSED_NOTICE, ERROR_COLOR));
+                    default -> {
+                        // Rien à dire au joueur : le client ne propose pas ces actions.
+                    }
+                }
+            }
         }
     }
 

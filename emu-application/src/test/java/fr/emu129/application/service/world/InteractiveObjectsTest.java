@@ -1,0 +1,229 @@
+package fr.emu129.application.service.world;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.SplittableRandom;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryInteractiveObjects;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.ManualFightScheduler;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Healed;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.ObjectFrame;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.ObjectsOnMap;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Reason;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Refused;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Started;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Teleported;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.HouseDoor;
+import fr.emu129.domain.world.InteractiveObjectFrame;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.Skill;
+
+/** Puits, sources, portes de maisons, statues de classe et ressources des métiers. */
+class InteractiveObjectsTest {
+
+    private static final int MAP = 7411;
+    private static final int HOUSE_INSIDE = 1524;
+    private static final int INCARNAM = 10354;
+    private static final int CELLS = 479;
+    /** Cellule praticable sans objet. */
+    private static final String PLAIN_CELL = "HhGaeaaaaa";
+
+    private static final int WELL_CELL = 120;
+    private static final int ASH_CELL = 121;
+    private static final int DOOR_CELL = 122;
+    private static final int CLOSED_DOOR_CELL = 123;
+    private static final int STATUE_CELL = 124;
+    private static final int SPRING_CELL = 125;
+    private static final int CAULDRON_CELL = 126;
+    private static final int LEVER_CELL = 127;
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final RecordingEventPublisher events = new RecordingEventPublisher();
+    private final Lives lives = new Lives(characters, presence, new TestClock());
+    private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
+            new FixedExperience(), lives);
+    private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(
+            new ItemTemplate(311, "Eau", 48, ItemSuperType.RESOURCE, 1, 1, 2, List.of()));
+    private final InMemoryInteractiveObjects objects = new InMemoryInteractiveObjects()
+            .graphic(7519, 84).skill(new Skill(102, 84, Skill.BASIC_JOB_ID))
+            .graphic(7500, 1).skill(new Skill(6, 1, 2))
+            .graphic(6700, 70).skill(new Skill(84, 70, Skill.BASIC_JOB_ID)).skill(new Skill(97, 70, 1))
+            .graphic(1853, 128).skill(new Skill(183, 128, Skill.BASIC_JOB_ID))
+            .graphic(7004, 56).skill(new Skill(62, 56, Skill.BASIC_JOB_ID))
+            .graphic(7017, 60).skill(new Skill(111, 60, Skill.BASIC_JOB_ID))
+            .graphic(7020, 127).skill(new Skill(179, 127, Skill.BASIC_JOB_ID))
+            .door(new HouseDoor(new MapPosition(MAP, DOOR_CELL), 68,
+                    Optional.of(new MapPosition(HOUSE_INSIDE, 370))))
+            .door(new HouseDoor(new MapPosition(MAP, CLOSED_DOOR_CELL), 69, Optional.empty()));
+    private final ManualFightScheduler scheduler = new ManualFightScheduler();
+    private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
+            new MapPosition(MAP, 311));
+    private final UseInteractiveObjectService service = new UseInteractiveObjectService(presence, maps, objects,
+            new TeleportService(presence, maps, characters, events),
+            new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler, new SplittableRandom(1),
+            new MapPosition(INCARNAM, 200));
+    private final RecordingConnection connection = new RecordingConnection();
+    private final RecordingConnection neighbour = new RecordingConnection();
+    private final PlayerCharacter player;
+    private final PlayerCharacter other;
+
+    InteractiveObjectsTest() {
+        StringBuilder cells = new StringBuilder(PLAIN_CELL.repeat(CELLS));
+        placeObject(cells, WELL_CELL, 7519);
+        placeObject(cells, ASH_CELL, 7500);
+        placeObject(cells, DOOR_CELL, 6700);
+        placeObject(cells, CLOSED_DOOR_CELL, 6700);
+        placeObject(cells, STATUE_CELL, 1853);
+        placeObject(cells, SPRING_CELL, 7004);
+        placeObject(cells, CAULDRON_CELL, 7017);
+        placeObject(cells, LEVER_CELL, 7020);
+        maps.saveAll(List.of(
+                new GameMap(MAP, "v", "", 15, 17, new MapCoordinates(4, -19, 440), cells.toString()),
+                new GameMap(HOUSE_INSIDE, "v", "", 15, 17, new MapCoordinates(0, 0, 440), PLAIN_CELL.repeat(CELLS)),
+                new GameMap(INCARNAM, "v", "", 15, 17, new MapCoordinates(0, 0, 440), PLAIN_CELL.repeat(CELLS))));
+        player = add("Puiseur", 1);
+        other = add("Voisin", 1);
+        enterGame.enterGame(player, connection, false);
+        enterGame.enterGame(other, neighbour, false);
+        connection.received().clear();
+        neighbour.received().clear();
+    }
+
+    /** Pose un objet interactif (numéro de dessin) sur une cellule, encodée comme dans les cartes du client. */
+    private static void placeObject(StringBuilder cells, int cellId, int gfxId) {
+        String alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
+        int offset = cellId * GameMap.ENCODED_CELL_LENGTH;
+        int interactiveAndHighBit = 2 | (gfxId >> 12 & 1);
+        cells.setCharAt(offset + 7, alphabet.charAt(interactiveAndHighBit));
+        cells.setCharAt(offset + 8, alphabet.charAt(gfxId >> 6 & 63));
+        cells.setCharAt(offset + 9, alphabet.charAt(gfxId & 63));
+    }
+
+    private PlayerCharacter add(String name, int level) {
+        return characters.add(new CharacterDraft(new AccountId(level * 10 + name.length()), new CharacterName(name),
+                Breed.IOP, Gender.MALE, new Level(level), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(MAP, 100)));
+    }
+
+    private int water() {
+        return inventories.of(player.id()).items().stream().filter(item -> item.template().id() == 311)
+                .mapToInt(Item::quantity).sum();
+    }
+
+    @Test
+    void drawingWaterEmptiesTheWellUntilItRefills() {
+        assertThat(service.use(player.id(), WELL_CELL, 102)).isEqualTo(new Started(1500));
+        assertThat(neighbour.received()).containsExactly(
+                new GameNotification.InteractiveObjectUsed(player.id(), WELL_CELL, 1500, 4),
+                new GameNotification.InteractiveObjectChanged(WELL_CELL, InteractiveObjectFrame.EMPTYING, false));
+        assertThat(service.use(other.id(), WELL_CELL, 102)).as("someone is already drawing")
+                .isEqualTo(new Refused(Reason.OBJECT_BUSY));
+        assertThat(scheduler.delays()).containsExactly(Duration.ofMillis(1500));
+
+        scheduler.runNext();
+        assertThat(water()).isBetween(1, 10);
+        assertThat(connection.received()).contains(
+                new GameNotification.InteractiveObjectChanged(WELL_CELL, InteractiveObjectFrame.EMPTY, false),
+                new GameNotification.ItemsReceived(311, water()));
+        assertThat(service.use(other.id(), WELL_CELL, 102)).as("the well is empty")
+                .isEqualTo(new Refused(Reason.OBJECT_BUSY));
+        assertThat(service.objectsAround(other.id()).frames())
+                .containsExactly(new ObjectFrame(WELL_CELL, InteractiveObjectFrame.EMPTY));
+        assertThat(scheduler.delays()).containsExactly(Duration.ofMinutes(2));
+
+        neighbour.received().clear();
+        scheduler.runNext();
+        assertThat(neighbour.received()).containsExactly(
+                new GameNotification.InteractiveObjectChanged(WELL_CELL, InteractiveObjectFrame.REFILLING, true));
+        assertThat(service.objectsAround(other.id()).frames()).isEmpty();
+        assertThat(service.use(other.id(), WELL_CELL, 102)).isInstanceOf(Started.class);
+    }
+
+    @Test
+    void jobSkillsAreRefusedWhileJobsDoNotExist() {
+        assertThat(service.use(player.id(), ASH_CELL, 6)).isEqualTo(new Refused(Reason.JOB_REQUIRED));
+        assertThat(connection.received()).isEmpty();
+    }
+
+    @Test
+    void aSkillMustMatchTheObjectOnTheCell() {
+        assertThat(service.use(player.id(), ASH_CELL, 102)).isEqualTo(new Refused(Reason.NO_SUCH_OBJECT));
+        assertThat(service.use(player.id(), 300, 102)).as("no object there")
+                .isEqualTo(new Refused(Reason.NO_SUCH_OBJECT));
+        assertThat(service.use(player.id(), WELL_CELL, 999)).isEqualTo(new Refused(Reason.NO_SUCH_OBJECT));
+        assertThat(service.use(player.id(), LEVER_CELL, 179)).isEqualTo(new Refused(Reason.NOT_SUPPORTED));
+    }
+
+    @Test
+    void houseDoorsLeadInsideWhenTheInsideIsKnown() {
+        assertThat(service.objectsAround(player.id())).isEqualTo(new ObjectsOnMap(List.of(), List.of(68, 69)));
+
+        assertThat(service.use(player.id(), CLOSED_DOOR_CELL, 84)).isEqualTo(new Refused(Reason.HOUSE_CLOSED));
+        assertThat(service.use(player.id(), DOOR_CELL, 84)).isInstanceOfSatisfying(Teleported.class, teleported ->
+                assertThat(teleported.teleported().cellId()).isEqualTo(370));
+        assertThat(presence.find(player.id()).orElseThrow().character().position())
+                .isEqualTo(new MapPosition(HOUSE_INSIDE, 370));
+    }
+
+    @Test
+    void classStatuesTakeBeginnersBackToIncarnam() {
+        assertThat(service.use(player.id(), STATUE_CELL, 183)).isInstanceOf(Teleported.class);
+        assertThat(presence.find(player.id()).orElseThrow().mapId()).isEqualTo(INCARNAM);
+
+        PlayerCharacter veteran = add("Ancien", 16);
+        enterGame.enterGame(veteran, new RecordingConnection(), false);
+        assertThat(service.use(veteran.id(), STATUE_CELL, 183)).isEqualTo(new Refused(Reason.INCARNAM_CLOSED));
+    }
+
+    @Test
+    void springsAndCauldronsGiveBackAllLife() {
+        lives.setLifeLost(player.id(), 30);
+        assertThat(service.use(player.id(), SPRING_CELL, 62)).isEqualTo(new Healed(30));
+        assertThat(connection.received()).contains(new GameNotification.LifeRestored(30));
+        assertThat(presence.find(player.id()).orElseThrow().character().lifeLost()).isZero();
+
+        PlayerCharacter veteran = add("Ancien", 6);
+        enterGame.enterGame(veteran, new RecordingConnection(), false);
+        lives.setLifeLost(veteran.id(), 10);
+        assertThat(service.use(veteran.id(), SPRING_CELL, 62)).as("youth springs are for beginners")
+                .isEqualTo(new Refused(Reason.LEVEL_TOO_HIGH));
+        assertThat(service.use(veteran.id(), CAULDRON_CELL, 111)).isEqualTo(new Healed(10));
+    }
+}

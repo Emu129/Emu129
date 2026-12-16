@@ -16,6 +16,17 @@ class ServerMessageEncodingTest {
             ItemView.Accessories.NONE);
 
     @Test
+    void encodesInteractiveObjects() {
+        assertThat(new InGameResponse.InteractiveObjectUsed(0, 9, 268, 1500, 4).encode())
+                .isEqualTo("GA0;501;9;268,1500,4");
+        assertThat(new InGameResponse.InteractiveObjectFrames(List.of(
+                new InGameResponse.InteractiveObjectFrames.Frame(268, 3, false),
+                new InGameResponse.InteractiveObjectFrames.Frame(300, 5, true))).encode())
+                .isEqualTo("GDF|268;3;0|300;5;1");
+        assertThat(new InGameResponse.HouseProperties(68).encode()).isEqualTo("hP68|?;0");
+    }
+
+    @Test
     void encodesLoginResponses() {
         assertThat(new LoginResponse.ServerList(List.of(new ServerStatus(1, ServerStatus.State.ONLINE, 110, true)))
                 .encode()).isEqualTo("AH1;1;110;1");

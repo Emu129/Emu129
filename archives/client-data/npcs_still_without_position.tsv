@@ -1,0 +1,376 @@
+id	nom	actions	apparence_en_base	raison
+1	Percepteur	3	oui	apparence connue, aucun placement connu
+38	Rish Claymore	1,2,3	oui	cellule non praticable (carte 753, cellule 238)
+40	Filgar Feel	1,3	oui	cellule non praticable (carte 744, cellule 191)
+41	Setag	1,3	oui	cellule non praticable (carte 725, cellule 167)
+43	Epuop Tik	1,2,3	oui	cellule non praticable (carte 731, cellule 193)
+46	Elya Wood	1,2,3	oui	carte absente de la base (carte 752, cellule 297)
+47	Edrige Valling	1,2,3	oui	cellule non praticable (carte 724, cellule 167)
+55	Captain Iglout	3	non	aucune source (ni base, ni StarLoco)
+59	Agrid Shakoku	1,2,3	oui	carte absente de la base (carte 898, cellule 270)
+60	Harrys Corb	1,2,3	non	aucune source (ni base, ni StarLoco)
+61	Casper Van Brushing	1,2,3	oui	apparence connue, aucun placement connu
+63	Abely Bobeule	1,3	oui	carte absente de la base (carte 1067, cellule 175)
+79	Hugo Bélo	1,2,3	oui	carte absente de la base (carte 754, cellule 156)
+84	Vil Smisse	3	non	aucune source (ni base, ni StarLoco)
+87	Ded Aléïcar	2,3	non	aucune source (ni base, ni StarLoco)
+88	Lanseuft de Troille	2,3	oui	carte absente de la base (carte 625, cellule 306)
+92	Hourax Hipipe	1,2,3	oui	carte absente de la base (carte 6146, cellule 195)
+93	Ale One	2,3	non	aucune source (ni base, ni StarLoco)
+96	Bellus Sel	3	non	aucune source (ni base, ni StarLoco)
+98	Frankie	2,3	non	aucune source (ni base, ni StarLoco)
+99	Lara Soft	2,3	non	aucune source (ni base, ni StarLoco)
+101	Loopine	2,3	oui	carte absente de la base (carte 657, cellule 280)
+105	Djonz	3	non	aucune source (ni base, ni StarLoco)
+128	Maître Roublard	3	non	aucune source (ni base, ni StarLoco)
+136	Lily	3	oui	cellule non praticable (carte 833, cellule 182)
+139	Logel le Lenald	3	oui	apparence connue, aucun placement connu
+148	Gawdien Dofus	3	non	aucune source (ni base, ni StarLoco)
+149	Gawdien Dofus	3	oui	carte absente de la base (carte 1795, cellule 296)
+156	Issé Heau	2,3	oui	carte absente de la base (carte 1838, cellule 212)
+159	Kanniboul masque	3	oui	carte absente de la base (carte 1764, cellule 442)
+160	Moon	3	oui	carte absente de la base (carte 1842, cellule 210)
+164	Cherlook Holmus	3	non	aucune source (ni base, ni StarLoco)
+165	Servante	3	non	aucune source (ni base, ni StarLoco)
+171	Al Okab	3	non	aucune source (ni base, ni StarLoco)
+172	Alshain	3	non	aucune source (ni base, ni StarLoco)
+175	Chaferfu	3	oui	carte absente de la base (carte 2119, cellule 223)
+181	Tarazed	3	non	aucune source (ni base, ni StarLoco)
+193	Arone	2,3,4	non	aucune source (ni base, ni StarLoco)
+195	Père Furax		non	aucune source (ni base, ni StarLoco)
+196	Wogew l'hewmite	3	non	aucune source (ni base, ni StarLoco)
+200	Layol Nidalap	3	non	aucune source (ni base, ni StarLoco)
+202	Jett Marte	3	non	aucune source (ni base, ni StarLoco)
+203	William Lenglad	3	oui	apparence connue, aucun placement connu
+214	Hete Renelt	3	non	aucune source (ni base, ni StarLoco)
+219	Majono Takubin		non	aucune source (ni base, ni StarLoco)
+222	Chevalier Neuthr	3	non	aucune source (ni base, ni StarLoco)
+224	Milie Reilloc		non	aucune source (ni base, ni StarLoco)
+225	Gaï Tane	3	non	aucune source (ni base, ni StarLoco)
+226	Ecureuil clairvoyant	3	non	aucune source (ni base, ni StarLoco)
+227	Dike Tarak	3	oui	apparence connue, aucun placement connu
+228	Sanagouk		non	aucune source (ni base, ni StarLoco)
+229	Marsel Leax	3	oui	apparence connue, aucun placement connu
+231	Ned Etsith	3	non	aucune source (ni base, ni StarLoco)
+232	Sey jissey		non	aucune source (ni base, ni StarLoco)
+234	Enoué Chupac		non	aucune source (ni base, ni StarLoco)
+236	Connie Vini	1,3	oui	cellule non praticable (carte 6139, cellule 253)
+238	Tsog		non	aucune source (ni base, ni StarLoco)
+240	Tavernier Feubuk	1,3	non	aucune source (ni base, ni StarLoco)
+241	Marge Gondersun	1,3	non	aucune source (ni base, ni StarLoco)
+243	Ivrogne anonyme	3	oui	apparence connue, aucun placement connu
+247	Guerrier Seta Bnamron	3	oui	apparence connue, aucun placement connu
+248	Guerrier Tink Berval	3	oui	apparence connue, aucun placement connu
+249	Guerrier Kad Maxy	3	oui	apparence connue, aucun placement connu
+250	Guerrier Jack Rottance	3	oui	apparence connue, aucun placement connu
+252	Guerrier Xale DuGros	3	oui	apparence connue, aucun placement connu
+256	Kosuke Ichazum	1,3	non	aucune source (ni base, ni StarLoco)
+257	Capitaine Malfe	3	oui	apparence connue, aucun placement connu
+259	Rekojel	3	oui	apparence connue, aucun placement connu
+260	Tek Apout	3	non	aucune source (ni base, ni StarLoco)
+263	Lansy Odsson		non	aucune source (ni base, ni StarLoco)
+266	Baal O'Char	3	oui	apparence connue, aucun placement connu
+270	Servante démoniaque	3	non	aucune source (ni base, ni StarLoco)
+271	Bout d'chair	1,3	oui	apparence connue, aucun placement connu
+273	Tadosse	3	oui	apparence connue, aucun placement connu
+274	Rucar	1,3	oui	apparence connue, aucun placement connu
+275	Runyac		non	aucune source (ni base, ni StarLoco)
+276	Oket		non	aucune source (ni base, ni StarLoco)
+277	Milone Corichel	1,3	oui	apparence connue, aucun placement connu
+278	Artok	1,3	oui	apparence connue, aucun placement connu
+286	Nim Nei		non	aucune source (ni base, ni StarLoco)
+287	Tamiat	3	oui	apparence connue, aucun placement connu
+288	Koli	3	oui	apparence connue, aucun placement connu
+290	Iakos	3	oui	apparence connue, aucun placement connu
+294	Tavernier Chopenbois	1,3	non	aucune source (ni base, ni StarLoco)
+296	Tavernier Ferayeur	1,3	non	aucune source (ni base, ni StarLoco)
+300	Bhan Laka	1,3	oui	carte absente de la base (carte 766, cellule 295)
+306	Ala Raine	1,3	non	aucune source (ni base, ni StarLoco)
+308	Aigurraf le Greffier	3	oui	cellule non praticable (carte 6021, cellule 169)
+311	Chevalier Hertuen	3	non	aucune source (ni base, ni StarLoco)
+312	Bruli Ounim	1,3	oui	apparence connue, aucun placement connu
+314	Huta Wouite	1,3	oui	cellule non praticable (carte 6139, cellule 284)
+315	Paro Cabanne	1,3	non	aucune source (ni base, ni StarLoco)
+316	Angelo Bolle	1,3	non	aucune source (ni base, ni StarLoco)
+317	Ixa Mustam		non	aucune source (ni base, ni StarLoco)
+320	Trof Hapyus	3	oui	apparence connue, aucun placement connu
+321	Krachan Porterr	1,3	oui	apparence connue, aucun placement connu
+322	Kro Burk	3	oui	apparence connue, aucun placement connu
+323	Jiaye Djaul	1,3	oui	apparence connue, aucun placement connu
+324	Kwoker Djaul		oui	apparence connue, aucun placement connu
+325	Ichassi Djaul	3	oui	apparence connue, aucun placement connu
+326	Malicia Misère	1,3	oui	apparence connue, aucun placement connu
+327	Reve Nocturne		oui	apparence connue, aucun placement connu
+328	Aldir Atolmond	1,3	oui	apparence connue, aucun placement connu
+329	Ranj Thé	3	oui	apparence connue, aucun placement connu
+331	Houé Dapyus	3	oui	apparence connue, aucun placement connu
+332	Goldo Arak		oui	apparence connue, aucun placement connu
+333	Colonel Lyeno	3	oui	apparence connue, aucun placement connu
+335	Sbab	3	oui	apparence connue, aucun placement connu
+337	Gobelin	3	non	aucune source (ni base, ni StarLoco)
+338	Chef Milicien		oui	apparence connue, aucun placement connu
+339	Milicien		oui	apparence connue, aucun placement connu
+340	Greg Aougos		non	aucune source (ni base, ni StarLoco)
+341	Raaga	3	oui	apparence connue, aucun placement connu
+342	Raaga	3	non	aucune source (ni base, ni StarLoco)
+344	Sentinelle Chô Peleux	3	oui	apparence connue, aucun placement connu
+345	Sentinelle Yourig Ella	3	oui	apparence connue, aucun placement connu
+346	Sentinelle Eche Pediot	3	oui	apparence connue, aucun placement connu
+347	Sentinelle Emide Routte	3	oui	apparence connue, aucun placement connu
+348	Garde Pritt Ganslante	3	non	aucune source (ni base, ni StarLoco)
+349	Garde Herviss Ganslante	3	non	aucune source (ni base, ni StarLoco)
+350	Garde Aybou Ganslante	3	non	aucune source (ni base, ni StarLoco)
+351	Satirev Refibrom	3	non	aucune source (ni base, ni StarLoco)
+352	Coupable I	3	non	aucune source (ni base, ni StarLoco)
+353	Coupable II	3	non	aucune source (ni base, ni StarLoco)
+354	Coupable III	3	non	aucune source (ni base, ni StarLoco)
+355	Rimaraf		oui	apparence connue, aucun placement connu
+357	Puja Mustam	3	oui	apparence connue, aucun placement connu
+358	Gardien Ace Bruth	3	oui	apparence connue, aucun placement connu
+359	Ecureuil attachant	3	oui	apparence connue, aucun placement connu
+360	Ecureuil savant	3	oui	apparence connue, aucun placement connu
+361	Ecureuil séduisant	3	oui	apparence connue, aucun placement connu
+362	Ecureuil ambulant	3	oui	apparence connue, aucun placement connu
+364	Trojen Tihpor	3	oui	apparence connue, aucun placement connu
+365	Mulic Bere	3	oui	apparence connue, aucun placement connu
+368	Chafer Archer		non	aucune source (ni base, ni StarLoco)
+369	Heticili Ufot	3	oui	carte absente de la base (carte 6716, cellule 209)
+370	Guf Ruheu	3	oui	carte absente de la base (carte 6717, cellule 238)
+371	Reuth Rezed	3	oui	carte absente de la base (carte 6717, cellule 264)
+372	Mente Heur	3	oui	carte absente de la base (carte 6717, cellule 250)
+373	Ecureuil miraculeux	3	oui	apparence connue, aucun placement connu
+374	Gelée Royale Bleue	3	oui	carte absente de la base (carte 6823, cellule 197)
+375	Gelée Royale Citron	3	oui	carte absente de la base (carte 6823, cellule 184)
+376	Gelée Royale Fraise	3	oui	carte absente de la base (carte 6823, cellule 241)
+377	Gelée Royale Menthe	3	oui	carte absente de la base (carte 6823, cellule 228)
+378	Ganymède	3	non	aucune source (ni base, ni StarLoco)
+382	Ganymède	3	non	aucune source (ni base, ni StarLoco)
+384	Chaki Triss	1,3	oui	cellule non praticable (carte 2062, cellule 254)
+385	Deneb Okab	3	non	aucune source (ni base, ni StarLoco)
+392	Tarazed	3	non	aucune source (ni base, ni StarLoco)
+418	Vylag Hoise	3	oui	apparence connue, aucun placement connu
+422	Limine Bryone	3	non	aucune source (ni base, ni StarLoco)
+423	Silimote Fougaris	3	oui	apparence connue, aucun placement connu
+424	Tajide Ragalde	3	oui	apparence connue, aucun placement connu
+426	Eluhise Valing	3	oui	apparence connue, aucun placement connu
+431	Lisa Modas	3	non	aucune source (ni base, ni StarLoco)
+432	Emilie Yuh	3	oui	apparence connue, aucun placement connu
+435	Haïkido Peule	3	oui	carte absente de la base (carte 6928, cellule 300)
+444	Kib Roche	3	oui	carte absente de la base (carte 1701, cellule 296)
+446	Henual		non	aucune source (ni base, ni StarLoco)
+456	Fuu Yie	3	non	aucune source (ni base, ni StarLoco)
+459	Yol Grivind	3	non	aucune source (ni base, ni StarLoco)
+460	Locette Lurnbell	3	non	aucune source (ni base, ni StarLoco)
+461	Gros piou		non	aucune source (ni base, ni StarLoco)
+466	Tekat Bra		non	aucune source (ni base, ni StarLoco)
+475	Ogivol Scalarcin	3	non	aucune source (ni base, ni StarLoco)
+488	Trois-Fleurs	3	oui	apparence connue, aucun placement connu
+491	Soun Rinos	3	non	aucune source (ni base, ni StarLoco)
+498	Fallanster	3	non	aucune source (ni base, ni StarLoco)
+501	Le Remplisseur	3	non	aucune source (ni base, ni StarLoco)
+506	Wilde Pyrite	3	non	aucune source (ni base, ni StarLoco)
+511	Padgref Demoël		non	aucune source (ni base, ni StarLoco)
+512	Brumen Tinctorias		non	aucune source (ni base, ni StarLoco)
+513	Frakacia Leukocytine		non	aucune source (ni base, ni StarLoco)
+514	Nervous Brakdoun		non	aucune source (ni base, ni StarLoco)
+515	Fouduglen l'Ecureuil		oui	apparence connue, aucun placement connu
+516	Qil Bil		oui	apparence connue, aucun placement connu
+544	Radlu Minite le Mineur Sombre	3	non	aucune source (ni base, ni StarLoco)
+565	Waldo Pyrite	3	non	aucune source (ni base, ni StarLoco)
+566	Walter Pyrite	3	non	aucune source (ni base, ni StarLoco)
+579	Vendeur de Poisson de Bonta	3,5,6	oui	cellule non praticable (carte 4247, cellule 633)
+581	Vendeur Forgeron de Brâkmar	3,5,6	oui	cellule non praticable (carte 5317, cellule 431)
+591	Vendeur Bûcheron de Brâkmar	3,5,6	oui	cellule non praticable (carte 5112, cellule 678)
+595	Yul Brinner	3	non	aucune source (ni base, ni StarLoco)
+598	Rose Artempeth	3	non	aucune source (ni base, ni StarLoco)
+607	Disciple Roublard		non	aucune source (ni base, ni StarLoco)
+610	Manganeze Pyrite		non	aucune source (ni base, ni StarLoco)
+611	Tong Sten	3	non	aucune source (ni base, ni StarLoco)
+612	Sko Balt	3	non	aucune source (ni base, ni StarLoco)
+619	Papy nowal		non	aucune source (ni base, ni StarLoco)
+620	Amayiro (MAJ)	3	non	aucune source (ni base, ni StarLoco)
+624	Pyrite	3	non	aucune source (ni base, ni StarLoco)
+635	Plumawa la Marchande	3	non	aucune source (ni base, ni StarLoco)
+637	Marchande Petite Etoile	3	non	aucune source (ni base, ni StarLoco)
+638	Chef Pandikaze	3	non	aucune source (ni base, ni StarLoco)
+641	Maître de Terrdala	3	oui	carte absente de la base (carte 11587, cellule 269)
+643	Garde Aerdala	3	non	aucune source (ni base, ni StarLoco)
+644	Pandiwan Kenobi	3	oui	carte absente de la base (carte 8489, cellule 255)
+646	Henual	3	non	aucune source (ni base, ni StarLoco)
+648	Poochan	3	non	aucune source (ni base, ni StarLoco)
+651	Nakunne	3	oui	apparence connue, aucun placement connu
+652	Gèmpa Metoasa	3	non	aucune source (ni base, ni StarLoco)
+655	Henual	3	non	aucune source (ni base, ni StarLoco)
+656	Elogio	3	non	aucune source (ni base, ni StarLoco)
+657	Leurne	3	non	aucune source (ni base, ni StarLoco)
+658	Bawler	3	non	aucune source (ni base, ni StarLoco)
+659	Nergal	3	non	aucune source (ni base, ni StarLoco)
+666	Corserawa le Marchand	3	oui	apparence connue, aucun placement connu
+670	Bardawa le Marchand	3	non	aucune source (ni base, ni StarLoco)
+672	Bushido Peule	3	oui	carte absente de la base (carte 8490, cellule 299)
+673	Dark Vlad	3	non	aucune source (ni base, ni StarLoco)
+674	Timouss	3	non	aucune source (ni base, ni StarLoco)
+675	Garde Tono Portwa	3	oui	apparence connue, aucun placement connu
+676	Garde Toide Grocwayo	3	oui	apparence connue, aucun placement connu
+677	Ipatsu Debanbwa		non	aucune source (ni base, ni StarLoco)
+685	Rok Gnorok		non	aucune source (ni base, ni StarLoco)
+686	Aermyne 'Braco' Scalptaras		non	aucune source (ni base, ni StarLoco)
+687	Musha l'Oni		non	aucune source (ni base, ni StarLoco)
+689	Zatoïshwan		non	aucune source (ni base, ni StarLoco)
+690	Maître Djakky Chwan	3	non	aucune source (ni base, ni StarLoco)
+696	Maximus	3	non	aucune source (ni base, ni StarLoco)
+697	Penih Tencier	3	oui	apparence connue, aucun placement connu
+698	Vendeur d'âmes de Bonta	3,5,6	oui	cellule non praticable (carte 10129, cellule 166)
+699	Vendeur d'âmes de Brâkmar	3,5,6	oui	cellule non praticable (carte 8482, cellule 166)
+701	Bulbig	3	oui	carte absente de la base (carte 8351, cellule 139)
+703	Bwon Bargwain	3	non	aucune source (ni base, ni StarLoco)
+705	Maître Pandore	3	oui	carte absente de la base (carte 8497, cellule 237)
+710	Peki Peki	3	oui	carte absente de la base (carte 8349, cellule 112)
+717	Vendeur Documents de Brâkmar	3,5,6	oui	cellule non praticable (carte 8754, cellule 340)
+731	Test	3	non	aucune source (ni base, ni StarLoco)
+737	Vark Agram	3	non	aucune source (ni base, ni StarLoco)
+739	Kartier Tremai	3	oui	carte absente de la base (carte 184, cellule 119)
+742	Monabella	3	non	aucune source (ni base, ni StarLoco)
+744	Guedin Loursgro	3	oui	carte absente de la base (carte 183, cellule 177)
+746	Gemfé Labelle	3	oui	apparence connue, aucun placement connu
+752	Mashino	1,4	non	aucune source (ni base, ni StarLoco)
+753	Oshima	3,7	oui	carte absente de la base (carte 9716, cellule 244)
+755	Koulosse	3	oui	carte absente de la base (carte 9717, cellule 211)
+756	Oshar Marif	3	oui	carte absente de la base (carte 9717, cellule 265)
+767	Bibliothécaire		non	aucune source (ni base, ni StarLoco)
+768	Marcelle Rouste	1,3	non	aucune source (ni base, ni StarLoco)
+769	Jean-Sol Patre	1,3	oui	apparence connue, aucun placement connu
+773	Tishima	4	non	aucune source (ni base, ni StarLoco)
+778	Kazy Ingalsse	3	oui	carte absente de la base (carte 9527, cellule 214)
+782	Herman Capotie		non	aucune source (ni base, ni StarLoco)
+785	George Cash	3	oui	apparence connue, aucun placement connu
+796	Obad	3	oui	apparence connue, aucun placement connu
+805	Piétinor le bourrin	3	oui	apparence connue, aucun placement connu
+813	Le maître des clefs	3	oui	apparence connue, aucun placement connu
+814	Pat Akess	3	oui	apparence connue, aucun placement connu
+817	Kal Vissi	3	oui	apparence connue, aucun placement connu
+821	Paindep	3	non	aucune source (ni base, ni StarLoco)
+822	Marie Zoto	3	oui	apparence connue, aucun placement connu
+825	Pol Bokuz	1,3	oui	apparence connue, aucun placement connu
+826	Mouss Bouff	3	non	aucune source (ni base, ni StarLoco)
+827	essai mineur sombre [WIP]		non	aucune source (ni base, ni StarLoco)
+828	Bandit de gras chemin	3	non	aucune source (ni base, ni StarLoco)
+829	Moumoule essai		non	aucune source (ni base, ni StarLoco)
+831	Krazybwork	3	non	aucune source (ni base, ni StarLoco)
+832	Bworkidais le paxifik	3	oui	apparence connue, aucun placement connu
+833	Bworknroll	3	oui	carte absente de la base (carte 9445, cellule 356)
+835	Raxitik	3	oui	apparence connue, aucun placement connu
+836	Gobiere Trokeur	2,3	oui	apparence connue, aucun placement connu
+837	Plastik Gobelait	3	non	aucune source (ni base, ni StarLoco)
+838	Titi Gobelait	3	non	aucune source (ni base, ni StarLoco)
+840	Bworkcelhaine	3	oui	carte absente de la base (carte 10271, cellule 323)
+841	Mulou Grankrok	3	non	aucune source (ni base, ni StarLoco)
+845	Gobriel	3	oui	apparence connue, aucun placement connu
+851	Bworkcine	3	oui	carte absente de la base (carte 10336, cellule 268)
+852	Gobrose	3	oui	carte absente de la base (carte 10336, cellule 208)
+853	Gobmichet	3	oui	apparence connue, aucun placement connu
+877	Arevnyr Ganymede	3	non	aucune source (ni base, ni StarLoco)
+893	Conseiller Yse Vewybad	3	oui	apparence connue, aucun placement connu
+894	Seth Zérauséro	3	non	aucune source (ni base, ni StarLoco)
+897	Intendant San Lavalss	3	oui	apparence connue, aucun placement connu
+899	Frost Hize	1,3	non	aucune source (ni base, ni StarLoco)
+900	Al Blourrad	3	non	aucune source (ni base, ni StarLoco)
+902	Noble de la cour	3	oui	apparence connue, aucun placement connu
+903	Dame de la cour	3	oui	apparence connue, aucun placement connu
+904	Prince d'Wa	3	oui	apparence connue, aucun placement connu
+906	Bob Lenald	3	oui	apparence connue, aucun placement connu
+907	Valet Deauj	3	non	aucune source (ni base, ni StarLoco)
+908	Valet Deauj		non	aucune source (ni base, ni StarLoco)
+912	Test		non	aucune source (ni base, ni StarLoco)
+916	Trône d'Allister		oui	apparence connue, aucun placement connu
+923	Mali Key	3	non	aucune source (ni base, ni StarLoco)
+924	Ursula en Tresses		non	aucune source (ni base, ni StarLoco)
+927	Chevalier Noir et Rose	3	oui	apparence connue, aucun placement connu
+930	Docteur Nauh	3	oui	apparence connue, aucun placement connu
+932	Jean Nauh	3	non	aucune source (ni base, ni StarLoco)
+933	Docteur Morose	3	oui	apparence connue, aucun placement connu
+934	Jeanne Morose	3	oui	apparence connue, aucun placement connu
+935	Spitte Fayeur	3	oui	apparence connue, aucun placement connu
+937	Crocodaille Dandi	3	oui	apparence connue, aucun placement connu
+939	Kito	3	oui	apparence connue, aucun placement connu
+940	Peggy la Porkass	3	oui	apparence connue, aucun placement connu
+944	Test Nyx [WIP]	3	non	aucune source (ni base, ni StarLoco)
+947	Lack		non	aucune source (ni base, ni StarLoco)
+949	Jock		non	aucune source (ni base, ni StarLoco)
+950	Berkzoy		non	aucune source (ni base, ni StarLoco)
+954	Kroula	3	oui	apparence connue, aucun placement connu
+955	Hélène Meyer	3	oui	carte absente de la base (carte 11553, cellule 327)
+956	Kimiya	3	oui	carte absente de la base (carte 11251, cellule 284)
+959	Craqueleur Poli Poli	3	oui	apparence connue, aucun placement connu
+960	Pauquet [WIP]		non	aucune source (ni base, ni StarLoco)
+962	Exoram	3	non	aucune source (ni base, ni StarLoco)
+963	Xephirès	3	non	aucune source (ni base, ni StarLoco)
+965	Ekusoyk Ubnan	3	non	aucune source (ni base, ni StarLoco)
+966	Xarthan	3	non	aucune source (ni base, ni StarLoco)
+968	Chef des espions	3	non	aucune source (ni base, ni StarLoco)
+969	Tacticien de Bonta	3	non	aucune source (ni base, ni StarLoco)
+970	Puissant milicien bontarien	3	non	aucune source (ni base, ni StarLoco)
+972	Nara	3	non	aucune source (ni base, ni StarLoco)
+973	Commandant bontarien Kad	3	non	aucune source (ni base, ni StarLoco)
+974	Milicien équipé	3	non	aucune source (ni base, ni StarLoco)
+975	Archère équipée	3	non	aucune source (ni base, ni StarLoco)
+977	Turorte	3	non	aucune source (ni base, ni StarLoco)
+979	Espion blessé	3	non	aucune source (ni base, ni StarLoco)
+980	Agent de Brâkmar	3	non	aucune source (ni base, ni StarLoco)
+981	Espion en fuite	3	non	aucune source (ni base, ni StarLoco)
+982	Iop en cape brâkmarienne	3	non	aucune source (ni base, ni StarLoco)
+984	Sadida en cape bontarienne	3	non	aucune source (ni base, ni StarLoco)
+1012	Kapi Taigne	3	oui	apparence connue, aucun placement connu
+1035	Ronan le Blagueur	3	oui	apparence connue, aucun placement connu
+1043	Âme de Terra Tibya	3	non	aucune source (ni base, ni StarLoco)
+1046	Terra Tibya	3	non	aucune source (ni base, ni StarLoco)
+1047	Espionne Brâkmarienne	3	non	aucune source (ni base, ni StarLoco)
+1048	Mac Ronald	3	non	aucune source (ni base, ni StarLoco)
+1049	Terra Cogita	3	non	aucune source (ni base, ni StarLoco)
+1050	Renégat bontarien	3	non	aucune source (ni base, ni StarLoco)
+1051	Dépouille de renégat	3	non	aucune source (ni base, ni StarLoco)
+1093	Geôlier de Sabine	3	non	aucune source (ni base, ni StarLoco)
+1094	Chef des voleurs	3	non	aucune source (ni base, ni StarLoco)
+1095	Voleur de Brâkmar	3	non	aucune source (ni base, ni StarLoco)
+1096	Nana moche qui rit	3	non	aucune source (ni base, ni StarLoco)
+1097	Gardien du puits	3	non	aucune source (ni base, ni StarLoco)
+1099	Highlambert	3	non	aucune source (ni base, ni StarLoco)
+1101	Chef du convoi	3	non	aucune source (ni base, ni StarLoco)
+1102	Bwak de feu	3	non	aucune source (ni base, ni StarLoco)
+1103	Lelievwe Pâle Pitane	3	oui	apparence connue, aucun placement connu
+1104	Sim le Soft	3	oui	apparence connue, aucun placement connu
+1105	Nek'Ro Nomikon	3	non	aucune source (ni base, ni StarLoco)
+1106	Bandit des plaines	3	non	aucune source (ni base, ni StarLoco)
+1113	Gueurle	3	oui	apparence connue, aucun placement connu
+1114	Garde de convoi		oui	apparence connue, aucun placement connu
+1115	Trape	3	non	aucune source (ni base, ni StarLoco)
+1116	Arlette Ba	3	non	aucune source (ni base, ni StarLoco)
+1117	Néforun	3	non	aucune source (ni base, ni StarLoco)
+1118	Dréna Nassema	3	non	aucune source (ni base, ni StarLoco)
+1119	Eniripsa de Brâkmar	3	non	aucune source (ni base, ni StarLoco)
+1120	Jibworknouille	3	oui	apparence connue, aucun placement connu
+1123	Poursuivant brâkmarien	3	non	aucune source (ni base, ni StarLoco)
+1128	Nibor Dépitré	3	non	aucune source (ni base, ni StarLoco)
+1129	Chef des renégats bontariens	3	non	aucune source (ni base, ni StarLoco)
+1130	Garde déguisé	3	non	aucune source (ni base, ni StarLoco)
+1131	Voleur de Brâkmar	3	non	aucune source (ni base, ni StarLoco)
+1133	Voleur de Brâkmar	3	non	aucune source (ni base, ni StarLoco)
+1134	Voleur de Brâkmar	3	non	aucune source (ni base, ni StarLoco)
+1135	La Gonflante	3	non	aucune source (ni base, ni StarLoco)
+1166	Dikaprio	3	non	aucune source (ni base, ni StarLoco)
+1216	Goultard	3	non	aucune source (ni base, ni StarLoco)
+1218	Goultard	3	non	aucune source (ni base, ni StarLoco)
+1220	Vendeur Bricoleur d'Astrub	3,5,6	oui	cellule non praticable (carte 12262, cellule 300)
+1222	Maître Pifo	3	non	aucune source (ni base, ni StarLoco)
+1224	Ali Macbeth	3	non	aucune source (ni base, ni StarLoco)
+1225	Sel Dawa	3	non	aucune source (ni base, ni StarLoco)
+1226	Pandale Douce	3	non	aucune source (ni base, ni StarLoco)
+1227	Phil Arthur	3	non	aucune source (ni base, ni StarLoco)
+1228	Baramine	3	oui	apparence connue, aucun placement connu
+1229	Laforay	3	non	aucune source (ni base, ni StarLoco)
+1230	Bob l'Enutrof	3	non	aucune source (ni base, ni StarLoco)
+1231	Garde Heury	3	non	aucune source (ni base, ni StarLoco)
+1232	Félix Nowel	3	oui	apparence connue, aucun placement connu
+1233	Zezette Nowel	2,3	oui	apparence connue, aucun placement connu
+1234	Syn Jorge	3	oui	apparence connue, aucun placement connu
+1235	Dédé Toure Neman	3	non	aucune source (ni base, ni StarLoco)

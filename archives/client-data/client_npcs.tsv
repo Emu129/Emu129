@@ -1,0 +1,963 @@
+id	nom	actions	en_base	place	accueil	etal
+1	Percepteur	3	1	0		0
+23	Charlotte	1,2,3	1	0	87	0
+26	Séline	1,3	1	0		0
+35	Laura Soho	1,3	1	0	102	0
+37	Amine	1,3	1	0	81	0
+38	Rish Claymore	1,2,3	1	0	100	0
+40	Filgar Feel	1,3	1	0		0
+41	Setag	1,3	1	0		0
+42	Zeurg	1,2,3	0	0		0
+43	Epuop Tik	1,2,3	1	0		0
+45	Rigal Main Crochue	1,3	1	0	98	0
+46	Elya Wood	1,2,3	0	0		0
+47	Edrige Valling	1,2,3	1	0	90	0
+51	Kelog Korflex	1,2,3	1	0	25	0
+52	Azra Lazarus	1,2,3	1	0		0
+53	Farle Ingalsse	1,2,3	1	0		0
+54	Shika Ingalsse	3	1	0		0
+55	Captain Iglout	3	0	0		0
+57	Bowisse	1,2,3	1	0	29	0
+58	Hanniboul Smisse	1,3	1	0	39	0
+59	Agrid Shakoku	1,2,3	1	0	33	1
+60	Harrys Corb	1,2,3	0	0		0
+61	Casper Van Brushing	1,2,3	0	0		0
+62	Graham Finame	1,3	1	0	38	0
+63	Abely Bobeule	1,3	0	0		0
+66	Ralgout	1,3	1	0	53	0
+78	Gardien du Kanojedo	3	1	0	411	0
+79	Hugo Bélo	1,2,3	0	0		0
+80	Grizmine	3	1	0		0
+81	Linda Malibou	1,2,3	1	0		0
+82	Boude Spenssour	3	1	0		0
+83	Teransse Houlle	3	1	0		0
+84	Vil Smisse	3	0	0		0
+87	Ded Aléïcar	2,3	0	0		0
+88	Lanseuft de Troille	2,3	0	0		0
+89	Aria Knofob	3	1	0	258	0
+90	Mori Arty	2,3	1	0	278	0
+91	Simgood le marin	2,3	1	0	283	0
+92	Hourax Hipipe	1,2,3	0	0		0
+93	Ale One	2,3	0	0		0
+94	Kwaker Vans	2,3	1	0	291	0
+95	Allen Déchakal	2,3	1	0		0
+96	Bellus Sel	3	0	0		0
+97	Karim Katékit	2,3	1	0		0
+98	Frankie	2,3	0	0		0
+99	Lara Soft	2,3	0	0		0
+100	Banquier	3	1	18	318	0
+101	Loopine	2,3	0	0		0
+102	Salamon Rudy	2,3	1	0		0
+103	Ely Woullack	3	1	0		0
+104	Keck Auprune	2,3	1	0		0
+105	Djonz	3	0	0		0
+106	Lee Aibig	2,3	0	0		0
+107	Lou Pachoups	2,3	1	0		0
+108	Ronsha	2,3	1	0	362	0
+109	Ness Laye	2,3	1	0	364	0
+110	Quincy Praïze	2,3	1	0	367	0
+111	Otho Laringo	2,3	1	0	370	0
+112	Ariz	2,3	1	0	373	0
+113	Téha Chicks	2,3	1	0		0
+114	Jimmy Rasta	2,3	1	0		0
+115	Aga Dou	1,2,3	1	0		0
+117	Bolzano Vieilletrasse	2,3	0	0		0
+118	Heûl Leise	2,3	1	0		0
+119	Assistant d'Otomaï 	2,3	1	0		0
+120	Max	2,3	1	0		0
+121	Koussein Trengon	2,3	0	0		0
+122	Ali Akelle	2,3	1	0	394	0
+123	Ozen Le sage	2,3	1	0		0
+124	Eowïne Fiole	2,3	0	0		0
+125	Drogho Cralasar	2,3	1	0		0
+127	Harry Stote	1,3	1	0	402	0
+128	Maître Roublard	3	0	0		0
+129	Eleveur de Dragoeuf	2,3	1	0	433	0
+132	Gregor Mendal	3	1	0		0
+133	Sosh	1,3	1	0		0
+134	Lily	3	1	0	460	0
+136	Lily	3	1	0	462	0
+137	Wa Wabbit	3	0	0		0
+139	Logel le Lenald	3	1	0	464	0
+140	Lilou la Lenald	3	1	0	465	0
+141	Wabbit du Matin Pewlant	3	1	0		0
+142	Logel le Lenald	3	1	0		0
+143	Wabbit du Midi Wayonnant	3	1	0	468	0
+144	Wabbit du Soiw Woulant	3	1	0		0
+145	Lenald des Temps Anciens	3	1	2		0
+146	Wob	3	1	0		0
+147	Gawde Wabbit	3	1	0		0
+148	Gawdien Dofus	3	0	0		0
+149	Gawdien Dofus	3	0	0		0
+151	Gropinson Cruaulé 	3	1	0	523	0
+153	Promoteur de l'agence Touriste	3	1	0		0
+154	Kib Roche	3	1	0	543	0
+155	Kanniboul cuisinier	3	1	1	546	0
+156	Issé Heau	2,3	0	0		0
+157	Employé de l'agence Touriste	3	1	0	550	0
+159	Kanniboul masque	3	0	0		0
+160	Moon	3	0	0		0
+161	Kara Hibe	2,3	1	0	591	0
+162	Ortimus	3	1	0	608	0
+163	Prêtre	1,3	1	1	613	0
+164	Cherlook Holmus	3	0	0		0
+165	Servante	3	0	0		0
+166	Uba Tessé 	1,3	1	0		0
+167	Kande Boffler	3	0	0		0
+168	Boff Chalon	3	1	0	624	0
+169	Vid Cheber	3	1	0		0
+170	Benn Zin	3	1	0	628	0
+171	Al Okab	3	0	0		0
+172	Alshain	3	0	0		0
+173	Rotabla le berger triste	3	1	0	646	0
+174	Altaïr	3	1	1	660	0
+175	Chaferfu	3	0	0		0
+176	Hel Munster	1,3	1	0	664	1
+177	Altaïr	3	1	1	677	0
+178	Don Rouann	3	1	0	681	0
+180	Amayiro	3	1	0		0
+181	Tarazed	3	0	0		0
+184	Tarche	3	1	0		0
+185	Dame Cloude	3	1	0	5533	0
+186	Niamuh Boulkier	3	1	0	950	0
+187	Shere Hacanon	3	1	0	950	0
+188	Finche Aticus	3	1	0		0
+189	Trev Pelsantery	3	1	0		0
+190	Rei Rosert	3	1	0	940	0
+191	Flora Retnie	3	1	0		0
+192	Hersa Griffe Sombre 	3	1	1	6420	0
+193	Arone	2,3,4	0	0		0
+194	Torche	3	1	1	930	0
+195	Père Furax		0	0		0
+196	Wogew l'hewmite	3	0	0		0
+197	Leonzi Trool	3	1	1	989	0
+198	Tabi de Grace Malcean	3	1	0		0
+199	Clara Daule	3	1	1	1226	0
+200	Layol Nidalap 	3	0	0		0
+201	Larry Poller	1,3	1	0		0
+202	Jett Marte	3	0	0		0
+203	William Lenglad	3	0	0		0
+204	Vicky Facheyon	3	1	0		0
+205	Maude Ere		1	0		0
+206	Erem Dran	3	1	0		0
+207	Larik Oubiac	3	1	0		0
+208	Nani Tago		1	0		0
+209	Gigi		1	1		0
+210	Neige		1	1		0
+211	Yvan Amarh	3	1	0		0
+212	Sen Eiser	3	1	0		0
+213	Galde Avout	3	1	0		0
+214	Hete Renelt	3	0	0		0
+215	Capitaine Alrok	3	1	1	970	0
+216	Onnel Passepat	3	1	1	950	0
+217	Grace Malcean	3	1	0		0
+218	Ruth Banke	3	0	0		0
+219	Majono Takubin		0	0		0
+220	Anik Mech	3	1	1	978	0
+221	Moub Reicifitra	1,3	1	1	936	0
+222	Chevalier Neuthr	3	0	0		0
+223	Doug Tulvin	3	1	1	950	0
+224	Milie Reilloc		0	0		0
+225	Gaï Tane	3	0	0		0
+226	Ecureuil clairvoyant	3	0	0		0
+227	Dike Tarak	3	1	0	1237	0
+228	Sanagouk		0	0		0
+229	Marsel Leax	3	1	0	1117	0
+230	Kaze koule	3	1	1	1113	0
+231	Ned Etsith	3	0	0		0
+232	Sey jissey		0	0		0
+233	Ture Inge	3	1	0		0
+234	Enoué Chupac		0	0		0
+235	Bill Iédebar	3	0	0		0
+236	Connie Vini	1,3	1	0		0
+237	Roca Charmé 	1,3	1	1	1033	0
+238	Tsog		0	0		0
+239	Musa 	1,3	1	0	1034	0
+240	Tavernier Feubuk	1,3	0	0		0
+241	Marge Gondersun	1,3	0	0		0
+242	Mak Gahan	3	1	1	1042	0
+243	Ivrogne anonyme	3	1	0	1049	0
+244	Tavernier Tabasse	1,3	1	0		0
+245	Seci Ves	3	1	1	1061	0
+246	Guerrier Brank Thoof	3	1	1	1070	0
+247	Guerrier Seta Bnamron	3	1	0	1071	0
+248	Guerrier Tink Berval	3	1	0	1228	0
+249	Guerrier Kad Maxy	3	1	0	1074	0
+250	Guerrier Jack Rottance	3	1	0	1091	0
+251	Guerrier Haco Norss	3	1	1	1075	0
+252	Guerrier Xale DuGros	3	1	0	1076	0
+253	Guerrier Nager Nacmeil	3	1	1	1077	0
+254	Guerrier Sivart Bicelk	3	1	1	1065	0
+255	Guerrier Bishom Pot	3	1	1	1080	0
+256	Kosuke Ichazum	1,3	0	0		0
+257	Capitaine Malfe	3	1	0		0
+258	Fryda Griffe-de-la-Nuit	3	1	1	1109	0
+259	Rekojel	3	1	0	1123	0
+260	Tek Apout	3	0	0		0
+261	Kazzy Duno	3	1	1	1114	0
+262	Allen Tokar	3	1	0	946	0
+263	Lansy Odsson		0	0		0
+264	Rafaj	3	1	1	1122	0
+265	Dante Sion	3	1	1	1106	0
+266	Baal O'Char	3	1	0	1103	0
+267	Diabalou	3	1	1	1107	0
+268	Mimi Fista	3	1	1	1121	0
+269	Vagabond	3	1	1		0
+270	Servante démoniaque	3	0	0		0
+271	Bout d'chair 	1,3	1	0	1105	0
+272	Roupi Chipon 	1,3	1	1		0
+273	Tadosse	3	1	0	1127	0
+274	Rucar	1,3	1	0	1124	0
+275	Runyac		0	0		0
+276	Oket		0	0		0
+277	Milone Corichel	1,3	1	0	1118	0
+278	Artok	1,3	1	0	1102	0
+279	Boulor	3	1	1	1104	0
+280	Sotsiah Peh	1,3	1	1		0
+281	Gymy Ro	3	1	1	1111	0
+282	ZolTAN	3	1	1	1133	0
+283	Trysy	3	1	1	1129	0
+284	Enamira	3	1	1	1108	0
+285	Fulsura	3	1	1	1110	0
+286	Nim Nei		0	0		0
+287	Tamiat	3	1	0	1128	0
+288	Koli	3	1	0	1115	0
+289	Sperwel	3	1	1	1116	0
+290	Iakos	3	1	0	1112	0
+291	Sanglier des plaines		1	1		0
+292	Tavernier Bagrutte	1,3	1	1	4523	1
+293	Tavernier Alakarte	1,3	1	3		1
+294	Tavernier Chopenbois	1,3	0	0		0
+295	Tavernier Pinchaut	1,3	0	0		0
+296	Tavernier Ferayeur	1,3	0	0		0
+297	Oshimo	1,2,3,4	1	1	1150	0
+298	Nissacram	3	1	1		0
+300	Bhan Laka	1,3	0	0		0
+301	Gringo		1	0		0
+302	Gringa		1	0		0
+303	Gringu		1	0		0
+304	Gringi		1	0		0
+305	Jerhyn Gholein	3	0	0		0
+306	Ala Raine	1,3	0	0		0
+307	Tabach le Greffier	3	1	1	1206	0
+308	Aigurraf le Greffier	3	1	0		0
+309	Ybaul, Greffière	3	1	0		0
+310	Kaffra Kyper	3	1	0	1212	0
+311	Chevalier Hertuen	3	0	0		0
+312	Bruli Ounim	1,3	1	0	1230	0
+313	Rika Charmé 	1	1	1		0
+314	Huta Wouite	1,3	1	0		0
+315	Paro Cabanne	1,3	0	0		0
+316	Angelo Bolle	1,3	0	0		0
+317	Ixa Mustam		0	0		0
+318	Danathor	3	1	1	1298	0
+319	Rei Nisuc	3	1	1		0
+320	Trof Hapyus	3	1	0		0
+321	Krachan Porterr	1,3	1	0	1284	0
+322	Kro Burk	3	1	0	1285	0
+323	Jiaye Djaul	1,3	1	0	1287	0
+324	Kwoker Djaul		1	0		0
+325	Ichassi Djaul	3	1	0	1289	0
+326	Malicia Misère	1,3	1	0	1290	0
+327	Reve Nocturne		1	0		0
+328	Aldir Atolmond	1,3	1	0	1291	0
+329	Ranj Thé 	3	1	0	1292	0
+330	Capitaine Essacarf	3	1	1	1288	0
+331	Houé Dapyus	3	1	0	1576	0
+332	Goldo Arak		1	0		0
+333	Colonel Lyeno	3	0	0		0
+334	Chevalier Nogard	3	1	1		0
+335	Sbab 	3	1	0	1319	0
+336	Capitaine Koda	3	1	1	1334	0
+337	Gobelin	3	0	0		0
+338	Chef Milicien		1	0		0
+339	Milicien		1	0		0
+340	Greg Aougos		0	0		0
+341	Raaga	3	1	0	1369	0
+342	Raaga	3	0	0		0
+343	Sentinelle Tevi Lup	3	1	1	1391	0
+344	Sentinelle Chô Peleux	3	1	0	1386	0
+345	Sentinelle Yourig Ella	3	1	0		0
+346	Sentinelle Eche Pediot	3	1	0	1389	0
+347	Sentinelle Emide Routte	3	1	0	1395	0
+348	Garde Pritt Ganslante	3	0	0		0
+349	Garde Herviss Ganslante	3	0	0		0
+350	Garde Aybou Ganslante	3	0	0		0
+351	Satirev Refibrom 	3	0	0		0
+352	Coupable I	3	0	0		0
+353	Coupable II	3	0	0		0
+354	Coupable III	3	0	0		0
+355	Rimaraf		1	0		0
+356	Mèr	3	0	0		0
+357	Puja Mustam	3	1	0	1446	0
+358	Gardien Ace Bruth	3	1	0	1457	0
+359	Ecureuil attachant	3	1	0		0
+360	Ecureuil savant	3	1	0		0
+361	Ecureuil séduisant	3	1	0		0
+362	Ecureuil ambulant	3	1	0	1468	0
+363	Chevalier Fougarde	3	1	1		0
+364	Trojen Tihpor	3	1	0	843	0
+365	Mulic Bere	3	1	0	1500	0
+366	Meneur Rocopal	3	1	1	1503	0
+367	Domen	3	1	0		0
+368	Chafer Archer		0	0		0
+369	Heticili Ufot 	3	0	0		0
+370	Guf Ruheu	3	0	0		0
+371	Reuth Rezed	3	0	0		0
+372	Mente Heur 	3	0	0		0
+373	Ecureuil miraculeux	3	1	0	1584	0
+374	Gelée Royale Bleue	3	0	0		0
+375	Gelée Royale Citron	3	0	0		0
+376	Gelée Royale Fraise	3	0	0		0
+377	Gelée Royale Menthe	3	0	0		0
+378	Ganymède	3	0	0		0
+379	Brik Enbroc	1,3	1	1	1621	0
+380	Frye Handiz	3	1	1	1619	0
+382	Ganymède	3	0	0		0
+383	Girle Pylote	3	1	6	1626	0
+384	Chaki Triss	1,3	1	0		0
+385	Deneb Okab	3	0	0		0
+386	Pousse-pousse		1	2		0
+387	Yan Chenap	3	1	1	1622	0
+388	Efu Irtaface	3	1	1	1697	0
+389	Mama Ayuto	3	1	1	1627	0
+391	Mam Hikofre	3	1	0		0
+392	Tarazed	3	0	0		0
+393	Yova Etna	3	1	0	1640	0
+394	Marine Lond	3	1	1	1644	0
+395	Dicenai Lond	3	1	1	1645	0
+396	Faur Inkaisse	3	1	1	1686	0
+397	Maxims	1,3	1	1	1647	0
+398	Hinss Hairt	3	1	1	1648	0
+399	Belguel Cul-Talon	3	1	1	1667	0
+400	Krip Soue	3	1	1	1661	0
+401	Bullie Duble 	1,3	1	1	1642	0
+402	Sû Benhir 	1,3	1	1	1662	0
+403	Frank Genis	3	1	1	1660	0
+404	Miss Reeze Teurf	1,3	1	1	1649	0
+405	Notend Less	3	1	1	1680	0
+406	Fey Gnan	3	1	1	1681	0
+407	Pat Pott	3	1	1	1677	0
+408	Rudla Faurtune	3	1	1	1646	0
+409	Ze Krow	1,3	1	1	1671	0
+410	Ka Tuor	3	1	1	1672	0
+411	Bouftocornus		1	1		0
+412	Longibouftus		1	1		0
+413	Bworkitus		1	1		0
+414	Dragominotorus		1	2		0
+415	Fleutus Riktus	3	1	1	2473	0
+416	Gorko Casku	3	1	1	1687	0
+417	Nours Eulbu		1	1		0
+418	Vylag Hoise	3	1	0	2472	0
+419	Trool Farceur		1	1		0
+420	Trool Rieur		1	1		0
+421	Trool Blagueur		1	1		0
+422	Limine Bryone	3	0	0		0
+423	Silimote Fougaris	3	1	0	4565	0
+424	Tajide Ragalde	3	1	0	4565	0
+425	Elisa Granite	3	1	0		0
+426	Eluhise Valing	3	1	0	1733	0
+427	Rihine Pléhouverte	3	1	0		0
+428	Sirmine Daguiero	3	1	1		0
+429	Hirpine Fécalamité 	3	0	0		0
+430	Félénie Grismina	3	1	0		0
+431	Lisa Modas	3	0	0		0
+432	Emilie Yuh	3	1	0		0
+433	Juhdo Peule	3	0	0		0
+434	Orlando Peule	3	1	1	1771	0
+435	Haïkido Peule	3	0	0		0
+436	Brigitebardo Peule	3	0	0		0
+437	Marlonebrando Peule	3	1	0	1758	0
+438	Ricardo Peule	3	1	0		0
+439	Bernardo Peule	3	1	0	1767	0
+440	Edmondo Peule	3	1	0		0
+441	Ninetainedo Peule	3	1	1	1773	0
+442	Micado Peule	3	1	0	1770	0
+443	Makdo Peule	3	1	0		0
+444	Kib Roche	3	0	0		0
+446	Henual		0	0		0
+447	Wally Elconom	3	1	0	2829	0
+448	Eilof Aledec	3	1	1	1840	0
+449	Erty Trapchet	3	1	1	1841	0
+450	Yke Harou	3	1	1	2104	0
+451	Pleur Nycheuz	3	1	1	1910	0
+452	Oz Dralett	3	1	1	1878	0
+453	Marp	3	1	1	1879	0
+454	Louc Drif	3	1	0	1885	0
+455	Seria	3	1	1	1888	0
+456	Fuu Yie	3	0	0		0
+457	Soki	3	1	1	1845	0
+458	Aida	3	1	1		0
+459	Yol Grivind	3	0	0		0
+460	Locette Lurnbell	3	0	0		0
+461	Gros piou		0	0		0
+462	Shani Sings	1,3	1	1	1918	1
+463	Sam Croa	1,3	1	1	1903	0
+464	Tek Abir	1,3	1	1	1930	1
+465	Yve Konpetmin	3	1	1	1944	0
+466	Tekat Bra		0	0		0
+467	Alit Elfminate	3	1	1	1856	0
+468	Menge Paca	3	1	1	1895	0
+470	Phite Pouque	3	1	1	2265	0
+471	Allisteria	3	1	2	7142	0
+472	Saketsu	1,3	1	1	2115	0
+473	Montrakwartz	3	1	1	2012	0
+474	Mon'Hawt'Wit'	3	1	1	2140	0
+475	Ogivol Scalarcin	3	0	0		0
+476	Jim Fleps	3	1	1	1978	0
+477	Grand-mère	3	1	1	1852	0
+478	Ztiv Oztin	3	1	1	1979	0
+479	Nepra Lido	3	1	1	2248	0
+480	Setsinbol	3	1	1	2080	0
+481	Joe Pierlivet	3	1	1	7143	0
+482	Deudoiné 	1,3	1	1	2163	0
+483	Ticra	3	1	1	2083	0
+484	Oli Venders	1,3	1	1	2072	0
+485	Clint Pot	3	1	1	2074	0
+486	Nibé Lulle	1,3	1	1	2030	1
+487	Iolo Enchoua	3	1	1	2001	0
+488	Trois-Fleurs	3	1	0		0
+489	Howard le Simaisrien	3	1	1	2145	0
+490	Diver Birel	3	1	2	2292	0
+491	Soun Rinos	3	0	0		0
+492	Touh Flowa	3	1	1	1998	0
+493	Clyde Peus	3	1	1	2143	0
+494	Rok Elreuss	3	1	1	2028	0
+495	Meow Moew	3	1	1	7143	0
+496	Sadadi Sama	3	1	1	2064	0
+497	Abrazelon Sixgriffe	3	1	1	2221	0
+498	Fallanster	3	0	0		0
+501	Le Remplisseur	3	0	0		0
+502	Seth Sourcet	1,3	1	1	2168	0
+503	Enileda	1,3	1	1	2190	0
+504	Leon Edehcub	3	1	1	2462	0
+505	Gasdaure	3	1	1	2214	0
+506	Wilde Pyrite	3	0	0		0
+510	Ogivol Scalarcin		1	1		0
+511	Padgref Demoël		0	0		0
+512	Brumen Tinctorias		0	0		0
+513	Frakacia Leukocytine		0	0		0
+514	Nervous Brakdoun		0	0		0
+515	Fouduglen l'Ecureuil		1	0		0
+516	Qil Bil		1	0		0
+520	Essiac d'Engrape	3	1	1		0
+522	Al Etsop	3	1	1		0
+524	Louse Degraine	3	1	1		0
+525	Mercenaire d'Astrub	3	1	2	2369	0
+526	Mercenaire d'Astrub	3	1	2	2369	0
+527	Mercenaire d'Astrub	3	1	2	2369	0
+528	Mercenaire d'Astrub	3	1	1	2369	0
+529	Bouftou apprivoisé 	3	1	1	2291	0
+530	Bouftou apprivoisé 	3	1	1	2291	0
+531	Bouftou apprivoisé 	3	1	1		0
+532	Bouftou apprivoisé 	3	1	1		0
+533	Bouftou apprivoisé 	3	1	1	2291	0
+534	Uneul Nak	3	1	1	2271	0
+535	Unortel Nak	3	1	1	2276	0
+536	Unhorel Nak	3	1	1	2279	0
+537	Unkouy Nak	3	1	0	2284	0
+538	Gazpacho	3	1	1	2304	0
+540	Gazogen	3	1	1	2306	0
+541	Gazteropod	3	1	1	2307	0
+542	Gazoline	3	1	1	2309	0
+543	Ant Emicheun	3	1	1	2314	0
+544	Radlu Minite le Mineur Sombre	3	0	0		0
+545	Gwenolaz Barnumuze	3	1	1	2328	0
+546	Vendeur de Ressources d'Astrub	3,5,6	1	1	2330	0
+547	Vendeur Forgeron d'Astrub	3,5,6	1	1		0
+548	Vendeur Sculpteur d'Astrub	3,5,6	1	1	2330	0
+549	???	3	1	1		0
+550	Vendeur Mineur d'Astrub	3,5,6	1	1	2330	0
+551	Vendeur Paysan d'Astrub	3,5,6	1	1	2330	0
+552	Vendeur Cordonnier d'Astrub	3,5,6	1	1		0
+553	Vendeur Boucher d'Astrub	3,5,6	1	1	2330	0
+554	Vendeur Bûcheron d'Astrub	3,5,6	1	1		0
+555	Vendeur Bijoutier d'Astrub	3,5,6	1	1		0
+557	Vendeur Alchimiste d'Astrub	3,5,6	1	1	2330	0
+558	Emia Elliesol	1,3	1	1	2342	1
+559	Vendeur Poissonnier d'Astrub	3,5,6	1	1		0
+560	Vendeur Tailleur d'Astrub	3,5,6	1	1	2330	0
+561	Vendeur Boulanger d'Astrub	3,5,6	1	1	2330	0
+562	Vendeur Pêcheur d'Astrub	3,5,6	1	1		0
+563	Vendeur Chasseur d'Astrub	3,5,6	1	1		0
+564	Unterix Unter	1,3	1	1	2357	0
+565	Waldo Pyrite	3	0	0		0
+566	Walter Pyrite	3	0	0		0
+567	Vendeur Forgeron de Bonta	3,5,6	1	1	2330	0
+568	Vendeur Mineur de Bonta	3,5,6	1	0	2330	0
+569	Vendeur Sculpteur de Bonta	3,5,6	1	1		0
+570	Vendeur Alchimiste de Bonta	3,5,6	1	1	2330	0
+571	Vendeur Tailleur de Bonta	3,5,6	1	1	2330	0
+572	Vendeur Bijoutier de Bonta	3,5,6	1	1	2330	0
+573	Vendeur Cordonnier de Bonta	3,5,6	1	1		0
+574	Vendeur de Ressources de Bonta	3,5,6	1	1	2330	0
+575	Vendeur Boulanger de Bonta	3,5,6	1	1		0
+576	Vendeur Paysan de Bonta	3,5,6	1	1		0
+577	Bish Fone	1,3	1	1	1183	0
+578	Vendeur Bûcheron de Bonta	3,5,6	1	1		0
+579	Vendeur de Poisson de Bonta	3,5,6	0	0		0
+580	Vendeur de Viande de Bonta	3,5,6	1	1		0
+581	Vendeur Forgeron de Brâkmar	3,5,6	1	0		0
+582	Vendeur Mineur de Brâkmar	3,5,6	1	1		0
+583	Vendeur Sculpteur de Brâkmar	3,5,6	1	1		0
+584	Vendeur Alchimiste de Brâkmar	3,5,6	1	1	2330	0
+585	Vendeur Tailleur de Brâkmar	3,5,6	1	1	2330	0
+586	Vendeur Bijoutier de Brâkmar	3,5,6	1	1		0
+587	Vendeur Cordonnier de Brâkmar	3,5,6	1	1	2330	0
+588	Vendeur de Ressources de Brâkmar	3,5,6	1	1		0
+589	Vendeur Boulanger de Brâkmar	3,5,6	1	1		0
+590	Vendeur Paysan de Brâkmar	3,5,6	1	1		0
+591	Vendeur Bûcheron de Brâkmar	3,5,6	1	0	2330	0
+592	Vendeur de Viande de Brâkmar	3,5,6	1	1	2330	0
+593	Vendeur de Poisson de Brâkmar	3,5,6	1	1	2330	0
+594	Kana Petch	1,3	1	1	2391	1
+595	Yul Brinner	3	0	0		0
+596	Chipo Atufe	1,3	1	1	2399	1
+597	Ygat Chouse	1,3	1	1	2403	0
+598	Rose Artempeth	3	0	0		0
+599	Cirle Drawde	3	1	1	2410	0
+600	Latem Sa	3	1	1	2411	0
+601	Ahenn Peuh	3	1	1	2412	0
+602	Esuellat	3	1	1	2416	0
+603	Mercenaire d'Astrub	3	1	2	2369	0
+604	Mercenaire d'Astrub	3	1	1	2369	0
+605	Disciple mercenaire	1,3	1	2	2449	1
+606	Gardien	3	1	1	2450	0
+607	Disciple Roublard		0	0		0
+608	Krowbe Jondon 	3	1	1	2463	0
+609	Guy San Nolan	3	1	1	7143	0
+610	Manganeze Pyrite		0	0		0
+611	Tong Sten	3	0	0		0
+612	Sko Balt	3	0	0		0
+613	Toyo Dzink	3	1	1	2493	0
+614	Blouh Béryl	3	1	1	2489	0
+615	Kernite	3	0	0		0
+616	Brookite Pyrite	3	1	1	2491	0
+619	Papy nowal		0	0		0
+620	Amayiro (MAJ)	3	0	0		0
+621	Garde Chopynwa	3	1	0	2500	0
+622	Narber Dapiwa le Marchand	1,3	1	0		0
+623	Surivitna le Shaman	3	1	0		0
+624	Pyrite	3	0	0		0
+625	Conseiller Boyowa	3	1	0		0
+626	Conseiller Legawa	3	1	0		0
+627	Conseiller Rinsdwa	3	1	1	2522	0
+628	Conseiller Anshwa	3	1	1	2520	0
+629	Conseiller Nougwa	3	1	0		0
+630	Assistant Shaman	3	1	0		0
+631	Fleurawa la Marchande	3	1	0		0
+632	Le Grandapan	3	1	0		0
+633	Ronald le Sage Lenald	3	1	0		0
+634	Maître d'Akwadala	3	1	0	2672	0
+635	Plumawa la Marchande	3	0	0		0
+636	Maître de Feudala	3	1	0	2812	0
+637	Marchande Petite Etoile	3	0	0		0
+638	Chef Pandikaze	3	0	0		0
+640	Wanald le Sage Lenald	3	1	0	2744	0
+641	Maître de Terrdala	3	1	0		0
+642	Maître d'Aerdala	3	1	0		0
+643	Garde Aerdala	3	0	0		0
+644	Pandiwan Kenobi	3	0	0		0
+645	Bouwada	3	1	0		0
+646	Henual	3	0	0		0
+647	Poochan	3	1	1	2612	0
+648	Poochan	3	0	0		0
+649	Lanma	3	1	0		0
+650	Sli	3	1	0		0
+651	Nakunne	3	1	0		0
+652	Gèmpa Metoasa	3	0	0		0
+653	Gèmpa	3	1	0		0
+654	Maitre Pandasiman	3	1	0		0
+655	Henual	3	0	0		0
+656	Elogio	3	0	0		0
+657	Leurne	3	0	0		0
+658	Bawler	3	0	0		0
+659	Nergal	3	0	0		0
+660	Soukawa le Marchand	3	1	0		0
+661	Bazarwa la Marchande	3	1	0		0
+662	Pladawa	3	1	0		0
+663	Binzawa le Marchand	3	1	0		0
+664	Maître du Pandawushu	3	1	0		0
+665	Fourbyawa le Marchand	3	1	0		0
+666	Corserawa le Marchand	3	1	0		0
+667	Loudmerawa le Marin	3	1	0		0
+668	Capitaine Banwana	3	1	0		0
+669	Bobardawa le Marchand	3	1	0		0
+670	Bardawa le Marchand	3	0	0		0
+671	Camelotawa le Marchand	3	1	0		0
+672	Bushido Peule	3	0	0		0
+673	Dark Vlad	3	0	0		0
+674	Timouss	3	0	0		0
+675	Garde Tono Portwa	3	1	0	2803	0
+676	Garde Toide Grocwayo	3	1	0	2805	0
+677	Ipatsu Debanbwa		0	0		0
+678	Vendeur Bouclier de Pandala	3,5,6	1	1		0
+679	Ebru Of El	1,3	0	0		0
+680	Elviana Tirips	3	1	0	2831	0
+681	Stayfun Bonnawa	3	1	0	2843	0
+682	Boyrun Pticou	1,3	1	0		0
+683	Ledrob Terceséc	1,3	1	0	2861	0
+684	Divad Dleifrepok	3	1	0	1212	0
+685	Rok Gnorok		0	0		0
+686	Aermyne 'Braco' Scalptaras		0	0		0
+687	Musha l'Oni		0	0		0
+688	Marzwel le Gobelin		1	1		0
+689	Zatoïshwan		0	0		0
+690	Maître Djakky Chwan	3	0	0		0
+691	Dollarawan Le Banquier	3	1	0		0
+692	Yenawa le Banquier	3	1	0		0
+693	Tourist	3	1	1	2879	0
+694	Runago Gho	1,3	1	0	2880	0
+695	Runoga Gha	1,3	1	0	2880	1
+696	Maximus	3	0	0		0
+697	Penih Tencier	3	1	0	2949	0
+698	Vendeur d'âmes de Bonta	3,5,6	1	0		0
+699	Vendeur d'âmes de Brâkmar	3,5,6	1	0		0
+700	Garde Uboi Porefeu	3	1	0	2885	0
+701	Bulbig	3	0	0		0
+702	Tourista	3	1	1	2891	0
+703	Bwon Bargwain	3	0	0		0
+704	Narber Rihen Levihawa	1,3	1	0		0
+705	Maître Pandore	3	0	0		0
+706	Mamowa	3	1	0		0
+707	Zamawa	3	1	0		0
+708	Tanukouï San	3	0	0		0
+709	Berthawa	3	1	0	2945	0
+710	Peki Peki	3	0	0		0
+711	Tavernier du Ripate	1,3	1	1		0
+712	Bworkie	3	1	0	7071	0
+714	Vendeur Animaux de Bonta	3,5,6	1	1	2330	0
+715	Vendeur Animaux de Brâkmar	3,5,6	1	1	2330	0
+716	Vendeur de Documents de Bonta	3,5,6	1	1		0
+717	Vendeur Documents de Brâkmar	3,5,6	1	0		0
+718	Vendeur Runes de Bonta	3,5,6	1	0		0
+719	Vendeur Runes de Brâkmar	3,5,6	1	1		0
+720	Vendeur Bricoleur de Bonta	3,5,6	1	1		0
+721	Vendeur Bricoleur de Brâkmar	3,5,6	1	1		0
+722	Vendeur Milice de Bonta	3,5,6	1	1		0
+723	Milice de Brâkmar	3,5,6	1	1		0
+725	Nowa	3	1	1	2965	0
+726	Mage Ax 	3	1	1	2975	0
+727	Badufron chef mercenaire	3	1	1	2978	0
+729	Acidrik Fenlapanse	3	1	1	2984	0
+730	Nacf Virgil, vendeur de Parchemins	1,3	1	1	3004	0
+731	Test	3	0	0		0
+732	Nistracolamus	3	1	1	3016	0
+733	Arpagnagrobis	3	1	1		0
+734	Milicienne de Brâkmar	3	1	1	3027	0
+735	Milicienne de Bonta	3	1	1	3030	0
+736	Edgg Komb	3	1	1		0
+737	Vark Agram	3	0	0		0
+738	Oyster	3	1	1		0
+739	Kartier Tremai	3	0	0		0
+740	Haraquiri	3	1	0		0
+741	Rocco Fidelio	3	1	0		0
+742	Monabella	3	0	0		0
+743	Verumacha	3	1	0	3080	0
+744	Guedin Loursgro	3	0	0		0
+745	Squale Lerouge	3	1	0	3088	0
+746	Gemfé Labelle	3	1	0	3112	0
+747	Degui Quetiristou	3	1	1	3047	0
+748	Walak	3	1	0	6754	0
+749	Alka Traz		1	1		0
+750	Luki Loushiano		1	1		0
+751	Guan Tanamault		1	1		0
+752	Mashino	1,4	0	0		0
+753	Oshima	3,7	0	0		0
+754	Gardien Koalak	3	1	0	3161	0
+755	Koulosse	3	0	0		0
+756	Oshar Marif	3	0	0		0
+757	Maître Koalak (105)	3	1	0		0
+758	Kakolak	3	1	0	3138	0
+759	Frivolak	3	1	0	3142	0
+760	Skeunk	3	1	1	3143	0
+761	Rubise	3	1	0		0
+762	Emeraude	3	1	0		0
+763	Diamantine	3	1	1		0
+764	Saphira	3	1	0		0
+765	Liroye Merline	3	1	1	3150	0
+766	Fidji Merline	3	1	0	3154	0
+767	Bibliothécaire		0	0		0
+768	Marcelle Rouste	1,3	0	0		0
+769	Jean-Sol Patre	1,3	1	0	3155	0
+770	Nikos Monote	3	1	1	3156	0
+771	Klako	1,3	1	0	3160	0
+772	Krakotte	3	1	1	3162	0
+773	Tishima	4	0	0		0
+774	Virgil	3	1	0	3200	0
+775	Bowork	3	1	1	3172	0
+776	Magnus Magus	3	1	1	3173	0
+777	Kourk Ingalsse	3	0	0		0
+778	Kazy Ingalsse	3	0	0		0
+779	Halda Moccione	3	1	1	3177	0
+780	Mawy Ingalsse	3	1	1	3178	0
+781	El Scarador	3	1	1	3179	0
+782	Herman Capotie		0	0		0
+783	Lorkos	3	1	1	3204	0
+784	Fwoued	3	1	19	3216	0
+785	George Cash	3	1	0	3234	0
+786	Maître des clés	1	1	1		1
+787	Sister Halliwell	1	1	1		1
+788	Takeshi No Pain	1	1	1		1
+789	Ziho	3	1	1	3236	0
+790	Vendeur de runes	1,3	1	1		1
+791	Nopa Prespic	1	1	1		1
+792	Nopa Bouftou	1	1	1		1
+793	Nopa Bworker	1	1	1		1
+794	Nopa Abra	1	1	1		1
+795	Hector Nowel	3	0	0		0
+796	Obad	3	0	0		0
+797	Josette Taplane	3	1	1	3271	0
+798	Capitaine Igloute	3	1	2	3281	0
+799	Gardien du donjon des rats de Bonta	3	1	1	3292	0
+800	Gardien du donjon des rats de Brâkmar	3	1	2	3294	0
+801	Snobin Parchume	3	1	0		0
+802	Dainde Porteplume	3	1	1	3306	0
+803	Valcor	3	1	0		0
+804	Captain Starky	3	1	1	3314	0
+805	Piétinor le bourrin	3	1	0	3320	0
+806	Piélant	3	1	1	3322	0
+807	Maskara	3	1	1		0
+808	Koka Dekolak	3	1	1	3336	0
+809	Nounou Veauté 	1,3	1	3	3341	1
+810	Bouftouteater	3	1	1	3357	0
+811	Metag Robill	3	1	1	3370	0
+812	~Vendeur de chapeaux~	1	1	1		1
+813	Le maître des clefs	3	1	0	3379	0
+814	Pat Akess	3	1	0	3388	0
+815	Chris de Naire	3	1	1		0
+816	Bricky Brock	1	1	1		1
+817	Kal Vissi	3	1	0	3404	0
+818	Aperirel	3	1	0		0
+819	Monsieur El	3	1	1		0
+820	Madame El	3	1	1		0
+821	Paindep	3	0	0		0
+822	Marie Zoto	3	1	0		0
+823	Fred Austère	3	1	0		0
+824	Jorg Dy	3	1	1	3439	0
+825	Pol Bokuz	1,3	1	0		0
+826	Mouss Bouff	3	0	0		0
+827	essai mineur sombre [WIP]		0	0		0
+828	Bandit de gras chemin	3	0	0		0
+829	Moumoule essai		0	0		0
+830	Feldz Paffe	3	1	0	3535	0
+831	Krazybwork	3	0	0		0
+832	Bworkidais le paxifik	3	1	0		0
+833	Bworknroll	3	0	0		0
+834	Gobatchef	3	1	1	3473	0
+835	Raxitik	3	1	0		0
+836	Gobiere Trokeur	2,3	1	0		0
+837	Plastik Gobelait	3	0	0		0
+838	Titi Gobelait	3	0	0		0
+839	Pinta Gone	3	1	0		0
+840	Bworkcelhaine	3	0	0		0
+841	Mulou Grankrok	3	0	0		0
+842	Bworkepik	3	1	0		0
+843	Struk'toer Nhin	3	1	1	3536	0
+844	Chef Bworkestre	3	1	0		0
+845	Gobriel	3	1	0		0
+846	Jicé Aouaire	3	1	1	3678	0
+847	Arietta Fiole	3	1	1	3573	0
+848	Potan Nhin	3	1	1	3588	0
+849	Contremaître Ikul	3	1	1	3596	0
+850	Poss'Ybel Nhin	3	1	1	3609	0
+851	Bworkcine	3	0	0		0
+852	Gobrose	3	0	0		0
+853	Gobmichet	3	1	0		0
+854	Capitaine des Kerubims	3	1	1	3629	0
+855	Disskray Nhin	3	1	1	3636	0
+856	Str'huit Nhin	3	1	1	3646	0
+857	Posteur Nhin 	3	1	1	3655	0
+858	Pipelette Nhin	3	1	1	3658	0
+859	Xelorat Masket	3	1	1	3665	0
+860	Milicien Kerubim	3	1	1	3675	0
+861	Milicien Kerubim	3	1	1	3692	0
+862	Milicien Kerubim	3	1	1	3693	0
+863	Paysan d'Incarnam	3	1	1	3739	0
+864	Gilles Caper	3	1	1	3698	0
+865	Galileo Maginifico	3	1	1	3701	0
+866	Semper Idefix	3	1	1	3704	0
+867	Tom Legeux	3	1	1	3705	0
+868	Evayée Doureve	3	1	1	3706	0
+869	Piou	3	1	1	3710	0
+870	Tenva Lakruche	3	1	1	3720	0
+871	Laura Thée	3	1	1	3726	0
+872	Grobid Le Vétéran Kerubim	3	1	1	3731	0
+873	Milicien Kerubim	3	1	1	3761	0
+874	Anta Brok	2,3	1	1	3763	0
+875	Amaché Ganymede	3	1	7	3766	0
+876	Atapé Ganymede	3	1	7	3771	0
+877	Arevnyr Ganymede	3	0	0		0
+878	Aymé Tairnaile	3	1	1	3786	0
+879	Eek Mite	3	1	1	3794	0
+880	Ecraz Néhofite	3	1	1	3798	0
+881	Bûcheron d'Incarnam	3	1	1	3746	0
+882	Chasseur d'Incarnam	3	1	1	3697	0
+883	Pêcheur d'Incarnam	3	1	1	3745	0
+884	Zaulie Portklais	3	1	1	3813	0
+885	Matu Vuh	3	1	1	3822	0
+886	Ma'ster Donge	3	1	3	3829	0
+887	Marylork	3	1	1	3832	0
+888	Avaulé Ganymede 	3	1	1	3840	0
+889	Serveuse de Grobid	3	1	1	3848	0
+890	Habitué de la taverne	3	1	1	3849	0
+891	Lykhen Lesurviven	3	1	1	3855	0
+893	Conseiller Yse Vewybad	3	1	0		0
+894	Seth Zérauséro	3	0	0		0
+897	Intendant San Lavalss	3	1	0		0
+899	Frost Hize	1,3	0	0		0
+900	Al Blourrad	3	0	0		0
+902	Noble de la cour	3	1	0		0
+903	Dame de la cour	3	1	0		0
+904	Prince d'Wa	3	1	0	3984	0
+906	Bob Lenald	3	1	0		0
+907	Valet Deauj	3	0	0		0
+908	Valet Deauj		0	0		0
+911	Valet Lelisdanla	3	0	0		0
+912	Test		0	0		0
+913	Garde Montay	3,8	1	0		0
+914	Otomaï 	3	1	0	4058	0
+916	Trône d'Allister		1	0		0
+923	Mali Key	3	0	0		0
+924	Ursula en Tresses		0	0		0
+925	Capitaine Kradoc	3	1	4	4134	0
+926	Professeur Fournesol	3	1	1	4138	0
+927	Chevalier Noir et Rose	3	1	0	4137	0
+928	Gardien du Pont de la Mort	3	1	0	4122	0
+929	Polka Merer	3	1	1	4143	0
+930	Docteur Nauh	3	1	0		0
+931	Paulette Pain-bèche	3	1	1	4148	0
+932	Jean Nauh	3	0	0		0
+933	Docteur Morose	3	1	0	4167	0
+934	Jeanne Morose	3	1	0	4162	0
+935	Spitte Fayeur	3	1	0	4172	0
+936	Flip Flap	3	1	1	4172	0
+937	Crocodaille Dandi	3	1	0	4181	0
+938	Kolibrie	3	1	0	4182	0
+939	Kito	3	1	0	4172	0
+940	Peggy la Porkass	3	1	0	4172	0
+941	Tina Montini	3	1	0	4191	0
+942	Capitaine Flams	3	1	0	4192	0
+943	Mulèze	3	1	2	4201	0
+944	Test Nyx [WIP]	3	0	0		0
+945	Razbitume	3	1	2	4205	0
+946	Chachka	3	1	0	4206	0
+947	Lack		0	0		0
+949	Jock		0	0		0
+950	Berkzoy		0	0		0
+952	Vendeur de parchemins	1,3	1	1	4225	1
+954	Kroula	3	1	0	4226	0
+955	Hélène Meyer	3	0	0		0
+956	Kimiya	3	0	0		0
+957	Denis Brouillard	3	1	0	4235	0
+958	Classman	1	1	1		1
+959	Craqueleur Poli Poli	3	1	0		0
+960	Pauquet [WIP]		0	0		0
+962	Exoram	3	0	0		0
+963	Xephirès	3	0	0		0
+964	Tertofi Ablaru	3	1	1	4345	0
+965	Ekusoyk Ubnan	3	0	0		0
+966	Xarthan	3	0	0		0
+968	Chef des espions	3	0	0		0
+969	Tacticien de Bonta	3	0	0		0
+970	Puissant milicien bontarien	3	0	0		0
+971	Norb	3	1	0	4469	0
+972	Nara	3	0	0		0
+973	Commandant bontarien Kad	3	0	0		0
+974	Milicien équipé 	3	0	0		0
+975	Archère équipée	3	0	0		0
+977	Turorte	3	0	0		0
+978	Thanos	3	1	0	4665	0
+979	Espion blessé 	3	0	0		0
+980	Agent de Brâkmar	3	0	0		0
+981	Espion en fuite	3	0	0		0
+982	Iop en cape brâkmarienne	3	0	0		0
+983	Marquis	3	1	0		0
+984	Sadida en cape bontarienne	3	0	0		0
+1010	Merlan l'Enchaîneur	3	0	0		0
+1012	Kapi Taigne	3	1	0	5117	0
+1034	Bibiblop	3	1	3	5402	0
+1035	Ronan le Blagueur	3	0	0		0
+1036	Ernesto Rouste	3	1	0	5471	0
+1037	Lina Vortald	3	1	1		0
+1041	Morrie Gane	3	1	1	5517	0
+1042	Raymond Santho	3	1	1	5546	0
+1043	Âme de Terra Tibya	3	0	0		0
+1045	Eni Hoube	3	1	1	5549	0
+1046	Terra Tibya	3	0	0		0
+1047	Espionne Brâkmarienne	3	0	0		0
+1048	Mac Ronald	3	0	0		0
+1049	Terra Cogita	3	0	0		0
+1050	Renégat bontarien	3	0	0		0
+1051	Dépouille de renégat	3	0	0		0
+1053	Vendeur de Dofus	1	1	1		1
+1054	Boumawa	3	1	1	5775	0
+1076	Doro le Blak	3,7	1	0	5788	0
+1077	Assistante d'Otomaï 	3	1	0	6122	0
+1080	Trok	2,3	1	0	5935	0
+1088	Snori Nairb	3	1	1	6169	0
+1090	Pandalida	3	1	0	6194	0
+1091	Xélora Busai	3	1	1	6215	0
+1092	Sabine	3	1	0	6249	0
+1093	Geôlier de Sabine	3	0	0		0
+1094	Chef des voleurs	3	0	0		0
+1095	Voleur de Brâkmar	3	0	0		0
+1096	Nana moche qui rit	3	0	0		0
+1097	Gardien du puits	3	0	0		0
+1098	Ybur Effel	3	1	1	6310	0
+1099	Highlambert	3	0	0		0
+1100	Riyou Tchevlakouk	3	1	1	6327	0
+1101	Chef du convoi	3	0	0		0
+1102	Bwak de feu	3	0	0		0
+1103	Lelievwe Pâle Pitane	3	1	0		0
+1104	Sim le Soft	3	1	0	6404	0
+1105	Nek'Ro Nomikon	3	0	0		0
+1106	Bandit des plaines	3	0	0		0
+1108	Ecaline	3	1	1	6443	0
+1109	Kate Woumane	3	1	1	6444	0
+1110	Grimpill	3	1	0		0
+1111	Corbac		1	1		0
+1112	Garde de la tour	3	0	0		0
+1113	Gueurle	3	1	0	6437	0
+1114	Garde de convoi		1	0		0
+1115	Trape	3	0	0		0
+1116	Arlette Ba	3	0	0		0
+1117	Néforun	3	0	0		0
+1118	Dréna Nassema	3	0	0		0
+1119	Eniripsa de Brâkmar	3	0	0		0
+1120	Jibworknouille	3	1	0		0
+1121	Thomas Sacre	3	1	1	6728	0
+1123	Poursuivant brâkmarien	3	0	0		0
+1127	Emma Sacre	3	1	0		0
+1128	Nibor Dépitré 	3	0	0		0
+1129	Chef des renégats bontariens	3	0	0		0
+1130	Garde déguisé 	3	0	0		0
+1131	Voleur de Brâkmar	3	0	0		0
+1133	Voleur de Brâkmar	3	0	0		0
+1134	Voleur de Brâkmar	3	0	0		0
+1135	La Gonflante	3	0	0		0
+1140	Jissey Pandamme	3	1	0	6780	0
+1158	~Vendeur de capes~	1	1	2		1
+1162	Pavu Papry	3	1	1	7069	0
+1163	Klik Klak	3	1	0		0
+1165	Iturik	3	1	1		0
+1166	Dikaprio	3	0	0		0
+1216	Goultard	3	0	0		0
+1217	Norach	3	1	1	7545	0
+1218	Goultard	3	0	0		0
+1220	Vendeur Bricoleur d'Astrub	3,5,6	1	0		0
+1221	Vendeur Fées d'artifice	3,5,6	1	1	2330	0
+1222	Maître Pifo	3	0	0		0
+1223	~Oto Risette~	3	1	1	5452	0
+1224	Ali Macbeth	3	0	0		0
+1225	Sel Dawa	3	0	0		0
+1226	Pandale Douce	3	0	0		0
+1227	Phil Arthur	3	0	0		0
+1228	Baramine	3	1	0	7583	0
+1229	Laforay	3	0	0		0
+1230	Bob l'Enutrof	3	0	0		0
+1231	Garde Heury	3	0	0		0
+1232	Félix Nowel	3	1	0	7607	0
+1233	Zezette Nowel	2,3	1	0		0
+1234	Syn Jorge	3	1	0		0
+1235	Dédé Toure Neman	3	0	0		0

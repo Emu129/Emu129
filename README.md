@@ -154,6 +154,13 @@ options à Java, par exemple `-e JAVA_OPTS="-Xmx512m"`.
 
 Construire l'image soi-même : `docker build -t emu129 .`
 
+### Déploiement automatique (Dokploy)
+
+Après chaque push sur `main`, une fois l'image `latest` publiée, la CI appelle le webhook de déploiement Dokploy :
+le serveur hébergé se met à jour tout seul. L'URL du webhook est dans le secret `DOKPLOY_DEPLOY_URL` du dépôt
+(Settings, Secrets and variables, Actions) ; sans lui, la CI publie l'image sans déployer. Le client navigateur
+([Emu129-client-ruffle](https://github.com/RawZ06/Emu129-client-ruffle)) fait de même avec son propre secret.
+
 ## Architecture
 
 Architecture hexagonale : le domaine au centre, les cas d'usage autour, les adaptateurs à

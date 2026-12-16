@@ -42,7 +42,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Docker Hub refuse parfois les téléchargements des runners (429, authentification) :
+      # buildkit et les images de base passent par le miroir de Google.
       - uses: docker/setup-buildx-action@v4
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Log in to ghcr.io
         if: github.event_name != 'pull_request'

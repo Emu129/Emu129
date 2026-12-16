@@ -14,6 +14,7 @@ import fr.emu129.application.port.out.ClientMapLibrary;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.ContactRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
+import fr.emu129.application.port.out.DungeonRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameTicketStore;
@@ -60,6 +61,7 @@ import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.social.ExpressService;
 import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.PartyService;
+import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.WanderMonstersService;
@@ -206,19 +208,26 @@ class ApplicationConfiguration {
                                             Gifts gifts, MapPopulations populations, NpcRepository npcs,
                                             MonsterRepository monsters, Progressions progressions,
                                             CombatDataRepository combat, Inventories inventories, Lives lives,
-                                            FightService fights) {
+                                            FightService fights, Dungeons dungeons) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions,
-                new CombatCommands(combat, monsters, progressions, inventories, lives), Optional.of(fights));
+                new CombatCommands(combat, monsters, progressions, inventories, lives), Optional.of(fights),
+                Optional.of(dungeons));
+    }
+
+    @Bean
+    Dungeons dungeons(DungeonRepository dungeons, CharacterRepository characters) {
+        return new Dungeons(dungeons, characters, new SplittableRandom());
     }
 
     @Bean
     FightService fightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                               CombatDataRepository combat, MonsterRepository monsters, Inventories inventories,
                               SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                              SavePoints savePoints, FightScheduler scheduler) {
+                              SavePoints savePoints, FightScheduler scheduler, Dungeons dungeons) {
         return new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
-                progressions, gifts, savePoints, scheduler, Clock.systemUTC(), new SplittableRandom());
+                progressions, gifts, savePoints, scheduler, Optional.of(dungeons), Clock.systemUTC(),
+                new SplittableRandom());
     }
 
     @Bean

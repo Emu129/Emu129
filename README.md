@@ -55,6 +55,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   une défaite, un nouveau groupe apparaît sur la carte (le même pour un groupe fixe ; jamais pour un groupe
   posé par un maître du jeu). Pas encore : effets qui durent (poisons, bonus, retraits de PA/PM, états),
   poussées et invocations, attaques à l'arme, animations des sorts.
+- Donjons (31) : le gardien à l'entrée fait entrer dans la première salle quand on choisit « donner la clef »,
+  sans la demander pour l'instant. Chaque victoire dans une salle envoie les vainqueurs, ensemble, dans la salle
+  suivante (au hasard parmi plusieurs dans un labyrinthe), et le groupe de la salle revient pour les suivants. Une
+  salle gardée par un groupe fixe n'a plus de groupes au hasard. Pas encore : clefs et trousseau, gardiens qui ne
+  parlent que sur certaines cartes (Chêne Mou, Minotot, Grotte Hesque, Squelettes), sortie de quelques dernières
+  salles.
 - Console des maîtres du jeu (touche ²) :
 
 | Commande | Effet |
@@ -75,6 +81,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `MOBPOOL` | lister les monstres qui peuvent apparaître sur la carte, avec leurs niveaux |
 | `MOBPOOL ADD <monstre> [niveau]` / `MOBPOOL DEL <monstre> [niveau]` | ajouter ou retirer un monstre du pool de la carte ; sans niveau, tous ses grades |
 | `NPCADD <pnj> [orientation]` | poser un PNJ sur ta cellule, tourné comme toi ou selon l'orientation (0 à 7) |
+| `DUNGEON [numéro\|nom]` | lister les donjons, ou entrer dans la première salle de l'un d'eux, ex. `DUNGEON bouftou` |
 | `WIN` | gagner tout de suite le combat en cours : tous les monstres tombent |
 | `NPCDEL [cellule]` | retirer le PNJ sur ta cellule ou juste à côté, ou celui de la cellule donnée |
 

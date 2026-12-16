@@ -18,6 +18,7 @@ import fr.emu129.infrastructure.persistence.JdbcBreedRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcCombatDataRepository;
 import fr.emu129.infrastructure.persistence.JdbcContactRepository;
+import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
@@ -88,6 +89,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcExperienceRepository experienceRepository(WorldDatabase world) {
         return new JdbcExperienceRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcDungeonRepository dungeonRepository(WorldDatabase world) {
+        return new JdbcDungeonRepository(world.jdbc());
     }
 
     @Bean

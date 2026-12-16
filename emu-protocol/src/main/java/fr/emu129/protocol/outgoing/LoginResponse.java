@@ -40,6 +40,17 @@ public sealed interface LoginResponse extends ServerMessage {
         }
     }
 
+    /**
+     * AlEd : le compte était déjà connecté ailleurs, cette autre connexion vient d'être fermée. Le client affiche
+     * « Tu viens de déconnecter un personnage utilisant déjà ce compte. » et revient à l'écran de connexion.
+     */
+    record PreviousConnectionClosed() implements LoginResponse {
+        @Override
+        public String encode() {
+            return "AlEd";
+        }
+    }
+
     /** Ad : pseudo affiché. */
     record Nickname(String nickname) implements LoginResponse {
         @Override

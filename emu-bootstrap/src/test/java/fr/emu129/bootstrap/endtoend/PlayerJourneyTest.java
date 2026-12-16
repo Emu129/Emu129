@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +16,12 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.sqlite.SQLiteDataSource;
 
+import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.bootstrap.config.ServersLifecycle;
+import fr.emu129.domain.account.AccountDraft;
+import fr.emu129.domain.account.SecretChallenge;
+import fr.emu129.domain.account.Username;
 import fr.emu129.protocol.codec.AddressCipher;
 import fr.emu129.protocol.codec.ConnectionKey;
 import fr.emu129.protocol.codec.PasswordCipher;
@@ -44,18 +50,40 @@ class PlayerJourneyTest {
     @Autowired
     private ServersLifecycle servers;
 
-    private String logIn() throws Exception {
-        try (FakeClient login = new FakeClient(servers.loginPort())) {
-            String hello = login.read();
-            assertThat(hello).startsWith("HC").hasSize(2 + ConnectionKey.LENGTH);
-            ConnectionKey key = new ConnectionKey(hello.substring(2));
+    @Autowired
+    private AccountRepository accounts;
 
-            login.send("1.29.1", "admin", PasswordCipher.encrypt("admin", key), "Af");
-            assertThat(login.read()).isEqualTo("AdAdmin");
+    @Autowired
+    private PasswordHasher passwordHasher;
+
+    /** Un second compte : un même compte ne peut avoir qu'une connexion de jeu à la fois. */
+    @BeforeEach
+    void createNeighbourAccount() {
+        if (accounts.findByUsername(new Username("voisin")).isEmpty()) {
+            accounts.add(new AccountDraft(new Username("voisin"), passwordHasher.hash("voisin"), "Voisin",
+                    new SecretChallenge("Qui ?", "moi"), 0));
+        }
+    }
+
+    private String logIn() throws Exception {
+        return logIn("admin");
+    }
+
+    /** Le mot de passe de chaque compte de test est son nom. */
+    private String logIn(String username) throws Exception {
+        try (FakeClient login = new FakeClient(servers.loginPort())) {
+            String first = sendCredentials(login, username);
+            if (first.equals("AlEd")) {
+                // La connexion de jeu d'un test précédent n'était pas encore fermée côté serveur : comme le
+                // vrai client, on recommence.
+                return logIn(username);
+            }
+            boolean admin = username.equals("admin");
+            assertThat(first).isEqualTo(admin ? "AdAdmin" : "AdVoisin");
             assertThat(login.read()).isEqualTo("Ac0");
             assertThat(login.read()).isEqualTo("AH1;1;110;1");
-            assertThat(login.read()).isEqualTo("AlK1");
-            assertThat(login.read()).isEqualTo("AQQuelle+est+la+réponse+?");
+            assertThat(login.read()).isEqualTo(admin ? "AlK1" : "AlK0");
+            assertThat(login.read()).isEqualTo(admin ? "AQQuelle+est+la+réponse+?" : "AQQui+?");
             assertThat(login.read()).isEqualTo("Af1|1|0|1|1");
 
             login.send("Ax");
@@ -70,9 +98,21 @@ class PlayerJourneyTest {
         }
     }
 
+    private static String sendCredentials(FakeClient login, String username) throws Exception {
+        String hello = login.read();
+        assertThat(hello).startsWith("HC").hasSize(2 + ConnectionKey.LENGTH);
+        ConnectionKey key = new ConnectionKey(hello.substring(2));
+        login.send("1.29.1", username, PasswordCipher.encrypt(username, key), "Af");
+        return login.read();
+    }
+
     /** Se connecte au serveur de jeu avec un nouveau ticket et lit la liste des personnages. */
     private FakeClient joinGameServer() throws Exception {
-        String ticket = logIn();
+        return joinGameServer("admin");
+    }
+
+    private FakeClient joinGameServer(String username) throws Exception {
+        String ticket = logIn(username);
         FakeClient game = new FakeClient(servers.gamePort());
         assertThat(game.read()).isEqualTo("HG");
         game.send("AT" + ticket);
@@ -105,7 +145,9 @@ class PlayerJourneyTest {
     private static String enterGame(FakeClient game, String id, String name) throws Exception {
         game.send("AS" + id);
         assertThat(game.read()).startsWith("ASK|" + id + "|" + name + "|");
-        assertThat(readUntil(game, "ILS2000")).contains("Rx0", "ZS0", "cC+*#%!pi$:?^@¤", "eL7667711|0", "Im189");
+        // Les canaux @ et ¤ ne s'ouvrent qu'aux maîtres du jeu.
+        assertThat(readUntil(game, "ILS2000")).contains("Rx0", "ZS0", "eL7667711|0", "Im189")
+                .containsAnyOf("cC+*#%!pi$:?^@¤", "cC+*#%!pi$:?^");
 
         game.send("GC1");
         assertThat(game.read()).isEqualTo("GCK|1|" + name);
@@ -141,7 +183,7 @@ class PlayerJourneyTest {
                             + ";-1;-1;-1;,,,,;0;;;;;0;;;|")
                     .containsPattern("\\|\\+350;1;0;-\\d+;537;-4;");
 
-            try (FakeClient second = joinGameServer()) {
+            try (FakeClient second = joinGameServer("voisin")) {
                 String iopId = createCharacter(second, "bou-tal|8|1|16711680|-1|255");
                 String seenBySecond = enterGame(second, iopId, "Bou-Tal");
                 assertThat(seenBySecond).startsWith("GM|+311;1;0;" + archerId + ";Archer;")
@@ -206,7 +248,7 @@ class PlayerJourneyTest {
             assertThat(first.read()).startsWith("As").contains("|275,275|");
             assertThat(first.read()).isEqualTo("Ow5|1000");
 
-            try (FakeClient second = joinGameServer()) {
+            try (FakeClient second = joinGameServer("voisin")) {
                 String iopId = createCharacter(second, "voisin|8|1|-1|-1|-1");
                 assertThat(enterGame(second, iopId, "Voisin")).contains(";Gardien;8;80^100;0;0,0,0,"
                         + (42 + Long.parseLong(gardienId)) + ";-1;-1;-1;," + hat + ",,,;");
@@ -236,6 +278,37 @@ class PlayerJourneyTest {
 
             game.send("AD" + id + "|admin");
             assertThat(game.read()).doesNotContain("Sadida");
+        }
+    }
+
+    @Test
+    void loggingInFromAnotherComputerDisconnectsTheFirstOne() throws Exception {
+        try (FakeClient firstComputer = joinGameServer()) {
+            String id = createCharacter(firstComputer, "nomade|10|1|-1|-1|-1");
+            enterGame(firstComputer, id, "Nomade");
+
+            try (FakeClient login = new FakeClient(servers.loginPort())) {
+                assertThat(sendCredentials(login, "admin")).isEqualTo("AlEd");
+                assertThat(login.isClosedByServer()).isTrue();
+            }
+            assertThat(readUntilClosed(firstComputer)).isTrue();
+
+            try (FakeClient secondComputer = joinGameServer()) {
+                enterGame(secondComputer, id, "Nomade");
+            }
+        }
+    }
+
+    /** Vide ce que le serveur a encore envoyé, puis dit s'il a fermé la connexion. */
+    private static boolean readUntilClosed(FakeClient client) throws Exception {
+        while (true) {
+            try {
+                client.read();
+            } catch (java.net.SocketTimeoutException silent) {
+                return false;
+            } catch (java.io.IOException closed) {
+                return true;
+            }
         }
     }
 }

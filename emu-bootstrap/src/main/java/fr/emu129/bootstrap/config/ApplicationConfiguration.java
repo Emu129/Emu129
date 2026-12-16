@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.BankRepository;
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ClientMapLibrary;
@@ -228,8 +229,9 @@ class ApplicationConfiguration {
 
     @Bean
     TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                                      NpcRepository npcs, TeleportService teleport, Gifts gifts) {
-        return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts);
+                                      NpcRepository npcs, TeleportService teleport, Gifts gifts,
+                                      BankRepository banks) {
+        return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks);
     }
 
     @Bean
@@ -255,8 +257,10 @@ class ApplicationConfiguration {
 
     @Bean
     ExchangeService exchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                                    ItemTemplateRepository itemTemplates, Inventories inventories) {
-        return new ExchangeService(presence, maps, populations, itemTemplates, inventories, new SplittableRandom());
+                                    ItemTemplateRepository itemTemplates, Inventories inventories,
+                                    BankRepository banks) {
+        return new ExchangeService(presence, maps, populations, itemTemplates, inventories, banks,
+                new SplittableRandom());
     }
 
     @Bean

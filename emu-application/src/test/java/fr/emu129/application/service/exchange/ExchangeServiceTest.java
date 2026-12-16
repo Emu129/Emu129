@@ -10,6 +10,7 @@ import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryBankRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
@@ -21,6 +22,7 @@ import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase.TradeRequest;
 import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.out.GameNotification;
@@ -29,6 +31,7 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterName;
@@ -80,8 +83,9 @@ class ExchangeServiceTest {
             .save(NOT_SOLD);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
             new RecordingEventPublisher(), characters, new MapPosition(ASTRUB, 311));
+    private final InMemoryBankRepository banks = new InMemoryBankRepository();
     private final ExchangeService exchange = new ExchangeService(presence, maps, populations, templates, inventories,
-            new SplittableRandom(7));
+            banks, new SplittableRandom(7));
     private final RecordingConnection buyerConnection = new RecordingConnection();
     private final RecordingConnection friendConnection = new RecordingConnection();
     private final PlayerCharacter buyer;
@@ -290,5 +294,138 @@ class ExchangeServiceTest {
         exchange.toggleReady(friend.id());
         assertThat(friendConnection.received()).doesNotHaveAnyElementsOfTypes(
                 GameNotification.TradeReadinessChanged.class);
+    }
+
+    // ------------------------------------------------------------------ coffre en banque
+
+    private Bank bankOf(PlayerCharacter character) {
+        return banks.load(character.accountId());
+    }
+
+    private static void assertOpensEmptyForFree(BankOpening opening) {
+        assertThat(opening).isInstanceOfSatisfying(BankOpening.Opened.class, opened -> {
+            assertThat(opened.paid()).isZero();
+            assertThat(opened.bank().items().items()).isEmpty();
+            assertThat(opened.bank().kamas()).isEqualTo(Kamas.ZERO);
+        });
+    }
+
+    @Test
+    void eachConsultationCostsOneKamaPerStoredItem() {
+        Item bread = give(buyer, BREAD, 10, List.of());
+        Item hat = give(buyer, HAT, 1, List.of(ItemEffect.fixed(125, 17)));
+        assertOpensEmptyForFree(exchange.openBank(buyer.id()));
+        assertThat(kamasOf(buyer)).isEqualTo(5_000);
+        exchange.offerItem(buyer.id(), bread.id().value(), 10);
+        exchange.offerItem(buyer.id(), hat.id().value(), 1);
+        exchange.leave(buyer.id());
+
+        assertThat(exchange.openBank(buyer.id())).isInstanceOfSatisfying(BankOpening.Opened.class, opened -> {
+            assertThat(opened.paid()).isEqualTo(2);
+            assertThat(opened.bank().items().items()).extracting(Item::template).containsExactly(BREAD, HAT);
+        });
+        assertThat(kamasOf(buyer)).isEqualTo(4_998);
+    }
+
+    @Test
+    void theBankStaysClosedToWhoCannotPay() {
+        banks.add(buyer.accountId(), new ItemDraft(BREAD, 5, Optional.empty(), List.of()));
+        PlayerCharacter poor = characters.add(new CharacterDraft(buyer.accountId(), new CharacterName("Pauvre"),
+                Breed.IOP, Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(ASTRUB, 100)));
+        enterGame.enterGame(poor, new RecordingConnection());
+
+        assertThat(exchange.openBank(poor.id())).isEqualTo(new BankOpening.TooExpensive(1));
+        exchange.offerKamas(poor.id(), -5);
+        assertThat(kamasOf(poor)).isZero();
+        assertThat(exchange.requestTrade(poor.id(), buyer.id().value())).isEqualTo(TradeRequest.SENT);
+    }
+
+    @Test
+    void depositedItemsStackInTheBankAndComeBackWithTheirEffects() {
+        Item bread = give(buyer, BREAD, 10, List.of());
+        Item hat = give(buyer, HAT, 1, List.of(ItemEffect.fixed(125, 17)));
+        Item worn = inventoryRepository.add(buyer.id(), new ItemDraft(NOT_SOLD, 1, Optional.of(EquipmentSlot.HAT),
+                List.of()));
+        exchange.openBank(buyer.id());
+
+        exchange.offerItem(buyer.id(), bread.id().value(), 4);
+        exchange.offerItem(buyer.id(), bread.id().value(), 40);
+        exchange.offerItem(buyer.id(), hat.id().value(), 1);
+        exchange.offerItem(buyer.id(), worn.id().value(), 1);
+        exchange.offerItem(buyer.id(), 999, 1);
+
+        assertThat(itemsOf(buyer)).containsExactly(worn);
+        assertThat(bankOf(buyer).items().items()).extracting(Item::template, Item::quantity, Item::effects)
+                .containsExactly(tuple(BREAD, 10, List.of()), tuple(HAT, 1, List.of(ItemEffect.fixed(125, 17))));
+        Item storedBread = bankOf(buyer).items().items().getFirst();
+        Item storedHat = bankOf(buyer).items().items().getLast();
+        assertThat(buyerConnection.received()).contains(
+                new GameNotification.ItemQuantityChanged(bread.id(), 6),
+                new GameNotification.ItemRemoved(bread.id()),
+                new GameNotification.BankItemChanged(new Item(storedBread.id(), BREAD, 4, Optional.empty(), List.of())),
+                new GameNotification.BankItemChanged(storedBread));
+
+        exchange.withdrawItem(buyer.id(), storedBread.id().value(), 3);
+        exchange.withdrawItem(buyer.id(), storedHat.id().value(), 5);
+        exchange.withdrawItem(buyer.id(), storedBread.id().value(), 0);
+
+        assertThat(bankOf(buyer).items().items()).singleElement().satisfies(left -> {
+            assertThat(left.id()).isEqualTo(storedBread.id());
+            assertThat(left.quantity()).isEqualTo(7);
+        });
+        assertThat(itemsOf(buyer)).extracting(item -> item.template().id(), Item::quantity, Item::effects)
+                .containsExactlyInAnyOrder(tuple(NOT_SOLD.id(), 1, List.of()), tuple(BREAD.id(), 3, List.of()),
+                        tuple(HAT.id(), 1, List.of(ItemEffect.fixed(125, 17))));
+        assertThat(buyerConnection.received()).contains(
+                new GameNotification.BankItemChanged(new Item(storedBread.id(), BREAD, 7, Optional.empty(), List.of())),
+                new GameNotification.BankItemRemoved(storedHat.id()));
+    }
+
+    @Test
+    void kamasGoBackAndForthWithoutExceedingEitherSide() {
+        exchange.openBank(buyer.id());
+
+        exchange.offerKamas(buyer.id(), 1_000);
+        assertThat(kamasOf(buyer)).isEqualTo(4_000);
+        assertThat(bankOf(buyer).kamas()).isEqualTo(new Kamas(1_000));
+        exchange.offerKamas(buyer.id(), 1_000_000);
+        assertThat(kamasOf(buyer)).isZero();
+        assertThat(bankOf(buyer).kamas()).isEqualTo(new Kamas(5_000));
+        exchange.offerKamas(buyer.id(), -300);
+        assertThat(kamasOf(buyer)).isEqualTo(300);
+        exchange.offerKamas(buyer.id(), Long.MIN_VALUE);
+
+        assertThat(kamasOf(buyer)).isEqualTo(5_000);
+        assertThat(bankOf(buyer).kamas()).isEqualTo(Kamas.ZERO);
+        assertThat(buyerConnection.received()).contains(new GameNotification.BankKamasChanged(1_000),
+                new GameNotification.BankKamasChanged(5_000), new GameNotification.BankKamasChanged(4_700))
+                .endsWith(new GameNotification.BankKamasChanged(0));
+    }
+
+    @Test
+    void theBankIsSharedByTheAccountAndKeepsItsOwnerBusy() {
+        Item bread = give(buyer, BREAD, 10, List.of());
+        exchange.openBank(buyer.id());
+        exchange.offerItem(buyer.id(), bread.id().value(), 10);
+        exchange.offerKamas(buyer.id(), 500);
+
+        assertThat(exchange.openShop(buyer.id(), merchant)).isInstanceOf(ShopOpening.Refused.class);
+        assertThat(exchange.openBank(buyer.id())).isInstanceOf(BankOpening.Refused.class);
+        assertThat(exchange.requestTrade(friend.id(), buyer.id().value())).isEqualTo(TradeRequest.BUSY);
+        exchange.leave(buyer.id());
+        assertThat(buyerConnection.received()).endsWith(new GameNotification.ExchangeClosed(false));
+        exchange.offerKamas(buyer.id(), -500);
+        assertThat(kamasOf(buyer)).isEqualTo(4_500);
+
+        assertThat(exchange.openBank(friend.id())).isInstanceOfSatisfying(BankOpening.Opened.class, opened -> {
+            assertThat(opened.bank().kamas()).isEqualTo(new Kamas(500));
+            assertThat(opened.bank().items().items()).singleElement().extracting(Item::quantity).isEqualTo(10);
+        });
+        PlayerCharacter stranger = characters.add(new CharacterDraft(new AccountId(2), new CharacterName("Autre"),
+                Breed.IOP, Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(ASTRUB, 100)));
+        enterGame.enterGame(stranger, new RecordingConnection());
+        assertOpensEmptyForFree(exchange.openBank(stranger.id()));
     }
 }

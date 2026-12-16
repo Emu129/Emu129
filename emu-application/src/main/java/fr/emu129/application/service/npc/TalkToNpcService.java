@@ -10,6 +10,7 @@ import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
+import fr.emu129.application.port.out.BankRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -25,7 +26,8 @@ import fr.emu129.domain.npc.NpcQuestion;
 /**
  * Suit la conversation de chaque joueur : seule une réponse proposée par la question en cours est acceptée.
  * Les effets d'une réponse s'enchaînent dans l'ordre : dons d'objets ou de kamas, puis question suivante,
- * téléportation ou fermeture. Une réponse sans effet ferme simplement le dialogue.
+ * téléportation, ouverture du coffre en banque ou fermeture. Une réponse sans effet ferme simplement le
+ * dialogue.
  */
 public final class TalkToNpcService implements TalkToNpcUseCase {
 
@@ -35,16 +37,18 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private final NpcRepository npcs;
     private final TeleportUseCase teleport;
     private final Gifts gifts;
+    private final BankRepository banks;
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
 
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                            NpcRepository npcs, TeleportUseCase teleport, Gifts gifts) {
+                            NpcRepository npcs, TeleportUseCase teleport, Gifts gifts, BankRepository banks) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
         this.npcs = Objects.requireNonNull(npcs, "npcs");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
+        this.banks = Objects.requireNonNull(banks, "banks");
     }
 
     @Override
@@ -95,6 +99,10 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                             ? new DialogStep.Teleported(teleported)
                             : new DialogStep.Ended();
                 }
+                case AnswerAction.OpenBank bank -> {
+                    conversations.remove(characterId);
+                    return new DialogStep.BankRequested();
+                }
                 case AnswerAction.EndDialog end -> {
                     conversations.remove(characterId);
                     return new DialogStep.Ended();
@@ -119,8 +127,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             return new DialogStep.Ended();
         }
         conversations.put(player.character().id(), new Conversation(npcActorId, question.get()));
+        long bankCost = question.get().mentionsBankCost()
+                ? banks.load(player.character().accountId()).openingCost()
+                : 0;
         return new DialogStep.Question(npcActorId, questionId,
-                question.get().parametersFor(player.character().name().value()), question.get().answers());
+                question.get().parametersFor(player.character().name().value(), bankCost), question.get().answers());
     }
 
     private record Conversation(int npcActorId, NpcQuestion question) {

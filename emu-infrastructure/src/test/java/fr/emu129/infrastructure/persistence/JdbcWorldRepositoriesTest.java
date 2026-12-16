@@ -145,6 +145,8 @@ class JdbcWorldRepositoriesTest {
         assertThat(npcs.countSpawns()).isGreaterThan(400);
 
         assertThat(npcs.findQuestion(318).orElseThrow().parameters()).containsExactly(DialogParameter.BANK_COST);
+        assertThat(npcs.findQuestion(318).orElseThrow().answers()).contains(259);
+        assertThat(npcs.findAnswer(259).orElseThrow().actions()).containsExactly(new AnswerAction.OpenBank());
         assertThat(npcs.findAnswer(605).orElseThrow().actions())
                 .contains(new AnswerAction.Teleport(new MapPosition(1856, 226)));
         assertThat(npcs.findQuestion(-5)).isEmpty();

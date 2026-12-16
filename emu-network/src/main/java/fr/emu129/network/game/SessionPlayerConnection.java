@@ -115,6 +115,12 @@ final class SessionPlayerConnection implements PlayerConnection {
                     changed.characterId().value(), changed.ready()));
             case GameNotification.ExchangeClosed closed ->
                     sink.send(new InGameResponse.ExchangeClosed(closed.completed()));
+            case GameNotification.BankItemChanged changed ->
+                    sink.send(new InGameResponse.StorageItemChanged(InGameMapper.toItem(changed.item())));
+            case GameNotification.BankItemRemoved removed ->
+                    sink.send(new InGameResponse.StorageItemRemoved(removed.itemId().value()));
+            case GameNotification.BankKamasChanged changed ->
+                    sink.send(new InGameResponse.StorageKamas(changed.kamas()));
             case GameNotification.FightJoined joined -> {
                 sink.send(new InGameResponse.FightJoined(joined.placementMillis(), joined.type().code()));
                 sink.send(new InGameResponse.FightPlaces(joined.places().challengers(), joined.places().defenders(),

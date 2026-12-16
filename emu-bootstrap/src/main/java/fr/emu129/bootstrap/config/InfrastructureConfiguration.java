@@ -14,6 +14,7 @@ import fr.emu129.infrastructure.event.InMemoryEventBus;
 import fr.emu129.infrastructure.lang.LangFiles;
 import fr.emu129.infrastructure.lang.ServerIdentity;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
+import fr.emu129.infrastructure.persistence.JdbcBankRepository;
 import fr.emu129.infrastructure.persistence.JdbcBreedRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcCombatDataRepository;
@@ -123,6 +124,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcInventoryRepository inventoryRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
         return new JdbcInventoryRepository(jdbc, templates);
+    }
+
+    @Bean
+    JdbcBankRepository bankRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+        return new JdbcBankRepository(jdbc, templates);
     }
 
     @Bean

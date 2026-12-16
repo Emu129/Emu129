@@ -653,6 +653,61 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** ECK5 : le coffre en banque s'ouvre. */
+    record BankOpened() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ECK5";
+        }
+    }
+
+    /** EL Oobjet;…;Gkamas : contenu du coffre (objets au format de l'inventaire, kamas s'il y en a). */
+    record StorageContent(List<ItemView> items, long kamas) implements InGameResponse {
+
+        public StorageContent {
+            items = List.copyOf(items);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder text = new StringBuilder("EL");
+            items.forEach(item -> text.append('O').append(item.encode()).append(';'));
+            if (kamas != 0) {
+                text.append('G').append(kamas);
+            }
+            return text.toString();
+        }
+    }
+
+    /** EsKO+objet|quantité|modèle|effets : un objet du coffre apparaît ou change de quantité. */
+    record StorageItemChanged(ItemView item) implements InGameResponse {
+        public StorageItemChanged {
+            Objects.requireNonNull(item, "item");
+        }
+
+        @Override
+        public String encode() {
+            return "EsKO+" + item.id() + '|' + item.quantity() + '|' + item.templateId() + '|'
+                    + ItemView.encodeEffects(item.effects());
+        }
+    }
+
+    /** EsKO-objet : un objet quitte le coffre. */
+    record StorageItemRemoved(long itemId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "EsKO-" + itemId;
+        }
+    }
+
+    /** EsKG montant : kamas dans le coffre. */
+    record StorageKamas(long kamas) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "EsKG" + kamas;
+        }
+    }
+
     // ------------------------------------------------------------------ combats
 
     /**

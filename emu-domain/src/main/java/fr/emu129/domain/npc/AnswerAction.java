@@ -42,4 +42,8 @@ public sealed interface AnswerAction {
             }
         }
     }
+
+    /** Le banquier ouvre le coffre du joueur ; le dialogue se ferme. */
+    record OpenBank() implements AnswerAction {
+    }
 }

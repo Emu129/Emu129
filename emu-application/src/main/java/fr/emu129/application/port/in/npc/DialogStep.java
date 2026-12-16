@@ -30,6 +30,10 @@ public sealed interface DialogStep {
         }
     }
 
+    /** Le joueur demande à consulter son coffre : le dialogue est terminé, le coffre reste à ouvrir. */
+    record BankRequested() implements DialogStep {
+    }
+
     /** Rien à dire : PNJ absent de la carte, muet, ou réponse qui ne correspond pas à la question. */
     record Refused(String reason) implements DialogStep {
 

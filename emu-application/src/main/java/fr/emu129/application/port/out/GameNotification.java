@@ -230,6 +230,24 @@ public sealed interface GameNotification {
     record ExchangeClosed(boolean completed) implements GameNotification {
     }
 
+    /** Un objet du coffre en banque apparaît ou change de quantité : son état complet. */
+    record BankItemChanged(Item item) implements GameNotification {
+        public BankItemChanged {
+            Objects.requireNonNull(item, "item");
+        }
+    }
+
+    /** Un objet quitte le coffre en banque. */
+    record BankItemRemoved(ItemId itemId) implements GameNotification {
+        public BankItemRemoved {
+            Objects.requireNonNull(itemId, "itemId");
+        }
+    }
+
+    /** Kamas désormais dans le coffre en banque. */
+    record BankKamasChanged(long kamas) implements GameNotification {
+    }
+
     /**
      * Le joueur entre dans un combat, en phase de placement.
      *

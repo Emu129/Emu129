@@ -20,7 +20,8 @@ import fr.emu129.domain.npc.NpcTemplate;
 
 /**
  * Place les PNJ et les groupes de monstres d'une carte. Les PNJ ont une place fixe ; les groupes
- * aléatoires prennent une cellule praticable libre, jamais un téléporteur pour ne pas bloquer un passage.
+ * aléatoires prennent une cellule de sol libre (jamais dans l'eau ni sur un décor), jamais un téléporteur pour
+ * ne pas bloquer un passage.
  */
 public final class MapPopulator {
 
@@ -71,7 +72,7 @@ public final class MapPopulator {
                 return;
             }
             List<Integer> freeCells = new ArrayList<>(layout.cells().stream()
-                    .filter(MapCell::walkable)
+                    .filter(MapCell::holdsMonsters)
                     .map(MapCell::id)
                     .filter(cell -> !taken.contains(cell))
                     .toList());
@@ -89,7 +90,7 @@ public final class MapPopulator {
     }
 
     /**
-     * Un nouveau groupe tiré au hasard selon les règles de la carte, sur une cellule praticable libre : celui
+     * Un nouveau groupe tiré au hasard selon les règles de la carte, sur une cellule de sol libre : celui
      * qui remplace un groupe vaincu.
      *
      * @param takenCells cellules à éviter (autres habitants, téléporteurs)
@@ -106,7 +107,7 @@ public final class MapPopulator {
                 .flatMap(Optional::stream)
                 .toList();
         List<Integer> freeCells = MapLayout.of(map).cells().stream()
-                .filter(MapCell::walkable)
+                .filter(MapCell::holdsMonsters)
                 .map(MapCell::id)
                 .filter(cell -> !takenCells.contains(cell))
                 .toList();

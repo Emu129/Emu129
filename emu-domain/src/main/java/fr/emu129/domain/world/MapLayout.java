@@ -14,6 +14,7 @@ public final class MapLayout {
     private static final int MOVEMENT_MASK = 56;
     private static final int MOVEMENT_SHIFT = 3;
     private static final int LINE_OF_SIGHT_MASK = 1;
+    private static final int ACTIVE_MASK = 32;
     private static final int OBJECT_HIGH_BIT_MASK = 2;
     private static final int OBJECT_HIGH_BIT_SHIFT = 12;
     private static final int OBJECT_INTERACTIVE_MASK = 2;
@@ -50,13 +51,16 @@ public final class MapLayout {
         for (int i = 0; i < values.length; i++) {
             values[i] = Math.max(0, CellAlphabet.valueOf(data.charAt(offset + i)));
         }
-        boolean walkable = ((values[BYTE_MOVEMENT] & MOVEMENT_MASK) >> MOVEMENT_SHIFT) != 0;
+        int movement = (values[BYTE_MOVEMENT] & MOVEMENT_MASK) >> MOVEMENT_SHIFT;
+        boolean walkable = movement != 0;
+        boolean active = (values[0] & ACTIVE_MASK) != 0;
         boolean lineOfSight = (values[0] & LINE_OF_SIGHT_MASK) != 0;
         int object = ((values[0] & OBJECT_HIGH_BIT_MASK) << OBJECT_HIGH_BIT_SHIFT)
                 + ((values[BYTE_OBJECT_FLAGS] & 1) << OBJECT_HIGH_BIT_SHIFT)
                 + (values[BYTE_OBJECT_MIDDLE] << SIX_BITS) + values[BYTE_OBJECT_LOW];
         boolean interactive = (values[BYTE_OBJECT_FLAGS] & OBJECT_INTERACTIVE_MASK) != 0;
-        return new MapCell(id, walkable, lineOfSight, interactive ? object : MapCell.NO_OBJECT);
+        return new MapCell(id, walkable, lineOfSight, interactive ? object : MapCell.NO_OBJECT, active,
+                movement);
     }
 
     public int width() {
@@ -77,6 +81,11 @@ public final class MapLayout {
 
     public boolean isWalkable(int cellId) {
         return cell(cellId).map(MapCell::walkable).orElse(false);
+    }
+
+    /** Vrai si un groupe de monstres peut se tenir sur la cellule : voir {@link MapCell#holdsMonsters()}. */
+    public boolean holdsMonsters(int cellId) {
+        return cell(cellId).map(MapCell::holdsMonsters).orElse(false);
     }
 
     /**

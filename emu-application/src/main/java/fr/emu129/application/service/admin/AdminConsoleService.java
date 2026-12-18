@@ -120,14 +120,6 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     }
 
     @Override
-    public ConsoleReply openConsole(CharacterId gameMaster) {
-        boolean allowed = presence.find(gameMaster).map(OnlinePlayer::gameMaster).orElse(false);
-        return allowed
-                ? ConsoleReply.of(ConsoleLine.success("Console ouverte. Tape HELP pour la liste des commandes."))
-                : ConsoleReply.of();
-    }
-
-    @Override
     public ConsoleReply execute(CharacterId gameMaster, String commandLine) {
         Optional<OnlinePlayer> admin = presence.find(gameMaster);
         if (admin.isEmpty()) {

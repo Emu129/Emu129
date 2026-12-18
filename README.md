@@ -88,8 +88,16 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   salle gardée par un groupe fixe n'a plus de groupes au hasard. Pas encore : clefs et trousseau, gardiens qui ne
   parlent que sur certaines cartes (Chêne Mou, Minotot, Grotte Hesque, Squelettes), sortie de quelques dernières
   salles.
-- Console des maîtres du jeu (touche ², ou `!admin` dans le tchat en secours sur Linux, Mac ou un clavier sans ² ;
-  le client garde pour lui les commandes en `/`, d'où le `!`) :
+- Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
+  connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
+  Pour en ajouter une : `ChatCommandService.register`, en disant qui peut l'utiliser.
+
+| Commande | Pour | Effet |
+| --- | --- | --- |
+| `!help` (`!commandes`, `!aide`) | tous | liste des commandes du tchat permises au joueur |
+| `!admin` (`!console`) | maîtres du jeu | ouvrir la console, en secours quand la touche ² ne marche pas (Linux, Mac) |
+
+- Console des maîtres du jeu (touche ², ou `!admin` dans le tchat) :
 
 | Commande | Effet |
 | --- | --- |

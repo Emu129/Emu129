@@ -1115,12 +1115,48 @@ public sealed interface InGameResponse extends ServerMessage {
     }
 
     /**
+     * Gd : un challenge du combat. « numéro;cible montrée (1/0);cible;bonus d'expérience;bonus d'équipe;bonus de
+     * butin;bonus d'équipe ». Le client affiche son nom et sa description d'après le lang.
+     */
+    record FightChallengeShown(int challengeId, OptionalLong targetId, int experienceBonus, int dropBonus)
+            implements InGameResponse {
+
+        public FightChallengeShown {
+            Objects.requireNonNull(targetId, "targetId");
+        }
+
+        @Override
+        public String encode() {
+            return "Gd" + challengeId + ';' + (targetId.isPresent() ? '1' : '0') + ';'
+                    + (targetId.isPresent() ? String.valueOf(targetId.getAsLong()) : "") + ';'
+                    + experienceBonus + ";0;" + dropBonus + ";0";
+        }
+    }
+
+    /** GdOK (réussi) ou GdKO (raté) suivi du numéro du challenge. */
+    record FightChallengeResolved(int challengeId, boolean succeeded) implements InGameResponse {
+        @Override
+        public String encode() {
+            return (succeeded ? "GdOK" : "GdKO") + challengeId;
+        }
+    }
+
+    /** Gf : un drapeau sur la cible d'un challenge, « combattant|cellule ». */
+    record ChallengeTargetShown(long fighterId, int cellId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "Gf" + fighterId + '|' + cellId;
+        }
+    }
+
+    /**
      * GE : tableau de fin de combat. En-tête « durée;bonus|initiateur|0| », puis une entrée par combattant :
      * 2 (gagnant) ou 0 (perdant);id;nom;niveau;hors de combat;expérience du niveau;expérience;expérience du
      * niveau suivant;gains (expérience, guilde, monture, objets « modèle~quantité » séparés par des virgules,
      * kamas). Un monstre est nommé par son numéro.
      */
-    record FightEnded(long durationMillis, long initiatorId, List<FightResultLine> lines) implements InGameResponse {
+    record FightEnded(long durationMillis, int starBonus, long initiatorId, List<FightResultLine> lines)
+            implements InGameResponse {
 
         public FightEnded {
             lines = List.copyOf(lines);
@@ -1128,7 +1164,7 @@ public sealed interface InGameResponse extends ServerMessage {
 
         @Override
         public String encode() {
-            StringBuilder message = new StringBuilder("GE").append(durationMillis).append(";0|")
+            StringBuilder message = new StringBuilder("GE").append(durationMillis).append(';').append(starBonus).append('|')
                     .append(initiatorId).append("|0|");
             for (FightResultLine line : lines) {
                 message.append(line.winner() ? '2' : '0').append(';').append(line.id()).append(';')

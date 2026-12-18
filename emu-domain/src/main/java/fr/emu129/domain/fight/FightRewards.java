@@ -23,8 +23,8 @@ import fr.emu129.domain.monster.MonsterLoot;
  * </ul>
  * Le résultat est tronqué. Kamas : un tirage par monstre, partagé
  * selon la prospection. Objets : un tirage par objet possible de chaque monstre, si la prospection de
- * l'équipe atteint son seuil ; la chance grandit avec la prospection de l'équipe, et l'objet va à un joueur
- * tiré selon sa prospection.
+ * l'équipe (augmentée du même bonus des étoiles et des challenges) atteint son seuil ; la chance grandit avec
+ * cette prospection, et l'objet va à un joueur tiré selon sa prospection.
  */
 public final class FightRewards {
 
@@ -44,7 +44,8 @@ public final class FightRewards {
      * @param defeated  monstres vaincus et l'expérience que rapporte chacun
      * @param loot      ce que laisse chaque espèce, par numéro de monstre
      * @param rate      multiplicateur d'expérience du serveur (1 : officiel)
-     * @param experienceBonus bonus d'expérience en pour cent : étoiles du groupe et challenges réussis
+     * @param experienceBonus bonus en pour cent des étoiles du groupe et des challenges réussis : il s'applique à
+     *                        l'expérience et à la prospection de l'équipe pour le butin (seuils et chances)
      * @return le gain de chaque joueur, par identifiant de combattant, dans l'ordre des gagnants
      */
     public static Map<Long, Reward> distribute(List<Fighter> winners, List<Defeated> defeated,
@@ -62,6 +63,8 @@ public final class FightRewards {
         double groupBonus = groupBonus(winners);
         double bonus = 1 + Math.max(0, experienceBonus) / PERCENT;
         int teamProspection = winners.stream().mapToInt(FightRewards::prospection).sum();
+        // Les étoiles et les challenges grossissent aussi la prospection de l'équipe pour le butin.
+        int dropProspection = (int) (teamProspection * bonus);
 
         long kamas = 0;
         Map<Long, Map<Integer, Integer>> items = new LinkedHashMap<>();
@@ -71,11 +74,11 @@ public final class FightRewards {
             kamas += between(found.minKamas(), found.maxKamas(), random);
             Map<Integer, Integer> dropped = new LinkedHashMap<>();
             for (MonsterLoot.Drop drop : found.drops()) {
-                if (teamProspection < drop.threshold()
+                if (dropProspection < drop.threshold()
                         || drop.max() > 0 && dropped.getOrDefault(drop.itemTemplateId(), 0) >= drop.max()) {
                     continue;
                 }
-                double chance = drop.percent() * Math.max(teamProspection, 1) / PERCENT;
+                double chance = drop.percent() * Math.max(dropProspection, 1) / PERCENT;
                 if (random.nextDouble() * PERCENT < chance) {
                     dropped.merge(drop.itemTemplateId(), 1, Integer::sum);
                     long receiver = pickByProspection(winners, teamProspection, random);

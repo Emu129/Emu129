@@ -1,5 +1,6 @@
 package fr.emu129.application.service.game;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -15,6 +16,7 @@ import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.domain.monster.FixedMonsterGroup;
+import fr.emu129.domain.monster.GroupStars;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -31,6 +33,9 @@ import fr.emu129.domain.world.Orientation;
  * PNJ et monstres de chaque carte, placés la première fois qu'un joueur la regarde puis gardés tant que
  * le serveur tourne. Un groupe attaqué quitte la carte le temps du combat ; la console des maîtres du jeu
  * peut aussi les changer.
+ *
+ * <p>Chaque groupe garde l'instant de son apparition : il gagne des étoiles en attendant (voir {@link GroupStars}),
+ * même s'il se promène ou revient après une fuite des joueurs.
  */
 public final class MapPopulations {
 
@@ -38,14 +43,26 @@ public final class MapPopulations {
     private final MonsterRepository monsters;
     private final TeleporterRepository teleporters;
     private final MapPopulator populator;
+    private final Clock clock;
     private final Map<Integer, MapPopulation> populations = new ConcurrentHashMap<>();
 
     public MapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
                           MapPopulator populator) {
+        this(npcs, monsters, teleporters, populator, Clock.systemUTC());
+    }
+
+    public MapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
+                          MapPopulator populator, Clock clock) {
         this.npcs = Objects.requireNonNull(npcs, "npcs");
         this.monsters = Objects.requireNonNull(monsters, "monsters");
         this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
         this.populator = Objects.requireNonNull(populator, "populator");
+        this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    /** Bonus en pour cent des étoiles du groupe, à cet instant. */
+    public int starBonus(MonsterGroup group) {
+        return group.starBonus(clock.instant());
     }
 
     public MapPopulation of(GameMap map) {
@@ -102,10 +119,7 @@ public final class MapPopulations {
             boolean idTaken = Stream.concat(population.npcs().stream().map(Npc::actorId),
                     population.monsterGroups().stream().map(MonsterGroup::actorId))
                     .anyMatch(actorId -> actorId == group.actorId());
-            returned[0] = idTaken
-                    ? new MonsterGroup(nextActorId(population), group.cellId(), group.orientation(), group.members(),
-                    group.temporary())
-                    : group;
+            returned[0] = idTaken ? group.withActorId(nextActorId(population)) : group;
             List<MonsterGroup> groups = new ArrayList<>(population.monsterGroups());
             groups.add(returned[0]);
             return new MapPopulation(population.npcs(), groups);
@@ -119,7 +133,8 @@ public final class MapPopulations {
         MonsterGroup[] added = new MonsterGroup[1];
         populations.compute(map.id(), (id, current) -> {
             MapPopulation population = current == null ? populate(map) : current;
-            added[0] = new MonsterGroup(nextActorId(population), cellId, orientation, members, temporary);
+            added[0] = new MonsterGroup(nextActorId(population), cellId, orientation, members, temporary,
+                    clock.instant());
             List<MonsterGroup> groups = new ArrayList<>(population.monsterGroups());
             groups.add(added[0]);
             return new MapPopulation(population.npcs(), groups);
@@ -172,7 +187,7 @@ public final class MapPopulations {
         }
         Optional<MapMonsterRules> rules = monsters.findRules(map.id()).filter(found -> !found.spawnsNothing());
         if (rules.isEmpty()) {
-            return Optional.of(returnGroup(map, defeated));
+            return Optional.of(returnGroup(map, defeated.withSpawnedAt(clock.instant())));
         }
         Map<Integer, MonsterTemplate> templates = monsters.findMonsters(rules.get().pool().stream()
                 .map(MonsterGrade::monsterId).collect(Collectors.toSet()));
@@ -188,7 +203,7 @@ public final class MapPopulations {
             if (group.isEmpty()) {
                 return population;
             }
-            added[0] = group.get();
+            added[0] = group.get().withSpawnedAt(clock.instant());
             List<MonsterGroup> groups = new ArrayList<>(population.monsterGroups());
             groups.add(added[0]);
             return new MapPopulation(population.npcs(), groups);
@@ -218,9 +233,12 @@ public final class MapPopulations {
                 .collect(Collectors.toSet());
         Set<Integer> reserved = new HashSet<>();
         teleporters.findOnMap(map.id()).forEach(teleporter -> reserved.add(teleporter.location().cellId()));
-        return populator.populate(map, spawns,
+        MapPopulation population = populator.populate(map, spawns,
                 spawns.isEmpty() ? Map.of()
                         : npcs.findTemplates(spawns.stream().map(NpcSpawn::templateId).collect(Collectors.toSet())),
                 rules, fixedGroups, monsterIds.isEmpty() ? Map.of() : monsters.findMonsters(monsterIds), reserved);
+        var now = clock.instant();
+        return new MapPopulation(population.npcs(),
+                population.monsterGroups().stream().map(group -> group.withSpawnedAt(now)).toList());
     }
 }

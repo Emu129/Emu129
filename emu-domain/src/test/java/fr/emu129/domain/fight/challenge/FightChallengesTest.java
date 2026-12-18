@@ -1,0 +1,377 @@
+package fr.emu129.domain.fight.challenge;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.SplittableRandom;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.fight.Combatant;
+import fr.emu129.domain.fight.Fight;
+import fr.emu129.domain.fight.FightGrid;
+import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.FighterStats;
+import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.SpellCasting.Event;
+import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.SpellEffect;
+import fr.emu129.domain.spell.SpellLevel;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MovementPath;
+import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.PathStep;
+
+class FightChallengesTest {
+
+    private static final int WIDTH = 15;
+    private static final MapLayout LAYOUT = MapLayout.of(
+            new GameMap(1, "v", "", WIDTH, 17, MapCoordinates.UNKNOWN, "HhGaeaaaaa".repeat(479)));
+    private static final FightGrid GRID = new FightGrid(LAYOUT);
+    private static final MonsterTemplate LARVA = new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1",
+            List.of(2, 4, 6));
+    private static final MonsterGroup GROUP = new MonsterGroup(-1, 260, Orientation.SOUTH_EAST,
+            List.of(new MonsterGroup.Member(LARVA, 2)));
+    private static final FightPlaces PLACES = new FightPlaces(List.of(200, 202), List.of(260, 262, 264));
+    private static final long PLAYER = 7;
+    private static final long FRIEND = 8;
+
+    /** Pression : 10 dégâts terre. */
+    private static final SpellLevel PRESSURE = level(161, effect(97));
+    /** Un sort de feu. */
+    private static final SpellLevel FLAME = level(162, effect(99));
+    /** Un soin. */
+    private static final SpellLevel CARE = level(121, effect(108));
+    /** Retire des PM. */
+    private static final SpellLevel SLOWDOWN = level(130, effect(127));
+
+    private static SpellLevel level(int spellId, SpellEffect effect) {
+        return new SpellLevel(spellId, 1, 1, 3, new SpellLevel.CastRange(0, 8, false, false, false, false), 0, 0,
+                false, SpellLevel.CastLimits.NONE, List.of(effect), List.of(), Set.of(), Set.of());
+    }
+
+    private static SpellEffect effect(int effectId) {
+        return new SpellEffect(effectId, 10, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL);
+    }
+
+    private static Fighter player(long id, Gender gender, int level, int cell) {
+        PlayerCharacter character = new PlayerCharacter(new CharacterId(id), new AccountId(1),
+                new CharacterName(id == PLAYER ? "Combattant" : "Equipier"), Breed.IOP, gender, new Level(level),
+                new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, cell));
+        // L'initiative décide de l'ordre : les joueurs avant les monstres.
+        return new Fighter(id, FightTeam.CHALLENGERS, new Combatant.Player(character, Accessories.NONE), level,
+                cell, 50, 50, 6, 3, 100 + (int) id, Resistances.NONE, FighterStats.NONE, Map.of(), false, false);
+    }
+
+    private static Fighter monster(long id, int level, int cell) {
+        return new Fighter(id, FightTeam.DEFENDERS, new Combatant.Monster(LARVA, 1), level, cell, 30, 30, 4, 2, 0,
+                Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
+    }
+
+    private static Fight started(Fighter... fighters) {
+        Fight fight = new Fight(1, 1, GROUP, PLACES, List.of(fighters));
+        fight.start();
+        fight.beginNextTurn();
+        return fight;
+    }
+
+    private static FightChallenges track(Fight fight, ChallengeType... types) {
+        return FightChallenges.of(fight, List.of(types), new SplittableRandom(3));
+    }
+
+    /** Le combattant tombe : la vie qui lui restait, puis sa chute. */
+    private static List<Event> kill(Fight fight, long id) {
+        int life = fight.damage(id, 1000);
+        return List.of(new Event.LifeChanged(id, -life), new Event.Died(id));
+    }
+
+    private static List<Event> hit(Fight fight, long id) {
+        return List.of(new Event.LifeChanged(id, -fight.damage(id, 5)));
+    }
+
+    // ------------------------------------------------------------------ tirage
+
+    @Test
+    void theDrawOnlyPicksChallengesThatMakeSenseForTheTeams() {
+        Set<ChallengeType> drawn = EnumSet.noneOf(ChallengeType.class);
+        for (int seed = 0; seed < 300; seed++) {
+            Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+            List<Challenge> challenges = FightChallenges.draw(fight, 2, new SplittableRandom(seed)).challenges();
+            assertThat(challenges).hasSize(2);
+            assertThat(challenges.stream().map(challenge -> challenge.type().family())
+                    .filter(family -> family != ChallengeType.Family.NONE))
+                    .as("never two challenges of the same family").doesNotHaveDuplicates();
+            challenges.forEach(challenge -> drawn.add(challenge.type()));
+        }
+        assertThat(drawn).as("alone against one monster").doesNotContain(ChallengeType.DESIGNATED_VOLUNTEER,
+                ChallengeType.CRUEL, ChallengeType.SURVIVOR, ChallengeType.DUEL, ChallengeType.STICKY,
+                ChallengeType.NO_MEN_KILLING, ChallengeType.TWO_FOR_ONE);
+        assertThat(drawn).contains(ChallengeType.ZOMBIE, ChallengeType.UNTOUCHABLE, ChallengeType.THRIFTY);
+    }
+
+    @Test
+    void theBonusGrowsWithTheSizeOfTheGroup() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262));
+
+        assertThat(track(fight, ChallengeType.ZOMBIE).challenges().getFirst().bonus()).isEqualTo(40 + 2 * 2);
+    }
+
+    // ------------------------------------------------------------------ déplacements
+
+    @Test
+    void zombieWantsExactlyOneMovementPointEachTurn() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.ZOMBIE, ChallengeType.STATUE);
+        challenges.turnStarted(fight, PLAYER);
+
+        MovementPath oneCell = MovementPath.validate(LAYOUT, 200, List.of(new PathStep(Orientation.EAST, 201)))
+                .orElseThrow();
+        fight.move(PLAYER, oneCell, LAYOUT);
+        fight.finishMove(PLAYER);
+
+        assertThat(challenges.turnEnded(fight, GRID, PLAYER))
+                .as("one step: Zombie holds, Statue does not")
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.STATUE));
+        assertThat(challenges.challenges()).extracting(Challenge::status)
+                .containsExactly(Challenge.Status.RUNNING, Challenge.Status.FAILED);
+    }
+
+    @Test
+    void standingStillFailsZombieAndNomadButNotStatue() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.ZOMBIE, ChallengeType.STATUE, ChallengeType.NOMAD,
+                ChallengeType.PETULANT);
+        challenges.turnStarted(fight, PLAYER);
+
+        assertThat(challenges.turnEnded(fight, GRID, PLAYER)).containsExactlyInAnyOrder(
+                new ChallengeUpdate.Failed(ChallengeType.ZOMBIE), new ChallengeUpdate.Failed(ChallengeType.NOMAD),
+                new ChallengeUpdate.Failed(ChallengeType.PETULANT));
+    }
+
+    @Test
+    void boldWantsToEndNextToAnEnemyAndFaintheartedTheOpposite() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 200 + WIDTH));
+        FightChallenges challenges = track(fight, ChallengeType.BOLD, ChallengeType.FAINTHEARTED);
+        challenges.turnStarted(fight, PLAYER);
+
+        assertThat(challenges.turnEnded(fight, GRID, PLAYER))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.FAINTHEARTED));
+    }
+
+    // ------------------------------------------------------------------ cibles et ordre
+
+    @Test
+    void theDesignatedVolunteerMustFallFirst() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262));
+        FightChallenges challenges = track(fight, ChallengeType.DESIGNATED_VOLUNTEER);
+        long target = challenges.challenges().getFirst().target().orElseThrow();
+        long other = target == -1 ? -2 : -1;
+
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, target)))
+                .containsExactly(new ChallengeUpdate.Succeeded(ChallengeType.DESIGNATED_VOLUNTEER));
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, other))).isEmpty();
+        assertThat(challenges.bonus()).isEqualTo(20 + 4 * 2);
+    }
+
+    @Test
+    void killingAnotherMonsterFirstFailsTheDesignatedVolunteer() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262));
+        FightChallenges challenges = track(fight, ChallengeType.DESIGNATED_VOLUNTEER);
+        long target = challenges.challenges().getFirst().target().orElseThrow();
+
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, target == -1 ? -2 : -1)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.DESIGNATED_VOLUNTEER));
+        assertThat(challenges.challenges().getFirst().target()).as("no more target to show").isEmpty();
+    }
+
+    @Test
+    void cruelKillsTheWeakestFirstAndDesignatesTheNextOne() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262),
+                monster(-3, 6, 264));
+        FightChallenges challenges = track(fight, ChallengeType.CRUEL, ChallengeType.ORDERED);
+        assertThat(challenges.challenges()).extracting(challenge -> challenge.target().orElseThrow())
+                .containsExactly(-1L, -3L);
+
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -1))).containsExactly(
+                new ChallengeUpdate.TargetDesignated(ChallengeType.CRUEL, -2, 262),
+                new ChallengeUpdate.Failed(ChallengeType.ORDERED));
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -3))).containsExactly(
+                new ChallengeUpdate.Failed(ChallengeType.CRUEL));
+    }
+
+    @Test
+    void elitistAttacksOnlyTheTargetUntilItFalls() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262));
+        FightChallenges challenges = track(fight, ChallengeType.ELITIST);
+        long target = challenges.challenges().getFirst().target().orElseThrow();
+        long other = target == -1 ? -2 : -1;
+
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, target)))
+                .isEmpty();
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, other)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.ELITIST));
+    }
+
+    @Test
+    void focusFinishesOneEnemyBeforeAttackingAnother() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262));
+        FightChallenges challenges = track(fight, ChallengeType.FOCUS);
+
+        challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -1));
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, kill(fight, -1)))
+                .isEmpty();
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -2)))
+                .as("the first one is down: a new one can be attacked").isEmpty();
+    }
+
+    @Test
+    void blitzkriegFailsWhenAnAttackedMonsterStillPlays() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262));
+        FightChallenges challenges = track(fight, ChallengeType.BLITZKRIEG);
+
+        challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -1));
+
+        assertThat(challenges.turnStarted(fight, -2)).isEmpty();
+        assertThat(challenges.turnStarted(fight, -1))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.BLITZKRIEG));
+    }
+
+    // ------------------------------------------------------------------ actions
+
+    @Test
+    void thriftyAndVersatileForbidTheSameSpellTwice() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.THRIFTY, ChallengeType.VERSATILE,
+                ChallengeType.STUBBORN);
+        challenges.turnStarted(fight, PLAYER);
+
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -1)))
+                .isEmpty();
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.CRITICAL_FAILURE, List.of()))
+                .containsExactlyInAnyOrder(new ChallengeUpdate.Failed(ChallengeType.THRIFTY),
+                        new ChallengeUpdate.Failed(ChallengeType.VERSATILE));
+        assertThat(challenges.spellCast(fight, PLAYER, FLAME, SpellCasting.Kind.NORMAL, hit(fight, -1)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.STUBBORN));
+    }
+
+    @Test
+    void elementalKeepsTheFirstElementUsed() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.ELEMENTAL, ChallengeType.CLEAN_HANDS);
+
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -1)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.CLEAN_HANDS));
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -1)))
+                .isEmpty();
+        assertThat(challenges.spellCast(fight, PLAYER, FLAME, SpellCasting.Kind.NORMAL, hit(fight, -1)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.ELEMENTAL));
+    }
+
+    @Test
+    void healingFailsIncurableAndHealingOneselfFailsSelfDenial() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        fight.damage(PLAYER, 20);
+        FightChallenges challenges = track(fight, ChallengeType.INCURABLE, ChallengeType.SELF_DENIAL);
+        challenges.turnStarted(fight, PLAYER);
+
+        assertThat(challenges.spellCast(fight, PLAYER, CARE, SpellCasting.Kind.NORMAL,
+                List.of(new Event.LifeChanged(PLAYER, fight.heal(PLAYER, 10))))).containsExactlyInAnyOrder(
+                new ChallengeUpdate.Failed(ChallengeType.INCURABLE),
+                new ChallengeUpdate.Failed(ChallengeType.SELF_DENIAL));
+    }
+
+    @Test
+    void removingMovementPointsFromAnEnemyFailsMoveAlong() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.MOVE_ALONG, ChallengeType.RUNNING_TIME);
+
+        assertThat(challenges.spellCast(fight, PLAYER, SLOWDOWN, SpellCasting.Kind.NORMAL,
+                List.of(new Event.PointsDodged(-1, false, 1))))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.MOVE_ALONG));
+    }
+
+    @Test
+    void losingLifeFailsUntouchable() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.UNTOUCHABLE);
+
+        assertThat(challenges.spellCast(fight, -1, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, PLAYER)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.UNTOUCHABLE));
+    }
+
+    // ------------------------------------------------------------------ en équipe
+
+    @Test
+    void whoFinishesTheMonstersMatters() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), player(FRIEND, Gender.FEMALE, 5, 202),
+                monster(-1, 2, 260), monster(-2, 4, 262));
+        FightChallenges challenges = track(fight, ChallengeType.NO_MEN_KILLING, ChallengeType.NO_WOMEN_KILLING,
+                ChallengeType.LITTLE_ONES_FIRST, ChallengeType.SHARING);
+
+        assertThat(challenges.effectsApplied(fight, FRIEND, kill(fight, -1)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.NO_WOMEN_KILLING));
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -2))).containsExactlyInAnyOrder(
+                new ChallengeUpdate.Failed(ChallengeType.NO_MEN_KILLING),
+                new ChallengeUpdate.Failed(ChallengeType.LITTLE_ONES_FIRST));
+        assertThat(challenges.fightEnded(fight, FightTeam.CHALLENGERS))
+                .as("each one finished a monster").containsExactly(new ChallengeUpdate.Succeeded(ChallengeType.SHARING));
+    }
+
+    @Test
+    void duelForbidsTwoPlayersOnTheSameMonsterAndSurvivorAFallenAlly() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), player(FRIEND, Gender.FEMALE, 5, 202),
+                monster(-1, 2, 260), monster(-2, 4, 262));
+        FightChallenges challenges = track(fight, ChallengeType.DUEL, ChallengeType.SURVIVOR);
+
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -1)))
+                .isEmpty();
+        assertThat(challenges.spellCast(fight, FRIEND, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -1)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.DUEL));
+        assertThat(challenges.effectsApplied(fight, -1, kill(fight, FRIEND)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.SURVIVOR));
+    }
+
+    // ------------------------------------------------------------------ fin du combat
+
+    @Test
+    void aWonFightValidatesWhatDidNotFailAndALostOneFailsEverything() {
+        Fight won = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges kept = track(won, ChallengeType.UNTOUCHABLE, ChallengeType.ZOMBIE);
+        kept.turnStarted(won, PLAYER);
+        kept.turnEnded(won, GRID, PLAYER);
+
+        assertThat(kept.fightEnded(won, FightTeam.CHALLENGERS))
+                .containsExactly(new ChallengeUpdate.Succeeded(ChallengeType.UNTOUCHABLE));
+        assertThat(kept.bonus()).isEqualTo(40 + 5);
+
+        Fight lost = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges failed = track(lost, ChallengeType.UNTOUCHABLE);
+        List<ChallengeUpdate> updates = new ArrayList<>(failed.fightEnded(lost, FightTeam.DEFENDERS));
+
+        assertThat(updates).containsExactly(new ChallengeUpdate.Failed(ChallengeType.UNTOUCHABLE));
+        assertThat(failed.bonus()).isZero();
+    }
+}

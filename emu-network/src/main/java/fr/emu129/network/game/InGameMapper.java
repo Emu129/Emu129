@@ -1,5 +1,6 @@
 package fr.emu129.network.game;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -54,7 +55,6 @@ final class InGameMapper {
     private static final int DEFAULT_COLOR = -1;
     private static final int DEFAULT_SCALE = 100;
     private static final int NEUTRAL = 0;
-    private static final int NO_BONUS = 0;
 
     private InGameMapper() {
     }
@@ -76,8 +76,10 @@ final class InGameMapper {
                 template.customArtwork());
     }
 
+    /** Le bonus des étoiles est celui du moment où le groupe est montré. */
     static MonsterGroupView toMonsterGroup(MonsterGroup group) {
-        return new MonsterGroupView(group.cellId(), group.orientation().id(), NO_BONUS, group.actorId(),
+        return new MonsterGroupView(group.cellId(), group.orientation().id(), group.starBonus(Instant.now()),
+                group.actorId(),
                 group.members().stream()
                         .map(member -> new MonsterGroupView.Member(member.monster().id(), member.monster().gfxId(),
                                 DEFAULT_SCALE, member.level(), member.monster().colors()))

@@ -2,6 +2,7 @@ package fr.emu129.application.service.fight;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -60,6 +61,7 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -84,13 +86,14 @@ class FightServiceTest {
     private static final GameMap MAP = new GameMap(ASTRUB, "v", "", 15, 17, MapCoordinates.UNKNOWN,
             WALKABLE.repeat(479));
 
+    private final TestClock clock = new TestClock();
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final Lives lives = new Lives(characters, presence, new TestClock());
     private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
     private final MapPopulations populations = new MapPopulations(new InMemoryNpcRepository(),
-            monsters, new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)));
+            monsters, new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)), clock);
     private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
             new FixedExperience(), lives);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
@@ -109,7 +112,7 @@ class FightServiceTest {
     private final InMemoryDungeonRepository dungeonRooms = new InMemoryDungeonRepository();
     private final FightService fights = new FightService(presence, maps, populations, combatData, monsters,
             inventories, spellbooks, lives, progressions, gifts, savePoints, scheduler,
-            Optional.of(new Dungeons(dungeonRooms, characters, new SplittableRandom(4))), new TestClock(),
+            Optional.of(new Dungeons(dungeonRooms, characters, new SplittableRandom(4))), clock,
             new SplittableRandom(2));
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection witnessConnection = new RecordingConnection();
@@ -242,6 +245,8 @@ class FightServiceTest {
     void winnersEarnExperienceKamasAndItemsAndTheMonstersComeBack() {
         combatData.save(new MonsterLoot(31, 10, 10, List.of(new MonsterLoot.Drop(500, 100, 0, 1))));
         startOnStoredPlaces();
+        int challengeBonus = received(connection, GameNotification.ChallengeShown.class).getFirst().challenge()
+                .bonus();
         connection.received().clear();
         witnessConnection.received().clear();
 
@@ -249,11 +254,15 @@ class FightServiceTest {
 
         GameNotification.FightResult mine = received(connection, GameNotification.FightEnded.class).getFirst()
                 .results().getFirst();
-        // Seul le premier grade a des statistiques : 10 XP × rapport plafonné 1,3 × part (1 + 1/1).
-        assertThat(mine.reward().experience()).isEqualTo(26);
+        // Le challenge du combat n'a pas pu échouer : il est réussi et son bonus compte.
+        assertThat(received(connection, GameNotification.ChallengeResolved.class))
+                .extracting(GameNotification.ChallengeResolved::succeeded).containsExactly(true);
+        // Seul le premier grade a des statistiques : 10 XP × rapport plafonné 1,3 × part (1 + 1/1) × challenge.
+        long experience = (long) (10 * 1.3 * 1.0 * 2.0 * 1.0 * (1 + challengeBonus / 100.0));
+        assertThat(mine.reward().experience()).isEqualTo(experience);
         assertThat(mine.reward().kamas()).isEqualTo(20);
         assertThat(mine.reward().items()).containsEntry(500, 2);
-        assertThat(mine.experience()).isEqualTo(26);
+        assertThat(mine.experience()).isEqualTo(experience);
         assertThat(characters.findById(player.id()).orElseThrow().kamas().amount()).isEqualTo(20);
         assertThat(inventories.of(player.id()).items()).extracting(item -> item.template().id(), Item::quantity)
                 .containsExactly(Tuple.tuple(500, 2));
@@ -294,6 +303,49 @@ class FightServiceTest {
 
         assertThat(presence.find(player.id()).orElseThrow().character().position())
                 .isEqualTo(new MapPosition(ASTRUB, 250));
+    }
+
+    @Test
+    void aMonsterFightStartsWithAChallengeThatFitsTheTeams() {
+        startOnStoredPlaces();
+
+        List<GameNotification.ChallengeShown> shown = received(connection, GameNotification.ChallengeShown.class);
+        assertThat(shown).hasSize(1);
+        Challenge challenge = shown.getFirst().challenge();
+        assertThat(challenge.bonus()).isEqualTo(challenge.type().bonus(2));
+        assertThat(challenge.type().fits(1, 2, false)).isTrue();
+        assertThat(received(witnessConnection, GameNotification.ChallengeShown.class))
+                .as("only the fighters see it").isEmpty();
+    }
+
+    @Test
+    void aGroupThatWaitedOnTheMapShowsStarsThatBoostTheRewards() {
+        assertThat(populations.starBonus(group)).isZero();
+        clock.advance(Duration.ofMinutes(130));
+        assertThat(populations.starBonus(group)).as("two full hours: two stars").isEqualTo(40);
+        startOnStoredPlaces();
+        int challengeBonus = received(connection, GameNotification.ChallengeShown.class).getFirst().challenge()
+                .bonus();
+        connection.received().clear();
+
+        fights.winFight(player.id());
+
+        GameNotification.FightEnded ended = received(connection, GameNotification.FightEnded.class).getFirst();
+        assertThat(ended.starBonus()).isEqualTo(40);
+        long experience = (long) (10 * 1.3 * 1.0 * 2.0 * 1.0 * (1 + (40 + challengeBonus) / 100.0));
+        assertThat(ended.results().getFirst().reward().experience()).isEqualTo(experience);
+    }
+
+    @Test
+    void aGroupThatComesBackStartsOverWithoutStars() {
+        clock.advance(Duration.ofHours(3));
+        startOnStoredPlaces();
+        fights.winFight(player.id());
+
+        scheduler.runLatest();
+
+        MonsterGroup respawned = describeMap.describeMapOf(witness.id()).population().monsterGroups().getFirst();
+        assertThat(populations.starBonus(respawned)).isZero();
     }
 
     @Test

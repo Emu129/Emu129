@@ -257,8 +257,8 @@ class FightServiceTest {
         // Le challenge du combat n'a pas pu échouer : il est réussi et son bonus compte.
         assertThat(received(connection, GameNotification.ChallengeResolved.class))
                 .extracting(GameNotification.ChallengeResolved::succeeded).containsExactly(true);
-        // Seul le premier grade a des statistiques : 10 XP × rapport plafonné 1,3 × part (1 + 1/1) × challenge.
-        long experience = (long) (10 * 1.3 * 1.0 * 2.0 * 1.0 * (1 + challengeBonus / 100.0));
+        // Seul le premier grade a des statistiques : 10 XP, combat équilibré pour un niveau 1 seul, × challenge.
+        long experience = (long) (10 * (1 + challengeBonus / 100.0));
         assertThat(mine.reward().experience()).isEqualTo(experience);
         assertThat(mine.reward().kamas()).isEqualTo(20);
         assertThat(mine.reward().items()).containsEntry(500, 2);
@@ -332,7 +332,7 @@ class FightServiceTest {
 
         GameNotification.FightEnded ended = received(connection, GameNotification.FightEnded.class).getFirst();
         assertThat(ended.starBonus()).isEqualTo(40);
-        long experience = (long) (10 * 1.3 * 1.0 * 2.0 * 1.0 * (1 + (40 + challengeBonus) / 100.0));
+        long experience = (long) (10 * (1 + (40 + challengeBonus) / 100.0));
         assertThat(ended.results().getFirst().reward().experience()).isEqualTo(experience);
     }
 

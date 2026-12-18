@@ -31,6 +31,8 @@ import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.application.port.out.TitleCatalog;
+import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.service.account.AuthenticateAccountService;
 import fr.emu129.application.service.account.IssueGameTicketService;
@@ -39,9 +41,11 @@ import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.chat.ChatCommandService;
+import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
+import fr.emu129.application.service.admin.IdentityCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.DeleteCharacterService;
@@ -52,6 +56,7 @@ import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.fight.FightService;
@@ -177,9 +182,16 @@ class ApplicationConfiguration {
     @Bean
     EnterGameService enterGameService(MapRepository maps, Inventories inventories,
                                       PresenceRegistry presence, DomainEventPublisher events,
-                                      CharacterRepository characters, CharacterRules rules) {
+                                      CharacterRepository characters, CharacterRules rules,
+                                      TitleRepository titles) {
         return new EnterGameService(maps, inventories, presence, events, characters,
-                rules.startingConditions().position());
+                rules.startingConditions().position(), Optional.of(titles));
+    }
+
+    @Bean
+    Titles titles(TitleCatalog catalog, TitleRepository titles, CharacterRepository characters,
+                  PresenceRegistry presence) {
+        return new Titles(catalog, titles, characters, presence);
     }
 
     @Bean
@@ -214,8 +226,10 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    ChatCommandService chatCommandService(PresenceRegistry presence) {
-        return new ChatCommandService(presence);
+    ChatCommandService chatCommandService(PresenceRegistry presence, Titles titles) {
+        ChatCommandService commands = new ChatCommandService(presence);
+        commands.register(new TitleChatCommand(titles).command(), TitleChatCommand.aliases());
+        return commands;
     }
 
     @Bean
@@ -224,13 +238,14 @@ class ApplicationConfiguration {
                                             MonsterRepository monsters, Progressions progressions,
                                             CombatDataRepository combat, Inventories inventories, Lives lives,
                                             FightService fights, Dungeons dungeons, Spellbooks spellbooks,
-                                            TeleporterRepository teleporters) {
+                                            TeleporterRepository teleporters, Titles titles) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives), Optional.of(fights),
                 Optional.of(dungeons), Optional.of(new PlayerCommands(presence, teleport)),
                 Optional.of(new CharacterCommands(progressions, spellbooks, combat, presence)),
-                Optional.of(new WorldEditCommands(maps, teleporters)));
+                Optional.of(new WorldEditCommands(maps, teleporters)),
+                Optional.of(new IdentityCommands(titles, progressions)));
     }
 
     @Bean

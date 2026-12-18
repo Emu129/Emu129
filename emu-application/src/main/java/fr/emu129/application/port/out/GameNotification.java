@@ -247,6 +247,16 @@ public sealed interface GameNotification {
         }
     }
 
+    /**
+     * Un personnage de la carte change de nom ou de titre : tous le retirent puis l'ajoutent de nouveau, car le
+     * client ne relit ni l'un ni l'autre sur un personnage déjà affiché.
+     */
+    record PlayerRedrawn(MapActor actor) implements GameNotification {
+        public PlayerRedrawn {
+            Objects.requireNonNull(actor, "actor");
+        }
+    }
+
     /** Un maître du jeu a envoyé le joueur sur une autre carte : son client doit la charger. */
     record TeleportedAway(CharacterId characterId, GameMap map) implements GameNotification {
         public TeleportedAway {

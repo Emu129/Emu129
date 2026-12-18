@@ -213,6 +213,24 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /**
+     * GM|-&lt;id&gt;|+&lt;personnage&gt; : retire un personnage et l'ajoute de nouveau. Le client ne relit son titre
+     * qu'à sa création.
+     */
+    record ActorReplaced(PlayerView actor) implements InGameResponse {
+
+        public ActorReplaced {
+            Objects.requireNonNull(actor, "actor");
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("GM|-").append(actor.id()).append("|+");
+            actor.appendTo(message);
+            return message.toString();
+        }
+    }
+
     record ActorsAdded(List<ActorView> actors) implements InGameResponse {
 
         public ActorsAdded {

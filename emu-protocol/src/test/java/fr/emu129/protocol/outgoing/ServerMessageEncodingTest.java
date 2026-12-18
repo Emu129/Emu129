@@ -198,6 +198,10 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.ActorsAdded(List.of(cra)).encode())
                 .isEqualTo("GM|+311;1;0;3;Bou-Tal;9;90^100;0;0,0,0,123;ff0000;-1;ff;,2033,,,;1;;;;;0;;;");
         assertThat(new InGameResponse.ActorRemoved(3).encode()).isEqualTo("GM|-3");
+        PlayerView titled = new PlayerView(311, 1, 3, "Bou-Tal", 9, 90, 100, 0, 0, 120, 0xFF0000, -1, 0xFF,
+                new ItemView.Accessories(-1, 8243, -1, -1, -1), 0, "1*Ecaflip");
+        assertThat(new InGameResponse.ActorReplaced(titled).encode())
+                .isEqualTo("GM|-3|+311;1;0;3;Bou-Tal;9,1*Ecaflip;90^100;0;0,0,0,123;ff0000;-1;ff;,2033,,,;1;;;;;0;;;");
         assertThat(new ChatResponse.ChatMessage("", 3, "Bou-Tal", "Salut", "").encode())
                 .isEqualTo("cMK|3|Bou-Tal|Salut|");
     }

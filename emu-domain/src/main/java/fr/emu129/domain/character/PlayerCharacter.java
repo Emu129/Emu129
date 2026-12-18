@@ -62,6 +62,12 @@ public record PlayerCharacter(
                 baseCharacteristics, lifeLost);
     }
 
+    /** Le même personnage sous un autre nom (renommé par un maître du jeu). */
+    public PlayerCharacter renamed(CharacterName newName) {
+        return new PlayerCharacter(id, accountId, newName, breed, gender, level, progress, colors, kamas, position,
+                baseCharacteristics, lifeLost);
+    }
+
     public PlayerCharacter withKamas(Kamas newKamas) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, newKamas, position,
                 baseCharacteristics, lifeLost);

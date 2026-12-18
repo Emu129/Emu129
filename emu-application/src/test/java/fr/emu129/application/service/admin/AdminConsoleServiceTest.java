@@ -29,6 +29,7 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
@@ -70,6 +71,10 @@ import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.Teleporter;
+import fr.emu129.domain.character.Title;
+import fr.emu129.domain.character.TitleTemplate;
+import fr.emu129.application.fake.InMemoryTitleRepository;
+import fr.emu129.application.service.character.Titles;
 
 class AdminConsoleServiceTest {
 
@@ -92,8 +97,13 @@ class AdminConsoleServiceTest {
     private final RecordingEventPublisher events = new RecordingEventPublisher();
     private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
             new FixedExperience(), lives);
+    private final InMemoryTitleRepository titleRepository = new InMemoryTitleRepository();
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events,
-            characters, new MapPosition(START_MAP, 311));
+            characters, new MapPosition(START_MAP, 311), Optional.of(titleRepository));
+    private final Titles titles = new Titles(() -> List.of(new TitleTemplate(1, "Goule de %1", 0xFFFFFF, 0),
+            new TitleTemplate(2, "Vampyre", 0xFFFFFF, 0), new TitleTemplate(8, "Pourfendeur de Bworker", 0xFFFFFF, 0),
+            new TitleTemplate(60, "Tueur de %1", 0xFFFFFF, TitleTemplate.MONSTER_PARAMETER)),
+            titleRepository, characters, presence);
     private final InMemoryItemTemplates itemTemplates = new InMemoryItemTemplates();
     private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
     private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
@@ -119,7 +129,8 @@ class AdminConsoleServiceTest {
                     characters, new SplittableRandom(6))),
             Optional.of(new PlayerCommands(presence, new TeleportService(presence, maps, characters, events))),
             Optional.of(new CharacterCommands(progressions, spellbooks, combatData, presence)),
-            Optional.of(new WorldEditCommands(maps, teleporters)));
+            Optional.of(new WorldEditCommands(maps, teleporters)),
+            Optional.of(new IdentityCommands(titles, progressions)));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;
@@ -519,5 +530,116 @@ class AdminConsoleServiceTest {
         assertThat(reply.teleported()).isEmpty();
         assertThat(reply.lines()).singleElement().extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
         return reply.lines().getFirst().text();
+    }
+
+    @Test
+    void titleIsGrantedWornAndRedrawnForTheWholeMap() {
+        ConsoleReply reply = console.execute(admin.id(), "TITLE 8 joueur");
+
+        assertThat(reply.lines()).extracting(ConsoleLine::text)
+                .containsExactly("Joueur porte désormais le titre « Pourfendeur de Bworker ».");
+        OnlinePlayer titled = presence.find(player.id()).orElseThrow();
+        assertThat(titled.title()).contains(new Title(8));
+        GameNotification redrawn = new GameNotification.PlayerRedrawn(titled.toActor());
+        assertThat(neighbour.received()).containsExactly(redrawn);
+        assertThat(adminConnection.received()).containsExactly(redrawn);
+    }
+
+    @Test
+    void titleWithAParameterNeedsIt() {
+        assertThat(console.execute(admin.id(), "TITLE 1").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(admin.id(), "TITLE 60:bouftou").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(admin.id(), "TITLE 2:texte").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(admin.id(), "TITLE 1:a;b").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(admin.id(), "TITLE 99").lines()).singleElement()
+                .extracting(ConsoleLine::text).isEqualTo("Aucun titre numéro 99. Tape TITLE pour la liste.");
+
+        assertThat(console.execute(admin.id(), "TITLE 1:Joueur").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Gardien porte désormais le titre « Goule de Joueur ».");
+        assertThat(presence.find(admin.id()).orElseThrow().title()).contains(new Title(1, "Joueur"));
+    }
+
+    @Test
+    void titleListsTheCatalogAndTitlesListsWhatACharacterOwns() {
+        assertThat(console.execute(admin.id(), "TITLE").lines()).extracting(ConsoleLine::text)
+                .contains("1 : Goule de %1", "8 : Pourfendeur de Bworker");
+        console.execute(admin.id(), "TITLE 2 joueur");
+        console.execute(admin.id(), "TITLE 8 joueur");
+
+        assertThat(console.execute(admin.id(), "TITLES joueur").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Titres de Joueur :", "2 : Vampyre", "8 : Pourfendeur de Bworker (porté)");
+        assertThat(console.execute(admin.id(), "TITLES").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Gardien n'a aucun titre.");
+    }
+
+    @Test
+    void titleOffAndDelTakeTheTitleAway() {
+        console.execute(admin.id(), "TITLE 2 joueur");
+        console.execute(admin.id(), "TITLE 8 joueur");
+
+        console.execute(admin.id(), "TITLE OFF joueur");
+        assertThat(presence.find(player.id()).orElseThrow().title()).isEmpty();
+        assertThat(titleRepository.owned(player.id())).hasSize(2);
+
+        console.execute(admin.id(), "TITLE 8 joueur");
+        assertThat(console.execute(admin.id(), "TITLE DEL 8 joueur").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Joueur perd le titre 8.");
+        assertThat(presence.find(player.id()).orElseThrow().title()).isEmpty();
+        assertThat(titleRepository.owned(player.id())).containsExactly(new Title(2));
+        assertThat(console.execute(admin.id(), "TITLE DEL 8 joueur").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+    }
+
+    @Test
+    void theWornTitleComesBackAtTheNextConnection() {
+        console.execute(admin.id(), "TITLE 2 joueur");
+        presence.remove(player.id());
+
+        enterGame.enterGame(characters.findById(player.id()).orElseThrow(), new RecordingConnection(), false);
+
+        assertThat(presence.find(player.id()).orElseThrow().title()).contains(new Title(2));
+    }
+
+    @Test
+    void renameChangesTheNameEverywhere() {
+        ConsoleReply reply = console.execute(admin.id(), "RENAME joueur bou-tal");
+
+        assertThat(reply.lines()).singleElement().extracting(ConsoleLine::level)
+                .isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(characters.findById(player.id()).orElseThrow().name().value()).isEqualTo("Bou-Tal");
+        OnlinePlayer renamed = presence.find(player.id()).orElseThrow();
+        assertThat(renamed.character().name().value()).isEqualTo("Bou-Tal");
+        assertThat(neighbour.received()).containsExactly(new GameNotification.PlayerRedrawn(renamed.toActor()));
+        assertThat(console.execute(admin.id(), "WHO").lines()).extracting(ConsoleLine::text)
+                .contains("Bou-Tal, niveau 1, carte " + START_MAP + " cellule 100");
+    }
+
+    @Test
+    void renameRenamesTheGameMasterWithASingleWordAndRefusesBadNames() {
+        assertThat(console.execute(admin.id(), "RENAME Sentinelle").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(presence.find(admin.id()).orElseThrow().character().name().value()).isEqualTo("Sentinelle");
+
+        assertThat(console.execute(admin.id(), "RENAME joueur sentinelle").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Un personnage s'appelle déjà Sentinelle.");
+        assertThat(console.execute(admin.id(), "RENAME joueur Super-Admin").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(admin.id(), "RENAME personne Nouveau").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Aucun personnage nommé personne.");
+        assertThat(console.execute(admin.id(), "RENAME joueur JOUEUR").lines()).singleElement()
+                .extracting(ConsoleLine::level).as("only the case changes").isEqualTo(ConsoleReply.Level.SUCCESS);
+    }
+
+    @Test
+    void renameWaitsForTheEndOfAFight() {
+        presence.place(presence.find(player.id()).orElseThrow().inFight(true));
+
+        assertThat(console.execute(admin.id(), "RENAME joueur Nouveau").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Joueur est en combat : renomme-le après.");
+        assertThat(characters.findById(player.id()).orElseThrow().name().value()).isEqualTo("Joueur");
     }
 }

@@ -118,6 +118,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     changed.characterId().value(), InGameMapper.toAccessories(changed.accessories())));
             case GameNotification.AppearanceChanged changed ->
                     sink.send(new InGameResponse.ActorRefreshed(InGameMapper.toActor(changed.actor())));
+            case GameNotification.PlayerRedrawn redrawn ->
+                    sink.send(new InGameResponse.ActorReplaced(InGameMapper.toActor(redrawn.actor())));
             case GameNotification.TeleportedAway away -> {
                 sink.send(new InGameResponse.MapChangeStarted(away.characterId().value()));
                 sink.send(new InGameResponse.MapData(away.map().id(), away.map().version(), away.map().key()));

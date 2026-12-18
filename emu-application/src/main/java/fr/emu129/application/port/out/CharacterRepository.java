@@ -30,6 +30,9 @@ public interface CharacterRepository {
 
     void updatePosition(CharacterId id, MapPosition position);
 
+    /** Change son nom ; l'appelant a vérifié qu'aucun autre personnage ne le porte. */
+    void updateName(CharacterId id, CharacterName name);
+
     void updateKamas(CharacterId id, Kamas kamas);
 
     /**

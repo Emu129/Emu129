@@ -42,6 +42,22 @@ class WanderingTest {
     }
 
     @Test
+    void neverWalksIntoWaterNorOntoAMapExit() {
+        // Déplacement 1 (eau d'un lac) et 2 (sortie) : le client les dit praticables, pas pour les monstres.
+        for (String cell : new String[] {"Hhiaeaaaaa", "Hhqaeaaaaa", "hhGaeaaaaa"}) {
+            StringBuilder cells = new StringBuilder();
+            for (int id = 0; id < 479; id++) {
+                cells.append(id == 240 ? WALKABLE : cell);
+            }
+            MapLayout layout = MapLayout.of(new GameMap(1, "v", "", 15, 17, MapCoordinates.UNKNOWN,
+                    cells.toString()));
+            for (int i = 0; i < 20; i++) {
+                assertThat(wandering.nextMove(layout, 240, Set.of())).isEmpty();
+            }
+        }
+    }
+
+    @Test
     void neverWrapsAroundTheMapEdge() {
         MapLayout layout = layout(WALKABLE);
         // Cellule 14 : dernière de la première ligne ; vers le nord-est il n'y a plus rien.

@@ -26,6 +26,12 @@ class MapPopulatorTest {
     private static final int MAP_ID = 7411;
     private static final String WALKABLE = "HhGaeaaaaa";
     private static final String BLOCKED = "Hhaaeaaaaa";
+    /** Praticable pour le client (déplacement 1) mais au milieu de l'eau d'un lac. */
+    private static final String WATER = "Hhiaeaaaaa";
+    /** Sortie en bord de carte (déplacement 2). */
+    private static final String EXIT = "Hhqaeaaaaa";
+    /** Sol ordinaire, mais hors du dessin de la carte. */
+    private static final String INACTIVE = "hhGaeaaaaa";
     private static final MonsterTemplate LARVA = new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1",
             List.of(2, 3, 4, 5, 6));
     private static final MonsterTemplate BOAR = new MonsterTemplate(52, "Sanglier", 1500, "-1,-1,-1",
@@ -59,6 +65,29 @@ class MapPopulatorTest {
         });
         assertThat(population.monsterGroups()).extracting(MonsterGroup::cellId).doesNotHaveDuplicates();
         assertThat(population.monsterGroups()).extracting(MonsterGroup::actorId).containsExactly(-2, -3, -4);
+    }
+
+    @RepeatedTest(20)
+    void randomGroupsNeverAppearInWaterOnExitsOrOutsideTheMap() {
+        StringBuilder cells = new StringBuilder();
+        for (int cell = 0; cell < 479; cell++) {
+            cells.append(switch (cell % 4) {
+                case 0 -> WALKABLE;
+                case 1 -> WATER;
+                case 2 -> EXIT;
+                default -> INACTIVE;
+            });
+        }
+        GameMap lake = new GameMap(MAP_ID, "v", "", 15, 17, MapCoordinates.UNKNOWN, cells.toString());
+        MapMonsterRules rules = new MapMonsterRules(MAP_ID, List.of(new MonsterGrade(31, 2)), 8, 1);
+
+        MapPopulation population = populator.populate(lake, List.of(), Map.of(), Optional.of(rules), List.of(),
+                Map.of(31, LARVA), Set.of());
+
+        assertThat(population.monsterGroups()).hasSize(8)
+                .allSatisfy(group -> assertThat(group.cellId() % 4).isZero());
+        assertThat(populator.randomGroup(lake, rules, Map.of(31, LARVA), Set.of(), -50))
+                .hasValueSatisfying(group -> assertThat(group.cellId() % 4).isZero());
     }
 
     @Test

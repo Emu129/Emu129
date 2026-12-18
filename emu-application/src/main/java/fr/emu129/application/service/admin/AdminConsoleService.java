@@ -30,8 +30,8 @@ import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.MapPlace;
 
 /**
- * Commandes de la console des maîtres du jeu (touche ² ou ° du client). Les noms ne tiennent pas compte
- * des majuscules ; les messages sont en français, ils s'affichent tels quels dans le client.
+ * Commandes de la console des maîtres du jeu (touche ² ou ° du client, ou « !admin » dans le tchat). Les noms
+ * ne tiennent pas compte des majuscules ; les messages sont en français, ils s'affichent tels quels dans le client.
  */
 public final class AdminConsoleService implements AdminConsoleUseCase {
 

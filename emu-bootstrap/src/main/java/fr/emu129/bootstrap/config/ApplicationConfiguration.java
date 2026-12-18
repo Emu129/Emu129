@@ -37,6 +37,7 @@ import fr.emu129.application.service.account.IssueGameTicketService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.chat.ChatCommandService;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.character.CreateCharacterService;
@@ -207,6 +208,11 @@ class ApplicationConfiguration {
     TeleportService teleportService(PresenceRegistry presence, MapRepository maps, CharacterRepository characters,
                                     DomainEventPublisher events) {
         return new TeleportService(presence, maps, characters, events);
+    }
+
+    @Bean
+    ChatCommandService chatCommandService(PresenceRegistry presence) {
+        return new ChatCommandService(presence);
     }
 
     @Bean

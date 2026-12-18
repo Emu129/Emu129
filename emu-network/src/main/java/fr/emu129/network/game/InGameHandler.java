@@ -2,12 +2,14 @@ package fr.emu129.network.game;
 
 import java.time.ZonedDateTime;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.in.chat.ChatCommandReply;
 import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.in.exchange.BankOpening;
@@ -60,6 +62,7 @@ final class InGameHandler {
     static final int MOVEMENT_ACTION_ID = 0;
     private static final int ROLE_PLAY_CONTEXT = 1;
     private static final String ERROR_COLOR = "ff0000";
+    private static final String COMMAND_COLOR = "00a0c0";
     /** cMKT : copie d'un message privé envoyé, affichée « à destinataire ». */
     private static final String PRIVATE_ECHO = "T";
     /** Compétence « Utiliser » d'un zaap. */
@@ -471,6 +474,11 @@ final class InGameHandler {
         if (!inGame) {
             return;
         }
+        Optional<ChatCommandReply> commandReply = useCases.chatCommands().run(character.id(), message.text());
+        if (commandReply.isPresent()) {
+            showCommandReply(commandReply.get());
+            return;
+        }
         ChatChannel channel = InGameMapper.incomingChannel(message.channel());
         SpeakCommand command = channel == ChatChannel.PRIVATE
                 ? SpeakCommand.whisper(character.id(), message.channel(), message.text(), message.attachments())
@@ -619,6 +627,18 @@ final class InGameHandler {
         sink.send(new InGameResponse.ServerDate(now.toLocalDate()));
         sink.send(new InGameResponse.ServerTime(now.toInstant().toEpochMilli()
                 + now.getOffset().getTotalSeconds() * 1000L));
+    }
+
+    /** Réponse à une commande « ! » du tchat : rien n'est diffusé aux autres joueurs. */
+    private void showCommandReply(ChatCommandReply reply) {
+        for (ChatCommandReply.Line line : reply.lines()) {
+            sink.send(switch (line.target()) {
+                case CHAT -> new ChatResponse.ServerNotice(line.text(), COMMAND_COLOR);
+                case CONSOLE -> new ChatResponse.ConsoleMessage(InGameMapper.consoleType(ConsoleReply.Level.SUCCESS),
+                        line.text());
+            });
+        }
+        reply.teleported().ifPresent(teleported -> sendMapChange(teleported.map()));
     }
 
     private void runConsole(Supplier<ConsoleReply> command) {

@@ -20,6 +20,7 @@ import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
+import fr.emu129.application.port.in.chat.ChatCommandReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
@@ -568,7 +569,10 @@ class GameSessionTest {
                     public CharacterId leaderOf(CharacterId characterId) {
                         return characterId;
                     }
-                }, mounts), connections);
+                }, mounts, (speaker, text) -> text.equals("!admin")
+                        ? Optional.of(ChatCommandReply.of(ChatCommandReply.Line.console("Console ouverte."),
+                                ChatCommandReply.Line.chat("Bonne partie.")))
+                        : Optional.empty()), connections);
     }
 
     @Test
@@ -914,6 +918,9 @@ class GameSessionTest {
         assertThat(sink.sent()).endsWith("BAT2Téléporté.", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
         session.onMessage("BaM4,-19");
         assertThat(sink.sent()).endsWith("BAT2Téléporté.", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
+        // Commande « ! » du tchat : la réponse va au joueur seul, rien n'est diffusé.
+        session.onMessage("BM*|!admin|");
+        assertThat(sink.sent()).endsWith("BAT2Console ouverte.", "cs<font color='#00a0c0'>Bonne partie.</font>");
 
         session.onDisconnected();
         assertThat(left).containsExactly(CRA.id());

@@ -620,7 +620,7 @@ class GameSessionTest {
         connection.notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS,
                 new FightPlaces(List.of(228), List.of(354)), 45000, FightType.PVM));
         connection.notify(new GameNotification.FightersShown(List.of(me, larvaFighter)));
-        assertThat(sink.sent()).endsWith("GJK2|0|1|0|45000|4", "GPdK|fI|0",
+        assertThat(sink.sent()).endsWith("GJK2|0|1|0|45000|4", "GPdK|fI|0", "ILF0",
                 "GM|+228;1;0;9;Archer;9;90^100;0;1;0,0,0,9;-1;-1;-1;,,,,;50;6;3;0;0;0;0;0;0;0;0;;"
                         + "|+354;1;0;-1;31;-2;1563^100;1;-1;-1;-1;0,0,0,0;12;4;2;1");
 

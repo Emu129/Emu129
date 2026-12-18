@@ -30,6 +30,9 @@ import fr.emu129.protocol.codec.PasswordCipher;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = {
     "emu.login.port=0",
     "emu.game.port=0",
+    // Le parcours se joue à Astrub : on y fait démarrer les personnages.
+    "emu.characters.start-map-id=7411",
+    "emu.characters.start-cell-id=311",
     "emu.plugins.enabled=start-boost",
     "emu.plugins.settings.start-boost.level=42",
 })

@@ -21,4 +21,11 @@ public interface TeleportUseCase {
      * @param zone nom ou morceau de nom d'une sous-zone, zone ou super-zone, sans tenir compte des accents
      */
     TeleportResult teleportToCoordinates(CharacterId characterId, int x, int y, Optional<String> zone);
+
+    /**
+     * Vers la carte placée à ces coordonnées, sans quitter la super-zone du joueur (double clic sur la carte du
+     * monde) : depuis Incarnam, des coordonnées qui n'existent pas à Incarnam donnent
+     * {@link TeleportResult.MapNotFound} au lieu d'envoyer le joueur sur le continent.
+     */
+    TeleportResult teleportToCoordinatesInCurrentSuperArea(CharacterId characterId, int x, int y);
 }

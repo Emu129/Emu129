@@ -36,15 +36,47 @@
       <item type="sendCommand" label="Pandala : Feudala" command="TP 8437 310" />
       <item type="sendCommand" label="Pandala : Terrdala" command="TP 8088 223" />
     </item>
-    <item type="menu" label="Zaaps d'Incarnam">
-      <item type="sendCommand" label="Sortie du temple" command="TP 10297 199" />
-      <item type="sendCommand" label="Champs" command="TP 10304 138" />
-      <item type="sendCommand" label="Lac" command="TP 10317 195" />
-      <item type="sendCommand" label="Forêt" command="TP 10349 282" />
+    <item type="menu" label="Incarnam">
+      <item type="sendCommand" label="Zaap de la sortie du temple" command="TP 10297 199" />
+      <item type="sendCommand" label="Zaap des champs" command="TP 10304 138" />
+      <item type="sendCommand" label="Zaap du lac" command="TP 10317 195" />
+      <item type="sendCommand" label="Zaap de la forêt" command="TP 10349 282" />
+      <item type="sendCommand" label="Taverne" command="TP 10354" />
+      <item type="sendCommand" label="Devant le donjon" command="TP 10335" />
+      <item type="sendCommand" label="Passage vers Astrub" command="TP 10318" />
+    </item>
+    <item type="menu" label="Temples de classe">
+      <item type="sendCommand" label="Crâ" command="TP 540" />
+      <item type="sendCommand" label="Ecaflip" command="TP 745" />
+      <item type="sendCommand" label="Eniripsa" command="TP 487" />
+      <item type="sendCommand" label="Énutrof" command="TP 686" />
+      <item type="sendCommand" label="Féca" command="TP 177" />
+      <item type="sendCommand" label="Iop" command="TP 518" />
+      <item type="sendCommand" label="Osamodas" command="TP 490" />
+      <item type="sendCommand" label="Sacrieur" command="TP 2061" />
+      <item type="sendCommand" label="Sadida" command="TP 684" />
+      <item type="sendCommand" label="Sram" command="TP 690" />
+      <item type="sendCommand" label="Xélor" command="TP 50" />
+    </item>
+    <item type="menu" label="Statues de classe (Astrub)">
+      <item type="sendCommand" label="Crâ" command="TP 7378" />
+      <item type="sendCommand" label="Ecaflip" command="TP 7446" />
+      <item type="sendCommand" label="Eniripsa" command="TP 7361" />
+      <item type="sendCommand" label="Énutrof" command="TP 7442" />
+      <item type="sendCommand" label="Féca" command="TP 7398" />
+      <item type="sendCommand" label="Iop" command="TP 7427" />
+      <item type="sendCommand" label="Osamodas" command="TP 7545" />
+      <item type="sendCommand" label="Pandawa" command="TP 8035" />
+      <item type="sendCommand" label="Sacrieur" command="TP 7336" />
+      <item type="sendCommand" label="Sadida" command="TP 7395" />
+      <item type="sendCommand" label="Sram" command="TP 7392" />
+      <item type="sendCommand" label="Xélor" command="TP 7332" />
     </item>
     <item type="prepareCommand" label="Carte par numéro…" command="TP " />
     <item type="prepareCommand" label="Coordonnées…" command="TPPOS " />
     <item type="sendCommand" label="Où suis-je ?" command="WHERE" />
+    <item type="sendCommand" label="Rejoindre %p" command="GONAME %p" />
+    <item type="sendCommand" label="Faire venir %p" command="NAMEGO %p" />
   </item>
 
   <item type="menu" label="Donjons">
@@ -94,6 +126,319 @@
     <item type="sendCommand" label="100 000 kamas" command="KAMAS 100000" />
     <item type="sendCommand" label="10 000 000 kamas" command="KAMAS 10000000" />
     <item type="prepareCommand" label="Kamas, montant…" command="KAMAS " />
+    <item type="menu" label="Panoplies">
+      <item type="menu" label="Abraknyde … Bois de l'Es">
+        <item type="sendCommand" label="Abraknyde" command="ITEMSET 3" />
+        <item type="sendCommand" label="Aerdala" command="ITEMSET 35" />
+        <item type="sendCommand" label="Akwadala" command="ITEMSET 34" />
+        <item type="sendCommand" label="Altruiste" command="ITEMSET 83" />
+        <item type="sendCommand" label="Ananas" command="ITEMSET 74" />
+        <item type="sendCommand" label="Ancestrale" command="ITEMSET 65" />
+        <item type="sendCommand" label="Arakne" command="ITEMSET 22" />
+        <item type="sendCommand" label="Bandit" command="ITEMSET 25" />
+        <item type="sendCommand" label="Baveuse" command="ITEMSET 96" />
+        <item type="sendCommand" label="Black Wab" command="ITEMSET 127" />
+        <item type="sendCommand" label="Blop Coco" command="ITEMSET 100" />
+        <item type="sendCommand" label="Blop Coco Royale" command="ITEMSET 104" />
+        <item type="sendCommand" label="Blop Griotte" command="ITEMSET 98" />
+        <item type="sendCommand" label="Blop Griotte Royale" command="ITEMSET 102" />
+        <item type="sendCommand" label="Blop Indigo" command="ITEMSET 101" />
+        <item type="sendCommand" label="Blop Indigo Royale" command="ITEMSET 105" />
+        <item type="sendCommand" label="Blop Multicolore Royale" command="ITEMSET 106" />
+        <item type="sendCommand" label="Blop Reinette" command="ITEMSET 99" />
+        <item type="sendCommand" label="Blop Reinette Royale" command="ITEMSET 103" />
+        <item type="sendCommand" label="Bois de l'Est" command="ITEMSET 114" />
+      </item>
+      <item type="menu" label="Boufcool … Corbac">
+        <item type="sendCommand" label="Boufcool" command="ITEMSET 43" />
+        <item type="sendCommand" label="Bouftons Rouges" command="ITEMSET 143" />
+        <item type="sendCommand" label="Bouftou" command="ITEMSET 1" />
+        <item type="sendCommand" label="Bouftou Royal" command="ITEMSET 4" />
+        <item type="sendCommand" label="Boune" command="ITEMSET 69" />
+        <item type="sendCommand" label="Bworker Berserker" command="ITEMSET 108" />
+        <item type="sendCommand" label="Bworker Gladiateur" command="ITEMSET 109" />
+        <item type="sendCommand" label="Bzz" command="ITEMSET 112" />
+        <item type="sendCommand" label="Champ Champ" command="ITEMSET 24" />
+        <item type="sendCommand" label="Champion" command="ITEMSET 45" />
+        <item type="sendCommand" label="Champêtre" command="ITEMSET 18" />
+        <item type="sendCommand" label="Charlie" command="ITEMSET 116" />
+        <item type="sendCommand" label="Chef Bwork" command="ITEMSET 19" />
+        <item type="sendCommand" label="Chef Crocodaille" command="ITEMSET 20" />
+        <item type="sendCommand" label="Chisp" command="ITEMSET 138" />
+        <item type="sendCommand" label="Chêne Mou" command="ITEMSET 66" />
+        <item type="sendCommand" label="Cigale" command="ITEMSET 122" />
+        <item type="sendCommand" label="Citronoplie" command="ITEMSET 115" />
+        <item type="sendCommand" label="Claire" command="ITEMSET 79" />
+        <item type="sendCommand" label="Corbac" command="ITEMSET 8" />
+      </item>
+      <item type="menu" label="Craqueleur … Gelax">
+        <item type="sendCommand" label="Craqueleur" command="ITEMSET 26" />
+        <item type="sendCommand" label="Craqueleur Légendaire" command="ITEMSET 52" />
+        <item type="sendCommand" label="Criminelle" command="ITEMSET 89" />
+        <item type="sendCommand" label="Cristaline" command="ITEMSET 125" />
+        <item type="sendCommand" label="Cérémoniale" command="ITEMSET 64" />
+        <item type="sendCommand" label="Denrée" command="ITEMSET 133" />
+        <item type="sendCommand" label="Dindo" command="ITEMSET 42" />
+        <item type="sendCommand" label="Dragoeuf" command="ITEMSET 56" />
+        <item type="sendCommand" label="Dragon Cochon" command="ITEMSET 58" />
+        <item type="sendCommand" label="débutant" command="ITEMSET 150" />
+        <item type="sendCommand" label="Elya Wood" command="ITEMSET 39" />
+        <item type="sendCommand" label="empire" command="ITEMSET 117" />
+        <item type="sendCommand" label="en Mousse" command="ITEMSET 63" />
+        <item type="sendCommand" label="Ethylique" command="ITEMSET 92" />
+        <item type="sendCommand" label="Exsangue" command="ITEMSET 87" />
+        <item type="sendCommand" label="Farle Ingalsse" command="ITEMSET 17" />
+        <item type="sendCommand" label="Feudala" command="ITEMSET 37" />
+        <item type="sendCommand" label="Fourbasse" command="ITEMSET 16" />
+        <item type="sendCommand" label="Gato" command="ITEMSET 110" />
+        <item type="sendCommand" label="Gelax" command="ITEMSET 6" />
+      </item>
+      <item type="menu" label="Gouttière … Mulou">
+        <item type="sendCommand" label="Gouttière" command="ITEMSET 88" />
+        <item type="sendCommand" label="Homme Ours" command="ITEMSET 12" />
+        <item type="sendCommand" label="Indestructible" command="ITEMSET 91" />
+        <item type="sendCommand" label="Innombrable" command="ITEMSET 84" />
+        <item type="sendCommand" label="Intemporelle" command="ITEMSET 86" />
+        <item type="sendCommand" label="Jeune Aventurier" command="ITEMSET 5" />
+        <item type="sendCommand" label="Kitsou" command="ITEMSET 41" />
+        <item type="sendCommand" label="Koalak" command="ITEMSET 46" />
+        <item type="sendCommand" label="Koulosse" command="ITEMSET 44" />
+        <item type="sendCommand" label="Kwak de Flammes" command="ITEMSET 2" />
+        <item type="sendCommand" label="Kwak de Glace" command="ITEMSET 13" />
+        <item type="sendCommand" label="Kwak de Terre" command="ITEMSET 14" />
+        <item type="sendCommand" label="Kwak du Vent" command="ITEMSET 15" />
+        <item type="sendCommand" label="Larvesque" command="ITEMSET 33" />
+        <item type="sendCommand" label="Meulou" command="ITEMSET 55" />
+        <item type="sendCommand" label="Minotoror" command="ITEMSET 54" />
+        <item type="sendCommand" label="Minotot" command="ITEMSET 57" />
+        <item type="sendCommand" label="Mominotor" command="ITEMSET 59" />
+        <item type="sendCommand" label="Moskito" command="ITEMSET 23" />
+        <item type="sendCommand" label="Mulou" command="ITEMSET 32" />
+      </item>
+      <item type="menu" label="Mystère … Posh">
+        <item type="sendCommand" label="Mystère" command="ITEMSET 131" />
+        <item type="sendCommand" label="Mégaman" command="ITEMSET 76" />
+        <item type="sendCommand" label="Noké" command="ITEMSET 135" />
+        <item type="sendCommand" label="O'Boul" command="ITEMSET 38" />
+        <item type="sendCommand" label="Ougah" command="ITEMSET 118" />
+        <item type="sendCommand" label="Panoplignon" command="ITEMSET 119" />
+        <item type="sendCommand" label="Panoplycélium" command="ITEMSET 121" />
+        <item type="sendCommand" label="Papayou" command="ITEMSET 129" />
+        <item type="sendCommand" label="Parrain" command="ITEMSET 126" />
+        <item type="sendCommand" label="Paupayahn" command="ITEMSET 111" />
+        <item type="sendCommand" label="Paysan" command="ITEMSET 47" />
+        <item type="sendCommand" label="Peggy la Porkass" command="ITEMSET 113" />
+        <item type="sendCommand" label="Piou Bleu" command="ITEMSET 61" />
+        <item type="sendCommand" label="Piou Jaune" command="ITEMSET 72" />
+        <item type="sendCommand" label="Piou Rose" command="ITEMSET 70" />
+        <item type="sendCommand" label="Piou Rouge" command="ITEMSET 60" />
+        <item type="sendCommand" label="Piou Vert" command="ITEMSET 71" />
+        <item type="sendCommand" label="Piou Violet" command="ITEMSET 62" />
+        <item type="sendCommand" label="Pompanoplie" command="ITEMSET 124" />
+        <item type="sendCommand" label="Posh" command="ITEMSET 123" />
+      </item>
+      <item type="menu" label="Prespic … Sous-bois">
+        <item type="sendCommand" label="Prespic" command="ITEMSET 31" />
+        <item type="sendCommand" label="Prince des voleurs" command="ITEMSET 82" />
+        <item type="sendCommand" label="Rat Blanc" command="ITEMSET 67" />
+        <item type="sendCommand" label="Rat Noir" command="ITEMSET 68" />
+        <item type="sendCommand" label="Real Boitar" command="ITEMSET 142" />
+        <item type="sendCommand" label="Roks Or" command="ITEMSET 151" />
+        <item type="sendCommand" label="Sanglier" command="ITEMSET 21" />
+        <item type="sendCommand" label="Sauvage" command="ITEMSET 90" />
+        <item type="sendCommand" label="Scarabosse Doré" command="ITEMSET 51" />
+        <item type="sendCommand" label="Scarafeuille Blanc" command="ITEMSET 29" />
+        <item type="sendCommand" label="Scarafeuille Bleu" command="ITEMSET 30" />
+        <item type="sendCommand" label="Scarafeuille Noir" command="ITEMSET 49" />
+        <item type="sendCommand" label="Scarafeuille Rouge" command="ITEMSET 28" />
+        <item type="sendCommand" label="Scarafeuille Vert" command="ITEMSET 27" />
+        <item type="sendCommand" label="Shika Ingalsse" command="ITEMSET 53" />
+        <item type="sendCommand" label="Slait" command="ITEMSET 128" />
+        <item type="sendCommand" label="Sleump" command="ITEMSET 140" />
+        <item type="sendCommand" label="Solaire" command="ITEMSET 136" />
+        <item type="sendCommand" label="Sombre" command="ITEMSET 80" />
+        <item type="sendCommand" label="Sous-bois" command="ITEMSET 120" />
+      </item>
+      <item type="menu" label="Souveraine … Zothuliste">
+        <item type="sendCommand" label="Souveraine" command="ITEMSET 78" />
+        <item type="sendCommand" label="Terrdala" command="ITEMSET 36" />
+        <item type="sendCommand" label="Toady" command="ITEMSET 7" />
+        <item type="sendCommand" label="Tofu" command="ITEMSET 50" />
+        <item type="sendCommand" label="Tortue" command="ITEMSET 9" />
+        <item type="sendCommand" label="Tue-Mouche" command="ITEMSET 107" />
+        <item type="sendCommand" label="Témeraire" command="ITEMSET 81" />
+        <item type="sendCommand" label="Tétounik" command="ITEMSET 132" />
+        <item type="sendCommand" label="Vampyre maudit" command="ITEMSET 130" />
+        <item type="sendCommand" label="Vassale" command="ITEMSET 77" />
+        <item type="sendCommand" label="Ventouse" command="ITEMSET 97" />
+        <item type="sendCommand" label="Vioutifoule" command="ITEMSET 75" />
+        <item type="sendCommand" label="Végétatif" command="ITEMSET 10" />
+        <item type="sendCommand" label="Vénérable" command="ITEMSET 85" />
+        <item type="sendCommand" label="Wa" command="ITEMSET 40" />
+        <item type="sendCommand" label="Wabbit" command="ITEMSET 11" />
+        <item type="sendCommand" label="Yug" command="ITEMSET 134" />
+        <item type="sendCommand" label="Zoth Zotheur" command="ITEMSET 93" />
+        <item type="sendCommand" label="Zothicien" command="ITEMSET 95" />
+        <item type="sendCommand" label="Zothuliste" command="ITEMSET 94" />
+      </item>
+    </item>
+    <item type="menu" label="Panoplies, jets parfaits">
+      <item type="menu" label="Abraknyde … Bois de l'Es">
+        <item type="sendCommand" label="Abraknyde" command="ITEMSET 3 MAX" />
+        <item type="sendCommand" label="Aerdala" command="ITEMSET 35 MAX" />
+        <item type="sendCommand" label="Akwadala" command="ITEMSET 34 MAX" />
+        <item type="sendCommand" label="Altruiste" command="ITEMSET 83 MAX" />
+        <item type="sendCommand" label="Ananas" command="ITEMSET 74 MAX" />
+        <item type="sendCommand" label="Ancestrale" command="ITEMSET 65 MAX" />
+        <item type="sendCommand" label="Arakne" command="ITEMSET 22 MAX" />
+        <item type="sendCommand" label="Bandit" command="ITEMSET 25 MAX" />
+        <item type="sendCommand" label="Baveuse" command="ITEMSET 96 MAX" />
+        <item type="sendCommand" label="Black Wab" command="ITEMSET 127 MAX" />
+        <item type="sendCommand" label="Blop Coco" command="ITEMSET 100 MAX" />
+        <item type="sendCommand" label="Blop Coco Royale" command="ITEMSET 104 MAX" />
+        <item type="sendCommand" label="Blop Griotte" command="ITEMSET 98 MAX" />
+        <item type="sendCommand" label="Blop Griotte Royale" command="ITEMSET 102 MAX" />
+        <item type="sendCommand" label="Blop Indigo" command="ITEMSET 101 MAX" />
+        <item type="sendCommand" label="Blop Indigo Royale" command="ITEMSET 105 MAX" />
+        <item type="sendCommand" label="Blop Multicolore Royale" command="ITEMSET 106 MAX" />
+        <item type="sendCommand" label="Blop Reinette" command="ITEMSET 99 MAX" />
+        <item type="sendCommand" label="Blop Reinette Royale" command="ITEMSET 103 MAX" />
+        <item type="sendCommand" label="Bois de l'Est" command="ITEMSET 114 MAX" />
+      </item>
+      <item type="menu" label="Boufcool … Corbac">
+        <item type="sendCommand" label="Boufcool" command="ITEMSET 43 MAX" />
+        <item type="sendCommand" label="Bouftons Rouges" command="ITEMSET 143 MAX" />
+        <item type="sendCommand" label="Bouftou" command="ITEMSET 1 MAX" />
+        <item type="sendCommand" label="Bouftou Royal" command="ITEMSET 4 MAX" />
+        <item type="sendCommand" label="Boune" command="ITEMSET 69 MAX" />
+        <item type="sendCommand" label="Bworker Berserker" command="ITEMSET 108 MAX" />
+        <item type="sendCommand" label="Bworker Gladiateur" command="ITEMSET 109 MAX" />
+        <item type="sendCommand" label="Bzz" command="ITEMSET 112 MAX" />
+        <item type="sendCommand" label="Champ Champ" command="ITEMSET 24 MAX" />
+        <item type="sendCommand" label="Champion" command="ITEMSET 45 MAX" />
+        <item type="sendCommand" label="Champêtre" command="ITEMSET 18 MAX" />
+        <item type="sendCommand" label="Charlie" command="ITEMSET 116 MAX" />
+        <item type="sendCommand" label="Chef Bwork" command="ITEMSET 19 MAX" />
+        <item type="sendCommand" label="Chef Crocodaille" command="ITEMSET 20 MAX" />
+        <item type="sendCommand" label="Chisp" command="ITEMSET 138 MAX" />
+        <item type="sendCommand" label="Chêne Mou" command="ITEMSET 66 MAX" />
+        <item type="sendCommand" label="Cigale" command="ITEMSET 122 MAX" />
+        <item type="sendCommand" label="Citronoplie" command="ITEMSET 115 MAX" />
+        <item type="sendCommand" label="Claire" command="ITEMSET 79 MAX" />
+        <item type="sendCommand" label="Corbac" command="ITEMSET 8 MAX" />
+      </item>
+      <item type="menu" label="Craqueleur … Gelax">
+        <item type="sendCommand" label="Craqueleur" command="ITEMSET 26 MAX" />
+        <item type="sendCommand" label="Craqueleur Légendaire" command="ITEMSET 52 MAX" />
+        <item type="sendCommand" label="Criminelle" command="ITEMSET 89 MAX" />
+        <item type="sendCommand" label="Cristaline" command="ITEMSET 125 MAX" />
+        <item type="sendCommand" label="Cérémoniale" command="ITEMSET 64 MAX" />
+        <item type="sendCommand" label="Denrée" command="ITEMSET 133 MAX" />
+        <item type="sendCommand" label="Dindo" command="ITEMSET 42 MAX" />
+        <item type="sendCommand" label="Dragoeuf" command="ITEMSET 56 MAX" />
+        <item type="sendCommand" label="Dragon Cochon" command="ITEMSET 58 MAX" />
+        <item type="sendCommand" label="débutant" command="ITEMSET 150 MAX" />
+        <item type="sendCommand" label="Elya Wood" command="ITEMSET 39 MAX" />
+        <item type="sendCommand" label="empire" command="ITEMSET 117 MAX" />
+        <item type="sendCommand" label="en Mousse" command="ITEMSET 63 MAX" />
+        <item type="sendCommand" label="Ethylique" command="ITEMSET 92 MAX" />
+        <item type="sendCommand" label="Exsangue" command="ITEMSET 87 MAX" />
+        <item type="sendCommand" label="Farle Ingalsse" command="ITEMSET 17 MAX" />
+        <item type="sendCommand" label="Feudala" command="ITEMSET 37 MAX" />
+        <item type="sendCommand" label="Fourbasse" command="ITEMSET 16 MAX" />
+        <item type="sendCommand" label="Gato" command="ITEMSET 110 MAX" />
+        <item type="sendCommand" label="Gelax" command="ITEMSET 6 MAX" />
+      </item>
+      <item type="menu" label="Gouttière … Mulou">
+        <item type="sendCommand" label="Gouttière" command="ITEMSET 88 MAX" />
+        <item type="sendCommand" label="Homme Ours" command="ITEMSET 12 MAX" />
+        <item type="sendCommand" label="Indestructible" command="ITEMSET 91 MAX" />
+        <item type="sendCommand" label="Innombrable" command="ITEMSET 84 MAX" />
+        <item type="sendCommand" label="Intemporelle" command="ITEMSET 86 MAX" />
+        <item type="sendCommand" label="Jeune Aventurier" command="ITEMSET 5 MAX" />
+        <item type="sendCommand" label="Kitsou" command="ITEMSET 41 MAX" />
+        <item type="sendCommand" label="Koalak" command="ITEMSET 46 MAX" />
+        <item type="sendCommand" label="Koulosse" command="ITEMSET 44 MAX" />
+        <item type="sendCommand" label="Kwak de Flammes" command="ITEMSET 2 MAX" />
+        <item type="sendCommand" label="Kwak de Glace" command="ITEMSET 13 MAX" />
+        <item type="sendCommand" label="Kwak de Terre" command="ITEMSET 14 MAX" />
+        <item type="sendCommand" label="Kwak du Vent" command="ITEMSET 15 MAX" />
+        <item type="sendCommand" label="Larvesque" command="ITEMSET 33 MAX" />
+        <item type="sendCommand" label="Meulou" command="ITEMSET 55 MAX" />
+        <item type="sendCommand" label="Minotoror" command="ITEMSET 54 MAX" />
+        <item type="sendCommand" label="Minotot" command="ITEMSET 57 MAX" />
+        <item type="sendCommand" label="Mominotor" command="ITEMSET 59 MAX" />
+        <item type="sendCommand" label="Moskito" command="ITEMSET 23 MAX" />
+        <item type="sendCommand" label="Mulou" command="ITEMSET 32 MAX" />
+      </item>
+      <item type="menu" label="Mystère … Posh">
+        <item type="sendCommand" label="Mystère" command="ITEMSET 131 MAX" />
+        <item type="sendCommand" label="Mégaman" command="ITEMSET 76 MAX" />
+        <item type="sendCommand" label="Noké" command="ITEMSET 135 MAX" />
+        <item type="sendCommand" label="O'Boul" command="ITEMSET 38 MAX" />
+        <item type="sendCommand" label="Ougah" command="ITEMSET 118 MAX" />
+        <item type="sendCommand" label="Panoplignon" command="ITEMSET 119 MAX" />
+        <item type="sendCommand" label="Panoplycélium" command="ITEMSET 121 MAX" />
+        <item type="sendCommand" label="Papayou" command="ITEMSET 129 MAX" />
+        <item type="sendCommand" label="Parrain" command="ITEMSET 126 MAX" />
+        <item type="sendCommand" label="Paupayahn" command="ITEMSET 111 MAX" />
+        <item type="sendCommand" label="Paysan" command="ITEMSET 47 MAX" />
+        <item type="sendCommand" label="Peggy la Porkass" command="ITEMSET 113 MAX" />
+        <item type="sendCommand" label="Piou Bleu" command="ITEMSET 61 MAX" />
+        <item type="sendCommand" label="Piou Jaune" command="ITEMSET 72 MAX" />
+        <item type="sendCommand" label="Piou Rose" command="ITEMSET 70 MAX" />
+        <item type="sendCommand" label="Piou Rouge" command="ITEMSET 60 MAX" />
+        <item type="sendCommand" label="Piou Vert" command="ITEMSET 71 MAX" />
+        <item type="sendCommand" label="Piou Violet" command="ITEMSET 62 MAX" />
+        <item type="sendCommand" label="Pompanoplie" command="ITEMSET 124 MAX" />
+        <item type="sendCommand" label="Posh" command="ITEMSET 123 MAX" />
+      </item>
+      <item type="menu" label="Prespic … Sous-bois">
+        <item type="sendCommand" label="Prespic" command="ITEMSET 31 MAX" />
+        <item type="sendCommand" label="Prince des voleurs" command="ITEMSET 82 MAX" />
+        <item type="sendCommand" label="Rat Blanc" command="ITEMSET 67 MAX" />
+        <item type="sendCommand" label="Rat Noir" command="ITEMSET 68 MAX" />
+        <item type="sendCommand" label="Real Boitar" command="ITEMSET 142 MAX" />
+        <item type="sendCommand" label="Roks Or" command="ITEMSET 151 MAX" />
+        <item type="sendCommand" label="Sanglier" command="ITEMSET 21 MAX" />
+        <item type="sendCommand" label="Sauvage" command="ITEMSET 90 MAX" />
+        <item type="sendCommand" label="Scarabosse Doré" command="ITEMSET 51 MAX" />
+        <item type="sendCommand" label="Scarafeuille Blanc" command="ITEMSET 29 MAX" />
+        <item type="sendCommand" label="Scarafeuille Bleu" command="ITEMSET 30 MAX" />
+        <item type="sendCommand" label="Scarafeuille Noir" command="ITEMSET 49 MAX" />
+        <item type="sendCommand" label="Scarafeuille Rouge" command="ITEMSET 28 MAX" />
+        <item type="sendCommand" label="Scarafeuille Vert" command="ITEMSET 27 MAX" />
+        <item type="sendCommand" label="Shika Ingalsse" command="ITEMSET 53 MAX" />
+        <item type="sendCommand" label="Slait" command="ITEMSET 128 MAX" />
+        <item type="sendCommand" label="Sleump" command="ITEMSET 140 MAX" />
+        <item type="sendCommand" label="Solaire" command="ITEMSET 136 MAX" />
+        <item type="sendCommand" label="Sombre" command="ITEMSET 80 MAX" />
+        <item type="sendCommand" label="Sous-bois" command="ITEMSET 120 MAX" />
+      </item>
+      <item type="menu" label="Souveraine … Zothuliste">
+        <item type="sendCommand" label="Souveraine" command="ITEMSET 78 MAX" />
+        <item type="sendCommand" label="Terrdala" command="ITEMSET 36 MAX" />
+        <item type="sendCommand" label="Toady" command="ITEMSET 7 MAX" />
+        <item type="sendCommand" label="Tofu" command="ITEMSET 50 MAX" />
+        <item type="sendCommand" label="Tortue" command="ITEMSET 9 MAX" />
+        <item type="sendCommand" label="Tue-Mouche" command="ITEMSET 107 MAX" />
+        <item type="sendCommand" label="Témeraire" command="ITEMSET 81 MAX" />
+        <item type="sendCommand" label="Tétounik" command="ITEMSET 132 MAX" />
+        <item type="sendCommand" label="Vampyre maudit" command="ITEMSET 130 MAX" />
+        <item type="sendCommand" label="Vassale" command="ITEMSET 77 MAX" />
+        <item type="sendCommand" label="Ventouse" command="ITEMSET 97 MAX" />
+        <item type="sendCommand" label="Vioutifoule" command="ITEMSET 75 MAX" />
+        <item type="sendCommand" label="Végétatif" command="ITEMSET 10 MAX" />
+        <item type="sendCommand" label="Vénérable" command="ITEMSET 85 MAX" />
+        <item type="sendCommand" label="Wa" command="ITEMSET 40 MAX" />
+        <item type="sendCommand" label="Wabbit" command="ITEMSET 11 MAX" />
+        <item type="sendCommand" label="Yug" command="ITEMSET 134 MAX" />
+        <item type="sendCommand" label="Zoth Zotheur" command="ITEMSET 93 MAX" />
+        <item type="sendCommand" label="Zothicien" command="ITEMSET 95 MAX" />
+        <item type="sendCommand" label="Zothuliste" command="ITEMSET 94 MAX" />
+      </item>
+    </item>
+    <item type="prepareCommand" label="Chercher une panoplie…" command="ITEMSET " />
   </item>
 
   <item type="menu" label="Personnage %p">
@@ -112,6 +457,43 @@
       <item type="sendCommand" label="Vie à 10" command="LIFE 10 %p" />
       <item type="prepareCommand" label="Autre valeur (pour toi)…" command="LIFE " />
     </item>
+    <item type="menu" label="Points">
+      <item type="sendCommand" label="+5 caractéristiques" command="CAPITAL 5 %p" />
+      <item type="sendCommand" label="+50 caractéristiques" command="CAPITAL 50 %p" />
+      <item type="sendCommand" label="+500 caractéristiques" command="CAPITAL 500 %p" />
+      <item type="sendCommand" label="-50 caractéristiques" command="CAPITAL -50 %p" />
+      <item type="sendCommand" label="+1 sort" command="SPELLPOINT 1 %p" />
+      <item type="sendCommand" label="+10 sorts" command="SPELLPOINT 10 %p" />
+      <item type="sendCommand" label="+100 sorts" command="SPELLPOINT 100 %p" />
+      <item type="sendCommand" label="-10 sorts" command="SPELLPOINT -10 %p" />
+      <item type="prepareCommand" label="Caractéristiques, nombre (pour toi)…" command="CAPITAL " />
+      <item type="prepareCommand" label="Sorts, nombre (pour toi)…" command="SPELLPOINT " />
+    </item>
+    <item type="prepareCommand" label="Apprendre un sort (numéro [niveau])…" command="LEARNSPELL " />
+    <item type="menu" label="Donner à %p">
+      <item type="sendCommand" label="Choisir un objet…" command="ITEM #item %p" />
+      <item type="sendCommand" label="Choisir un objet, jet parfait…" command="ITEM #item MAX %p" />
+      <item type="sendCommand" label="10 000 kamas" command="KAMAS 10000 %p" />
+      <item type="sendCommand" label="1 000 000 kamas" command="KAMAS 1000000 %p" />
+    </item>
+    <item type="menu" label="Apparence">
+      <item type="sendCommand" label="Choisir une apparence…" command="MORPH #look %p" />
+      <item type="prepareCommand" label="Apparence par numéro (pour toi)…" command="MORPH " />
+      <item type="sendCommand" label="Taille 50 %" command="SIZE 50 %p" />
+      <item type="sendCommand" label="Taille 80 %" command="SIZE 80 %p" />
+      <item type="sendCommand" label="Taille 150 %" command="SIZE 150 %p" />
+      <item type="sendCommand" label="Taille 200 %" command="SIZE 200 %p" />
+      <item type="sendCommand" label="Taille 300 %" command="SIZE 300 %p" />
+      <item type="sendCommand" label="Taille normale" command="SIZE 100 %p" />
+      <item type="sendCommand" label="Apparence normale" command="DEMORPH %p" />
+    </item>
+  </item>
+
+  <item type="menu" label="Joueurs">
+    <item type="sendCommand" label="Qui est en jeu ?" command="WHO" />
+    <item type="sendCommand" label="Rejoindre %p" command="GONAME %p" />
+    <item type="sendCommand" label="Faire venir %p" command="NAMEGO %p" />
+    <item type="prepareCommand" label="Annonce à tous…" command="ANNOUNCE " />
   </item>
 
   <item type="menu" label="Monstres">
@@ -120,6 +502,29 @@
     <item type="sendCommand" label="Fiche d'un monstre…" command="MOBINFO #monster" />
     <item type="prepareCommand" label="Fiche d'un grade…" command="MOBINFO " />
     <item type="sendCommand" label="Replacer monstres et PNJ de la carte" command="MOBRELOAD" />
+    <item type="menu" label="Boss et groupes célèbres">
+      <item type="sendCommand" label="Abraknyde Ancestral" command="MOBSPAWN 173 651 651 651 917 917 917 917" />
+      <item type="sendCommand" label="Bandits de Cania" command="MOBSPAWN 374 375 377" />
+      <item type="sendCommand" label="Blops royaux" command="MOBSPAWN 1184 1185 1186 1187 1188" />
+      <item type="sendCommand" label="Bworker" command="MOBSPAWN 478 488 488 488 479 479 484" />
+      <item type="sendCommand" label="Chêne Mou" command="MOBSPAWN 257 258 260" />
+      <item type="sendCommand" label="Crocabulia" command="MOBSPAWN 854 862 862 855 858 878 879 905" />
+      <item type="sendCommand" label="Dark Vlad" command="MOBSPAWN 107 110 110 110 291 291 54 54" />
+      <item type="sendCommand" label="Grozilla et Grasmela" command="MOBSPAWN 865 866" />
+      <item type="sendCommand" label="Kralamoure Géant" command="MOBSPAWN 423" />
+      <item type="sendCommand" label="Maître Corbac" command="MOBSPAWN 289 819 820 824" />
+      <item type="sendCommand" label="Maître Pandawushu" command="MOBSPAWN 514 612 607 566 578 579 580 537" />
+      <item type="sendCommand" label="Meulou" command="MOBSPAWN 232 159 159 102 102 287 287 301" />
+      <item type="sendCommand" label="Minotot" command="MOBSPAWN 827 121 831 832 668 829 830 830" />
+      <item type="sendCommand" label="Moon" command="MOBSPAWN 226" />
+      <item type="sendCommand" label="Ougah" command="MOBSPAWN 1159 1158 1154 1157 1156 1155 1153 1153" />
+      <item type="sendCommand" label="Péki Péki" command="MOBSPAWN 605" />
+      <item type="sendCommand" label="Roissingue" command="MOBSPAWN 1057" />
+      <item type="sendCommand" label="Skeunk" command="MOBSPAWN 780 677 673 675 681" />
+      <item type="sendCommand" label="Sphincter Cell" command="MOBSPAWN 943 939 940 936 941 935 942 442" />
+      <item type="sendCommand" label="Tynril" command="MOBSPAWN 1072 1085 1086 1087" />
+      <item type="sendCommand" label="Wa Wabbit" command="MOBSPAWN 180 181 181" />
+    </item>
     <item type="menu" label="Groupes de la carte">
       <item type="sendCommand" label="Voir les réglages" command="MOBRULES" />
       <item type="prepareCommand" label="Changer (groupes taille)…" command="MOBRULES " />
@@ -133,6 +538,21 @@
     <item type="prepareCommand" label="Poser un PNJ (numéro)…" command="NPCADD " />
     <item type="sendCommand" label="Retirer le PNJ à côté de moi" command="NPCDEL" />
     <item type="prepareCommand" label="Retirer le PNJ d'une cellule…" command="NPCDEL " />
+  </item>
+
+  <item type="menu" label="Carte">
+    <item type="menu" label="Cellules de combat">
+      <item type="sendCommand" label="Voir" command="FIGHTPOS" />
+      <item type="sendCommand" label="Ma cellule pour l'équipe 1 (rouge)" command="FIGHTPOS ADD 1" />
+      <item type="sendCommand" label="Ma cellule pour l'équipe 2 (bleue)" command="FIGHTPOS ADD 2" />
+      <item type="sendCommand" label="Retirer ma cellule" command="FIGHTPOS DEL" />
+      <item type="sendCommand" label="Tout retirer" command="FIGHTPOS CLEAR" />
+    </item>
+    <item type="menu" label="Sorties">
+      <item type="sendCommand" label="Voir" command="TRIGGER" />
+      <item type="prepareCommand" label="Poser sur ma cellule (carte cellule)…" command="TRIGGER ADD " />
+      <item type="sendCommand" label="Retirer celle de ma cellule" command="TRIGGER DEL" />
+    </item>
   </item>
 
   <item type="menu" label="Combat">

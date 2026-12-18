@@ -37,9 +37,12 @@ import fr.emu129.application.service.account.IssueGameTicketService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.chat.ChatCommandService;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
+import fr.emu129.application.service.admin.PlayerCommands;
+import fr.emu129.application.service.admin.WorldEditCommands;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.DeleteCharacterService;
 import fr.emu129.application.service.character.ListCharactersService;
@@ -220,11 +223,14 @@ class ApplicationConfiguration {
                                             Gifts gifts, MapPopulations populations, NpcRepository npcs,
                                             MonsterRepository monsters, Progressions progressions,
                                             CombatDataRepository combat, Inventories inventories, Lives lives,
-                                            FightService fights, Dungeons dungeons) {
+                                            FightService fights, Dungeons dungeons, Spellbooks spellbooks,
+                                            TeleporterRepository teleporters) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives), Optional.of(fights),
-                Optional.of(dungeons));
+                Optional.of(dungeons), Optional.of(new PlayerCommands(presence, teleport)),
+                Optional.of(new CharacterCommands(progressions, spellbooks, combat, presence)),
+                Optional.of(new WorldEditCommands(maps, teleporters)));
     }
 
     @Bean

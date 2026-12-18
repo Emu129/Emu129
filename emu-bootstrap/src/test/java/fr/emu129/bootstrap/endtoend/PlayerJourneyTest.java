@@ -273,7 +273,7 @@ class PlayerJourneyTest {
             enterGame(first, gardienId, "Gardien");
 
             first.send("BAITEM 990001 MAX");
-            List<String> given = readUntil(first, "BAT21 × Coiffe d'essai (990001), jet parfait dans ton sac.");
+            List<String> given = readUntil(first, "BAT21 × Coiffe d'essai (990001), jet parfait dans le sac de Gardien.");
             assertThat(given).first().asString().startsWith("OAKO").endsWith("~" + hat + "~1~~7d#14#0#0#0d0+20");
             assertThat(given).contains("Ow5|1000", "Im021;1~990001");
             String itemId = String.valueOf(Long.parseLong(given.getFirst().substring(4).split("~")[0], 16));

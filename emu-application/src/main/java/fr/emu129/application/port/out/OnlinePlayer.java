@@ -7,6 +7,7 @@ import java.util.OptionalInt;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
@@ -19,10 +20,11 @@ import fr.emu129.domain.world.Orientation;
  * @param accessories objets portés visibles des autres joueurs
  * @param fighting    en combat : il a quitté la carte aux yeux des autres joueurs, qui ne le voient plus
  * @param mount       race de la dragodinde qu'il chevauche, vue par tous ; vide s'il est à pied
+ * @param appearance  allure donnée par un maître du jeu (MORPH, SIZE), jusqu'à la déconnexion
  */
 public record OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
                            Optional<MovementPath> movement, boolean gameMaster, Accessories accessories,
-                           boolean fighting, OptionalInt mount) {
+                           boolean fighting, OptionalInt mount, Appearance appearance) {
 
     public OnlinePlayer {
         Objects.requireNonNull(character, "character");
@@ -31,6 +33,14 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
         Objects.requireNonNull(movement, "movement");
         Objects.requireNonNull(accessories, "accessories");
         Objects.requireNonNull(mount, "mount");
+        Objects.requireNonNull(appearance, "appearance");
+    }
+
+    public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
+                        Optional<MovementPath> movement, boolean gameMaster, Accessories accessories,
+                        boolean fighting, OptionalInt mount) {
+        this(character, orientation, connection, movement, gameMaster, accessories, fighting, mount,
+                Appearance.NORMAL);
     }
 
     public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
@@ -62,37 +72,45 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
     }
 
     public MapActor toActor() {
-        return new MapActor(character, orientation, accessories, mount);
+        return new MapActor(character, orientation, accessories, mount, appearance);
     }
 
     public OnlinePlayer moving(MovementPath path) {
         return new OnlinePlayer(character, orientation, connection, Optional.of(path), gameMaster, accessories,
-                fighting, mount);
+                fighting, mount, appearance);
     }
 
     /** Position finale, déplacement terminé. */
     public OnlinePlayer standingAt(MapPosition position, Orientation newOrientation) {
         return new OnlinePlayer(character.movedTo(position), newOrientation, connection, Optional.empty(), gameMaster,
-                accessories, fighting, mount);
+                accessories, fighting, mount, appearance);
     }
 
     public OnlinePlayer withCharacter(PlayerCharacter updated) {
-        return new OnlinePlayer(updated, orientation, connection, movement, gameMaster, accessories, fighting, mount);
+        return new OnlinePlayer(updated, orientation, connection, movement, gameMaster, accessories, fighting, mount,
+                appearance);
     }
 
     public OnlinePlayer wearing(Accessories worn) {
-        return new OnlinePlayer(character, orientation, connection, movement, gameMaster, worn, fighting, mount);
+        return new OnlinePlayer(character, orientation, connection, movement, gameMaster, worn, fighting, mount,
+                appearance);
     }
 
     /** Entre en combat (ou en sort) ; un déplacement hors combat en cours est abandonné. */
     public OnlinePlayer inFight(boolean inFight) {
         return new OnlinePlayer(character, orientation, connection, Optional.empty(), gameMaster, accessories,
-                inFight, mount);
+                inFight, mount, appearance);
     }
 
     /** Monte sur une dragodinde de cette race, ou en descend. */
     public OnlinePlayer riding(OptionalInt mountModel) {
         return new OnlinePlayer(character, orientation, connection, movement, gameMaster, accessories, fighting,
-                mountModel);
+                mountModel, appearance);
+    }
+
+    /** Change d'allure (MORPH, SIZE). */
+    public OnlinePlayer appearing(Appearance changed) {
+        return new OnlinePlayer(character, orientation, connection, movement, gameMaster, accessories, fighting,
+                mount, changed);
     }
 }

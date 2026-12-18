@@ -19,6 +19,7 @@ import org.springframework.jdbc.core.RowCallbackHandler;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 
@@ -51,6 +52,36 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 Integer.class, npcTemplateId);
         Map<Integer, ItemTemplate> found = findByIds(ids);
         return ids.stream().map(found::get).filter(Objects::nonNull).toList();
+    }
+
+    @Override
+    public Optional<ItemSet> findSet(int setId) {
+        return loadSets("WHERE s.id = ?", setId).stream().findFirst();
+    }
+
+    @Override
+    public List<ItemSet> findSetsNamed(String text) {
+        return loadSets("").stream().filter(set -> set.isNamed(text)).toList();
+    }
+
+    private List<ItemSet> loadSets(String where, Object... arguments) {
+        Map<Integer, String> names = new LinkedHashMap<>();
+        Map<Integer, List<Integer>> items = new HashMap<>();
+        jdbc.query("""
+                SELECT s.id, s.name, i.item_template_id FROM item_sets s
+                LEFT JOIN item_set_items i ON i.set_id = s.id
+                """ + where + " ORDER BY s.id, i.position", (RowCallbackHandler) row -> {
+                    int id = row.getInt("id");
+                    names.put(id, row.getString("name"));
+                    List<Integer> templates = items.computeIfAbsent(id, key -> new ArrayList<>());
+                    int templateId = row.getInt("item_template_id");
+                    if (!row.wasNull()) {
+                        templates.add(templateId);
+                    }
+                }, arguments);
+        return names.entrySet().stream()
+                .map(entry -> new ItemSet(entry.getKey(), entry.getValue(), items.get(entry.getKey())))
+                .toList();
     }
 
     /** Modèles trouvés, par identifiant ; les inconnus sont absents. */

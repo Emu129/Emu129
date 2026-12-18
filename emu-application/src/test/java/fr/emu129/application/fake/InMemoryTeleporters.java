@@ -29,6 +29,16 @@ public final class InMemoryTeleporters implements TeleporterRepository {
         return teleporters.size();
     }
 
+    @Override
+    public void save(Teleporter teleporter) {
+        teleporters.put(teleporter.location(), teleporter);
+    }
+
+    @Override
+    public void remove(MapPosition location) {
+        teleporters.remove(location);
+    }
+
     public void saveAll(Collection<Teleporter> newTeleporters) {
         newTeleporters.forEach(teleporter -> teleporters.put(teleporter.location(), teleporter));
     }

@@ -220,6 +220,22 @@ class AdminConsoleServiceTest {
     }
 
     @Test
+    void worldMapDoubleClickNeverLeavesIncarnam() {
+        console.execute(admin.id(), "TP " + INCARNAM_MAP);
+
+        ConsoleReply refused = console.teleportOnWorldMap(admin.id(), 4, -19);
+        assertThat(refused.teleported()).as("4,-19 is only on the continent").isEmpty();
+        assertThat(refused.lines()).singleElement().extracting(ConsoleLine::text).asString()
+                .contains("coordonnées 4,-19 dans « Zone de départ »");
+        assertThat(presence.find(admin.id()).orElseThrow().mapId()).isEqualTo(INCARNAM_MAP);
+
+        assertThat(console.teleportOnWorldMap(admin.id(), -1, 13).teleported()).hasValueSatisfying(
+                teleported -> assertThat(teleported.map().id()).isEqualTo(INCARNAM_MAP));
+        assertThat(console.execute(admin.id(), "TPPOS 4 -19").teleported()).as("the console may still leave")
+                .hasValueSatisfying(teleported -> assertThat(teleported.map().id()).isEqualTo(START_MAP));
+    }
+
+    @Test
     void mistakesAreExplained() {
         assertThat(errorOf("TP 99999")).contains("carte 99999");
         assertThat(errorOf("TPPOS 50 50")).contains("coordonnées 50,50");

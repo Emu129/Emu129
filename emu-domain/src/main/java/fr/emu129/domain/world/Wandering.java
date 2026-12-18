@@ -9,7 +9,8 @@ import java.util.random.RandomGenerator;
 
 /**
  * Petites promenades des groupes de monstres hors combat : quelques cellules en ligne droite, dans une
- * diagonale, sans traverser d'obstacle ni de cellule réservée (téléporteur, PNJ, autre groupe).
+ * diagonale, sur le sol seulement (ni eau ni décor), sans traverser d'obstacle ni de cellule réservée
+ * (téléporteur, PNJ, autre groupe).
  */
 public final class Wandering {
 
@@ -31,7 +32,7 @@ public final class Wandering {
         int current = start;
         while (cells.size() < wanted) {
             int next = direction.neighbourOf(current, layout.width());
-            if (!layout.areNeighbours(current, next) || !layout.isWalkable(next) || blocked.contains(next)) {
+            if (!layout.areNeighbours(current, next) || !layout.holdsMonsters(next) || blocked.contains(next)) {
                 break;
             }
             cells.add(next);

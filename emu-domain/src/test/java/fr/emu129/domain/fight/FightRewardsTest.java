@@ -34,45 +34,62 @@ class FightRewardsTest {
     }
 
     @Test
-    void soloExperienceUsesTheLevelsRateCappedAtOnePointThreeAndWisdom() {
-        // 200 × min(1,3 ; 1 + 10/10) × 1 × (1 + 10/10) × (1 + 50/100)
-        Map<Long, FightRewards.Reward> solo = distribute(List.of(winner(1, 10, 50, 100)), twoMonsters(5, 100), 0);
+    void aBalancedSoloFightGivesTheBaseExperienceTimesWisdom() {
+        // Niveau 1 contre une Larve Bleue Immature niveau 2 (100 XP) : combat équilibré, toute l'XP de base.
+        Map<Long, FightRewards.Reward> newcomer = distribute(List.of(winner(1, 1, 0, 100)),
+                List.of(new FightRewards.Defeated(975, 2, 100)), 0);
+        // Niveau 10 contre deux niveaux 5 : 200 × (1 + 50/100).
+        Map<Long, FightRewards.Reward> wise = distribute(List.of(winner(1, 10, 50, 100)), twoMonsters(5, 100), 0);
 
-        assertThat(solo.get(1L).experience()).isEqualTo(780);
+        assertThat(newcomer.get(1L).experience()).isEqualTo(100);
+        assertThat(wise.get(1L).experience()).isEqualTo(300);
     }
 
     @Test
-    void weakerMonstersGiveALowerLevelsRate() {
-        // 200 × (1 + 4/40) × 1 × (1 + 40/40)
+    void muchStrongerPlayersEarnLess() {
+        // Niveau 40 contre deux niveaux 2 : 200 × 4/40 = 20, dont la part min(40 ; 2,5 × 2) / 40.
         Map<Long, FightRewards.Reward> solo = distribute(List.of(winner(1, 40, 0, 100)), twoMonsters(2, 100), 0);
 
-        assertThat(solo.get(1L).experience()).isEqualTo(440);
+        assertThat(solo.get(1L).experience()).isEqualTo(2);
     }
 
     @Test
-    void experienceIsSharedByLevelAndLowLevelsDoNotCountForTheGroupBonus() {
-        // Le niveau 10 ne dépasse pas 30 / 3 : un seul gagnant compte, bonus 1. Rapport 1 + 10/40.
+    void muchStrongerMonstersAreCappedAtTenLevelsAbove() {
+        // Niveau 1 contre deux niveaux 20 : 2000 × (1 + 10) / 40.
+        Map<Long, FightRewards.Reward> solo = distribute(List.of(winner(1, 1, 0, 100)), twoMonsters(20, 1000), 0);
+
+        assertThat(solo.get(1L).experience()).isEqualTo(550);
+    }
+
+    @Test
+    void experienceIsSharedByLevelAndOnlyWinnersAboveAThirdCountForTheGroup() {
+        // 10 atteint 30 / 3 : deux gagnants comptent, coefficient 1,1 : 220 partagés 10/40 et 30/40.
         Map<Long, FightRewards.Reward> duo = distribute(List.of(winner(1, 10, 0, 100), winner(2, 30, 0, 100)),
-                twoMonsters(5, 100), 0);
+                twoMonsters(20, 100), 0);
+        // 5 n'atteint pas 30 / 3 : coefficient 1 : 200 partagés 5/35 et 30/35.
+        Map<Long, FightRewards.Reward> withALowLevel = distribute(
+                List.of(winner(1, 5, 0, 100), winner(2, 30, 0, 100)), twoMonsters(20, 100), 0);
 
-        assertThat(duo.get(1L).experience()).isEqualTo(312); // 200 × 1,25 × (1 + 10/40)
-        assertThat(duo.get(2L).experience()).isEqualTo(437); // 200 × 1,25 × (1 + 30/40)
+        assertThat(duo.get(1L).experience()).isEqualTo(55);
+        assertThat(duo.get(2L).experience()).isEqualTo(165);
+        assertThat(withALowLevel.get(1L).experience()).isEqualTo(28);
+        assertThat(withALowLevel.get(2L).experience()).isEqualTo(171);
     }
 
     @Test
-    void groupBonusGrowsWithTheNumberOfWinnersThatCount() {
-        // Trois niveaux 20 contre deux niveaux 10 : rapport min(1,3 ; 1 + 20/60), bonus 1,3, part 1 + 20/60.
+    void groupCoefficientGrowsWithTheNumberOfWinners() {
+        // Trois niveaux 20 contre deux niveaux 30 : 600 × 1,5 = 900, un tiers chacun.
         Map<Long, FightRewards.Reward> trio = distribute(
-                List.of(winner(1, 20, 0, 0), winner(2, 20, 0, 0), winner(3, 20, 0, 0)), twoMonsters(10, 300), 0);
+                List.of(winner(1, 20, 0, 0), winner(2, 20, 0, 0), winner(3, 20, 0, 0)), twoMonsters(30, 300), 0);
 
-        assertThat(trio.values()).allMatch(reward -> reward.experience() == 1352);
+        assertThat(trio.values()).allMatch(reward -> reward.experience() == 300);
     }
 
     @Test
     void starsAndChallengesAddTheirPercentage() {
-        Map<Long, FightRewards.Reward> doubled = distribute(List.of(winner(1, 40, 0, 100)), twoMonsters(2, 100), 100);
+        Map<Long, FightRewards.Reward> doubled = distribute(List.of(winner(1, 10, 0, 100)), twoMonsters(5, 100), 100);
 
-        assertThat(doubled.get(1L).experience()).isEqualTo(880);
+        assertThat(doubled.get(1L).experience()).isEqualTo(400);
     }
 
     @Test

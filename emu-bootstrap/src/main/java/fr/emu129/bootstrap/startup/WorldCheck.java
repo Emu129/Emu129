@@ -45,6 +45,10 @@ class WorldCheck implements SmartInitializingSingleton {
             LOGGER.warn("Start map {} (emu.characters.start-map-id) is not in the world database",
                     characters.startMapId());
         }
+        if (maps.findById(characters.incarnamMapId()).isEmpty()) {
+            LOGGER.warn("Incarnam map {} (emu.characters.incarnam-map-id) is not in the world database",
+                    characters.incarnamMapId());
+        }
     }
 
     private void synchronizeWithClient() {

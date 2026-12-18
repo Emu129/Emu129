@@ -47,9 +47,7 @@ public final class TeleportService implements TeleportUseCase {
         if (zone.isPresent()) {
             places = places.stream().filter(place -> place.isIn(zone.get())).toList();
         } else {
-            Optional<String> currentSuperArea = presence.find(characterId)
-                    .flatMap(player -> maps.findPlace(player.mapId()))
-                    .map(MapPlace::superArea);
+            Optional<String> currentSuperArea = currentSuperArea(characterId);
             List<MapPlace> nearby = places.stream()
                     .filter(place -> currentSuperArea.filter(place.superArea()::equals).isPresent())
                     .toList();
@@ -61,6 +59,34 @@ public final class TeleportService implements TeleportUseCase {
             return new TeleportResult.MapNotFound("coordonnées " + x + "," + y
                     + zone.map(name -> " dans « " + name + " »").orElse(""));
         }
+        return teleportToOneOf(characterId, x, y, places);
+    }
+
+    @Override
+    public TeleportResult teleportToCoordinatesInCurrentSuperArea(CharacterId characterId, int x, int y) {
+        Optional<String> currentSuperArea = currentSuperArea(characterId);
+        if (currentSuperArea.isEmpty()) {
+            // Joueur hors ligne ou carte sans zone connue : même recherche que sans zone précisée.
+            return teleportToCoordinates(characterId, x, y, Optional.empty());
+        }
+        List<MapPlace> places = maps.findPlacesAt(x, y).stream()
+                .filter(place -> place.superArea().equals(currentSuperArea.get()))
+                .toList();
+        if (places.isEmpty()) {
+            return new TeleportResult.MapNotFound("coordonnées " + x + "," + y + " dans « "
+                    + currentSuperArea.get() + " »");
+        }
+        return teleportToOneOf(characterId, x, y, places);
+    }
+
+    private Optional<String> currentSuperArea(CharacterId characterId) {
+        return presence.find(characterId)
+                .flatMap(player -> maps.findPlace(player.mapId()))
+                .map(MapPlace::superArea);
+    }
+
+    /** Parmi des cartes aux mêmes coordonnées : refuse si elles sont dans plusieurs zones, sinon choisit. */
+    private TeleportResult teleportToOneOf(CharacterId characterId, int x, int y, List<MapPlace> places) {
         List<String> areas = places.stream().map(MapPlace::area).distinct().sorted().toList();
         if (areas.size() > 1) {
             return new TeleportResult.AmbiguousCoordinates(x, y, areas);

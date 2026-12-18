@@ -60,8 +60,12 @@ public final class Fight {
     /** Tours à attendre avant de relancer un sort, par combattant puis par sort. */
     private final Map<Long, Map<Integer, Integer>> cooldowns = new HashMap<>();
     private Optional<PendingMove> pendingMove = Optional.empty();
+    /** PA dépensés en sorts par celui qui joue, depuis le début de son tour. */
+    private int actionPointsUsed;
     /** Effets de sort qui durent, par combattant qui les porte, dans l'ordre où ils ont été posés. */
     private final Map<Long, List<Buff>> buffs = new HashMap<>();
+    /** Effets partis depuis le dernier appel (fin de durée, mort de leur lanceur), sur des porteurs debout. */
+    private final List<EndedBuff> endedBuffs = new ArrayList<>();
     /** Combattants qui passeront leur prochain tour. */
     private final Set<Long> skippingTurn = new HashSet<>();
     /** Invoqués, avec qui les a invoqués. */
@@ -259,6 +263,7 @@ public final class Fight {
                 turnCount++;
                 remainingMovementPoints = Math.max(0, next.movementPoints());
                 remainingActionPoints = Math.max(0, next.actionPoints());
+                actionPointsUsed = 0;
                 castsThisTurn.clear();
                 castsOnTargets.clear();
                 Map<Integer, Integer> waits = cooldowns.getOrDefault(next.id(), new HashMap<>());
@@ -276,6 +281,11 @@ public final class Fight {
             return Optional.empty();
         }
         return Optional.ofNullable(fighters.get(order.get(turnIndex))).filter(Fighter::alive);
+    }
+
+    /** PA dépensés en sorts par celui qui joue, depuis le début de son tour. */
+    public int actionPointsUsed() {
+        return actionPointsUsed;
     }
 
     public boolean isTurnOf(long fighterId) {
@@ -428,6 +438,7 @@ public final class Fight {
             throw new IllegalStateException("Not the turn of " + casterId);
         }
         remainingActionPoints -= level.actionPoints();
+        actionPointsUsed += level.actionPoints();
         castsThisTurn.merge(level.spellId(), 1, Integer::sum);
         occupant(targetCell).ifPresent(target -> castsOnTargets
                 .computeIfAbsent(level.spellId(), spellId -> new HashMap<>()).merge(target.id(), 1, Integer::sum));
@@ -450,6 +461,7 @@ public final class Fight {
         fighters.put(targetId, hurt);
         if (hurt.dead()) {
             dropCarriedOf(targetId);
+            fallen(targetId);
         }
         return target.life() - hurt.life();
     }
@@ -599,11 +611,7 @@ public final class Fight {
         long alive = summoners.entrySet().stream().filter(entry -> entry.getValue() == casterId)
                 .filter(entry -> !staticSummons.contains(entry.getKey()))
                 .filter(entry -> fighters.get(entry.getKey()).alive()).count();
-        int extra = buffs.getOrDefault(casterId, List.of()).stream().map(Buff::effect)
-                .filter(effect -> effect instanceof Buff.Effect.Modifier modifier
-                        && modifier.statistic() == Statistic.SUMMONS)
-                .mapToInt(effect -> ((Buff.Effect.Modifier) effect).amount()).sum();
-        return alive < 1 + extra;
+        return alive < 1 + buffTotal(casterId, Statistic.SUMMONS);
     }
 
     /** L'invoqué entre dans le combat et joue juste après celui qui l'a invoqué. */
@@ -637,7 +645,10 @@ public final class Fight {
                 dropped.add(summonId);
             }
         });
-        dropped.forEach(summonId -> fighters.put(summonId, fighters.get(summonId).killed()));
+        dropped.forEach(summonId -> {
+            fighters.put(summonId, fighters.get(summonId).killed());
+            fallen(summonId);
+        });
         new ArrayList<>(dropped).forEach(summonId -> dropped.addAll(dropSummonsOf(summonId)));
         return dropped;
     }
@@ -703,6 +714,7 @@ public final class Fight {
         if (target != null && target.alive()) {
             fighters.put(targetId, target.killed());
             dropCarriedOf(targetId);
+            fallen(targetId);
         }
     }
 
@@ -711,6 +723,35 @@ public final class Fight {
     /** Les effets qui durent sur ce combattant. */
     public List<Buff> buffs(long fighterId) {
         return List.copyOf(buffs.getOrDefault(fighterId, List.of()));
+    }
+
+    /** Somme des bonus et malus de ses effets sur cette valeur. */
+    public int buffTotal(long fighterId, Statistic statistic) {
+        return buffs.getOrDefault(fighterId, List.of()).stream().map(Buff::effect)
+                .filter(effect -> effect instanceof Buff.Effect.Modifier modifier && modifier.statistic() == statistic)
+                .mapToInt(effect -> ((Buff.Effect.Modifier) effect).amount()).sum();
+    }
+
+    /**
+     * Les effets partis depuis le dernier appel, au bout de leur durée ou à la mort de leur lanceur, sur des
+     * combattants encore debout : à retirer de l'écran (états, invisibilité, apparence, PA et PM).
+     */
+    public List<EndedBuff> takeEndedBuffs() {
+        List<EndedBuff> taken = List.copyOf(endedBuffs);
+        endedBuffs.clear();
+        return taken;
+    }
+
+    /**
+     * Un effet parti.
+     *
+     * @param fighterId  qui le portait
+     * @param casterFell il est parti parce que son lanceur est tombé, avant la fin de sa durée
+     */
+    public record EndedBuff(long fighterId, Buff buff, boolean casterFell) {
+        public EndedBuff {
+            Objects.requireNonNull(buff, "buff");
+        }
     }
 
     /** Les états dans lesquels est ce combattant. */
@@ -782,11 +823,35 @@ public final class Fight {
             Buff elapsed = buff.elapsed();
             if (elapsed.expired()) {
                 revert(fighterId, buff);
+                ended(fighterId, buff, false);
             } else {
                 kept.add(elapsed);
             }
         }
         buffs.put(fighterId, kept);
+    }
+
+    /**
+     * Il vient de tomber : ses propres effets s'arrêtent, et ceux qu'il avait posés sur les autres aussi, comme en
+     * 1.29 (un sacrifice, un vol de PA ou un poison cessent avec leur lanceur).
+     */
+    private void fallen(long fighterId) {
+        buffs.remove(fighterId);
+        endedBuffs.removeIf(ended -> ended.fighterId() == fighterId);
+        buffs.forEach((carrierId, carried) -> carried.removeIf(buff -> {
+            boolean cast = buff.casterId() == fighterId;
+            if (cast) {
+                revert(carrierId, buff);
+                ended(carrierId, buff, true);
+            }
+            return cast;
+        }));
+    }
+
+    private void ended(long carrierId, Buff buff, boolean casterFell) {
+        if (fighters.get(carrierId) != null && fighters.get(carrierId).alive()) {
+            endedBuffs.add(new EndedBuff(carrierId, buff, casterFell));
+        }
     }
 
     private void revert(long fighterId, Buff buff) {

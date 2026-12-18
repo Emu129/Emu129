@@ -240,5 +240,8 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.Invisibility(7, 7, 3).encode()).isEqualTo("GA;150;7;7,3");
         assertThat(new InGameResponse.FighterCarried(7, -1).encode()).isEqualTo("GA;50;7;-1");
         assertThat(new InGameResponse.FighterThrown(7, 230).encode()).isEqualTo("GA;51;7;230");
+        assertThat(new InGameResponse.AppearanceChanged(7, -1, 1563, 8002, 2).encode())
+                .isEqualTo("GA;149;7;-1,1563,8002,2");
+        assertThat(new InGameResponse.PointsChanged(101, -1, -1, -2).encode()).isEqualTo("GA;101;-1;-1,-2");
     }
 }

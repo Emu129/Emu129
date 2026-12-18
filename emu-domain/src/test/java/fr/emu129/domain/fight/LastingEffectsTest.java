@@ -213,4 +213,145 @@ class LastingEffectsTest {
         assertThat(cast(fight, 2, MONSTER_CELL).events()).containsExactly(new SpellCasting.Event.Died(MONSTER));
         assertThat(fight.winner()).contains(FightTeam.CHALLENGERS);
     }
+
+    private static SpellEffect lasting(int effectId, int param1, int param2, int param3, int duration) {
+        return new SpellEffect(effectId, param1, param2, param3, duration, 0, "", AreaOfEffect.SINGLE_CELL);
+    }
+
+    @Test
+    void stealingAStatisticTakesItFromTheTargetAndGivesItToTheCaster() {
+        spell(1, effect(271, 20, 2));
+        Fight fight = started(Resistances.NONE);
+
+        SpellCasting.Outcome.Cast outcome = cast(fight, 1, MONSTER_CELL);
+
+        assertThat(outcome.events()).extracting(event -> ((SpellCasting.Event.BuffAdded) event).buff().effectId())
+                .containsExactly(157, 118);
+        assertThat(fighter(fight, MONSTER).stats().strength()).isEqualTo(-20);
+        assertThat(fighter(fight, PLAYER).stats().strength()).isEqualTo(20);
+    }
+
+    @Test
+    void criticalFailureBonusesBringTheChanceCloserToOneInOne() {
+        assertThat(SpellCasting.criticalFailureRate(50, 10)).isEqualTo(40);
+        assertThat(SpellCasting.criticalFailureRate(5, 10)).isEqualTo(1);
+        assertThat(SpellCasting.criticalFailureRate(0, 10)).isZero();
+    }
+
+    @Test
+    void anActionPointPoisonHurtsAtTheEndOfTheTurnForTheActionPointsUsed() {
+        spell(1, lasting(131, 2, 5, 0, 2));
+        spell(2, effect(666, 0, 0));
+        Fight fight = started(Resistances.NONE);
+
+        cast(fight, 1, PLAYER_CELL);
+        cast(fight, 2, PLAYER_CELL);
+        cast(fight, 2, PLAYER_CELL);
+        cast(fight, 2, PLAYER_CELL);
+
+        // 4 PA dépensés : 2 fois 2 PA, 5 PDV chaque fois.
+        assertThat(SpellCasting.endTurn(fight, PLAYER)).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
+                -10));
+        assertThat(fighter(fight, PLAYER).life()).isEqualTo(40);
+    }
+
+    @Test
+    void ecaflipsChanceEitherMultipliesTheDamageOrHealsInstead() {
+        spell(1, lasting(79, 2, 1, 100, 2));
+        spell(2, lasting(79, 2, 1, 0, 2));
+        spell(3, effect(97, 10, 0));
+        Fight fight = started(Resistances.NONE);
+
+        cast(fight, 1, PLAYER_CELL);
+        assertThat(cast(fight, 3, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
+                -20));
+
+        fight.removeBuffs(PLAYER);
+        cast(fight, 2, PLAYER_CELL);
+        assertThat(cast(fight, 3, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
+                10));
+    }
+
+    @Test
+    void underBrokleEveryRollIsTheMaximum() {
+        spell(1, lasting(782, 0, 0, 0, 2));
+        spell(2, lasting(97, 1, 20, 0, 0));
+        Fight fight = started(Resistances.NONE);
+
+        cast(fight, 1, PLAYER_CELL);
+
+        assertThat(cast(fight, 2, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
+                -20));
+    }
+
+    @Test
+    void punishmentTurnsTheDamageTakenIntoABonusUpToItsMaximum() {
+        spell(1, lasting(788, 138, 15, 5, 3));
+        spell(2, effect(97, 10, 0));
+        Fight fight = started(Resistances.NONE);
+        cast(fight, 1, PLAYER_CELL);
+
+        cast(fight, 2, PLAYER_CELL);
+        assertThat(fighter(fight, PLAYER).stats().damagePercent()).isEqualTo(10);
+
+        cast(fight, 2, PLAYER_CELL);
+        assertThat(fighter(fight, PLAYER).stats().damagePercent()).isEqualTo(15);
+    }
+
+    @Test
+    void physicalBonusesAndReductionsOnlyCountForNeutralAndEarthHits() {
+        spell(1, effect(142, 7, 2), effect(184, 5, 2), effect(183, 2, 2));
+        spell(2, effect(97, 10, 0));
+        spell(3, effect(99, 10, 0));
+        Fight fight = started(Resistances.NONE);
+        cast(fight, 1, PLAYER_CELL);
+
+        // Terre : 10 + 7 - 5 ; feu : 10 - 2.
+        assertThat(cast(fight, 2, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
+                -12));
+        assertThat(cast(fight, 3, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
+                -8));
+    }
+
+    @Test
+    void theBuffsOfAFallenCasterEndWithHim() {
+        spell(1, effect(169, 2, 2));
+        Fight fight = started(Resistances.NONE);
+        cast(fight, 1, MONSTER_CELL);
+        assertThat(fighter(fight, MONSTER).movementPoints()).isEqualTo(1);
+        Buff removal = fight.buffs(MONSTER).getFirst();
+
+        fight.kill(PLAYER);
+
+        assertThat(fighter(fight, MONSTER).movementPoints()).isEqualTo(3);
+        assertThat(fight.buffs(MONSTER)).isEmpty();
+        assertThat(fight.takeEndedBuffs()).containsExactly(new Fight.EndedBuff(MONSTER, removal, true));
+    }
+
+    @Test
+    void aStateThatRunsOutIsReportedOnce() {
+        spell(1, lasting(950, 0, 0, 42, 1));
+        Fight fight = started(Resistances.NONE);
+        cast(fight, 1, MONSTER_CELL);
+        Buff state = fight.buffs(MONSTER).getFirst();
+
+        fight.beginNextTurn();
+        assertThat(fight.takeEndedBuffs()).isEmpty();
+        fight.beginNextTurn();
+
+        assertThat(fight.states(MONSTER)).isEmpty();
+        assertThat(fight.takeEndedBuffs()).containsExactly(new Fight.EndedBuff(MONSTER, state, false));
+        assertThat(fight.takeEndedBuffs()).isEmpty();
+    }
+
+    @Test
+    void aChangedAppearanceRemembersTheOriginalOne() {
+        spell(1, lasting(149, 0, 0, 8002, 2));
+        Fight fight = started(Resistances.NONE);
+
+        cast(fight, 1, MONSTER_CELL);
+
+        assertThat(fight.buffs(MONSTER)).extracting(Buff::effect)
+                .containsExactly(new Buff.Effect.Appearance(8002, 1563));
+    }
 }

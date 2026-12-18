@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -40,6 +41,7 @@ import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.CombatCatalog;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
@@ -487,6 +489,13 @@ public final class FightService implements FightUseCase {
             if (fight.state() == Fight.State.ACTIVE) {
                 // Retour en plein combat : le combat a déjà commencé, et quelqu'un joue.
                 player.connection().notify(new GameNotification.FightStarted(fight.fighters(), fight.order()));
+                Map<Long, List<Buff>> buffs = new LinkedHashMap<>();
+                fight.fighters().stream().filter(Fighter::alive)
+                        .filter(fighter -> !fight.buffs(fighter.id()).isEmpty())
+                        .forEach(fighter -> buffs.put(fighter.id(), fight.buffs(fighter.id())));
+                if (!buffs.isEmpty()) {
+                    player.connection().notify(new GameNotification.BuffsShown(buffs));
+                }
                 fight.current().ifPresent(current -> player.connection().notify(
                         new GameNotification.TurnStarted(current.id(), (int) TURN_TIME.toMillis())));
             }
@@ -561,6 +570,7 @@ public final class FightService implements FightUseCase {
             return;
         }
         Fighter fighter = next.get();
+        showEndedBuffs(running);
         notifyPlayers(running, new GameNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis()));
         running.challenges().ifPresent(challenges -> showChallenges(running,
                 challenges.turnStarted(fight, fighter.id())));
@@ -647,12 +657,26 @@ public final class FightService implements FightUseCase {
 
     private void endTurn(Running running) {
         Fight fight = running.fight();
-        fight.current().ifPresent(fighter -> {
+        Optional<Fighter> current = fight.current();
+        if (current.isPresent()) {
+            Fighter fighter = current.get();
             fight.finishMove(fighter.id());
             running.challenges().ifPresent(challenges -> showChallenges(running,
                     challenges.turnEnded(fight, running.grid(), fighter.id())));
+            List<SpellCasting.Event> lasting = SpellCasting.endTurn(fight, fighter.id());
+            if (!lasting.isEmpty()) {
+                notifyPlayers(running, new GameNotification.LastingEffectsTriggered(fighter.id(), lasting));
+                running.challenges().ifPresent(challenges -> showChallenges(running,
+                        challenges.effectsApplied(fight, fighter.id(), lasting)));
+                showEndedBuffs(running);
+                Optional<FightTeam> winner = fight.winner();
+                if (winner.isPresent()) {
+                    finishWith(running, winner.get());
+                    return;
+                }
+            }
             notifyPlayers(running, new GameNotification.TurnEnded(fighter.id(), fight.fighters()));
-        });
+        }
         beginTurn(running);
     }
 
@@ -731,6 +755,7 @@ public final class FightService implements FightUseCase {
     /** Après un sort : le combat peut être fini, ou le tour du lanceur (tombé, ou échec critique). */
     private void afterAction(Running running, long actorId, boolean endsTurn) {
         Fight fight = running.fight();
+        showEndedBuffs(running);
         Optional<FightTeam> winner = fight.winner();
         if (winner.isPresent()) {
             finishWith(running, winner.get());
@@ -742,6 +767,14 @@ public final class FightService implements FightUseCase {
             beginTurn(running);
         } else if (endsTurn) {
             endTurn(running);
+        }
+    }
+
+    /** Les effets partis (fin de durée, mort de leur lanceur) se retirent de l'écran des joueurs. */
+    private void showEndedBuffs(Running running) {
+        List<Fight.EndedBuff> ended = running.fight().takeEndedBuffs();
+        if (!ended.isEmpty()) {
+            notifyPlayers(running, new GameNotification.BuffsEnded(ended));
         }
     }
 

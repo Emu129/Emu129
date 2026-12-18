@@ -1082,6 +1082,29 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /**
+     * GA;149;source;cible,apparence de base,nouvelle apparence,tours : la cible change d'apparence pour tant de
+     * tours (de retour à celle de base : tours 0).
+     */
+    record AppearanceChanged(long sourceId, long targetId, int defaultGfxId, int gfxId, int turns)
+            implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;149;" + sourceId + ';' + targetId + ',' + defaultGfxId + ',' + gfxId + ',' + turns;
+        }
+    }
+
+    /**
+     * GA;effet;source;cible,valeur : les PA (101 en moins, 111 en plus) ou PM (127 en moins, 128 en plus)
+     * affichés de la cible changent, sans nouvel effet dans sa liste.
+     */
+    record PointsChanged(int effectId, long sourceId, long targetId, int value) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;" + effectId + ';' + sourceId + ';' + targetId + ',' + value;
+        }
+    }
+
     /** GA;150;source;cible,tours : la cible devient invisible pour tant de tours (0 : de nouveau visible). */
     record Invisibility(long sourceId, long targetId, int turns) implements InGameResponse {
         @Override

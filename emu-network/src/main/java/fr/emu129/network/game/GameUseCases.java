@@ -18,6 +18,7 @@ import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
+import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
@@ -47,7 +48,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            ExchangeUseCase exchange,
                            ProgressCharacterUseCase progressCharacter,
                            FightUseCase fight,
-                           PartyUseCase party) {
+                           PartyUseCase party,
+                           MountUseCase mounts) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -72,5 +74,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(progressCharacter, "progressCharacter");
         Objects.requireNonNull(fight, "fight");
         Objects.requireNonNull(party, "party");
+        Objects.requireNonNull(mounts, "mounts");
     }
 }

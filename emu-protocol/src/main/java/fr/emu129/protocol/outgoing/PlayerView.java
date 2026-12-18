@@ -6,17 +6,29 @@ import java.util.Objects;
  * Un personnage tel qu'il apparaît dans GM. Couleurs en RGB, -1 pour la couleur par défaut.
  *
  * @param alignment 0 neutre, 1 Bonta, 2 Brâkmar
+ * @param mount     race de la dragodinde chevauchée, 0 à pied
  */
 public record PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                         int genderId, int alignment, int level, int primaryColor, int secondaryColor,
-                        int tertiaryColor, ItemView.Accessories accessories) implements ActorView {
+                        int tertiaryColor, ItemView.Accessories accessories, int mount) implements ActorView {
 
     public PlayerView {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(accessories, "accessories");
     }
 
-    /** cellule;orientation;0;id;nom;classe;apparence^taille;genre;alignement,0,0,niveau+id;c1;c2;c3;équipement;aura;… */
+    /** À pied. */
+    public PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
+                      int genderId, int alignment, int level, int primaryColor, int secondaryColor,
+                      int tertiaryColor, ItemView.Accessories accessories) {
+        this(cellId, orientation, id, name, breedId, skin, scale, genderId, alignment, level, primaryColor,
+                secondaryColor, tertiaryColor, accessories, 0);
+    }
+
+    /**
+     * cellule;orientation;0;id;nom;classe;apparence^taille;genre;alignement,0,0,niveau+id;c1;c2;c3;équipement;
+     * aura;émote;durée;guilde;blason;restrictions;dragodinde;.
+     */
     @Override
     public void appendTo(StringBuilder entry) {
         entry.append(cellId).append(';').append(orientation).append(";0;").append(id)
@@ -30,7 +42,7 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
                 .append(';').append(CharacterSummary.color(tertiaryColor))
                 .append(';').append(accessories.encode())
                 .append(';').append(aura())
-                .append(";;;;;0;;;");
+                .append(";;;;;0;").append(mount > 0 ? String.valueOf(mount) : "").append(";;");
     }
 
     /** Aura des personnages de haut niveau : 1 dès le niveau 100, 2 au niveau 200. */

@@ -2,6 +2,7 @@ package fr.emu129.application.port.out;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
@@ -17,10 +18,11 @@ import fr.emu129.domain.world.Orientation;
  * @param gameMaster  compte maître du jeu : canal administrateur et console
  * @param accessories objets portés visibles des autres joueurs
  * @param fighting    en combat : il a quitté la carte aux yeux des autres joueurs, qui ne le voient plus
+ * @param mount       race de la dragodinde qu'il chevauche, vue par tous ; vide s'il est à pied
  */
 public record OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
                            Optional<MovementPath> movement, boolean gameMaster, Accessories accessories,
-                           boolean fighting) {
+                           boolean fighting, OptionalInt mount) {
 
     public OnlinePlayer {
         Objects.requireNonNull(character, "character");
@@ -28,6 +30,13 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
         Objects.requireNonNull(connection, "connection");
         Objects.requireNonNull(movement, "movement");
         Objects.requireNonNull(accessories, "accessories");
+        Objects.requireNonNull(mount, "mount");
+    }
+
+    public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
+                        Optional<MovementPath> movement, boolean gameMaster, Accessories accessories,
+                        boolean fighting) {
+        this(character, orientation, connection, movement, gameMaster, accessories, fighting, OptionalInt.empty());
     }
 
     public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection) {
@@ -53,31 +62,37 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
     }
 
     public MapActor toActor() {
-        return new MapActor(character, orientation, accessories);
+        return new MapActor(character, orientation, accessories, mount);
     }
 
     public OnlinePlayer moving(MovementPath path) {
         return new OnlinePlayer(character, orientation, connection, Optional.of(path), gameMaster, accessories,
-                fighting);
+                fighting, mount);
     }
 
     /** Position finale, déplacement terminé. */
     public OnlinePlayer standingAt(MapPosition position, Orientation newOrientation) {
         return new OnlinePlayer(character.movedTo(position), newOrientation, connection, Optional.empty(), gameMaster,
-                accessories, fighting);
+                accessories, fighting, mount);
     }
 
     public OnlinePlayer withCharacter(PlayerCharacter updated) {
-        return new OnlinePlayer(updated, orientation, connection, movement, gameMaster, accessories, fighting);
+        return new OnlinePlayer(updated, orientation, connection, movement, gameMaster, accessories, fighting, mount);
     }
 
     public OnlinePlayer wearing(Accessories worn) {
-        return new OnlinePlayer(character, orientation, connection, movement, gameMaster, worn, fighting);
+        return new OnlinePlayer(character, orientation, connection, movement, gameMaster, worn, fighting, mount);
     }
 
     /** Entre en combat (ou en sort) ; un déplacement hors combat en cours est abandonné. */
     public OnlinePlayer inFight(boolean inFight) {
         return new OnlinePlayer(character, orientation, connection, Optional.empty(), gameMaster, accessories,
-                inFight);
+                inFight, mount);
+    }
+
+    /** Monte sur une dragodinde de cette race, ou en descend. */
+    public OnlinePlayer riding(OptionalInt mountModel) {
+        return new OnlinePlayer(character, orientation, connection, movement, gameMaster, accessories, fighting,
+                mountModel);
     }
 }

@@ -24,6 +24,8 @@ import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.application.port.out.MountCatalog;
+import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -59,6 +61,7 @@ import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ManageInventoryService;
+import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.social.ExpressService;
 import fr.emu129.application.service.social.ManageContactsService;
@@ -227,10 +230,11 @@ class ApplicationConfiguration {
     FightService fightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                               CombatDataRepository combat, MonsterRepository monsters, Inventories inventories,
                               SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                              SavePoints savePoints, FightScheduler scheduler, Dungeons dungeons) {
+                              SavePoints savePoints, FightScheduler scheduler, Dungeons dungeons,
+                              MountService mounts) {
         return new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
                 progressions, gifts, savePoints, scheduler, Optional.of(dungeons), Clock.systemUTC(),
-                new SplittableRandom());
+                new SplittableRandom(), mounts::shareFightExperience);
     }
 
     @Bean
@@ -247,8 +251,15 @@ class ApplicationConfiguration {
 
     @Bean
     Inventories inventories(InventoryRepository inventories, CharacterRepository characters,
-                            PresenceRegistry presence, ExperienceRepository experience, Lives lives) {
-        return new Inventories(inventories, characters, presence, experience, lives);
+                            PresenceRegistry presence, ExperienceRepository experience, Lives lives,
+                            MountRepository mounts) {
+        return new Inventories(inventories, characters, presence, experience, lives, mounts);
+    }
+
+    @Bean
+    MountService mountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
+                              ItemTemplateRepository itemTemplates, Inventories inventories) {
+        return new MountService(presence, mounts, catalog, itemTemplates, inventories, new SplittableRandom());
     }
 
     @Bean

@@ -504,4 +504,11 @@ public sealed interface GameNotification {
     /** Un joueur abandonne le combat en cours : il tombe et quitte le combat. */
     record FighterFled(long fighterId, String name) implements GameNotification {
     }
+
+    /** Dragodindes : voir {@link MountNotice}. */
+    record MountChanged(MountNotice notice) implements GameNotification {
+        public MountChanged {
+            Objects.requireNonNull(notice, "notice");
+        }
+    }
 }

@@ -1,0 +1,140 @@
+package fr.emu129.infrastructure.persistence;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import fr.emu129.application.port.out.MountCatalog;
+import fr.emu129.application.port.out.MountRepository;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.mount.ExperienceShare;
+import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountId;
+import fr.emu129.domain.mount.MountModel;
+import fr.emu129.domain.mount.MountPlace;
+
+/**
+ * Dragodindes des personnages, dans la sauvegarde ; leurs races viennent de la base monde. SQL standard
+ * uniquement : identique sur SQLite et PostgreSQL.
+ */
+public final class JdbcMountRepository implements MountRepository {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(JdbcMountRepository.class);
+    private static final String COLUMNS =
+            "id, character_id, model_id, name, gender, level, experience, place, park_map_id, ridden";
+
+    private final JdbcClient jdbc;
+    private final MountCatalog catalog;
+
+    public JdbcMountRepository(JdbcClient jdbc, MountCatalog catalog) {
+        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.catalog = Objects.requireNonNull(catalog, "catalog");
+    }
+
+    @Override
+    public Optional<Mount> findById(MountId id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM mounts WHERE id = ?")
+                .param(id.value())
+                .query((row, rowNumber) -> toMount(row))
+                .optional()
+                .flatMap(mount -> mount);
+    }
+
+    @Override
+    public Optional<Mount> findEquipped(CharacterId owner) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM mounts WHERE character_id = ? AND place = 'EQUIPPED'")
+                .param(owner.value())
+                .query((row, rowNumber) -> toMount(row))
+                .optional()
+                .flatMap(mount -> mount);
+    }
+
+    @Override
+    public List<Mount> findStabled(CharacterId owner, int parkMapId) {
+        return jdbc.sql("SELECT " + COLUMNS + """
+                         FROM mounts WHERE character_id = ? AND place = 'STABLE' AND park_map_id = ?
+                        ORDER BY id""")
+                .params(owner.value(), parkMapId)
+                .query((row, rowNumber) -> toMount(row))
+                .list().stream()
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    @Override
+    public Mount create(CharacterId owner, MountModel model, Gender gender, MountPlace place) {
+        if (place == MountPlace.STABLE) {
+            throw new IllegalArgumentException("A new mount cannot be created in a stable");
+        }
+        long id = jdbc.sql("""
+                        INSERT INTO mounts (character_id, model_id, name, gender, level, experience, place, ridden)
+                        VALUES (?, ?, ?, ?, 1, 0, ?, FALSE)
+                        RETURNING id""")
+                .params(owner.value(), model.id(), Mount.DEFAULT_NAME, gender.id(), place.name())
+                .query(Long.class)
+                .single();
+        return new Mount(new MountId(id), owner, model, Mount.DEFAULT_NAME, gender, 1, 0, place, OptionalInt.empty(),
+                false);
+    }
+
+    @Override
+    public void update(Mount mount) {
+        jdbc.sql("""
+                        UPDATE mounts SET character_id = ?, name = ?, level = ?, experience = ?, place = ?,
+                            park_map_id = ?, ridden = ?
+                        WHERE id = ?""")
+                .params(mount.owner().value(), mount.name(), mount.level(), mount.experience(), mount.place().name(),
+                        mount.parkMapId().isPresent() ? mount.parkMapId().getAsInt() : null, mount.ridden(),
+                        mount.id().value())
+                .update();
+    }
+
+    @Override
+    public void delete(MountId id) {
+        jdbc.sql("DELETE FROM mounts WHERE id = ?").param(id.value()).update();
+    }
+
+    @Override
+    public ExperienceShare experienceShare(CharacterId owner) {
+        return jdbc.sql("SELECT experience_share FROM character_mount_settings WHERE character_id = ?")
+                .param(owner.value())
+                .query(Integer.class)
+                .optional()
+                .map(ExperienceShare::new)
+                .orElse(ExperienceShare.NONE);
+    }
+
+    @Override
+    public void saveExperienceShare(CharacterId owner, ExperienceShare share) {
+        jdbc.sql("""
+                        INSERT INTO character_mount_settings (character_id, experience_share) VALUES (?, ?)
+                        ON CONFLICT (character_id) DO UPDATE SET experience_share = excluded.experience_share""")
+                .params(owner.value(), share.percent())
+                .update();
+    }
+
+    /** Vide si la race n'existe plus dans la base monde : la dragodinde est alors ignorée. */
+    private Optional<Mount> toMount(ResultSet row) throws SQLException {
+        long id = row.getLong("id");
+        int modelId = row.getInt("model_id");
+        Optional<MountModel> model = catalog.findModel(modelId);
+        if (model.isEmpty()) {
+            LOGGER.warn("Mount {} ignored: model {} is not in the world database", id, modelId);
+            return Optional.empty();
+        }
+        int parkMapId = row.getInt("park_map_id");
+        OptionalInt park = row.wasNull() ? OptionalInt.empty() : OptionalInt.of(parkMapId);
+        return Optional.of(new Mount(new MountId(id), new CharacterId(row.getLong("character_id")), model.get(),
+                row.getString("name"), Gender.fromId(row.getInt("gender")).orElse(Gender.MALE), row.getInt("level"),
+                row.getLong("experience"), MountPlace.valueOf(row.getString("place")), park,
+                row.getBoolean("ridden")));
+    }
+}

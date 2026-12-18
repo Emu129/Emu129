@@ -1,0 +1,79 @@
+package fr.emu129.network.game;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import fr.emu129.application.port.in.mount.MountUseCase;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.mount.ExperienceShare;
+import fr.emu129.domain.mount.MountId;
+import fr.emu129.domain.mount.MountPark;
+import fr.emu129.domain.mount.MountSheet;
+
+/** Dragodindes pour les tests de session : renvoie ce qu'on lui a donné et note les appels. */
+final class FakeMountUseCase implements MountUseCase {
+
+    final List<String> calls = new ArrayList<>();
+    Optional<MountSheet> equipped = Optional.empty();
+    Optional<MountPark> park = Optional.empty();
+    List<MountSheet> stable = List.of();
+    RideResult ride = RideResult.REFUSED;
+    ExperienceShare share = ExperienceShare.NONE;
+
+    @Override
+    public Status status(CharacterId characterId) {
+        return new Status(equipped, share);
+    }
+
+    @Override
+    public Optional<MountPark> parkHere(CharacterId characterId) {
+        return park;
+    }
+
+    @Override
+    public ParkOpening openPark(CharacterId characterId) {
+        return park.<ParkOpening>map(found -> new ParkOpening.Opened(found, stable))
+                .orElseGet(() -> new ParkOpening.Refused("no park"));
+    }
+
+    @Override
+    public void leavePark(CharacterId characterId) {
+        calls.add("leave");
+    }
+
+    @Override
+    public boolean moveInPark(CharacterId characterId, ParkMove move, long id) {
+        calls.add(move + " " + id);
+        return true;
+    }
+
+    @Override
+    public Optional<MountSheet> describe(MountId mountId) {
+        return equipped.filter(sheet -> sheet.mount().id().equals(mountId));
+    }
+
+    @Override
+    public boolean rename(CharacterId characterId, String name) {
+        calls.add("rename " + name);
+        return true;
+    }
+
+    @Override
+    public RideResult toggleRide(CharacterId characterId) {
+        calls.add("ride");
+        return ride;
+    }
+
+    @Override
+    public ExperienceShare changeExperienceShare(CharacterId characterId, int percent) {
+        calls.add("share " + percent);
+        return ExperienceShare.clamped(percent);
+    }
+
+    @Override
+    public boolean free(CharacterId characterId) {
+        calls.add("free");
+        return true;
+    }
+}

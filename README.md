@@ -33,6 +33,16 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   personnages. Chaque consultation coûte un kama par objet différent rangé dans le coffre (le banquier annonce le
   prix) ; sans cette somme, le coffre reste fermé. On y dépose et on en retire des objets du sac (pas ceux
   portés), qui s'empilent comme dans le sac et gardent leurs effets, et des kamas.
+- Dragodindes : les 71 races du client, chacune avec son certificat. Aux enclos publics (Bonta, Brâkmar et le
+  village d'Amakna, 12 cartes), la barrière (« Accéder ») ouvre l'étable : chacun y voit ses dragodindes, y dépose un
+  certificat (un certificat vierge, par exemple donné avec `ITEM 7808`, donne une dragodinde neuve de niveau 1),
+  range une dragodinde dans un certificat (qui s'échange et la garde avec son nom et son niveau), équipe sa
+  dragodinde ou la laisse à l'étable. La dragodinde équipée se renomme, se libère et se monte dès le niveau 60 :
+  le cavalier change d'allure pour tous, son familier retourne dans le sac, et il reçoit les bonus de la race
+  au prorata du niveau de la dragodinde (les effets du certificat valent pour le niveau 100). En combat, la
+  dragodinde chevauchée prend la part d'expérience réglée dans sa fiche (0 à 90 %) et monte jusqu'au niveau 100.
+  Pas encore : énergie et fatigue, maturité, sérénité, endurance et amour, reproduction et capacités,
+  inventaire de la dragodinde, enclos de guilde, objets d'élevage, capture de dragodindes sauvages.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
@@ -120,7 +130,7 @@ Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
 - `data\save.db` : comptes et personnages (SQLite). Supprime-le pour repartir de zéro.
 - `data\world.db` : le monde (zones, cartes, sorties de carte, zaaps, PNJ et dialogues, monstres, objets,
-  étals des marchands, conditions des objets, table d'expérience, sorts des classes et prix des caractéristiques, sorts niveau par niveau
+  dragodindes et enclos publics, étals des marchands, conditions des objets, table d'expérience, sorts des classes et prix des caractéristiques, sorts niveau par niveau
   et grades des monstres pour le combat). Créé et rempli au premier lancement par les migrations du code :
   supprime-le pour le recréer, tes personnages ne sont pas touchés.
   À chaque lancement, il est aligné sur les cartes de ton client (`emu.world.client-maps`, son dossier

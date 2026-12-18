@@ -17,11 +17,11 @@ emu:
     welcome-color: "000000"
   characters:
     max-per-account: 5
-    start-map-id: 7411
-    start-cell-id: 311
+    start-map-id: 10298            # Incarnam, comme en 1.29.1
+    start-cell-id: 314
     start-level: 1
     start-kamas: 0
-    incarnam-map-id: 10298         # statues des temples de classe : retour à Incarnam (niveau 15 max)
+    incarnam-map-id: 10298         # statues de classe d'Astrub : retour à Incarnam (niveau 15 max)
     incarnam-cell-id: 314
   default-account:                 # créé au premier lancement si la base est vide
     username: admin

@@ -70,8 +70,8 @@ public record EmuProperties(
      */
     public record Characters(
             @Min(1) @Max(20) @DefaultValue("5") int maxPerAccount,
-            @Min(0) @DefaultValue("7411") int startMapId,
-            @Min(0) @DefaultValue("311") int startCellId,
+            @Min(0) @DefaultValue("10298") int startMapId,
+            @Min(0) @DefaultValue("314") int startCellId,
             @Min(1) @Max(200) @DefaultValue("1") int startLevel,
             @Min(0) @DefaultValue("0") long startKamas,
             @Min(0) @DefaultValue("10298") int incarnamMapId,

@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.flywaydb.core.Flyway;
@@ -45,9 +46,11 @@ import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.Skill;
 import fr.emu129.domain.world.Teleporter;
 
 /** Les migrations de la base monde (schéma et contenu) et les dépôts qui la lisent, sur une vraie base SQLite. */
@@ -123,6 +126,22 @@ class JdbcWorldRepositoriesTest {
         assertThat(maps.findById(original.id())).contains(updated);
         assertThat(jdbc.queryForObject("SELECT cipher_key FROM maps WHERE id = ?", String.class, original.id())).isNull();
         maps.updateAll(List.of(original));
+    }
+
+    @Test
+    void readsInteractiveObjectsSkillsAndHouseDoorsFromTheClient() {
+        JdbcInteractiveObjectRepository objects = new JdbcInteractiveObjectRepository(jdbc);
+        assertThat(objects.findTypeOfGraphic(7519)).as("well").contains(84);
+        assertThat(objects.findTypeOfGraphic(1)).isEmpty();
+        assertThat(objects.findSkill(102)).contains(new Skill(102, 84, Skill.BASIC_JOB_ID));
+        assertThat(objects.findSkill(6)).hasValueSatisfying(cutAsh -> assertThat(cutAsh.requiresJob()).isTrue());
+
+        assertThat(objects.findHouseDoor(new MapPosition(30, 309))).contains(new HouseDoor(new MapPosition(30, 309),
+                68, Optional.of(new MapPosition(1524, 370))));
+        assertThat(objects.findHouseDoorsOn(30)).extracting(HouseDoor::houseId).containsExactly(68);
+        assertThat(objects.findHouseDoor(new MapPosition(1144, 286)))
+                .as("no map of this house is linked to the rest of the world")
+                .hasValueSatisfying(door -> assertThat(door.inside()).isEmpty());
     }
 
     @Test

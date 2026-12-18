@@ -1327,4 +1327,46 @@ public sealed interface InGameResponse extends ServerMessage {
             return packet.toString();
         }
     }
+
+    /**
+     * GA&lt;action&gt;;501;&lt;id&gt;;&lt;cellule&gt;,&lt;durée&gt;,&lt;animation&gt; : un personnage se sert d'un
+     * objet du décor ; il se tourne vers l'objet et s'anime pendant la durée (en millisecondes).
+     */
+    record InteractiveObjectUsed(int actionId, long actorId, int cellId, int durationMillis, int animation)
+            implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA" + actionId + ";501;" + actorId + ';' + cellId + ',' + durationMillis + ',' + animation;
+        }
+    }
+
+    /** GDF|cellule;image;cliquable… : image d'objets du décor (puits vide…), et si l'on peut cliquer dessus. */
+    record InteractiveObjectFrames(List<Frame> frames) implements InGameResponse {
+
+        public InteractiveObjectFrames {
+            frames = List.copyOf(frames);
+        }
+
+        public record Frame(int cellId, int frame, boolean usable) {
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder packet = new StringBuilder("GDF");
+            frames.forEach(frame -> packet.append('|').append(frame.cellId()).append(';').append(frame.frame())
+                    .append(';').append(frame.usable() ? '1' : '0'));
+            return packet.toString();
+        }
+    }
+
+    /**
+     * hP&lt;maison&gt;|?;0 : une maison de la carte, sans propriétaire et pas à vendre. Le client en a besoin pour
+     * afficher le menu de sa porte (nom de la maison, « Entrer »).
+     */
+    record HouseProperties(int houseId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "hP" + houseId + "|?;0";
+        }
+    }
 }

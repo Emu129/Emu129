@@ -158,6 +158,8 @@ class PlayerJourneyTest {
 
         game.send("GI");
         String actors = game.read();
+        // La maison d'Astrub dont la porte est sur la carte : le client en a besoin pour le menu de la porte.
+        assertThat(game.read()).isEqualTo("hP654|?;0");
         assertThat(game.read()).isEqualTo("GDK");
         assertThat(game.read()).isEqualTo("fC0");
         return actors;
@@ -213,6 +215,8 @@ class PlayerJourneyTest {
                         .containsPattern("\\|\\+216;3;0;-\\d+;807;-4;")
                         .containsPattern("\\|\\+386;1;0;-\\d+;474;-4;")
                         .containsPattern("\\|\\+\\d+;[1357];0;-\\d+;[\\d,]+;-3;");
+                assertThat(first.read()).isEqualTo("hP652|?;0");
+                assertThat(first.read()).isEqualTo("hP653|?;0");
                 assertThat(first.read()).isEqualTo("GDK");
                 assertThat(first.read()).isEqualTo("fC0");
             }

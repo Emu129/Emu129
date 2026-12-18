@@ -22,6 +22,7 @@ import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 
 /** Cas d'usage dont le serveur de jeu a besoin. */
@@ -39,6 +40,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            AdminConsoleUseCase adminConsole,
                            TalkToNpcUseCase talkToNpc,
                            UseZaapUseCase useZaap,
+                           UseInteractiveObjectUseCase useInteractiveObject,
                            ManageContactsUseCase manageContacts,
                            ExpressUseCase express,
                            ManageInventoryUseCase manageInventory,
@@ -62,6 +64,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(adminConsole, "adminConsole");
         Objects.requireNonNull(talkToNpc, "talkToNpc");
         Objects.requireNonNull(useZaap, "useZaap");
+        Objects.requireNonNull(useInteractiveObject, "useInteractiveObject");
         Objects.requireNonNull(manageContacts, "manageContacts");
         Objects.requireNonNull(express, "express");
         Objects.requireNonNull(manageInventory, "manageInventory");

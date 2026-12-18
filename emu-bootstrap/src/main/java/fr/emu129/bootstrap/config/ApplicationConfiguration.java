@@ -19,6 +19,7 @@ import fr.emu129.application.port.out.DungeonRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameTicketStore;
+import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
@@ -64,6 +65,7 @@ import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
+import fr.emu129.application.service.world.UseInteractiveObjectService;
 import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.WanderMonstersService;
 import fr.emu129.domain.character.CharacterNameGenerator;
@@ -287,6 +289,15 @@ class ApplicationConfiguration {
     UseZaapService useZaapService(PresenceRegistry presence, MapRepository maps, ZaapRepository zaaps,
                                   TeleportService teleport, SavePoints savePoints) {
         return new UseZaapService(presence, maps, zaaps, teleport, savePoints);
+    }
+
+    @Bean
+    UseInteractiveObjectService useInteractiveObjectService(PresenceRegistry presence, MapRepository maps,
+                                                            InteractiveObjectRepository objects,
+                                                            TeleportService teleport, Gifts gifts, Lives lives,
+                                                            FightScheduler scheduler, CharacterRules rules) {
+        return new UseInteractiveObjectService(presence, maps, objects, teleport, gifts, lives, scheduler,
+                new SplittableRandom(), rules.startingConditions().position());
     }
 
     /** Chaque groupe d'une carte occupée a une chance sur cinq de bouger à chaque passage. */

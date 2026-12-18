@@ -13,6 +13,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - PNJ et groupes de monstres sur les cartes ; les groupes se promènent tout seuls.
 - Dialogues des PNJ, avec les réponses qui enchaînent ou téléportent.
 - Zaaps : tous connus et gratuits.
+- Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la
+  carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
+  marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15 ; les portes des
+  maisons font entrer à l'intérieur (835 maisons sur 1 092 : les autres n'ont aucune carte reliée au reste du
+  monde). Les ressources et les ateliers des métiers répondent « Vous n'exercez pas le métier nécessaire » ; le
+  client grise d'ailleurs déjà ces actions tant qu'on n'a ni métier ni outil.
 - Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
   apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet

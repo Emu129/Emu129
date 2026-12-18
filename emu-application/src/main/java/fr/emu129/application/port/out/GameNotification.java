@@ -26,6 +26,7 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
@@ -86,6 +87,26 @@ public sealed interface GameNotification {
             Objects.requireNonNull(speaker, "speaker");
             Objects.requireNonNull(text, "text");
             Objects.requireNonNull(attachments, "attachments");
+        }
+    }
+
+    /**
+     * Un personnage se sert d'un objet du décor (puiser…) : il s'anime pendant durationMillis.
+     *
+     * @param animation animation du personnage, numérotée comme dans le client
+     */
+    record InteractiveObjectUsed(CharacterId characterId, int cellId, int durationMillis, int animation)
+            implements GameNotification {
+        public InteractiveObjectUsed {
+            Objects.requireNonNull(characterId, "characterId");
+        }
+    }
+
+    /** Un objet du décor change d'image (puits qui se vide, se remplit) ; usable : on peut cliquer dessus. */
+    record InteractiveObjectChanged(int cellId, InteractiveObjectFrame frame, boolean usable)
+            implements GameNotification {
+        public InteractiveObjectChanged {
+            Objects.requireNonNull(frame, "frame");
         }
     }
 

@@ -40,6 +40,7 @@ import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
@@ -94,6 +95,7 @@ import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulation;
@@ -126,6 +128,7 @@ class GameSessionTest {
     private final List<String> progression = new ArrayList<>();
     private final List<String> fightCalls = new ArrayList<>();
     private final List<String> partyCalls = new ArrayList<>();
+    private final List<String> objectCalls = new ArrayList<>();
     private boolean inFight;
     private static final Spellbook SPELLS = new Spellbook(List.of(new SpellSlot(161, 1, 1), new SpellSlot(169, 1, 2),
             new SpellSlot(164, 1, 3)));
@@ -236,6 +239,32 @@ class GameSessionTest {
                     @Override
                     public boolean save(CharacterId characterId) {
                         return true;
+                    }
+                },
+                new UseInteractiveObjectUseCase() {
+                    @Override
+                    public InteractionResult use(CharacterId characterId, int cellId, int skillId) {
+                        objectCalls.add(cellId + ";" + skillId);
+                        return switch (skillId) {
+                            case 102 -> {
+                                connection.notify(new GameNotification.InteractiveObjectUsed(characterId, cellId,
+                                        1500, 4));
+                                connection.notify(new GameNotification.InteractiveObjectChanged(cellId,
+                                        InteractiveObjectFrame.EMPTYING, false));
+                                yield new Started(1500);
+                            }
+                            case 84 -> new Teleported(new TeleportResult.Teleported(NEXT_MAP, 150));
+                            case 183 -> new Refused(Reason.INCARNAM_CLOSED);
+                            case 97 -> new Refused(Reason.HOUSE_CLOSED);
+                            case 6 -> new Refused(Reason.JOB_REQUIRED);
+                            default -> new Refused(Reason.NOT_SUPPORTED);
+                        };
+                    }
+
+                    @Override
+                    public ObjectsOnMap objectsAround(CharacterId characterId) {
+                        return new ObjectsOnMap(List.of(new ObjectFrame(301, InteractiveObjectFrame.EMPTY)),
+                                List.of(68, 69));
                     }
                 },
                 new ManageContactsUseCase() {
@@ -954,6 +983,43 @@ class GameSessionTest {
                 OptionalInt.empty())));
         assertThat(sink.sent()).endsWith("OAKOd~2033~2~~", "OQ13|1", "OR13", "Im021;2~8243", "Im045;150",
                 "Ow10|1000", "Oa4|28,2033,,,");
+    }
+
+    @Test
+    void objectsOfTheSceneryAnswerLikeTheOriginalServer() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        session.onMessage("GI");
+        assertThat(sink.sent()).as("houses of the map, then the empty well, before GDK")
+                .containsSubsequence("hP68|?;0", "hP69|?;0", "GDF|301;3;0", "GDK");
+
+        session.onMessage("GA500301;102");
+        assertThat(sink.sent()).endsWith("GA0;501;9;301,1500,4", "GDF|301;2;0");
+        session.onMessage("GKK0");
+
+        session.onMessage("GA500120;6");
+        assertThat(sink.last()).as("jobs do not exist yet").isEqualTo("Im0209");
+        session.onMessage("GA500120;183");
+        assertThat(sink.last()).isEqualTo("Im1127");
+        session.onMessage("GA500120;97");
+        assertThat(sink.last()).contains("pas encore ouvert");
+        int before = sink.sent().size();
+        session.onMessage("GA500120;179");
+        assertThat(sink.sent()).as("unsupported skills say nothing").hasSize(before);
+
+        session.onMessage("GA500250;84");
+        assertThat(sink.sent()).endsWith("GA;2;9;", "GDM|7412|0711291819|", "fC0");
+
+        // Clic sur une porte pendant la marche : on entre à l'arrivée.
+        session.onMessage("GA001bfr");
+        session.onMessage("GA500250;84");
+        assertThat(objectCalls).hasSize(6);
+        session.onMessage("GKE0|337");
+        assertThat(objectCalls).containsExactly("301;102", "120;6", "120;183", "120;97", "120;179", "250;84",
+                "250;84");
     }
 
     @Test

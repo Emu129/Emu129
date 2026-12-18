@@ -137,6 +137,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `FIGHTPOS [ADD <1\|2> [cellule] \| DEL [cellule] \| CLEAR]` | voir ou changer les cellules de placement des combats de la carte (équipe 1 rouge, 2 bleue ; ta cellule par défaut). Sans cellules, les combats se placent autour des combattants |
 | `TRIGGER [ADD <carte> <cellule> \| DEL [cellule]]` | voir les sorties de la carte (cellules qui changent de carte), en poser une sur ta cellule ou retirer celle d'une cellule |
 
+- Écran de connexion : les news (à droite) et les encarts du bas viennent de la base de sauvegarde, tables
+  `login_news` (titre, lien, image, date) et `login_banners` (image de `clips/gifts` du client ou adresse http, texte
+  au survol, lien, position). Le serveur les sert sur `/dofus/news.xml` et `/dofus/banners.txt`, que le client
+  Emu129 demande à son serveur de données. Sans encart, le client garde ses œufs de Dofus. Exemple :
+  `INSERT INTO login_news (title, link) VALUES ('Serveur ouvert !', 'https://…');`
 - Panel admin : avec un compte maître du jeu, **Maj + clic** sur un personnage (le tien ou un autre, ou son nom
   dans le tchat) ouvre un menu qui donne accès à toutes les commandes de la console sans les taper :
   téléportations rapides (Incarnam, Astrub, Bonta, Brâkmar, village d'Amakna, tous les zaaps), donjons, choix

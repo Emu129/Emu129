@@ -19,6 +19,7 @@ import fr.emu129.infrastructure.persistence.JdbcBreedRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcCombatDataRepository;
 import fr.emu129.infrastructure.persistence.JdbcContactRepository;
+import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
 import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcInteractiveObjectRepository;
@@ -68,6 +69,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcContactRepository contactRepository(JdbcClient jdbc) {
         return new JdbcContactRepository(jdbc);
+    }
+
+    @Bean
+    JdbcLoginScreenRepository loginScreenRepository(JdbcClient jdbc) {
+        return new JdbcLoginScreenRepository(jdbc);
     }
 
     @Bean

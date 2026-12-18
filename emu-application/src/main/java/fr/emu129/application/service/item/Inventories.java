@@ -1,7 +1,9 @@
 package fr.emu129.application.service.item;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -24,6 +26,7 @@ import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.item.WornItemSet;
 import fr.emu129.domain.mount.Mount;
 
 /**
@@ -163,10 +166,24 @@ public final class Inventories {
                     after.accessories());
             presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(changed));
         }
+        showItemSets(player, before, after);
         if (!before.equipmentStats().equals(after.equipmentStats())) {
             player.connection().notify(new GameNotification.CharacteristicsChanged(sheet));
         }
         player.connection().notify(new GameNotification.PodsChanged(after.usedPods(),
                 sheet.characteristics().maxPods()));
+    }
+
+    /** Montre au joueur chaque panoplie dont les objets portés ont changé, ou qu'il ne porte plus. */
+    private static void showItemSets(OnlinePlayer player, Inventory before, Inventory after) {
+        Map<Integer, WornItemSet> previous = new HashMap<>();
+        before.wornItemSets().forEach(worn -> previous.put(worn.set().id(), worn));
+        for (WornItemSet worn : after.wornItemSets()) {
+            if (!worn.equals(previous.remove(worn.set().id()))) {
+                player.connection().notify(GameNotification.ItemSetChanged.of(worn));
+            }
+        }
+        previous.keySet().stream().sorted()
+                .forEach(setId -> player.connection().notify(GameNotification.ItemSetChanged.removed(setId)));
     }
 }

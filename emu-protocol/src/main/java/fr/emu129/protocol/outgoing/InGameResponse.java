@@ -493,6 +493,33 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /**
+     * OS : panoplie dont le personnage porte des objets. « OS+id|modèles portés séparés par ;|bonus » (effets comme
+     * ceux d'un objet), ou « OS-id » quand il n'en porte plus aucun.
+     */
+    record ItemSetChanged(int setId, List<Integer> wornTemplateIds, List<ItemView.Effect> bonus)
+            implements InGameResponse {
+        public ItemSetChanged {
+            wornTemplateIds = List.copyOf(wornTemplateIds);
+            bonus = List.copyOf(bonus);
+        }
+
+        @Override
+        public String encode() {
+            if (wornTemplateIds.isEmpty()) {
+                return "OS-" + setId;
+            }
+            StringBuilder message = new StringBuilder("OS+").append(setId).append('|');
+            for (int i = 0; i < wornTemplateIds.size(); i++) {
+                if (i > 0) {
+                    message.append(';');
+                }
+                message.append(wornTemplateIds.get(i));
+            }
+            return message.append('|').append(ItemView.encodeEffects(bonus)).toString();
+        }
+    }
+
     /** OAE : action sur un objet refusée. */
     record ItemRefused(Reason reason) implements InGameResponse {
 

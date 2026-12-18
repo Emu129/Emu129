@@ -167,6 +167,11 @@ final class InGameMapper {
                 templateOf(accessories.cape()), templateOf(accessories.pet()), templateOf(accessories.shield()));
     }
 
+    static InGameResponse.ItemSetChanged toItemSet(GameNotification.ItemSetChanged changed) {
+        return new InGameResponse.ItemSetChanged(changed.setId(), changed.wornTemplateIds(), changed.bonus().stream()
+                .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max())).toList());
+    }
+
     static ItemView toItem(Item item) {
         return new ItemView(item.id().value(), item.template().id(), item.quantity(), positionOf(item.slot()),
                 item.effects().stream()

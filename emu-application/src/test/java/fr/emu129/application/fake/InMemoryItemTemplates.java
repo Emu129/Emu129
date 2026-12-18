@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
 
 public final class InMemoryItemTemplates implements ItemTemplateRepository {
@@ -37,5 +38,11 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     @Override
     public Optional<ItemTemplate> findById(int id) {
         return Optional.ofNullable(templates.get(id));
+    }
+
+    @Override
+    public Optional<ItemSet> findItemSet(int id) {
+        return templates.values().stream().flatMap(template -> template.itemSet().stream())
+                .filter(set -> set.id() == id).findFirst();
     }
 }

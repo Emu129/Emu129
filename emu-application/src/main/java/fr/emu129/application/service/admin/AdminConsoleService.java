@@ -85,6 +85,9 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 this::teleportToCoordinates), "GOTO");
         register(new Command("ITEM", "ITEM <numéro> [quantité] [MAX]",
                 "te donner un objet par son numéro, rangé dans ton sac (MAX : jet parfait)", this::giveItem), "OBJET");
+        register(new Command("ITEMSET", "ITEMSET <panoplie> [MAX]",
+                "te donner tous les objets d'une panoplie par son numéro (MAX : jets parfaits), ex. ITEMSET 1",
+                this::giveItemSet), "PANOPLIE");
         register(new Command("KAMAS", "KAMAS <montant>", "te donner des kamas", this::giveKamas));
         register(new Command("LEVEL", "LEVEL <niveau> [personnage]",
                 "passer un personnage (toi par défaut) à un niveau ; en baissant, son équipement est retiré, "
@@ -201,6 +204,23 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 .map(template -> ConsoleReply.of(ConsoleLine.success(quantity + " × " + template.name() + " ("
                         + template.id() + ")" + (perfect ? ", jet parfait" : "") + " dans ton sac.")))
                 .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Aucun objet numéro " + templateId.get() + ".")));
+    }
+
+    private ConsoleReply giveItemSet(OnlinePlayer admin, List<String> arguments) {
+        List<String> words = new ArrayList<>(arguments);
+        boolean perfect = !words.isEmpty() && words.getLast().equalsIgnoreCase("MAX");
+        if (perfect) {
+            words.removeLast();
+        }
+        Optional<Integer> setId = words.size() == 1 ? number(words.getFirst()) : Optional.empty();
+        if (setId.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("Usage : ITEMSET <panoplie> [MAX]"));
+        }
+        return gifts.giveItemSet(admin.character().id(), setId.get(), perfect)
+                .map(given -> ConsoleReply.of(ConsoleLine.success(given.set().name() + " (" + given.set().id()
+                        + ") : " + given.templates().size() + " objets" + (perfect ? ", jets parfaits" : "")
+                        + " dans ton sac.")))
+                .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Aucune panoplie numéro " + setId.get() + ".")));
     }
 
     private ConsoleReply winFight(OnlinePlayer admin, List<String> arguments) {

@@ -29,6 +29,7 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
@@ -355,5 +356,19 @@ class JdbcWorldRepositoriesTest {
                 JOIN item_types ty ON ty.id = t.type_id
                 WHERE e.effect_id = 110 AND ty.super_type_id IN (1, 2, 3, 4, 5, 7, 10, 11, 13)""", Integer.class))
                 .isZero();
+    }
+
+    @Test
+    void readsItemSetsWithTheirBonuses() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+        ItemSet bouftou = templates.findById(2411).orElseThrow().itemSet().orElseThrow();
+        assertThat(bouftou.id()).isEqualTo(1);
+        assertThat(bouftou.name()).isEqualTo("Panoplie du Bouftou");
+        assertThat(bouftou.templateIds()).containsExactlyInAnyOrder(2411, 2414, 2416, 2419, 2422, 2425, 2428);
+        assertThat(bouftou.bonusFor(2)).containsExactly(ItemEffect.fixed(118, 5), ItemEffect.fixed(126, 5));
+        assertThat(bouftou.bonusFor(7)).contains(ItemEffect.fixed(111, 1));
+        assertThat(templates.findItemSet(1)).contains(bouftou);
+        assertThat(templates.findItemSet(999_999)).isEmpty();
+        assertThat(templates.findById(6031).orElseThrow().itemSet()).isEmpty();
     }
 }

@@ -39,4 +39,9 @@ public enum Element {
             case AIR -> stats.airReduction();
         };
     }
+
+    /** Neutre et terre : les coups physiques ; feu, eau et air sont magiques. */
+    public boolean physical() {
+        return this == NEUTRAL || this == EARTH;
+    }
 }

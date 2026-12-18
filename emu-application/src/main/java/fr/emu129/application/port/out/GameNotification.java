@@ -1,6 +1,7 @@
 package fr.emu129.application.port.out;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -12,6 +13,8 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.fight.Buff;
+import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
@@ -404,7 +407,7 @@ public sealed interface GameNotification {
         }
     }
 
-    /** Début de son tour : ses poisons (ou soins qui durent) agissent, dans l'ordre. */
+    /** Début ou fin de son tour : ses poisons (ou soins qui durent, poisons de PA) agissent, dans l'ordre. */
     record LastingEffectsTriggered(long fighterId, List<SpellCasting.Event> events) implements GameNotification {
         public LastingEffectsTriggered {
             events = List.copyOf(events);
@@ -415,6 +418,28 @@ public sealed interface GameNotification {
     record TrapTriggered(SpellCasting.TrapTriggered trap) implements GameNotification {
         public TrapTriggered {
             Objects.requireNonNull(trap, "trap");
+        }
+    }
+
+    /**
+     * Des effets qui duraient s'en vont, au bout de leur durée ou à la mort de leur lanceur : états,
+     * invisibilité et apparence se retirent de l'écran.
+     *
+     * @param buffs les effets partis, dans l'ordre
+     */
+    record BuffsEnded(List<Fight.EndedBuff> buffs) implements GameNotification {
+        public BuffsEnded {
+            buffs = List.copyOf(buffs);
+        }
+    }
+
+    /**
+     * Retour en plein combat : les effets qui durent encore, pour les remettre dans la liste de chaque combattant
+     * (leurs bonus sont déjà comptés dans ce qu'il voit des combattants).
+     */
+    record BuffsShown(Map<Long, List<Buff>> buffs) implements GameNotification {
+        public BuffsShown {
+            buffs = Map.copyOf(buffs);
         }
     }
 

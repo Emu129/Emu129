@@ -9,10 +9,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.fight.Buff;
+import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.outgoing.ActorView;
@@ -170,6 +172,9 @@ final class SessionPlayerConnection implements PlayerConnection {
                 triggered.trap().events().forEach(event -> showEvent(mark.casterId(), event));
             }
             case GameNotification.MarksRemoved removed -> removed.marks().forEach(mark -> showMark(mark, false));
+            case GameNotification.BuffsEnded ended -> ended.buffs().forEach(this::endBuff);
+            case GameNotification.BuffsShown shown -> shown.buffs().forEach((fighterId, buffs) ->
+                    buffs.forEach(buff -> showBuff(fighterId, buff, false)));
             case GameNotification.TurnEnded ended -> {
                 sink.send(new InGameResponse.TurnEnded(ended.fighterId()));
                 sink.send(InGameMapper.toFightersState(ended.fighters()));
@@ -282,7 +287,7 @@ final class SessionPlayerConnection implements PlayerConnection {
             case SpellCasting.Event.LifeChanged life ->
                     sink.send(new InGameResponse.LifeChanged(source, life.fighterId(), life.delta()));
             case SpellCasting.Event.Died died -> sink.send(new InGameResponse.FighterDied(source, died.fighterId()));
-            case SpellCasting.Event.BuffAdded added -> showBuff(added.fighterId(), added.buff());
+            case SpellCasting.Event.BuffAdded added -> showBuff(added.fighterId(), added.buff(), true);
             case SpellCasting.Event.PointsDodged dodged -> sink.send(new InGameResponse.PointsDodged(
                     dodged.actionPoints(), source, dodged.fighterId(), dodged.amount()));
             case SpellCasting.Event.DamageReduced reduced ->
@@ -312,16 +317,23 @@ final class SessionPlayerConnection implements PlayerConnection {
         }
     }
 
-    /** Le changement se voit tout de suite (texte au-dessus de la cible), puis l'effet rejoint sa liste. */
-    private void showBuff(long targetId, Buff buff) {
+    /**
+     * Le changement se voit tout de suite (texte au-dessus de la cible), puis l'effet rejoint sa liste.
+     *
+     * @param added l'effet vient d'être posé ; sinon il est remontré à un joueur qui revient en combat, dont la
+     *              vue des combattants compte déjà ses bonus et malus
+     */
+    private void showBuff(long targetId, Buff buff, boolean added) {
         SpellEffect source = buff.source();
         String param1 = parameter(source.param1());
         String param2 = parameter(source.param2());
         String param3 = parameter(source.param3());
         switch (buff.effect()) {
             case Buff.Effect.Modifier modifier -> {
-                sink.send(new InGameResponse.StatChanged(buff.effectId(), buff.casterId(), targetId,
-                        modifier.amount(), buff.remainingTurns()));
+                if (added) {
+                    sink.send(new InGameResponse.StatChanged(buff.effectId(), buff.casterId(), targetId,
+                            modifier.amount(), buff.remainingTurns()));
+                }
                 param1 = String.valueOf(Math.abs(modifier.amount()));
                 param2 = "";
             }
@@ -344,9 +356,58 @@ final class SessionPlayerConnection implements PlayerConnection {
             case Buff.Effect.Sacrifice sacrifice -> {
                 // rien à préciser
             }
+            case Buff.Effect.Appearance appearance -> {
+                sink.send(new InGameResponse.AppearanceChanged(buff.casterId(), targetId, appearance.defaultGfxId(),
+                        appearance.gfxId(), buff.remainingTurns()));
+                param3 = String.valueOf(appearance.gfxId());
+            }
+            case Buff.Effect.ActionPointPoison poison -> {
+                param1 = String.valueOf(poison.actionPoints());
+                param2 = String.valueOf(poison.life());
+            }
+            case Buff.Effect.Gamble gamble -> {
+                param1 = String.valueOf(gamble.damageFactor());
+                param2 = String.valueOf(gamble.healFactor());
+                param3 = String.valueOf(gamble.percent());
+            }
+            case Buff.Effect.FixedRolls rolls -> {
+                // rien à préciser
+            }
+            case Buff.Effect.Punishment punishment -> {
+                param1 = String.valueOf(punishment.statEffectId());
+                param2 = String.valueOf(punishment.max());
+                param3 = String.valueOf(punishment.turns());
+            }
         }
         sink.send(new InGameResponse.BuffShown(buff.effectId(), targetId, param1, param2, param3,
                 buff.remainingTurns(), buff.spellId()));
+    }
+
+    /**
+     * Un effet parti : le client compte lui-même les tours de sa liste, mais il faut lui dire de retirer états,
+     * invisibilité et apparence ; et, quand le lanceur est tombé avant la fin, de rendre les PA et PM.
+     */
+    private void endBuff(Fight.EndedBuff ended) {
+        long fighterId = ended.fighterId();
+        Buff buff = ended.buff();
+        switch (buff.effect()) {
+            case Buff.Effect.State state ->
+                    sink.send(new InGameResponse.StateChanged(fighterId, fighterId, state.stateId(), false));
+            case Buff.Effect.Invisible invisible ->
+                    sink.send(new InGameResponse.Invisibility(buff.casterId(), fighterId, 0));
+            case Buff.Effect.Appearance appearance -> sink.send(new InGameResponse.AppearanceChanged(fighterId,
+                    fighterId, appearance.defaultGfxId(), appearance.defaultGfxId(), 0));
+            case Buff.Effect.Modifier modifier when ended.casterFell() && modifier.amount() != 0
+                    && (modifier.statistic() == Statistic.ACTION_POINTS
+                    || modifier.statistic() == Statistic.MOVEMENT_POINTS) -> {
+                boolean actionPoints = modifier.statistic() == Statistic.ACTION_POINTS;
+                int effectId = modifier.amount() > 0 ? (actionPoints ? 101 : 127) : (actionPoints ? 111 : 128);
+                sink.send(new InGameResponse.PointsChanged(effectId, fighterId, fighterId, -modifier.amount()));
+            }
+            default -> {
+                // le client retire l'effet de sa liste tout seul
+            }
+        }
     }
 
     /** Les joueurs ne voient pas les pièges des monstres. */

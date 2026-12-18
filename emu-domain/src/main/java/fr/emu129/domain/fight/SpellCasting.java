@@ -40,15 +40,17 @@ public final class SpellCasting {
         Fighter caster = fight.fighter(casterId).orElseThrow();
         SpellLevel level = caster.spell(spellId).orElseThrow();
         fight.recordCast(casterId, level, targetCell);
-        if (level.criticalFailureRate() > 0 && random.nextInt(level.criticalFailureRate()) == 0) {
-            return new Outcome.Cast(level, targetCell, Kind.CRITICAL_FAILURE, List.of(),
+        List<Event> events = new ArrayList<>();
+        int failureRate = criticalFailureRate(level.criticalFailureRate(),
+                fight.buffTotal(casterId, Statistic.CRITICAL_FAILURES));
+        if (failureRate > 0 && random.nextInt(failureRate) == 0) {
+            return new Outcome.Cast(level, targetCell, Kind.CRITICAL_FAILURE, events,
                     level.criticalFailureEndsTurn());
         }
         int criticalRate = FightFormulas.criticalRate(level.criticalHitRate(), caster.stats());
         boolean critical = criticalRate > 0 && random.nextInt(criticalRate) == 0;
         List<SpellEffect> effects = critical && !level.criticalEffects().isEmpty()
                 ? level.criticalEffects() : level.effects();
-        List<Event> events = new ArrayList<>();
         for (SpellEffect effect : effects) {
             if (effect.chance() > 0 && random.nextInt(PERCENT) >= effect.chance()) {
                 continue;
@@ -56,6 +58,14 @@ public final class SpellCasting {
             apply(fight, grid, caster, level.spellId(), effect, targetCell, random, events);
         }
         return new Outcome.Cast(level, targetCell, critical ? Kind.CRITICAL_HIT : Kind.NORMAL, events, false);
+    }
+
+    /** Le n du « 1 chance sur n » d'échec critique : chaque bonus d'échecs critiques le rapproche de 1. */
+    static int criticalFailureRate(int baseRate, int bonus) {
+        if (baseRate <= 0) {
+            return 0;
+        }
+        return Math.max(1, baseRate - bonus);
     }
 
     private static void apply(Fight fight, FightGrid grid, Fighter caster, int spellId, SpellEffect effect,
@@ -67,7 +77,8 @@ public final class SpellCasting {
         }
         EffectKind kind = found.get();
         if (kind instanceof EffectKind.SelfDamage) {
-            hurt(fight, caster, caster, Element.NEUTRAL, roll(effect, random), false, events);
+            hurt(fight, caster, caster, Element.NEUTRAL, roll(fight, caster.id(), effect, random), false, random,
+                    events);
             return;
         }
         if (kind instanceof EffectKind.Summon summon) {
@@ -121,7 +132,7 @@ public final class SpellCasting {
             }
             target = redirected(fight, caster, hit, spellId);
         }
-        int roll = roll(effect, random);
+        int roll = roll(fight, caster.id(), effect, random);
         if (kind instanceof EffectKind.Damage || kind instanceof EffectKind.LifeSteal) {
             roll += fight.buffs(caster.id()).stream().map(Buff::effect)
                     .filter(found -> found instanceof Buff.Effect.SpellBoost boost && boost.spellId() == spellId)
@@ -133,8 +144,10 @@ public final class SpellCasting {
             case EffectKind.LifeSteal steal when lasting -> poison(fight, caster, target, spellId, effect,
                     Optional.of(steal.element()), events);
             case EffectKind.Heal heal when lasting -> poison(fight, caster, target, spellId, effect, Optional.empty(), events);
-            case EffectKind.Damage damage -> hurt(fight, caster, target, damage.element(), roll, false, events);
-            case EffectKind.LifeSteal steal -> hurt(fight, caster, target, steal.element(), roll, true, events);
+            case EffectKind.Damage damage -> hurt(fight, caster, target, damage.element(), roll, false, random,
+                    events);
+            case EffectKind.LifeSteal steal -> hurt(fight, caster, target, steal.element(), roll, true, random,
+                    events);
             case EffectKind.Heal heal -> heal(fight, target, FightFormulas.heal(roll, caster.stats()), events);
             case EffectKind.FixedHeal heal -> heal(fight, target, roll, events);
             case EffectKind.FixedSteal steal -> {
@@ -216,6 +229,22 @@ public final class SpellCasting {
             }
             case EffectKind.Erosion erosion -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
                     turns(fight, target, effect), new Buff.Effect.Erosion(roll)), events);
+            case EffectKind.StealStatistic steal -> stealStatistic(fight, caster, target, spellId, effect, steal, roll,
+                    events);
+            case EffectKind.ActionPointPoison poison -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.ActionPointPoison(Math.max(1, effect.param1()),
+                    effect.param2())), events);
+            case EffectKind.Gamble gamble -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.Gamble(effect.param3(), effect.param1(),
+                    effect.param2())), events);
+            case EffectKind.FixedRolls rolls -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.FixedRolls(rolls.maximized())), events);
+            case EffectKind.Punishment punishment -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.Punishment(effect.param1(), effect.param2(),
+                    effect.param3())), events);
+            case EffectKind.Appearance appearance -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.Appearance(effect.param3() > 0 ? effect.param3()
+                    : target.combatant().gfxId(), target.combatant().gfxId())), events);
             case EffectKind.KillAndSummon replace -> {
                 int cell = target.cellId();
                 fight.kill(target.id());
@@ -541,7 +570,7 @@ public final class SpellCasting {
     }
 
     private static void hurt(Fight fight, Fighter caster, Fighter target, Element element, int roll,
-                             boolean steal, List<Event> events) {
+                             boolean steal, RandomGenerator random, List<Event> events) {
         Fighter current = fight.fighter(target.id()).orElse(target);
         if (current.dead()) {
             return;
@@ -549,8 +578,22 @@ public final class SpellCasting {
         int multiplier = fight.buffs(caster.id()).stream().map(Buff::effect)
                 .filter(Buff.Effect.DamageMultiplier.class::isInstance)
                 .mapToInt(found -> ((Buff.Effect.DamageMultiplier) found).factor()).reduce(1, (a, b) -> a * b);
-        int dealt = FightFormulas.afterResistances(FightFormulas.damage(roll, element, caster.stats()) * multiplier,
-                element, current.resistances(), current.stats());
+        int boosted = FightFormulas.damage(roll, element, caster.stats())
+                + (element.physical() ? fight.buffTotal(caster.id(), Statistic.PHYSICAL_DAMAGE) : 0);
+        int dealt = FightFormulas.afterResistances(Math.max(0, boosted) * multiplier, element, current.resistances(),
+                current.stats());
+        dealt = Math.max(0, dealt - fight.buffTotal(current.id(), element.physical()
+                ? Statistic.PHYSICAL_REDUCTION : Statistic.MAGIC_REDUCTION));
+        for (Buff buff : fight.buffs(current.id())) {
+            if (buff.effect() instanceof Buff.Effect.Gamble gamble && dealt > 0) {
+                if (random.nextInt(PERCENT) < gamble.percent()) {
+                    dealt *= Math.max(1, gamble.damageFactor());
+                } else {
+                    heal(fight, current, dealt * Math.max(0, gamble.healFactor()), events);
+                    return;
+                }
+            }
+        }
         int armor = total(fight, current.id(), Buff.Effect.Armor.class, Buff.Effect.Armor::amount);
         if (armor > 0 && dealt > 0) {
             int reduced = Math.min(armor, dealt);
@@ -558,6 +601,7 @@ public final class SpellCasting {
             events.add(new Event.DamageReduced(current.id(), reduced));
         }
         int lost = loseLife(fight, current, dealt, events);
+        punish(fight, current.id(), lost, events);
         int erosion = total(fight, current.id(), Buff.Effect.Erosion.class, Buff.Effect.Erosion::percent);
         if (erosion > 0 && lost > 0) {
             fight.erode(current.id(), lost * Math.min(PERCENT, erosion) / PERCENT);
@@ -569,6 +613,54 @@ public final class SpellCasting {
         if (reflect > 0 && lost > 0 && caster.id() != current.id()) {
             loseLife(fight, fight.fighter(caster.id()).orElse(caster), Math.min(reflect, lost), events);
         }
+    }
+
+    /**
+     * Châtiment : les dommages reçus deviennent un bonus de la caractéristique choisie, jusqu'au maximum de
+     * l'effet en tout tant que le châtiment dure.
+     */
+    private static void punish(Fight fight, long targetId, int lost, List<Event> events) {
+        Optional<Fighter> target = fight.fighter(targetId).filter(Fighter::alive);
+        if (lost <= 0 || target.isEmpty()) {
+            return;
+        }
+        for (Buff buff : fight.buffs(targetId)) {
+            if (!(buff.effect() instanceof Buff.Effect.Punishment punishment)
+                    || !(EffectKind.modifier(punishment.statEffectId()) instanceof EffectKind.Modify modify)) {
+                continue;
+            }
+            int gained = fight.buffs(targetId).stream()
+                    .filter(found -> found.spellId() == buff.spellId() && found.casterId() == targetId
+                            && found.effectId() == punishment.statEffectId())
+                    .map(Buff::effect).filter(Buff.Effect.Modifier.class::isInstance)
+                    .mapToInt(found -> Math.abs(((Buff.Effect.Modifier) found).amount())).sum();
+            int gain = Math.min(lost, punishment.max() - gained);
+            if (gain <= 0) {
+                continue;
+            }
+            SpellEffect bonus = new SpellEffect(punishment.statEffectId(), gain, 0, 0, punishment.turns(), 0, "",
+                    buff.source().area());
+            addBuff(fight, target.get(), new Buff(targetId, buff.spellId(), bonus,
+                    turns(fight, target.get(), bonus), new Buff.Effect.Modifier(modify.statistic(),
+                    modify.sign() * gain)), events);
+        }
+    }
+
+    /** Vol de caractéristique : un malus sur la cible, le même bonus sur le lanceur. */
+    private static void stealStatistic(Fight fight, Fighter caster, Fighter target, int spellId, SpellEffect effect,
+                                       EffectKind.StealStatistic steal, int amount, List<Event> events) {
+        if (amount <= 0 || target.id() == caster.id()) {
+            return;
+        }
+        SpellEffect loss = new SpellEffect(steal.lossEffectId(), amount, 0, 0, effect.duration(), 0, "",
+                effect.area());
+        addBuff(fight, target, new Buff(caster.id(), spellId, loss, turns(fight, target, effect),
+                new Buff.Effect.Modifier(steal.statistic(), -amount)), events);
+        Fighter thief = fight.fighter(caster.id()).orElse(caster);
+        SpellEffect gain = new SpellEffect(steal.gainEffectId(), amount, 0, 0, effect.duration(), 0, "",
+                effect.area());
+        addBuff(fight, thief, new Buff(caster.id(), spellId, gain, turns(fight, thief, effect),
+                new Buff.Effect.Modifier(steal.statistic(), amount)), events);
     }
 
     private static <T extends Buff.Effect> int total(Fight fight, long fighterId, Class<T> type,
@@ -613,6 +705,44 @@ public final class SpellCasting {
             }
         }
         return events;
+    }
+
+    /**
+     * Fin du tour de ce combattant, avant que ses effets perdent un tour : chaque poison de PA lui fait perdre de
+     * la vie pour les PA dépensés pendant le tour, moins son armure et sa réduction physique.
+     *
+     * @return ce qui s'est passé, dans l'ordre
+     */
+    public static List<Event> endTurn(Fight fight, long fighterId) {
+        List<Event> events = new ArrayList<>();
+        int used = fight.actionPointsUsed();
+        for (Buff buff : fight.buffs(fighterId)) {
+            Optional<Fighter> carrier = fight.fighter(fighterId).filter(Fighter::alive);
+            if (carrier.isEmpty() || !(buff.effect() instanceof Buff.Effect.ActionPointPoison poison)) {
+                continue;
+            }
+            int lost = used / poison.actionPoints() * poison.life();
+            int reduced = Math.min(Math.max(0, lost), total(fight, fighterId, Buff.Effect.Armor.class,
+                    Buff.Effect.Armor::amount) + Math.max(0, fight.buffTotal(fighterId, Statistic.PHYSICAL_REDUCTION)));
+            if (reduced > 0) {
+                events.add(new Event.DamageReduced(fighterId, reduced));
+            }
+            if (lost - reduced > 0) {
+                loseLife(fight, carrier.get(), lost - reduced, events);
+            }
+        }
+        return events;
+    }
+
+    /** Jet de ce lanceur : toujours au maximum sous Brokle, toujours au minimum sous Poisse. */
+    private static int roll(Fight fight, long casterId, SpellEffect effect, RandomGenerator random) {
+        Optional<Buff.Effect.FixedRolls> fixed = fight.buffs(casterId).stream().map(Buff::effect)
+                .filter(Buff.Effect.FixedRolls.class::isInstance).map(Buff.Effect.FixedRolls.class::cast)
+                .reduce((first, last) -> last);
+        if (fixed.isPresent()) {
+            return fixed.get().maximized() ? effect.max() : effect.min();
+        }
+        return roll(effect, random);
     }
 
     /** Jet entre le minimum et le maximum de l'effet ; le minimum seul quand il n'y a pas de maximum. */
@@ -872,6 +1002,30 @@ public final class SpellCasting {
         record Erosion() implements EffectKind {
         }
 
+        /** Vol d'une caractéristique : la cible la perd, le lanceur la gagne, pour la durée de l'effet. */
+        record StealStatistic(Statistic statistic, int lossEffectId, int gainEffectId) implements EffectKind {
+        }
+
+        /** Chaque param1 PA dépensés par la cible lui font perdre param2 PDV. */
+        record ActionPointPoison() implements EffectKind {
+        }
+
+        /** Chance d'Ecaflip : param3 % de chances de dommages × param1, sinon soins × param2. */
+        record Gamble() implements EffectKind {
+        }
+
+        /** Les jets de la cible tombent toujours au maximum (Brokle) ou au minimum (Poisse). */
+        record FixedRolls(boolean maximized) implements EffectKind {
+        }
+
+        /** Châtiment : dommages reçus changés en bonus de la caractéristique param1, au plus param2, param3 tours. */
+        record Punishment() implements EffectKind {
+        }
+
+        /** Change l'apparence de la cible pour l'apparence param3. */
+        record Appearance() implements EffectKind {
+        }
+
         /** Les effets qui font perdre de la vie à leur cible tout de suite. */
         default boolean hurts() {
             return this instanceof Damage || this instanceof LifeSteal || this instanceof FixedSteal
@@ -933,6 +1087,19 @@ public final class SpellCasting {
                 case 405 -> new KillAndSummon();
                 case 765 -> new Sacrifice();
                 case 776 -> new Erosion();
+                case 266 -> new StealStatistic(Statistic.CHANCE, 152, 123);
+                case 267 -> new StealStatistic(Statistic.VITALITY, 153, 110);
+                case 268 -> new StealStatistic(Statistic.AGILITY, 154, 119);
+                case 269 -> new StealStatistic(Statistic.INTELLIGENCE, 155, 126);
+                case 270 -> new StealStatistic(Statistic.WISDOM, 156, 124);
+                case 271 -> new StealStatistic(Statistic.STRENGTH, 157, 118);
+                case 320 -> new StealStatistic(Statistic.RANGE, 116, 117);
+                case 131 -> new ActionPointPoison();
+                case 79 -> new Gamble();
+                case 781 -> new FixedRolls(false);
+                case 782 -> new FixedRolls(true);
+                case 788 -> new Punishment();
+                case 149 -> new Appearance();
                 default -> modifier(effectId);
             });
         }
@@ -990,6 +1157,19 @@ public final class SpellCasting {
                 case 248 -> new Modify(Statistic.FIRE_REDUCTION, -1);
                 case 249 -> new Modify(Statistic.NEUTRAL_REDUCTION, -1);
                 case 182 -> new Modify(Statistic.SUMMONS, 1);
+                case 122 -> new Modify(Statistic.CRITICAL_FAILURES, 1);
+                case 136 -> new Modify(Statistic.RANGE, 1);
+                case 135 -> new Modify(Statistic.RANGE, -1);
+                case 142 -> new Modify(Statistic.PHYSICAL_DAMAGE, 1);
+                case 183 -> new Modify(Statistic.MAGIC_REDUCTION, 1);
+                case 172 -> new Modify(Statistic.MAGIC_REDUCTION, -1);
+                case 184 -> new Modify(Statistic.PHYSICAL_REDUCTION, 1);
+                case 606 -> new Modify(Statistic.WISDOM, 1);
+                case 607 -> new Modify(Statistic.STRENGTH, 1);
+                case 608 -> new Modify(Statistic.CHANCE, 1);
+                case 609 -> new Modify(Statistic.AGILITY, 1);
+                case 610 -> new Modify(Statistic.VITALITY, 1);
+                case 611 -> new Modify(Statistic.INTELLIGENCE, 1);
                 default -> null;
             };
         }

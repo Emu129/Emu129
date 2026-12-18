@@ -101,5 +101,31 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         /** Érosion : {@code percent} % des dommages reçus sont perdus pour de bon (vie maximale). */
         record Erosion(int percent) implements Effect {
         }
+
+        /** Poison de PA : chaque fois que le porteur dépense {@code actionPoints} PA, il perd {@code life} PDV. */
+        record ActionPointPoison(int actionPoints, int life) implements Effect {
+        }
+
+        /**
+         * Chance d'Ecaflip : {@code percent} % du temps, les dommages reçus sont multipliés par
+         * {@code damageFactor} ; sinon le porteur est soigné de {@code healFactor} fois ces dommages.
+         */
+        record Gamble(int percent, int damageFactor, int healFactor) implements Effect {
+        }
+
+        /** Les jets aléatoires du porteur tombent toujours au maximum (ou toujours au minimum). */
+        record FixedRolls(boolean maximized) implements Effect {
+        }
+
+        /**
+         * Châtiment : les dommages reçus deviennent un bonus de la caractéristique {@code statEffectId}, au plus
+         * {@code max} en tout, pour {@code turns} tours.
+         */
+        record Punishment(int statEffectId, int max, int turns) implements Effect {
+        }
+
+        /** Le porteur prend l'apparence {@code gfxId}, et retrouve {@code defaultGfxId} quand l'effet s'en va. */
+        record Appearance(int gfxId, int defaultGfxId) implements Effect {
+        }
     }
 }

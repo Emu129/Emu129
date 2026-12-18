@@ -87,12 +87,14 @@ public final class Titles {
     }
 
     /**
-     * Renomme un personnage.
+     * Renomme un personnage, sans les règles des noms du jeu (un maître du jeu peut se nommer « [Admin]Bou-Tal ») :
+     * voir {@link CharacterName#parseStaffName}. En jeu, son client le recharge aussitôt pour afficher le nouveau
+     * nom partout.
      *
      * @return le résultat, ou la raison du refus
      */
     public Rename rename(PlayerCharacter character, String wanted) {
-        Optional<CharacterName> name = CharacterName.parse(wanted);
+        Optional<CharacterName> name = CharacterName.parseStaffName(wanted);
         if (name.isEmpty()) {
             return new Rename.Invalid();
         }
@@ -105,7 +107,10 @@ public final class Titles {
             return new Rename.Fighting();
         }
         characters.updateName(character.id(), name.get());
-        online.ifPresent(player -> redraw(player.withCharacter(player.character().renamed(name.get()))));
+        online.ifPresent(player -> {
+            redraw(player.withCharacter(player.character().renamed(name.get())));
+            player.connection().notify(new GameNotification.CharacterReloaded());
+        });
         return new Rename.Renamed(character.name(), name.get(), online.isPresent());
     }
 
@@ -124,11 +129,11 @@ public final class Titles {
     /** Issue d'un renommage. */
     public sealed interface Rename {
 
-        /** @param online en jeu : la carte le voit déjà sous son nouveau nom */
+        /** @param online en jeu : la carte et son propre client le voient déjà sous son nouveau nom */
         record Renamed(CharacterName before, CharacterName after, boolean online) implements Rename {
         }
 
-        /** Le nom ne suit pas les règles du jeu. */
+        /** Trop court, trop long, ou avec un espace ou un séparateur des paquets. */
         record Invalid() implements Rename {
         }
 

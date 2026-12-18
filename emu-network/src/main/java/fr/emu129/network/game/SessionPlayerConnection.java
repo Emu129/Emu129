@@ -41,8 +41,12 @@ final class SessionPlayerConnection implements PlayerConnection {
     /** Canaux coupés par le joueur (cC-) : leurs messages ne lui sont pas transmis. */
     private final Set<Character> mutedChannels = ConcurrentHashMap.newKeySet();
 
-    SessionPlayerConnection(MessageSink sink) {
+    /** Renvoie au client tout ce qu'il reçoit à la sélection du personnage. */
+    private final Runnable reload;
+
+    SessionPlayerConnection(MessageSink sink, Runnable reload) {
         this.sink = Objects.requireNonNull(sink, "sink");
+        this.reload = Objects.requireNonNull(reload, "reload");
     }
 
     void subscribe(String channels, boolean enabled) {
@@ -118,6 +122,7 @@ final class SessionPlayerConnection implements PlayerConnection {
                     changed.characterId().value(), InGameMapper.toAccessories(changed.accessories())));
             case GameNotification.AppearanceChanged changed ->
                     sink.send(new InGameResponse.ActorRefreshed(InGameMapper.toActor(changed.actor())));
+            case GameNotification.CharacterReloaded reloaded -> reload.run();
             case GameNotification.PlayerRedrawn redrawn ->
                     sink.send(new InGameResponse.ActorReplaced(InGameMapper.toActor(redrawn.actor())));
             case GameNotification.TeleportedAway away -> {

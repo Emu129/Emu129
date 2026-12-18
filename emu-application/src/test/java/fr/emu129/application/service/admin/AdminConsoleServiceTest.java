@@ -613,25 +613,39 @@ class AdminConsoleServiceTest {
         assertThat(characters.findById(player.id()).orElseThrow().name().value()).isEqualTo("Bou-Tal");
         OnlinePlayer renamed = presence.find(player.id()).orElseThrow();
         assertThat(renamed.character().name().value()).isEqualTo("Bou-Tal");
-        assertThat(neighbour.received()).containsExactly(new GameNotification.PlayerRedrawn(renamed.toActor()));
+        assertThat(neighbour.received()).containsExactly(new GameNotification.PlayerRedrawn(renamed.toActor()),
+                new GameNotification.CharacterReloaded());
+        assertThat(adminConnection.received()).containsExactly(
+                new GameNotification.PlayerRedrawn(renamed.toActor()));
         assertThat(console.execute(admin.id(), "WHO").lines()).extracting(ConsoleLine::text)
                 .contains("Bou-Tal, niveau 1, carte " + START_MAP + " cellule 100");
     }
 
     @Test
-    void renameRenamesTheGameMasterWithASingleWordAndRefusesBadNames() {
+    void renameRenamesTheGameMasterWithASingleWordAndRefusesNamesThePacketsCannotCarry() {
         assertThat(console.execute(admin.id(), "RENAME Sentinelle").lines()).singleElement()
                 .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
         assertThat(presence.find(admin.id()).orElseThrow().character().name().value()).isEqualTo("Sentinelle");
 
         assertThat(console.execute(admin.id(), "RENAME joueur sentinelle").lines()).extracting(ConsoleLine::text)
                 .containsExactly("Un personnage s'appelle déjà Sentinelle.");
-        assertThat(console.execute(admin.id(), "RENAME joueur Super-Admin").lines()).singleElement()
+        assertThat(console.execute(admin.id(), "RENAME joueur Bou;Tal").lines()).singleElement()
                 .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(admin.id(), "RENAME joueur [Admin]Gardien-Chef-Supreme").lines())
+                .singleElement().extracting(ConsoleLine::level).as("too long").isEqualTo(ConsoleReply.Level.ERROR);
         assertThat(console.execute(admin.id(), "RENAME personne Nouveau").lines()).extracting(ConsoleLine::text)
                 .containsExactly("Aucun personnage nommé personne.");
         assertThat(console.execute(admin.id(), "RENAME joueur JOUEUR").lines()).singleElement()
                 .extracting(ConsoleLine::level).as("only the case changes").isEqualTo(ConsoleReply.Level.SUCCESS);
+    }
+
+    @Test
+    void renameAcceptsAFreeNameForTheStaff() {
+        assertThat(console.execute(admin.id(), "RENAME [Admin]Gardien").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Gardien s'appelle désormais [Admin]Gardien.");
+        assertThat(characters.findById(admin.id()).orElseThrow().name().value()).isEqualTo("[Admin]Gardien");
+        assertThat(console.execute(admin.id(), "RENAME joueur admin").lines()).extracting(ConsoleLine::text)
+                .as("kept as typed").containsExactly("Joueur s'appelle désormais admin.");
     }
 
     @Test

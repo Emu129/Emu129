@@ -168,7 +168,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("TITLES", "TITLES [personnage]", "les titres d'un personnage et celui qu'il porte",
                 identities::ownedTitles), "TITRES");
         register(new Command("RENAME", "RENAME [personnage] <nouveau nom>",
-                "renommer un personnage (toi par défaut), en jeu ou non, selon les règles des noms du jeu",
+                "renommer un personnage (toi par défaut), en jeu ou non, nom libre (ex. [Admin]Bou-Tal)",
                 identities::rename), "RENOMMER");
     }
 

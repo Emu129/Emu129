@@ -141,7 +141,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `TITLE <numéro>[:texte] [personnage]` | donner un titre à un personnage (toi par défaut, en jeu ou non), qui le porte aussitôt : toute la carte le voit au survol, ex. `TITLE 8 Bou-Tal` (Pourfendeur de Bworker). Les titres à « %1 » attendent un texte, ex. `TITLE 1:Bou-Tal` (Goule de Bou-Tal) |
 | `TITLE OFF [personnage]` / `TITLE DEL <numéro> [personnage]` | ne plus porter de titre (il le garde) / lui retirer un titre |
 | `TITLES [personnage]` | les titres d'un personnage et celui qu'il porte |
-| `RENAME [personnage] <nouveau nom>` | renommer un personnage (toi par défaut), en jeu ou non, selon les règles des noms du jeu ; pas pendant un combat. Le joueur renommé garde l'ancien nom dans sa propre fenêtre de personnage jusqu'à sa prochaine connexion |
+| `RENAME [personnage] <nouveau nom>` | renommer un personnage (toi par défaut), en jeu ou non, pas pendant un combat. Le nom est libre, ex. `RENAME [Admin]Bou-Tal` : 2 à 20 caractères, sans espace ni `; \| , * < > " ' & ~ % # : ^ \` ; un nom qui suit les règles du jeu est mis en forme comme à la création. En jeu, le client du joueur recharge aussitôt son personnage (comme à la sélection) : le nouveau nom s'affiche partout |
 
 - Titres : ceux que le serveur propose sont ceux de `lang/text/titles_fr.txt`, que le client affiche aussi. Pour en
   créer un, ajoute une ligne, ex. `PT[100] = {t: "Maître du jeu", c: 16711680, pt: 0};` (`c` : couleur RGB en

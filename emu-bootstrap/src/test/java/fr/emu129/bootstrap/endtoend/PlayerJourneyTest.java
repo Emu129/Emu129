@@ -269,6 +269,34 @@ class PlayerJourneyTest {
     }
 
     @Test
+    void gameMasterTakesATitleAndAStaffNameThatEveryoneSeesAtOnce() throws Exception {
+        try (FakeClient first = joinGameServer()) {
+            String sentinelleId = createCharacter(first, "sentinelle|8|0|-1|-1|-1");
+            enterGame(first, sentinelleId, "Sentinelle");
+
+            try (FakeClient second = joinGameServer("voisin")) {
+                String iopId = createCharacter(second, "passant|8|1|-1|-1|-1");
+                enterGame(second, iopId, "Passant");
+                assertThat(first.read()).startsWith("GM|+311;1;0;" + iopId + ";Passant;");
+
+                first.send("BATITLE 8");
+                assertThat(second.read()).startsWith("GM|-" + sentinelleId + "|+")
+                        .contains(";" + sentinelleId + ";Sentinelle;8,8;");
+
+                first.send("BARENAME [Admin]Sentinelle");
+                assertThat(second.read()).startsWith("GM|-" + sentinelleId + "|+")
+                        .contains(";" + sentinelleId + ";[Admin]Sentinelle;8,8;");
+                // Son propre client recharge le personnage, comme à la sélection, puis recrée son contexte.
+                List<String> reloaded = readUntil(first, "BAT2Sentinelle s'appelle désormais [Admin]Sentinelle.");
+                assertThat(reloaded).anySatisfy(message -> assertThat(message)
+                        .startsWith("ASK|" + sentinelleId + "|[Admin]Sentinelle|"));
+                first.send("GC1");
+                assertThat(first.read()).isEqualTo("GCK|1|[Admin]Sentinelle");
+            }
+        }
+    }
+
+    @Test
     void charactersAreCreatedAndDeleted() throws Exception {
         try (FakeClient game = joinGameServer()) {
             game.send("AP");

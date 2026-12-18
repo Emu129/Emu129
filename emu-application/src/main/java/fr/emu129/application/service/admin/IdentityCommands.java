@@ -101,7 +101,10 @@ public final class IdentityCommands {
         return new ConsoleReply(lines, Optional.empty());
     }
 
-    /** RENAME &lt;nouveau nom&gt; ou RENAME &lt;personnage&gt; &lt;nouveau nom&gt;. */
+    /**
+     * RENAME &lt;nouveau nom&gt; ou RENAME &lt;personnage&gt; &lt;nouveau nom&gt; : nom libre, pas seulement selon les
+     * règles du jeu (« [Admin]Bou-Tal »).
+     */
     ConsoleReply rename(OnlinePlayer admin, List<String> arguments) {
         if (arguments.isEmpty() || arguments.size() > 2) {
             return error("Usage : RENAME [personnage] <nouveau nom>");
@@ -114,12 +117,9 @@ public final class IdentityCommands {
         }
         return switch (titles.rename(target.get(), arguments.getLast())) {
             case Titles.Rename.Renamed renamed -> success(renamed.before().value() + " s'appelle désormais "
-                    + renamed.after().value() + "." + (renamed.online()
-                    ? " Sa propre fenêtre de personnage garde l'ancien nom jusqu'à sa prochaine connexion."
-                    : ""));
+                    + renamed.after().value() + ".");
             case Titles.Rename.Invalid invalid -> error("Nom refusé : " + CharacterName.MIN_LENGTH + " à "
-                    + CharacterName.MAX_LENGTH + " lettres sans accent, au plus un tiret, pas trois lettres "
-                    + "identiques à la suite, ni « admin », « modo », « mj » ou « ankama ».");
+                    + CharacterName.MAX_LENGTH + " caractères, sans espace ni ; | , * < > \" ' & ~ % # : ^ \\.");
             case Titles.Rename.Taken taken -> error("Un personnage s'appelle déjà " + taken.name().value() + ".");
             case Titles.Rename.Fighting fighting -> error(target.get().name().value()
                     + " est en combat : renomme-le après.");

@@ -35,7 +35,8 @@ emu:
     description: Serveur local.
     image: ""                      # numéro d'une illustration du client (clips/artworks/servers) ou chemin d'un .swf
   client:
-    directory: ""                  # dossier du client (celui de Dofus.exe), pour y installer l'illustration
+    directory: ""                  # dossier du client (celui de Dofus.exe), pour y installer l'illustration et le panel admin
+    admin-menu: ""                 # panel admin (Maj + clic) : vide pour celui du serveur, chemin d'un menuadmin.xml, ou none
   world:
     client-maps: ""                # dossier data/maps du client : la base est alignée sur ses cartes
     database:

@@ -145,6 +145,14 @@ class AdminConsoleServiceTest {
     }
 
     @Test
+    void namesCommandsOnceAndResolvesAliases() {
+        assertThat(console.commandNames()).startsWith("HELP", "WHERE", "TELEPORT").contains("DUNGEON")
+                .doesNotContain("TP").doesNotHaveDuplicates();
+        assertThat(console.commandName("tp")).hasValue("TELEPORT");
+        assertThat(console.commandName("hop")).isEmpty();
+    }
+
+    @Test
     void dungeonListsTheDungeonsAndLeadsIntoTheFirstRoom() {
         assertThat(console.execute(admin.id(), "DUNGEON").lines()).extracting(ConsoleLine::text)
                 .containsExactly("2 : Blop (gardien sur la carte " + START_MAP + ", première salle " + OTHER_MAP + ")",

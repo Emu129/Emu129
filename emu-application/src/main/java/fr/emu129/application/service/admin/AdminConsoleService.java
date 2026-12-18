@@ -139,6 +139,16 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         return command.action().apply(admin.get(), Arrays.asList(words).subList(1, words.length));
     }
 
+    /** Noms des commandes, sans leurs alias, dans l'ordre de HELP. */
+    public List<String> commandNames() {
+        return commands.values().stream().distinct().map(Command::name).toList();
+    }
+
+    /** Nom de la commande désignée par un mot tapé (nom ou alias, sans tenir compte des majuscules). */
+    public Optional<String> commandName(String word) {
+        return Optional.ofNullable(commands.get(word.toUpperCase(Locale.ROOT))).map(Command::name);
+    }
+
     private void register(Command command, String... aliases) {
         commands.put(command.name(), command);
         for (String alias : aliases) {

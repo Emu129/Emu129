@@ -112,6 +112,17 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `WIN` | gagner tout de suite le combat en cours : tous les monstres tombent |
 | `NPCDEL [cellule]` | retirer le PNJ sur ta cellule ou juste à côté, ou celui de la cellule donnée |
 
+- Panel admin : avec un compte maître du jeu, **Maj + clic** sur un personnage (le tien ou un autre, ou son nom
+  dans le tchat) ouvre un menu qui donne accès à toutes les commandes de la console sans les taper :
+  téléportations rapides (Incarnam, Astrub, Bonta, Brâkmar, village d'Amakna, tous les zaaps), donjons, choix
+  d'un objet dans la liste du client (normal ou jet parfait), kamas, niveau et vie du personnage cliqué,
+  monstres (choix dans la liste du client pour en poser, voir leur fiche ou les ajouter au pool de la carte),
+  PNJ, victoire du combat. Les commandes qui attendent un nombre ouvrent la console avec la commande déjà écrite.
+  Le client lit ce menu dans `menuadmin.xml`, à côté de `Dofus.exe` : le serveur l'y écrit à chaque lancement
+  (`emu.client.directory`). Un `menuadmin.xml` déjà présent est gardé en `menuadmin.xml.original`. Pour utiliser
+  ton propre menu, mets son chemin dans `emu.client.admin-menu` ; `none` laisse le fichier du client tel quel.
+  « Recharger ce menu » (dans Console) relit le fichier sans relancer le client.
+
 `MOBRULES`, `MOBPOOL ADD/DEL`, `NPCADD` et `NPCDEL` écrivent dans `data\world.db` et s'appliquent tout de
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.

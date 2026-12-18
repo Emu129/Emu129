@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<menu>
+  <item type="static" label="Admin : %p" />
+
+  <item type="menu" label="Téléportation">
+    <item type="sendCommand" label="Incarnam" command="TP 10297 199" />
+    <item type="sendCommand" label="Astrub" command="TP 7411 311" />
+    <item type="sendCommand" label="Bonta" command="TP 4263 170" />
+    <item type="sendCommand" label="Brâkmar" command="TP 5295 561" />
+    <item type="sendCommand" label="Village d'Amakna" command="TP 951 126" />
+    <item type="menu" label="Zaaps d'Amakna">
+      <item type="sendCommand" label="Château d'Amakna" command="TP 9454 268" />
+      <item type="sendCommand" label="Port de Madrestam" command="TP 164 193" />
+      <item type="sendCommand" label="La Millifutaie" command="TP 528 156" />
+      <item type="sendCommand" label="Bord de la forêt maléfique" command="TP 935 295" />
+      <item type="sendCommand" label="Porte de Sufokia" command="TP 1158 340" />
+      <item type="sendCommand" label="Plaine des Scarafeuilles" command="TP 1242 323" />
+      <item type="sendCommand" label="Montagne des Craqueleurs" command="TP 2191 200" />
+      <item type="sendCommand" label="Village des Éleveurs (Koalaks)" command="TP 8785 253" />
+      <item type="sendCommand" label="Lande de Sidimote" command="TP 4739 354" />
+      <item type="sendCommand" label="Massif de Cania" command="TP 3022 186" />
+      <item type="sendCommand" label="Plaines Rocheuses" command="TP 3250 165" />
+      <item type="sendCommand" label="Village des Brigandins" command="TP 6855 253" />
+      <item type="sendCommand" label="Territoire des Dopeuls" command="TP 6137 104" />
+      <item type="sendCommand" label="Tainéla" command="TP 6954 238" />
+    </item>
+    <item type="menu" label="Zaaps des îles">
+      <item type="sendCommand" label="Île des Wabbits" command="TP 844 212" />
+      <item type="sendCommand" label="Île de Moon" command="TP 1841 150" />
+      <item type="sendCommand" label="Otomaï : village côtier" command="TP 10643 269" />
+      <item type="sendCommand" label="Otomaï : village de la Canopée" command="TP 11170 326" />
+      <item type="sendCommand" label="Otomaï : village des Zoths" command="TP 11210 401" />
+      <item type="sendCommand" label="Pandala : village" command="TP 8037 249" />
+      <item type="sendCommand" label="Pandala : Aerdala" command="TP 8163 207" />
+      <item type="sendCommand" label="Pandala : Akwadala" command="TP 8125 358" />
+      <item type="sendCommand" label="Pandala : Feudala" command="TP 8437 310" />
+      <item type="sendCommand" label="Pandala : Terrdala" command="TP 8088 223" />
+    </item>
+    <item type="menu" label="Zaaps d'Incarnam">
+      <item type="sendCommand" label="Sortie du temple" command="TP 10297 199" />
+      <item type="sendCommand" label="Champs" command="TP 10304 138" />
+      <item type="sendCommand" label="Lac" command="TP 10317 195" />
+      <item type="sendCommand" label="Forêt" command="TP 10349 282" />
+    </item>
+    <item type="prepareCommand" label="Carte par numéro…" command="TP " />
+    <item type="prepareCommand" label="Coordonnées…" command="TPPOS " />
+    <item type="sendCommand" label="Où suis-je ?" command="WHERE" />
+  </item>
+
+  <item type="menu" label="Donjons">
+    <item type="sendCommand" label="Liste dans la console" command="DUNGEON" />
+    <item type="menu" label="A à F">
+      <item type="sendCommand" label="Abraknyde" command="DUNGEON 1" />
+      <item type="sendCommand" label="Antre du Dragon Cochon" command="DUNGEON 2" />
+      <item type="sendCommand" label="Arche d'Otomaï" command="DUNGEON 3" />
+      <item type="sendCommand" label="Blop" command="DUNGEON 4" />
+      <item type="sendCommand" label="Blop multicolore" command="DUNGEON 5" />
+      <item type="sendCommand" label="Bouftou" command="DUNGEON 6" />
+      <item type="sendCommand" label="Bulbes" command="DUNGEON 7" />
+      <item type="sendCommand" label="Bwork" command="DUNGEON 8" />
+      <item type="sendCommand" label="Bworker" command="DUNGEON 9" />
+      <item type="sendCommand" label="Canidés" command="DUNGEON 10" />
+      <item type="sendCommand" label="Champs" command="DUNGEON 11" />
+      <item type="sendCommand" label="Craqueleurs" command="DUNGEON 12" />
+      <item type="sendCommand" label="Ensablé" command="DUNGEON 13" />
+      <item type="sendCommand" label="Firefoux" command="DUNGEON 14" />
+      <item type="sendCommand" label="Forgeron" command="DUNGEON 15" />
+      <item type="sendCommand" label="Fungus" command="DUNGEON 16" />
+    </item>
+    <item type="menu" label="I à T">
+      <item type="sendCommand" label="Incarnam" command="DUNGEON 17" />
+      <item type="sendCommand" label="Kitsounes" command="DUNGEON 18" />
+      <item type="sendCommand" label="Koulosse" command="DUNGEON 19" />
+      <item type="sendCommand" label="Labyrinthe du Minotoror" command="DUNGEON 20" />
+      <item type="sendCommand" label="Maître Corbac" command="DUNGEON 21" />
+      <item type="sendCommand" label="Pandikaze" command="DUNGEON 22" />
+      <item type="sendCommand" label="Rasboul" command="DUNGEON 23" />
+      <item type="sendCommand" label="Rat Blanc" command="DUNGEON 24" />
+      <item type="sendCommand" label="Rat Noir" command="DUNGEON 25" />
+      <item type="sendCommand" label="Sanctuaire des Dragoeufs" command="DUNGEON 26" />
+      <item type="sendCommand" label="Scarafeuille" command="DUNGEON 27" />
+      <item type="sendCommand" label="Skeunk" command="DUNGEON 28" />
+      <item type="sendCommand" label="Tofus" command="DUNGEON 29" />
+      <item type="sendCommand" label="Tofu Royal" command="DUNGEON 30" />
+      <item type="sendCommand" label="Tynril" command="DUNGEON 31" />
+    </item>
+  </item>
+
+  <item type="menu" label="Objets et kamas">
+    <item type="sendCommand" label="Choisir un objet…" command="ITEM #item" />
+    <item type="sendCommand" label="Choisir un objet, jet parfait…" command="ITEM #item MAX" />
+    <item type="prepareCommand" label="Objet par numéro…" command="ITEM " />
+    <item type="sendCommand" label="1 000 kamas" command="KAMAS 1000" />
+    <item type="sendCommand" label="100 000 kamas" command="KAMAS 100000" />
+    <item type="sendCommand" label="10 000 000 kamas" command="KAMAS 10000000" />
+    <item type="prepareCommand" label="Kamas, montant…" command="KAMAS " />
+  </item>
+
+  <item type="menu" label="Personnage %p">
+    <item type="menu" label="Niveau">
+      <item type="sendCommand" label="Niveau 1" command="LEVEL 1 %p" />
+      <item type="sendCommand" label="Niveau 20" command="LEVEL 20 %p" />
+      <item type="sendCommand" label="Niveau 50" command="LEVEL 50 %p" />
+      <item type="sendCommand" label="Niveau 100" command="LEVEL 100 %p" />
+      <item type="sendCommand" label="Niveau 150" command="LEVEL 150 %p" />
+      <item type="sendCommand" label="Niveau 200" command="LEVEL 200 %p" />
+      <item type="prepareCommand" label="Autre niveau (pour toi)…" command="LEVEL " />
+    </item>
+    <item type="menu" label="Vie">
+      <item type="sendCommand" label="Vie au maximum" command="LIFE MAX %p" />
+      <item type="sendCommand" label="Vie à 1" command="LIFE 1 %p" />
+      <item type="sendCommand" label="Vie à 10" command="LIFE 10 %p" />
+      <item type="prepareCommand" label="Autre valeur (pour toi)…" command="LIFE " />
+    </item>
+  </item>
+
+  <item type="menu" label="Monstres">
+    <item type="sendCommand" label="Poser un monstre…" command="MOBSPAWN #monster" />
+    <item type="prepareCommand" label="Poser un groupe par numéros…" command="MOBSPAWN " />
+    <item type="sendCommand" label="Fiche d'un monstre…" command="MOBINFO #monster" />
+    <item type="prepareCommand" label="Fiche d'un grade…" command="MOBINFO " />
+    <item type="sendCommand" label="Replacer monstres et PNJ de la carte" command="MOBRELOAD" />
+    <item type="menu" label="Groupes de la carte">
+      <item type="sendCommand" label="Voir les réglages" command="MOBRULES" />
+      <item type="prepareCommand" label="Changer (groupes taille)…" command="MOBRULES " />
+      <item type="sendCommand" label="Monstres possibles" command="MOBPOOL" />
+      <item type="sendCommand" label="Ajouter un monstre possible…" command="MOBPOOL ADD #monster" />
+      <item type="sendCommand" label="Retirer un monstre possible…" command="MOBPOOL DEL #monster" />
+    </item>
+  </item>
+
+  <item type="menu" label="PNJ">
+    <item type="prepareCommand" label="Poser un PNJ (numéro)…" command="NPCADD " />
+    <item type="sendCommand" label="Retirer le PNJ à côté de moi" command="NPCDEL" />
+    <item type="prepareCommand" label="Retirer le PNJ d'une cellule…" command="NPCDEL " />
+  </item>
+
+  <item type="menu" label="Combat">
+    <item type="sendCommand" label="Gagner le combat" command="WIN" />
+    <item type="prepareCommand" label="Détail d'un sort…" command="SPELL " />
+  </item>
+
+  <item type="menu" label="Console">
+    <item type="openConsole" label="Ouvrir" />
+    <item type="sendCommand" label="Liste des commandes" command="HELP" />
+    <item type="clearConsole" label="Effacer" />
+    <item type="loadXML" label="Recharger ce menu" />
+  </item>
+</menu>

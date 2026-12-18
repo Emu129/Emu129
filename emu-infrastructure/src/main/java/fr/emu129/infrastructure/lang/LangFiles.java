@@ -5,8 +5,9 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,107 +16,163 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import java.util.zip.CRC32;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import fr.emu129.infrastructure.lang.script.Expression;
+import fr.emu129.infrastructure.lang.script.Expression.ArrayLiteral;
+import fr.emu129.infrastructure.lang.script.Expression.IntegerValue;
+import fr.emu129.infrastructure.lang.script.Expression.ObjectLiteral;
+import fr.emu129.infrastructure.lang.script.Expression.Property;
+import fr.emu129.infrastructure.lang.script.Expression.StringValue;
+import fr.emu129.infrastructure.lang.script.Expression.Variable;
+import fr.emu129.infrastructure.lang.script.ScriptWriter;
+import fr.emu129.infrastructure.lang.script.Statement.SetMember;
+
 /**
- * Les fichiers lang servis au client, avec la liste des serveurs remplacée par la nôtre :
- * versions_&lt;langue&gt;.txt annonce une version à nous du fichier « servers », que l'on fabrique
- * à partir de celui d'Ankama. Tous les autres fichiers sont servis tels quels.
+ * Les fichiers lang servis au client, compilés à la demande depuis leur source texte
+ * (lang/text/&lt;nom&gt;_&lt;langue&gt;.txt).
+ *
+ * <p>Le client garde chaque fichier en cache selon le numéro annoncé par versions_&lt;langue&gt;.txt : ce numéro
+ * est donc calculé à partir du texte, pour qu'une modification soit toujours rechargée. Le fichier « servers »
+ * reçoit en plus l'entrée de notre serveur.
  */
 public final class LangFiles {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LangFiles.class);
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2}");
+    private static final Pattern NAME = Pattern.compile("[A-Za-z]+");
     private static final String SERVERS = "servers";
+    private static final String TEXT_SUFFIX = ".txt";
+    /** Plage des versions calculées : au-dessus de celles d'Ankama, qui restent sous 1000. */
+    private static final int VERSION_BASE = 10_000;
+    private static final int VERSION_RANGE = 80_000;
+    /** Date d'ouverture montrée par le client pour notre serveur : 1er janvier 2010. */
+    private static final String OPENING_DATE = "1262300400000";
 
     private final Path directory;
-    private final ServerListPatcher patcher;
-    private final Map<String, byte[]> patchedServerLists = new ConcurrentHashMap<>();
+    private final ServerIdentity server;
+    private final Map<String, Compiled> compiled = new ConcurrentHashMap<>();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
-    /** @param directory dossier qui contient lang/versions_fr.txt et lang/swf/ */
+    /** @param directory dossier qui contient lang/versions_fr.txt et lang/text/ */
     public LangFiles(Path directory, ServerIdentity server) {
         this.directory = Objects.requireNonNull(directory, "directory");
-        this.patcher = new ServerListPatcher(server);
+        this.server = Objects.requireNonNull(server, "server");
     }
 
     /**
-     * versions_&lt;langue&gt;.txt tel que le client doit le lire : chaque fichier annoncé existe vraiment
-     * dans lang/swf (sinon sa version la plus récente présente est annoncée à la place), et le fichier
-     * « servers » est remplacé par le nôtre. Un seul fichier introuvable suffit à arrêter le chargement
-     * des fichiers lang dans le client : noms des PNJ, des cartes et raccourcis clavier manquent alors.
+     * versions_&lt;langue&gt;.txt tel que le client doit le lire : les fichiers dans l'ordre d'Ankama (celui de
+     * lang/versions_&lt;langue&gt;.txt, dont les numéros ne servent plus), puis ceux ajoutés dans lang/text.
+     * Un fichier sans source texte n'est pas annoncé : un seul fichier introuvable suffirait à arrêter le
+     * chargement des fichiers lang dans le client.
      */
     public Optional<String> versions(String language) {
-        return entries(language).map(entries -> {
-            StringBuilder versions = new StringBuilder("&f=");
-            entries.forEach((name, version) -> versions.append(name).append(',').append(language).append(',')
-                    .append(name.equals(SERVERS) ? String.valueOf(patcher.version()) : version).append('|'));
-            return versions.toString();
-        });
-    }
-
-    /** servers_&lt;langue&gt;_&lt;version&gt;.swf, pour la version que nous avons annoncée. */
-    public Optional<byte[]> serverList(String language, int version) {
-        if (version != patcher.version()) {
+        if (!LANGUAGE.matcher(language).matches() || !Files.isDirectory(textDirectory())) {
             return Optional.empty();
         }
-        return entries(language).map(entries -> entries.get(SERVERS)).map(original ->
-                patchedServerLists.computeIfAbsent(language, ignored -> patcher.patch(readBytes(
-                        swf(language, SERVERS, original)))));
+        StringBuilder versions = new StringBuilder("&f=");
+        names(language).forEach(name -> versions.append(name).append(',').append(language).append(',')
+                .append(version(name, source(language, name))).append('|'));
+        return Optional.of(versions.toString());
     }
 
-    /** Fichiers annoncés par versions_&lt;langue&gt;.txt, dans l'ordre, avec la version réellement présente. */
-    private Optional<Map<String, String>> entries(String language) {
-        if (!LANGUAGE.matcher(language).matches() || !Files.isRegularFile(versionsFile(language))) {
+    /** &lt;nom&gt;_&lt;langue&gt;_&lt;version&gt;.swf, seulement pour la version que nous annonçons. */
+    public Optional<byte[]> swf(String name, String language, int version) {
+        if (!LANGUAGE.matcher(language).matches() || !NAME.matcher(name).matches()
+                || !Files.isRegularFile(textFile(language, name))) {
             return Optional.empty();
         }
-        Map<String, String> entries = new LinkedHashMap<>();
-        Matcher entry = Pattern.compile("([A-Za-z]+)," + language + ",(\\d+)").matcher(read(versionsFile(language)));
-        while (entry.find()) {
-            String name = entry.group(1);
-            String version = entry.group(2);
-            if (!Files.isRegularFile(swf(language, name, version))) {
-                Optional<String> present = latestPresentVersion(language, name);
-                if (present.isPresent()) {
-                    if (warned.add(language + name)) {
-                        LOGGER.warn("lang/swf/{}_{}_{}.swf is missing: version {} announced instead", name,
-                                language, version, present.get());
-                    }
-                    version = present.get();
-                } else if (warned.add(language + name)) {
-                    LOGGER.warn("lang/swf/{}_{}_{}.swf is missing and has no other version", name, language,
-                            version);
-                }
+        String source = source(language, name);
+        int current = version(name, source);
+        if (version != current) {
+            return Optional.empty();
+        }
+        Compiled swf = compiled.compute(name + "_" + language, (key, cached) -> cached != null
+                && cached.version() == current ? cached : new Compiled(current, compile(name, source, current)));
+        return Optional.of(swf.bytes());
+    }
+
+    private static byte[] compile(String name, String source, int version) {
+        try {
+            return LangSource.compile(source, version);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("lang/text/" + name + ": " + exception.getMessage(), exception);
+        }
+    }
+
+    /** Le texte compilé : la source, plus notre serveur pour le fichier « servers ». */
+    private String source(String language, String name) {
+        String text = new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8);
+        if (!name.equals(SERVERS)) {
+            return text;
+        }
+        return text + (text.isEmpty() || text.endsWith("\n") ? "" : "\n")
+                + ScriptWriter.write(List.of(serverEntry(language)));
+    }
+
+    /** SR[id] = {rlng: [], date, c, t, p, l, n, d}, comme les entrées d'Ankama. */
+    private SetMember serverEntry(String language) {
+        return new SetMember(new Variable("SR"), new IntegerValue(server.id()), new ObjectLiteral(List.of(
+                property("rlng", new ArrayLiteral(List.of())),
+                property("date", new StringValue(OPENING_DATE)),
+                property("c", new StringValue("0")),
+                property("t", new IntegerValue(0)),
+                property("p", new StringValue("4")),
+                property("l", new StringValue(language)),
+                property("d", new StringValue(server.description())),
+                property("n", new StringValue(server.name())))));
+    }
+
+    private static Property property(String key, Expression value) {
+        return new Property(new StringValue(key), value);
+    }
+
+    private static int version(String name, String source) {
+        CRC32 crc = new CRC32();
+        crc.update((name + "\n" + source).getBytes(StandardCharsets.UTF_8));
+        return VERSION_BASE + (int) (crc.getValue() % VERSION_RANGE);
+    }
+
+    /** Noms dans l'ordre de versions_&lt;langue&gt;.txt, puis les autres sources présentes, par ordre alphabétique. */
+    private List<String> names(String language) {
+        Map<String, Boolean> names = new LinkedHashMap<>();
+        Path manifest = directory.resolve("lang").resolve("versions_" + language + TEXT_SUFFIX);
+        if (Files.isRegularFile(manifest)) {
+            Matcher entry = Pattern.compile("([A-Za-z]+)," + language + ",\\d+")
+                    .matcher(new String(readBytes(manifest), StandardCharsets.ISO_8859_1));
+            while (entry.find()) {
+                names.put(entry.group(1), Boolean.TRUE);
             }
-            entries.put(name, version);
         }
-        return Optional.of(entries);
-    }
-
-    private Optional<String> latestPresentVersion(String language, String name) {
-        Pattern file = Pattern.compile(Pattern.quote(name + "_" + language + "_") + "(\\d+)\\.swf");
-        try (Stream<Path> files = Files.list(directory.resolve("lang").resolve("swf"))) {
-            return files.map(path -> file.matcher(path.getFileName().toString()))
-                    .filter(Matcher::matches)
-                    .map(matcher -> matcher.group(1))
-                    .max(Comparator.comparingInt(Integer::parseInt));
+        List<String> present = new ArrayList<>();
+        Pattern file = Pattern.compile("([A-Za-z]+)_" + language + Pattern.quote(TEXT_SUFFIX));
+        try (Stream<Path> files = Files.list(textDirectory())) {
+            files.map(path -> file.matcher(path.getFileName().toString())).filter(Matcher::matches)
+                    .map(matcher -> matcher.group(1)).sorted().forEach(present::add);
         } catch (IOException exception) {
-            return Optional.empty();
+            throw new UncheckedIOException("Cannot list " + textDirectory(), exception);
         }
+        List<String> ordered = new ArrayList<>();
+        names.keySet().forEach(name -> {
+            if (present.contains(name)) {
+                ordered.add(name);
+            } else if (warned.add(language + name)) {
+                LOGGER.warn("lang/text/{}_{}.txt is missing: file not announced to the client", name, language);
+            }
+        });
+        present.stream().filter(name -> !names.containsKey(name)).forEach(ordered::add);
+        return ordered;
     }
 
-    private Path swf(String language, String name, String version) {
-        return directory.resolve("lang").resolve("swf").resolve(name + "_" + language + "_" + version + ".swf");
+    private Path textDirectory() {
+        return directory.resolve("lang").resolve("text");
     }
 
-    private Path versionsFile(String language) {
-        return directory.resolve("lang").resolve("versions_" + language + ".txt");
-    }
-
-    private static String read(Path file) {
-        return new String(readBytes(file), StandardCharsets.ISO_8859_1);
+    private Path textFile(String language, String name) {
+        return textDirectory().resolve(name + "_" + language + TEXT_SUFFIX);
     }
 
     private static byte[] readBytes(Path file) {
@@ -124,5 +181,8 @@ public final class LangFiles {
         } catch (IOException exception) {
             throw new UncheckedIOException("Cannot read " + file, exception);
         }
+    }
+
+    private record Compiled(int version, byte[] bytes) {
     }
 }

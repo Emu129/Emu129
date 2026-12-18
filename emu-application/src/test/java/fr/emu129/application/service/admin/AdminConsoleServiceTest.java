@@ -232,6 +232,13 @@ class AdminConsoleServiceTest {
     }
 
     @Test
+    void onlyGameMastersOpenTheConsoleFromTheChat() {
+        assertThat(console.openConsole(admin.id()).lines()).singleElement().extracting(ConsoleLine::level)
+                .isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(console.openConsole(player.id()).lines()).isEmpty();
+    }
+
+    @Test
     void whereShowsThePosition() {
         assertThat(console.execute(admin.id(), "where").lines()).singleElement().extracting(ConsoleLine::text)
                 .asString().isEqualTo("Carte 7411 (4,-19 — Amakna, Le village), cellule 100");

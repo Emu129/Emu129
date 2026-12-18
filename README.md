@@ -88,7 +88,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   salle gardée par un groupe fixe n'a plus de groupes au hasard. Pas encore : clefs et trousseau, gardiens qui ne
   parlent que sur certaines cartes (Chêne Mou, Minotot, Grotte Hesque, Squelettes), sortie de quelques dernières
   salles.
-- Console des maîtres du jeu (touche ²) :
+- Console des maîtres du jeu (touche ², ou `!admin` dans le tchat en secours sur Linux, Mac ou un clavier sans ² ;
+  le client garde pour lui les commandes en `/`, d'où le `!`) :
 
 | Commande | Effet |
 | --- | --- |

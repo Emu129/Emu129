@@ -211,6 +211,11 @@ class GameSessionTest {
                     public ConsoleReply teleportOnWorldMap(CharacterId gameMaster, int x, int y) {
                         return execute(gameMaster, "TP");
                     }
+
+                    @Override
+                    public ConsoleReply openConsole(CharacterId gameMaster) {
+                        return ConsoleReply.of(ConsoleLine.success("Console ouverte."));
+                    }
                 },
                 new TalkToNpcUseCase() {
                     @Override
@@ -914,6 +919,9 @@ class GameSessionTest {
         assertThat(sink.sent()).endsWith("BAT2Téléporté.", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
         session.onMessage("BaM4,-19");
         assertThat(sink.sent()).endsWith("BAT2Téléporté.", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
+        // Secours pour ouvrir la console depuis le tchat : le message ne part pas aux autres joueurs.
+        session.onMessage("BM*| !Admin |");
+        assertThat(sink.last()).isEqualTo("BAT2Console ouverte.");
 
         session.onDisconnected();
         assertThat(left).containsExactly(CRA.id());

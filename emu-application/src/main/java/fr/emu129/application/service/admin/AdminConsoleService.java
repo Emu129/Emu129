@@ -30,8 +30,8 @@ import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.MapPlace;
 
 /**
- * Commandes de la console des maîtres du jeu (touche ² ou ° du client). Les noms ne tiennent pas compte
- * des majuscules ; les messages sont en français, ils s'affichent tels quels dans le client.
+ * Commandes de la console des maîtres du jeu (touche ² ou ° du client, ou « !admin » dans le tchat). Les noms
+ * ne tiennent pas compte des majuscules ; les messages sont en français, ils s'affichent tels quels dans le client.
  */
 public final class AdminConsoleService implements AdminConsoleUseCase {
 
@@ -117,6 +117,14 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("DUNGEON", "DUNGEON [numéro|nom]",
                 "lister les donjons, ou entrer dans la première salle de l'un d'eux, ex. DUNGEON bouftou",
                 this::dungeon), "DONJON");
+    }
+
+    @Override
+    public ConsoleReply openConsole(CharacterId gameMaster) {
+        boolean allowed = presence.find(gameMaster).map(OnlinePlayer::gameMaster).orElse(false);
+        return allowed
+                ? ConsoleReply.of(ConsoleLine.success("Console ouverte. Tape HELP pour la liste des commandes."))
+                : ConsoleReply.of();
     }
 
     @Override

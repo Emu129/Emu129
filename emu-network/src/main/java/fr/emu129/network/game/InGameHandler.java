@@ -471,6 +471,9 @@ final class InGameHandler {
         if (!inGame) {
             return;
         }
+        if (isOpenConsoleCommand(message.text()) && openConsole()) {
+            return;
+        }
         ChatChannel channel = InGameMapper.incomingChannel(message.channel());
         SpeakCommand command = channel == ChatChannel.PRIVATE
                 ? SpeakCommand.whisper(character.id(), message.channel(), message.text(), message.attachments())
@@ -619,6 +622,24 @@ final class InGameHandler {
         sink.send(new InGameResponse.ServerDate(now.toLocalDate()));
         sink.send(new InGameResponse.ServerTime(now.toInstant().toEpochMilli()
                 + now.getOffset().getTotalSeconds() * 1000L));
+    }
+
+    /**
+     * « !admin » (ou « .admin ») dans le tchat : le client garde pour lui les commandes en « / », d'où ce préfixe.
+     */
+    private static boolean isOpenConsoleCommand(String text) {
+        String command = text.strip();
+        return command.equalsIgnoreCase("!admin") || command.equalsIgnoreCase(".admin");
+    }
+
+    /** @return vrai si la console a été ouverte ; faux pour un joueur ordinaire, dont le message part au tchat */
+    private boolean openConsole() {
+        ConsoleReply reply = useCases.adminConsole().openConsole(character.id());
+        if (reply.lines().isEmpty()) {
+            return false;
+        }
+        runConsole(() -> reply);
+        return true;
     }
 
     private void runConsole(Supplier<ConsoleReply> command) {

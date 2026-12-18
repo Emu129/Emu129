@@ -3,6 +3,7 @@ package fr.emu129.application.service.fight;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 
@@ -14,6 +15,7 @@ import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
+import fr.emu129.application.fake.InMemoryDungeonRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
@@ -35,6 +37,7 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -65,6 +68,7 @@ import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
+import fr.emu129.domain.world.DungeonRoom;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
@@ -102,8 +106,10 @@ class FightServiceTest {
     private final Gifts gifts = new Gifts(new InMemoryItemTemplates().save(new ItemTemplate(500, "Gelée", 15,
             ItemSuperType.RESOURCE, 1, 1001, 1, List.of())), inventories, new SplittableRandom(3));
     private final SavePoints savePoints = new SavePoints(characters, new MapPosition(ASTRUB, 311));
+    private final InMemoryDungeonRepository dungeonRooms = new InMemoryDungeonRepository();
     private final FightService fights = new FightService(presence, maps, populations, combatData, monsters,
-            inventories, spellbooks, lives, progressions, gifts, savePoints, scheduler, new TestClock(),
+            inventories, spellbooks, lives, progressions, gifts, savePoints, scheduler,
+            Optional.of(new Dungeons(dungeonRooms, characters, new SplittableRandom(4))), new TestClock(),
             new SplittableRandom(2));
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection witnessConnection = new RecordingConnection();
@@ -256,6 +262,38 @@ class FightServiceTest {
         scheduler.runLatest();
         assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class)).hasSize(1);
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).hasSize(1);
+    }
+
+    @Test
+    void winningInADungeonRoomLeadsToTheNextRoom() {
+        GameMap nextRoom = new GameMap(ASTRUB + 1, "v", "", 15, 17, MapCoordinates.UNKNOWN, WALKABLE.repeat(479));
+        maps.saveAll(List.of(nextRoom));
+        dungeonRooms.save(new DungeonRoom(ASTRUB, List.of(new MapPosition(nextRoom.id(), 222))));
+        startOnStoredPlaces();
+
+        assertThat(fights.winFight(player.id())).isTrue();
+
+        assertThat(presence.find(player.id()).orElseThrow().character().position())
+                .isEqualTo(new MapPosition(nextRoom.id(), 222));
+        assertThat(characters.findById(player.id()).orElseThrow().position())
+                .as("saved, to come back there after a reconnection").isEqualTo(new MapPosition(nextRoom.id(), 222));
+        assertThat(presence.playersOn(ASTRUB)).extracting(other -> other.character().id())
+                .containsExactly(witness.id());
+        scheduler.runLatest();
+        assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups())
+                .as("the room's group comes back for the next adventurers").hasSize(1);
+    }
+
+    @Test
+    void losingInADungeonRoomStillSendsBackToTheSavePoint() {
+        dungeonRooms.save(new DungeonRoom(ASTRUB, List.of(new MapPosition(ASTRUB + 1, 222))));
+        savePoints.save(player.id(), new MapPosition(ASTRUB, 250));
+        startOnStoredPlaces();
+
+        fights.flee(player.id());
+
+        assertThat(presence.find(player.id()).orElseThrow().character().position())
+                .isEqualTo(new MapPosition(ASTRUB, 250));
     }
 
     @Test

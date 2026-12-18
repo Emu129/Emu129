@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,6 +43,7 @@ import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
+import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
@@ -150,6 +152,43 @@ class JdbcWorldRepositoriesTest {
         assertThat(npcs.findAnswer(605).orElseThrow().actions())
                 .contains(new AnswerAction.Teleport(new MapPosition(1856, 226)));
         assertThat(npcs.findQuestion(-5)).isEmpty();
+    }
+
+    @Test
+    void dungeonsChainTheirRoomsFromTheGatekeeper() {
+        JdbcDungeonRepository dungeons = new JdbcDungeonRepository(jdbc);
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+        // Altaïr garde le donjon des Bouftous : « Donner la clé des bouftous » fait entrer, sans clé pour l'instant.
+        assertThat(npcs.findQuestion(660).orElseThrow().answers()).contains(564);
+        assertThat(npcs.findAnswer(564).orElseThrow().actions())
+                .containsExactly(new AnswerAction.Teleport(new MapPosition(2073, 409)));
+        Dungeon gobballs = dungeons.findAll().stream().filter(found -> found.name().equals("Bouftou"))
+                .findFirst().orElseThrow();
+        assertThat(gobballs.entranceMapId()).isEqualTo(1856);
+        assertThat(gobballs.keyItemId()).hasValue(1568);
+        assertThat(gobballs.firstRoom()).isEqualTo(new MapPosition(2073, 409));
+
+        assertThat(dungeons.findRoom(2073).orElseThrow().nextRooms()).containsExactly(new MapPosition(2074, 409));
+        assertThat(dungeons.findRoom(ASTRUB_START)).isEmpty();
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+        assertThat(monsters.findFixedGroups(2073)).hasSize(1);
+        assertThat(monsters.findRules(2074).filter(rules -> !rules.spawnsNothing())).as("no random group").isEmpty();
+        // Le Wabbit n'avait pas de groupe fixe : il vient de la migration des donjons.
+        assertThat(monsters.findFixedGroups(1783)).isNotEmpty();
+    }
+
+    @Test
+    void everyDungeonLeadsToWalkableCells() {
+        JdbcDungeonRepository dungeons = new JdbcDungeonRepository(jdbc);
+        List<MapPosition> arrivals = new ArrayList<>();
+        dungeons.findAll().forEach(dungeon -> arrivals.add(dungeon.firstRoom()));
+        jdbc.queryForList("SELECT DISTINCT map_id FROM dungeon_rooms", Integer.class)
+                .forEach(room -> arrivals.addAll(dungeons.findRoom(room).orElseThrow().nextRooms()));
+
+        assertThat(dungeons.findAll()).hasSizeGreaterThan(25);
+        assertThat(arrivals).hasSizeGreaterThan(300).allSatisfy(arrival -> assertThat(
+                MapLayout.of(maps.findById(arrival.mapId()).orElseThrow()).isWalkable(arrival.cellId()))
+                .as("arrival %s", arrival).isTrue());
     }
 
     @Test

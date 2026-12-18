@@ -22,9 +22,11 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.MapPlace;
 
 /**
@@ -43,6 +45,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     private final Progressions progressions;
     private final CombatCommands combatCommands;
     private final Optional<FightService> fights;
+    private final Optional<Dungeons> dungeons;
     private final Map<String, Command> commands = new LinkedHashMap<>();
 
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
@@ -55,6 +58,15 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
                                Gifts gifts, MapCommands mapCommands, Progressions progressions,
                                CombatCommands combatCommands, Optional<FightService> fights) {
+        this(presence, maps, teleport, gifts, mapCommands, progressions, combatCommands, fights, Optional.empty());
+    }
+
+    /** @param dungeons donjons, pour la commande DUNGEON ; vide si le serveur n'en a pas */
+    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions,
+                               CombatCommands combatCommands, Optional<FightService> fights,
+                               Optional<Dungeons> dungeons) {
+        this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.fights = Objects.requireNonNull(fights, "fights");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
@@ -102,6 +114,9 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 mapCommands::removeNpc), "DELNPC");
         register(new Command("WIN", "WIN", "gagner tout de suite ton combat en cours : tous les monstres tombent",
                 this::winFight), "GAGNER");
+        register(new Command("DUNGEON", "DUNGEON [numéro|nom]",
+                "lister les donjons, ou entrer dans la première salle de l'un d'eux, ex. DUNGEON bouftou",
+                this::dungeon), "DONJON");
     }
 
     @Override
@@ -196,6 +211,38 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         return ConsoleReply.of(won
                 ? ConsoleLine.success("Combat gagné.")
                 : ConsoleLine.error("Tu n'es pas en combat."));
+    }
+
+    private ConsoleReply dungeon(OnlinePlayer admin, List<String> arguments) {
+        List<Dungeon> all = dungeons.map(Dungeons::all).orElse(List.of());
+        if (all.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("Aucun donjon."));
+        }
+        if (arguments.isEmpty()) {
+            return new ConsoleReply(all.stream().map(found -> ConsoleLine.info(found.id() + " : " + found.name()
+                    + " (gardien sur la carte " + found.entranceMapId() + ", première salle "
+                    + found.firstRoom().mapId() + ")")).toList(), Optional.empty());
+        }
+        String wanted = String.join(" ", arguments);
+        Optional<Integer> id = number(wanted);
+        List<Dungeon> matching = all.stream()
+                .filter(found -> id.map(value -> found.id() == value)
+                        .orElseGet(() -> found.name().toLowerCase(Locale.ROOT)
+                                .contains(wanted.toLowerCase(Locale.ROOT))))
+                .toList();
+        if (matching.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("Aucun donjon « " + wanted + " ». Tape DUNGEON pour la liste."));
+        }
+        // Un nom exact l'emporte sur ceux qui le contiennent (« Blop » et « Blop Multicolore »).
+        List<Dungeon> exact = matching.stream().filter(found -> found.name().equalsIgnoreCase(wanted)).toList();
+        List<Dungeon> chosen = exact.size() == 1 ? exact : matching;
+        if (chosen.size() > 1) {
+            return ConsoleReply.of(ConsoleLine.error("Plusieurs donjons : " + String.join(", ",
+                    chosen.stream().map(found -> found.id() + " " + found.name()).toList()) + "."));
+        }
+        Dungeon dungeon = chosen.getFirst();
+        return reply(teleport.teleport(admin.character().id(), dungeon.firstRoom().mapId(),
+                OptionalInt.of(dungeon.firstRoom().cellId())));
     }
 
     private ConsoleReply giveKamas(OnlinePlayer admin, List<String> arguments) {

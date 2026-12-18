@@ -3,6 +3,8 @@ package fr.emu129.application.service.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
+import fr.emu129.application.fake.InMemoryDungeonRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
@@ -33,6 +36,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -51,6 +55,7 @@ import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
@@ -94,7 +99,13 @@ class AdminConsoleServiceTest {
             new Gifts(itemTemplates, inventories, new SplittableRandom(1)),
             new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom(5)),
             progressions,
-            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives));
+            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives),
+            Optional.empty(), Optional.of(new Dungeons(new InMemoryDungeonRepository()
+                    .save(new Dungeon(1, "Bouftou", OptionalInt.of(1568), START_MAP, new MapPosition(OTHER_MAP, 201)))
+                    .save(new Dungeon(2, "Blop", OptionalInt.empty(), START_MAP, new MapPosition(OTHER_MAP, 203)))
+                    .save(new Dungeon(3, "Blop Multicolore", OptionalInt.empty(), START_MAP,
+                            new MapPosition(OTHER_MAP, 205))),
+                    characters, new SplittableRandom(6))));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;
@@ -131,6 +142,29 @@ class AdminConsoleServiceTest {
     private PlayerCharacter character(String name) {
         return characters.add(new CharacterDraft(new AccountId(1), new CharacterName(name), Breed.IOP, Gender.MALE,
                 new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(START_MAP, 100)));
+    }
+
+    @Test
+    void dungeonListsTheDungeonsAndLeadsIntoTheFirstRoom() {
+        assertThat(console.execute(admin.id(), "DUNGEON").lines()).extracting(ConsoleLine::text)
+                .containsExactly("2 : Blop (gardien sur la carte " + START_MAP + ", première salle " + OTHER_MAP + ")",
+                        "3 : Blop Multicolore (gardien sur la carte " + START_MAP + ", première salle " + OTHER_MAP
+                                + ")",
+                        "1 : Bouftou (gardien sur la carte " + START_MAP + ", première salle " + OTHER_MAP + ")");
+
+        ConsoleReply byName = console.execute(admin.id(), "donjon bouf");
+        assertThat(byName.teleported()).hasValueSatisfying(teleported -> {
+            assertThat(teleported.map().id()).isEqualTo(OTHER_MAP);
+            assertThat(teleported.cellId()).isEqualTo(201);
+        });
+        assertThat(console.execute(admin.id(), "DUNGEON blop").teleported()).as("the exact name wins")
+                .hasValueSatisfying(teleported -> assertThat(teleported.cellId()).isEqualTo(203));
+        assertThat(console.execute(admin.id(), "DUNGEON 3").teleported())
+                .hasValueSatisfying(teleported -> assertThat(teleported.cellId()).isEqualTo(205));
+        assertThat(console.execute(admin.id(), "DUNGEON bl").lines()).singleElement()
+                .extracting(ConsoleLine::text).isEqualTo("Plusieurs donjons : 2 Blop, 3 Blop Multicolore.");
+        assertThat(console.execute(admin.id(), "DUNGEON tofu").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
     }
 
     @Test
@@ -184,7 +218,7 @@ class AdminConsoleServiceTest {
         assertThat(errorOf("TP 1")).contains("aucune cellule praticable");
         assertThat(errorOf("TP abc")).startsWith("Usage");
         assertThat(errorOf("DANSE")).contains("Commande inconnue");
-        assertThat(console.execute(admin.id(), "help").lines()).hasSize(17);
+        assertThat(console.execute(admin.id(), "help").lines()).hasSize(18);
         assertThat(errorOf("WIN")).as("no fight here").contains("pas en combat");
     }
 

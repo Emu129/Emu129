@@ -177,7 +177,7 @@ Pas encore : effets durables des sorts, mode marchand et hôtels de vente, méti
 | --- | --- |
 | 450 | Serveur de connexion (doit correspondre au `<connserver>` du `config.xml` du client) |
 | 5555 | Serveur de jeu |
-| 8080 | Fichiers du dossier `lang` servis au client (`http://127.0.0.1:8080/dofus/`) |
+| 8080 | Fichiers lang servis au client (`http://127.0.0.1:8080/dofus/`), compilés depuis `lang/text` |
 
 Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
@@ -191,6 +191,32 @@ Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
   le client a une autre version prend sa version, avec la clé retrouvée à partir de son fichier. Les
   cartes que ton client ne peut pas afficher sont listées dans `logs\cartes-manquantes.txt`.
 - `logs\packets.log` : chaque paquet échangé avec le client, horodaté.
+
+## Textes du jeu (lang)
+
+Les fichiers lang du client (noms des objets, sorts, cartes, dialogues…) sont des SWF qui ne contiennent que
+des affectations ActionScript. Dans le dépôt, chacun est gardé en texte, une entrée par ligne, dans
+`lang/text/<nom>_fr.txt` :
+
+```
+I.u[311] = {n: "Eau", t: 15, d: "L'eau est utile pour de nombreuses choses…", ep: 1, g: 3, l: 1, wd: true};
+```
+
+On modifie directement ces fichiers. Le serveur les compile en SWF quand le client les demande, et annonce
+pour chacun un numéro de version calculé à partir du texte : le client, qui garde les lang en cache, recharge
+tout fichier modifié. Il n'y a donc rien à générer ni à committer en plus.
+
+- Les lignes `FILE_BEGIN`, `allowDomain`, `VERSION` et `FILE_END`, communes à tous les fichiers, sont
+  ajoutées à la compilation : elles ne sont pas dans le texte.
+- Les chaînes s'écrivent entre guillemets, avec `\n`, `\"` et `\\` ; les commentaires `// …` et les lignes
+  vides sont permis.
+- `lang/versions_fr.txt` (celui d'Ankama) ne sert plus qu'à l'ordre des fichiers ; ses numéros sont ignorés.
+  Un nouveau fichier `lang/text/<nom>_fr.txt` est annoncé après les autres.
+- Une erreur de syntaxe fait échouer le build (test `LangTextFilesTest`) avec le fichier, la ligne et la
+  colonne.
+
+La conversion des SWF d'Ankama a été vérifiée : recompilé, chaque texte redonne exactement la même suite
+d'actions que l'original (seul `guilds` change : son `VERSION` interne, 91, ne correspondait pas à son nom, 109).
 
 ## Lancer avec Docker
 
@@ -224,7 +250,7 @@ comptes et personnages restent dans le volume.
 | Dans le conteneur | Contenu |
 | --- | --- |
 | `/emu129` (volume `emu129-data`) | `data/` (bases SQLite), `logs/`, et `config/application.yml` si tu veux tes réglages |
-| `/dofus/lang` | textes du jeu (`lang/versions_fr.txt` et `lang/swf/`), inclus dans l'image ; monte un dossier ici seulement pour les remplacer |
+| `/dofus/lang` | textes du jeu (`lang/versions_fr.txt` et `lang/text/`), inclus dans l'image ; monte un dossier ici seulement pour les remplacer |
 | `/dofus/client` | dossier du client (celui de `Dofus.exe`) : ses cartes `data/maps` alignent la base, l'illustration du serveur y est installée |
 
 Réglages, du plus faible au plus fort : ceux du jar, ceux de l'image (`docker/application.yml` : écoute

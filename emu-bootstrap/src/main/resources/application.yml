@@ -31,7 +31,7 @@ emu:
     secret-answer: admin
     game-master-level: 1           # 0 = joueur ; 1 ou plus = maître du jeu (console, canal admin)
   lang:
-    directory: ../lang             # dossier qui contient lang/versions_fr.txt et lang/swf/
+    directory: ../lang             # dossier qui contient lang/versions_fr.txt et lang/text/
   server:                          # ce que la liste des serveurs affiche
     name: Emu 1.29
     description: Serveur local.

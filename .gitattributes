@@ -1,4 +1,5 @@
-# Fichiers du client, servis tels quels : aucune conversion de fins de ligne.
+# Textes du jeu : aucune conversion de fins de ligne, pour qu'un même texte donne la même version
+# sous Windows et sous Linux.
 lang/** -text
 
 # Archives : copies telles quelles, sans conversion de fins de ligne.

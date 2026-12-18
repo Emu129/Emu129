@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import fr.emu129.infrastructure.lang.LangFiles;
 
-/** Les deux fichiers lang modifiés pour afficher notre serveur ; le reste passe par les ressources. */
+/** Les fichiers lang, compilés depuis lang/text ; le reste du dossier passe par les ressources. */
 @RestController
 class LangController {
 
@@ -30,9 +30,9 @@ class LangController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @GetMapping("/dofus/lang/swf/servers_{language:[a-z]{2}}_{version:\\d+}.swf")
-    ResponseEntity<byte[]> serverList(@PathVariable String language, @PathVariable int version) {
-        return lang.serverList(language, version)
+    @GetMapping("/dofus/lang/swf/{name:[A-Za-z]+}_{language:[a-z]{2}}_{version:\\d+}.swf")
+    ResponseEntity<byte[]> swf(@PathVariable String name, @PathVariable String language, @PathVariable int version) {
+        return lang.swf(name, language, version)
                 .map(swf -> ResponseEntity.ok().contentType(FLASH).body(swf))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

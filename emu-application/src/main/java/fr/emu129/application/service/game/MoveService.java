@@ -69,6 +69,10 @@ public final class MoveService implements MoveUseCase {
         if (path.isEmpty()) {
             return new MovementResult.Refused("invalid path");
         }
+        path = path.flatMap(valid -> valid.stoppedBeforeObject(layout.orElseThrow()));
+        if (path.isEmpty()) {
+            return new MovementResult.Refused("already next to the object");
+        }
         lives.stand(characterId);
         presence.place(presence.find(characterId).orElse(player).moving(path.get()));
         GameNotification moving = new GameNotification.PlayerMoving(characterId, path.get());

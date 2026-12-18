@@ -84,6 +84,23 @@ public record MovementPath(int start, List<PathStep> steps) {
     }
 
     /**
+     * Comme sur le serveur officiel, un trajet qui finit sur un objet interactif (zaap, puits, poubelle, porte…)
+     * s'arrête sur la cellule d'avant : le personnage se place devant l'objet, pas dessus. Le client, lui, y
+     * marcherait quand la cellule de l'objet est praticable.
+     *
+     * @return le trajet inchangé s'il ne finit pas sur un objet ; vide si le personnage est déjà devant
+     */
+    public Optional<MovementPath> stoppedBeforeObject(MapLayout layout) {
+        Objects.requireNonNull(layout, "layout");
+        boolean onObject = layout.cell(destination()).map(MapCell::hasInteractiveObject).orElse(false);
+        if (!onObject) {
+            return Optional.of(this);
+        }
+        List<Integer> crossed = cells(layout);
+        return crossed.size() < 2 ? Optional.empty() : stoppedAt(crossed.get(crossed.size() - 2), layout);
+    }
+
+    /**
      * Valide le trajet demandé par le client.
      *
      * @return vide si le trajet sort de la carte, n'atteint jamais la cible d'un segment, ou ne fait pas bouger

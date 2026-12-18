@@ -106,6 +106,21 @@ class MoveServiceTest {
     }
 
     @Test
+    void walkingToAnInteractiveObjectStopsInFrontOfIt() {
+        StringBuilder cells = new StringBuilder(WALKABLE.repeat(479));
+        // Une poubelle praticable (objet interactif) sur la cellule 105.
+        cells.replace(1050, 1060, "HhGaeaacbs");
+        maps.saveAll(List.of(new GameMap(MAP_ID, "v", "", 15, 17, MapCoordinates.UNKNOWN, cells.toString())));
+
+        assertThat(move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 105))))
+                .isInstanceOfSatisfying(MovementResult.Started.class, started ->
+                        assertThat(started.path().destination()).isEqualTo(104));
+        assertThat(move.finishMovement(walkerCharacter.id())).isEqualTo(new MovementResult.Arrived(104));
+        assertThat(move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 105))))
+                .as("already in front of it").isInstanceOf(MovementResult.Refused.class);
+    }
+
+    @Test
     void invalidPathIsRefused() {
         assertThat(move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 99))))
                 .isInstanceOf(MovementResult.Refused.class);

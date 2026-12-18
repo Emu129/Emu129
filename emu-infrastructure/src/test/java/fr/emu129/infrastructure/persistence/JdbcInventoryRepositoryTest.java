@@ -21,9 +21,11 @@ import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountDraft;
+import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterName;
@@ -61,6 +63,8 @@ class JdbcInventoryRepositoryTest {
     private static JdbcItemTemplateRepository templates;
     private JdbcInventoryRepository inventories;
     private JdbcCharacterRepository characters;
+    private JdbcBankRepository banks;
+    private JdbcAccountRepository accounts;
     private PlayerCharacter owner;
 
     private static DataSource sqlite(Path file) {
@@ -96,7 +100,9 @@ class JdbcInventoryRepositoryTest {
         JdbcClient jdbc = JdbcClient.create(dataSource);
         inventories = new JdbcInventoryRepository(jdbc, templates);
         characters = new JdbcCharacterRepository(jdbc);
-        Account account = new JdbcAccountRepository(jdbc).add(new AccountDraft(new Username("admin"),
+        banks = new JdbcBankRepository(jdbc, templates);
+        accounts = new JdbcAccountRepository(jdbc);
+        Account account = accounts.add(new AccountDraft(new Username("admin"),
                 new PasswordHash("hash"), "Admin", new SecretChallenge("Q ?", "A"), 0));
         owner = characters.add(new CharacterDraft(account.id(), new CharacterName("Porteur"), Breed.IOP, Gender.MALE,
                 new Level(20), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(7411, 311)));
@@ -172,5 +178,36 @@ class JdbcInventoryRepositoryTest {
 
         assertThat(new JdbcNpcRepository(world).findAnswer(answer).orElseThrow().actions())
                 .startsWith(new AnswerAction.GiveItem(BREAD, 3), new AnswerAction.GiveKamas(500));
+    }
+
+    @Test
+    void storesEachAccountsBankApartFromTheBags() {
+        ItemTemplate hat = templates.findById(HAT).orElseThrow();
+        ItemTemplate bread = templates.findById(BREAD).orElseThrow();
+        AccountId other = accounts.add(new AccountDraft(new Username("autre"), new PasswordHash("hash"), "Autre",
+                new SecretChallenge("Q ?", "A"), 0)).id();
+        assertThat(banks.load(owner.accountId())).satisfies(empty -> {
+            assertThat(empty.items().items()).isEmpty();
+            assertThat(empty.kamas()).isEqualTo(Kamas.ZERO);
+        });
+
+        Item storedHat = banks.add(owner.accountId(), new ItemDraft(hat, 1, Optional.empty(),
+                List.of(ItemEffect.fixed(125, 17))));
+        Item storedBread = banks.add(owner.accountId(), new ItemDraft(bread, 30, Optional.empty(), List.of()));
+        banks.add(other, new ItemDraft(bread, 2, Optional.empty(), List.of()));
+        banks.updateQuantity(storedBread.id(), 12);
+        banks.updateKamas(owner.accountId(), new Kamas(4_000));
+
+        Bank bank = banks.load(owner.accountId());
+        assertThat(bank.items().items()).extracting(Item::id, Item::quantity, Item::effects).containsExactly(
+                tuple(storedHat.id(), 1, List.of(ItemEffect.fixed(125, 17))), tuple(storedBread.id(), 12, List.of()));
+        assertThat(bank.kamas()).isEqualTo(new Kamas(4_000));
+        assertThat(bank.openingCost()).isEqualTo(2);
+        assertThat(inventories.load(owner.id()).items()).isEmpty();
+
+        banks.delete(storedHat.id());
+        assertThat(banks.load(owner.accountId()).items().items()).extracting(Item::id).containsExactly(storedBread.id());
+        assertThat(banks.load(other).items().items()).singleElement().extracting(Item::quantity).isEqualTo(2);
+        assertThat(banks.load(other).kamas()).isEqualTo(Kamas.ZERO);
     }
 }

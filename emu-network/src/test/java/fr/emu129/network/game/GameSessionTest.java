@@ -19,6 +19,7 @@ import fr.emu129.application.port.in.character.DeleteCharacterResult;
 import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
 import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.character.SpellBoostResult;
+import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.fight.FightUseCase;
@@ -47,6 +48,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -120,6 +122,7 @@ class GameSessionTest {
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
+    private BankOpening bankOpening = new BankOpening.TooExpensive(3);
     private final List<String> progression = new ArrayList<>();
     private final List<String> fightCalls = new ArrayList<>();
     private final List<String> partyCalls = new ArrayList<>();
@@ -206,6 +209,9 @@ class GameSessionTest {
 
                     @Override
                     public DialogStep answer(CharacterId characterId, int questionId, int answerId) {
+                        if (answerId == 13) {
+                            return new DialogStep.BankRequested();
+                        }
                         return answerId == 11 ? new DialogStep.Ended()
                                 : new DialogStep.Teleported(new TeleportResult.Teleported(NEXT_MAP, 100));
                     }
@@ -320,6 +326,11 @@ class GameSessionTest {
                     public boolean sell(CharacterId characterId, long itemId, int quantity) {
                         exchanges.add("sell " + itemId + "x" + quantity);
                         return itemId == 12;
+                    }
+
+                    @Override
+                    public BankOpening openBank(CharacterId characterId) {
+                        return bankOpening;
                     }
 
                     @Override
@@ -653,6 +664,40 @@ class GameSessionTest {
         connection.notify(new GameNotification.SpellsChanged(new Spellbook(List.of(new SpellSlot(171, 1, 0),
                 new SpellSlot(161, 2, 2)))));
         assertThat(sink.sent()).endsWith("AN12", "Im03;171", "SL161~2~c;171~1~_;");
+    }
+
+    @Test
+    void theBankerOpensTheChestOnceItIsPaidFor() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+
+        session.onMessage("DC-1");
+        session.onMessage("DR1|13");
+        assertThat(sink.sent()).endsWith("DV", "Im1128;3");
+
+        Item bread = new Item(new ItemId(1000), BREAD, 3, Optional.empty(), List.of());
+        bankOpening = new BankOpening.Opened(new Bank(new Inventory(List.of(bread)), new Kamas(250)), 1);
+        session.onMessage("DC-1");
+        session.onMessage("DR1|13");
+        assertThat(sink.sent()).endsWith("DV", "Im020;1", "ECK5", "ELO3e8~7e9~3~~;G250");
+
+        session.onMessage("EMO+12|2");
+        session.onMessage("EMO-1000|1");
+        session.onMessage("EMG-50");
+        assertThat(exchanges).containsExactly("offer 12x2", "withdraw 1000x1", "kamas -50");
+        connection.notify(new GameNotification.BankItemChanged(new Item(new ItemId(1000), BREAD, 2, Optional.empty(),
+                List.of(ItemEffect.fixed(125, 20)))));
+        connection.notify(new GameNotification.BankItemRemoved(new ItemId(1000)));
+        connection.notify(new GameNotification.BankKamasChanged(200));
+        assertThat(sink.sent()).endsWith("EsKO+1000|2|2025|7d#14#0#0#0d0+20", "EsKO-1000", "EsKG200");
+
+        bankOpening = new BankOpening.Opened(Bank.EMPTY, 0);
+        session.onMessage("DC-1");
+        session.onMessage("DR1|13");
+        assertThat(sink.sent()).endsWith("DV", "ECK5", "EL");
     }
 
     @Test

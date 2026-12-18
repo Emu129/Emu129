@@ -3,12 +3,14 @@ package fr.emu129.application.service.world;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryBankRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
@@ -44,6 +46,8 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.ItemDraft;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.MapMonsterRules;
@@ -87,9 +91,10 @@ class LivingWorldTest {
             characters, new MapPosition(ASTRUB, 311));
     private final DescribeMapService describeMap = new DescribeMapService(presence, maps, populations);
     private final TeleportService teleport = new TeleportService(presence, maps, characters, events);
+    private final InMemoryBankRepository banks = new InMemoryBankRepository();
     private final TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport,
             new Gifts(new InMemoryItemTemplates().save(new ItemTemplate(500, "Pain d'Incarnam", 33,
-                    ItemSuperType.FOOD, 1, 1, 10, List.of())), inventories, new SplittableRandom(3)));
+                    ItemSuperType.FOOD, 1, 1, 10, List.of())), inventories, new SplittableRandom(3)), banks);
     private final UseZaapService zaap = new UseZaapService(presence, maps, zaaps, teleport,
             new SavePoints(characters, new MapPosition(ASTRUB, 311)));
     private final RecordingConnection connection = new RecordingConnection();
@@ -99,18 +104,22 @@ class LivingWorldTest {
         maps.saveAll(List.of(map(ASTRUB), map(AMAKNA), map(EMPTY)));
         npcs.saveTemplates(List.of(
                 new NpcTemplate(100, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, 1),
-                new NpcTemplate(101, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1)));
+                new NpcTemplate(101, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1),
+                new NpcTemplate(102, "Banquier", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, 3)));
         npcs.saveSpawns(List.of(new NpcSpawn(100, new MapPosition(ASTRUB, 200), Orientation.SOUTH_WEST),
-                new NpcSpawn(101, new MapPosition(ASTRUB, 202), Orientation.SOUTH_WEST)));
+                new NpcSpawn(101, new MapPosition(ASTRUB, 202), Orientation.SOUTH_WEST),
+                new NpcSpawn(102, new MapPosition(ASTRUB, 204), Orientation.SOUTH_WEST)));
         npcs.saveQuestions(List.of(new NpcQuestion(1, List.of(DialogParameter.PLAYER_NAME), List.of(11, 12)),
-                new NpcQuestion(2, List.of(), List.of(21, 22, 23))));
+                new NpcQuestion(2, List.of(), List.of(21, 22, 23)),
+                new NpcQuestion(3, List.of(DialogParameter.BANK_COST), List.of(31))));
         npcs.saveAnswers(List.of(
                 new NpcAnswer(11, List.of(new AnswerAction.AskQuestion(2))),
                 new NpcAnswer(12, List.of(new AnswerAction.EndDialog())),
                 new NpcAnswer(21, List.of(new AnswerAction.Teleport(new MapPosition(AMAKNA, 150)))),
                 new NpcAnswer(22, List.of()),
                 new NpcAnswer(23, List.of(new AnswerAction.GiveItem(500, 2), new AnswerAction.GiveKamas(150),
-                        new AnswerAction.EndDialog()))));
+                        new AnswerAction.EndDialog())),
+                new NpcAnswer(31, List.of(new AnswerAction.OpenBank(), new AnswerAction.EndDialog()))));
         monsters.saveMonsters(List.of(new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2))));
         monsters.saveRules(List.of(new MapMonsterRules(ASTRUB, List.of(new MonsterGrade(31, 2)), 3, 2),
                 new MapMonsterRules(EMPTY, List.of(new MonsterGrade(31, 2)), 3, 2)));
@@ -189,6 +198,20 @@ class LivingWorldTest {
         assertThat(characters.findById(player.id()).orElseThrow().kamas()).isEqualTo(new Kamas(150));
         assertThat(connection.received()).contains(new GameNotification.ItemsReceived(500, 2),
                 new GameNotification.KamasReceived(150));
+    }
+
+    @Test
+    void theBankerTellsTheBankCostThenAsksToOpenTheBank() {
+        ItemTemplate bread = new ItemTemplate(500, "Pain d'Incarnam", 33, ItemSuperType.FOOD, 1, 1, 10, List.of());
+        banks.add(player.accountId(), new ItemDraft(bread, 40, Optional.empty(), List.of()));
+        banks.add(player.accountId(), new ItemDraft(bread, 1, Optional.empty(), List.of(new ItemEffect(110, 5, 5))));
+        int banker = populations.of(maps.findById(ASTRUB).orElseThrow()).npcs().stream()
+                .filter(npc -> npc.template().id() == 102).findFirst().orElseThrow().actorId();
+
+        assertThat(talk.startDialog(player.id(), banker))
+                .isEqualTo(new DialogStep.Question(banker, 3, List.of("2"), List.of(31)));
+        assertThat(talk.answer(player.id(), 3, 31)).isEqualTo(new DialogStep.BankRequested());
+        assertThat(talk.answer(player.id(), 3, 31)).isInstanceOf(DialogStep.Refused.class);
     }
 
     @Test

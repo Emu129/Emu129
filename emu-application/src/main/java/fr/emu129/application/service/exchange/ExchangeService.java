@@ -8,8 +8,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.random.RandomGenerator;
 
+import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
+import fr.emu129.application.port.out.BankRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
@@ -17,6 +19,8 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.exchange.TradeOffer;
@@ -28,7 +32,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.npc.Npc;
 
 /**
- * Étals des PNJ marchands et échanges entre joueurs. Deux joueurs agissent depuis deux connexions, donc
+ * Étals des PNJ marchands, échanges entre joueurs et coffres en banque. Deux joueurs agissent depuis deux connexions, donc
  * deux fils d'exécution : tout passe par un seul verrou, ce qui suffit pour un serveur local.
  */
 public final class ExchangeService implements ExchangeUseCase {
@@ -41,16 +45,19 @@ public final class ExchangeService implements ExchangeUseCase {
     private final MapPopulations populations;
     private final ItemTemplateRepository templates;
     private final Inventories inventories;
+    private final BankRepository banks;
     private final RandomGenerator random;
     private final Map<CharacterId, Activity> activities = new HashMap<>();
 
     public ExchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                           ItemTemplateRepository templates, Inventories inventories, RandomGenerator random) {
+                           ItemTemplateRepository templates, Inventories inventories, BankRepository banks,
+                           RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
         this.templates = Objects.requireNonNull(templates, "templates");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
+        this.banks = Objects.requireNonNull(banks, "banks");
         this.random = Objects.requireNonNull(random, "random");
     }
 
@@ -125,6 +132,105 @@ public final class ExchangeService implements ExchangeUseCase {
         return true;
     }
 
+    // ------------------------------------------------------------------ coffre en banque
+
+    @Override
+    public synchronized BankOpening openBank(CharacterId characterId) {
+        Optional<OnlinePlayer> player = presence.find(characterId);
+        if (player.isEmpty()) {
+            return new BankOpening.Refused("not in game");
+        }
+        if (activities.containsKey(characterId)) {
+            return new BankOpening.Refused("already trading");
+        }
+        Optional<Kamas> carried = inventories.kamasOf(characterId);
+        if (carried.isEmpty()) {
+            return new BankOpening.Refused("unknown character");
+        }
+        AccountId account = player.get().character().accountId();
+        Bank bank = banks.load(account);
+        long cost = bank.openingCost();
+        if (carried.get().amount() < cost) {
+            return new BankOpening.TooExpensive(cost);
+        }
+        if (cost > 0) {
+            inventories.setKamas(characterId, carried.get().minus(cost));
+        }
+        activities.put(characterId, new Banking(account));
+        return new BankOpening.Opened(bank, cost);
+    }
+
+    /** Dépose des exemplaires d'un objet du sac (pas porté) dans le coffre ; tous s'il en demande plus. */
+    private void deposit(CharacterId characterId, Banking banking, long itemId, int quantity) {
+        Inventory inventory = inventories.of(characterId);
+        Optional<Item> item = inventory.find(new ItemId(itemId)).filter(found -> !found.isEquipped());
+        if (item.isEmpty() || quantity <= 0 || quantity > MAX_QUANTITY) {
+            return;
+        }
+        int moved = Math.min(quantity, item.get().quantity());
+        inventories.apply(characterId, inventory, inventory.remove(item.get().id(), moved).orElseThrow());
+        Inventory stored = banks.load(banking.account()).items();
+        applyToBank(characterId, banking.account(), stored,
+                stored.add(item.get().template(), moved, item.get().effects()));
+    }
+
+    /** Retire des exemplaires d'un objet du coffre, rangés dans le sac ; tous s'il en demande plus. */
+    private void withdrawFromBank(CharacterId characterId, Banking banking, long itemId, int quantity) {
+        Inventory stored = banks.load(banking.account()).items();
+        Optional<Item> item = stored.find(new ItemId(itemId));
+        if (item.isEmpty() || quantity <= 0 || quantity > MAX_QUANTITY) {
+            return;
+        }
+        int moved = Math.min(quantity, item.get().quantity());
+        applyToBank(characterId, banking.account(), stored, stored.remove(item.get().id(), moved).orElseThrow());
+        Inventory inventory = inventories.of(characterId);
+        inventories.apply(characterId, inventory,
+                inventory.add(item.get().template(), moved, item.get().effects()));
+    }
+
+    /** Dépose (montant positif) ou retire (négatif) des kamas, sans dépasser ce qu'il y a de chaque côté. */
+    private void moveBankKamas(CharacterId characterId, Banking banking, long amount) {
+        Optional<Kamas> carried = inventories.kamasOf(characterId);
+        if (amount == 0 || carried.isEmpty()) {
+            return;
+        }
+        Kamas stored = banks.load(banking.account()).kamas();
+        Kamas after;
+        if (amount > 0) {
+            long moved = Math.min(amount, carried.get().amount());
+            after = stored.plus(moved);
+            banks.updateKamas(banking.account(), after);
+            inventories.setKamas(characterId, carried.get().minus(moved));
+        } else {
+            long moved = amount == Long.MIN_VALUE ? stored.amount() : Math.min(-amount, stored.amount());
+            after = stored.minus(moved);
+            banks.updateKamas(banking.account(), after);
+            inventories.setKamas(characterId, carried.get().plus(moved));
+        }
+        notify(characterId, new GameNotification.BankKamasChanged(after.amount()));
+    }
+
+    /** Sauvegarde les changements du coffre et montre au joueur chaque objet dans son nouvel état. */
+    private void applyToBank(CharacterId viewer, AccountId account, Inventory before, List<InventoryChange> changes) {
+        for (InventoryChange change : changes) {
+            notify(viewer, switch (change) {
+                case InventoryChange.Created created ->
+                        new GameNotification.BankItemChanged(banks.add(account, created.draft()));
+                case InventoryChange.QuantityChanged changed -> {
+                    banks.updateQuantity(changed.itemId(), changed.quantity());
+                    Item stack = before.find(changed.itemId()).orElseThrow();
+                    yield new GameNotification.BankItemChanged(new Item(stack.id(), stack.template(),
+                            changed.quantity(), Optional.empty(), stack.effects()));
+                }
+                case InventoryChange.Deleted deleted -> {
+                    banks.delete(deleted.itemId());
+                    yield new GameNotification.BankItemRemoved(deleted.itemId());
+                }
+                case InventoryChange.Moved moved -> throw new IllegalStateException("Nothing is worn in a bank");
+            });
+        }
+    }
+
     // ------------------------------------------------------------------ échanges entre joueurs
 
     @Override
@@ -158,6 +264,10 @@ public final class ExchangeService implements ExchangeUseCase {
 
     @Override
     public synchronized void offerItem(CharacterId characterId, long itemId, int quantity) {
+        if (activities.get(characterId) instanceof Banking banking) {
+            deposit(characterId, banking, itemId, quantity);
+            return;
+        }
         openTradeOf(characterId).ifPresent(trade -> {
             ItemId id = new ItemId(itemId);
             Optional<Item> item = inventories.of(characterId).find(id).filter(found -> !found.isEquipped());
@@ -175,6 +285,10 @@ public final class ExchangeService implements ExchangeUseCase {
 
     @Override
     public synchronized void withdrawItem(CharacterId characterId, long itemId, int quantity) {
+        if (activities.get(characterId) instanceof Banking banking) {
+            withdrawFromBank(characterId, banking, itemId, quantity);
+            return;
+        }
         openTradeOf(characterId).ifPresent(trade -> {
             ItemId id = new ItemId(itemId);
             TradeOffer offer = trade.offerOf(characterId);
@@ -190,6 +304,10 @@ public final class ExchangeService implements ExchangeUseCase {
 
     @Override
     public synchronized void offerKamas(CharacterId characterId, long amount) {
+        if (activities.get(characterId) instanceof Banking banking) {
+            moveBankKamas(characterId, banking, amount);
+            return;
+        }
         openTradeOf(characterId).ifPresent(trade -> {
             long owned = inventories.kamasOf(characterId).map(Kamas::amount).orElse(0L);
             long offered = Math.max(0, Math.min(amount, owned));
@@ -306,7 +424,11 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Ce qu'un joueur est en train de faire. */
-    private sealed interface Activity permits Shopping, Trade {
+    private sealed interface Activity permits Shopping, Trade, Banking {
+    }
+
+    /** Coffre en banque ouvert, celui du compte du joueur. */
+    private record Banking(AccountId account) implements Activity {
     }
 
     /** Étal d'un PNJ ouvert. */

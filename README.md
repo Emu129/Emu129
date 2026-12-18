@@ -23,6 +23,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Échange entre deux joueurs de la même carte : objets du sac et kamas, conclu quand les deux ont validé.
+- Banque : « Consulter son coffre personnel » chez un banquier ouvre le coffre du compte, partagé par tous ses
+  personnages. Chaque consultation coûte un kama par objet différent rangé dans le coffre (le banquier annonce le
+  prix) ; sans cette somme, le coffre reste fermé. On y dépose et on en retire des objets du sac (pas ceux
+  portés), qui s'empilent comme dans le sac et gardent leurs effets, et des kamas.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent

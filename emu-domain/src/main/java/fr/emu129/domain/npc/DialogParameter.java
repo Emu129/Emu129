@@ -6,6 +6,6 @@ public enum DialogParameter {
     /** Nom du personnage qui parle au PNJ. */
     PLAYER_NAME,
 
-    /** Prix d'accès à la banque : gratuit tant que l'inventaire n'existe pas. */
+    /** Prix d'une consultation du coffre en banque : un kama par objet différent qu'il contient. */
     BANK_COST
 }

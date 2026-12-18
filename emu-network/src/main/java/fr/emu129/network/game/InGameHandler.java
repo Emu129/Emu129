@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.character.SpellBoostResult;
+import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.game.EnterGameResult;
@@ -68,6 +69,10 @@ final class InGameHandler {
     /** ERE : commerce impossible (cible absente…) ou joueur déjà occupé. */
     private static final char EXCHANGE_IMPOSSIBLE = 'E';
     private static final char EXCHANGE_BUSY = 'O';
+    /** « Tu as dû donner %1 kamas pour pouvoir accéder à ce coffre. » */
+    static final String BANK_PAID_MESSAGE_ID = "020";
+    /** « Le montant de la transaction s'élève à %1 kamas… vous n'avez pas cette somme. » */
+    static final String BANK_TOO_EXPENSIVE_MESSAGE_ID = "1128";
 
     private final MessageSink sink;
     private final GameSettings settings;
@@ -468,6 +473,10 @@ final class InGameHandler {
             case DialogStep.Question question -> sink.send(new InGameResponse.DialogQuestion(
                     question.questionId(), question.parameters(), question.answers()));
             case DialogStep.Ended ended -> sink.send(new InGameResponse.DialogClosed());
+            case DialogStep.BankRequested bank -> {
+                sink.send(new InGameResponse.DialogClosed());
+                openBank();
+            }
             case DialogStep.Teleported teleported -> {
                 sink.send(new InGameResponse.DialogClosed());
                 sendMapChange(teleported.destination().map());
@@ -476,6 +485,24 @@ final class InGameHandler {
                 LOGGER.debug("Dialog of {} refused: {}", character.name().value(), refused.reason());
                 sink.send(new InGameResponse.DialogRefused());
             }
+        }
+    }
+
+    /** Coffre en banque : la consultation est payée avant que le coffre s'affiche. */
+    private void openBank() {
+        switch (useCases.exchange().openBank(character.id())) {
+            case BankOpening.Opened opened -> {
+                if (opened.paid() > 0) {
+                    sink.send(new ChatResponse.InfoMessage(BANK_PAID_MESSAGE_ID, String.valueOf(opened.paid())));
+                }
+                sink.send(new InGameResponse.BankOpened());
+                sink.send(new InGameResponse.StorageContent(opened.bank().items().items().stream()
+                        .map(InGameMapper::toItem).toList(), opened.bank().kamas().amount()));
+            }
+            case BankOpening.TooExpensive expensive -> sink.send(new ChatResponse.InfoMessage(
+                    BANK_TOO_EXPENSIVE_MESSAGE_ID, String.valueOf(expensive.cost())));
+            case BankOpening.Refused refused ->
+                    LOGGER.debug("Bank of {} refused: {}", character.name().value(), refused.reason());
         }
     }
 

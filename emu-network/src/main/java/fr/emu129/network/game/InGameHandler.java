@@ -37,6 +37,7 @@ import fr.emu129.domain.world.GameMap;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.ChatResponse;
+import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.protocol.outgoing.InGameResponse;
 
 /**
@@ -119,6 +120,8 @@ final class InGameHandler {
         sink.send(new InGameResponse.EmoteList(Emotes.STARTING.mask(), 0));
         sink.send(new InGameResponse.Restrictions(NO_RESTRICTIONS));
         sink.send(new InGameResponse.Pods(selected.inventory().usedPods(), characteristics.maxPods()));
+        selected.inventory().wornItemSets().forEach(worn ->
+                sink.send(InGameMapper.toItemSet(GameNotification.ItemSetChanged.of(worn))));
         sink.send(new InGameResponse.FriendConnectionAlerts(true));
         sink.send(new ChatResponse.InfoMessage(WELCOME_MESSAGE_ID, ""));
         sink.send(new ChatResponse.InfoMessage(CURRENT_ADDRESS_MESSAGE_ID, hostOf(sink.remoteAddress())));

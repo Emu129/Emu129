@@ -46,10 +46,22 @@ public final class Inventory {
         return items.stream().filter(item -> item.slot().equals(Optional.of(slot))).findFirst();
     }
 
-    /** Bonus apportés par tout ce qui est porté. */
+    /** Bonus apportés par tout ce qui est porté, panoplies comprises. */
     public Stats equipmentStats() {
-        return Stats.fromEffects(items.stream().filter(Item::isEquipped).flatMap(item -> item.effects().stream())
-                .toList());
+        return statsOf(items.stream().filter(Item::isEquipped).toList());
+    }
+
+    /** Panoplies dont au moins un objet est porté, avec leur bonus. */
+    public List<WornItemSet> wornItemSets() {
+        return WornItemSet.of(items.stream().filter(Item::isEquipped).toList());
+    }
+
+    /** Effets des objets portés, plus les bonus de leurs panoplies selon le nombre d'objets portés de chacune. */
+    private static Stats statsOf(List<Item> worn) {
+        List<ItemEffect> effects = new ArrayList<>();
+        worn.forEach(item -> effects.addAll(item.effects()));
+        WornItemSet.of(worn).forEach(set -> effects.addAll(set.bonus()));
+        return Stats.fromEffects(effects);
     }
 
     public Accessories accessories() {
@@ -117,7 +129,9 @@ public final class Inventory {
                 && replaced.map(occupant -> !occupant.id().equals(worn.id())).orElse(true)))) {
             return new MoveResult.Refused(MoveResult.Reason.CONDITIONS_NOT_MET);
         }
-        if (item.template().superType() == ItemSuperType.DOFUS && items.stream().anyMatch(other ->
+        // Comme un Dofus, un objet de panoplie ne se porte qu'une fois (deux anneaux identiques…).
+        if ((item.template().superType() == ItemSuperType.DOFUS || item.template().itemSet().isPresent())
+                && items.stream().anyMatch(other ->
                 other.isEquipped() && !other.id().equals(id) && other.template().id() == item.template().id())) {
             return new MoveResult.Refused(MoveResult.Reason.ALREADY_EQUIPPED);
         }
@@ -169,8 +183,7 @@ public final class Inventory {
 
     /** Ce que regardent les conditions, avec les bonus des seuls objets portés retenus. */
     private ConditionSubject subject(Wearer wearer, Predicate<Item> keptEquipment) {
-        Stats equipment = Stats.fromEffects(items.stream().filter(Item::isEquipped).filter(keptEquipment)
-                .flatMap(item -> item.effects().stream()).toList());
+        Stats equipment = statsOf(items.stream().filter(Item::isEquipped).filter(keptEquipment).toList());
         Set<Integer> owned = items.stream().map(item -> item.template().id()).collect(Collectors.toSet());
         return wearer.with(equipment, owned);
     }

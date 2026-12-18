@@ -133,6 +133,11 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.ItemQuantityChanged(255, 2).encode()).isEqualTo("OQ255|2");
         assertThat(new InGameResponse.ItemMoved(255, 6).encode()).isEqualTo("OM255|6");
         assertThat(new InGameResponse.ItemMoved(255, -1).encode()).isEqualTo("OM255|");
+        assertThat(new InGameResponse.ItemSetChanged(1, List.of(2411, 2414),
+                List.of(new ItemView.Effect(118, 5, 5), new ItemView.Effect(126, 5, 5))).encode())
+                .isEqualTo("OS+1|2411;2414|76#5#0#0#0d0+5,7e#5#0#0#0d0+5");
+        assertThat(new InGameResponse.ItemSetChanged(1, List.of(2411), List.of()).encode()).isEqualTo("OS+1|2411|");
+        assertThat(new InGameResponse.ItemSetChanged(1, List.of(), List.of()).encode()).isEqualTo("OS-1");
         assertThat(new InGameResponse.ItemRemoved(255).encode()).isEqualTo("OR255");
         assertThat(new InGameResponse.ItemRefused(InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW).encode())
                 .isEqualTo("OAEL");

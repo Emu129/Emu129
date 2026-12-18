@@ -2,6 +2,7 @@ package fr.emu129.domain.item;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 /**
@@ -13,9 +14,11 @@ import java.util.random.RandomGenerator;
  * @param price     prix d'un exemplaire chez un PNJ marchand, en kamas
  * @param effects    fourchettes des effets, dans l'ordre du client
  * @param conditions conditions de caractéristiques, de classe… pour le porter ou l'utiliser
+ * @param itemSet    panoplie dont l'objet fait partie
  */
 public record ItemTemplate(int id, String name, int typeId, ItemSuperType superType, int level, int weight,
-                           int price, List<ItemEffect> effects, ItemConditions conditions) {
+                           int price, List<ItemEffect> effects, ItemConditions conditions,
+                           Optional<ItemSet> itemSet) {
 
     /** Un PNJ rachète un objet dix fois moins cher qu'il ne le vend. */
     public static final int RESALE_DIVISOR = 10;
@@ -24,16 +27,29 @@ public record ItemTemplate(int id, String name, int typeId, ItemSuperType superT
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(superType, "superType");
         Objects.requireNonNull(conditions, "conditions");
+        Objects.requireNonNull(itemSet, "itemSet");
         effects = List.copyOf(effects);
         if (id <= 0 || level < 0 || weight < 0 || price < 0) {
             throw new IllegalArgumentException("Invalid item template " + id);
         }
     }
 
-    /** Modèle sans autre condition que son niveau. */
+    /** Modèle hors panoplie. */
+    public ItemTemplate(int id, String name, int typeId, ItemSuperType superType, int level, int weight, int price,
+                        List<ItemEffect> effects, ItemConditions conditions) {
+        this(id, name, typeId, superType, level, weight, price, effects, conditions, Optional.empty());
+    }
+
+    /** Modèle hors panoplie, sans autre condition que son niveau. */
     public ItemTemplate(int id, String name, int typeId, ItemSuperType superType, int level, int weight, int price,
                         List<ItemEffect> effects) {
         this(id, name, typeId, superType, level, weight, price, effects, ItemConditions.NONE);
+    }
+
+    /** Le même modèle, membre de cette panoplie. */
+    public ItemTemplate inSet(ItemSet set) {
+        return new ItemTemplate(id, name, typeId, superType, level, weight, price, effects, conditions,
+                Optional.of(set));
     }
 
     /** Ce qu'un PNJ marchand rend pour des exemplaires : le dixième de leur prix, arrondi en dessous. */

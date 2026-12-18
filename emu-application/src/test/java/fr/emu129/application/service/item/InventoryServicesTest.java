@@ -3,6 +3,7 @@ package fr.emu129.application.service.item;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.SplittableRandom;
@@ -52,6 +53,7 @@ import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.world.GameMap;
@@ -66,6 +68,12 @@ class InventoryServicesTest {
     private static final int OTHER_HAT = 8244;
     private static final int HIGH_LEVEL_HAT = 8245;
     private static final int BREAD = 468;
+    private static final int SET_CAPE = 2414;
+    private static final int SET_RING = 2419;
+    /** Coiffe du Bouftou, cape et anneau : +10 force à deux objets, +20 force et +1 PA à trois. */
+    private static final ItemSet SET = new ItemSet(1, "Panoplie du Bouftou", List.of(HAT, SET_CAPE, SET_RING),
+            Map.of(2, List.of(ItemEffect.fixed(118, 10)),
+                    3, List.of(ItemEffect.fixed(118, 20), ItemEffect.fixed(111, 1))));
     /** +10 à +20 vitalité. */
     private static final ItemEffect VITALITY = new ItemEffect(125, 10, 20);
 
@@ -79,10 +87,14 @@ class InventoryServicesTest {
     private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
             new FixedExperience(), lives);
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(
-            new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 1000, List.of(VITALITY)),
+            new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 1000, List.of(VITALITY))
+                    .inSet(SET),
+            new ItemTemplate(SET_CAPE, "Cape du Bouftou", 17, ItemSuperType.CAPE, 1, 5, 1000, List.of()).inSet(SET),
+            new ItemTemplate(SET_RING, "Anneau du Bouftou", 9, ItemSuperType.RING, 1, 1, 1000, List.of())
+                    .inSet(SET),
             new ItemTemplate(OTHER_HAT, "Coiffe du Tofu", 16, ItemSuperType.HAT, 1, 5, 800, List.of()),
             new ItemTemplate(HIGH_LEVEL_HAT, "Coiffe de Maître", 16, ItemSuperType.HAT, 150, 5, 90000, List.of()),
-            new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15, List.of()));
+            new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15, List.of())).saveSet(SET);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final InMemorySpellbookRepository spellbookRepository = new InMemorySpellbookRepository();
@@ -184,6 +196,39 @@ class InventoryServicesTest {
                 .satisfies(changed -> assertThat(((GameNotification.CharacteristicsChanged) changed).sheet()
                         .characteristics().maxLife()).isEqualTo(70));
         assertThat(presence.find(admin.id()).orElseThrow().toActor().accessories().hat()).hasValue(HAT);
+    }
+
+    @Test
+    void wearingASetAddsItsBonusAndShowsIt() {
+        assertThat(console.execute(admin.id(), "ITEMSET 1 MAX").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(items()).extracting(item -> item.template().id()).containsExactly(HAT, SET_CAPE, SET_RING);
+        long hat = items().get(0).id().value();
+        long cape = items().get(1).id().value();
+        long ring = items().get(2).id().value();
+        manage.moveItem(admin.id(), hat, EquipmentSlot.HAT.position());
+        adminConnection.received().clear();
+
+        manage.moveItem(admin.id(), cape, EquipmentSlot.CAPE.position());
+        assertThat(adminConnection.received()).contains(new GameNotification.ItemSetChanged(1,
+                List.of(HAT, SET_CAPE), List.of(ItemEffect.fixed(118, 10))));
+        manage.moveItem(admin.id(), ring, EquipmentSlot.LEFT_RING.position());
+        assertThat(adminConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
+                .last().satisfies(changed -> assertThat(((GameNotification.CharacteristicsChanged) changed).sheet()
+                        .characteristics().actionPoints()).isEqualTo(7));
+
+        adminConnection.received().clear();
+        manage.moveItem(admin.id(), hat, -1);
+        manage.moveItem(admin.id(), cape, -1);
+        manage.moveItem(admin.id(), ring, -1);
+        assertThat(adminConnection.received()).filteredOn(GameNotification.ItemSetChanged.class::isInstance)
+                .containsExactly(
+                        new GameNotification.ItemSetChanged(1, List.of(SET_CAPE, SET_RING),
+                                List.of(ItemEffect.fixed(118, 10))),
+                        new GameNotification.ItemSetChanged(1, List.of(SET_RING), List.of()),
+                        GameNotification.ItemSetChanged.removed(1));
+        assertThat(console.execute(admin.id(), "ITEMSET 99").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
     }
 
     @Test

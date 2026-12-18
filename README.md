@@ -26,6 +26,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   la force nécessaire, retourne dans le sac. Les conditions de métier, d'alignement ou de quête sont ignorées
   tant que ces systèmes n'existent pas. Au-delà de ses pods (1000 + 5 par point de force + bonus de pods), un
   personnage ne peut plus se déplacer. Les réponses de PNJ peuvent donner des objets ou des kamas.
+- Panoplies (140 du client) : à partir de deux objets portés d'une même panoplie, son bonus s'ajoute à la fiche
+  selon le nombre d'objets portés, et le client l'affiche dans l'inventaire (paquet `OS`). Le bonus compte pour les
+  conditions des autres objets. Un objet de panoplie ne se porte qu'une fois (pas deux anneaux identiques). Les
+  bonus viennent de la base d'iCore (le client 1.29.1 ne les a pas) ; les réductions de dommages (effets 183 et
+  184) sont affichées mais pas encore appliquées.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Échange entre deux joueurs de la même carte : objets du sac et kamas, conclu quand les deux ont validé.
@@ -106,7 +111,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `TP <carte> [cellule]` | aller sur une carte par son numéro |
 | `TPPOS <x> <y> [zone]` | aller à des coordonnées ; la zone départage, ex. `TPPOS 0 0 incarnam` |
 | `ITEM <numéro> [quantité] [MAX] [personnage]` | donner un objet par son numéro (à toi par défaut) ; `MAX` pour un jet parfait, ex. `ITEM 2411 MAX` (Coiffe du Bouftou) |
-| `ITEMSET <numéro> [MAX] [personnage]` | donner un exemplaire de chaque objet d'une panoplie (140 panoplies du client, leurs bonus ne sont pas encore appliqués) ; `ITEMSET <nom>` cherche une panoplie, ex. `ITEMSET bouftou` |
+| `ITEMSET <numéro> [MAX] [personnage]` | donner un exemplaire de chaque objet d'une panoplie (140 panoplies du client) ; `ITEMSET <nom>` cherche une panoplie, ex. `ITEMSET bouftou` |
 | `KAMAS <montant> [personnage]` | donner des kamas (à toi par défaut) |
 | `LEVEL <niveau> [personnage]` | passer un personnage (toi par défaut, sinon par son nom, en jeu ou non) à un niveau. En montant, il gagne les points des niveaux passés et apprend ses sorts ; en baissant, tout son équipement retourne dans le sac, ses caractéristiques et ses sorts repartent de zéro avec tous les points de son nouveau niveau |
 | `LIFE <points\|MAX> [personnage]` | fixer la vie actuelle d'un personnage (toi par défaut), pour essayer la régénération ou le pain, ex. `LIFE 10` |
@@ -149,7 +154,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : effets durables des sorts, mode marchand et hôtels de vente, bonus de panoplie, métiers, alignement et grades, titres, guildes.
+Pas encore : effets durables des sorts, mode marchand et hôtels de vente, métiers, alignement et grades, titres, guildes.
 
 ## Lancer
 
@@ -170,7 +175,7 @@ Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 
 - `data\save.db` : comptes et personnages (SQLite). Supprime-le pour repartir de zéro.
 - `data\world.db` : le monde (zones, cartes, sorties de carte, zaaps, PNJ et dialogues, monstres, objets,
-  dragodindes et enclos publics, étals des marchands, conditions des objets, table d'expérience, sorts des classes et prix des caractéristiques, sorts niveau par niveau
+  dragodindes et enclos publics, étals des marchands, conditions des objets, panoplies et leurs bonus, table d'expérience, sorts des classes et prix des caractéristiques, sorts niveau par niveau
   et grades des monstres pour le combat). Créé et rempli au premier lancement par les migrations du code :
   supprime-le pour le recréer, tes personnages ne sont pas touchés.
   À chaque lancement, il est aligné sur les cartes de ton client (`emu.world.client-maps`, son dossier

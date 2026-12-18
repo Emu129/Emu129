@@ -313,7 +313,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         return gifts.giveSet(recipient.get().id(), setId.get(), perfect)
                 .map(set -> ConsoleReply.of(ConsoleLine.success(set.name() + " (" + set.templateIds().size()
                         + " objets" + (perfect ? ", jets parfaits" : "") + ") dans le sac de "
-                        + recipient.get().name().value() + ". Ses bonus de panoplie ne sont pas encore appliqués.")))
+                        + recipient.get().name().value() + ".")))
                 .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Aucune panoplie numéro " + setId.get() + ".")));
     }
 

@@ -95,6 +95,7 @@ final class SessionPlayerConnection implements PlayerConnection {
                     InGameMapper.positionOf(moved.slot())));
             case GameNotification.ItemRemoved removed ->
                     sink.send(new InGameResponse.ItemRemoved(removed.itemId().value()));
+            case GameNotification.ItemSetChanged changed -> sink.send(InGameMapper.toItemSet(changed));
             case GameNotification.ItemsReceived received -> sink.send(new ChatResponse.InfoMessage(ITEMS_RECEIVED,
                     received.quantity() + "~" + received.templateId()));
             case GameNotification.KamasReceived received ->

@@ -2,6 +2,7 @@ package fr.emu129.infrastructure.persistence;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,7 +24,10 @@ import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 
-/** Modèles d'objets de la base monde, gardés en mémoire une fois lus : ils ne changent pas en cours de route. */
+/**
+ * Modèles d'objets de la base monde, avec leur panoplie, gardés en mémoire une fois lus : ils ne changent pas en
+ * cours de route.
+ */
 public final class JdbcItemTemplateRepository implements ItemTemplateRepository {
 
     private static final String SELECT = """
@@ -35,6 +39,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
 
     private final JdbcTemplate jdbc;
     private final Map<Integer, ItemTemplate> cache = new ConcurrentHashMap<>();
+    private volatile ItemSets itemSets;
 
     public JdbcItemTemplateRepository(JdbcTemplate jdbc) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
@@ -56,32 +61,13 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
 
     @Override
     public Optional<ItemSet> findSet(int setId) {
-        return loadSets("WHERE s.id = ?", setId).stream().findFirst();
+        return Optional.ofNullable(itemSets().byId().get(setId));
     }
 
     @Override
     public List<ItemSet> findSetsNamed(String text) {
-        return loadSets("").stream().filter(set -> set.isNamed(text)).toList();
-    }
-
-    private List<ItemSet> loadSets(String where, Object... arguments) {
-        Map<Integer, String> names = new LinkedHashMap<>();
-        Map<Integer, List<Integer>> items = new HashMap<>();
-        jdbc.query("""
-                SELECT s.id, s.name, i.item_template_id FROM item_sets s
-                LEFT JOIN item_set_items i ON i.set_id = s.id
-                """ + where + " ORDER BY s.id, i.position", (RowCallbackHandler) row -> {
-                    int id = row.getInt("id");
-                    names.put(id, row.getString("name"));
-                    List<Integer> templates = items.computeIfAbsent(id, key -> new ArrayList<>());
-                    int templateId = row.getInt("item_template_id");
-                    if (!row.wasNull()) {
-                        templates.add(templateId);
-                    }
-                }, arguments);
-        return names.entrySet().stream()
-                .map(entry -> new ItemSet(entry.getKey(), entry.getValue(), items.get(entry.getKey())))
-                .toList();
+        return itemSets().byId().values().stream().filter(set -> set.isNamed(text))
+                .sorted(Comparator.comparingInt(ItemSet::id)).toList();
     }
 
     /** Modèles trouvés, par identifiant ; les inconnus sont absents. */
@@ -107,6 +93,45 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
         return found;
     }
 
+    /** Panoplies, par numéro et par modèle d'objet, toutes lues au premier besoin. */
+    private ItemSets itemSets() {
+        ItemSets loaded = itemSets;
+        if (loaded == null) {
+            loaded = loadSets();
+            itemSets = loaded;
+        }
+        return loaded;
+    }
+
+    private record ItemSets(Map<Integer, ItemSet> byId, Map<Integer, ItemSet> byTemplate) {
+    }
+
+    private ItemSets loadSets() {
+        Map<Integer, String> names = new LinkedHashMap<>();
+        jdbc.query("SELECT id, name FROM item_sets ORDER BY id",
+                (RowCallbackHandler) row -> names.put(row.getInt("id"), row.getString("name")));
+        Map<Integer, List<Integer>> templates = new HashMap<>();
+        jdbc.query("SELECT set_id, item_template_id FROM item_set_items ORDER BY set_id, position",
+                (RowCallbackHandler) row -> templates.computeIfAbsent(row.getInt("set_id"), id -> new ArrayList<>())
+                        .add(row.getInt("item_template_id")));
+        Map<Integer, Map<Integer, List<ItemEffect>>> bonuses = new HashMap<>();
+        jdbc.query("SELECT set_id, item_count, effect_id, value FROM item_set_bonuses "
+                        + "ORDER BY set_id, item_count, position",
+                (RowCallbackHandler) row -> bonuses.computeIfAbsent(row.getInt("set_id"), id -> new HashMap<>())
+                        .computeIfAbsent(row.getInt("item_count"), count -> new ArrayList<>())
+                        .add(ItemEffect.fixed(row.getInt("effect_id"), row.getInt("value"))));
+        Map<Integer, ItemSet> byId = new HashMap<>();
+        Map<Integer, ItemSet> byTemplate = new HashMap<>();
+        names.forEach((id, name) -> {
+            ItemSet set = new ItemSet(id, name, templates.getOrDefault(id, List.of()),
+                    bonuses.getOrDefault(id, Map.of()));
+            byId.put(id, set);
+            set.templateIds().forEach(template -> byTemplate.put(template, set));
+        });
+        LOGGER.debug("{} item sets loaded", names.size());
+        return new ItemSets(Map.copyOf(byId), Map.copyOf(byTemplate));
+    }
+
     /** Conditions lues ; une expression illisible est ignorée (l'objet n'a plus que son niveau requis). */
     private static ItemConditions conditions(int templateId, String expression) {
         if (expression == null) {
@@ -129,6 +154,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                         .add(new ItemEffect(row.getInt("effect_id"), row.getInt("min_value"),
                                 row.getInt("max_value"))),
                 arguments);
+        Map<Integer, ItemSet> sets = itemSets().byTemplate();
         Map<Integer, ItemTemplate> templates = new LinkedHashMap<>();
         jdbc.query(SELECT + where + " ORDER BY t.id",
                 (RowCallbackHandler) row -> {
@@ -136,7 +162,8 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                     templates.put(id, new ItemTemplate(id, row.getString("name"), row.getInt("type_id"),
                             ItemSuperType.fromId(row.getInt("super_type_id")).orElse(ItemSuperType.OTHER),
                             row.getInt("level"), row.getInt("weight"), row.getInt("price"), effects.getOrDefault(id, List.of()),
-                            conditions(id, row.getString("expression"))));
+                            conditions(id, row.getString("expression")),
+                            Optional.ofNullable(sets.get(id))));
                 },
                 arguments);
         return List.copyOf(templates.values());

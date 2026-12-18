@@ -25,7 +25,9 @@ import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.WornItemSet;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.world.GameMap;
@@ -155,6 +157,26 @@ public sealed interface GameNotification {
         public ItemMoved {
             Objects.requireNonNull(itemId, "itemId");
             Objects.requireNonNull(slot, "slot");
+        }
+    }
+
+    /**
+     * Les objets portés d'une panoplie changent : ceux qui restent portés et le bonus qu'ils donnent. Aucun
+     * modèle quand le joueur n'en porte plus.
+     */
+    record ItemSetChanged(int setId, List<Integer> wornTemplateIds, List<ItemEffect> bonus)
+            implements GameNotification {
+        public ItemSetChanged {
+            wornTemplateIds = List.copyOf(wornTemplateIds);
+            bonus = List.copyOf(bonus);
+        }
+
+        public static ItemSetChanged of(WornItemSet worn) {
+            return new ItemSetChanged(worn.set().id(), worn.templateIds(), worn.bonus());
+        }
+
+        public static ItemSetChanged removed(int setId) {
+            return new ItemSetChanged(setId, List.of(), List.of());
         }
     }
 

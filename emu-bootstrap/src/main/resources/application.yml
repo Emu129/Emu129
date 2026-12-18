@@ -9,7 +9,7 @@ emu:
   login:
     port: 450                      # doit correspondre au <connserver> du config.xml du client
     client-version: 1.29.1
-    server-id: 1
+    server-id: 4007                # id annoncé au client : il choisit l'illustration clips/artworks/servers/<id>.swf (4007 ; 1 = Jiva)
     encrypted-address: true        # AXK (IP chiffrée) ; false pour AYK en clair
   game:
     port: 5555

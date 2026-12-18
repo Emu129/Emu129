@@ -84,7 +84,7 @@ class PlayerJourneyTest {
             boolean admin = username.equals("admin");
             assertThat(first).isEqualTo(admin ? "AdAdmin" : "AdVoisin");
             assertThat(login.read()).isEqualTo("Ac0");
-            assertThat(login.read()).isEqualTo("AH1;1;110;1");
+            assertThat(login.read()).isEqualTo("AH4007;1;110;1");
             assertThat(login.read()).isEqualTo(admin ? "AlK1" : "AlK0");
             assertThat(login.read()).isEqualTo(admin ? "AQQuelle+est+la+réponse+?" : "AQQui+?");
             assertThat(login.read()).isEqualTo("Af1|1|0|1|1");
@@ -92,7 +92,7 @@ class PlayerJourneyTest {
             login.send("Ax");
             assertThat(login.read()).startsWith("AxK31536000000");
 
-            login.send("AX1");
+            login.send("AX4007");
             String address = login.read();
             assertThat(address).startsWith("AXK");
             assertThat(AddressCipher.decryptIp(address.substring(3, 11))).isEqualTo("127.0.0.1");
@@ -278,7 +278,7 @@ class PlayerJourneyTest {
             assertThat(game.read()).isEqualTo("AAK");
             String list = game.read();
             String id = list.substring(list.lastIndexOf('|') + 1).split(";")[0];
-            assertThat(list).contains("|" + id + ";Sadida;42;101;-1;-1;-1;,,,,;0;1;;;");
+            assertThat(list).contains("|" + id + ";Sadida;42;101;-1;-1;-1;,,,,;0;4007;;;");
 
             game.send("AAsadida|10|1|-1|-1|-1");
             assertThat(game.read()).isEqualTo("AAEa");

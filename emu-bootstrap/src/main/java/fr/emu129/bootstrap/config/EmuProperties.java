@@ -47,7 +47,7 @@ public record EmuProperties(
     public record Login(
             @Min(0) @Max(65535) @DefaultValue("450") int port,
             @NotBlank @DefaultValue("1.29.1") String clientVersion,
-            @Min(1) @DefaultValue("1") int serverId,
+            @Min(1) @DefaultValue("4007") int serverId,
             @Min(0) @DefaultValue("31536000000") long subscriptionMillis,
             @DefaultValue("true") boolean encryptedAddress) {
     }

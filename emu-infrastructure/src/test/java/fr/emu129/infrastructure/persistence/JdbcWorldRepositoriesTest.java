@@ -178,6 +178,8 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findSetsNamed("VEGETATIF")).extracting(ItemSet::name)
                 .containsExactly("Panoplie Végétatif");
         assertThat(templates.findSet(-1)).isEmpty();
+        assertThat(templates.findSetsContaining(2411)).extracting(ItemSet::id).containsExactly(1);
+        assertThat(templates.findSetsContaining(-1)).isEmpty();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_sets", Integer.class)).isEqualTo(140);
     }
 

@@ -37,6 +37,8 @@ import fr.emu129.domain.world.MapPlace;
 public final class AdminConsoleService implements AdminConsoleUseCase {
 
     static final int MAX_QUANTITY = 100_000;
+    /** Exemplaires d'une panoplie donnés d'un coup au plus. */
+    static final int MAX_SET_COPIES = 10;
 
     private final PresenceRegistry presence;
     private final MapRepository maps;
@@ -105,6 +107,9 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("ITEMSET", "ITEMSET <numéro|nom> [MAX] [personnage]",
                 "donner tous les objets d'une panoplie, ou chercher une panoplie par son nom", this::giveItemSet),
                 "PANOPLIE");
+        register(new Command("ITEMSETOF", "ITEMSETOF <objet> [exemplaires] [MAX] [personnage]",
+                "donner la panoplie dont fait partie un objet (panel : choix de l'objet dans la liste du client)",
+                this::giveItemSetOf));
         register(new Command("KAMAS", "KAMAS <montant> [personnage]", "donner des kamas (à toi par défaut)",
                 this::giveKamas));
         register(new Command("LEVEL", "LEVEL <niveau> [personnage]",
@@ -315,6 +320,36 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                         + " objets" + (perfect ? ", jets parfaits" : "") + ") dans le sac de "
                         + recipient.get().name().value() + ".")))
                 .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Aucune panoplie numéro " + setId.get() + ".")));
+    }
+
+    /** ITEMSETOF &lt;objet&gt; [exemplaires] [MAX] [personnage] : la panoplie d'un objet choisi dans la liste. */
+    private ConsoleReply giveItemSetOf(OnlinePlayer admin, List<String> arguments) {
+        List<String> words = new ArrayList<>(arguments);
+        Optional<String> recipientName = recipientName(words);
+        boolean perfect = !words.isEmpty() && words.getLast().equalsIgnoreCase("MAX");
+        if (perfect) {
+            words.removeLast();
+        }
+        Optional<Integer> templateId = words.isEmpty() ? Optional.empty() : number(words.getFirst());
+        int copies = words.size() < 2 ? 1 : number(words.get(1)).orElse(0);
+        if (templateId.isEmpty() || words.size() > 2 || copies < 1 || copies > MAX_SET_COPIES) {
+            return ConsoleReply.of(ConsoleLine.error("Usage : ITEMSETOF <objet> [exemplaires 1 à " + MAX_SET_COPIES
+                    + "] [MAX] [personnage]"));
+        }
+        List<ItemSet> sets = gifts.findSetsContaining(templateId.get());
+        if (sets.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("L'objet " + templateId.get()
+                    + " ne fait partie d'aucune panoplie."));
+        }
+        Optional<PlayerCharacter> recipient = recipient(admin, recipientName);
+        if (recipient.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("Aucun personnage nommé " + recipientName.orElseThrow() + "."));
+        }
+        ItemSet set = sets.getFirst();
+        gifts.giveSet(recipient.get().id(), set, copies, perfect);
+        return ConsoleReply.of(ConsoleLine.success((copies > 1 ? copies + " × " : "") + set.name() + " ("
+                + set.templateIds().size() + " objets" + (perfect ? ", jets parfaits" : "") + ") dans le sac de "
+                + recipient.get().name().value() + "."));
     }
 
     /**

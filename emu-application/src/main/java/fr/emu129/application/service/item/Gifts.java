@@ -41,8 +41,22 @@ public final class Gifts {
      */
     public Optional<ItemSet> giveSet(CharacterId owner, int setId, boolean perfect) {
         Optional<ItemSet> set = templates.findSet(setId);
-        set.ifPresent(found -> found.templateIds().forEach(templateId -> giveItem(owner, templateId, 1, perfect)));
+        set.ifPresent(found -> giveSet(owner, found, 1, perfect));
         return set;
+    }
+
+    /** Donne ce nombre d'exemplaires de chaque objet d'une panoplie. */
+    public void giveSet(CharacterId owner, ItemSet set, int copies, boolean perfect) {
+        set.templateIds().forEach(templateId -> {
+            for (int copy = 0; copy < copies; copy++) {
+                giveItem(owner, templateId, 1, perfect);
+            }
+        });
+    }
+
+    /** Panoplies dont fait partie ce modèle d'objet. */
+    public List<ItemSet> findSetsContaining(int templateId) {
+        return templates.findSetsContaining(templateId);
     }
 
     /** Panoplies dont le nom contient ce texte. */

@@ -42,6 +42,11 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     }
 
     @Override
+    public List<ItemSet> findSetsContaining(int templateId) {
+        return sets.values().stream().filter(set -> set.templateIds().contains(templateId)).toList();
+    }
+
+    @Override
     public List<ItemSet> findSetsNamed(String text) {
         return sets.values().stream().filter(set -> set.isNamed(text)).toList();
     }

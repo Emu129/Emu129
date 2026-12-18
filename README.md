@@ -152,8 +152,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   « Recharger ce menu » (dans Console) relit le fichier sans relancer le client.
   À l'entrée en jeu, le menu active le mode debug du client : les objets affichent leur numéro et le nom de la carte
   le sien. Si les numéros disparaissent après un changement de personnage, Console, « Afficher ou masquer les
-  numéros » les remet. Le sélecteur d'objets du client se ferme après chaque choix : c'est écrit dans le client,
-  le serveur n'y peut rien, mais son champ quantité donne plusieurs exemplaires d'un coup.
+  numéros » les remet. Avec le client Emu129 (patch `loader-admin-selectors.pl` d'Emu129-client), les sélecteurs
+  d'objets et de monstres restent ouverts après « Sélectionner » : chaque choix relance la commande de l'entrée
+  qui a ouvert la fenêtre (objet, jet parfait, panoplie, objet pour le joueur cliqué, monstre à poser...), et
+  « Annuler » la ferme sans rien envoyer. Un client sans ce patch ferme la fenêtre après chaque choix ; son champ
+  quantité donne quand même plusieurs exemplaires d'un coup.
 
 `MOBRULES`, `MOBPOOL ADD/DEL`, `NPCADD`, `NPCDEL`, `FIGHTPOS` et `TRIGGER` écrivent dans `data\world.db` et s'appliquent tout de
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans

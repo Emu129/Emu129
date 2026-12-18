@@ -21,6 +21,8 @@ emu:
     start-cell-id: 311
     start-level: 1
     start-kamas: 0
+    incarnam-map-id: 10298         # statues des temples de classe : retour à Incarnam (niveau 15 max)
+    incarnam-cell-id: 314
   default-account:                 # créé au premier lancement si la base est vide
     username: admin
     password: admin

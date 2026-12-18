@@ -301,7 +301,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         if (admin.isEmpty() || !admin.get().gameMaster()) {
             return ConsoleReply.of(ConsoleLine.error("Commande réservée aux maîtres du jeu."));
         }
-        return reply(teleport.teleportToCoordinates(gameMaster, x, y, Optional.empty()));
+        return reply(teleport.teleportToCoordinatesInCurrentSuperArea(gameMaster, x, y));
     }
 
     private ConsoleReply reply(TeleportResult result) {

@@ -112,6 +112,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `TPPOS <x> <y> [zone]` | aller à des coordonnées ; la zone départage, ex. `TPPOS 0 0 incarnam` |
 | `ITEM <numéro> [quantité] [MAX] [personnage]` | donner un objet par son numéro (à toi par défaut) ; `MAX` pour un jet parfait, ex. `ITEM 2411 MAX` (Coiffe du Bouftou) |
 | `ITEMSET <numéro> [MAX] [personnage]` | donner un exemplaire de chaque objet d'une panoplie (140 panoplies du client) ; `ITEMSET <nom>` cherche une panoplie, ex. `ITEMSET bouftou` |
+| `ITEMSETOF <objet> [exemplaires] [MAX] [personnage]` | donner la panoplie dont fait partie un objet ; dans le panel, l'objet se choisit dans la liste du client |
 | `KAMAS <montant> [personnage]` | donner des kamas (à toi par défaut) |
 | `LEVEL <niveau> [personnage]` | passer un personnage (toi par défaut, sinon par son nom, en jeu ou non) à un niveau. En montant, il gagne les points des niveaux passés et apprend ses sorts ; en baissant, tout son équipement retourne dans le sac, ses caractéristiques et ses sorts repartent de zéro avec tous les points de son nouveau niveau |
 | `LIFE <points\|MAX> [personnage]` | fixer la vie actuelle d'un personnage (toi par défaut), pour essayer la régénération ou le pain, ex. `LIFE 10` |
@@ -149,6 +150,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   (`emu.client.directory`). Un `menuadmin.xml` déjà présent est gardé en `menuadmin.xml.original`. Pour utiliser
   ton propre menu, mets son chemin dans `emu.client.admin-menu` ; `none` laisse le fichier du client tel quel.
   « Recharger ce menu » (dans Console) relit le fichier sans relancer le client.
+  À l'entrée en jeu, le menu active le mode debug du client : les objets affichent leur numéro et le nom de la carte
+  le sien. Si les numéros disparaissent après un changement de personnage, Console, « Afficher ou masquer les
+  numéros » les remet. Le sélecteur d'objets du client se ferme après chaque choix : c'est écrit dans le client,
+  le serveur n'y peut rien, mais son champ quantité donne plusieurs exemplaires d'un coup.
 
 `MOBRULES`, `MOBPOOL ADD/DEL`, `NPCADD`, `NPCDEL`, `FIGHTPOS` et `TRIGGER` écrivent dans `data\world.db` et s'appliquent tout de
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans

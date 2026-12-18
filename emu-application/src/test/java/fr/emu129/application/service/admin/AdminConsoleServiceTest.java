@@ -258,6 +258,13 @@ class AdminConsoleServiceTest {
                 new GameNotification.KamasReceived(500), new GameNotification.ItemsReceived(2411, 1),
                 new GameNotification.ItemsReceived(2414, 1));
         assertThat(adminConnection.received()).noneMatch(GameNotification.ItemsReceived.class::isInstance);
+        neighbour.received().clear();
+        console.execute(admin.id(), "ITEMSETOF 2414 2 joueur");
+        assertThat(neighbour.received()).filteredOn(GameNotification.ItemsReceived.class::isInstance)
+                .containsExactly(new GameNotification.ItemsReceived(2411, 1), new GameNotification.ItemsReceived(2411, 1),
+                        new GameNotification.ItemsReceived(2414, 1), new GameNotification.ItemsReceived(2414, 1));
+        assertThat(console.execute(admin.id(), "ITEMSETOF 9999").lines()).singleElement()
+                .extracting(ConsoleLine::text).isEqualTo("L'objet 9999 ne fait partie d'aucune panoplie.");
         assertThat(console.execute(admin.id(), "ITEMSET bouf").lines()).extracting(ConsoleLine::text)
                 .containsExactly("1 : Panoplie du Bouftou (2 objets)");
         assertThat(console.execute(admin.id(), "KAMAS 500 personne").lines()).singleElement()

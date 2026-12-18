@@ -79,6 +79,7 @@ class PlayerJourneyTest {
         List<String> commands = IntStream.range(0, items.getLength())
                 .mapToObj(index -> ((Element) items.item(index)).getAttribute("command").trim())
                 .filter(command -> !command.isEmpty())
+                .filter(command -> !command.startsWith("/")) // commandes du client lui-même, comme /debug
                 .toList();
 
         assertThat(commands).as("every command of the menu is known to the console")

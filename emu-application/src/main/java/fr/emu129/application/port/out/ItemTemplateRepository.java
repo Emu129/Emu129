@@ -19,4 +19,7 @@ public interface ItemTemplateRepository {
 
     /** Panoplies dont le nom contient ce texte, sans tenir compte des majuscules ni des accents. */
     List<ItemSet> findSetsNamed(String text);
+
+    /** Panoplies dont fait partie ce modèle d'objet. */
+    List<ItemSet> findSetsContaining(int templateId);
 }

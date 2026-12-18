@@ -9,7 +9,7 @@ emu:
   login:
     port: 450                      # doit correspondre au <connserver> du config.xml du client
     client-version: 1.29.1
-    server-id: 1
+    server-id: 4007                # id annoncé au client : il choisit l'illustration clips/artworks/servers/<id>.swf (4007 ; 1 = Jiva)
     encrypted-address: true        # AXK (IP chiffrée) ; false pour AYK en clair
   game:
     port: 5555
@@ -37,8 +37,7 @@ emu:
     description: Serveur local.
     image: ""                      # numéro d'une illustration du client (clips/artworks/servers) ou chemin d'un .swf
   client:
-    directory: ""                  # dossier du client (celui de Dofus.exe), pour y installer l'illustration et le panel admin
-    admin-menu: ""                 # panel admin (Maj + clic) : vide pour celui du serveur, chemin d'un menuadmin.xml, ou none
+    directory: ""                  # dossier du client (celui de Dofus.exe), pour y installer l'illustration
   world:
     client-maps: ""                # dossier data/maps du client : la base est alignée sur ses cartes
     database:

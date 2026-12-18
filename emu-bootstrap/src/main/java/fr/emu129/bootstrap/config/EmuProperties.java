@@ -47,7 +47,7 @@ public record EmuProperties(
     public record Login(
             @Min(0) @Max(65535) @DefaultValue("450") int port,
             @NotBlank @DefaultValue("1.29.1") String clientVersion,
-            @Min(1) @DefaultValue("1") int serverId,
+            @Min(1) @DefaultValue("4007") int serverId,
             @Min(0) @DefaultValue("31536000000") long subscriptionMillis,
             @DefaultValue("true") boolean encryptedAddress) {
     }
@@ -108,10 +108,8 @@ public record EmuProperties(
 
     /**
      * @param directory dossier du client Dofus (celui qui contient Dofus.exe) ; vide si inconnu
-     * @param adminMenu panel admin (Maj + clic) installé dans le client : vide pour celui du serveur, chemin
-     *                  d'un menuadmin.xml à soi, ou « none » pour ne pas toucher au fichier du client
      */
-    public record Client(@NotNull @DefaultValue("") String directory, @NotNull @DefaultValue("") String adminMenu) {
+    public record Client(@NotNull @DefaultValue("") String directory) {
     }
 
     /**

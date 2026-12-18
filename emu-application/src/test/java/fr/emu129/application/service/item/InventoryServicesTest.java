@@ -34,6 +34,7 @@ import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
@@ -110,8 +111,11 @@ class InventoryServicesTest {
                     new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
             progressions,
             new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives));
-    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, lives,
-            new SplittableRandom(1));
+    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
+            new Consumables(presence, lives, progressions, spellbooks, inventories,
+                    new Gifts(templates, inventories, new SplittableRandom(1)),
+                    new SavePoints(characters, new MapPosition(MAP, 311)),
+                    new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;

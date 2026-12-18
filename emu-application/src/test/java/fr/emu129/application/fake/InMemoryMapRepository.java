@@ -10,6 +10,7 @@ import java.util.TreeMap;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapPlace;
 
 public final class InMemoryMapRepository implements MapRepository {
@@ -17,6 +18,7 @@ public final class InMemoryMapRepository implements MapRepository {
     private final Map<Integer, GameMap> maps = new TreeMap<>();
     private final Map<Integer, String[]> zones = new HashMap<>();
     private final Map<Integer, FightPlaces> fightPlaces = new HashMap<>();
+    private final Map<Integer, MapCapabilities> capabilities = new HashMap<>();
     private int updateCalls;
 
     @Override
@@ -84,6 +86,16 @@ public final class InMemoryMapRepository implements MapRepository {
         } else {
             fightPlaces.put(mapId, places);
         }
+    }
+
+    @Override
+    public MapCapabilities findCapabilities(int mapId) {
+        return capabilities.getOrDefault(mapId, MapCapabilities.NONE);
+    }
+
+    /** Pour préparer un test : ce que la carte interdit. */
+    public void restrict(int mapId, MapCapabilities restrictions) {
+        capabilities.put(mapId, restrictions);
     }
 
     /** Pour préparer un test : cellules de placement des combats d'une carte. */

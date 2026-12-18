@@ -109,9 +109,7 @@ public final class GameMessageParser {
             case "SM" -> parseSpellMove(raw, body);
             case "OM" -> parseItemMove(raw, body);
             case "Od" -> parseItemDestruction(raw, body);
-            case "OU" -> Numbers.parseLong(body.split("\\|", -1)[0])
-                    .<ClientMessage>map(GameRequest.ItemUse::new)
-                    .orElseGet(() -> new ClientMessage.Malformed(raw, "item id is not a number"));
+            case "OU" -> parseItemUse(raw, body);
             case "ER" -> parseExchangeRequest(raw, body);
             case "EA" -> new GameRequest.ExchangeAccept();
             case "EK" -> new GameRequest.ExchangeReady();
@@ -181,6 +179,19 @@ public final class GameMessageParser {
         return id.isPresent() && quantity.isPresent()
                 ? new GameRequest.ItemDestruction(id.get(), quantity.get())
                 : new ClientMessage.Malformed(raw, "id and quantity must be numbers");
+    }
+
+    /** OU id[|cible[|cellule]] : la cible est vide quand on vise une cellule. */
+    private static ClientMessage parseItemUse(String raw, String body) {
+        String[] fields = body.split("\\|", -1);
+        Optional<Long> id = Numbers.parseLong(fields[0]);
+        if (id.isEmpty()) {
+            return new ClientMessage.Malformed(raw, "item id is not a number");
+        }
+        OptionalInt cell = fields.length > 2
+                ? Numbers.parseInt(fields[2]).map(OptionalInt::of).orElseGet(OptionalInt::empty)
+                : OptionalInt.empty();
+        return new GameRequest.ItemUse(id.get(), cell);
     }
 
     /** ER type|cible, parfois suivi d'une cellule. */

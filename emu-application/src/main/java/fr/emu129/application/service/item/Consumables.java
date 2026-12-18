@@ -1,0 +1,186 @@
+package fr.emu129.application.service.item;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.random.RandomGenerator;
+
+import fr.emu129.application.port.in.game.TeleportUseCase;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.SavePoints;
+import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.UseAction;
+
+/**
+ * Applique ce que fait un objet à usage unique. Un objet n'est consommé que s'il sert à quelque chose : à vie
+ * pleine, un pain reste dans le sac ; un poisson qui rend de la vie et donne de la sagesse sert encore pour la
+ * sagesse. Une carte interdite à la téléportation refuse la potion de rappel et les potions de cité.
+ */
+public final class Consumables {
+
+    private final PresenceRegistry presence;
+    private final Lives lives;
+    private final Progressions progressions;
+    private final Spellbooks spellbooks;
+    private final Inventories inventories;
+    private final Gifts gifts;
+    private final SavePoints savePoints;
+    private final TeleportUseCase teleport;
+    private final MapRepository maps;
+    private final RandomGenerator random;
+
+    public Consumables(PresenceRegistry presence, Lives lives, Progressions progressions, Spellbooks spellbooks,
+                       Inventories inventories, Gifts gifts, SavePoints savePoints, TeleportUseCase teleport,
+                       MapRepository maps, RandomGenerator random) {
+        this.presence = Objects.requireNonNull(presence, "presence");
+        this.lives = Objects.requireNonNull(lives, "lives");
+        this.progressions = Objects.requireNonNull(progressions, "progressions");
+        this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
+        this.inventories = Objects.requireNonNull(inventories, "inventories");
+        this.gifts = Objects.requireNonNull(gifts, "gifts");
+        this.savePoints = Objects.requireNonNull(savePoints, "savePoints");
+        this.teleport = Objects.requireNonNull(teleport, "teleport");
+        this.maps = Objects.requireNonNull(maps, "maps");
+        this.random = Objects.requireNonNull(random, "random");
+    }
+
+    /** Ce qu'il advient de l'objet. */
+    public enum Outcome {
+        /** Utilisé : il faut en retirer un exemplaire. */
+        USED,
+        /** Rien ne changerait : l'objet reste dans le sac. */
+        USELESS,
+        /** La carte l'interdit (téléportation) : l'objet reste dans le sac. */
+        FORBIDDEN_ON_MAP
+    }
+
+    /**
+     * Vérifie que l'objet sert à quelque chose, le consomme, joue l'attitude puis applique ce qui sert.
+     *
+     * @param cell    cellule visée (fée d'artifice)
+     * @param consume retire l'exemplaire utilisé, appelé seulement s'il sert
+     */
+    public Outcome use(OnlinePlayer player, ItemUse use, OptionalInt cell, Runnable consume) {
+        PlayerCharacter character = lives.current(player.character());
+        List<UseAction> useful = use.actions().stream()
+                .filter(action -> verdict(player, character, action, cell) == Verdict.USEFUL)
+                .toList();
+        if (use.actions().stream().anyMatch(action -> verdict(player, character, action, cell)
+                == Verdict.FORBIDDEN_ON_MAP)) {
+            player.connection().notify(new GameNotification.ForbiddenOnMap());
+            return Outcome.FORBIDDEN_ON_MAP;
+        }
+        if (useful.isEmpty()) {
+            return Outcome.USELESS;
+        }
+        consume.run();
+        use.emote().ifPresent(emote -> tellMap(player,
+                new GameNotification.EmotePlayed(character.id(), OptionalInt.of(emote))));
+        useful.forEach(action -> apply(player, action, cell));
+        return Outcome.USED;
+    }
+
+    private enum Verdict { USEFUL, USELESS, FORBIDDEN_ON_MAP }
+
+    private Verdict verdict(OnlinePlayer player, PlayerCharacter character, UseAction action, OptionalInt cell) {
+        return switch (action) {
+            case UseAction.RestoreLife life -> character.lifeLost() > 0 ? Verdict.USEFUL : Verdict.USELESS;
+            // Pas encore d'énergie perdue (ni mort, ni déconnexion qui en coûte) : elle est toujours pleine.
+            case UseAction.RestoreEnergy energy -> Verdict.USELESS;
+            case UseAction.ReturnToSavePoint back -> teleportVerdict(player, savePoints.of(character.id()).mapId());
+            case UseAction.Teleport destination -> teleportVerdict(player, destination.mapId());
+            case UseAction.LearnSpell learn ->
+                    spellbooks.load(character.id()).find(learn.spellId()).isPresent() ? Verdict.USELESS
+                            : Verdict.USEFUL;
+            case UseAction.LaunchFirework firework -> cell.isPresent() && cell.getAsInt() >= 0 ? Verdict.USEFUL
+                    : Verdict.USELESS;
+            case UseAction.Ranged ranged -> ranged.max() > 0 ? Verdict.USEFUL : Verdict.USELESS;
+            case UseAction.GiveItem gift -> Verdict.USEFUL;
+        };
+    }
+
+    /** Interdit là où la carte l'interdit ; inutile si l'on est déjà sur la carte d'arrivée. */
+    private Verdict teleportVerdict(OnlinePlayer player, int destinationMapId) {
+        if (!maps.findCapabilities(player.mapId()).allowsTeleport()) {
+            return Verdict.FORBIDDEN_ON_MAP;
+        }
+        return player.mapId() == destinationMapId ? Verdict.USELESS : Verdict.USEFUL;
+    }
+
+    private void apply(OnlinePlayer player, UseAction action, OptionalInt cell) {
+        CharacterId id = player.character().id();
+        switch (action) {
+            case UseAction.RestoreLife life -> {
+                int restored = lives.heal(id, life.roll(random));
+                notify(id, new GameNotification.LifeRestored(restored));
+                inventories.showSheet(id);
+            }
+            case UseAction.RestoreEnergy energy -> {
+                // Jamais utile tant que l'énergie ne baisse pas (voir verdict).
+            }
+            case UseAction.GainExperience experience -> {
+                int gained = experience.roll(random);
+                notify(id, new GameNotification.ExperienceGained(gained));
+                progressions.gainExperience(id, gained);
+            }
+            case UseAction.GainCharacteristic gain -> {
+                int points = gain.roll(random);
+                progressions.find(id).ifPresent(character -> {
+                    progressions.save(character.gainingCharacteristic(gain.characteristic(), points));
+                    notify(id, new GameNotification.CharacteristicGained(gain.characteristic(), points));
+                    progressions.showSheet(id);
+                });
+            }
+            case UseAction.GainCharacteristicPoints gain -> {
+                int points = gain.roll(random);
+                progressions.find(id).ifPresent(character -> {
+                    progressions.save(character.gainingPoints(points, 0));
+                    notify(id, new GameNotification.CharacteristicPointsGained(points));
+                    progressions.showSheet(id);
+                });
+            }
+            case UseAction.GainSpellPoints gain -> {
+                int points = gain.roll(random);
+                progressions.find(id).ifPresent(character -> {
+                    progressions.save(character.gainingPoints(0, points));
+                    notify(id, new GameNotification.SpellPointsGained(points));
+                    progressions.showSheet(id);
+                });
+            }
+            case UseAction.GainKamas kamas -> inventories.giveKamas(id, kamas.roll(random));
+            case UseAction.ReturnToSavePoint back -> {
+                MapPosition savePoint = savePoints.of(id);
+                teleport.teleport(id, savePoint.mapId(), OptionalInt.of(savePoint.cellId()));
+            }
+            case UseAction.Teleport destination ->
+                    teleport.teleport(id, destination.mapId(), OptionalInt.of(destination.cellId()));
+            case UseAction.LearnSpell learn -> {
+                Spellbook taught = spellbooks.load(id).teach(learn.spellId(), 1);
+                spellbooks.save(id, taught);
+                notify(id, new GameNotification.SpellsChanged(taught));
+                notify(id, new GameNotification.SpellLearned(learn.spellId()));
+            }
+            case UseAction.GiveItem gift -> gifts.giveItem(id, gift.templateId(), gift.quantity(), false);
+            case UseAction.LaunchFirework firework -> tellMap(player,
+                    new GameNotification.FireworkLaunched(id, cell.orElseThrow(), firework.gfx(), firework.size()));
+        }
+    }
+
+    private void notify(CharacterId id, GameNotification notification) {
+        presence.find(id).ifPresent(online -> online.connection().notify(notification));
+    }
+
+    private void tellMap(OnlinePlayer player, GameNotification notification) {
+        presence.playersOn(player.mapId()).forEach(onMap -> onMap.connection().notify(notification));
+    }
+}

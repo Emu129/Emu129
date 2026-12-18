@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
+import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightTeam;
@@ -32,6 +33,14 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String SPELL_LEARNED = "03";
     /** « Tu as récupéré %1 points de vie. » */
     static final String LIFE_RESTORED = "01";
+    /** « Tu as gagné %1 points d'expérience. » */
+    static final String EXPERIENCE_GAINED = "08";
+    /** « Tu as gagné %1 points de caractéristique. » */
+    static final String CHARACTERISTIC_POINTS_GAINED = "015";
+    /** « Tu as gagné %1 points de sort. » */
+    static final String SPELL_POINTS_GAINED = "016";
+    /** « Cette action n'est pas autorisée sur cette carte. » */
+    static final String FORBIDDEN_ON_MAP = "113";
     /** Couleur des messages du serveur sur le combat. */
     private static final String NOTICE_COLOR = "888888";
     /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
@@ -112,6 +121,18 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.LifeRegeneration(changed.intervalMillis()));
             case GameNotification.LifeRestored restored ->
                     sink.send(new ChatResponse.InfoMessage(LIFE_RESTORED, String.valueOf(restored.points())));
+            case GameNotification.ExperienceGained gained ->
+                    sink.send(new ChatResponse.InfoMessage(EXPERIENCE_GAINED, String.valueOf(gained.points())));
+            case GameNotification.CharacteristicGained gained -> sink.send(new ChatResponse.InfoMessage(
+                    characteristicGained(gained.characteristic()), String.valueOf(gained.points())));
+            case GameNotification.CharacteristicPointsGained gained -> sink.send(new ChatResponse.InfoMessage(
+                    CHARACTERISTIC_POINTS_GAINED, String.valueOf(gained.points())));
+            case GameNotification.SpellPointsGained gained ->
+                    sink.send(new ChatResponse.InfoMessage(SPELL_POINTS_GAINED, String.valueOf(gained.points())));
+            case GameNotification.ForbiddenOnMap forbidden ->
+                    sink.send(new ChatResponse.InfoMessage(FORBIDDEN_ON_MAP, ""));
+            case GameNotification.FireworkLaunched launched -> sink.send(new InGameResponse.FireworkLaunched(
+                    launched.characterId().value(), launched.cellId(), launched.gfx(), launched.size()));
             case GameNotification.SpellLearned learned ->
                     sink.send(new ChatResponse.InfoMessage(SPELL_LEARNED, String.valueOf(learned.spellId())));
             case GameNotification.AccessoriesChanged changed -> sink.send(new InGameResponse.AccessoriesChanged(
@@ -422,4 +443,17 @@ final class SessionPlayerConnection implements PlayerConnection {
     private static String parameter(int value) {
         return value == 0 ? "" : String.valueOf(value);
     }
+
+    /** « Tu as gagné %1 points de sagesse » (09) à « … d'intelligence » (014). */
+    static String characteristicGained(Characteristic characteristic) {
+        return switch (characteristic) {
+            case WISDOM -> "09";
+            case STRENGTH -> "010";
+            case CHANCE -> "011";
+            case AGILITY -> "012";
+            case VITALITY -> "013";
+            case INTELLIGENCE -> "014";
+        };
+    }
+
 }

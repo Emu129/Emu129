@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.UseAction;
 
 /** Modèles d'objets de la base monde. */
 public interface ItemTemplateRepository {
@@ -22,4 +23,10 @@ public interface ItemTemplateRepository {
 
     /** Panoplies dont fait partie ce modèle d'objet. */
     List<ItemSet> findSetsContaining(int templateId);
+
+    /**
+     * Ce que fait le modèle quand on l'utilise, en plus de ses effets : destination d'une potion de cité, sort
+     * d'un parchemin, contenu d'un cadeau, fée d'artifice. Vide pour la plupart des objets.
+     */
+    List<UseAction> findUseActions(int templateId);
 }

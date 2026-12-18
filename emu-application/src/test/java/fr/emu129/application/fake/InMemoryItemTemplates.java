@@ -10,12 +10,14 @@ import java.util.TreeMap;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.UseAction;
 
 public final class InMemoryItemTemplates implements ItemTemplateRepository {
 
     private final Map<Integer, ItemTemplate> templates = new TreeMap<>();
     private final Map<Integer, List<ItemTemplate>> sales = new HashMap<>();
     private final Map<Integer, ItemSet> sets = new TreeMap<>();
+    private final Map<Integer, List<UseAction>> useActions = new HashMap<>();
 
     public InMemoryItemTemplates save(ItemTemplate... added) {
         for (ItemTemplate template : added) {
@@ -34,6 +36,17 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     public InMemoryItemTemplates saveSet(ItemSet set) {
         sets.put(set.id(), set);
         return this;
+    }
+
+    /** Pour préparer un test : ce que fait le modèle, en plus de ses effets, quand on l'utilise. */
+    public InMemoryItemTemplates useActions(int templateId, UseAction... actions) {
+        useActions.put(templateId, List.of(actions));
+        return this;
+    }
+
+    @Override
+    public List<UseAction> findUseActions(int templateId) {
+        return useActions.getOrDefault(templateId, List.of());
     }
 
     @Override

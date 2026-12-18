@@ -1452,6 +1452,17 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /**
+     * GA0;228;acteur;cellule,fichier,11,8,taille : le personnage lance une fée d'artifice. Le client joue le
+     * fichier clips/spells/fichier.swf sur la cellule (affichage 11) pendant que le lanceur prend la pose anim8.
+     */
+    record FireworkLaunched(long actorId, int cellId, int gfx, int size) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA0;228;" + actorId + ';' + cellId + ',' + gfx + ",11,8," + size;
+        }
+    }
+
     /** GDF|cellule;image;cliquable… : image d'objets du décor (puits vide…), et si l'on peut cliquer dessus. */
     record InteractiveObjectFrames(List<Frame> frames) implements InGameResponse {
 

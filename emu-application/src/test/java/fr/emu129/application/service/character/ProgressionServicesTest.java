@@ -32,6 +32,7 @@ import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ManageInventoryService;
@@ -95,8 +96,11 @@ class ProgressionServicesTest {
                     new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
             progressions,
             new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives));
-    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, lives,
-            new SplittableRandom(1));
+    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
+            new Consumables(presence, lives, progressions, spellbooks, inventories,
+                    new Gifts(templates, inventories, new SplittableRandom(1)),
+                    new SavePoints(characters, new MapPosition(MAP, 311)),
+                    new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection playerConnection = new RecordingConnection();
     private final PlayerCharacter admin;

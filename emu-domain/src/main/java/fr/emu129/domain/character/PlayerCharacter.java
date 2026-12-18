@@ -126,6 +126,12 @@ public record PlayerCharacter(
                 lifeLost);
     }
 
+    /** Points de base en plus dans une caractéristique, sans dépenser de points (parchemins…). */
+    public PlayerCharacter gainingCharacteristic(Characteristic characteristic, int points) {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, position,
+                baseCharacteristics.plus(characteristic, points), lifeLost);
+    }
+
     /** Le même personnage, à qui il manque ce nombre de points de vie. */
     public PlayerCharacter withLifeLost(int newLifeLost) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, position,

@@ -62,6 +62,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ManageInventoryService;
@@ -285,8 +286,17 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories, Lives lives) {
-        return new ManageInventoryService(presence, inventories, lives, new SplittableRandom());
+    Consumables consumables(PresenceRegistry presence, Lives lives, Progressions progressions, Spellbooks spellbooks,
+                            Inventories inventories, Gifts gifts, SavePoints savePoints, TeleportService teleport,
+                            MapRepository maps) {
+        return new Consumables(presence, lives, progressions, spellbooks, inventories, gifts, savePoints, teleport, maps,
+                new SplittableRandom());
+    }
+
+    @Bean
+    ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories,
+                                                  ItemTemplateRepository itemTemplates, Consumables consumables) {
+        return new ManageInventoryService(presence, inventories, itemTemplates, consumables);
     }
 
     @Bean

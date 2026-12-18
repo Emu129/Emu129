@@ -8,16 +8,22 @@ import fr.emu129.domain.item.Accessories;
 
 /**
  * Un personnage tel que les autres le voient sur la carte : qui il est, sur quelle cellule, tourné vers où,
- * ce qu'il porte de visible et la race de la dragodinde qu'il chevauche (vide s'il est à pied).
+ * ce qu'il porte de visible, la race de la dragodinde qu'il chevauche (vide s'il est à pied) et l'allure que lui
+ * a donnée un maître du jeu.
  */
 public record MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories,
-                       OptionalInt mount) {
+                       OptionalInt mount, Appearance appearance) {
 
     public MapActor {
         Objects.requireNonNull(character, "character");
         Objects.requireNonNull(orientation, "orientation");
         Objects.requireNonNull(accessories, "accessories");
         Objects.requireNonNull(mount, "mount");
+        Objects.requireNonNull(appearance, "appearance");
+    }
+
+    public MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories, OptionalInt mount) {
+        this(character, orientation, accessories, mount, Appearance.NORMAL);
     }
 
     public MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories) {

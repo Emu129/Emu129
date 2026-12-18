@@ -8,12 +8,14 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
 
 public final class InMemoryItemTemplates implements ItemTemplateRepository {
 
     private final Map<Integer, ItemTemplate> templates = new TreeMap<>();
     private final Map<Integer, List<ItemTemplate>> sales = new HashMap<>();
+    private final Map<Integer, ItemSet> sets = new TreeMap<>();
 
     public InMemoryItemTemplates save(ItemTemplate... added) {
         for (ItemTemplate template : added) {
@@ -27,6 +29,21 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
         save(sold);
         sales.computeIfAbsent(npcTemplateId, id -> new ArrayList<>()).addAll(List.of(sold));
         return this;
+    }
+
+    public InMemoryItemTemplates saveSet(ItemSet set) {
+        sets.put(set.id(), set);
+        return this;
+    }
+
+    @Override
+    public Optional<ItemSet> findSet(int setId) {
+        return Optional.ofNullable(sets.get(setId));
+    }
+
+    @Override
+    public List<ItemSet> findSetsNamed(String text) {
+        return sets.values().stream().filter(set -> set.isNamed(text)).toList();
     }
 
     @Override

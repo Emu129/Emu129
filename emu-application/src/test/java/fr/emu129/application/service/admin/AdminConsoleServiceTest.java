@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.SplittableRandom;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -60,6 +61,15 @@ import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.item.ItemSet;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.spell.SpellLevel;
+import fr.emu129.domain.world.Appearance;
+import fr.emu129.domain.world.Teleporter;
 
 class AdminConsoleServiceTest {
 
@@ -87,7 +97,8 @@ class AdminConsoleServiceTest {
     private final InMemoryItemTemplates itemTemplates = new InMemoryItemTemplates();
     private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
     private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
-    private final MapPopulations populations = new MapPopulations(npcs, monsters, new InMemoryTeleporters(),
+    private final InMemoryTeleporters teleporters = new InMemoryTeleporters();
+    private final MapPopulations populations = new MapPopulations(npcs, monsters, teleporters,
             new MapPopulator(new SplittableRandom(3)));
     private final InMemorySpellbookRepository spellbookRepository = new InMemorySpellbookRepository();
     private final Spellbooks spellbooks = new Spellbooks(spellbookRepository, new FixedBreeds());
@@ -105,7 +116,10 @@ class AdminConsoleServiceTest {
                     .save(new Dungeon(2, "Blop", OptionalInt.empty(), START_MAP, new MapPosition(OTHER_MAP, 203)))
                     .save(new Dungeon(3, "Blop Multicolore", OptionalInt.empty(), START_MAP,
                             new MapPosition(OTHER_MAP, 205))),
-                    characters, new SplittableRandom(6))));
+                    characters, new SplittableRandom(6))),
+            Optional.of(new PlayerCommands(presence, new TeleportService(presence, maps, characters, events))),
+            Optional.of(new CharacterCommands(progressions, spellbooks, combatData, presence)),
+            Optional.of(new WorldEditCommands(maps, teleporters)));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;
@@ -142,6 +156,150 @@ class AdminConsoleServiceTest {
     private PlayerCharacter character(String name) {
         return characters.add(new CharacterDraft(new AccountId(1), new CharacterName(name), Breed.IOP, Gender.MALE,
                 new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(START_MAP, 100)));
+    }
+
+    @Test
+    void whoListsThePlayersInGame() {
+        assertThat(console.execute(admin.id(), "WHO").lines()).extracting(ConsoleLine::text)
+                .containsExactly("2 joueurs en jeu :",
+                        "Gardien, niveau 1, carte " + START_MAP + " cellule 100, maître du jeu",
+                        "Joueur, niveau 1, carte " + START_MAP + " cellule 100");
+    }
+
+    @Test
+    void nameGoBringsThePlayerAndTellsTheirClientToLoadTheMap() {
+        console.execute(admin.id(), "TP " + OTHER_MAP + " 201");
+        neighbour.received().clear();
+
+        ConsoleReply reply = console.execute(admin.id(), "NAMEGO joueur");
+
+        assertThat(reply.lines()).singleElement().extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(presence.find(player.id()).orElseThrow().mapId()).isEqualTo(OTHER_MAP);
+        assertThat(neighbour.received()).filteredOn(GameNotification.TeleportedAway.class::isInstance)
+                .singleElement().isEqualTo(new GameNotification.TeleportedAway(player.id(),
+                        maps.findById(OTHER_MAP).orElseThrow()));
+        assertThat(console.execute(admin.id(), "NAMEGO personne").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+    }
+
+    @Test
+    void goNameJoinsThePlayerOnTheirMap() {
+        console.execute(admin.id(), "TP " + OTHER_MAP + " 201");
+
+        ConsoleReply reply = console.execute(admin.id(), "GONAME Joueur");
+
+        assertThat(reply.teleported()).hasValueSatisfying(
+                teleported -> assertThat(teleported.map().id()).isEqualTo(START_MAP));
+    }
+
+    @Test
+    void announceReachesEveryPlayer() {
+        console.execute(admin.id(), "ANNOUNCE Bonjour à tous");
+
+        assertThat(neighbour.received()).containsExactly(new GameNotification.Announcement("Bonjour à tous"));
+        assertThat(adminConnection.received()).containsExactly(new GameNotification.Announcement("Bonjour à tous"));
+    }
+
+    @Test
+    void morphAndSizeRedrawThePlayerForTheMapUntilDemorph() {
+        console.execute(admin.id(), "MORPH 1563 joueur");
+        console.execute(admin.id(), "SIZE 150 joueur");
+
+        assertThat(presence.find(player.id()).orElseThrow().appearance())
+                .isEqualTo(new Appearance(OptionalInt.of(1563), 150));
+        assertThat(adminConnection.received()).filteredOn(GameNotification.AppearanceChanged.class::isInstance)
+                .hasSize(2);
+
+        console.execute(admin.id(), "DEMORPH joueur");
+        assertThat(presence.find(player.id()).orElseThrow().appearance()).isEqualTo(Appearance.NORMAL);
+        assertThat(console.execute(admin.id(), "SIZE 5").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+    }
+
+    @Test
+    void capitalAndSpellPointsChangeThePointsWithoutGoingBelowZero() {
+        console.execute(admin.id(), "CAPITAL 10 joueur");
+        console.execute(admin.id(), "SPELLPOINT -5 joueur");
+
+        Progress progress = presence.find(player.id()).orElseThrow().character().progress();
+        assertThat(progress.characteristicPoints()).isEqualTo(10);
+        assertThat(progress.spellPoints()).isZero();
+    }
+
+    @Test
+    void learnSpellTeachesAnySpellAtTheWantedLevel() {
+        SpellLevel first = new SpellLevel(999, 1, 1, 4, new SpellLevel.CastRange(0, 6, false, false, false, false),
+                0, 0, false, SpellLevel.CastLimits.NONE, List.of(), List.of(), Set.of(), Set.of());
+        SpellLevel second = new SpellLevel(999, 2, 1, 4, new SpellLevel.CastRange(0, 6, false, false, false, false),
+                0, 0, false, SpellLevel.CastLimits.NONE, List.of(), List.of(), Set.of(), Set.of());
+        combatData.save(new Spell(999, "Test", List.of(first, second)));
+
+        console.execute(admin.id(), "LEARNSPELL 999 joueur");
+        assertThat(spellbookRepository.load(player.id()).find(999)).hasValue(new SpellSlot(999, 1, 1));
+        assertThat(neighbour.received()).contains(new GameNotification.SpellLearned(999));
+
+        console.execute(admin.id(), "LEARNSPELL 999 2 joueur");
+        assertThat(spellbookRepository.load(player.id()).find(999)).hasValue(new SpellSlot(999, 2, 1));
+        assertThat(console.execute(admin.id(), "LEARNSPELL 999 3").lines()).singleElement()
+                .extracting(ConsoleLine::text).isEqualTo("Test (999) a les niveaux 1 à 2.");
+    }
+
+    @Test
+    void itemKamasAndItemSetCanGoToAnotherPlayer() {
+        itemTemplates.save(new ItemTemplate(2411, "Coiffe", 16, ItemSuperType.HAT, 1, 10, 100, List.of()),
+                new ItemTemplate(2414, "Cape", 17, ItemSuperType.CAPE, 1, 10, 100, List.of()));
+        itemTemplates.saveSet(new ItemSet(1, "Panoplie du Bouftou", List.of(2411, 2414)));
+
+        console.execute(admin.id(), "ITEM 2411 2 MAX joueur");
+        console.execute(admin.id(), "KAMAS 500 Joueur");
+        console.execute(admin.id(), "ITEMSET 1 MAX joueur");
+
+        assertThat(neighbour.received()).containsSubsequence(new GameNotification.ItemsReceived(2411, 2),
+                new GameNotification.KamasReceived(500), new GameNotification.ItemsReceived(2411, 1),
+                new GameNotification.ItemsReceived(2414, 1));
+        assertThat(adminConnection.received()).noneMatch(GameNotification.ItemsReceived.class::isInstance);
+        assertThat(console.execute(admin.id(), "ITEMSET bouf").lines()).extracting(ConsoleLine::text)
+                .containsExactly("1 : Panoplie du Bouftou (2 objets)");
+        assertThat(console.execute(admin.id(), "KAMAS 500 personne").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+    }
+
+    @Test
+    void fightPosEditsThePlacementCellsOfTheMap() {
+        console.execute(admin.id(), "FIGHTPOS ADD 1 100");
+        console.execute(admin.id(), "FIGHTPOS ADD 2 120");
+        console.execute(admin.id(), "FIGHTPOS ADD 2");
+
+        assertThat(maps.findFightPlaces(START_MAP)).hasValue(new FightPlaces(List.of(), List.of(120, 100)));
+
+        console.execute(admin.id(), "FIGHTPOS DEL 120");
+        assertThat(maps.findFightPlaces(START_MAP)).hasValue(new FightPlaces(List.of(), List.of(100)));
+        console.execute(admin.id(), "FIGHTPOS CLEAR");
+        assertThat(maps.findFightPlaces(START_MAP)).isEmpty();
+    }
+
+    @Test
+    void triggerAddsAndRemovesAnExitOnTheGameMasterCell() {
+        assertThat(console.execute(admin.id(), "TRIGGER ADD " + OTHER_MAP + " 200").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+
+        console.execute(admin.id(), "TRIGGER ADD " + OTHER_MAP + " 201");
+
+        assertThat(teleporters.findAt(new MapPosition(START_MAP, 100))).hasValue(new Teleporter(
+                new MapPosition(START_MAP, 100), new MapPosition(OTHER_MAP, 201)));
+        assertThat(console.execute(admin.id(), "TRIGGER").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Cellule 100 vers la carte " + OTHER_MAP + ", cellule 201");
+
+        console.execute(admin.id(), "TRIGGER DEL");
+        assertThat(teleporters.findAt(new MapPosition(START_MAP, 100))).isEmpty();
+    }
+
+    @Test
+    void namesCommandsOnceAndResolvesAliases() {
+        assertThat(console.commandNames()).startsWith("HELP", "WHERE", "TELEPORT").contains("DUNGEON")
+                .doesNotContain("TP").doesNotHaveDuplicates();
+        assertThat(console.commandName("tp")).hasValue("TELEPORT");
+        assertThat(console.commandName("hop")).isEmpty();
     }
 
     @Test
@@ -234,7 +392,7 @@ class AdminConsoleServiceTest {
         assertThat(errorOf("TP 1")).contains("aucune cellule praticable");
         assertThat(errorOf("TP abc")).startsWith("Usage");
         assertThat(errorOf("DANSE")).contains("Commande inconnue");
-        assertThat(console.execute(admin.id(), "help").lines()).hasSize(18);
+        assertThat(console.execute(admin.id(), "help").lines()).hasSize(console.commandNames().size());
         assertThat(errorOf("WIN")).as("no fight here").contains("pas en combat");
     }
 

@@ -32,6 +32,8 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String LIFE_RESTORED = "01";
     /** Couleur des messages du serveur sur le combat. */
     private static final String NOTICE_COLOR = "888888";
+    /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
+    private static final String ANNOUNCEMENT_COLOR = "FF00FF";
 
     private final MessageSink sink;
     /** Canaux coupés par le joueur (cC-) : leurs messages ne lui sont pas transmis. */
@@ -111,6 +113,15 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new ChatResponse.InfoMessage(SPELL_LEARNED, String.valueOf(learned.spellId())));
             case GameNotification.AccessoriesChanged changed -> sink.send(new InGameResponse.AccessoriesChanged(
                     changed.characterId().value(), InGameMapper.toAccessories(changed.accessories())));
+            case GameNotification.AppearanceChanged changed ->
+                    sink.send(new InGameResponse.ActorRefreshed(InGameMapper.toActor(changed.actor())));
+            case GameNotification.TeleportedAway away -> {
+                sink.send(new InGameResponse.MapChangeStarted(away.characterId().value()));
+                sink.send(new InGameResponse.MapData(away.map().id(), away.map().version(), away.map().key()));
+                sink.send(new InGameResponse.FightCount(0));
+            }
+            case GameNotification.Announcement announcement ->
+                    sink.send(new ChatResponse.ServerNotice(announcement.text(), ANNOUNCEMENT_COLOR));
             case GameNotification.TradeRequested requested -> sink.send(new InGameResponse.TradeRequested(
                     requested.initiator().value(), requested.target().value()));
             case GameNotification.TradeOpened opened -> sink.send(new InGameResponse.TradeOpened());

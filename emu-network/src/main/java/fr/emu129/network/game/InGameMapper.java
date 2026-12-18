@@ -89,7 +89,8 @@ final class InGameMapper {
     static PlayerView toActor(MapActor actor) {
         PlayerCharacter character = actor.character();
         return new PlayerView(actor.cellId(), actor.orientation().id(), character.id().value(),
-                character.name().value(), character.breed().id(), character.skin(), DEFAULT_SCALE,
+                character.name().value(), character.breed().id(),
+                actor.appearance().morph().orElse(character.skin()), actor.appearance().scale(),
                 character.gender().id(), NEUTRAL, character.level().value(), rgb(character.colors().primary()),
                 rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
                 toAccessories(actor.accessories()), actor.mount().orElse(0));

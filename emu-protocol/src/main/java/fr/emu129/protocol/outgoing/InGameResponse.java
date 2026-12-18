@@ -187,6 +187,21 @@ public sealed interface InGameResponse extends ServerMessage {
     }
 
     /** GM|+... : joueurs, PNJ ou groupes de monstres ajoutés sur la carte, une entrée « + » chacun. */
+    /** GM|~ : un acteur déjà sur la carte est redessiné (nouvelle allure). */
+    record ActorRefreshed(ActorView actor) implements InGameResponse {
+
+        public ActorRefreshed {
+            Objects.requireNonNull(actor, "actor");
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("GM|~");
+            actor.appendTo(message);
+            return message.toString();
+        }
+    }
+
     record ActorsAdded(List<ActorView> actors) implements InGameResponse {
 
         public ActorsAdded {

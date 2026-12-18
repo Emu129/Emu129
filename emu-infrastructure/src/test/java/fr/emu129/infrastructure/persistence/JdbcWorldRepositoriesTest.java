@@ -27,6 +27,7 @@ import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.monster.FixedMonsterGroup;
@@ -142,6 +143,42 @@ class JdbcWorldRepositoriesTest {
         assertThat(objects.findHouseDoor(new MapPosition(1144, 286)))
                 .as("no map of this house is linked to the rest of the world")
                 .hasValueSatisfying(door -> assertThat(door.inside()).isEmpty());
+    }
+
+    @Test
+    void gameMastersEditFightPlacesAndExitsOfAMap() {
+        FightPlaces original = maps.findFightPlaces(5).orElseThrow();
+        try {
+            maps.saveFightPlaces(5, new FightPlaces(List.of(228), List.of(354, 339)));
+            assertThat(maps.findFightPlaces(5)).hasValue(new FightPlaces(List.of(228), List.of(354, 339)));
+            maps.saveFightPlaces(5, new FightPlaces(List.of(), List.of()));
+            assertThat(maps.findFightPlaces(5)).isEmpty();
+        } finally {
+            maps.saveFightPlaces(5, original);
+        }
+
+        JdbcTeleporterRepository exits = new JdbcTeleporterRepository(jdbc);
+        MapPosition cell = new MapPosition(ASTRUB_START, 1);
+        assertThat(exits.findAt(cell)).as("no exit there before the test").isEmpty();
+        exits.save(new Teleporter(cell, new MapPosition(ASTRUB_START, 300)));
+        exits.save(new Teleporter(cell, new MapPosition(ASTRUB_START, 311)));
+        assertThat(exits.findAt(cell)).hasValue(new Teleporter(cell, new MapPosition(ASTRUB_START, 311)));
+        exits.remove(cell);
+        assertThat(exits.findAt(cell)).isEmpty();
+    }
+
+    @Test
+    void readsItemSetsFromTheClient() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+
+        assertThat(templates.findSet(1)).hasValueSatisfying(set -> {
+            assertThat(set.name()).isEqualTo("Panoplie du Bouftou");
+            assertThat(set.templateIds()).hasSize(7).contains(2411);
+        });
+        assertThat(templates.findSetsNamed("VEGETATIF")).extracting(ItemSet::name)
+                .containsExactly("Panoplie Végétatif");
+        assertThat(templates.findSet(-1)).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_sets", Integer.class)).isEqualTo(140);
     }
 
     @Test

@@ -2,14 +2,9 @@ package fr.emu129.bootstrap.endtoend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.ByteArrayInputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.stream.IntStream;
-
-import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,17 +15,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.sqlite.SQLiteDataSource;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
 
 import fr.emu129.application.port.out.AccountRepository;
-import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.bootstrap.config.ServersLifecycle;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
-import fr.emu129.infrastructure.client.AdminMenuFile;
 import fr.emu129.protocol.codec.AddressCipher;
 import fr.emu129.protocol.codec.ConnectionKey;
 import fr.emu129.protocol.codec.PasswordCipher;
@@ -67,27 +58,6 @@ class PlayerJourneyTest {
 
     @Autowired
     private PasswordHasher passwordHasher;
-
-    @Autowired
-    private AdminConsoleService adminConsole;
-
-    /** Le panel admin (Maj + clic) propose au moins une entrée pour chaque commande de la console. */
-    @Test
-    void adminMenuOffersEveryConsoleCommand() throws Exception {
-        NodeList items = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                .parse(new ByteArrayInputStream(AdminMenuFile.builtInMenu())).getElementsByTagName("item");
-        List<String> commands = IntStream.range(0, items.getLength())
-                .mapToObj(index -> ((Element) items.item(index)).getAttribute("command").trim())
-                .filter(command -> !command.isEmpty())
-                .filter(command -> !command.startsWith("/")) // commandes du client lui-même, comme /debug
-                .toList();
-
-        assertThat(commands).as("every command of the menu is known to the console")
-                .allSatisfy(command -> assertThat(adminConsole.commandName(command.split("\\s+")[0])).isPresent());
-        assertThat(commands.stream().map(command -> adminConsole.commandName(command.split("\\s+")[0]))
-                .flatMap(Optional::stream).distinct())
-                .containsExactlyInAnyOrderElementsOf(adminConsole.commandNames());
-    }
 
     /** Un second compte : un même compte ne peut avoir qu'une connexion de jeu à la fois. */
     @BeforeEach

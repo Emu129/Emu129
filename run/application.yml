@@ -11,7 +11,6 @@ emu:
     image: ""                      # numéro d'une illustration de ton client (Eratz\Dofus\clips\artworks\servers\<n>.swf) ou chemin d'un .swf
   client:
     directory: "../../Eratz/Eratz/Dofus"
-    admin-menu: ""                 # panel admin (Maj + clic) : vide pour celui du serveur, chemin d'un menuadmin.xml, ou none
   game:
     port: 5555
     welcome-message: ""            # message affiché à chaque entrée en jeu, ex. "Bienvenue sur mon serveur !"

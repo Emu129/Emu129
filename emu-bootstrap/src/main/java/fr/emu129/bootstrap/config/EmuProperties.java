@@ -108,10 +108,8 @@ public record EmuProperties(
 
     /**
      * @param directory dossier du client Dofus (celui qui contient Dofus.exe) ; vide si inconnu
-     * @param adminMenu panel admin (Maj + clic) installé dans le client : vide pour celui du serveur, chemin
-     *                  d'un menuadmin.xml à soi, ou « none » pour ne pas toucher au fichier du client
      */
-    public record Client(@NotNull @DefaultValue("") String directory, @NotNull @DefaultValue("") String adminMenu) {
+    public record Client(@NotNull @DefaultValue("") String directory) {
     }
 
     /**

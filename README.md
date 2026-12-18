@@ -146,9 +146,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   en un clic, toutes les panoplies, et pour le personnage cliqué : points, sorts, objets, kamas, apparence et taille,
   le rejoindre ou le faire venir ; les cellules de combat et les sorties de la carte. Les commandes qui attendent un
   nombre ouvrent la console avec la commande déjà écrite.
-  Le client lit ce menu dans `menuadmin.xml`, à côté de `Dofus.exe` : le serveur l'y écrit à chaque lancement
-  (`emu.client.directory`). Un `menuadmin.xml` déjà présent est gardé en `menuadmin.xml.original`. Pour utiliser
-  ton propre menu, mets son chemin dans `emu.client.admin-menu` ; `none` laisse le fichier du client tel quel.
+  Le client lit ce menu dans `menuadmin.xml`, à côté de `Dofus.exe` : il est livré avec le client (dépôt
+  Emu129-client, `client/menuadmin.xml`), y compris la version Ruffle. Le serveur n'y touche pas.
   « Recharger ce menu » (dans Console) relit le fichier sans relancer le client.
   À l'entrée en jeu, le menu active le mode debug du client : les objets affichent leur numéro et le nom de la carte
   le sien. Si les numéros disparaissent après un changement de personnage, Console, « Afficher ou masquer les

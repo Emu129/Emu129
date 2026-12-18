@@ -34,6 +34,28 @@ class MovementPathTest {
     }
 
     @Test
+    void stopsInFrontOfAnInteractiveObjectRatherThanOnIt() {
+        StringBuilder data = new StringBuilder(WALKABLE.repeat(CELLS));
+        // Un objet interactif praticable (une poubelle, un zaap…) sur la cellule 133.
+        data.replace(133 * 10, 134 * 10, "HhGaeaacbs");
+        MapLayout layout = MapLayout.of(new GameMap(1, "v", "", WIDTH, 17, MapCoordinates.UNKNOWN, data.toString()));
+
+        MovementPath towardsObject = MovementPath.validate(layout, 100,
+                List.of(new PathStep(Orientation.EAST, 103), new PathStep(Orientation.SOUTH_EAST, 133))).orElseThrow();
+        MovementPath stopped = towardsObject.stoppedBeforeObject(layout).orElseThrow();
+        assertThat(stopped.destination()).isEqualTo(118);
+        assertThat(stopped.finalOrientation()).as("facing the object").isEqualTo(Orientation.SOUTH_EAST);
+
+        MovementPath alongTheRow = MovementPath.validate(layout, 100, List.of(new PathStep(Orientation.EAST, 103)))
+                .orElseThrow();
+        assertThat(alongTheRow.stoppedBeforeObject(layout)).contains(alongTheRow);
+
+        MovementPath oneStep = MovementPath.validate(layout, 118, List.of(new PathStep(Orientation.SOUTH_EAST, 133)))
+                .orElseThrow();
+        assertThat(oneStep.stoppedBeforeObject(layout)).as("already in front of it").isEmpty();
+    }
+
+    @Test
     void neighboursFollowTheDiamondGrid() {
         assertThat(Orientation.EAST.neighbourOf(100, WIDTH)).isEqualTo(101);
         assertThat(Orientation.SOUTH_EAST.neighbourOf(100, WIDTH)).isEqualTo(115);

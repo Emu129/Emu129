@@ -44,6 +44,7 @@ class ServerMessageEncodingTest {
     void encodesFightPlacementAndFighters() {
         assertThat(new InGameResponse.FightJoined(45000).encode()).isEqualTo("GJK2|0|1|0|45000|4");
         assertThat(new InGameResponse.FightJoined(45000, 0).encode()).isEqualTo("GJK2|0|1|0|45000|0");
+        assertThat(new InGameResponse.LifeRegenerationStopped(0).encode()).isEqualTo("ILF0");
         assertThat(new InGameResponse.ChallengeProposed(3, 12).encode()).isEqualTo("GA;900;3;12");
         assertThat(new InGameResponse.ChallengeAnswered(3, 12, true).encode()).isEqualTo("GA;901;12;3");
         assertThat(new InGameResponse.ChallengeAnswered(3, 12, false).encode()).isEqualTo("GA;902;12;3");

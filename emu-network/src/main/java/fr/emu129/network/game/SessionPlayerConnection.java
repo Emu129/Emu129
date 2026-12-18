@@ -147,6 +147,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.FightJoined(joined.placementMillis(), joined.type().code()));
                 sink.send(new InGameResponse.FightPlaces(joined.places().challengers(), joined.places().defenders(),
                         joined.team().id()));
+                // En combat, la vie ne remonte pas : le client arrête son compteur (relancé par ILS en sortant)
+                sink.send(new InGameResponse.LifeRegenerationStopped(0));
             }
             case GameNotification.FightersShown shown -> sink.send(new InGameResponse.ActorsAdded(
                     shown.fighters().stream().filter(Fighter::alive).map(InGameMapper::toFighter).toList()));

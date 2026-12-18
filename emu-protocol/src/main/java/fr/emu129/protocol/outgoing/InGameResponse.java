@@ -117,6 +117,17 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /**
+     * ILF points : le client arrête de faire remonter la vie et annonce les points regagnés s'il y en a. Sans
+     * lui, le cœur continue de monter pendant un combat, jusqu'à la vie max, entre deux mises à jour du serveur.
+     */
+    record LifeRegenerationStopped(int restoredPoints) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ILF" + restoredPoints;
+        }
+    }
+
     /** GCK|1|nom : contexte de jeu créé (1 = hors combat). */
     record GameContextCreated(String characterName) implements InGameResponse {
         @Override

@@ -30,6 +30,7 @@ import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.WornItemSet;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MovementPath;
@@ -233,6 +234,28 @@ public sealed interface GameNotification {
         public AccessoriesChanged {
             Objects.requireNonNull(characterId, "characterId");
             Objects.requireNonNull(accessories, "accessories");
+        }
+    }
+
+    /** Un personnage de la carte change d'allure (MORPH, SIZE) : tous le redessinent. */
+    record AppearanceChanged(MapActor actor) implements GameNotification {
+        public AppearanceChanged {
+            Objects.requireNonNull(actor, "actor");
+        }
+    }
+
+    /** Un maître du jeu a envoyé le joueur sur une autre carte : son client doit la charger. */
+    record TeleportedAway(CharacterId characterId, GameMap map) implements GameNotification {
+        public TeleportedAway {
+            Objects.requireNonNull(characterId, "characterId");
+            Objects.requireNonNull(map, "map");
+        }
+    }
+
+    /** Annonce d'un maître du jeu, affichée à tous les joueurs en jeu. */
+    record Announcement(String text) implements GameNotification {
+        public Announcement {
+            Objects.requireNonNull(text, "text");
         }
     }
 

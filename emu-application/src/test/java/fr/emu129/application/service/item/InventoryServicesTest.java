@@ -94,7 +94,7 @@ class InventoryServicesTest {
                     .inSet(SET),
             new ItemTemplate(OTHER_HAT, "Coiffe du Tofu", 16, ItemSuperType.HAT, 1, 5, 800, List.of()),
             new ItemTemplate(HIGH_LEVEL_HAT, "Coiffe de Maître", 16, ItemSuperType.HAT, 150, 5, 90000, List.of()),
-            new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15, List.of()));
+            new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15, List.of())).saveSet(SET);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final InMemorySpellbookRepository spellbookRepository = new InMemorySpellbookRepository();

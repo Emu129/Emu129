@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -88,6 +89,23 @@ public final class JdbcMapRepository implements MapRepository {
         return jdbc.query("SELECT first_team, second_team FROM map_fight_places WHERE map_id = ?",
                 (row, rowNumber) -> new FightPlaces(cells(row.getString("first_team")),
                         cells(row.getString("second_team"))), mapId).stream().findFirst();
+    }
+
+    @Override
+    public void saveFightPlaces(int mapId, FightPlaces places) {
+        if (places.challengers().isEmpty() && places.defenders().isEmpty()) {
+            jdbc.update("DELETE FROM map_fight_places WHERE map_id = ?", mapId);
+            return;
+        }
+        jdbc.update("""
+                INSERT INTO map_fight_places (map_id, first_team, second_team) VALUES (?, ?, ?)
+                ON CONFLICT (map_id) DO UPDATE
+                SET first_team = excluded.first_team, second_team = excluded.second_team""",
+                mapId, join(places.challengers()), join(places.defenders()));
+    }
+
+    private static String join(List<Integer> cells) {
+        return cells.stream().map(String::valueOf).collect(Collectors.joining(","));
     }
 
     /** « 12,34,56 » devient la liste des cellules. */

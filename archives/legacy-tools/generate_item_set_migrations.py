@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Génère V31__create_item_sets.sql : panoplies du client et leurs bonus.
+"""Génère V32__add_item_set_bonuses.sql : bonus des panoplies de V31 (nom et objets, tirés du lang du client).
 
-Le nom et les objets de chaque panoplie viennent du lang du client (itemsets_fr_*.swf) ; le client 1.29.1
+Le nombre d'objets de chaque panoplie vient du lang du client (itemsets_fr_*.swf) ; le client 1.29.1
 n'a pas les bonus, que le serveur lui envoie (paquet OS) : ils viennent de la base d'iCore 0.2.7
 (archives/icore-0.2.7/database/database.sql, table itemsets, colonne bonus : « effet:valeur,… » pour
 2 objets, puis « ; » et ceux pour 3 objets, etc.). Les objets absents de item_templates sont ignorés.
@@ -68,28 +68,11 @@ print(f"sets={len(set_rows)} items={len(item_rows)} bonuses={len(bonus_rows)} "
       f"skipped_items={skipped_items} without_bonus={len(set(sets) - set(bonuses))}", file=sys.stderr)
 
 lines = [
-    "-- Panoplies du client (lang itemsets) : leur nom et leurs objets, dans l'ordre du client. Les objets absents de",
-    "-- item_templates sont ignorés, et les panoplies dont aucun objet n'y est.",
-    "--",
-    "-- Bonus selon le nombre d'objets portés (2 objets ou plus). Le client 1.29.1 ne les connaît pas : le serveur",
-    "-- les lui envoie (paquet OS). Ils viennent de la base d'iCore 0.2.7 (archives/icore-0.2.7, table itemsets).",
+    "-- Bonus des panoplies (V31) selon le nombre d'objets portés (2 objets ou plus), en valeur fixe d'un effet du",
+    "-- client (118 force, 125 vitalité…). Le client 1.29.1 ne les connaît pas : le serveur les lui envoie (paquet OS).",
+    "-- Ils viennent de la base d'iCore 0.2.7 (archives/icore-0.2.7, table itemsets).",
     "-- Généré par archives/legacy-tools/generate_item_set_migrations.py.",
     "",
-    "CREATE TABLE item_sets (",
-    "    id   INTEGER      NOT NULL PRIMARY KEY,",
-    "    name VARCHAR(200) NOT NULL",
-    ");",
-    "",
-    "CREATE TABLE item_set_items (",
-    "    set_id           INTEGER NOT NULL REFERENCES item_sets (id),",
-    "    position         INTEGER NOT NULL,",
-    "    item_template_id INTEGER NOT NULL REFERENCES item_templates (id),",
-    "    PRIMARY KEY (set_id, position)",
-    ");",
-    "",
-    "CREATE INDEX idx_item_set_items_template ON item_set_items (item_template_id);",
-    "",
-    "-- Valeur fixe d'un effet du client (118 force, 125 vitalité…), pour item_count objets de la panoplie portés.",
     "CREATE TABLE item_set_bonuses (",
     "    set_id     INTEGER NOT NULL REFERENCES item_sets (id),",
     "    item_count INTEGER NOT NULL CHECK (item_count >= 2),",
@@ -98,12 +81,6 @@ lines = [
     "    value      INTEGER NOT NULL,",
     "    PRIMARY KEY (set_id, item_count, position)",
     ");",
-    "",
-    "INSERT INTO item_sets (id, name) VALUES",
-    ",\n".join(set_rows) + ";",
-    "",
-    "INSERT INTO item_set_items (set_id, position, item_template_id) VALUES",
-    ",\n".join(item_rows) + ";",
     "",
     "INSERT INTO item_set_bonuses (set_id, item_count, position, effect_id, value) VALUES",
     ",\n".join(bonus_rows) + ";",

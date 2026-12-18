@@ -15,6 +15,7 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
 
     private final Map<Integer, ItemTemplate> templates = new TreeMap<>();
     private final Map<Integer, List<ItemTemplate>> sales = new HashMap<>();
+    private final Map<Integer, ItemSet> sets = new TreeMap<>();
 
     public InMemoryItemTemplates save(ItemTemplate... added) {
         for (ItemTemplate template : added) {
@@ -30,6 +31,21 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
         return this;
     }
 
+    public InMemoryItemTemplates saveSet(ItemSet set) {
+        sets.put(set.id(), set);
+        return this;
+    }
+
+    @Override
+    public Optional<ItemSet> findSet(int setId) {
+        return Optional.ofNullable(sets.get(setId));
+    }
+
+    @Override
+    public List<ItemSet> findSetsNamed(String text) {
+        return sets.values().stream().filter(set -> set.isNamed(text)).toList();
+    }
+
     @Override
     public List<ItemTemplate> findSoldBy(int npcTemplateId) {
         return List.copyOf(sales.getOrDefault(npcTemplateId, List.of()));
@@ -38,11 +54,5 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     @Override
     public Optional<ItemTemplate> findById(int id) {
         return Optional.ofNullable(templates.get(id));
-    }
-
-    @Override
-    public Optional<ItemSet> findItemSet(int id) {
-        return templates.values().stream().flatMap(template -> template.itemSet().stream())
-                .filter(set -> set.id() == id).findFirst();
     }
 }

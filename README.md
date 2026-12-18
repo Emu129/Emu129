@@ -110,9 +110,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `WHERE` | carte, coordonnées, zone et cellule où tu te trouves |
 | `TP <carte> [cellule]` | aller sur une carte par son numéro |
 | `TPPOS <x> <y> [zone]` | aller à des coordonnées ; la zone départage, ex. `TPPOS 0 0 incarnam` |
-| `ITEM <numéro> [quantité] [MAX]` | te donner un objet par son numéro ; `MAX` pour un jet parfait, ex. `ITEM 2411 MAX` (Coiffe du Bouftou) |
-| `ITEMSET <panoplie> [MAX]` | te donner tous les objets d'une panoplie par son numéro, ex. `ITEMSET 1` (Bouftou) |
-| `KAMAS <montant>` | te donner des kamas |
+| `ITEM <numéro> [quantité] [MAX] [personnage]` | donner un objet par son numéro (à toi par défaut) ; `MAX` pour un jet parfait, ex. `ITEM 2411 MAX` (Coiffe du Bouftou) |
+| `ITEMSET <numéro> [MAX] [personnage]` | donner un exemplaire de chaque objet d'une panoplie (140 panoplies du client) ; `ITEMSET <nom>` cherche une panoplie, ex. `ITEMSET bouftou` |
+| `KAMAS <montant> [personnage]` | donner des kamas (à toi par défaut) |
 | `LEVEL <niveau> [personnage]` | passer un personnage (toi par défaut, sinon par son nom, en jeu ou non) à un niveau. En montant, il gagne les points des niveaux passés et apprend ses sorts ; en baissant, tout son équipement retourne dans le sac, ses caractéristiques et ses sorts repartent de zéro avec tous les points de son nouveau niveau |
 | `LIFE <points\|MAX> [personnage]` | fixer la vie actuelle d'un personnage (toi par défaut), pour essayer la régénération ou le pain, ex. `LIFE 10` |
 | `SPELL <sort> [niveau]` | coût, portée, taux et effets d'un niveau de sort (1 par défaut), ex. `SPELL 141 6` (Pression) |
@@ -126,12 +126,35 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `DUNGEON [numéro\|nom]` | lister les donjons, ou entrer dans la première salle de l'un d'eux, ex. `DUNGEON bouftou` |
 | `WIN` | gagner tout de suite le combat en cours : tous les monstres tombent |
 | `NPCDEL [cellule]` | retirer le PNJ sur ta cellule ou juste à côté, ou celui de la cellule donnée |
+| `WHO` | les joueurs en jeu, avec leur niveau et leur carte |
+| `GONAME <personnage>` / `NAMEGO <personnage>` | rejoindre un joueur en jeu sur sa carte / le faire venir sur la tienne |
+| `ANNOUNCE <message>` | message affiché à tous les joueurs en jeu |
+| `MORPH <apparence> [personnage]` / `DEMORPH [personnage]` | prendre le dessin d'un monstre ou d'un PNJ par son numéro de gfx, ex. `MORPH 1563` (Larve Bleue), puis retrouver le sien ; vu par toute la carte, jusqu'à la déconnexion |
+| `SIZE <10 à 500> [personnage]` | taille du personnage en pourcentage (100 : normale), jusqu'à la déconnexion |
+| `CAPITAL <points> [personnage]` / `SPELLPOINT <points> [personnage]` | donner des points de caractéristiques / de sorts ; un nombre négatif en retire (sans descendre sous zéro) |
+| `LEARNSPELL <sort> [niveau] [personnage]` | apprendre un sort, de sa classe ou non, à un niveau (1 par défaut) ; un sort déjà connu change de niveau |
+| `FIGHTPOS [ADD <1\|2> [cellule] \| DEL [cellule] \| CLEAR]` | voir ou changer les cellules de placement des combats de la carte (équipe 1 rouge, 2 bleue ; ta cellule par défaut). Sans cellules, les combats se placent autour des combattants |
+| `TRIGGER [ADD <carte> <cellule> \| DEL [cellule]]` | voir les sorties de la carte (cellules qui changent de carte), en poser une sur ta cellule ou retirer celle d'une cellule |
 
-`MOBRULES`, `MOBPOOL ADD/DEL`, `NPCADD` et `NPCDEL` écrivent dans `data\world.db` et s'appliquent tout de
+- Panel admin : avec un compte maître du jeu, **Maj + clic** sur un personnage (le tien ou un autre, ou son nom
+  dans le tchat) ouvre un menu qui donne accès à toutes les commandes de la console sans les taper :
+  téléportations rapides (Incarnam, Astrub, Bonta, Brâkmar, village d'Amakna, tous les zaaps), donjons, choix
+  d'un objet dans la liste du client (normal ou jet parfait), kamas, niveau et vie du personnage cliqué,
+  monstres (choix dans la liste du client pour en poser, voir leur fiche ou les ajouter au pool de la carte),
+  PNJ, victoire du combat. Il propose aussi les temples et statues de classe, les boss et groupes célèbres à poser
+  en un clic, toutes les panoplies, et pour le personnage cliqué : points, sorts, objets, kamas, apparence et taille,
+  le rejoindre ou le faire venir ; les cellules de combat et les sorties de la carte. Les commandes qui attendent un
+  nombre ouvrent la console avec la commande déjà écrite.
+  Le client lit ce menu dans `menuadmin.xml`, à côté de `Dofus.exe` : le serveur l'y écrit à chaque lancement
+  (`emu.client.directory`). Un `menuadmin.xml` déjà présent est gardé en `menuadmin.xml.original`. Pour utiliser
+  ton propre menu, mets son chemin dans `emu.client.admin-menu` ; `none` laisse le fichier du client tel quel.
+  « Recharger ce menu » (dans Console) relit le fichier sans relancer le client.
+
+`MOBRULES`, `MOBPOOL ADD/DEL`, `NPCADD`, `NPCDEL`, `FIGHTPOS` et `TRIGGER` écrivent dans `data\world.db` et s'appliquent tout de
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : effets durables des sorts, mode marchand et hôtels de vente, banque, métiers.
+Pas encore : effets durables des sorts, mode marchand et hôtels de vente, métiers, alignement et grades, titres, guildes.
 
 ## Lancer
 

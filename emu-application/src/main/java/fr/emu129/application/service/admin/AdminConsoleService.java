@@ -26,6 +26,7 @@ import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.MapPlace;
 
@@ -66,6 +67,21 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                                Gifts gifts, MapCommands mapCommands, Progressions progressions,
                                CombatCommands combatCommands, Optional<FightService> fights,
                                Optional<Dungeons> dungeons) {
+        this(presence, maps, teleport, gifts, mapCommands, progressions, combatCommands, fights, dungeons,
+                Optional.empty(), Optional.empty(), Optional.empty());
+    }
+
+    /**
+     * @param playerCommands    joueurs en jeu et allure (WHO, GONAME, NAMEGO, ANNOUNCE, MORPH, DEMORPH, SIZE)
+     * @param characterCommands progression (CAPITAL, SPELLPOINT, LEARNSPELL)
+     * @param worldEdits        cellules de placement et sorties de la carte (FIGHTPOS, TRIGGER)
+     */
+    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions,
+                               CombatCommands combatCommands, Optional<FightService> fights,
+                               Optional<Dungeons> dungeons, Optional<PlayerCommands> playerCommands,
+                               Optional<CharacterCommands> characterCommands,
+                               Optional<WorldEditCommands> worldEdits) {
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.fights = Objects.requireNonNull(fights, "fights");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -83,12 +99,14 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("TPPOS", "TPPOS <x> <y> [zone]",
                 "aller sur une carte par ses coordonnées (zone : Incarnam, Amakna, Astrub…)",
                 this::teleportToCoordinates), "GOTO");
-        register(new Command("ITEM", "ITEM <numéro> [quantité] [MAX]",
-                "te donner un objet par son numéro, rangé dans ton sac (MAX : jet parfait)", this::giveItem), "OBJET");
-        register(new Command("ITEMSET", "ITEMSET <panoplie> [MAX]",
-                "te donner tous les objets d'une panoplie par son numéro (MAX : jets parfaits), ex. ITEMSET 1",
-                this::giveItemSet), "PANOPLIE");
-        register(new Command("KAMAS", "KAMAS <montant>", "te donner des kamas", this::giveKamas));
+        register(new Command("ITEM", "ITEM <numéro> [quantité] [MAX] [personnage]",
+                "donner un objet par son numéro (à toi par défaut), rangé dans le sac (MAX : jet parfait)",
+                this::giveItem), "OBJET");
+        register(new Command("ITEMSET", "ITEMSET <numéro|nom> [MAX] [personnage]",
+                "donner tous les objets d'une panoplie, ou chercher une panoplie par son nom", this::giveItemSet),
+                "PANOPLIE");
+        register(new Command("KAMAS", "KAMAS <montant> [personnage]", "donner des kamas (à toi par défaut)",
+                this::giveKamas));
         register(new Command("LEVEL", "LEVEL <niveau> [personnage]",
                 "passer un personnage (toi par défaut) à un niveau ; en baissant, son équipement est retiré, "
                         + "ses caractéristiques et ses sorts repartent de zéro", this::changeLevel), "NIVEAU", "LVL");
@@ -120,6 +138,45 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("DUNGEON", "DUNGEON [numéro|nom]",
                 "lister les donjons, ou entrer dans la première salle de l'un d'eux, ex. DUNGEON bouftou",
                 this::dungeon), "DONJON");
+        playerCommands.ifPresent(this::registerPlayerCommands);
+        characterCommands.ifPresent(this::registerCharacterCommands);
+        worldEdits.ifPresent(this::registerWorldEdits);
+    }
+
+    private void registerPlayerCommands(PlayerCommands players) {
+        register(new Command("WHO", "WHO", "les joueurs en jeu, leur niveau et leur carte", players::who), "QUI");
+        register(new Command("GONAME", "GONAME <personnage>", "rejoindre un joueur en jeu sur sa carte",
+                players::goToPlayer), "JOIN");
+        register(new Command("NAMEGO", "NAMEGO <personnage>", "faire venir un joueur en jeu sur ta carte",
+                players::bringPlayer));
+        register(new Command("ANNOUNCE", "ANNOUNCE <message>", "message affiché à tous les joueurs en jeu",
+                players::announce), "ANNONCE");
+        register(new Command("MORPH", "MORPH <apparence> [personnage]",
+                "prendre l'apparence d'un monstre ou d'un PNJ par son numéro de dessin, jusqu'à la déconnexion",
+                players::morph));
+        register(new Command("DEMORPH", "DEMORPH [personnage]", "retrouver son apparence et sa taille",
+                players::demorph));
+        register(new Command("SIZE", "SIZE <pourcentage> [personnage]",
+                "changer la taille d'un personnage (100 : normale), jusqu'à la déconnexion", players::size),
+                "TAILLE");
+    }
+
+    private void registerCharacterCommands(CharacterCommands characters) {
+        register(new Command("CAPITAL", "CAPITAL <points> [personnage]",
+                "donner (ou retirer) des points de caractéristiques", characters::characteristicPoints));
+        register(new Command("SPELLPOINT", "SPELLPOINT <points> [personnage]",
+                "donner (ou retirer) des points de sorts", characters::spellPoints), "SPELLPOINTS");
+        register(new Command("LEARNSPELL", "LEARNSPELL <sort> [niveau] [personnage]",
+                "apprendre un sort, de sa classe ou non, à un niveau (1 par défaut)", characters::learnSpell));
+    }
+
+    private void registerWorldEdits(WorldEditCommands edits) {
+        register(new Command("FIGHTPOS", "FIGHTPOS [ADD <1|2> [cellule] | DEL [cellule] | CLEAR]",
+                "voir ou changer les cellules de placement des combats de la carte (enregistré)",
+                edits::fightPlaces));
+        register(new Command("TRIGGER", "TRIGGER [ADD <carte> <cellule> | DEL [cellule]]",
+                "voir les sorties de la carte (cellules qui changent de carte), en poser une sur ta cellule ou en "
+                        + "retirer une (enregistré)", edits::exits));
     }
 
     @Override
@@ -140,6 +197,16 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
             return ConsoleReply.of(ConsoleLine.error("Commande inconnue : " + words[0] + ". Tape HELP."));
         }
         return command.action().apply(admin.get(), Arrays.asList(words).subList(1, words.length));
+    }
+
+    /** Noms des commandes, sans leurs alias, dans l'ordre de HELP. */
+    public List<String> commandNames() {
+        return commands.values().stream().distinct().map(Command::name).toList();
+    }
+
+    /** Nom de la commande désignée par un mot tapé (nom ou alias, sans tenir compte des majuscules). */
+    public Optional<String> commandName(String word) {
+        return Optional.ofNullable(commands.get(word.toUpperCase(Locale.ROOT))).map(Command::name);
     }
 
     private void register(Command command, String... aliases) {
@@ -190,6 +257,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
 
     private ConsoleReply giveItem(OnlinePlayer admin, List<String> arguments) {
         List<String> words = new ArrayList<>(arguments);
+        Optional<String> recipientName = recipientName(words);
         boolean perfect = !words.isEmpty() && words.getLast().equalsIgnoreCase("MAX");
         if (perfect) {
             words.removeLast();
@@ -198,29 +266,75 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         int quantity = words.size() < 2 ? 1 : number(words.get(1)).orElse(0);
         if (templateId.isEmpty() || words.size() > 2 || quantity < 1 || quantity > MAX_QUANTITY) {
             return ConsoleReply.of(ConsoleLine.error("Usage : ITEM <numéro> [quantité 1 à " + MAX_QUANTITY
-                    + "] [MAX]"));
+                    + "] [MAX] [personnage]"));
         }
-        return gifts.giveItem(admin.character().id(), templateId.get(), quantity, perfect)
+        Optional<PlayerCharacter> recipient = recipient(admin, recipientName);
+        if (recipient.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("Aucun personnage nommé " + recipientName.orElseThrow() + "."));
+        }
+        return gifts.giveItem(recipient.get().id(), templateId.get(), quantity, perfect)
                 .map(template -> ConsoleReply.of(ConsoleLine.success(quantity + " × " + template.name() + " ("
-                        + template.id() + ")" + (perfect ? ", jet parfait" : "") + " dans ton sac.")))
+                        + template.id() + ")" + (perfect ? ", jet parfait" : "") + " dans le sac de "
+                        + recipient.get().name().value() + ".")))
                 .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Aucun objet numéro " + templateId.get() + ".")));
     }
 
+    /** ITEMSET &lt;numéro&gt; [MAX] [personnage], ou ITEMSET &lt;nom&gt; pour chercher une panoplie. */
     private ConsoleReply giveItemSet(OnlinePlayer admin, List<String> arguments) {
-        List<String> words = new ArrayList<>(arguments);
+        String usage = "Usage : ITEMSET <numéro> [MAX] [personnage], ou ITEMSET <nom> pour chercher";
+        if (arguments.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error(usage));
+        }
+        Optional<Integer> setId = number(arguments.getFirst());
+        if (setId.isEmpty()) {
+            List<ItemSet> found = gifts.findSetsNamed(String.join(" ", arguments));
+            if (found.isEmpty()) {
+                return ConsoleReply.of(ConsoleLine.error("Aucune panoplie ne contient « " + String.join(" ", arguments)
+                        + " »."));
+            }
+            return new ConsoleReply(found.stream()
+                    .map(set -> ConsoleLine.info(set.id() + " : " + set.name() + " (" + set.templateIds().size()
+                            + " objets)"))
+                    .toList(), Optional.empty());
+        }
+        List<String> words = new ArrayList<>(arguments.subList(1, arguments.size()));
+        Optional<String> recipientName = recipientName(words);
         boolean perfect = !words.isEmpty() && words.getLast().equalsIgnoreCase("MAX");
         if (perfect) {
             words.removeLast();
         }
-        Optional<Integer> setId = words.size() == 1 ? number(words.getFirst()) : Optional.empty();
-        if (setId.isEmpty()) {
-            return ConsoleReply.of(ConsoleLine.error("Usage : ITEMSET <panoplie> [MAX]"));
+        if (!words.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error(usage));
         }
-        return gifts.giveItemSet(admin.character().id(), setId.get(), perfect)
-                .map(given -> ConsoleReply.of(ConsoleLine.success(given.set().name() + " (" + given.set().id()
-                        + ") : " + given.templates().size() + " objets" + (perfect ? ", jets parfaits" : "")
-                        + " dans ton sac.")))
+        Optional<PlayerCharacter> recipient = recipient(admin, recipientName);
+        if (recipient.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("Aucun personnage nommé " + recipientName.orElseThrow() + "."));
+        }
+        return gifts.giveSet(recipient.get().id(), setId.get(), perfect)
+                .map(set -> ConsoleReply.of(ConsoleLine.success(set.name() + " (" + set.templateIds().size()
+                        + " objets" + (perfect ? ", jets parfaits" : "") + ") dans le sac de "
+                        + recipient.get().name().value() + ".")))
                 .orElseGet(() -> ConsoleReply.of(ConsoleLine.error("Aucune panoplie numéro " + setId.get() + ".")));
+    }
+
+    /**
+     * Retire des mots le nom du personnage visé, s'il est écrit à la fin : ni un nombre ni MAX.
+     *
+     * @return le nom ; vide si la commande vise le maître du jeu
+     */
+    private static Optional<String> recipientName(List<String> words) {
+        if (words.size() < 2) {
+            return Optional.empty();
+        }
+        String last = words.getLast();
+        if (last.equalsIgnoreCase("MAX") || longNumber(last).isPresent()) {
+            return Optional.empty();
+        }
+        return Optional.of(words.removeLast());
+    }
+
+    private Optional<PlayerCharacter> recipient(OnlinePlayer admin, Optional<String> name) {
+        return name.isPresent() ? progressions.findByName(name.get()) : Optional.of(admin.character());
     }
 
     private ConsoleReply winFight(OnlinePlayer admin, List<String> arguments) {
@@ -266,12 +380,20 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     }
 
     private ConsoleReply giveKamas(OnlinePlayer admin, List<String> arguments) {
-        Optional<Long> amount = arguments.size() == 1 ? longNumber(arguments.getFirst()) : Optional.empty();
+        Optional<Long> amount = arguments.isEmpty() || arguments.size() > 2
+                ? Optional.empty()
+                : longNumber(arguments.getFirst());
         if (amount.isEmpty() || amount.get() <= 0) {
-            return ConsoleReply.of(ConsoleLine.error("Usage : KAMAS <montant>"));
+            return ConsoleReply.of(ConsoleLine.error("Usage : KAMAS <montant> [personnage]"));
         }
-        gifts.giveKamas(admin.character().id(), amount.get());
-        return ConsoleReply.of(ConsoleLine.success(amount.get() + " kamas ajoutés."));
+        Optional<String> name = arguments.size() == 2 ? Optional.of(arguments.get(1)) : Optional.empty();
+        Optional<PlayerCharacter> recipient = recipient(admin, name);
+        if (recipient.isEmpty()) {
+            return ConsoleReply.of(ConsoleLine.error("Aucun personnage nommé " + name.orElseThrow() + "."));
+        }
+        gifts.giveKamas(recipient.get().id(), amount.get());
+        return ConsoleReply.of(ConsoleLine.success(amount.get() + " kamas donnés à " + recipient.get().name().value()
+                + "."));
     }
 
     private ConsoleReply changeLevel(OnlinePlayer admin, List<String> arguments) {

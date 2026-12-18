@@ -77,6 +77,15 @@ public final class InMemoryMapRepository implements MapRepository {
         return Optional.ofNullable(fightPlaces.get(mapId));
     }
 
+    @Override
+    public void saveFightPlaces(int mapId, FightPlaces places) {
+        if (places.challengers().isEmpty() && places.defenders().isEmpty()) {
+            fightPlaces.remove(mapId);
+        } else {
+            fightPlaces.put(mapId, places);
+        }
+    }
+
     /** Pour préparer un test : cellules de placement des combats d'une carte. */
     public void placeFights(int mapId, FightPlaces places) {
         fightPlaces.put(mapId, places);

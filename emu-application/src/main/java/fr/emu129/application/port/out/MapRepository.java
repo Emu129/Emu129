@@ -32,4 +32,7 @@ public interface MapRepository {
 
     /** Cellules de placement des combats de la carte ; vide si la base n'en a pas pour elle. */
     Optional<FightPlaces> findFightPlaces(int mapId);
+
+    /** Remplace les cellules de placement de la carte ; sans aucune cellule, la carte n'en a plus. */
+    void saveFightPlaces(int mapId, FightPlaces places);
 }

@@ -37,18 +37,17 @@ public final class Gifts {
     /**
      * Donne un exemplaire de chaque objet d'une panoplie.
      *
-     * @return la panoplie et les modèles donnés ; vide si elle n'existe pas
+     * @return la panoplie donnée ; vide si elle n'existe pas
      */
-    public Optional<GivenItemSet> giveItemSet(CharacterId owner, int setId, boolean perfect) {
-        return templates.findItemSet(setId).map(set -> new GivenItemSet(set, set.templateIds().stream()
-                .flatMap(templateId -> giveItem(owner, templateId, 1, perfect).stream()).toList()));
+    public Optional<ItemSet> giveSet(CharacterId owner, int setId, boolean perfect) {
+        Optional<ItemSet> set = templates.findSet(setId);
+        set.ifPresent(found -> found.templateIds().forEach(templateId -> giveItem(owner, templateId, 1, perfect)));
+        return set;
     }
 
-    /** Panoplie donnée, avec les modèles effectivement trouvés. */
-    public record GivenItemSet(ItemSet set, List<ItemTemplate> templates) {
-        public GivenItemSet {
-            templates = List.copyOf(templates);
-        }
+    /** Panoplies dont le nom contient ce texte. */
+    public List<ItemSet> findSetsNamed(String text) {
+        return templates.findSetsNamed(text);
     }
 
     public void giveKamas(CharacterId owner, long amount) {

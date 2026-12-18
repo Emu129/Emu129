@@ -119,6 +119,13 @@ public record PlayerCharacter(
                 colors, kamas, position, baseCharacteristics, lifeLost);
     }
 
+    /** Points de caractéristiques et de sorts en plus (ou en moins), donnés par un maître du jeu. */
+    public PlayerCharacter gainingPoints(int characteristic, int spell) {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level,
+                progress.gainingPoints(characteristic, spell), colors, kamas, position, baseCharacteristics,
+                lifeLost);
+    }
+
     /** Le même personnage, à qui il manque ce nombre de points de vie. */
     public PlayerCharacter withLifeLost(int newLifeLost) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, position,

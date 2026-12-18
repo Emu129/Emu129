@@ -95,6 +95,21 @@ public final class Spellbook {
     }
 
     /**
+     * Apprend un sort à ce niveau, de la classe ou non (maître du jeu) : un sort connu change de niveau et garde
+     * sa case, un nouveau prend la première case libre de la barre.
+     */
+    public Spellbook teach(int spellId, int level) {
+        Optional<SpellSlot> known = find(spellId);
+        if (known.isPresent()) {
+            SpellSlot changed = new SpellSlot(spellId, level, known.get().position());
+            return replace(slot -> slot.spellId() == spellId ? changed : slot);
+        }
+        List<SpellSlot> result = new ArrayList<>(slots);
+        result.add(new SpellSlot(spellId, level, firstFreePosition(result)));
+        return new Spellbook(result);
+    }
+
+    /**
      * Range un sort connu dans une case de la barre ; le sort qui l'occupait en sort.
      *
      * @return vide si le sort est inconnu ou la case invalide

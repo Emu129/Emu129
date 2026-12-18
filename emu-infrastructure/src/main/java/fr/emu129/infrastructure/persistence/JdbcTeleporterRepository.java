@@ -39,6 +39,21 @@ public final class JdbcTeleporterRepository implements TeleporterRepository {
     }
 
     @Override
+    public void save(Teleporter teleporter) {
+        jdbc.update("""
+                INSERT INTO map_exits (map_id, cell_id, target_map_id, target_cell_id) VALUES (?, ?, ?, ?)
+                ON CONFLICT (map_id, cell_id) DO UPDATE
+                SET target_map_id = excluded.target_map_id, target_cell_id = excluded.target_cell_id""",
+                teleporter.location().mapId(), teleporter.location().cellId(), teleporter.destination().mapId(),
+                teleporter.destination().cellId());
+    }
+
+    @Override
+    public void remove(MapPosition location) {
+        jdbc.update("DELETE FROM map_exits WHERE map_id = ? AND cell_id = ?", location.mapId(), location.cellId());
+    }
+
+    @Override
     public int count() {
         Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM map_exits", Integer.class);
         return count == null ? 0 : count;

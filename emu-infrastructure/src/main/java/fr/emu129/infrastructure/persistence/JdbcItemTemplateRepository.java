@@ -2,6 +2,7 @@ package fr.emu129.infrastructure.persistence;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -58,6 +59,17 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
         return ids.stream().map(found::get).filter(Objects::nonNull).toList();
     }
 
+    @Override
+    public Optional<ItemSet> findSet(int setId) {
+        return Optional.ofNullable(itemSets().byId().get(setId));
+    }
+
+    @Override
+    public List<ItemSet> findSetsNamed(String text) {
+        return itemSets().byId().values().stream().filter(set -> set.isNamed(text))
+                .sorted(Comparator.comparingInt(ItemSet::id)).toList();
+    }
+
     /** Modèles trouvés, par identifiant ; les inconnus sont absents. */
     public Map<Integer, ItemTemplate> findByIds(Collection<Integer> ids) {
         Map<Integer, ItemTemplate> found = new HashMap<>();
@@ -79,11 +91,6 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
             });
         }
         return found;
-    }
-
-    @Override
-    public Optional<ItemSet> findItemSet(int id) {
-        return Optional.ofNullable(itemSets().byId().get(id));
     }
 
     /** Panoplies, par numéro et par modèle d'objet, toutes lues au premier besoin. */

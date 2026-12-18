@@ -14,8 +14,9 @@ public interface ItemTemplateRepository {
     /** Étal d'un PNJ marchand, dans l'ordre ; vide si ce PNJ ne vend rien. */
     List<ItemTemplate> findSoldBy(int npcTemplateId);
 
-    /** Panoplie par son numéro (celui du client) ; vide par défaut. */
-    default Optional<ItemSet> findItemSet(int id) {
-        return Optional.empty();
-    }
+    /** Panoplie par son numéro (celui du client). */
+    Optional<ItemSet> findSet(int setId);
+
+    /** Panoplies dont le nom contient ce texte, sans tenir compte des majuscules ni des accents. */
+    List<ItemSet> findSetsNamed(String text);
 }

@@ -15,4 +15,10 @@ public interface TeleporterRepository {
 
     int count();
 
+    /** Ajoute la sortie, ou remplace celle de la même cellule. */
+    void save(Teleporter teleporter);
+
+    /** Retire la sortie de cette cellule, s'il y en a une. */
+    void remove(MapPosition location);
+
 }

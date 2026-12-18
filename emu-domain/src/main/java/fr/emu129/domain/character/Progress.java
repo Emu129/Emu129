@@ -46,6 +46,12 @@ public record Progress(long experience, int characteristicPoints, int spellPoint
         return new Progress(experience + Math.max(0, gained), characteristicPoints, spellPoints);
     }
 
+    /** Points donnés (ou retirés, si négatifs) par un maître du jeu ; un total ne descend pas sous zéro. */
+    public Progress gainingPoints(int characteristic, int spell) {
+        return new Progress(experience, (int) Math.clamp((long) characteristicPoints + characteristic, 0,
+                Integer.MAX_VALUE), (int) Math.clamp((long) spellPoints + spell, 0, Integer.MAX_VALUE));
+    }
+
     public Progress spendingSpellPoints(int points) {
         return new Progress(experience, characteristicPoints, spellPoints - points);
     }

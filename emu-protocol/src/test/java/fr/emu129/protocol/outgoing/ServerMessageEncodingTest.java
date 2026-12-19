@@ -72,6 +72,9 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.ActorsAdded(List.of(new PlayerFighterView(228, 1, 7, "Bou-Tal", 8, 81, 100, 1,
                 12, 0, 0xFF0000, -1, 0xFF, ItemView.Accessories.NONE, stats))).encode())
                 .isEqualTo("GM|+228;1;0;7;Bou-Tal;8;81^100;1;12;0,0,0,7;ff0000;-1;ff;,,,,;55;6;3;1;2;3;4;5;6;7;0;;");
+        assertThat(new InGameResponse.ActorsAdded(List.of(new PlayerFighterView(228, 1, 7, "Bou-Tal", 8, 81, 100, 1,
+                12, 0, 0xFF0000, -1, 0xFF, ItemView.Accessories.NONE, stats, 3))).encode())
+                .isEqualTo("GM|+228;1;0;7;Bou-Tal;8;81^100;1;12;0,0,0,7;ff0000;-1;ff;,,,,;55;6;3;1;2;3;4;5;6;7;0;3;");
         assertThat(new InGameResponse.ActorsAdded(List.of(new MonsterFighterView(354, 1, -1, 31, 1563, 100, 2,
                 "-1,-1,-1", new FighterStats(12, 4, 2, 0, 0, 0, 0, 0, 0, 0, 1)))).encode())
                 .isEqualTo("GM|+354;1;0;-1;31;-2;1563^100;2;-1;-1;-1;0,0,0,0;12;4;2;1");

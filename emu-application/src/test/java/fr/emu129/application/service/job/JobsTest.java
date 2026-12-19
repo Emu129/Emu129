@@ -115,7 +115,7 @@ class JobsTest {
             progressions, new CombatCommands(new InMemoryCombatData(), new InMemoryMonsterRepository(), progressions,
                     inventories, lives),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.of(new JobCommands(jobs, progressions)));
+            Optional.empty(), Optional.empty(), Optional.of(new JobCommands(jobs, progressions)));
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter player;
 

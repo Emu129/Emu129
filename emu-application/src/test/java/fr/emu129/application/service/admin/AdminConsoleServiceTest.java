@@ -75,6 +75,8 @@ import fr.emu129.domain.character.Title;
 import fr.emu129.domain.character.TitleTemplate;
 import fr.emu129.application.fake.InMemoryTitleRepository;
 import fr.emu129.application.service.character.Titles;
+import fr.emu129.domain.character.BaseCharacteristics;
+import fr.emu129.domain.character.Characteristic;
 
 class AdminConsoleServiceTest {
 
@@ -235,6 +237,42 @@ class AdminConsoleServiceTest {
         Progress progress = presence.find(player.id()).orElseThrow().character().progress();
         assertThat(progress.characteristicPoints()).isEqualTo(10);
         assertThat(progress.spellPoints()).isZero();
+    }
+
+    @Test
+    void restatGivesBackEveryCharacteristicPointOfTheLevel() {
+        console.execute(admin.id(), "LEVEL 10 joueur");
+        progressions.save(presence.find(player.id()).orElseThrow().character()
+                .gainingCharacteristic(Characteristic.STRENGTH, 30).gainingPoints(-20, 0));
+
+        assertThat(console.execute(admin.id(), "RESTAT joueur").lines()).singleElement()
+                .extracting(ConsoleLine::text)
+                .isEqualTo("Caractéristiques de Joueur remises à zéro : 45 points de caractéristiques à répartir.");
+        PlayerCharacter reset = presence.find(player.id()).orElseThrow().character();
+        assertThat(reset.baseCharacteristics()).isEqualTo(BaseCharacteristics.NONE);
+        assertThat(reset.progress().characteristicPoints()).isEqualTo(45);
+        assertThat(characters.findById(player.id()).orElseThrow().progress().characteristicPoints()).isEqualTo(45);
+        assertThat(neighbour.received()).hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
+    }
+
+    @Test
+    void spellRestatPutsTheClassSpellsBackToLevelOneAndGivesBackTheSpellPoints() {
+        console.execute(admin.id(), "LEVEL 10 joueur");
+        progressions.save(presence.find(player.id()).orElseThrow().character().gainingPoints(0, -9));
+        spellbookRepository.save(player.id(), spellbookRepository.load(player.id())
+                .teach(FixedBreeds.PRESSION, 4).teach(999, 2));
+
+        assertThat(console.execute(admin.id(), "SPELLRESTAT joueur").lines()).singleElement()
+                .extracting(ConsoleLine::text)
+                .isEqualTo("Sorts de Joueur remis au niveau 1 : 9 points de sorts à répartir.");
+        assertThat(presence.find(player.id()).orElseThrow().character().progress().spellPoints()).isEqualTo(9);
+        assertThat(spellbookRepository.load(player.id()).find(FixedBreeds.PRESSION).orElseThrow().level())
+                .isEqualTo(1);
+        assertThat(spellbookRepository.load(player.id()).find(999).orElseThrow().level()).as("not of the class")
+                .isEqualTo(2);
+        assertThat(neighbour.received()).hasAtLeastOneElementOfType(GameNotification.SpellsChanged.class);
+        assertThat(console.execute(admin.id(), "RESTATSPELL inconnu").lines()).singleElement()
+                .extracting(ConsoleLine::text).isEqualTo("Aucun personnage nommé inconnu.");
     }
 
     @Test

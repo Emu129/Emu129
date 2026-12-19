@@ -25,6 +25,7 @@ import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
@@ -60,6 +61,16 @@ class SpellCastingTest {
     private static final SpellLevel SLOW = level(170, 1, new SpellLevel.CastRange(1, 8, false, false, false,
             false), new SpellLevel.CastLimits(0, 0, 2), List.of(effect(99, 1, AreaOfEffect.SINGLE_CELL)));
 
+    /** Comme Guide de Bravoure : des dommages pour deux tours sur toute la carte, au seul camp du lanceur. */
+    private static final SpellLevel BRAVERY = level(147, 3, new SpellLevel.CastRange(0, 0, false, false, false,
+            false), SpellLevel.CastLimits.NONE, List.of(new SpellEffect(112, 5, 0, 0, 2, 0, "", new AreaOfEffect('C', 63),
+            new EffectTargets(EffectTargets.NOT_ENEMIES))));
+    /** Des dégâts sur la cible et un soin du lanceur seul, bien qu'il soit hors de la zone. */
+    private static final SpellLevel DRAIN = level(123, 2, new SpellLevel.CastRange(1, 4, false, false, false,
+            false), SpellLevel.CastLimits.NONE, List.of(effect(97, 10, AreaOfEffect.SINGLE_CELL),
+            new SpellEffect(108, 10, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL,
+                    new EffectTargets(EffectTargets.ONLY_CASTER))));
+
     private static SpellLevel level(int spellId, int actionPoints, SpellLevel.CastRange range,
                                     SpellLevel.CastLimits limits, List<SpellEffect> effects) {
         return new SpellLevel(spellId, 1, 1, actionPoints, range, 0, 0, false, limits, effects, List.of(), Set.of(),
@@ -76,7 +87,7 @@ class SpellCastingTest {
                 Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, PLAYER_CELL));
         return new Fighter(7, FightTeam.CHALLENGERS, new Combatant.Player(character, Accessories.NONE), 1,
                 PLAYER_CELL, 40, 55, 6, 3, 100, Resistances.NONE, FighterStats.ofCharacteristics(strength, 0, 0, 0),
-                Map.of(161, PRESSURE, 121, CARE, 150, LEECH, 170, SLOW), false, false);
+                Map.of(161, PRESSURE, 121, CARE, 150, LEECH, 170, SLOW, 147, BRAVERY, 123, DRAIN), false, false);
     }
 
     private static Fighter monster(long id, int cell, int life, Resistances resistances) {
@@ -156,6 +167,27 @@ class SpellCastingTest {
         assertThat(outcome.events()).containsExactlyInAnyOrder(new SpellCasting.Event.LifeChanged(7, 10),
                 new SpellCasting.Event.LifeChanged(-1, 5));
         assertThat(fight.fighter(7).orElseThrow().life()).isEqualTo(50);
+    }
+
+    @Test
+    void anAllyOnlyBoostSkipsTheEnemiesInItsArea() {
+        Fight fight = started(player(0), monster(-1, PLAYER_CELL + WIDTH, 50, Resistances.NONE));
+
+        assertThat(cast(fight, 147, PLAYER_CELL)).isInstanceOf(SpellCasting.Outcome.Cast.class);
+
+        assertThat(fight.buffTotal(7, Statistic.DAMAGE)).isEqualTo(5);
+        assertThat(fight.buffTotal(-1, Statistic.DAMAGE)).isZero();
+    }
+
+    @Test
+    void aCasterOnlyEffectReachesTheCasterOutsideTheArea() {
+        Fight fight = started(player(0), monster(-1, PLAYER_CELL + 2 * WIDTH, 50, Resistances.NONE));
+        fight.damage(7, 20);
+
+        SpellCasting.Outcome.Cast outcome = (SpellCasting.Outcome.Cast) cast(fight, 123, PLAYER_CELL + 2 * WIDTH);
+
+        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -10),
+                new SpellCasting.Event.LifeChanged(7, 10));
     }
 
     @Test

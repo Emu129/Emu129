@@ -2,6 +2,7 @@ package fr.emu129.application.service.exchange;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -11,6 +12,7 @@ import java.util.random.RandomGenerator;
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
+import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.out.BankRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
@@ -19,6 +21,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.job.Workshops;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.CharacterId;
@@ -29,11 +32,12 @@ import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.npc.Npc;
 
 /**
- * Étals des PNJ marchands, échanges entre joueurs et coffres en banque. Deux joueurs agissent depuis deux connexions, donc
- * deux fils d'exécution : tout passe par un seul verrou, ce qui suffit pour un serveur local.
+ * Étals des PNJ marchands, échanges entre joueurs, coffres en banque et ateliers. Deux joueurs agissent depuis
+ * deux connexions, donc deux fils d'exécution : tout passe par un seul verrou, ce qui suffit pour un serveur local.
  */
 public final class ExchangeService implements ExchangeUseCase {
 
@@ -47,11 +51,20 @@ public final class ExchangeService implements ExchangeUseCase {
     private final Inventories inventories;
     private final BankRepository banks;
     private final RandomGenerator random;
+    private final Optional<Workshops> workshops;
     private final Map<CharacterId, Activity> activities = new HashMap<>();
 
     public ExchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                            ItemTemplateRepository templates, Inventories inventories, BankRepository banks,
                            RandomGenerator random) {
+        this(presence, maps, populations, templates, inventories, banks, random, Optional.empty());
+    }
+
+    /** @param workshops ateliers des métiers ; vide : aucun atelier ne s'ouvre */
+    public ExchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                           ItemTemplateRepository templates, Inventories inventories, BankRepository banks,
+                           RandomGenerator random, Optional<Workshops> workshops) {
+        this.workshops = Objects.requireNonNull(workshops, "workshops");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
@@ -227,7 +240,122 @@ public final class ExchangeService implements ExchangeUseCase {
                     yield new GameNotification.BankItemRemoved(deleted.itemId());
                 }
                 case InventoryChange.Moved moved -> throw new IllegalStateException("Nothing is worn in a bank");
+                case InventoryChange.EffectsChanged changed ->
+                        throw new IllegalStateException("Items do not change in a bank");
             });
+        }
+    }
+
+    // ------------------------------------------------------------------ ateliers
+
+    @Override
+    public synchronized WorkshopOpening openWorkshop(CharacterId characterId, int skillId) {
+        if (workshops.isEmpty()) {
+            return new WorkshopOpening.Refused(WorkshopOpening.Reason.NOT_A_WORKSHOP);
+        }
+        if (presence.find(characterId).isEmpty() || activities.containsKey(characterId)) {
+            return new WorkshopOpening.Refused(WorkshopOpening.Reason.BUSY);
+        }
+        WorkshopOpening opening = workshops.get().access(characterId, skillId);
+        if (opening instanceof WorkshopOpening.Opened opened) {
+            activities.put(characterId, new Workshop(opened.skillId(), opened.slots()));
+        }
+        return opening;
+    }
+
+    /** Pose des ingrédients : un objet du sac, pas porté, et pas plus de sortes que de cases. */
+    private void addIngredient(CharacterId characterId, Workshop workshop, long itemId, int quantity) {
+        ItemId id = new ItemId(itemId);
+        Optional<Item> item = inventories.of(characterId).find(id).filter(found -> !found.isEquipped());
+        if (item.isEmpty() || quantity <= 0
+                || workshop.ingredients.quantityOf(id) == 0 && workshop.ingredients.items().size() >= workshop.slots) {
+            return;
+        }
+        TradeOffer updated = workshop.ingredients.adding(id, quantity, item.get().quantity());
+        if (!updated.equals(workshop.ingredients)) {
+            workshop.ingredients = updated;
+            notify(characterId, new GameNotification.TradeItemChanged(true, item.get(), updated.quantityOf(id)));
+        }
+    }
+
+    private void removeIngredient(CharacterId characterId, Workshop workshop, long itemId, int quantity) {
+        ItemId id = new ItemId(itemId);
+        Optional<Item> item = inventories.of(characterId).find(id);
+        if (workshop.ingredients.quantityOf(id) == 0 || item.isEmpty() || quantity <= 0) {
+            return;
+        }
+        workshop.ingredients = workshop.ingredients.removing(id, quantity);
+        notify(characterId, new GameNotification.TradeItemChanged(true, item.get(),
+                workshop.ingredients.quantityOf(id)));
+    }
+
+    /**
+     * Tente la recette posée ; les ingrédients quittent l'atelier et sont retenus pour la refaire.
+     *
+     * @param repeating vrai quand la recette est refaite : le manque d'ingrédients est annoncé par la fin de la
+     *                  boucle
+     */
+    private Workshops.Outcome craft(CharacterId characterId, Workshop workshop, boolean repeating) {
+        Map<ItemId, Integer> ingredients = new LinkedHashMap<>(workshop.ingredients.items());
+        workshop.ingredients = TradeOffer.EMPTY;
+        workshop.last = ingredients;
+        Workshops.Outcome outcome = workshops.orElseThrow().craft(characterId, workshop.skillId, ingredients);
+        switch (outcome) {
+            case Workshops.Outcome.Crafted crafted -> {
+                notify(characterId, new GameNotification.TradeItemChanged(false, crafted.item(), 1));
+                notify(characterId, new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED,
+                        crafted.item().template().id()));
+            }
+            case Workshops.Outcome.Forged forged -> {
+                Map<ItemId, Integer> again = new LinkedHashMap<>(ingredients);
+                again.remove(forged.replaced());
+                again.put(forged.item().id(), 1);
+                workshop.last = again;
+                notify(characterId, new GameNotification.TradeItemChanged(false, forged.item(), 1));
+                notify(characterId, new GameNotification.ForgemagicApplied(forged.outcome(), forged.lostPower()));
+                notify(characterId, new GameNotification.CraftEnded(forged.outcome() == Forgemagic.Outcome.FAILURE
+                        ? GameNotification.CraftResult.FAILED : GameNotification.CraftResult.CRAFTED,
+                        forged.item().template().id()));
+            }
+            case Workshops.Outcome.Failed failed -> notify(characterId,
+                    new GameNotification.CraftEnded(GameNotification.CraftResult.FAILED, failed.templateId()));
+            case Workshops.Outcome.NoRecipe none -> notify(characterId,
+                    new GameNotification.CraftEnded(GameNotification.CraftResult.NO_RECIPE, 0));
+            case Workshops.Outcome.MissingIngredients missing -> {
+                if (!repeating) {
+                    notify(characterId, new GameNotification.CraftEnded(GameNotification.CraftResult.NO_RECIPE, 0));
+                }
+            }
+        }
+        return outcome;
+    }
+
+    @Override
+    public synchronized void repeatCraft(CharacterId characterId, int times) {
+        if (!(activities.get(characterId) instanceof Workshop workshop) || workshop.last.isEmpty() || times <= 0) {
+            return;
+        }
+        GameNotification.CraftLoopEnd end = GameNotification.CraftLoopEnd.DONE;
+        for (int remaining = Math.min(times, MAX_QUANTITY) - 1; remaining >= 0; remaining--) {
+            notify(characterId, new GameNotification.CraftLoopProgressed(remaining));
+            workshop.ingredients = new TradeOffer(workshop.last, 0);
+            Workshops.Outcome outcome = craft(characterId, workshop, true);
+            if (outcome instanceof Workshops.Outcome.MissingIngredients) {
+                end = GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS;
+                break;
+            }
+            if (outcome instanceof Workshops.Outcome.NoRecipe) {
+                end = GameNotification.CraftLoopEnd.NO_RECIPE;
+                break;
+            }
+        }
+        notify(characterId, new GameNotification.CraftLoopEnded(end));
+    }
+
+    @Override
+    public synchronized void replayCraft(CharacterId characterId) {
+        if (activities.get(characterId) instanceof Workshop workshop && workshop.ingredients.items().isEmpty()) {
+            workshop.last.forEach((id, quantity) -> addIngredient(characterId, workshop, id.value(), quantity));
         }
     }
 
@@ -268,6 +396,10 @@ public final class ExchangeService implements ExchangeUseCase {
             deposit(characterId, banking, itemId, quantity);
             return;
         }
+        if (activities.get(characterId) instanceof Workshop workshop) {
+            addIngredient(characterId, workshop, itemId, quantity);
+            return;
+        }
         openTradeOf(characterId).ifPresent(trade -> {
             ItemId id = new ItemId(itemId);
             Optional<Item> item = inventories.of(characterId).find(id).filter(found -> !found.isEquipped());
@@ -287,6 +419,10 @@ public final class ExchangeService implements ExchangeUseCase {
     public synchronized void withdrawItem(CharacterId characterId, long itemId, int quantity) {
         if (activities.get(characterId) instanceof Banking banking) {
             withdrawFromBank(characterId, banking, itemId, quantity);
+            return;
+        }
+        if (activities.get(characterId) instanceof Workshop workshop) {
+            removeIngredient(characterId, workshop, itemId, quantity);
             return;
         }
         openTradeOf(characterId).ifPresent(trade -> {
@@ -319,6 +455,12 @@ public final class ExchangeService implements ExchangeUseCase {
 
     @Override
     public synchronized void toggleReady(CharacterId characterId) {
+        if (activities.get(characterId) instanceof Workshop workshop) {
+            if (!workshop.ingredients.items().isEmpty()) {
+                craft(characterId, workshop, false);
+            }
+            return;
+        }
         openTradeOf(characterId).ifPresent(trade -> {
             boolean ready = !trade.isReady(characterId);
             trade.setReady(characterId, ready);
@@ -424,7 +566,21 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Ce qu'un joueur est en train de faire. */
-    private sealed interface Activity permits Shopping, Trade, Banking {
+    private sealed interface Activity permits Shopping, Trade, Banking, Workshop {
+    }
+
+    /** Fenêtre de fabrication d'un atelier : les ingrédients posés, et ceux de la dernière recette. */
+    private static final class Workshop implements Activity {
+
+        private final int skillId;
+        private final int slots;
+        private TradeOffer ingredients = TradeOffer.EMPTY;
+        private Map<ItemId, Integer> last = Map.of();
+
+        private Workshop(int skillId, int slots) {
+            this.skillId = skillId;
+            this.slots = slots;
+        }
     }
 
     /** Coffre en banque ouvert, celui du compte du joueur. */

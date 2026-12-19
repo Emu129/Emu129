@@ -108,6 +108,16 @@ public enum StatEffect {
         return stat;
     }
 
+    /** Vrai si l'effet ajoute à sa caractéristique (faux pour un malus). */
+    public boolean isBonus() {
+        return sign > 0;
+    }
+
+    /** L'effet contraire : le malus d'un bonus, le bonus d'un malus, s'il existe. */
+    public Optional<StatEffect> opposite() {
+        return Arrays.stream(values()).filter(other -> other.stat == stat && other.sign == -sign).findFirst();
+    }
+
     /** Ce que l'effet apporte à sa caractéristique pour une valeur tirée. */
     public int contribution(int value) {
         return sign * value;

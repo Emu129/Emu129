@@ -31,6 +31,7 @@ import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
+import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
@@ -42,6 +43,7 @@ import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
+import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.AddContactResult;
@@ -92,6 +94,7 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -130,6 +133,7 @@ class GameSessionTest {
     private final AccountConnections connections = new AccountConnections();
     private final List<SpeakCommand> spoken = new ArrayList<>();
     private final List<CharacterId> left = new ArrayList<>();
+    private final List<String> livingItemRequests = new ArrayList<>();
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
@@ -351,6 +355,25 @@ class GameSessionTest {
                         return new InventoryResult.Done();
                     }
                 },
+                new ManageLivingItemsUseCase() {
+                    @Override
+                    public InventoryResult feed(CharacterId characterId, long itemId, long foodId) {
+                        livingItemRequests.add("feed " + itemId + " " + foodId);
+                        return new InventoryResult.Refused(InventoryResult.Reason.LIVING_ITEM_NOT_HUNGRY);
+                    }
+
+                    @Override
+                    public InventoryResult dissociate(CharacterId characterId, long itemId) {
+                        livingItemRequests.add("dissociate " + itemId);
+                        return new InventoryResult.Done();
+                    }
+
+                    @Override
+                    public InventoryResult changeSkin(CharacterId characterId, long itemId, int skin) {
+                        livingItemRequests.add("skin " + itemId + " " + skin);
+                        return new InventoryResult.Done();
+                    }
+                },
                 new ExchangeUseCase() {
                     @Override
                     public ShopOpening openShop(CharacterId characterId, int npcActorId) {
@@ -389,6 +412,21 @@ class GameSessionTest {
                     @Override
                     public void acceptTrade(CharacterId characterId) {
                         connection.notify(new GameNotification.TradeOpened());
+                    }
+
+                    @Override
+                    public WorkshopOpening openWorkshop(CharacterId characterId, int skillId) {
+                        return new WorkshopOpening.Opened(skillId, 2);
+                    }
+
+                    @Override
+                    public void repeatCraft(CharacterId characterId, int times) {
+                        exchanges.add("repeat " + times);
+                    }
+
+                    @Override
+                    public void replayCraft(CharacterId characterId) {
+                        exchanges.add("replay");
                     }
 
                     @Override
@@ -734,9 +772,20 @@ class GameSessionTest {
         session.onMessage("EMO+12|2");
         session.onMessage("EMO-1000|1");
         session.onMessage("EMG-50");
-        assertThat(exchanges).containsExactly("offer 12x2", "withdraw 1000x1", "kamas -50");
+        session.onMessage("EMR3");
+        session.onMessage("EMr");
+        session.onMessage("EL");
+        assertThat(exchanges).containsExactly("offer 12x2", "withdraw 1000x1", "kamas -50", "repeat 3", "replay");
+        connection.notify(new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED, 468));
+        connection.notify(new GameNotification.CraftLoopProgressed(2));
+        connection.notify(new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.CRITICAL_SUCCESS, false));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.NEUTRAL_SUCCESS, true));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, false));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, true));
+        assertThat(sink.sent()).endsWith("EcK;468", "EA2", "Ea3", "Im0194", "Im0183", "Im0117");
         connection.notify(new GameNotification.BankItemChanged(new Item(new ItemId(1000), BREAD, 2, Optional.empty(),
-                List.of(ItemEffect.fixed(125, 20)))));
+                List.of(ItemEffect.fixed(125, 20), ItemEffect.fixed(ItemEffect.FORGE_WELL, 5)))));
         connection.notify(new GameNotification.BankItemRemoved(new ItemId(1000)));
         connection.notify(new GameNotification.BankKamasChanged(200));
         assertThat(sink.sent()).endsWith("EsKO+1000|2|2025|7d#14#0#0#0d0+20", "EsKO-1000", "EsKG200");
@@ -1034,6 +1083,15 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("Im119");
         session.onMessage("Od12|1");
         assertThat(sink.last()).isEqualTo("OAE");
+        session.onMessage("Of12|6|40");
+        assertThat(sink.last()).as("an obese living item refuses food").isEqualTo("Im1163");
+        session.onMessage("Ox12|6");
+        session.onMessage("Os12|-1|3");
+        assertThat(livingItemRequests).containsExactly("feed 12 40", "dissociate 12", "skin 12 3");
+        connection.notify(new GameNotification.ItemChanged(new Item(new ItemId(12), new ItemTemplate(8243,
+                "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 300, List.of()), 1, Optional.of(EquipmentSlot.HAT),
+                List.of(ItemEffect.fixed(970, 9234), ItemEffect.fixed(972, 3)))));
+        assertThat(sink.last()).isEqualTo("OCKc~2033~1~6~3ca#0#0#2412,3cc#0#0#3");
         session.onMessage("OU77|");
         assertThat(sink.last()).isEqualTo("Im01;10");
         session.onMessage("OU12");

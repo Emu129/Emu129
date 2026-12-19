@@ -6,7 +6,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
+import fr.emu129.application.port.out.CharacterJobRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameNotification;
@@ -21,11 +25,14 @@ import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.item.WornItemSet;
 import fr.emu129.domain.mount.Mount;
 
@@ -42,6 +49,9 @@ public final class Inventories {
     private final ExperienceRepository experience;
     private final Lives lives;
     private final MountRepository mounts;
+    private final CharacterJobRepository jobs;
+    /** Prévenus quand l'arme d'un joueur en jeu change : un outil fait exercer son métier. */
+    private final List<Consumer<CharacterId>> weaponListeners = new CopyOnWriteArrayList<>();
 
     /** Sans dragodindes. */
     public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
@@ -52,6 +62,14 @@ public final class Inventories {
     /** @param mounts dragodindes : celle que le personnage chevauche lui donne ses bonus */
     public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
                        ExperienceRepository experience, Lives lives, MountRepository mounts) {
+        this(inventories, characters, presence, experience, lives, mounts, CharacterJobRepository.NONE);
+    }
+
+    /** @param jobs métiers des personnages : leurs niveaux donnent des pods */
+    public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
+                       ExperienceRepository experience, Lives lives, MountRepository mounts,
+                       CharacterJobRepository jobs) {
+        this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.mounts = Objects.requireNonNull(mounts, "mounts");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.characters = Objects.requireNonNull(characters, "characters");
@@ -60,21 +78,49 @@ public final class Inventories {
         this.lives = Objects.requireNonNull(lives, "lives");
     }
 
+    /** Appelle listener à chaque fois que l'arme portée par un joueur en jeu change (ou qu'il l'enlève). */
+    public void onWeaponChanged(Consumer<CharacterId> listener) {
+        weaponListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
     public Inventory of(CharacterId owner) {
         return inventories.load(owner);
     }
 
     /**
      * Fiche du personnage ; s'il est en jeu, avec la vie qu'il a regagnée jusqu'à maintenant. Les bonus de la
-     * dragodinde qu'il chevauche s'ajoutent à ceux de son équipement.
+     * dragodinde qu'il chevauche et les pods de ses métiers s'ajoutent à ceux de son équipement.
      */
     public CharacterSheet sheetOf(PlayerCharacter character, Inventory inventory) {
         character = lives.current(character);
         ExperienceTable table = experience.load();
-        Stats bonus = inventory.equipmentStats()
-                .plus(riddenMount(character.id()).map(Mount::bonus).orElse(Stats.NONE));
+        Stats bonus = bonusOf(character.id(), inventory);
         return new CharacterSheet(character, Characteristics.of(character, bonus),
                 table.floorOf(character.level()), table.ceilingOf(character.level()));
+    }
+
+    /** Bonus de l'équipement, de la dragodinde chevauchée et des métiers (pods). */
+    public Stats bonusOf(CharacterId owner, Inventory inventory) {
+        return inventory.equipmentStats()
+                .plus(riddenMount(owner).map(Mount::bonus).orElse(Stats.NONE))
+                .plus(jobPods(jobs, owner));
+    }
+
+    /** Les pods que rapportent les métiers du personnage. */
+    public static Stats jobPods(CharacterJobRepository jobs, CharacterId owner) {
+        int pods = new CharacterJobs(jobs.load(owner)).pods();
+        return pods == 0 ? Stats.NONE : Stats.of(Map.of(Stat.PODS, pods));
+    }
+
+    /** Envoie au joueur, s'il est en jeu, sa fiche et ses pods à jour (après un changement de métier). */
+    public void showPods(CharacterId owner) {
+        presence.find(owner).ifPresent(player -> {
+            Inventory inventory = of(owner);
+            CharacterSheet sheet = sheetOf(player.character(), inventory);
+            player.connection().notify(new GameNotification.CharacteristicsChanged(sheet));
+            player.connection().notify(new GameNotification.PodsChanged(inventory.usedPods(),
+                    sheet.characteristics().maxPods()));
+        });
     }
 
     /** La dragodinde que le personnage chevauche, s'il en chevauche une. */
@@ -131,31 +177,40 @@ public final class Inventories {
         if (changes.isEmpty()) {
             return before;
         }
-        List<GameNotification> notifications = new ArrayList<>(changes.size());
+        // Un objet dont les effets changent est montré tel qu'il est une fois tous les changements faits.
+        List<Function<Inventory, Optional<GameNotification>>> notifications = new ArrayList<>(changes.size());
         for (InventoryChange change : changes) {
             notifications.add(switch (change) {
-                case InventoryChange.Created created ->
-                        new GameNotification.ItemAdded(inventories.add(owner, created.draft()));
+                case InventoryChange.Created created -> shown(
+                        new GameNotification.ItemAdded(inventories.add(owner, created.draft())));
                 case InventoryChange.QuantityChanged changed -> {
                     inventories.updateQuantity(changed.itemId(), changed.quantity());
-                    yield new GameNotification.ItemQuantityChanged(changed.itemId(), changed.quantity());
+                    yield shown(new GameNotification.ItemQuantityChanged(changed.itemId(), changed.quantity()));
                 }
                 case InventoryChange.Moved moved -> {
                     inventories.move(moved.itemId(), moved.slot());
-                    yield new GameNotification.ItemMoved(moved.itemId(), moved.slot());
+                    yield shown(new GameNotification.ItemMoved(moved.itemId(), moved.slot()));
+                }
+                case InventoryChange.EffectsChanged changed -> {
+                    inventories.updateEffects(changed.itemId(), changed.effects());
+                    yield inventory -> inventory.find(changed.itemId()).map(GameNotification.ItemChanged::new);
                 }
                 case InventoryChange.Deleted deleted -> {
                     inventories.delete(deleted.itemId());
-                    yield new GameNotification.ItemRemoved(deleted.itemId());
+                    yield shown(new GameNotification.ItemRemoved(deleted.itemId()));
                 }
             });
         }
         Inventory after = inventories.load(owner);
         presence.find(owner).ifPresent(player -> {
-            notifications.forEach(player.connection()::notify);
+            notifications.forEach(notification -> notification.apply(after).ifPresent(player.connection()::notify));
             refresh(player, before, after);
         });
         return after;
+    }
+
+    private static Function<Inventory, Optional<GameNotification>> shown(GameNotification notification) {
+        return inventory -> Optional.of(notification);
     }
 
     private void refresh(OnlinePlayer player, Inventory before, Inventory after) {
@@ -172,6 +227,13 @@ public final class Inventories {
         }
         player.connection().notify(new GameNotification.PodsChanged(after.usedPods(),
                 sheet.characteristics().maxPods()));
+        if (!weaponOf(before).equals(weaponOf(after))) {
+            weaponListeners.forEach(listener -> listener.accept(player.character().id()));
+        }
+    }
+
+    private static Optional<Integer> weaponOf(Inventory inventory) {
+        return inventory.equippedIn(EquipmentSlot.WEAPON).map(item -> item.template().id());
     }
 
     /** Montre au joueur chaque panoplie dont les objets portés ont changé, ou qu'il ne porte plus. */

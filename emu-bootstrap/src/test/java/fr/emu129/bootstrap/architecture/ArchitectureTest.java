@@ -53,6 +53,23 @@ class ArchitectureTest {
             .should().dependOnClassesThat().resideInAnyPackage(APPLICATION, PROTOCOL, NETWORK, INFRASTRUCTURE,
                     BOOTSTRAP, "org..", "io..", "com..", "jakarta..");
 
+    /** IA des monstres : chaque couche ne connaît que celles du dessous (core < action < behavior < selection). */
+    @ArchTest
+    static final ArchRule AI_CORE_KNOWS_NO_UPPER_LAYER = noClasses().that().resideInAPackage("fr.emu129.domain.ai.core..")
+            .should().dependOnClassesThat().resideInAnyPackage("fr.emu129.domain.ai.action..",
+                    "fr.emu129.domain.ai.behavior..", "fr.emu129.domain.ai.selection..");
+
+    @ArchTest
+    static final ArchRule AI_ACTIONS_DO_NOT_KNOW_BEHAVIORS = noClasses().that()
+            .resideInAPackage("fr.emu129.domain.ai.action..")
+            .should().dependOnClassesThat().resideInAnyPackage("fr.emu129.domain.ai.behavior..",
+                    "fr.emu129.domain.ai.selection..");
+
+    @ArchTest
+    static final ArchRule AI_BEHAVIORS_DO_NOT_KNOW_SELECTION = noClasses().that()
+            .resideInAPackage("fr.emu129.domain.ai.behavior..")
+            .should().dependOnClassesThat().resideInAPackage("fr.emu129.domain.ai.selection..");
+
     @ArchTest
     static final ArchRule NOTHING_DEPENDS_ON_BOOTSTRAP = noClasses().that().resideOutsideOfPackage(BOOTSTRAP)
             .should().dependOnClassesThat().resideInAPackage(BOOTSTRAP);

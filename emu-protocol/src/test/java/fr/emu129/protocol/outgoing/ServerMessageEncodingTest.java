@@ -3,6 +3,7 @@ package fr.emu129.protocol.outgoing;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Map;
 
@@ -20,6 +21,20 @@ class ServerMessageEncodingTest {
     void encodesInteractiveObjects() {
         assertThat(new InGameResponse.InteractiveObjectUsed(0, 9, 268, 1500, 4).encode())
                 .isEqualTo("GA0;501;9;268,1500,4");
+        assertThat(new InGameResponse.InteractiveObjectUsed(0, 9, 268, 11_900, OptionalInt.empty()).encode())
+                .as("harvests play the animation of the tool").isEqualTo("GA0;501;9;268,11900");
+        assertThat(new InGameResponse.CurrentJob(OptionalInt.of(2)).encode()).isEqualTo("OT2");
+        assertThat(new InGameResponse.CurrentJob(OptionalInt.empty()).encode()).isEqualTo("OT");
+        assertThat(new InGameResponse.HarvestedQuantity(9, 3).encode()).isEqualTo("IQ9|3");
+        assertThat(new InGameResponse.WorkshopOpened(2, 101).encode()).isEqualTo("ECK3|2;101");
+        assertThat(new InGameResponse.CraftResult(InGameResponse.CraftResult.Outcome.CRAFTED, 2000).encode())
+                .isEqualTo("EcK;2000");
+        assertThat(new InGameResponse.CraftResult(InGameResponse.CraftResult.Outcome.FAILED, 2000).encode())
+                .isEqualTo("EcEF");
+        assertThat(new InGameResponse.CraftResult(InGameResponse.CraftResult.Outcome.NO_RECIPE, 0).encode())
+                .isEqualTo("EcEI");
+        assertThat(new InGameResponse.CraftLoopProgress(3).encode()).isEqualTo("EA3");
+        assertThat(new InGameResponse.CraftLoopEnd(1).encode()).isEqualTo("Ea1");
         assertThat(new InGameResponse.InteractiveObjectFrames(List.of(
                 new InGameResponse.InteractiveObjectFrames.Frame(268, 3, false),
                 new InGameResponse.InteractiveObjectFrames.Frame(300, 5, true))).encode())
@@ -153,6 +168,21 @@ class ServerMessageEncodingTest {
     }
 
     @Test
+    void encodesLivingItems() {
+        ItemView hat = new ItemView(12, 8243, 1, 6, List.of(new ItemView.Effect(125, 20, 20),
+                ItemView.Effect.raw(970, 0, 0, 9234), ItemView.Effect.raw(971, 0, 0, 1),
+                ItemView.Effect.raw(972, 0, 0, 3), ItemView.Effect.raw(973, 0, 0, 16),
+                ItemView.Effect.raw(974, 0, 0, 21), ItemView.Effect.raw(808, 2026, 1119, 1030)));
+
+        assertThat(new InGameResponse.ItemChanged(hat).encode()).isEqualTo(
+                "OCKc~2033~1~6~7d#14#0#0#0d0+20,3ca#0#0#2412,3cb#0#0#1,3cc#0#0#3,3cd#0#0#10,3ce#0#0#15,"
+                        + "328#7ea#45f#406");
+        assertThat(new InGameResponse.AccessoriesChanged(3, new ItemView.Accessories(40, 9234, 9233, -1, -1,
+                new ItemView.Accessories.LivingLook(16, 3), new ItemView.Accessories.LivingLook(17, 1))).encode())
+                .isEqualTo("Oa3|28,2412~16~3,2411~17~1,,");
+    }
+
+    @Test
     void encodesCreationFailures() {
         assertThat(new GameResponse.CharacterCreationFailed(GameResponse.CharacterCreationFailed.Reason.NAME_REJECTED)
                 .encode()).isEqualTo("AAEa");
@@ -167,6 +197,16 @@ class ServerMessageEncodingTest {
                 .encode()).isEqualTo("SL161~1~b;169~1~c;1~5~_;");
         assertThat(new InGameResponse.EmoteList(7667711, 0).encode()).isEqualTo("eL7667711|0");
         assertThat(new InGameResponse.Pods(0, 1000).encode()).isEqualTo("Ow0|1000");
+        assertThat(new InGameResponse.JobSkills(List.of(new InGameResponse.JobSkills.KnownJob(2, List.of(
+                new InGameResponse.JobSkills.Skill(6, 1, 2, 11_900),
+                new InGameResponse.JobSkills.Skill(101, 2, 0, 50)))))
+                .encode()).isEqualTo("JS|2;6~1~2~0~11900,101~2~0~0~50");
+        assertThat(new InGameResponse.JobExperience(List.of(
+                new InGameResponse.JobExperience.Progress(2, 3, 140, 150, 271))).encode())
+                .isEqualTo("JX|2;3;140;150;271;");
+        assertThat(new InGameResponse.JobOptions(1, 0, 2).encode()).isEqualTo("JO1|0|2");
+        assertThat(new InGameResponse.JobLevelReached(2, 10).encode()).isEqualTo("JN2|10");
+        assertThat(new InGameResponse.JobRemoved(2).encode()).isEqualTo("JR2");
         assertThat(new InGameResponse.GameContextCreated("Bou-Tal").encode()).isEqualTo("GCK|1|Bou-Tal");
         assertThat(new InGameResponse.MapData(7411, "0711291819", "6b6579").encode())
                 .isEqualTo("GDM|7411|0711291819|6b6579");

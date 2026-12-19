@@ -3,6 +3,7 @@ package fr.emu129.network.game;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -17,6 +18,7 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Statistic;
+import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.outgoing.ActorView;
@@ -32,6 +34,22 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String KAMAS_RECEIVED = "045";
     /** « Tu as appris le sort %1 ». */
     static final String SPELL_LEARNED = "03";
+    /** « Tu as appris le métier %1. » */
+    static final String JOB_LEARNED = "02";
+    /** « Vous avez déjà appris ce métier. » */
+    static final String JOB_ALREADY_KNOWN = "111";
+    /** « Tu connais déjà suffisamment de métiers. » */
+    static final String TOO_MANY_JOBS = "19";
+    /** « Il faut être au moins niveau %1 dans tous ses métiers pour en apprendre un autre. » */
+    static final String OTHER_JOBS_TOO_LOW = "18";
+    /** « La magie n'a pas parfaitement fonctionné, une des caractéristiques de l'objet a baissé en puissance. » */
+    static final String FORGE_NEUTRAL_SUCCESS = "0194";
+    /** « Malgré vos talents, la magie n'opère pas et vous sentez l'échec de la transformation. » */
+    static final String FORGE_FAILURE = "0183";
+    /** Le même échec, « ainsi que la diminution de la puissance de l'objet. » */
+    static final String FORGE_FAILURE_WITH_LOSS = "0117";
+    /** « Impossible d'apprendre le métier %1. » */
+    static final String JOB_NOT_LEARNABLE = "16";
     /** « Tu as récupéré %1 points de vie. » */
     static final String LIFE_RESTORED = "01";
     /** « Tu as gagné %1 points d'expérience. » */
@@ -42,7 +60,7 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String SPELL_POINTS_GAINED = "016";
     /** « Cette action n'est pas autorisée sur cette carte. » */
     static final String FORBIDDEN_ON_MAP = "113";
-    /** Couleur des messages du serveur sur le combat. */
+    /** Couleur des messages du serveur (combat, objets d'apparat…). */
     private static final String NOTICE_COLOR = "888888";
     /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
     private static final String ANNOUNCEMENT_COLOR = "FF00FF";
@@ -111,6 +129,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     InGameMapper.positionOf(moved.slot())));
             case GameNotification.ItemRemoved removed ->
                     sink.send(new InGameResponse.ItemRemoved(removed.itemId().value()));
+            case GameNotification.ItemChanged changed ->
+                    sink.send(new InGameResponse.ItemChanged(InGameMapper.toItem(changed.item())));
             case GameNotification.ItemSetChanged changed -> sink.send(InGameMapper.toItemSet(changed));
             case GameNotification.ItemsReceived received -> sink.send(new ChatResponse.InfoMessage(ITEMS_RECEIVED,
                     received.quantity() + "~" + received.templateId()));
@@ -138,6 +158,24 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new ChatResponse.InfoMessage(FORBIDDEN_ON_MAP, ""));
             case GameNotification.FireworkLaunched launched -> sink.send(new InGameResponse.FireworkLaunched(
                     launched.characterId().value(), launched.cellId(), launched.gfx(), launched.size()));
+            case GameNotification.JobsShown shown -> InGameMapper.toJobBook(shown.jobs()).forEach(sink::send);
+            case GameNotification.JobExperienceChanged changed ->
+                    sink.send(InGameMapper.toJobExperience(changed.jobs()));
+            case GameNotification.JobLearned learned ->
+                    sink.send(new ChatResponse.InfoMessage(JOB_LEARNED, learned.jobName()));
+            case GameNotification.JobLearningRefused refused -> sink.send(switch (refused.refusal()) {
+                case ALREADY_KNOWN -> new ChatResponse.InfoMessage(JOB_ALREADY_KNOWN, "");
+                case TOO_MANY_JOBS -> new ChatResponse.InfoMessage(TOO_MANY_JOBS, "");
+                case OTHER_JOBS_TOO_LOW -> new ChatResponse.InfoMessage(OTHER_JOBS_TOO_LOW,
+                        String.valueOf(CharacterJobs.LEVEL_FOR_ANOTHER_JOB));
+                case BASE_JOB_TOO_LOW -> new ChatResponse.InfoMessage(JOB_NOT_LEARNABLE, refused.jobName());
+            });
+            case GameNotification.JobLevelReached reached ->
+                    sink.send(new InGameResponse.JobLevelReached(reached.jobId(), reached.level()));
+            case GameNotification.JobForgotten forgotten -> sink.send(new InGameResponse.JobRemoved(forgotten.jobId()));
+            case GameNotification.CurrentJobChanged current -> sink.send(new InGameResponse.CurrentJob(current.jobId()));
+            case GameNotification.HarvestedQuantityShown shown ->
+                    sink.send(new InGameResponse.HarvestedQuantity(shown.characterId().value(), shown.quantity()));
             case GameNotification.SpellLearned learned ->
                     sink.send(new ChatResponse.InfoMessage(SPELL_LEARNED, String.valueOf(learned.spellId())));
             case GameNotification.AccessoriesChanged changed -> sink.send(new InGameResponse.AccessoriesChanged(
@@ -152,6 +190,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.MapData(away.map().id(), away.map().version(), away.map().key()));
                 sink.send(new InGameResponse.FightCount(0));
             }
+            case GameNotification.Information information ->
+                    sink.send(new ChatResponse.ServerNotice(information.text(), NOTICE_COLOR));
             case GameNotification.Announcement announcement ->
                     sink.send(new ChatResponse.ServerNotice(announcement.text(), ANNOUNCEMENT_COLOR));
             case GameNotification.TradeRequested requested -> sink.send(new InGameResponse.TradeRequested(
@@ -165,6 +205,13 @@ final class SessionPlayerConnection implements PlayerConnection {
                     changed.characterId().value(), changed.ready()));
             case GameNotification.ExchangeClosed closed ->
                     sink.send(new InGameResponse.ExchangeClosed(closed.completed()));
+            case GameNotification.CraftEnded ended -> sink.send(new InGameResponse.CraftResult(
+                    InGameResponse.CraftResult.Outcome.valueOf(ended.result().name()), ended.templateId()));
+            case GameNotification.ForgemagicApplied applied -> forgemagicMessage(applied)
+                    .ifPresent(message -> sink.send(new ChatResponse.InfoMessage(message, "")));
+            case GameNotification.CraftLoopProgressed progressed ->
+                    sink.send(new InGameResponse.CraftLoopProgress(progressed.remaining()));
+            case GameNotification.CraftLoopEnded ended -> sink.send(new InGameResponse.CraftLoopEnd(ended.end().code()));
             case GameNotification.BankItemChanged changed ->
                     sink.send(new InGameResponse.StorageItemChanged(InGameMapper.toItem(changed.item())));
             case GameNotification.BankItemRemoved removed ->
@@ -452,6 +499,15 @@ final class SessionPlayerConnection implements PlayerConnection {
         if (!(mark.trap() && mark.team() == FightTeam.DEFENDERS)) {
             sink.send(new InGameResponse.ZoneMarked(added, mark.cellId(), mark.size(), mark.color()));
         }
+    }
+
+    /** Le message d'une rune passée ; aucun pour une réussite critique. */
+    static Optional<String> forgemagicMessage(GameNotification.ForgemagicApplied applied) {
+        return switch (applied.outcome()) {
+            case CRITICAL_SUCCESS -> Optional.empty();
+            case NEUTRAL_SUCCESS -> Optional.of(FORGE_NEUTRAL_SUCCESS);
+            case FAILURE -> Optional.of(applied.lostPower() ? FORGE_FAILURE_WITH_LOSS : FORGE_FAILURE);
+        };
     }
 
     private static String parameter(int value) {

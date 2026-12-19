@@ -1,0 +1,167 @@
+package fr.emu129.domain.ai.core;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.random.RandomGenerator;
+
+import fr.emu129.domain.fight.Fight;
+import fr.emu129.domain.fight.FightFormulas;
+import fr.emu129.domain.fight.FightGrid;
+import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.spell.SpellLevel;
+import fr.emu129.domain.world.MovementPath;
+
+/**
+ * Le tour d'un monstre en cours : ce qu'il perçoit du combat et les gestes de base qu'il peut faire. Chaque geste
+ * réussi est appliqué au combat tout de suite et noté dans {@link #steps()}.
+ */
+public final class AiTurn {
+
+    private static final int PERCENT = 100;
+
+    private final Fight fight;
+    private final FightGrid grid;
+    private final long selfId;
+    private final RandomGenerator random;
+    private final List<AiStep> steps = new ArrayList<>();
+    private boolean endedByCast;
+
+    public AiTurn(Fight fight, FightGrid grid, long selfId, RandomGenerator random) {
+        this.fight = Objects.requireNonNull(fight, "fight");
+        this.grid = Objects.requireNonNull(grid, "grid");
+        this.selfId = selfId;
+        this.random = Objects.requireNonNull(random, "random");
+    }
+
+    public Fight fight() {
+        return fight;
+    }
+
+    public FightGrid grid() {
+        return grid;
+    }
+
+    public long selfId() {
+        return selfId;
+    }
+
+    public Fighter self() {
+        return fight.fighter(selfId).orElseThrow();
+    }
+
+    public List<AiStep> steps() {
+        return List.copyOf(steps);
+    }
+
+    /** Plus rien à jouer : ce n'est plus son tour, le combat est fini ou un échec critique l'a arrêté. */
+    public boolean over() {
+        return endedByCast || !fight.isTurnOf(selfId) || fight.winner().isPresent() || !self().alive();
+    }
+
+    public int actionPoints() {
+        return fight.remainingActionPoints();
+    }
+
+    public int movementPoints() {
+        return fight.remainingMovementPoints();
+    }
+
+    /** Ennemis debout qu'il voit, du plus proche au plus loin. */
+    public List<Fighter> enemies() {
+        Fighter self = self();
+        return fight.fighters().stream()
+                .filter(other -> other.alive() && other.team() != self.team() && !fight.isInvisible(other.id()))
+                .sorted(Comparator.comparingInt((Fighter other) -> grid.distance(self.cellId(), other.cellId()))
+                        .thenComparingLong(Fighter::id))
+                .toList();
+    }
+
+    /** Alliés debout, lui compris. */
+    public List<Fighter> allies() {
+        Fighter self = self();
+        return fight.fighters().stream().filter(other -> other.alive() && other.team() == self.team()).toList();
+    }
+
+    public static int lifePercent(Fighter fighter) {
+        return fighter.maxLife() <= 0 ? 0 : fighter.life() * PERCENT / fighter.maxLife();
+    }
+
+    /** Ses sorts de ce rôle, les plus chers en PA d'abord. */
+    public List<SpellLevel> spells(SpellRole role) {
+        return self().spells().values().stream().filter(role::matches)
+                .sorted(Comparator.comparingInt(SpellLevel::actionPoints).reversed()
+                        .thenComparingInt(SpellLevel::spellId))
+                .toList();
+    }
+
+    public boolean inContact() {
+        return !fight.adjacentEnemies(selfId, grid).isEmpty();
+    }
+
+    /** Il pourrait lancer ce sort sur cette cellule s'il se tenait sur {@code fromCell}. */
+    public boolean canCastFrom(int fromCell, SpellLevel spell, int targetCell) {
+        return fight.castRefusalFrom(selfId, spell.spellId(), fromCell, targetCell, grid).isEmpty();
+    }
+
+    public boolean canCast(SpellLevel spell, int targetCell) {
+        return canCastFrom(self().cellId(), spell, targetCell);
+    }
+
+    /** Lance le sort s'il le peut. */
+    public boolean cast(SpellLevel spell, int targetCell) {
+        if (over() || !canCast(spell, targetCell)) {
+            return false;
+        }
+        SpellCasting.Outcome outcome = SpellCasting.cast(fight, grid, selfId, spell.spellId(), targetCell, random);
+        if (!(outcome instanceof SpellCasting.Outcome.Cast done)) {
+            return false;
+        }
+        steps.add(new AiStep.Cast(spell.spellId(), done));
+        endedByCast = done.endsTurn();
+        return true;
+    }
+
+    /** Les cases où il peut aller ce tour-ci, avec ses PM et sans échapper au tacle. */
+    public MovementMap movementMap() {
+        return MovementMap.of(this, movementPoints());
+    }
+
+    /**
+     * Au contact d'ennemis, il faut leur échapper avant de bouger (même règle que pour les joueurs).
+     *
+     * @return vrai s'il peut bouger ; sinon il a perdu ses PM et c'est noté
+     */
+    public boolean escapeContact() {
+        List<Fighter> adjacent = fight.adjacentEnemies(selfId, grid);
+        if (adjacent.isEmpty()) {
+            return true;
+        }
+        int chance = FightFormulas.escapeChance(self().stats().agility(),
+                adjacent.stream().map(enemy -> enemy.stats().agility()).toList());
+        if (random.nextInt(PERCENT) < chance) {
+            return true;
+        }
+        steps.add(new AiStep.Tackled(fight.tackle(selfId)));
+        return false;
+    }
+
+    /** Marche jusqu'à cette case par le chemin de la carte ; s'arrête sur un piège. */
+    public boolean moveTo(MovementMap map, int destination) {
+        if (over() || destination == self().cellId() || !map.reaches(destination)) {
+            return false;
+        }
+        MovementPath path = fight.stopAtTrap(map.pathTo(destination), grid.layout());
+        OptionalInt cost = fight.move(selfId, path, grid.layout());
+        if (cost.isEmpty()) {
+            return false;
+        }
+        fight.finishMove(selfId);
+        steps.add(new AiStep.Move(path, cost.getAsInt()));
+        SpellCasting.enterCell(fight, grid, selfId, random).ifPresent(triggered -> steps.add(new AiStep.Trap(triggered)));
+        return true;
+    }
+}

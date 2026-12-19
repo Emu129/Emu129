@@ -17,8 +17,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15 ; les portes des
   maisons font entrer à l'intérieur (835 maisons sur 1 092 : les autres n'ont aucune carte reliée au reste du
-  monde). Les ressources et les ateliers des métiers répondent « Vous n'exercez pas le métier nécessaire » ; le
-  client grise d'ailleurs déjà ces actions tant qu'on n'a ni métier ni outil.
+  monde).
 - Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
   apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
@@ -31,6 +30,14 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   conditions des autres objets. Un objet de panoplie ne se porte qu'une fois (pas deux anneaux identiques). Les
   bonus viennent de la base d'iCore (le client 1.29.1 ne les a pas) ; les réductions de dommages (effets 183 et
   184) sont affichées mais pas encore appliquées.
+- Obvijevans (cape, chapeau, amulette, anneau) : déposé sur l'objet porté du type qu'il affectionne, l'Obvijevan s'y
+  associe et lui donne son apparence, vue par tous pour la coiffe et la cape (« Vous ne pouvez pas équiper un objet
+  vivant directement » sinon, ou si l'objet n'est pas échangeable). On le nourrit d'un objet du même type pris dans
+  le sac : il gagne la moitié du niveau de l'objet en expérience, jusqu'au niveau 20 (paliers du client), et chaque
+  niveau débloque une apparence à choisir. Un second repas en moins de douze heures le rend obèse, et obèse il refuse
+  de manger jusqu'à ce que les douze heures soient passées ; trois jours sans repas le rendent maigre (l'humeur est
+  mise à jour à la connexion et à chaque action). Dissocié, il revient dans le sac avec son niveau, son apparence et
+  son humeur. Pas encore : les phrases des objets vivants.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, par n'importe quel zaap) : des vendeurs qui
@@ -53,6 +60,41 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   dragodinde chevauchée prend la part d'expérience réglée dans sa fiche (0 à 90 %) et monte jusqu'au niveau 100.
   Pas encore : énergie et fatigue, maturité, sérénité, endurance et amour, reproduction et capacités,
   inventaire de la dragodinde, enclos de guilde, objets d'élevage, capture de dragodindes sauvages.
+- Métiers (33 du client, dont les 11 spécialisations de forgemagie) : les maîtres de métier les apprennent
+  (« Apprendre le métier de … » : bûcheron, mineur, paysan, alchimiste, pêcheur, boulanger, bijoutier, cordonnier,
+  sculpteurs, forgeur de boucliers, bricoleur), avec les règles de la 1.29 : trois métiers de base et trois
+  spécialisations au plus, le niveau 30 dans tous ses métiers pour en apprendre un autre, le niveau 65 dans son
+  métier de base pour une spécialisation ; sinon le maître refuse. Le livre des métiers montre niveau, expérience
+  (table de la 1.29, jusqu'au niveau 100) et compétences : ressources récoltables selon le niveau (quantité et durée),
+  cases et chance des ateliers. Chaque niveau de métier rapporte 5 pods, et le niveau 100 1 000 de plus.
+  `emu.jobs.experience-rate` multiplie l'expérience de métier gagnée (1 par défaut). Les métiers sans maître dans la
+  base (forgeurs, tailleur, chasseur, boucher, poissonnier, spécialisations) s'apprennent pour l'instant avec `JOB`.
+- Récolte (bûcheron, mineur, paysan, alchimiste, pêcheur ; 53 ressources) : il faut exercer le métier au niveau
+  requis et porter son outil (le client propose alors les compétences du métier ; sinon « Vous devez équiper votre
+  outil pour cette action »). La récolte dure 12 s moins 0,1 s par niveau de métier, rapporte de 1 à 2 exemplaires au
+  niveau requis et un de plus tous les 5 niveaux (toujours un poisson à la pêche), affiche la quantité au-dessus du
+  personnage et donne l'expérience de métier de la ressource. Tous les joueurs de la carte voient la ressource
+  s'épuiser ; elle repousse trois minutes plus tard.
+- Ateliers (2 129 recettes du client, 31 ateliers) : avec le métier et son outil en main, l'atelier ouvre la fenêtre
+  de fabrication avec autant de cases que le niveau de métier (2 avant le niveau 10, puis 3 et une de plus tous les
+  20 niveaux, 9 au niveau 100). Valider consomme les ingrédients posés, même si la recette n'existe pas (« Cette
+  recette ne donne rien ») ou rate (« La recette est bonne mais a échoué »). Une recette qui laisse deux cases vides
+  réussit toujours, sinon 50 % avant le niveau 10, puis 54 % et 5 % de plus par dizaine. Réussie, elle donne l'objet
+  (effets tirés au hasard) et de l'expérience de métier selon le nombre d'ingrédients (table d'iCore : plus rien
+  quand la recette est trop simple pour le niveau). On peut refaire la recette plusieurs fois d'affilée et reposer
+  les ingrédients de la dernière. Pas encore : signature (rune de signature et « Fabriqué par »).
+- Forgemagie (15 ateliers, 48 runes, 12 potions) : l'atelier de forgemagie améliore un objet de son type avec une
+  rune ou une potion, une de chaque par tentative. Chaque point d'effet a un poids (celui de la plus petite rune de
+  l'effet : 1 pour la force, 1/3 pour la vitalité, 100 pour un PA…). La chance de réussite d'une rune est celle
+  d'iCore : elle baisse avec le poids de l'objet et de la rune, et beaucoup pour un effet exotique (x0,25) ou déjà
+  au maximum du modèle (x0,15). Réussite critique dans la première moitié des chances (l'effet est ajouté, rien
+  n'est perdu), neutre sinon (d'autres effets perdent le poids de la rune), échec (le poids de la rune est perdu).
+  Puits : le poids perdu s'accumule sur l'objet, invisible pour le client ; tant qu'il vaut au moins le poids de la
+  rune, c'est lui qui paie. Une rune réduit d'abord le malus contraire. Les potions changent les dégâts neutres
+  d'une arme en dégâts de leur élément (50, 65 ou 85 % des dégâts selon la potion), avec une chance qui monte avec
+  le niveau de métier. Chaque tentative consomme la rune ou la potion et rapporte 10 d'expérience de forgemage.
+  `emu.jobs.forgemagic-rate` multiplie les chances des runes (1 par défaut). Pas encore : rune de signature
+  (« Modifié par »).
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
@@ -84,8 +126,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   cible et délai de relance, zones (point, cercle, croix, ligne, ligne perpendiculaire, anneau). Effets
   appliqués : dégâts et vols de vie des cinq éléments (caractéristique de l'élément, dommages et % de dommages,
   puis résistances en % et fixes de la cible), soins (intelligence et bonus de soins), coups critiques (taux du
-  sort, bonus et agilité) et échecs critiques. Les monstres jouent seuls : ils soignent un allié bien entamé, frappent
-  l'ennemi le plus proche avec leurs sorts et s'en approchent avec leurs PM. Le combat se termine quand une
+  sort, bonus et agilité) et échecs critiques. Les monstres jouent seuls (`fr.emu129.domain.ai`) : chacun a un
+  groupe de comportements (mêlée, distance, soutien, fuyard, passeur) et choisit à chaque tour celui qui convient
+  (soutien quand un allié passe sous la moitié de sa vie, fuite pour les Tofus blessés…). Un comportement enchaîne
+  des actions : frapper, soigner, renforcer, invoquer, s'approcher par le vrai chemin de la carte (en contournant
+  un allié qui bloque) ou fuir (en échappant d'abord au tacle). Le combat se termine quand une
   équipe est hors de combat, par la fuite (le groupe revient sur la carte) ou avec la commande `WIN`. Une
   victoire rapporte de l'expérience (celle des monstres, bonus de groupe, sagesse, partage selon le niveau ;
   les niveaux passés sont montés), des kamas (selon la prospection) et des objets (table `monster_drops`, 2 780 objets possibles sur 725 monstres :
@@ -157,6 +202,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `TITLE <numéro>[:texte] [personnage]` | donner un titre à un personnage (toi par défaut, en jeu ou non), qui le porte aussitôt : toute la carte le voit au survol, ex. `TITLE 8 Bou-Tal` (Pourfendeur de Bworker). Les titres à « %1 » attendent un texte, ex. `TITLE 1:Bou-Tal` (Goule de Bou-Tal) |
 | `TITLE OFF [personnage]` / `TITLE DEL <numéro> [personnage]` | ne plus porter de titre (il le garde) / lui retirer un titre |
 | `TITLES [personnage]` | les titres d'un personnage et celui qu'il porte |
+| `JOB [métier [niveau] [personnage]]` | sans argument, la liste des métiers ; sinon apprendre un métier (par son numéro ou son nom, `_` pour les espaces) à un niveau (1 par défaut), ou changer son niveau, ex. `JOB bucheron 30`, `JOB forgemage_de_dagues`. Les règles de la 1.29 s'appliquent : monte d'abord ses autres métiers |
+| `UNJOB <métier> [personnage]` | oublier un métier |
+| `JOBS [personnage]` | les métiers d'un personnage, avec leur niveau et leur expérience |
 | `RENAME [personnage] <nouveau nom>` | renommer un personnage (toi par défaut), en jeu ou non, pas pendant un combat. Le nom est libre, ex. `RENAME [Admin]Bou-Tal` : 2 à 20 caractères, sans espace ni `; \| , * < > " ' & ~ % # : ^ \` ; un nom qui suit les règles du jeu est mis en forme comme à la création. En jeu, le client du joueur recharge aussitôt son personnage (comme à la sélection) : le nouveau nom s'affiche partout |
 
 - Titres : ceux que le serveur propose sont ceux de `lang/text/titles_fr.txt`, que le client affiche aussi. Pour en
@@ -194,7 +242,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : effets durables des sorts, mode marchand et hôtels de vente, métiers, alignement et grades, titres, guildes.
+Pas encore : mode marchand et hôtels de vente, alignement et grades, guildes.
 
 ## Lancer
 

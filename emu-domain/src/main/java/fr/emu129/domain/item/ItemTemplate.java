@@ -28,7 +28,8 @@ public record ItemTemplate(int id, String name, int typeId, ItemSuperType superT
         Objects.requireNonNull(superType, "superType");
         Objects.requireNonNull(conditions, "conditions");
         Objects.requireNonNull(itemSet, "itemSet");
-        effects = List.copyOf(effects);
+        effects = typeId == LivingItem.LIVING_ITEM_TYPE
+                ? List.copyOf(LivingItem.fixTemplateEffects(id, effects)) : List.copyOf(effects);
         if (id <= 0 || level < 0 || weight < 0 || price < 0) {
             throw new IllegalArgumentException("Invalid item template " + id);
         }

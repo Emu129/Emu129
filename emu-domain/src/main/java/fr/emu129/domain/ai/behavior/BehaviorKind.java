@@ -1,0 +1,15 @@
+package fr.emu129.domain.ai.behavior;
+
+/** Les grandes façons de jouer un tour. */
+public enum BehaviorKind {
+    /** Fonce au contact et frappe ; avance par le vrai chemin, quitte à contourner un allié. */
+    MELEE,
+    /** Frappe de loin : va jusqu'à une case d'où ses sorts portent, sans chercher le contact. */
+    RANGED,
+    /** Soigne et renforce ses alliés d'abord, frappe ensuite, sans aller au contact. */
+    SUPPORT,
+    /** Fuyard : frappe s'il le peut de là où il est, puis s'éloigne le plus possible. */
+    COWARD,
+    /** Passeur : passe son tour sans rien faire. */
+    PASSIVE
+}

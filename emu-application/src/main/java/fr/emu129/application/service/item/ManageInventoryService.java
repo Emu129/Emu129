@@ -18,6 +18,8 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.LivingItem;
+import fr.emu129.domain.item.LivingItems;
 import fr.emu129.domain.item.Wearer;
 
 public final class ManageInventoryService implements ManageInventoryUseCase {
@@ -29,6 +31,7 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
     private final Inventories inventories;
     private final ItemTemplateRepository templates;
     private final Consumables consumables;
+    private final CosmeticItems cosmetics;
 
     public ManageInventoryService(PresenceRegistry presence, Inventories inventories,
                                   ItemTemplateRepository templates, Consumables consumables) {
@@ -36,6 +39,7 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.templates = Objects.requireNonNull(templates, "templates");
         this.consumables = Objects.requireNonNull(consumables, "consumables");
+        this.cosmetics = new CosmeticItems(inventories, templates, presence);
     }
 
     @Override
@@ -52,6 +56,11 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             return new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT);
         }
         Inventory inventory = inventories.of(characterId);
+        Optional<Item> living = inventory.find(new ItemId(itemId)).filter(LivingItem::isLivingItem);
+        if (living.isPresent() && target.isPresent()) {
+            return LivingItemsService.apply(inventories, characterId, inventory,
+                    LivingItems.associate(inventory, living.get().id(), target.get()));
+        }
         Wearer wearer = player.get().character().wearer();
         return switch (inventory.move(new ItemId(itemId), target, wearer)) {
             case Inventory.MoveResult.Moved moved -> {
@@ -98,6 +107,10 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
         }
         ItemTemplate template = item.get().template();
+        if (cosmetics.isCosmetic(template)) {
+            return player.get().fighting() ? new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE)
+                    : cosmetics.apply(characterId, inventory, item.get());
+        }
         ItemUse use = ItemUse.of(template, item.get().effects(), templates.findUseActions(template.id()));
         if (use.isEmpty() || player.get().fighting()) {
             return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);

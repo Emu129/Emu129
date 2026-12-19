@@ -1,5 +1,6 @@
 package fr.emu129.domain.item;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -25,6 +26,14 @@ public sealed interface InventoryChange {
         public Moved {
             Objects.requireNonNull(itemId, "itemId");
             Objects.requireNonNull(slot, "slot");
+        }
+    }
+
+    /** Les effets d'un objet changent (Obvijevan associé, nourri, dissocié…). */
+    record EffectsChanged(ItemId itemId, List<ItemEffect> effects) implements InventoryChange {
+        public EffectsChanged {
+            Objects.requireNonNull(itemId, "itemId");
+            effects = List.copyOf(effects);
         }
     }
 

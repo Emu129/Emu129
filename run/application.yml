@@ -20,5 +20,8 @@ emu:
     username: admin
     password: admin
     game-master-level: 1           # 1 = maître du jeu (console admin), 0 = simple joueur
+  jobs:
+    experience-rate: 1             # expérience de métier gagnée : 1 = comme en 1.29, 2 = double…
+    forgemagic-rate: 1             # chances de réussite des runes : 1 = comme iCore, 2 = doublées…
   plugins:
     enabled: []                    # par exemple [start-boost]

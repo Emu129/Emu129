@@ -27,6 +27,7 @@ import fr.emu129.application.port.in.game.SpeakUseCase;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
+import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
 import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
@@ -62,6 +63,7 @@ class NetworkConfiguration {
                           UseZaapUseCase useZaap, UseInteractiveObjectUseCase useInteractiveObject,
                           ManageContactsUseCase manageContacts,
                           ExpressUseCase express, ManageInventoryUseCase manageInventory,
+                          ManageLivingItemsUseCase livingItems,
                           ExchangeUseCase exchange, ProgressCharacterUseCase progressCharacter,
                           FightUseCase fight, PartyUseCase party, MountUseCase mounts,
                           ChatCommandUseCase chatCommands) {
@@ -70,7 +72,7 @@ class NetworkConfiguration {
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, move,
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
-                exchange, progressCharacter, fight, party, mounts, chatCommands);
+                livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

@@ -5,15 +5,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInteractiveObjects;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryJobCatalog;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.ManualFightScheduler;
@@ -33,6 +36,7 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -44,6 +48,8 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
@@ -71,6 +77,7 @@ class InteractiveObjectsTest {
     private static final int SPRING_CELL = 125;
     private static final int CAULDRON_CELL = 126;
     private static final int LEVER_CELL = 127;
+    private static final int CHESTNUT_CELL = 128;
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -80,10 +87,15 @@ class InteractiveObjectsTest {
     private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
             new FixedExperience(), lives);
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(
-            new ItemTemplate(311, "Eau", 48, ItemSuperType.RESOURCE, 1, 1, 2, List.of()));
+            new ItemTemplate(311, "Eau", 48, ItemSuperType.RESOURCE, 1, 1, 2, List.of()))
+            .save(new ItemTemplate(InMemoryJobCatalog.ASH_WOOD, "Bois de Frêne", 38, ItemSuperType.RESOURCE, 1, 5,
+                    10, List.of()))
+            .save(new ItemTemplate(InMemoryJobCatalog.LUMBERJACK_AXE, "Hache de l'apprenti bûcheron", 19,
+                    ItemSuperType.WEAPON, 1, 10, 50, List.of()));
     private final InMemoryInteractiveObjects objects = new InMemoryInteractiveObjects()
             .graphic(7519, 84).skill(new Skill(102, 84, Skill.BASIC_JOB_ID))
             .graphic(7500, 1).skill(new Skill(6, 1, 2))
+            .graphic(7501, 33).skill(new Skill(39, 33, 2))
             .graphic(6700, 70).skill(new Skill(84, 70, Skill.BASIC_JOB_ID)).skill(new Skill(97, 70, 1))
             .graphic(1853, 128).skill(new Skill(183, 128, Skill.BASIC_JOB_ID))
             .graphic(7004, 56).skill(new Skill(62, 56, Skill.BASIC_JOB_ID))
@@ -99,6 +111,12 @@ class InteractiveObjectsTest {
             new TeleportService(presence, maps, characters, events),
             new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler, new SplittableRandom(1),
             new MapPosition(INCARNAM, 200));
+    private final InMemoryCharacterJobRepository jobRepository = new InMemoryCharacterJobRepository();
+    private final Jobs jobs = new Jobs(new InMemoryJobCatalog(), jobRepository, presence, inventories, 1);
+    private final UseInteractiveObjectService harvesting = new UseInteractiveObjectService(presence, maps, objects,
+            new TeleportService(presence, maps, characters, events),
+            new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler, new SplittableRandom(1),
+            new MapPosition(INCARNAM, 200), Optional.of(jobs), Optional.empty());
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter player;
@@ -114,6 +132,7 @@ class InteractiveObjectsTest {
         placeObject(cells, SPRING_CELL, 7004);
         placeObject(cells, CAULDRON_CELL, 7017);
         placeObject(cells, LEVER_CELL, 7020);
+        placeObject(cells, CHESTNUT_CELL, 7501);
         maps.saveAll(List.of(
                 new GameMap(MAP, "v", "", 15, 17, new MapCoordinates(4, -19, 440), cells.toString()),
                 new GameMap(HOUSE_INSIDE, "v", "", 15, 17, new MapCoordinates(0, 0, 440), PLAIN_CELL.repeat(CELLS)),
@@ -176,8 +195,85 @@ class InteractiveObjectsTest {
         assertThat(service.use(other.id(), WELL_CELL, 102)).isInstanceOf(Started.class);
     }
 
+    private int ashWood() {
+        return inventories.of(player.id()).items().stream()
+                .filter(item -> item.template().id() == InMemoryJobCatalog.ASH_WOOD)
+                .mapToInt(Item::quantity).sum();
+    }
+
+    /** Met une hache de bûcheron dans la main du personnage. */
+    private void wieldAxe(PlayerCharacter wielder) {
+        Item axe = inventories.apply(wielder.id(), inventories.of(wielder.id()),
+                        inventories.of(wielder.id()).add(templates.findById(InMemoryJobCatalog.LUMBERJACK_AXE)
+                                .orElseThrow(), 1, List.of()))
+                .items().getFirst();
+        inventories.apply(wielder.id(), inventories.of(wielder.id()),
+                List.of(new InventoryChange.Moved(axe.id(), Optional.of(EquipmentSlot.WEAPON))));
+    }
+
     @Test
-    void jobSkillsAreRefusedWhileJobsDoNotExist() {
+    void harvestingNeedsTheJobAtTheRequiredLevelAndItsTool() {
+        assertThat(harvesting.use(player.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH))
+                .isEqualTo(new Refused(Reason.JOB_REQUIRED));
+        jobs.learn(player.id(), InMemoryJobCatalog.LUMBERJACK);
+        assertThat(harvesting.use(player.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH))
+                .isEqualTo(new Refused(Reason.TOOL_REQUIRED));
+
+        connection.received().clear();
+        wieldAxe(player);
+        assertThat(connection.received()).as("the client now offers the lumberjack's skills")
+                .contains(new GameNotification.CurrentJobChanged(OptionalInt.of(InMemoryJobCatalog.LUMBERJACK)));
+        assertThat(harvesting.use(player.id(), CHESTNUT_CELL, InMemoryJobCatalog.CUT_CHESTNUT))
+                .as("chestnut trees are cut from level 10").isEqualTo(new Refused(Reason.JOB_REQUIRED));
+        assertThat(harvesting.use(player.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH)).isInstanceOf(Started.class);
+    }
+
+    @Test
+    void harvestingGivesResourcesAndJobExperienceThenTheResourceGrowsBack() {
+        jobs.learn(player.id(), InMemoryJobCatalog.LUMBERJACK);
+        wieldAxe(player);
+        neighbour.received().clear();
+        connection.received().clear();
+
+        assertThat(harvesting.use(player.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH)).isEqualTo(new Started(11_900));
+        assertThat(neighbour.received()).containsExactly(
+                new GameNotification.InteractiveObjectUsed(player.id(), ASH_CELL, 11_900, OptionalInt.empty()),
+                new GameNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.EMPTYING, false));
+        assertThat(harvesting.use(other.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH)).as("the neighbour is no lumberjack")
+                .isEqualTo(new Refused(Reason.JOB_REQUIRED));
+        assertThat(scheduler.delays()).containsExactly(Duration.ofMillis(11_900));
+
+        scheduler.runNext();
+        assertThat(ashWood()).isBetween(1, 2);
+        assertThat(connection.received()).contains(
+                new GameNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.EMPTY, false),
+                new GameNotification.ItemsReceived(InMemoryJobCatalog.ASH_WOOD, ashWood()),
+                new GameNotification.HarvestedQuantityShown(player.id(), ashWood()));
+        assertThat(jobs.of(player.id()).find(InMemoryJobCatalog.LUMBERJACK).orElseThrow().experience())
+                .isEqualTo(10);
+        assertThat(harvesting.objectsAround(other.id()).frames())
+                .containsExactly(new ObjectFrame(ASH_CELL, InteractiveObjectFrame.EMPTY));
+        assertThat(scheduler.delays()).containsExactly(Duration.ofMinutes(3));
+
+        scheduler.runNext();
+        assertThat(neighbour.received()).endsWith(
+                new GameNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.REFILLING, true));
+        assertThat(harvesting.objectsAround(other.id()).frames()).isEmpty();
+    }
+
+    @Test
+    void anotherLumberjackCannotCutATreeBeingCut() {
+        jobs.learn(player.id(), InMemoryJobCatalog.LUMBERJACK);
+        wieldAxe(player);
+        jobs.learn(other.id(), InMemoryJobCatalog.LUMBERJACK);
+        wieldAxe(other);
+        assertThat(harvesting.use(player.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH)).isInstanceOf(Started.class);
+        assertThat(harvesting.use(other.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH))
+                .isEqualTo(new Refused(Reason.OBJECT_BUSY));
+    }
+
+    @Test
+    void jobSkillsAreRefusedWithoutJobs() {
         assertThat(service.use(player.id(), ASH_CELL, 6)).isEqualTo(new Refused(Reason.JOB_REQUIRED));
         assertThat(connection.received()).isEmpty();
     }

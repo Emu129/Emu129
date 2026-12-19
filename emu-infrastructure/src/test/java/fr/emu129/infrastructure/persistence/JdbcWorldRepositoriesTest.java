@@ -33,6 +33,9 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.job.ForgePotion;
+import fr.emu129.domain.job.ForgeRune;
+import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
@@ -44,6 +47,7 @@ import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
@@ -319,6 +323,14 @@ class JdbcWorldRepositoriesTest {
                 .isEqualTo(new SpellEffect(97, 5, 9, 0, 0, 0, "1d5+4", AreaOfEffect.SINGLE_CELL));
         assertThat(first.criticalEffects()).singleElement().extracting(SpellEffect::min).isEqualTo(7);
         assertThat(pressure.level(6).orElseThrow().requiredLevel()).isEqualTo(101);
+        assertThat(first.effects().getFirst().targets()).isEqualTo(EffectTargets.ANYONE);
+
+        // Guide de Bravoure ne donne ses dommages qu'au camp du lanceur.
+        SpellLevel bravery = combat.findSpell(147).orElseThrow().level(1).orElseThrow();
+        assertThat(bravery.effects()).extracting(SpellEffect::targets)
+                .containsOnly(new EffectTargets(EffectTargets.NOT_ENEMIES));
+        assertThat(bravery.criticalEffects()).extracting(SpellEffect::targets)
+                .containsOnly(new EffectTargets(EffectTargets.NOT_ENEMIES));
 
         // Les sorts de monstres sont là aussi, sans niveau requis.
         Spell bite = combat.findSpell(2000).orElseThrow();
@@ -480,5 +492,44 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findUseActions(7521)).containsExactly(new UseAction.GiveItem(7518, 1));
         assertThat(templates.findUseActions(2240)).containsExactly(new UseAction.LaunchFirework(2900, 1));
         assertThat(templates.findUseActions(468)).isEmpty();
+    }
+
+    @Test
+    void readsJobsWithTheirSkillsToolsAndExperience() {
+        JdbcJobCatalog jobs = new JdbcJobCatalog(jdbc);
+
+        assertThat(jobs.jobs()).hasSize(33);
+        assertThat(jobs.job(2).orElseThrow().name()).isEqualTo("Bûcheron");
+        assertThat(jobs.job(43).orElseThrow().baseJobId()).hasValue(17);
+        assertThat(jobs.experience().floorOf(2)).isEqualTo(50);
+        assertThat(jobs.experience().floorOf(100)).isEqualTo(581_687);
+        assertThat(jobs.experience().maxLevel()).isEqualTo(100);
+        List<JobSkill> lumberjack = jobs.skillsOf(2);
+        assertThat(lumberjack.getFirst()).isEqualTo(new JobSkill(6, 2, JobSkill.Kind.HARVEST, 1, 1, 2, true, 10));
+        assertThat(lumberjack).filteredOn(skill -> !skill.isHarvest()).extracting(JobSkill::skillId)
+                .containsExactly(101);
+        assertThat(jobs.skillsOf(36)).filteredOn(JobSkill::isHarvest).allMatch(skill -> !skill.quantityGrows());
+        assertThat(jobs.isTool(2, 454)).isTrue();
+        assertThat(jobs.isTool(24, 454)).isFalse();
+        assertThat(jobs.skill(6)).hasValueSatisfying(skill -> assertThat(skill.jobId()).isEqualTo(2));
+        assertThat(jobs.resourceOf(6)).as("cutting an ash tree gives ash wood").hasValue(303);
+        assertThat(jobs.resourceOf(101)).as("workshops harvest nothing").isEmpty();
+        assertThat(jobs.recipe(27, Map.of(285, 1, 311, 1))).as("bread: wheat flour and water").hasValue(468);
+        assertThat(jobs.recipe(101, Map.of(473, 2, 476, 2))).hasValue(2539);
+        assertThat(jobs.recipe(101, Map.of(285, 1, 311, 1))).as("not at the saw").isEmpty();
+        assertThat(jobs.forgedItemType(1)).as("reforging daggers").hasValue(5);
+        assertThat(jobs.forgedItemType(101)).isEmpty();
+        assertThat(jobs.runes()).hasSize(48);
+        assertThat(jobs.rune(1519)).hasValue(new ForgeRune(1519, 118, 1, 1));
+        assertThat(jobs.potion(1345)).hasValue(new ForgePotion(1345, 99, 50));
+    }
+
+    @Test
+    void jobMastersTeachTheirJob() {
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+
+        assertThat(npcs.findAnswer(280).orElseThrow().actions())
+                .startsWith(new AnswerAction.LearnJob(2));
+        assertThat(npcs.findAnswer(322).orElseThrow().actions()).first().isEqualTo(new AnswerAction.LearnJob(24));
     }
 }

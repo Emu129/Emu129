@@ -3,6 +3,7 @@ package fr.emu129.network.game;
 import java.time.ZonedDateTime;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Supplier;
 
 import org.slf4j.Logger;
@@ -58,6 +59,12 @@ final class InGameHandler {
     static final String CURRENT_ADDRESS_MESSAGE_ID = "0153";
     /** « Tes caractéristiques ne conviennent pas » : conditions d'un objet non remplies. */
     static final String CONDITIONS_NOT_MET_MESSAGE_ID = "119";
+    /** ERROR_161 : « Vous ne pouvez pas équiper un objet vivant directement, essayez plutôt de l'associer… » */
+    static final String LIVING_ITEM_NEEDS_HOST_MESSAGE_ID = "1161";
+    /** ERROR_162 : « Vous ne pouvez pas associer un objet vivant à un objet inanimé non échangeable. » */
+    static final String LIVING_ITEM_HOST_NOT_EXCHANGEABLE_MESSAGE_ID = "1162";
+    /** ERROR_163 : « Votre objet vivant n'a pas l'air de vouloir ingurgiter quoi que ce soit pour le moment. » */
+    static final String LIVING_ITEM_NOT_HUNGRY_MESSAGE_ID = "1163";
     /** « Vous êtes trop chargé. Jetez quelques objets afin de pouvoir bouger. » */
     static final String OVERLOADED_MESSAGE_ID = "112";
     /** Une seule action à la fois hors combat : son numéro est toujours 0, comme sur le serveur officiel. */
@@ -74,8 +81,10 @@ final class InGameHandler {
     /** Compétence « Accéder » de la barrière d'un enclos. */
     private static final int OPEN_MOUNT_PARK_SKILL = 175;
     private static final String POSITION_SAVED_MESSAGE_ID = "06";
-    /** « Vous n'exercez pas le métier nécessaire. » : ressources et ateliers, tant que les métiers n'existent pas. */
+    /** « Vous n'exercez pas le métier nécessaire. » */
     static final String JOB_REQUIRED_MESSAGE_ID = "0209";
+    /** « Vous devez équiper votre outil pour cette action. » */
+    static final String TOOL_REQUIRED_MESSAGE_ID = "0210";
     /** « Incarnam ne vous est plus accessible désormais… » : statue de classe au-delà du niveau 15. */
     static final String INCARNAM_CLOSED_MESSAGE_ID = "1127";
     static final String HOUSE_CLOSED_NOTICE = "L'intérieur de cette maison n'est pas encore ouvert.";
@@ -136,6 +145,10 @@ final class InGameHandler {
         sink.send(new InGameResponse.Pods(state.inventory().usedPods(), characteristics.maxPods()));
         state.inventory().wornItemSets().forEach(worn ->
                 sink.send(InGameMapper.toItemSet(GameNotification.ItemSetChanged.of(worn))));
+        if (!state.jobs().isEmpty()) {
+            InGameMapper.toJobBook(state.jobs()).forEach(sink::send);
+        }
+        state.currentJob().ifPresent(jobId -> sink.send(new InGameResponse.CurrentJob(OptionalInt.of(jobId))));
     }
 
     /**
@@ -239,6 +252,12 @@ final class InGameHandler {
             case GameRequest.DirectionChange direction -> useCases.express().turn(character.id(), direction.direction());
             case GameRequest.ItemMove move -> refuseIfNeeded(
                     useCases.manageInventory().moveItem(character.id(), move.itemId(), move.position()));
+            case GameRequest.LivingItemDissociation dissociation -> refuseIfNeeded(
+                    useCases.livingItems().dissociate(character.id(), dissociation.itemId()));
+            case GameRequest.LivingItemFeeding feeding -> refuseIfNeeded(
+                    useCases.livingItems().feed(character.id(), feeding.itemId(), feeding.foodId()));
+            case GameRequest.LivingItemSkinChange change -> refuseIfNeeded(
+                    useCases.livingItems().changeSkin(character.id(), change.itemId(), change.skin()));
             case GameRequest.ItemDestruction destruction -> refuseIfNeeded(
                     useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
             case GameRequest.ItemUse use -> {
@@ -277,6 +296,11 @@ final class InGameHandler {
                 }
             }
             case GameRequest.ExchangeKamas kamas -> useCases.exchange().offerKamas(character.id(), kamas.amount());
+            case GameRequest.CraftRepeat repeat -> useCases.exchange().repeatCraft(character.id(), repeat.times());
+            case GameRequest.CraftRepeatStop stop -> {
+                // Les recettes refaites le sont d'un coup : il n'y a rien à arrêter.
+            }
+            case GameRequest.CraftReplay replay -> useCases.exchange().replayCraft(character.id());
             default -> {
                 return false;
             }
@@ -355,14 +379,22 @@ final class InGameHandler {
     private void refuseIfNeeded(InventoryResult result) {
         if (result instanceof InventoryResult.Refused refused) {
             LOGGER.debug("Item action of {} refused: {}", character.name().value(), refused.reason());
-            if (refused.reason() == InventoryResult.Reason.CONDITIONS_NOT_MET) {
-                sink.send(new ChatResponse.InfoMessage(CONDITIONS_NOT_MET_MESSAGE_ID, ""));
+            Optional<String> errorMessage = switch (refused.reason()) {
+                case CONDITIONS_NOT_MET -> Optional.of(CONDITIONS_NOT_MET_MESSAGE_ID);
+                case LIVING_ITEM_NEEDS_HOST -> Optional.of(LIVING_ITEM_NEEDS_HOST_MESSAGE_ID);
+                case LIVING_ITEM_HOST_NOT_EXCHANGEABLE -> Optional.of(LIVING_ITEM_HOST_NOT_EXCHANGEABLE_MESSAGE_ID);
+                case LIVING_ITEM_NOT_HUNGRY -> Optional.of(LIVING_ITEM_NOT_HUNGRY_MESSAGE_ID);
+                default -> Optional.empty();
+            };
+            if (errorMessage.isPresent()) {
+                sink.send(new ChatResponse.InfoMessage(errorMessage.get(), ""));
                 return;
             }
             sink.send(new InGameResponse.ItemRefused(switch (refused.reason()) {
                 case LEVEL_TOO_LOW -> InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
                 case ALREADY_EQUIPPED -> InGameResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
-                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE, USELESS, FORBIDDEN_ON_MAP ->
+                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE, USELESS, FORBIDDEN_ON_MAP,
+                     LIVING_ITEM_NEEDS_HOST, LIVING_ITEM_HOST_NOT_EXCHANGEABLE, LIVING_ITEM_NOT_HUNGRY ->
                         InGameResponse.ItemRefused.Reason.OTHER;
             }));
         }
@@ -611,6 +643,8 @@ final class InGameHandler {
         switch (result) {
             case UseInteractiveObjectUseCase.Started started -> LOGGER.debug("{} uses the object on cell {}",
                     character.name().value(), interaction.cellId());
+            case UseInteractiveObjectUseCase.WorkshopOpened workshop ->
+                    sink.send(new InGameResponse.WorkshopOpened(workshop.slots(), workshop.skillId()));
             case UseInteractiveObjectUseCase.Healed healed -> LOGGER.debug("{} regenerated {} life points",
                     character.name().value(), healed.points());
             case UseInteractiveObjectUseCase.Teleported teleported -> {
@@ -623,6 +657,7 @@ final class InGameHandler {
                         character.name().value(), refused.reason());
                 switch (refused.reason()) {
                     case JOB_REQUIRED -> sink.send(new ChatResponse.InfoMessage(JOB_REQUIRED_MESSAGE_ID, ""));
+                    case TOOL_REQUIRED -> sink.send(new ChatResponse.InfoMessage(TOOL_REQUIRED_MESSAGE_ID, ""));
                     case INCARNAM_CLOSED -> sink.send(new ChatResponse.InfoMessage(INCARNAM_CLOSED_MESSAGE_ID, ""));
                     case HOUSE_CLOSED -> sink.send(new ChatResponse.ServerNotice(HOUSE_CLOSED_NOTICE, ERROR_COLOR));
                     default -> {

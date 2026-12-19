@@ -1,6 +1,8 @@
 package fr.emu129.network.game;
 
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -25,9 +27,13 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.job.JobProgress;
+import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.Npc;
@@ -56,6 +62,8 @@ final class InGameMapper {
     private static final int DEFAULT_COLOR = -1;
     private static final int DEFAULT_SCALE = 100;
     private static final int NEUTRAL = 0;
+    /** Cases minimales qu'un artisan demande pour travailler pour un autre (le client en exige au moins 2). */
+    private static final int MIN_CRAFT_SLOTS = 2;
 
     private InGameMapper() {
     }
@@ -172,7 +180,32 @@ final class InGameMapper {
 
     static ItemView.Accessories toAccessories(Accessories accessories) {
         return new ItemView.Accessories(templateOf(accessories.weapon()), templateOf(accessories.hat()),
-                templateOf(accessories.cape()), templateOf(accessories.pet()), templateOf(accessories.shield()));
+                templateOf(accessories.cape()), templateOf(accessories.pet()), templateOf(accessories.shield()),
+                toLook(accessories.livingHat()), toLook(accessories.livingCape()));
+    }
+
+    private static ItemView.Accessories.LivingLook toLook(Optional<Accessories.LivingLook> look) {
+        return look.map(living -> new ItemView.Accessories.LivingLook(living.itemType(), living.skin()))
+                .orElse(ItemView.Accessories.LivingLook.NONE);
+    }
+
+    /**
+     * Un effet d'objet possédé. Le client lit la valeur des effets d'Obvijevan dans le troisième paramètre, et la date
+     * du dernier repas en trois paramètres : année, mois (à partir de 0) × 100 + jour, heure × 100 + minute.
+     */
+    static ItemView.Effect toEffect(ItemEffect effect) {
+        return switch (effect.effectId()) {
+            case LivingItem.TEMPLATE_EFFECT, LivingItem.MOOD_EFFECT, LivingItem.SKIN_EFFECT,
+                 LivingItem.ITEM_TYPE_EFFECT, LivingItem.EXPERIENCE_EFFECT ->
+                    ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
+            case LivingItem.LAST_MEAL_EFFECT -> {
+                ZonedDateTime date = Instant.ofEpochSecond(effect.min() * 60L).atZone(ZoneId.systemDefault());
+                yield ItemView.Effect.raw(effect.effectId(), date.getYear(),
+                        (date.getMonthValue() - 1) * 100 + date.getDayOfMonth(),
+                        date.getHour() * 100 + date.getMinute());
+            }
+            default -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max());
+        };
     }
 
     static InGameResponse.ItemSetChanged toItemSet(GameNotification.ItemSetChanged changed) {
@@ -183,14 +216,14 @@ final class InGameMapper {
     static ItemView toItem(Item item) {
         return new ItemView(item.id().value(), item.template().id(), item.quantity(), positionOf(item.slot()),
                 item.effects().stream()
-                        .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
+                        .filter(effect -> !effect.isHidden())
+                        .map(InGameMapper::toEffect)
                         .toList());
     }
 
     static InGameResponse.ShopItems.ShopItem toShopItem(ItemTemplate template) {
         return new InGameResponse.ShopItems.ShopItem(template.id(), template.effects().stream()
-                .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
-                .toList());
+                .map(InGameMapper::toEffect).toList());
     }
 
     /** Position du client : celle de l'emplacement, -1 pour le sac. */
@@ -219,6 +252,43 @@ final class InGameMapper {
 
     private static int templateOf(OptionalInt templateId) {
         return templateId.orElse(-1);
+    }
+
+    /** JS : les compétences de chaque métier, avec ce que le niveau en donne. */
+    static InGameResponse.JobSkills toJobSkills(List<JobProgress> jobs) {
+        return new InGameResponse.JobSkills(jobs.stream()
+                .map(progress -> new InGameResponse.JobSkills.KnownJob(progress.job().jobId(), progress.skills().stream()
+                        .map(skill -> toJobSkill(skill, progress))
+                        .toList()))
+                .toList());
+    }
+
+    private static InGameResponse.JobSkills.Skill toJobSkill(JobSkill skill, JobProgress progress) {
+        int level = progress.job().level();
+        return skill.isHarvest()
+                ? new InGameResponse.JobSkills.Skill(skill.skillId(), skill.minQuantityAt(level),
+                        skill.maxQuantityAt(level), skill.harvestMillisAt(level))
+                : new InGameResponse.JobSkills.Skill(skill.skillId(), progress.craftSlots(), 0,
+                        progress.fullCraftChance());
+    }
+
+    /** JX : niveau et expérience de chaque métier. */
+    static InGameResponse.JobExperience toJobExperience(List<JobProgress> jobs) {
+        return new InGameResponse.JobExperience(jobs.stream()
+                .map(progress -> new InGameResponse.JobExperience.Progress(progress.job().jobId(),
+                        progress.job().level(), progress.floor(), progress.job().experience(), progress.ceiling()))
+                .toList());
+    }
+
+    /** JS, JX puis un JO par métier, désigné par sa place dans le livre. */
+    static List<InGameResponse> toJobBook(List<JobProgress> jobs) {
+        List<InGameResponse> messages = new ArrayList<>();
+        messages.add(toJobSkills(jobs));
+        messages.add(toJobExperience(jobs));
+        for (int index = 0; index < jobs.size(); index++) {
+            messages.add(new InGameResponse.JobOptions(index, jobs.get(index).job().options(), MIN_CRAFT_SLOTS));
+        }
+        return messages;
     }
 
     static List<InGameResponse.SpellList.Spell> toSpells(Spellbook spellbook) {

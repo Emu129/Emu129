@@ -2,9 +2,11 @@ package fr.emu129.application.fake;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
@@ -18,6 +20,7 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     private final Map<Integer, List<ItemTemplate>> sales = new HashMap<>();
     private final Map<Integer, ItemSet> sets = new TreeMap<>();
     private final Map<Integer, List<UseAction>> useActions = new HashMap<>();
+    private final Set<Integer> cosmetics = new HashSet<>();
 
     public InMemoryItemTemplates save(ItemTemplate... added) {
         for (ItemTemplate template : added) {
@@ -42,6 +45,19 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     public InMemoryItemTemplates useActions(int templateId, UseAction... actions) {
         useActions.put(templateId, List.of(actions));
         return this;
+    }
+
+    /** Pour préparer un test : ces modèles sont des objets d'apparat. */
+    public InMemoryItemTemplates cosmetics(int... templateIds) {
+        for (int id : templateIds) {
+            cosmetics.add(id);
+        }
+        return this;
+    }
+
+    @Override
+    public boolean isCosmetic(int templateId) {
+        return cosmetics.contains(templateId);
     }
 
     @Override

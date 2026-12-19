@@ -11,6 +11,8 @@ import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.ai.MonsterAi;
+import fr.emu129.domain.ai.core.AiStep;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -100,8 +102,8 @@ class RareEffectsTest {
         assertThat(fight.isInvisible(PLAYER)).isTrue();
 
         fight.beginNextTurn();
-        assertThat(MonsterTurn.play(fight, GRID, MONSTER, new SplittableRandom(1)))
-                .noneMatch(MonsterTurn.Action.Cast.class::isInstance);
+        assertThat(new MonsterAi().play(fight, GRID, MONSTER, new SplittableRandom(1)))
+                .noneMatch(AiStep.Cast.class::isInstance);
         assertThat(fight.reveal(PLAYER)).isTrue();
         assertThat(fight.isInvisible(PLAYER)).isFalse();
     }

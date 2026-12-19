@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
+import fr.emu129.application.port.out.CharacterJobRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameNotification;
@@ -25,7 +26,9 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.item.WornItemSet;
 import fr.emu129.domain.mount.Mount;
 
@@ -42,6 +45,7 @@ public final class Inventories {
     private final ExperienceRepository experience;
     private final Lives lives;
     private final MountRepository mounts;
+    private final CharacterJobRepository jobs;
 
     /** Sans dragodindes. */
     public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
@@ -52,6 +56,14 @@ public final class Inventories {
     /** @param mounts dragodindes : celle que le personnage chevauche lui donne ses bonus */
     public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
                        ExperienceRepository experience, Lives lives, MountRepository mounts) {
+        this(inventories, characters, presence, experience, lives, mounts, CharacterJobRepository.NONE);
+    }
+
+    /** @param jobs métiers des personnages : leurs niveaux donnent des pods */
+    public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
+                       ExperienceRepository experience, Lives lives, MountRepository mounts,
+                       CharacterJobRepository jobs) {
+        this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.mounts = Objects.requireNonNull(mounts, "mounts");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.characters = Objects.requireNonNull(characters, "characters");
@@ -66,15 +78,38 @@ public final class Inventories {
 
     /**
      * Fiche du personnage ; s'il est en jeu, avec la vie qu'il a regagnée jusqu'à maintenant. Les bonus de la
-     * dragodinde qu'il chevauche s'ajoutent à ceux de son équipement.
+     * dragodinde qu'il chevauche et les pods de ses métiers s'ajoutent à ceux de son équipement.
      */
     public CharacterSheet sheetOf(PlayerCharacter character, Inventory inventory) {
         character = lives.current(character);
         ExperienceTable table = experience.load();
-        Stats bonus = inventory.equipmentStats()
-                .plus(riddenMount(character.id()).map(Mount::bonus).orElse(Stats.NONE));
+        Stats bonus = bonusOf(character.id(), inventory);
         return new CharacterSheet(character, Characteristics.of(character, bonus),
                 table.floorOf(character.level()), table.ceilingOf(character.level()));
+    }
+
+    /** Bonus de l'équipement, de la dragodinde chevauchée et des métiers (pods). */
+    public Stats bonusOf(CharacterId owner, Inventory inventory) {
+        return inventory.equipmentStats()
+                .plus(riddenMount(owner).map(Mount::bonus).orElse(Stats.NONE))
+                .plus(jobPods(jobs, owner));
+    }
+
+    /** Les pods que rapportent les métiers du personnage. */
+    public static Stats jobPods(CharacterJobRepository jobs, CharacterId owner) {
+        int pods = new CharacterJobs(jobs.load(owner)).pods();
+        return pods == 0 ? Stats.NONE : Stats.of(Map.of(Stat.PODS, pods));
+    }
+
+    /** Envoie au joueur, s'il est en jeu, sa fiche et ses pods à jour (après un changement de métier). */
+    public void showPods(CharacterId owner) {
+        presence.find(owner).ifPresent(player -> {
+            Inventory inventory = of(owner);
+            CharacterSheet sheet = sheetOf(player.character(), inventory);
+            player.connection().notify(new GameNotification.CharacteristicsChanged(sheet));
+            player.connection().notify(new GameNotification.PodsChanged(inventory.usedPods(),
+                    sheet.characteristics().maxPods()));
+        });
     }
 
     /** La dragodinde que le personnage chevauche, s'il en chevauche une. */

@@ -17,8 +17,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15 ; les portes des
   maisons font entrer à l'intérieur (835 maisons sur 1 092 : les autres n'ont aucune carte reliée au reste du
-  monde). Les ressources et les ateliers des métiers répondent « Vous n'exercez pas le métier nécessaire » ; le
-  client grise d'ailleurs déjà ces actions tant qu'on n'a ni métier ni outil.
+  monde). Les ressources et les ateliers des métiers répondent encore « Vous n'exercez pas le métier nécessaire »
+  (récolte et recettes arrivent ensuite).
 - Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
   apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
@@ -48,6 +48,15 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   dragodinde chevauchée prend la part d'expérience réglée dans sa fiche (0 à 90 %) et monte jusqu'au niveau 100.
   Pas encore : énergie et fatigue, maturité, sérénité, endurance et amour, reproduction et capacités,
   inventaire de la dragodinde, enclos de guilde, objets d'élevage, capture de dragodindes sauvages.
+- Métiers (33 du client, dont les 11 spécialisations de forgemagie) : les maîtres de métier les apprennent
+  (« Apprendre le métier de … » : bûcheron, mineur, paysan, alchimiste, pêcheur, boulanger, bijoutier, cordonnier,
+  sculpteurs, forgeur de boucliers, bricoleur), avec les règles de la 1.29 : trois métiers de base et trois
+  spécialisations au plus, le niveau 30 dans tous ses métiers pour en apprendre un autre, le niveau 65 dans son
+  métier de base pour une spécialisation ; sinon le maître refuse. Le livre des métiers montre niveau, expérience
+  (table de la 1.29, jusqu'au niveau 100) et compétences : ressources récoltables selon le niveau (quantité et durée),
+  cases et chance des ateliers. Chaque niveau de métier rapporte 5 pods, et le niveau 100 1 000 de plus.
+  `emu.jobs.experience-rate` multiplie l'expérience de métier gagnée (1 par défaut). Les métiers sans maître dans la
+  base (forgeurs, tailleur, chasseur, boucher, poissonnier, spécialisations) s'apprennent pour l'instant avec `JOB`.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
@@ -149,6 +158,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `TITLE <numéro>[:texte] [personnage]` | donner un titre à un personnage (toi par défaut, en jeu ou non), qui le porte aussitôt : toute la carte le voit au survol, ex. `TITLE 8 Bou-Tal` (Pourfendeur de Bworker). Les titres à « %1 » attendent un texte, ex. `TITLE 1:Bou-Tal` (Goule de Bou-Tal) |
 | `TITLE OFF [personnage]` / `TITLE DEL <numéro> [personnage]` | ne plus porter de titre (il le garde) / lui retirer un titre |
 | `TITLES [personnage]` | les titres d'un personnage et celui qu'il porte |
+| `JOB [métier [niveau] [personnage]]` | sans argument, la liste des métiers ; sinon apprendre un métier (par son numéro ou son nom, `_` pour les espaces) à un niveau (1 par défaut), ou changer son niveau, ex. `JOB bucheron 30`, `JOB forgemage_de_dagues`. Les règles de la 1.29 s'appliquent : monte d'abord ses autres métiers |
+| `UNJOB <métier> [personnage]` | oublier un métier |
+| `JOBS [personnage]` | les métiers d'un personnage, avec leur niveau et leur expérience |
 | `RENAME [personnage] <nouveau nom>` | renommer un personnage (toi par défaut), en jeu ou non, pas pendant un combat. Le nom est libre, ex. `RENAME [Admin]Bou-Tal` : 2 à 20 caractères, sans espace ni `; \| , * < > " ' & ~ % # : ^ \` ; un nom qui suit les règles du jeu est mis en forme comme à la création. En jeu, le client du joueur recharge aussitôt son personnage (comme à la sélection) : le nouveau nom s'affiche partout |
 
 - Titres : ceux que le serveur propose sont ceux de `lang/text/titles_fr.txt`, que le client affiche aussi. Pour en
@@ -185,7 +197,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : effets durables des sorts, mode marchand et hôtels de vente, métiers, alignement et grades, titres, guildes.
+Pas encore : mode marchand et hôtels de vente, récolte, recettes et forgemagie, alignement et grades, guildes.
 
 ## Lancer
 

@@ -31,6 +31,8 @@ import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.application.port.out.CharacterJobRepository;
+import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.port.out.ZaapRepository;
@@ -46,6 +48,7 @@ import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
 import fr.emu129.application.service.admin.IdentityCommands;
+import fr.emu129.application.service.admin.JobCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.DeleteCharacterService;
@@ -57,6 +60,7 @@ import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.Titles;
+import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.fight.FightService;
@@ -142,8 +146,8 @@ class ApplicationConfiguration {
 
     @Bean
     SelectCharacterService selectCharacterService(CharacterRepository characters, InventoryRepository inventories,
-                                                  DomainEventPublisher events, Spellbooks spellbooks) {
-        return new SelectCharacterService(characters, inventories, events, spellbooks);
+                                                  DomainEventPublisher events, Spellbooks spellbooks, Jobs jobs) {
+        return new SelectCharacterService(characters, inventories, events, spellbooks, Optional.of(jobs));
     }
 
     @Bean
@@ -176,8 +180,8 @@ class ApplicationConfiguration {
     @Bean
     MoveService moveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                             CharacterRepository characters, DomainEventPublisher events, Lives lives,
-                            InventoryRepository inventories) {
-        return new MoveService(presence, maps, teleporters, characters, events, lives, inventories);
+                            InventoryRepository inventories, CharacterJobRepository jobs) {
+        return new MoveService(presence, maps, teleporters, characters, events, lives, inventories, jobs);
     }
 
     @Bean
@@ -239,14 +243,15 @@ class ApplicationConfiguration {
                                             MonsterRepository monsters, Progressions progressions,
                                             CombatDataRepository combat, Inventories inventories, Lives lives,
                                             FightService fights, Dungeons dungeons, Spellbooks spellbooks,
-                                            TeleporterRepository teleporters, Titles titles) {
+                                            TeleporterRepository teleporters, Titles titles, Jobs jobs) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives), Optional.of(fights),
                 Optional.of(dungeons), Optional.of(new PlayerCommands(presence, teleport)),
                 Optional.of(new CharacterCommands(progressions, spellbooks, combat, presence)),
                 Optional.of(new WorldEditCommands(maps, teleporters)),
-                Optional.of(new IdentityCommands(titles, progressions)));
+                Optional.of(new IdentityCommands(titles, progressions)),
+                Optional.of(new JobCommands(jobs, progressions)));
     }
 
     @Bean
@@ -273,15 +278,21 @@ class ApplicationConfiguration {
     @Bean
     TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                       NpcRepository npcs, TeleportService teleport, Gifts gifts,
-                                      BankRepository banks) {
-        return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks);
+                                      BankRepository banks, Jobs jobs) {
+        return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks, Optional.of(jobs));
     }
 
     @Bean
     Inventories inventories(InventoryRepository inventories, CharacterRepository characters,
                             PresenceRegistry presence, ExperienceRepository experience, Lives lives,
-                            MountRepository mounts) {
-        return new Inventories(inventories, characters, presence, experience, lives, mounts);
+                            MountRepository mounts, CharacterJobRepository jobs) {
+        return new Inventories(inventories, characters, presence, experience, lives, mounts, jobs);
+    }
+
+    @Bean
+    Jobs jobs(JobCatalog catalog, CharacterJobRepository jobs, PresenceRegistry presence, Inventories inventories,
+              EmuProperties properties) {
+        return new Jobs(catalog, jobs, presence, inventories, properties.jobs().experienceRate());
     }
 
     @Bean

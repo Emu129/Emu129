@@ -1,0 +1,100 @@
+package fr.emu129.infrastructure.persistence;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import fr.emu129.application.port.out.JobCatalog;
+import fr.emu129.domain.job.Job;
+import fr.emu129.domain.job.JobExperienceTable;
+import fr.emu129.domain.job.JobSkill;
+
+/** Métiers, compétences, outils et expérience des métiers, lus une fois dans la base monde. */
+public final class JdbcJobCatalog implements JobCatalog {
+
+    private final JdbcTemplate jdbc;
+    private volatile Catalog cached;
+
+    public JdbcJobCatalog(JdbcTemplate jdbc) {
+        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+    }
+
+    @Override
+    public List<Job> jobs() {
+        return List.copyOf(catalog().jobs().values());
+    }
+
+    @Override
+    public Optional<Job> job(int jobId) {
+        return Optional.ofNullable(catalog().jobs().get(jobId));
+    }
+
+    @Override
+    public List<JobSkill> skillsOf(int jobId) {
+        return catalog().skills().getOrDefault(jobId, List.of());
+    }
+
+    @Override
+    public JobExperienceTable experience() {
+        return catalog().experience();
+    }
+
+    @Override
+    public boolean isTool(int jobId, int itemTemplateId) {
+        return catalog().tools().contains(new Tool(jobId, itemTemplateId));
+    }
+
+    private Catalog catalog() {
+        Catalog catalog = cached;
+        if (catalog == null) {
+            catalog = load();
+            cached = catalog;
+        }
+        return catalog;
+    }
+
+    private Catalog load() {
+        Map<Integer, Job> jobs = new LinkedHashMap<>();
+        jdbc.query("SELECT id, name, base_job_id FROM jobs ORDER BY id", row -> {
+            int base = row.getInt("base_job_id");
+            jobs.put(row.getInt("id"), new Job(row.getInt("id"), row.getString("name"),
+                    row.wasNull() ? OptionalInt.empty() : OptionalInt.of(base)));
+        });
+        Map<Integer, List<JobSkill>> skills = new HashMap<>();
+        jdbc.query("""
+                SELECT skill_id, job_id, kind, min_level, min_quantity, max_quantity, quantity_grows, experience
+                FROM job_skills""", row -> {
+            JobSkill skill = new JobSkill(row.getInt("skill_id"), row.getInt("job_id"),
+                    JobSkill.Kind.valueOf(row.getString("kind")), row.getInt("min_level"), row.getInt("min_quantity"),
+                    row.getInt("max_quantity"), row.getBoolean("quantity_grows"), row.getInt("experience"));
+            skills.computeIfAbsent(skill.jobId(), id -> new ArrayList<>()).add(skill);
+        });
+        Map<Integer, List<JobSkill>> sorted = new HashMap<>();
+        skills.forEach((jobId, list) -> sorted.put(jobId, list.stream()
+                .sorted(Comparator.comparing(JobSkill::kind).thenComparingInt(JobSkill::minLevel)
+                        .thenComparingInt(JobSkill::skillId))
+                .toList()));
+        List<Long> floors = jdbc.query("SELECT experience FROM job_experience_levels ORDER BY level",
+                (row, rowNumber) -> row.getLong("experience"));
+        Set<Tool> tools = new HashSet<>(jdbc.query("SELECT job_id, item_template_id FROM job_tools",
+                (row, rowNumber) -> new Tool(row.getInt("job_id"), row.getInt("item_template_id"))));
+        return new Catalog(jobs, sorted, new JobExperienceTable(floors), tools);
+    }
+
+    private record Tool(int jobId, int itemTemplateId) {
+    }
+
+    private record Catalog(Map<Integer, Job> jobs, Map<Integer, List<JobSkill>> skills,
+                           JobExperienceTable experience, Set<Tool> tools) {
+    }
+}

@@ -31,6 +31,7 @@ import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.job.ForgePotion;
 import fr.emu129.domain.job.ForgeRune;
@@ -197,7 +198,7 @@ class JdbcWorldRepositoriesTest {
 
         assertThat(fromStart).isNotEmpty();
         assertThat(exits.findAt(fromStart.getFirst().location())).contains(fromStart.getFirst());
-        assertThat(new JdbcZaapRepository(jdbc).count()).isEqualTo(32);
+        assertThat(new JdbcZaapRepository(jdbc).count()).isEqualTo(33);
     }
 
     @Test
@@ -436,6 +437,43 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findById(7196).orElseThrow().superType()).isEqualTo(ItemSuperType.SHIELD);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_templates WHERE id IN (7196, 9924, 10957, 11472)",
                 Integer.class)).isEqualTo(4);
+    }
+
+    @Test
+    void dutyFreeZoneLinksItsNineMapsAndSellsEveryWearableItem() {
+        JdbcTeleporterRepository exits = new JdbcTeleporterRepository(jdbc);
+        for (int map = 10114; map <= 10122; map++) {
+            assertThat(exits.findOnMap(map)).as("sorties de la carte %d", map).isNotEmpty();
+            assertThat(maps.findPlace(map).orElseThrow().subArea()).isEqualTo("Zone Duty Free");
+        }
+        assertThat(exits.findOnMap(10114)).hasSize(4);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM waypoints WHERE map_id = 10114", Integer.class))
+                .isEqualTo(1);
+
+        Integer unsold = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM item_templates i JOIN item_types t ON t.id = i.type_id
+                WHERE t.super_type_id IN (1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13)
+                  AND NOT (i.id BETWEEN 2711 AND 2802 OR i.id BETWEEN 2898 AND 2997 OR i.id BETWEEN 3103 AND 3202
+                       OR i.id BETWEEN 3210 AND 3355 OR i.id BETWEEN 3359 AND 3646 OR i.id BETWEEN 3653 AND 4240
+                       OR i.id BETWEEN 4243 AND 4380 OR i.id BETWEEN 4383 AND 4683 OR i.id BETWEEN 4685 AND 5121
+                       OR i.id BETWEEN 5123 AND 5998 OR i.id BETWEEN 6000 AND 6437)
+                  AND i.id NOT IN (SELECT s.item_template_id FROM npc_sales s
+                                   JOIN npc_placements p ON p.template_id = s.npc_template_id
+                                   WHERE p.map_id BETWEEN 10114 AND 10122)""", Integer.class);
+        assertThat(unsold).isZero();
+
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+        assertThat(templates.findSoldBy(2012)).extracting(ItemTemplate::superType)
+                .contains(ItemSuperType.LIVING_ITEM, ItemSuperType.PET);
+        assertThat(templates.findSoldBy(2013)).extracting(ItemTemplate::id).contains(8334, 10958);
+        assertThat(templates.findSoldBy(2014)).isNotEmpty();
+        assertThat(templates.findSoldBy(2004)).extracting(ItemTemplate::id).doesNotContain(4691);
+        assertThat(jdbc.queryForObject("""
+                SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM npc_sales s
+                                    JOIN npc_placements p ON p.template_id = s.npc_template_id
+                                    WHERE p.map_id BETWEEN 10114 AND 10122 GROUP BY s.npc_template_id) stalls""",
+                Integer.class)).isLessThanOrEqualTo(150);
+        assertThat(templates.findSoldBy(2029)).extracting(ItemTemplate::superType).containsOnly(ItemSuperType.CAPE);
     }
 
     @Test

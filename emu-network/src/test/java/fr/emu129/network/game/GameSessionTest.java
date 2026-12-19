@@ -31,6 +31,7 @@ import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
+import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
@@ -93,6 +94,7 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -410,6 +412,21 @@ class GameSessionTest {
                     @Override
                     public void acceptTrade(CharacterId characterId) {
                         connection.notify(new GameNotification.TradeOpened());
+                    }
+
+                    @Override
+                    public WorkshopOpening openWorkshop(CharacterId characterId, int skillId) {
+                        return new WorkshopOpening.Opened(skillId, 2);
+                    }
+
+                    @Override
+                    public void repeatCraft(CharacterId characterId, int times) {
+                        exchanges.add("repeat " + times);
+                    }
+
+                    @Override
+                    public void replayCraft(CharacterId characterId) {
+                        exchanges.add("replay");
                     }
 
                     @Override
@@ -755,9 +772,20 @@ class GameSessionTest {
         session.onMessage("EMO+12|2");
         session.onMessage("EMO-1000|1");
         session.onMessage("EMG-50");
-        assertThat(exchanges).containsExactly("offer 12x2", "withdraw 1000x1", "kamas -50");
+        session.onMessage("EMR3");
+        session.onMessage("EMr");
+        session.onMessage("EL");
+        assertThat(exchanges).containsExactly("offer 12x2", "withdraw 1000x1", "kamas -50", "repeat 3", "replay");
+        connection.notify(new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED, 468));
+        connection.notify(new GameNotification.CraftLoopProgressed(2));
+        connection.notify(new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.CRITICAL_SUCCESS, false));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.NEUTRAL_SUCCESS, true));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, false));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, true));
+        assertThat(sink.sent()).endsWith("EcK;468", "EA2", "Ea3", "Im0194", "Im0183", "Im0117");
         connection.notify(new GameNotification.BankItemChanged(new Item(new ItemId(1000), BREAD, 2, Optional.empty(),
-                List.of(ItemEffect.fixed(125, 20)))));
+                List.of(ItemEffect.fixed(125, 20), ItemEffect.fixed(ItemEffect.FORGE_WELL, 5)))));
         connection.notify(new GameNotification.BankItemRemoved(new ItemId(1000)));
         connection.notify(new GameNotification.BankKamasChanged(200));
         assertThat(sink.sent()).endsWith("EsKO+1000|2|2025|7d#14#0#0#0d0+20", "EsKO-1000", "EsKG200");

@@ -126,4 +126,14 @@ class GameMessageParserTest {
         assertThat(parser.parse("Of12|6")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("Os12|6|x")).isInstanceOf(ClientMessage.Malformed.class);
     }
+
+    @Test
+    void parsesWorkshopMessages() {
+        assertThat(parser.parse("EMO+12|2")).isEqualTo(new GameRequest.ExchangeItemMove(true, 12, 2));
+        assertThat(parser.parse("EK")).isEqualTo(new GameRequest.ExchangeReady());
+        assertThat(parser.parse("EMR4")).isEqualTo(new GameRequest.CraftRepeat(4));
+        assertThat(parser.parse("EMr")).isEqualTo(new GameRequest.CraftRepeatStop());
+        assertThat(parser.parse("EL")).isEqualTo(new GameRequest.CraftReplay());
+        assertThat(parser.parse("EMRx")).isInstanceOf(ClientMessage.Malformed.class);
+    }
 }

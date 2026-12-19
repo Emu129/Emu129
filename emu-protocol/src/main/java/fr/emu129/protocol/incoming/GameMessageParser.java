@@ -120,6 +120,7 @@ public final class GameMessageParser {
             case "EA" -> new GameRequest.ExchangeAccept();
             case "EK" -> new GameRequest.ExchangeReady();
             case "EV" -> new GameRequest.ExchangeLeave();
+            case "EL" -> new GameRequest.CraftReplay();
             case "EB" -> parseShopBuy(raw, body);
             case "ES" -> parseShopSell(raw, body);
             case "EM" -> parseExchangeMove(raw, body);
@@ -260,8 +261,16 @@ public final class GameMessageParser {
                 : new ClientMessage.Malformed(raw, "item and quantity must be numbers");
     }
 
-    /** EMO+objet|quantité, EMO-objet|quantité ou EMG montant. */
+    /** EMO+objet|quantité, EMO-objet|quantité, EMG montant, EMR nombre ou EMr. */
     private static ClientMessage parseExchangeMove(String raw, String body) {
+        if (body.startsWith("R")) {
+            return Numbers.parseInt(body.substring(1))
+                    .<ClientMessage>map(GameRequest.CraftRepeat::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "repetitions are not a number"));
+        }
+        if (body.equals("r")) {
+            return new GameRequest.CraftRepeatStop();
+        }
         if (body.startsWith("G")) {
             return Numbers.parseLong(body.substring(1))
                     .<ClientMessage>map(GameRequest.ExchangeKamas::new)

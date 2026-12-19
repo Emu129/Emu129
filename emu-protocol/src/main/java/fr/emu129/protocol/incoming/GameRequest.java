@@ -259,6 +259,18 @@ public sealed interface GameRequest extends ClientMessage {
     record ExchangeKamas(long amount) implements GameRequest {
     }
 
+    /** EMR nombre : refaire la dernière recette de l'atelier autant de fois de plus. */
+    record CraftRepeat(int times) implements GameRequest {
+    }
+
+    /** EMr : arrêter de refaire la recette. */
+    record CraftRepeatStop() implements GameRequest {
+    }
+
+    /** EL : reposer les ingrédients de la dernière recette dans l'atelier. */
+    record CraftReplay() implements GameRequest {
+    }
+
     /**
      * AB caractéristique : y investir des points (10 force, 11 vitalité, 12 sagesse, 13 chance, 14 agilité,
      * 15 intelligence). Seul, le paquet monte la caractéristique d'un cran. AB caractéristique|points y dépense

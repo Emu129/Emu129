@@ -8,6 +8,12 @@ import java.util.random.RandomGenerator;
  */
 public record ItemEffect(int effectId, int min, int max) {
 
+    /**
+     * Effet caché, propre au serveur : le puits de forgemagie (reliquat) d'un objet, en points de poids. Le client
+     * ne le voit jamais.
+     */
+    public static final int FORGE_WELL = 9_999;
+
     public ItemEffect {
         if (effectId <= 0 || min > max) {
             throw new IllegalArgumentException("Invalid effect " + effectId + ": " + min + ".." + max);
@@ -16,6 +22,11 @@ public record ItemEffect(int effectId, int min, int max) {
 
     public static ItemEffect fixed(int effectId, int value) {
         return new ItemEffect(effectId, value, value);
+    }
+
+    /** Vrai pour un effet que le client ne doit pas voir. */
+    public boolean isHidden() {
+        return effectId == FORGE_WELL;
     }
 
     public boolean isFixed() {

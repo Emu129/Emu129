@@ -29,6 +29,7 @@ import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.WornItemSet;
@@ -102,14 +103,20 @@ public sealed interface GameNotification {
     }
 
     /**
-     * Un personnage se sert d'un objet du décor (puiser…) : il s'anime pendant durationMillis.
+     * Un personnage se sert d'un objet du décor (puiser, couper…) : il s'anime pendant durationMillis.
      *
-     * @param animation animation du personnage, numérotée comme dans le client
+     * @param animation animation du personnage, numérotée comme dans le client ; vide : celle de l'outil qu'il
+     *                  porte (récoltes)
      */
-    record InteractiveObjectUsed(CharacterId characterId, int cellId, int durationMillis, int animation)
+    record InteractiveObjectUsed(CharacterId characterId, int cellId, int durationMillis, OptionalInt animation)
             implements GameNotification {
         public InteractiveObjectUsed {
             Objects.requireNonNull(characterId, "characterId");
+            Objects.requireNonNull(animation, "animation");
+        }
+
+        public InteractiveObjectUsed(CharacterId characterId, int cellId, int durationMillis, int animation) {
+            this(characterId, cellId, durationMillis, OptionalInt.of(animation));
         }
     }
 
@@ -302,6 +309,23 @@ public sealed interface GameNotification {
     record JobForgotten(int jobId) implements GameNotification {
     }
 
+    /**
+     * Le métier que le joueur exerce change : celui de l'outil qu'il porte, s'il exerce ce métier. Le client
+     * propose les compétences de ce métier sur les objets du décor.
+     */
+    record CurrentJobChanged(OptionalInt jobId) implements GameNotification {
+        public CurrentJobChanged {
+            Objects.requireNonNull(jobId, "jobId");
+        }
+    }
+
+    /** Le nombre d'exemplaires qu'un personnage vient de récolter, affiché au-dessus de sa tête. */
+    record HarvestedQuantityShown(CharacterId characterId, int quantity) implements GameNotification {
+        public HarvestedQuantityShown {
+            Objects.requireNonNull(characterId, "characterId");
+        }
+    }
+
     /** Un personnage de la carte change d'objets visibles. */
     record AccessoriesChanged(CharacterId characterId, Accessories accessories) implements GameNotification {
         public AccessoriesChanged {
@@ -393,6 +417,65 @@ public sealed interface GameNotification {
 
     /** Fin du commerce (étal ou échange) ; completed si l'échange a eu lieu. */
     record ExchangeClosed(boolean completed) implements GameNotification {
+    }
+
+    /** Issue d'une recette à l'atelier. */
+    enum CraftResult {
+        /** L'objet est fabriqué. */
+        CRAFTED,
+        /** La recette existe mais a échoué. */
+        FAILED,
+        /** Ces ingrédients ne donnent rien. */
+        NO_RECIPE
+    }
+
+    /** Une recette vient d'être tentée à l'atelier ; templateId : l'objet fabriqué (0 si aucun). */
+    record CraftEnded(CraftResult result, int templateId) implements GameNotification {
+        public CraftEnded {
+            Objects.requireNonNull(result, "result");
+        }
+    }
+
+    /**
+     * Une rune ou une potion vient d'être passée : réussite critique, neutre (des effets ont baissé) ou échec (avec
+     * ou sans baisse).
+     */
+    record ForgemagicApplied(Forgemagic.Outcome outcome, boolean lostPower) implements GameNotification {
+        public ForgemagicApplied {
+            Objects.requireNonNull(outcome, "outcome");
+        }
+    }
+
+    /** La recette est refaite encore une fois ; remaining : combien de fois après celle-ci. */
+    record CraftLoopProgressed(int remaining) implements GameNotification {
+    }
+
+    /** Pourquoi la recette n'est plus refaite. */
+    enum CraftLoopEnd {
+        /** Tous les objets sont fabriqués. */
+        DONE(1),
+        /** Le joueur a arrêté. */
+        INTERRUPTED(2),
+        /** Plus assez d'ingrédients. */
+        OUT_OF_INGREDIENTS(3),
+        /** La recette ne donne rien. */
+        NO_RECIPE(4);
+
+        private final int code;
+
+        CraftLoopEnd(int code) {
+            this.code = code;
+        }
+
+        public int code() {
+            return code;
+        }
+    }
+
+    record CraftLoopEnded(CraftLoopEnd end) implements GameNotification {
+        public CraftLoopEnded {
+            Objects.requireNonNull(end, "end");
+        }
     }
 
     /** Un objet du coffre en banque apparaît ou change de quantité : son état complet. */

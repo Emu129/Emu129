@@ -52,6 +52,16 @@ public record Progress(long experience, int characteristicPoints, int spellPoint
                 Integer.MAX_VALUE), (int) Math.clamp((long) spellPoints + spell, 0, Integer.MAX_VALUE));
     }
 
+    /** Rend tous les points de caractéristiques gagnés jusqu'à ce niveau (remise à zéro des caractéristiques). */
+    public Progress resettingCharacteristicPoints(Level level) {
+        return new Progress(experience, (level.value() - Level.MIN) * CHARACTERISTIC_POINTS_PER_LEVEL, spellPoints);
+    }
+
+    /** Rend tous les points de sorts gagnés jusqu'à ce niveau (remise à zéro des sorts). */
+    public Progress resettingSpellPoints(Level level) {
+        return new Progress(experience, characteristicPoints, (level.value() - Level.MIN) * SPELL_POINTS_PER_LEVEL);
+    }
+
     public Progress spendingSpellPoints(int points) {
         return new Progress(experience, characteristicPoints, spellPoints - points);
     }

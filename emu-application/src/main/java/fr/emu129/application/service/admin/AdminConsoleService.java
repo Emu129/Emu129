@@ -75,7 +75,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
 
     /**
      * @param playerCommands    joueurs en jeu et allure (WHO, GONAME, NAMEGO, ANNOUNCE, MORPH, DEMORPH, SIZE)
-     * @param characterCommands progression (CAPITAL, SPELLPOINT, LEARNSPELL)
+     * @param characterCommands progression (CAPITAL, SPELLPOINT, LEARNSPELL, RESTAT, SPELLRESTAT)
      * @param worldEdits        cellules de placement et sorties de la carte (FIGHTPOS, TRIGGER)
      */
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
@@ -100,6 +100,19 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 playerCommands, characterCommands, worldEdits, identityCommands, Optional.empty());
     }
 
+    /** @param mountCommands dragodinde équipée (DDLEVEL) */
+    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions,
+                               CombatCommands combatCommands, Optional<FightService> fights,
+                               Optional<Dungeons> dungeons, Optional<PlayerCommands> playerCommands,
+                               Optional<CharacterCommands> characterCommands,
+                               Optional<WorldEditCommands> worldEdits,
+                               Optional<IdentityCommands> identityCommands,
+                               Optional<MountCommands> mountCommands) {
+        this(presence, maps, teleport, gifts, mapCommands, progressions, combatCommands, fights, dungeons,
+                playerCommands, characterCommands, worldEdits, identityCommands, mountCommands, Optional.empty());
+    }
+
     /** @param jobCommands métiers des personnages (JOB, UNJOB, JOBS) */
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
                                Gifts gifts, MapCommands mapCommands, Progressions progressions,
@@ -107,7 +120,8 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                                Optional<Dungeons> dungeons, Optional<PlayerCommands> playerCommands,
                                Optional<CharacterCommands> characterCommands,
                                Optional<WorldEditCommands> worldEdits,
-                               Optional<IdentityCommands> identityCommands, Optional<JobCommands> jobCommands) {
+                               Optional<IdentityCommands> identityCommands,
+                               Optional<MountCommands> mountCommands, Optional<JobCommands> jobCommands) {
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.fights = Objects.requireNonNull(fights, "fights");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -171,6 +185,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         characterCommands.ifPresent(this::registerCharacterCommands);
         worldEdits.ifPresent(this::registerWorldEdits);
         identityCommands.ifPresent(this::registerIdentityCommands);
+        mountCommands.ifPresent(this::registerMountCommands);
         jobCommands.ifPresent(this::registerJobCommands);
     }
 
@@ -182,6 +197,12 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 "OUBLIER");
         register(new Command("JOBS", "JOBS [personnage]", "les métiers d'un personnage, niveau et expérience",
                 jobs::known), "METIERS");
+    }
+
+    private void registerMountCommands(MountCommands mounts) {
+        register(new Command("DDLEVEL", "DDLEVEL <niveau> [personnage]",
+                "changer le niveau de la dragodinde équipée d'un personnage (toi par défaut)", mounts::level),
+                "MOUNTLEVEL");
     }
 
     private void registerIdentityCommands(IdentityCommands identities) {
@@ -220,6 +241,12 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 "donner (ou retirer) des points de sorts", characters::spellPoints), "SPELLPOINTS");
         register(new Command("LEARNSPELL", "LEARNSPELL <sort> [niveau] [personnage]",
                 "apprendre un sort, de sa classe ou non, à un niveau (1 par défaut)", characters::learnSpell));
+        register(new Command("RESTAT", "RESTAT [personnage]",
+                "remettre à zéro les caractéristiques (parchemins compris) et rendre tous les points du niveau",
+                characters::resetCharacteristics));
+        register(new Command("SPELLRESTAT", "SPELLRESTAT [personnage]",
+                "remettre les sorts de la classe au niveau 1 et rendre tous les points de sorts du niveau",
+                characters::resetSpells), "RESTATSPELL");
     }
 
     private void registerWorldEdits(WorldEditCommands edits) {

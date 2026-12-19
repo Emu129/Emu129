@@ -28,6 +28,21 @@ class LangTitleCatalogTest {
         assertThat(catalog.find(8).orElseThrow().text()).isEqualTo("Pourfendeur de Bworker");
         assertThat(catalog.find(1).orElseThrow().needsParameter()).isTrue();
         assertThat(catalog.find(9999)).isEmpty();
+        // Titres du staff, en couleur.
+        assertThat(catalog.find(55)).contains(new TitleTemplate(55, "Admin", 0xFF0000, 0));
+        assertThat(catalog.find(56)).contains(new TitleTemplate(56, "Dev", 0x33CC33, 0));
+        assertThat(catalog.find(57)).contains(new TitleTemplate(57, "Testeur", 0x3399FF, 0));
+    }
+
+    @Test
+    void findsTheTitlesInTheSameFolderAsTheLangFilesServedToTheClient() throws IOException {
+        // Comme dans l'image Docker : emu.lang.directory=/dofus/lang, qui contient lang/text/.
+        Path text = Files.createDirectories(directory.resolve("lang").resolve("text"));
+        Files.writeString(text.resolve("titles_fr.txt"), "PT = new Object();\nPT[8] = {t: \"Pourfendeur\", c: 0, pt: 0};\n",
+                StandardCharsets.UTF_8);
+
+        assertThat(LangTitleCatalog.french(directory).find(8)).isPresent();
+        assertThat(LangTitleCatalog.french(Path.of("..")).find(2)).as("the repository root, like run/").isPresent();
     }
 
     @Test

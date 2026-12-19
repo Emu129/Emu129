@@ -46,6 +46,7 @@ import fr.emu129.application.service.chat.ChatCommandService;
 import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
+import fr.emu129.application.service.admin.MountCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
 import fr.emu129.application.service.admin.IdentityCommands;
 import fr.emu129.application.service.admin.JobCommands;
@@ -244,7 +245,8 @@ class ApplicationConfiguration {
                                             MonsterRepository monsters, Progressions progressions,
                                             CombatDataRepository combat, Inventories inventories, Lives lives,
                                             FightService fights, Dungeons dungeons, Spellbooks spellbooks,
-                                            TeleporterRepository teleporters, Titles titles, Jobs jobs) {
+                                            TeleporterRepository teleporters, Titles titles,
+                                            MountService mounts, Jobs jobs) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives), Optional.of(fights),
@@ -252,6 +254,7 @@ class ApplicationConfiguration {
                 Optional.of(new CharacterCommands(progressions, spellbooks, combat, presence)),
                 Optional.of(new WorldEditCommands(maps, teleporters)),
                 Optional.of(new IdentityCommands(titles, progressions)),
+                Optional.of(new MountCommands(mounts, progressions)),
                 Optional.of(new JobCommands(jobs, progressions)));
     }
 

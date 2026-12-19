@@ -94,6 +94,42 @@ public final class Progressions {
     }
 
     /**
+     * Remet ses caractéristiques à zéro : il récupère tous les points de caractéristiques de son niveau.
+     *
+     * @return le personnage après la remise à zéro ; vide s'il n'existe pas
+     */
+    public Optional<PlayerCharacter> resetCharacteristics(CharacterId id) {
+        Optional<PlayerCharacter> reset = find(id).map(PlayerCharacter::withCharacteristicsReset);
+        reset.ifPresent(character -> {
+            save(character);
+            showSheet(id);
+        });
+        return reset;
+    }
+
+    /**
+     * Remet ses sorts à zéro : ceux de sa classe repartent au niveau 1 (ils gardent leur case) et il récupère tous
+     * les points de sorts de son niveau. Les sorts hors de sa classe ne sont pas touchés.
+     *
+     * @return le personnage après la remise à zéro ; vide s'il n'existe pas
+     */
+    public Optional<PlayerCharacter> resetSpells(CharacterId id) {
+        Optional<PlayerCharacter> found = find(id);
+        if (found.isEmpty()) {
+            return found;
+        }
+        PlayerCharacter after = found.get().withSpellPointsReset();
+        Spellbook spellbook = spellbooks.load(id).resetFor(spellbooks.progressionOf(after), after.level());
+        spellbooks.save(id, spellbook);
+        save(after);
+        presence.find(id).ifPresent(player -> {
+            player.connection().notify(new GameNotification.SpellsChanged(spellbook));
+            showSheet(player);
+        });
+        return Optional.of(after);
+    }
+
+    /**
      * Ajoute de l'expérience ; s'il passe un ou plusieurs niveaux, il les monte comme avec
      * {@link #changeLevel}.
      *

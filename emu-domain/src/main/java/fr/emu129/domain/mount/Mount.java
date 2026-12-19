@@ -104,6 +104,12 @@ public record Mount(MountId id, CharacterId owner, MountModel model, String name
         return new Mount(id, owner, model, name, gender, reached, total, place, parkMapId, ridden);
     }
 
+    /** Placée directement à ce niveau, au début de son expérience (maître du jeu). */
+    public Mount atLevel(int newLevel, ExperienceTable table) {
+        return new Mount(id, owner, model, name, gender, newLevel, table.floorOf(new Level(newLevel)), place,
+                parkMapId, ridden);
+    }
+
     /**
      * Nom choisi par le joueur : les caractères qui casseraient le protocole sont retirés, la longueur est
      * limitée ; un nom vide redevient le nom par défaut.

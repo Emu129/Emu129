@@ -36,23 +36,35 @@ public final class LangTitleCatalog implements TitleCatalog {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LangTitleCatalog.class);
     private static final String TITLES = "PT";
+    private static final String TITLES_FILE = "titles_fr.txt";
 
     private final Path file;
     private Cached cached = new Cached(null, List.of());
+    private boolean missingReported;
 
     /** @param file lang/text/titles_&lt;langue&gt;.txt */
     public LangTitleCatalog(Path file) {
         this.file = Objects.requireNonNull(file, "file");
     }
 
-    /** Les titres en français, dans le dossier lang (celui qui contient text/). */
-    public static LangTitleCatalog french(Path langDirectory) {
-        return new LangTitleCatalog(langDirectory.resolve("text").resolve("titles_fr.txt"));
+    /**
+     * Les titres en français, dans le dossier de emu.lang.directory : comme {@link LangFiles}, celui qui contient
+     * lang/text/ (/dofus/lang dans l'image Docker, la racine du dépôt en local). Un dossier qui contient
+     * directement text/ convient aussi.
+     */
+    public static LangTitleCatalog french(Path directory) {
+        Path file = directory.resolve("lang").resolve("text").resolve(TITLES_FILE);
+        return new LangTitleCatalog(Files.isRegularFile(file) ? file
+                : directory.resolve("text").resolve(TITLES_FILE));
     }
 
     @Override
     public synchronized List<TitleTemplate> all() {
         if (!Files.isRegularFile(file)) {
+            if (!missingReported) {
+                missingReported = true;
+                LOGGER.warn("Aucun titre : {} introuvable", file);
+            }
             return List.of();
         }
         try {

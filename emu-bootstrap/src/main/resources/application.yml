@@ -44,6 +44,7 @@ emu:
       url: jdbc:sqlite:./data/world.db
   jobs:
     experience-rate: 1             # expérience de métier gagnée : 1 = comme en 1.29, 2 = double…
+    forgemagic-rate: 1             # chances de réussite des runes : 1 = comme iCore, 2 = doublées…
   plugins:
     enabled: []                    # aucun plugin : règles fidèles à la 1.29.1
     settings:

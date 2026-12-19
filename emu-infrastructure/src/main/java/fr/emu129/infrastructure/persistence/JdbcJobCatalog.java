@@ -15,6 +15,8 @@ import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.JobCatalog;
+import fr.emu129.domain.job.ForgePotion;
+import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.Job;
 import fr.emu129.domain.job.JobExperienceTable;
 import fr.emu129.domain.job.JobSkill;
@@ -42,6 +44,44 @@ public final class JdbcJobCatalog implements JobCatalog {
     @Override
     public List<JobSkill> skillsOf(int jobId) {
         return catalog().skills().getOrDefault(jobId, List.of());
+    }
+
+    @Override
+    public Optional<JobSkill> skill(int skillId) {
+        return Optional.ofNullable(catalog().skillsById().get(skillId));
+    }
+
+    @Override
+    public OptionalInt resourceOf(int skillId) {
+        Integer resource = catalog().resources().get(skillId);
+        return resource == null ? OptionalInt.empty() : OptionalInt.of(resource);
+    }
+
+    @Override
+    public OptionalInt recipe(int skillId, Map<Integer, Integer> ingredients) {
+        Integer item = catalog().recipes().getOrDefault(skillId, Map.of()).get(ingredients);
+        return item == null ? OptionalInt.empty() : OptionalInt.of(item);
+    }
+
+    @Override
+    public OptionalInt forgedItemType(int skillId) {
+        Integer type = catalog().forge().itemTypes().get(skillId);
+        return type == null ? OptionalInt.empty() : OptionalInt.of(type);
+    }
+
+    @Override
+    public List<ForgeRune> runes() {
+        return List.copyOf(catalog().forge().runes().values());
+    }
+
+    @Override
+    public Optional<ForgeRune> rune(int templateId) {
+        return Optional.ofNullable(catalog().forge().runes().get(templateId));
+    }
+
+    @Override
+    public Optional<ForgePotion> potion(int templateId) {
+        return Optional.ofNullable(catalog().forge().potions().get(templateId));
     }
 
     @Override
@@ -79,6 +119,27 @@ public final class JdbcJobCatalog implements JobCatalog {
                     row.getInt("max_quantity"), row.getBoolean("quantity_grows"), row.getInt("experience"));
             skills.computeIfAbsent(skill.jobId(), id -> new ArrayList<>()).add(skill);
         });
+        Map<Integer, JobSkill> skillsById = new HashMap<>();
+        skills.values().forEach(list -> list.forEach(skill -> skillsById.put(skill.skillId(), skill)));
+        Map<Integer, Integer> resources = new HashMap<>();
+        jdbc.query("""
+                SELECT job_skills.skill_id, skills.item_template_id
+                FROM job_skills JOIN skills ON skills.id = job_skills.skill_id
+                WHERE job_skills.kind = 'HARVEST' AND skills.item_template_id IS NOT NULL""",
+                row -> {
+                    resources.put(row.getInt("skill_id"), row.getInt("item_template_id"));
+                });
+        Map<Integer, Map<Integer, Integer>> ingredients = new HashMap<>();
+        jdbc.query("SELECT item_template_id, ingredient_template_id, quantity FROM recipe_ingredients", row -> {
+            ingredients.computeIfAbsent(row.getInt("item_template_id"), item -> new HashMap<>())
+                    .put(row.getInt("ingredient_template_id"), row.getInt("quantity"));
+        });
+        Map<Integer, Map<Map<Integer, Integer>, Integer>> recipes = new HashMap<>();
+        jdbc.query("SELECT skill_id, item_template_id FROM skill_recipes", row -> {
+            int item = row.getInt("item_template_id");
+            recipes.computeIfAbsent(row.getInt("skill_id"), skill -> new HashMap<>())
+                    .putIfAbsent(Map.copyOf(ingredients.getOrDefault(item, Map.of())), item);
+        });
         Map<Integer, List<JobSkill>> sorted = new HashMap<>();
         skills.forEach((jobId, list) -> sorted.put(jobId, list.stream()
                 .sorted(Comparator.comparing(JobSkill::kind).thenComparingInt(JobSkill::minLevel)
@@ -88,13 +149,43 @@ public final class JdbcJobCatalog implements JobCatalog {
                 (row, rowNumber) -> row.getLong("experience"));
         Set<Tool> tools = new HashSet<>(jdbc.query("SELECT job_id, item_template_id FROM job_tools",
                 (row, rowNumber) -> new Tool(row.getInt("job_id"), row.getInt("item_template_id"))));
-        return new Catalog(jobs, sorted, new JobExperienceTable(floors), tools);
+        return new Catalog(jobs, sorted, skillsById, resources, recipes, loadForge(), new JobExperienceTable(floors),
+                tools);
+    }
+
+    private Forge loadForge() {
+        Map<Integer, Integer> itemTypes = new HashMap<>();
+        jdbc.query("SELECT skill_id, item_type_id FROM forge_skills",
+                row -> {
+                    itemTypes.put(row.getInt("skill_id"), row.getInt("item_type_id"));
+                });
+        Map<Integer, ForgeRune> runes = new LinkedHashMap<>();
+        jdbc.query("SELECT item_template_id, effect_id, amount, weight FROM forge_runes ORDER BY item_template_id",
+                row -> {
+                    runes.put(row.getInt("item_template_id"), new ForgeRune(row.getInt("item_template_id"),
+                            row.getInt("effect_id"), row.getInt("amount"), row.getInt("weight")));
+                });
+        Map<Integer, ForgePotion> potions = new HashMap<>();
+        jdbc.query("""
+                SELECT forge_potions.item_template_id, forge_potions.effect_id, item_templates.level
+                FROM forge_potions JOIN item_templates ON item_templates.id = forge_potions.item_template_id""",
+                row -> {
+                    potions.put(row.getInt("item_template_id"), new ForgePotion(row.getInt("item_template_id"),
+                            row.getInt("effect_id"), row.getInt("level")));
+                });
+        return new Forge(itemTypes, runes, potions);
     }
 
     private record Tool(int jobId, int itemTemplateId) {
     }
 
+    private record Forge(Map<Integer, Integer> itemTypes, Map<Integer, ForgeRune> runes,
+                         Map<Integer, ForgePotion> potions) {
+    }
+
     private record Catalog(Map<Integer, Job> jobs, Map<Integer, List<JobSkill>> skills,
+                           Map<Integer, JobSkill> skillsById, Map<Integer, Integer> resources,
+                           Map<Integer, Map<Map<Integer, Integer>, Integer>> recipes, Forge forge,
                            JobExperienceTable experience, Set<Tool> tools) {
     }
 }

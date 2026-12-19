@@ -3,9 +3,9 @@ package fr.emu129.application.port.in.exchange;
 import fr.emu129.domain.character.CharacterId;
 
 /**
- * Commerce : l'étal d'un PNJ marchand, l'échange entre deux joueurs de la même carte, et le coffre en banque.
- * Un joueur ne mène qu'un commerce à la fois. Ce que l'autre joueur doit voir lui est envoyé par sa connexion,
- * comme ce qui change dans le coffre.
+ * Commerce : l'étal d'un PNJ marchand, l'échange entre deux joueurs de la même carte, le coffre en banque, et
+ * la fenêtre de fabrication des ateliers. Un joueur ne mène qu'un commerce à la fois. Ce que l'autre joueur doit
+ * voir lui est envoyé par sa connexion, comme ce qui change dans le coffre.
  */
 public interface ExchangeUseCase {
 
@@ -30,6 +30,18 @@ public interface ExchangeUseCase {
     /** Le joueur invité accepte : la table d'échange s'ouvre chez les deux. */
     void acceptTrade(CharacterId characterId);
 
+    /**
+     * Se met au travail à un atelier : tant qu'il est ouvert, poser un objet le met dans les ingrédients et valider
+     * tente la recette.
+     */
+    WorkshopOpening openWorkshop(CharacterId characterId, int skillId);
+
+    /** Refait la dernière recette de l'atelier autant de fois de plus, tant qu'il en a les ingrédients. */
+    void repeatCraft(CharacterId characterId, int times);
+
+    /** Repose dans l'atelier vide les ingrédients de la dernière recette, s'il les a encore. */
+    void replayCraft(CharacterId characterId);
+
     /** Pose des exemplaires d'un objet du sac sur la table, ou les dépose dans le coffre. */
     void offerItem(CharacterId characterId, long itemId, int quantity);
 
@@ -42,7 +54,7 @@ public interface ExchangeUseCase {
      */
     void offerKamas(CharacterId characterId, long amount);
 
-    /** Valide ou dévalide ; quand les deux ont validé, l'échange a lieu. */
+    /** Valide ou dévalide ; quand les deux ont validé, l'échange a lieu. À l'atelier, tente la recette. */
     void toggleReady(CharacterId characterId);
 
     /** Ferme l'étal ou le coffre, refuse ou annule l'échange (aussi à la déconnexion). */

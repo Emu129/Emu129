@@ -1,8 +1,12 @@
 package fr.emu129.application.port.out;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
+import fr.emu129.domain.job.ForgePotion;
+import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.Job;
 import fr.emu129.domain.job.JobExperienceTable;
 import fr.emu129.domain.job.JobSkill;
@@ -16,6 +20,31 @@ public interface JobCatalog {
 
     /** Compétences du métier, récoltes par niveau requis puis ateliers. */
     List<JobSkill> skillsOf(int jobId);
+
+    /** La compétence de métier, quel que soit le métier qui la donne. */
+    Optional<JobSkill> skill(int skillId);
+
+    /** Ce que rapporte une compétence de récolte (modèle d'objet). */
+    OptionalInt resourceOf(int skillId);
+
+    /**
+     * L'objet que fabrique cette compétence d'atelier avec exactement ces ingrédients.
+     *
+     * @param ingredients quantité de chaque modèle d'objet posé
+     */
+    OptionalInt recipe(int skillId, Map<Integer, Integer> ingredients);
+
+    /** Le type d'objet qu'améliore cet atelier de forgemagie ; vide pour un autre atelier. */
+    OptionalInt forgedItemType(int skillId);
+
+    /** Toutes les runes de forgemagie. */
+    List<ForgeRune> runes();
+
+    /** La rune de forgemagie de ce modèle d'objet. */
+    Optional<ForgeRune> rune(int templateId);
+
+    /** La potion de forgemagie de ce modèle d'objet. */
+    Optional<ForgePotion> potion(int templateId);
 
     JobExperienceTable experience();
 

@@ -17,8 +17,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15 ; les portes des
   maisons font entrer à l'intérieur (835 maisons sur 1 092 : les autres n'ont aucune carte reliée au reste du
-  monde). Les ressources et les ateliers des métiers répondent encore « Vous n'exercez pas le métier nécessaire »
-  (récolte et recettes arrivent ensuite).
+  monde).
 - Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
   apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
@@ -57,6 +56,32 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   cases et chance des ateliers. Chaque niveau de métier rapporte 5 pods, et le niveau 100 1 000 de plus.
   `emu.jobs.experience-rate` multiplie l'expérience de métier gagnée (1 par défaut). Les métiers sans maître dans la
   base (forgeurs, tailleur, chasseur, boucher, poissonnier, spécialisations) s'apprennent pour l'instant avec `JOB`.
+- Récolte (bûcheron, mineur, paysan, alchimiste, pêcheur ; 53 ressources) : il faut exercer le métier au niveau
+  requis et porter son outil (le client propose alors les compétences du métier ; sinon « Vous devez équiper votre
+  outil pour cette action »). La récolte dure 12 s moins 0,1 s par niveau de métier, rapporte de 1 à 2 exemplaires au
+  niveau requis et un de plus tous les 5 niveaux (toujours un poisson à la pêche), affiche la quantité au-dessus du
+  personnage et donne l'expérience de métier de la ressource. Tous les joueurs de la carte voient la ressource
+  s'épuiser ; elle repousse trois minutes plus tard.
+- Ateliers (2 129 recettes du client, 31 ateliers) : avec le métier et son outil en main, l'atelier ouvre la fenêtre
+  de fabrication avec autant de cases que le niveau de métier (2 avant le niveau 10, puis 3 et une de plus tous les
+  20 niveaux, 9 au niveau 100). Valider consomme les ingrédients posés, même si la recette n'existe pas (« Cette
+  recette ne donne rien ») ou rate (« La recette est bonne mais a échoué »). Une recette qui laisse deux cases vides
+  réussit toujours, sinon 50 % avant le niveau 10, puis 54 % et 5 % de plus par dizaine. Réussie, elle donne l'objet
+  (effets tirés au hasard) et de l'expérience de métier selon le nombre d'ingrédients (table d'iCore : plus rien
+  quand la recette est trop simple pour le niveau). On peut refaire la recette plusieurs fois d'affilée et reposer
+  les ingrédients de la dernière. Pas encore : signature (rune de signature et « Fabriqué par »).
+- Forgemagie (15 ateliers, 48 runes, 12 potions) : l'atelier de forgemagie améliore un objet de son type avec une
+  rune ou une potion, une de chaque par tentative. Chaque point d'effet a un poids (celui de la plus petite rune de
+  l'effet : 1 pour la force, 1/3 pour la vitalité, 100 pour un PA…). La chance de réussite d'une rune est celle
+  d'iCore : elle baisse avec le poids de l'objet et de la rune, et beaucoup pour un effet exotique (x0,25) ou déjà
+  au maximum du modèle (x0,15). Réussite critique dans la première moitié des chances (l'effet est ajouté, rien
+  n'est perdu), neutre sinon (d'autres effets perdent le poids de la rune), échec (le poids de la rune est perdu).
+  Puits : le poids perdu s'accumule sur l'objet, invisible pour le client ; tant qu'il vaut au moins le poids de la
+  rune, c'est lui qui paie. Une rune réduit d'abord le malus contraire. Les potions changent les dégâts neutres
+  d'une arme en dégâts de leur élément (50, 65 ou 85 % des dégâts selon la potion), avec une chance qui monte avec
+  le niveau de métier. Chaque tentative consomme la rune ou la potion et rapporte 10 d'expérience de forgemage.
+  `emu.jobs.forgemagic-rate` multiplie les chances des runes (1 par défaut). Pas encore : rune de signature
+  (« Modifié par »).
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
@@ -204,7 +229,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : mode marchand et hôtels de vente, récolte, recettes et forgemagie, alignement et grades, guildes.
+Pas encore : mode marchand et hôtels de vente, alignement et grades, guildes.
 
 ## Lancer
 

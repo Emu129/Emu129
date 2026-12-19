@@ -25,6 +25,10 @@ public interface UseInteractiveObjectUseCase {
     record Started(int durationMillis) implements InteractionResult {
     }
 
+    /** La fenêtre de fabrication d'un atelier s'ouvre, avec ce nombre de cases. */
+    record WorkshopOpened(int skillId, int slots) implements InteractionResult {
+    }
+
     /** Le joueur a retrouvé toute sa vie (source de jouvence, marmite). */
     record Healed(int points) implements InteractionResult {
     }
@@ -46,8 +50,10 @@ public interface UseInteractiveObjectUseCase {
         NOT_IN_GAME,
         /** Pas d'objet sur la cellule, ou la compétence ne s'exerce pas sur cet objet. */
         NO_SUCH_OBJECT,
-        /** Compétence de métier : les métiers n'existent pas encore, personne ne l'exerce. */
+        /** Compétence d'un métier que le personnage n'exerce pas, ou pas à un niveau suffisant. */
         JOB_REQUIRED,
+        /** Il exerce le métier mais n'en porte pas l'outil. */
+        TOOL_REQUIRED,
         /** L'objet sert déjà, ou il est vide. */
         OBJECT_BUSY,
         /** Réservé aux personnages débutants. */

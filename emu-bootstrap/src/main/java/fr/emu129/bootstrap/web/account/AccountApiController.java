@@ -94,9 +94,20 @@ class AccountApiController {
                 .orElseGet(ApiErrors::unauthorized);
     }
 
+    /**
+     * 204 pour un maître du jeu connecté, 401 sinon connecté, 403 pour un joueur. Le nginx du site s'en sert
+     * (auth_request) pour ne servir les pages du wiki réservées aux maîtres du jeu qu'à eux.
+     */
+    @GetMapping("/session/game-master")
+    ResponseEntity<Object> gameMaster(HttpServletRequest request) {
+        return currentAccount.resolve(request)
+                .map(account -> account.isGameMaster() ? ResponseEntity.noContent().build() : ApiErrors.forbidden())
+                .orElseGet(ApiErrors::unauthorized);
+    }
+
     @DeleteMapping("/session")
     ResponseEntity<Object> logout(HttpServletRequest request, HttpServletResponse response) {
-        sessions.close(CurrentAccount.token(request));
+        CurrentAccount.tokens(request).forEach(sessions::close);
         CurrentAccount.clearCookie(request, response);
         return ResponseEntity.noContent().build();
     }
@@ -122,7 +133,7 @@ class AccountApiController {
                     change.newPassword());
             if (result instanceof AccountUpdateResult.Updated) {
                 // les autres navigateurs connectés avec l'ancien mot de passe sont déconnectés
-                sessions.closeAll(account.id(), CurrentAccount.token(request));
+                sessions.closeAll(account.id(), currentAccount.token(request));
             }
             return ApiErrors.of(result);
         }).orElseGet(ApiErrors::unauthorized);

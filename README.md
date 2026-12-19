@@ -227,7 +227,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   des comptes, les bannit (le compte est aussitôt déconnecté du jeu) ou les débannit, change leur niveau de maître du
   jeu et réinitialise leur mot de passe ; il ne peut ni se bannir ni se retirer ses droits. Sessions en mémoire (une
   journée sans activité, perdues au redémarrage), cookie `HttpOnly` et `SameSite=Strict`, cinq essais de mot de passe
-  par quart d'heure et par compte. Routes : `POST/GET/DELETE /api/session`, `GET /api/account`,
+  par quart d'heure et par compte. Routes : `POST/GET/DELETE /api/session`, `GET /api/session/game-master` (204 pour un maître du jeu, sert au site à protéger le wiki des maîtres du jeu), `GET /api/account`,
   `POST /api/account/password`, `POST /api/account/secret`, `GET/POST /api/admin/accounts`,
   `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`.
 - Panel admin : avec un compte maître du jeu, **Maj + clic** sur un personnage (le tien ou un autre, ou son nom

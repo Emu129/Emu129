@@ -22,6 +22,9 @@ public interface ManageInventoryUseCase {
      */
     InventoryResult useItem(CharacterId characterId, long itemId, OptionalInt cellId);
 
+    /** Dissocie l'objet d'apparat appliqué à cet objet (bouton « Dissocier » du client) et le rend au sac. */
+    InventoryResult dissociateItem(CharacterId characterId, long itemId);
+
     /** Un objet qu'on utilise sur soi. */
     default InventoryResult useItem(CharacterId characterId, long itemId) {
         return useItem(characterId, itemId, OptionalInt.empty());

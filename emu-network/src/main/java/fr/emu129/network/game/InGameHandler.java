@@ -239,6 +239,8 @@ final class InGameHandler {
             case GameRequest.DirectionChange direction -> useCases.express().turn(character.id(), direction.direction());
             case GameRequest.ItemMove move -> refuseIfNeeded(
                     useCases.manageInventory().moveItem(character.id(), move.itemId(), move.position()));
+            case GameRequest.ItemDissociation dissociation -> refuseIfNeeded(
+                    useCases.manageInventory().dissociateItem(character.id(), dissociation.itemId()));
             case GameRequest.ItemDestruction destruction -> refuseIfNeeded(
                     useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
             case GameRequest.ItemUse use -> {

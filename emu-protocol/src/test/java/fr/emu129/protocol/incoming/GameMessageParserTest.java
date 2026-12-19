@@ -113,6 +113,8 @@ class GameMessageParserTest {
         assertThat(parser.parse("OM12|-1")).isEqualTo(new GameRequest.ItemMove(12, -1, 1));
         assertThat(parser.parse("OM12|35|4")).isEqualTo(new GameRequest.ItemMove(12, 35, 4));
         assertThat(parser.parse("Od12|3")).isEqualTo(new GameRequest.ItemDestruction(12, 3));
+        assertThat(parser.parse("Ox12|6")).isEqualTo(new GameRequest.ItemDissociation(12));
+        assertThat(parser.parse("Oxabc|6")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("OM12")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("Odx|1")).isInstanceOf(ClientMessage.Malformed.class);
     }

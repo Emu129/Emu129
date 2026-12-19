@@ -110,6 +110,9 @@ public final class GameMessageParser {
             case "OM" -> parseItemMove(raw, body);
             case "Od" -> parseItemDestruction(raw, body);
             case "OU" -> parseItemUse(raw, body);
+            case "Ox" -> Numbers.parseLong(body.split("\\|")[0])
+                    .<ClientMessage>map(GameRequest.ItemDissociation::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "item id is not a number"));
             case "ER" -> parseExchangeRequest(raw, body);
             case "EA" -> new GameRequest.ExchangeAccept();
             case "EK" -> new GameRequest.ExchangeReady();

@@ -37,11 +37,15 @@ public record ItemView(long id, int templateId, int quantity, int position, List
     /** Un effet : valeur fixe (min = max) ou fourchette, avec son jet de dés « XdY+Z » affiché par le client. */
     public record Effect(int effectId, int min, int max) {
 
-        /** Apparence d'un autre modèle (objet d'apparat appliqué) : le client lit le modèle en troisième paramètre. */
-        static final int APPEARANCE = 970;
+        /**
+         * Effets d'un objet associé (obvijevant, objet d'apparat) : apparence d'un autre modèle, humeur, apparence
+         * choisie, type, expérience. Le client lit leur valeur en troisième paramètre.
+         */
+        static final int FIRST_ASSOCIATION = 970;
+        static final int LAST_ASSOCIATION = 974;
 
         void appendTo(StringBuilder text) {
-            if (effectId == APPEARANCE) {
+            if (effectId >= FIRST_ASSOCIATION && effectId <= LAST_ASSOCIATION) {
                 text.append(Integer.toHexString(effectId)).append("#0#0#").append(Integer.toHexString(min))
                         .append("#0d0+").append(min);
                 return;

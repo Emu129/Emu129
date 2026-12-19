@@ -41,7 +41,6 @@ import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.chat.ChatCommandService;
-import fr.emu129.application.service.chat.CosmeticChatCommand;
 import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
@@ -70,7 +69,6 @@ import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Consumables;
-import fr.emu129.application.service.item.CosmeticItems;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ManageInventoryService;
@@ -230,12 +228,9 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    ChatCommandService chatCommandService(PresenceRegistry presence, Titles titles, Inventories inventories,
-                                          ItemTemplateRepository itemTemplates) {
+    ChatCommandService chatCommandService(PresenceRegistry presence, Titles titles) {
         ChatCommandService commands = new ChatCommandService(presence);
         commands.register(new TitleChatCommand(titles).command(), TitleChatCommand.aliases());
-        CosmeticItems cosmetics = new CosmeticItems(inventories, itemTemplates, presence);
-        commands.register(new CosmeticChatCommand(cosmetics).command(), CosmeticChatCommand.aliases());
         return commands;
     }
 

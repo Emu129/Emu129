@@ -119,4 +119,15 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             case FORBIDDEN_ON_MAP -> new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP);
         };
     }
+
+    @Override
+    public InventoryResult dissociateItem(CharacterId characterId, long itemId) {
+        if (presence.find(characterId).isEmpty()) {
+            return new InventoryResult.Refused(InventoryResult.Reason.NOT_IN_GAME);
+        }
+        if (itemId <= 0) {
+            return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
+        }
+        return cosmetics.dissociate(characterId, new ItemId(itemId));
+    }
 }

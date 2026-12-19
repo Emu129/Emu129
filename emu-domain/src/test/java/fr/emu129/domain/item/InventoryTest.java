@@ -54,7 +54,8 @@ class InventoryTest {
 
         Inventory.CosmeticResult result = inventory.applyCosmetic(new ItemId(2));
 
-        List<ItemEffect> withCrow = List.of(ItemEffect.fixed(125, 10), ItemEffect.fixed(Item.APPEARANCE_EFFECT, 10958));
+        List<ItemEffect> withCrow = List.of(ItemEffect.fixed(125, 10), ItemEffect.fixed(Item.APPEARANCE_EFFECT, 10958),
+                ItemEffect.fixed(Item.MOOD_EFFECT, 1), ItemEffect.fixed(Item.SKIN_EFFECT, 1));
         assertThat(result).isEqualTo(new Inventory.CosmeticResult.Applied(inventory.find(new ItemId(1)).orElseThrow(),
                 List.of(new InventoryChange.QuantityChanged(new ItemId(2), 1),
                         new InventoryChange.EffectsChanged(new ItemId(1), withCrow)), OptionalInt.empty()));
@@ -65,7 +66,8 @@ class InventoryTest {
 
     @Test
     void replacingACosmeticReturnsThePreviousOne() {
-        List<ItemEffect> withHorns = List.of(ItemEffect.fixed(125, 10), ItemEffect.fixed(Item.APPEARANCE_EFFECT, 9924));
+        List<ItemEffect> withHorns = List.of(ItemEffect.fixed(125, 10), ItemEffect.fixed(Item.APPEARANCE_EFFECT, 9924),
+                ItemEffect.fixed(Item.MOOD_EFFECT, 1), ItemEffect.fixed(Item.SKIN_EFFECT, 1));
         Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT, withHorns),
                 item(2, CROW_HAT, 1, null, List.of())));
 
@@ -75,7 +77,8 @@ class InventoryTest {
             assertThat(applied.returned()).hasValue(9924);
             assertThat(applied.changes()).containsExactly(new InventoryChange.Deleted(new ItemId(2)),
                     new InventoryChange.EffectsChanged(new ItemId(1), List.of(ItemEffect.fixed(125, 10),
-                            ItemEffect.fixed(Item.APPEARANCE_EFFECT, 10958))));
+                            ItemEffect.fixed(Item.APPEARANCE_EFFECT, 10958), ItemEffect.fixed(Item.MOOD_EFFECT, 1),
+                            ItemEffect.fixed(Item.SKIN_EFFECT, 1))));
         });
     }
 
@@ -91,17 +94,18 @@ class InventoryTest {
     }
 
     @Test
-    void removesACosmeticAndGivesItsTemplateBack() {
+    void dissociatingACosmeticGivesItsTemplateBack() {
         Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT,
-                List.of(ItemEffect.fixed(Item.APPEARANCE_EFFECT, 9924), ItemEffect.fixed(125, 10)))));
+                List.of(ItemEffect.fixed(Item.APPEARANCE_EFFECT, 9924), ItemEffect.fixed(125, 10),
+                        ItemEffect.fixed(Item.MOOD_EFFECT, 1), ItemEffect.fixed(Item.SKIN_EFFECT, 1)))));
 
-        assertThat(inventory.removeCosmetic(EquipmentSlot.HAT)).hasValueSatisfying(removed -> {
+        assertThat(inventory.removeCosmetic(new ItemId(1))).hasValueSatisfying(removed -> {
             assertThat(removed.returned()).hasValue(9924);
             assertThat(removed.changes()).containsExactly(new InventoryChange.EffectsChanged(new ItemId(1), VITALITY));
         });
-        assertThat(inventory.removeCosmetic(EquipmentSlot.CAPE)).isEmpty();
+        assertThat(inventory.removeCosmetic(new ItemId(2))).isEmpty();
         assertThat(new Inventory(List.of(item(1, HORNS, 1, EquipmentSlot.HAT, List.of())))
-                .removeCosmetic(EquipmentSlot.HAT)).isEmpty();
+                .removeCosmetic(new ItemId(1))).isEmpty();
     }
 
     @Test

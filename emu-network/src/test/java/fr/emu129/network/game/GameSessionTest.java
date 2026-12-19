@@ -338,6 +338,11 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public InventoryResult dissociateItem(CharacterId characterId, long itemId) {
+                        return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
+                    }
+
+                    @Override
                     public InventoryResult useItem(CharacterId characterId, long itemId, OptionalInt cellId) {
                         if (itemId == 66 && cellId.isPresent()) {
                             connection.notify(new GameNotification.FireworkLaunched(characterId, cellId.getAsInt(),

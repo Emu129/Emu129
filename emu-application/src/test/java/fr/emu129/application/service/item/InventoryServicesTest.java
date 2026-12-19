@@ -27,7 +27,6 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
-import fr.emu129.application.port.in.chat.ChatCommandReply;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
@@ -37,7 +36,6 @@ import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
-import fr.emu129.application.service.chat.CosmeticChatCommand;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
@@ -146,7 +144,7 @@ class InventoryServicesTest {
     }
 
     @Test
-    void usingACosmeticGivesItsLookToTheWornItemUntilItIsRemoved() {
+    void usingACosmeticGivesItsLookToTheWornItemUntilItIsDissociated() {
         console.execute(admin.id(), "ITEM 8243 MAX");
         console.execute(admin.id(), "ITEM 10958");
         long hat = items().getFirst().id().value();
@@ -166,12 +164,10 @@ class InventoryServicesTest {
                 .isInstanceOfSatisfying(GameNotification.AccessoriesChanged.class, changed ->
                         assertThat(changed.accessories().hat()).hasValue(CROW_HAT)));
 
-        CosmeticChatCommand command = new CosmeticChatCommand(new CosmeticItems(inventories, templates, presence));
-        ChatCommandReply reply = command.command().action().apply(presence.find(admin.id()).orElseThrow(),
-                List.of("retirer", "coiffe"));
+        assertThat(manage.dissociateItem(admin.id(), hat)).isEqualTo(new InventoryResult.Done());
+        assertThat(manage.dissociateItem(admin.id(), hat)).as("nothing left to dissociate")
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM));
 
-        assertThat(reply.lines()).singleElement().extracting(ChatCommandReply.Line::text).asString()
-                .contains("Casque du Corbeau Noir");
         assertThat(items()).hasSize(2).anySatisfy(item -> {
             assertThat(item.id().value()).isEqualTo(hat);
             assertThat(item.appearance()).isEmpty();

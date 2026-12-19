@@ -263,9 +263,12 @@ public final class Inventory {
         return new CosmeticResult.Applied(host.get(), changes, previous);
     }
 
-    /** Retire l'objet d'apparat de l'objet porté à cet emplacement ; le modèle rendu est à remettre au sac. */
-    public Optional<CosmeticResult.Applied> removeCosmetic(EquipmentSlot slot) {
-        return equippedIn(slot).filter(item -> item.appearance().isPresent()).map(item -> new CosmeticResult.Applied(
+    /**
+     * Dissocie l'objet d'apparat de cet objet, porté ou dans le sac ; le modèle rendu est à remettre au sac.
+     * Vide si l'objet n'en a pas.
+     */
+    public Optional<CosmeticResult.Applied> removeCosmetic(ItemId id) {
+        return find(id).filter(item -> item.appearance().isPresent()).map(item -> new CosmeticResult.Applied(
                 item, List.of(new InventoryChange.EffectsChanged(item.id(),
                 item.effectsWithAppearance(OptionalInt.empty()))), item.appearance()));
     }

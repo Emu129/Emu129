@@ -202,6 +202,10 @@ public sealed interface GameRequest extends ClientMessage {
     record ItemDestruction(long itemId, int quantity) implements GameRequest {
     }
 
+    /** Ox id|position : dissocier l'objet associé (obvijevant, objet d'apparat) de cet objet. */
+    record ItemDissociation(long itemId) implements GameRequest {
+    }
+
     /**
      * OU id[|cible[|cellule]] : utiliser un objet du sac, sur soi ou sur une cellule visée (fée d'artifice). La
      * cible (un autre joueur) n'est pas encore gérée.

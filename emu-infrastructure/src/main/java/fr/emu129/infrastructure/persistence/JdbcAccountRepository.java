@@ -2,6 +2,7 @@ package fr.emu129.infrastructure.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -75,6 +76,34 @@ public final class JdbcAccountRepository implements AccountRepository {
     public void updateGameMasterLevel(AccountId id, int gameMasterLevel) {
         jdbc.sql("UPDATE accounts SET game_master_level = ? WHERE id = ?")
                 .params(gameMasterLevel, id.value())
+                .update();
+    }
+
+    @Override
+    public List<Account> findAll() {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM accounts ORDER BY id")
+                .query(JdbcAccountRepository::toAccount)
+                .list();
+    }
+
+    @Override
+    public void updatePasswordHash(AccountId id, PasswordHash passwordHash) {
+        jdbc.sql("UPDATE accounts SET password_hash = ? WHERE id = ?")
+                .params(passwordHash.value(), id.value())
+                .update();
+    }
+
+    @Override
+    public void updateSecretChallenge(AccountId id, SecretChallenge secretChallenge) {
+        jdbc.sql("UPDATE accounts SET secret_question = ?, secret_answer = ? WHERE id = ?")
+                .params(secretChallenge.question(), secretChallenge.answer(), id.value())
+                .update();
+    }
+
+    @Override
+    public void updateBanned(AccountId id, boolean banned) {
+        jdbc.sql("UPDATE accounts SET banned = ? WHERE id = ?")
+                .params(banned, id.value())
                 .update();
     }
 

@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import fr.emu129.application.port.out.AccountDisconnector;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.network.transport.MessageSink;
 
@@ -16,7 +17,7 @@ import fr.emu129.network.transport.MessageSink;
  * et sa fermeture déclenche la sortie de jeu habituelle (sauvegarde, combat, échange, groupe).
  * Appelée depuis les fils de Netty, donc sans verrou global.
  */
-public final class AccountConnections {
+public final class AccountConnections implements AccountDisconnector {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(AccountConnections.class);
 
@@ -33,6 +34,21 @@ public final class AccountConnections {
         boolean closedGame = closeOther(games, accountId, newcomer, "game");
         boolean closedLogin = closeOther(logins, accountId, newcomer, "login");
         return closedGame || closedLogin;
+    }
+
+    /** Ferme toutes les connexions du compte, par exemple quand il vient d'être banni depuis le site. */
+    @Override
+    public void disconnect(AccountId accountId) {
+        Objects.requireNonNull(accountId, "accountId");
+        MessageSink game = games.remove(accountId);
+        MessageSink login = logins.remove(accountId);
+        if (game != null) {
+            LOGGER.info("Account {} disconnected from the game by an administrator", accountId.value());
+            game.close();
+        }
+        if (login != null) {
+            login.close();
+        }
     }
 
     /** Enregistre la connexion au serveur de connexion du compte. */

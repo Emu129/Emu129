@@ -41,6 +41,8 @@ public final class Fight {
     /** États du client : celui qui porte, celui qui est porté. */
     public static final int CARRYING_STATE = 3;
     public static final int CARRIED_STATE = 8;
+    /** État du client « Chevauchant » : le joueur combat sur sa dragodinde. */
+    public static final int RIDING_STATE = 11;
     private static final int STATE_EFFECT = 950;
 
     private final int id;
@@ -240,6 +242,21 @@ public final class Fight {
         }
         order = List.copyOf(sequence);
         state = State.ACTIVE;
+        // Qui est monté le reste tout le combat
+        fighters.values().stream()
+                .filter(fighter -> fighter.combatant() instanceof Combatant.Player player && player.riding())
+                .forEach(fighter -> addState(fighter.id(), RIDING_STATE));
+    }
+
+    /** Ce combattant est un joueur sur sa dragodinde. */
+    public boolean isRiding(long fighterId) {
+        return states(fighterId).contains(RIDING_STATE);
+    }
+
+    /** L'état qu'a un joueur monté dès le début du combat, et qu'aucun sort ne lui retire. */
+    public static boolean isRidingState(Buff buff) {
+        return buff.effect() instanceof Buff.Effect.State state && state.stateId() == RIDING_STATE
+                && buff.spellId() == 0;
     }
 
     /**
@@ -782,9 +799,18 @@ public final class Fight {
      * @return les effets retirés
      */
     public List<Buff> removeBuffs(long targetId) {
-        List<Buff> removed = buffs.remove(targetId);
-        if (removed == null) {
+        List<Buff> carried = buffs.remove(targetId);
+        if (carried == null) {
             return List.of();
+        }
+        // Désenvoûter ne fait pas descendre de sa monture
+        List<Buff> removed = new ArrayList<>();
+        for (Buff buff : carried) {
+            if (isRidingState(buff)) {
+                buffs.computeIfAbsent(targetId, id -> new ArrayList<>()).add(buff);
+            } else {
+                removed.add(buff);
+            }
         }
         removed.forEach(buff -> revert(targetId, buff));
         return List.copyOf(removed);

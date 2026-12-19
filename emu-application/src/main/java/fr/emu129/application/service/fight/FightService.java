@@ -421,7 +421,8 @@ public final class FightService implements FightUseCase {
         }
         int maxLife = Math.max(1, stats.maxLife());
         return new Fighter(player.character().id().value(), FightTeam.CHALLENGERS,
-                new Combatant.Player(sheet.character(), player.accessories()), sheet.character().level().value(),
+                new Combatant.Player(sheet.character(), player.accessories(), player.mount()),
+                sheet.character().level().value(),
                 cellId, Math.clamp(stats.life(), 1, maxLife), maxLife, Math.max(0, stats.actionPoints()),
                 Math.max(0, stats.movementPoints()), stats.initiative(), resistances, fighterStats, spells, false,
                 false);
@@ -490,9 +491,14 @@ public final class FightService implements FightUseCase {
                 // Retour en plein combat : le combat a déjà commencé, et quelqu'un joue.
                 player.connection().notify(new GameNotification.FightStarted(fight.fighters(), fight.order()));
                 Map<Long, List<Buff>> buffs = new LinkedHashMap<>();
-                fight.fighters().stream().filter(Fighter::alive)
-                        .filter(fighter -> !fight.buffs(fighter.id()).isEmpty())
-                        .forEach(fighter -> buffs.put(fighter.id(), fight.buffs(fighter.id())));
+                // L'état « Chevauchant » est déjà remontré avec le début du combat
+                fight.fighters().stream().filter(Fighter::alive).forEach(fighter -> {
+                    List<Buff> shown = fight.buffs(fighter.id()).stream()
+                            .filter(buff -> !Fight.isRidingState(buff)).toList();
+                    if (!shown.isEmpty()) {
+                        buffs.put(fighter.id(), shown);
+                    }
+                });
                 if (!buffs.isEmpty()) {
                     player.connection().notify(new GameNotification.BuffsShown(buffs));
                 }

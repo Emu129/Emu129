@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
 
@@ -58,6 +59,25 @@ class FightTest {
     private static Fight fight(int playerInitiative, int monsterInitiative) {
         return new Fight(1, 1, GROUP, PLACES, List.of(player(7, 200, playerInitiative),
                 monster(-1, 10, monsterInitiative), monster(-2, 11, monsterInitiative - 1)));
+    }
+
+    @Test
+    void aRiderStaysRidingForTheWholeFightEvenWhenDispelled() {
+        PlayerCharacter character = new PlayerCharacter(new CharacterId(8), new AccountId(1),
+                new CharacterName("Cavalier"), Breed.IOP, Gender.MALE, new Level(1), new Progress(0, 0, 0),
+                Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, 230));
+        Fighter rider = new Fighter(8, FightTeam.CHALLENGERS,
+                new Combatant.Player(character, Accessories.NONE, OptionalInt.of(3)), 1, 230, 55, 55, 6, 3, 1,
+                Resistances.NONE, FighterStats.NONE, Map.of(), false, false);
+        Fight fight = new Fight(1, 1, GROUP, PLACES, List.of(player(7, 200, 10), rider,
+                monster(-1, 10, 5), monster(-2, 11, 4)));
+
+        fight.start();
+
+        assertThat(fight.states(8)).containsExactly(Fight.RIDING_STATE);
+        assertThat(fight.states(7)).isEmpty();
+        assertThat(fight.removeBuffs(8)).isEmpty();
+        assertThat(fight.isRiding(8)).isTrue();
     }
 
     @Test

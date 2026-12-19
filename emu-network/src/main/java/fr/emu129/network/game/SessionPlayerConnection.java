@@ -10,6 +10,7 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.fight.Buff;
+import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
@@ -189,6 +190,12 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.FightStarted());
                 sink.send(new InGameResponse.TurnOrder(started.order()));
                 sink.send(InGameMapper.toFightersState(started.fighters()));
+                // Les joueurs montés gardent leur dragodinde : état « Chevauchant »
+                started.fighters().stream().filter(Fighter::alive)
+                        .filter(fighter -> fighter.combatant() instanceof Combatant.Player player
+                                && player.riding())
+                        .forEach(fighter -> sink.send(new InGameResponse.StateChanged(fighter.id(), fighter.id(),
+                                Fight.RIDING_STATE, true)));
             }
             case GameNotification.TurnStarted started ->
                     sink.send(new InGameResponse.TurnStarted(started.fighterId(), started.turnMillis()));

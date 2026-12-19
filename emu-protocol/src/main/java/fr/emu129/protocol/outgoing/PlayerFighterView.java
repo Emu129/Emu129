@@ -5,17 +5,26 @@ import java.util.Objects;
 /**
  * Un personnage dans GM pendant un combat :
  * cellule;orientation;0;id;nom;classe;apparence^taille;genre;niveau;alignement,0,0,id;c1;c2;c3;équipement;
- * vie;PA;PM;neutre;terre;feu;eau;air;esquive PA;esquive PM;équipe;; (la dernière case : monture).
+ * vie;PA;PM;neutre;terre;feu;eau;air;esquive PA;esquive PM;équipe;monture; (la monture : race de la
+ * dragodinde chevauchée, vide à pied).
  */
 public record PlayerFighterView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                                 int genderId, int level, int alignment, int primaryColor, int secondaryColor,
-                                int tertiaryColor, ItemView.Accessories accessories, FighterStats stats)
+                                int tertiaryColor, ItemView.Accessories accessories, FighterStats stats,
+                                int mount)
         implements ActorView {
 
     public PlayerFighterView {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(accessories, "accessories");
         Objects.requireNonNull(stats, "stats");
+    }
+
+    public PlayerFighterView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
+                             int genderId, int level, int alignment, int primaryColor, int secondaryColor,
+                             int tertiaryColor, ItemView.Accessories accessories, FighterStats stats) {
+        this(cellId, orientation, id, name, breedId, skin, scale, genderId, level, alignment, primaryColor,
+                secondaryColor, tertiaryColor, accessories, stats, 0);
     }
 
     @Override
@@ -42,6 +51,7 @@ public record PlayerFighterView(int cellId, int orientation, long id, String nam
                 .append(';').append(stats.dodgeActionPoints())
                 .append(';').append(stats.dodgeMovementPoints())
                 .append(';').append(stats.team())
-                .append(";;");
+                .append(';').append(mount > 0 ? String.valueOf(mount) : "")
+                .append(';');
     }
 }

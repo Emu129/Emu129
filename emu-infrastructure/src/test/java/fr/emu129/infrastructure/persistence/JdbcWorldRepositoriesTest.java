@@ -31,6 +31,7 @@ import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
@@ -193,7 +194,7 @@ class JdbcWorldRepositoriesTest {
 
         assertThat(fromStart).isNotEmpty();
         assertThat(exits.findAt(fromStart.getFirst().location())).contains(fromStart.getFirst());
-        assertThat(new JdbcZaapRepository(jdbc).count()).isEqualTo(32);
+        assertThat(new JdbcZaapRepository(jdbc).count()).isEqualTo(33);
     }
 
     @Test
@@ -424,6 +425,31 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findById(7196).orElseThrow().superType()).isEqualTo(ItemSuperType.SHIELD);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_templates WHERE id IN (7196, 9924, 10957, 11472)",
                 Integer.class)).isEqualTo(4);
+    }
+
+    @Test
+    void dutyFreeZoneLinksItsNineMapsAndSellsEveryWearableItem() {
+        JdbcTeleporterRepository exits = new JdbcTeleporterRepository(jdbc);
+        for (int map = 10114; map <= 10122; map++) {
+            assertThat(exits.findOnMap(map)).as("sorties de la carte %d", map).isNotEmpty();
+            assertThat(maps.findPlace(map).orElseThrow().subArea()).isEqualTo("Zone Duty Free");
+        }
+        assertThat(exits.findOnMap(10114)).hasSize(4);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM waypoints WHERE map_id = 10114", Integer.class))
+                .isEqualTo(1);
+
+        Integer unsold = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM item_templates i JOIN item_types t ON t.id = i.type_id
+                WHERE t.super_type_id IN (1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13)
+                  AND i.id NOT IN (SELECT s.item_template_id FROM npc_sales s
+                                   JOIN npc_placements p ON p.template_id = s.npc_template_id
+                                   WHERE p.map_id BETWEEN 10114 AND 10122)""", Integer.class);
+        assertThat(unsold).isZero();
+
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+        assertThat(templates.findSoldBy(2012)).extracting(ItemTemplate::id).contains(10958, 8334)
+                .doesNotContain(6894);
+        assertThat(templates.findSoldBy(1158)).extracting(ItemTemplate::superType).containsOnly(ItemSuperType.CAPE);
     }
 
     @Test

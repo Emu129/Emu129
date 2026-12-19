@@ -33,6 +33,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   184) sont affichées mais pas encore appliquées.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
+- Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, par n'importe quel zaap) : un vendeur par
+  catégorie d'équipement, qui vend tous les objets du type (amulettes, anneaux, bottes, ceintures, coiffes, capes
+  et sacs, Dofus, boucliers, familiers, pierres d'âme, et un vendeur par type d'arme), plus le pain, les potions,
+  les parchemins, les runes, les clés, et un vendeur de cosmétiques (obvijevants et objets d'apparat sans effet).
 - Échange entre deux joueurs de la même carte : objets du sac et kamas, conclu quand les deux ont validé.
 - Banque : « Consulter son coffre personnel » chez un banquier ouvre le coffre du compte, partagé par tous ses
   personnages. Chaque consultation coûte un kama par objet différent rangé dans le coffre (le banquier annonce le

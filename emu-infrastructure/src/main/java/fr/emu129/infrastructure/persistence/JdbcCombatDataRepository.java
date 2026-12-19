@@ -19,6 +19,7 @@ import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
@@ -51,7 +52,7 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
         Map<Integer, List<SpellEffect>> criticalEffects = new HashMap<>();
         jdbc.query("""
                         SELECT grade, critical, effect_id, param_1, param_2, param_3, duration, chance, dice,
-                               zone_shape, zone_size
+                               zone_shape, zone_size, targets
                         FROM spell_effects WHERE spell_id = ? ORDER BY grade, critical, position""",
                 row -> {
                     (row.getBoolean("critical") ? criticalEffects : effects)
@@ -86,7 +87,8 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
         String shape = row.getString("zone_shape");
         return new SpellEffect(row.getInt("effect_id"), row.getInt("param_1"), row.getInt("param_2"),
                 row.getInt("param_3"), row.getInt("duration"), row.getInt("chance"), dice == null ? "" : dice,
-                new AreaOfEffect(shape == null || shape.isEmpty() ? 'P' : shape.charAt(0), row.getInt("zone_size")));
+                new AreaOfEffect(shape == null || shape.isEmpty() ? 'P' : shape.charAt(0), row.getInt("zone_size")),
+                new EffectTargets(row.getInt("targets")));
     }
 
     @Override

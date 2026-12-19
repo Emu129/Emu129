@@ -101,11 +101,15 @@ public record EmuProperties(
      * @param description texte affiché au survol
      * @param image       illustration : numéro d'une illustration du client (clips/artworks/servers/&lt;n&gt;.swf)
      *                    ou chemin d'un fichier .swf ; vide pour garder celle du client
+     * @param newsFeed    adresse d'un flux RSS (celui du site, par exemple https://dofus.rawz06.fr/news.xml) dont
+     *                    les news remplacent celles de la table login_news sur l'écran de connexion ; vide pour
+     *                    garder la base
      */
     public record Server(
             @NotBlank @DefaultValue("Emu 1.29") String name,
             @NotNull @DefaultValue("Serveur local.") String description,
-            @NotNull @DefaultValue("") String image) {
+            @NotNull @DefaultValue("") String image,
+            @NotNull @Pattern(regexp = "^(https?://\\S+)?$") @DefaultValue("") String newsFeed) {
     }
 
     /**

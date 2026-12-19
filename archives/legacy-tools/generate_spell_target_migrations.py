@@ -1,7 +1,7 @@
-"""Génère la migration des cibles d'effets de sort (V34) à partir de la colonne effectTarget d'iCore.
+"""Génère la migration des cibles d'effets de sort (V37) à partir de la colonne effectTarget d'iCore.
 
 Usage : python3 generate_spell_target_migrations.py archives/icore-0.2.7/database/database.sql \
-    db/world/V15__insert_spell_levels.sql db/world/V34__add_spell_effect_targets.sql db/world/V13__insert_breed_progression.sql
+    db/world/V15__insert_spell_levels.sql db/world/V37__add_spell_effect_targets.sql db/world/V13__insert_breed_progression.sql
 """
 import re,sys,collections
 icore, ours, out = sys.argv[1:4]

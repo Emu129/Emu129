@@ -389,6 +389,18 @@ public final class Fight {
      */
     public Optional<CastRefusal> castRefusal(long casterId, int spellId, int targetCell, FightGrid grid) {
         Fighter caster = fighters.get(casterId);
+        return castRefusalFrom(casterId, spellId, caster == null ? targetCell : caster.cellId(), targetCell, grid);
+    }
+
+    /**
+     * Comme {@link #castRefusal}, mais comme si le lanceur se tenait déjà sur {@code fromCell} : l'IA s'en sert
+     * pour choisir où aller avant de lancer. La case qu'il quitterait ne coupe plus la ligne de vue.
+     *
+     * @return vide s'il le pourrait depuis cette case
+     */
+    public Optional<CastRefusal> castRefusalFrom(long casterId, int spellId, int fromCell, int targetCell,
+                                                 FightGrid grid) {
+        Fighter caster = fighters.get(casterId);
         if (caster == null || !isTurnOf(casterId)) {
             return Optional.of(CastRefusal.NOT_YOUR_TURN);
         }
@@ -410,26 +422,37 @@ public final class Fight {
         if (!grid.walkable(targetCell)) {
             return Optional.of(CastRefusal.INVALID_CELL);
         }
-        return rangeRefusal(caster, level, targetCell, grid).or(() -> limitRefusal(caster, level, targetCell));
+        return rangeRefusal(caster, fromCell, level, targetCell, grid)
+                .or(() -> limitRefusal(caster, level, targetCell));
     }
 
-    private Optional<CastRefusal> rangeRefusal(Fighter caster, SpellLevel level, int targetCell, FightGrid grid) {
+    private Optional<CastRefusal> rangeRefusal(Fighter caster, int fromCell, SpellLevel level, int targetCell,
+                                               FightGrid grid) {
         SpellLevel.CastRange range = level.range();
         int max = Math.max(range.min(), range.max() + (range.boostable() ? caster.stats().range() : 0));
-        int distance = grid.distance(caster.cellId(), targetCell);
+        int distance = grid.distance(fromCell, targetCell);
         if (distance < range.min() || distance > max) {
             return Optional.of(CastRefusal.OUT_OF_RANGE);
         }
-        if (range.lineOnly() && !grid.inLine(caster.cellId(), targetCell)) {
+        if (range.lineOnly() && !grid.inLine(fromCell, targetCell)) {
             return Optional.of(CastRefusal.NOT_IN_LINE);
         }
         if (range.freeCell() && occupant(targetCell).isPresent()) {
             return Optional.of(CastRefusal.CELL_NOT_FREE);
         }
-        if (range.lineOfSight() && !grid.lineOfSight(caster.cellId(), targetCell, occupiedCells())) {
+        if (range.lineOfSight() && !grid.lineOfSight(fromCell, targetCell, sightBlockers(caster, fromCell))) {
             return Optional.of(CastRefusal.NO_LINE_OF_SIGHT);
         }
         return Optional.empty();
+    }
+
+    /** Les combattants qui coupent la vue ; le lanceur n'en fait plus partie s'il lance d'ailleurs. */
+    private Set<Integer> sightBlockers(Fighter caster, int fromCell) {
+        Set<Integer> occupied = occupiedCells();
+        if (fromCell != caster.cellId()) {
+            occupied.remove(caster.cellId());
+        }
+        return occupied;
     }
 
     private Optional<CastRefusal> limitRefusal(Fighter caster, SpellLevel level, int targetCell) {

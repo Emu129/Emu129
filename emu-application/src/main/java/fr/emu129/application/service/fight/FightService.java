@@ -35,6 +35,8 @@ import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.RiderExperience;
 import fr.emu129.application.service.world.Dungeons;
+import fr.emu129.domain.ai.MonsterAi;
+import fr.emu129.domain.ai.core.AiStep;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
@@ -55,7 +57,6 @@ import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.Mark;
-import fr.emu129.domain.fight.MonsterTurn;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.fight.challenge.ChallengeUpdate;
@@ -126,6 +127,7 @@ public final class FightService implements FightUseCase {
     private final Optional<Dungeons> dungeons;
     private final Clock clock;
     private final RandomGenerator random;
+    private final MonsterAi monsterAi = new MonsterAi();
     private final AtomicInteger nextFightId = new AtomicInteger(1);
     private final Map<CharacterId, Running> fightsByCharacter = new ConcurrentHashMap<>();
     /** Défis en attente de réponse : qui défie qui. */
@@ -633,14 +635,14 @@ public final class FightService implements FightUseCase {
     private Duration playMonster(Running running, Fighter monster) {
         Fight fight = running.fight();
         Duration wait = MONSTER_TURN_TIME;
-        for (MonsterTurn.Action action : MonsterTurn.play(fight, running.grid(), monster.id(), random)) {
+        for (AiStep action : monsterAi.play(fight, running.grid(), monster.id(), random)) {
             switch (action) {
-                case MonsterTurn.Action.Move move -> {
+                case AiStep.Move move -> {
                     notifyPlayers(running, new GameNotification.FighterMoving(monster.id(), move.path()));
                     notifyPlayers(running, new GameNotification.FighterMoved(monster.id(), move.cost()));
                     wait = wait.plus(MONSTER_STEP_TIME.multipliedBy(move.cost()));
                 }
-                case MonsterTurn.Action.Cast cast -> {
+                case AiStep.Cast cast -> {
                     SpellCasting.Outcome.Cast done = cast.outcome();
                     notifyPlayers(running, new GameNotification.SpellCast(monster.id(), cast.spellId(),
                             done.level().grade(), done.targetCell(), done.kind(), done.level().actionPoints(),
@@ -649,7 +651,9 @@ public final class FightService implements FightUseCase {
                             challenges.spellCast(fight, monster.id(), done.level(), done.kind(), done.events())));
                     wait = wait.plus(MONSTER_CAST_TIME);
                 }
-                case MonsterTurn.Action.Trap trap -> {
+                case AiStep.Tackled tackled -> notifyPlayers(running,
+                        new GameNotification.FighterTackled(monster.id(), tackled.lostMovementPoints()));
+                case AiStep.Trap trap -> {
                     notifyPlayers(running, new GameNotification.TrapTriggered(trap.triggered()));
                     running.challenges().ifPresent(challenges -> showChallenges(running,
                             challenges.effectsApplied(fight, monster.id(), trap.triggered().events())));

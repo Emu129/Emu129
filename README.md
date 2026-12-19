@@ -154,7 +154,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Titres : ceux que le serveur propose sont ceux de `lang/text/titles_fr.txt`, que le client affiche aussi. Pour en
   créer un, ajoute une ligne, ex. `PT[100] = {t: "Maître du jeu", c: 16711680, pt: 0};` (`c` : couleur RGB en
   décimal, `pt` : 1 si « %1 » est un numéro de monstre) : le client le recharge à la connexion suivante, le serveur
-  aussitôt. Les titres possédés sont dans la table `character_titles` de la sauvegarde.
+  aussitôt. Les titres possédés sont dans la table `character_titles` de la sauvegarde. Titres du staff ajoutés :
+  55 « Admin » (rouge), 56 « Dev » (vert), 57 « Testeur » (bleu).
 - Écran de connexion : les news (à droite) et les encarts du bas viennent de la base de sauvegarde, tables
   `login_news` (titre, lien, image, date) et `login_banners` (image de `clips/gifts` du client ou adresse http, texte
   au survol, lien, position). Le serveur les sert sur `/dofus/news.xml` et `/dofus/banners.txt`, que le client

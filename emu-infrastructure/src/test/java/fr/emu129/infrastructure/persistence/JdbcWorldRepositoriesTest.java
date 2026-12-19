@@ -441,15 +441,27 @@ class JdbcWorldRepositoriesTest {
         Integer unsold = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM item_templates i JOIN item_types t ON t.id = i.type_id
                 WHERE t.super_type_id IN (1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13)
+                  AND NOT (i.id BETWEEN 2711 AND 2802 OR i.id BETWEEN 2898 AND 2997 OR i.id BETWEEN 3103 AND 3202
+                       OR i.id BETWEEN 3210 AND 3355 OR i.id BETWEEN 3359 AND 3646 OR i.id BETWEEN 3653 AND 4240
+                       OR i.id BETWEEN 4243 AND 4380 OR i.id BETWEEN 4383 AND 4683 OR i.id BETWEEN 4685 AND 5121
+                       OR i.id BETWEEN 5123 AND 5998 OR i.id BETWEEN 6000 AND 6437)
                   AND i.id NOT IN (SELECT s.item_template_id FROM npc_sales s
                                    JOIN npc_placements p ON p.template_id = s.npc_template_id
                                    WHERE p.map_id BETWEEN 10114 AND 10122)""", Integer.class);
         assertThat(unsold).isZero();
 
         JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
-        assertThat(templates.findSoldBy(2012)).extracting(ItemTemplate::id).contains(10958, 8334)
-                .doesNotContain(6894);
-        assertThat(templates.findSoldBy(1158)).extracting(ItemTemplate::superType).containsOnly(ItemSuperType.CAPE);
+        assertThat(templates.findSoldBy(2012)).extracting(ItemTemplate::superType)
+                .contains(ItemSuperType.LIVING_ITEM, ItemSuperType.PET);
+        assertThat(templates.findSoldBy(2013)).extracting(ItemTemplate::id).contains(8334, 10958);
+        assertThat(templates.findSoldBy(2014)).isNotEmpty();
+        assertThat(templates.findSoldBy(2004)).extracting(ItemTemplate::id).doesNotContain(4691);
+        assertThat(jdbc.queryForObject("""
+                SELECT MAX(n) FROM (SELECT COUNT(*) AS n FROM npc_sales s
+                                    JOIN npc_placements p ON p.template_id = s.npc_template_id
+                                    WHERE p.map_id BETWEEN 10114 AND 10122 GROUP BY s.npc_template_id) stalls""",
+                Integer.class)).isLessThanOrEqualTo(150);
+        assertThat(templates.findSoldBy(2029)).extracting(ItemTemplate::superType).containsOnly(ItemSuperType.CAPE);
     }
 
     @Test

@@ -8,11 +8,15 @@
 --         familiers,            Nounou Veauté             dagues, épées
 --         pierres d'âme,
 --         pain
---   10116 amulettes,      10117 potions, Classman   10118 marteaux, pelles, haches,
---         anneaux, bottes,                                outils
+--   10116 amulettes,      10117 potions, potions    10118 marteaux, pelles, haches,
+--         anneaux, bottes,      d'oubli, Classman         outils
 --         ceintures
 --
--- Chaque étal vend tous les modèles d'objets de sa catégorie, du plus bas niveau au plus haut.
+-- Chaque étal vend tous les modèles d'objets de sa catégorie, du plus bas niveau au plus haut, sans les armes
+-- éthérées (« et: true » dans items_fr : les armes aux noms tirés au hasard, 3 504 modèles). Un étal garde au
+-- plus 150 objets : au-delà, la catégorie est partagée entre deux vendeurs, par niveau (1-50 et 51 et plus), ou en
+-- deux moitiés quand presque tout est du niveau 1 (objets d'apparat, potions d'oubli de sort). Les objets
+-- d'apparat (sans effet, hors panoplie) ne sont vendus que par les vendeurs de cosmétiques.
 
 -- Sous-zone à part, pour que le client nomme la zone (elle est aussi ajoutée à lang/text/maps_fr.txt).
 INSERT INTO sub_areas (id, area_id, name) VALUES (537, 0, 'Zone Duty Free');
@@ -59,14 +63,55 @@ INSERT INTO npc_templates (id, name, gfx_id, scale_x, scale_y, gender, weapon_gf
     (2009, 'Vendeur de boucliers', 10, 100, 100, 0, NULL, NULL, NULL, NULL, 6986),
     (2010, 'Vendeur de familiers', 21, 100, 100, 1, NULL, NULL, NULL, 1711, NULL),
     (2011, 'Vendeur de pierres d''âme', 60, 100, 100, 0, NULL, NULL, NULL, NULL, NULL),
-    (2012, 'Vendeur de cosmétiques', 121, 100, 100, 1, NULL, 8334, 8333, NULL, NULL);
+    (2012, 'Vendeur de cosmétiques', 121, 100, 100, 1, NULL, 8334, 8333, NULL, NULL),
+    (2013, 'Vendeur de coiffes d''apparat (1/2)', 120, 100, 100, 0, NULL, 6662, NULL, NULL, NULL),
+    (2014, 'Vendeur de coiffes d''apparat (2/2)', 91, 100, 100, 1, NULL, 6660, NULL, NULL, NULL),
+    (2015, 'Vendeur de capes d''apparat', 61, 100, 100, 1, NULL, NULL, 6801, NULL, NULL),
+    (2016, 'Vendeur de boucliers d''apparat (1/2)', 11, 100, 100, 1, NULL, NULL, NULL, NULL, 7079),
+    (2017, 'Vendeur de boucliers d''apparat (2/2)', 110, 100, 100, 0, NULL, NULL, NULL, NULL, 9566),
+    (2018, 'Vendeur d''amulettes 1-50', 20, 100, 100, 0, NULL, NULL, NULL, NULL, NULL),
+    (2019, 'Vendeur d''amulettes 51-200', 21, 100, 100, 1, NULL, NULL, NULL, NULL, NULL),
+    (2020, 'Vendeur d''anneaux 1-50', 40, 100, 100, 0, NULL, NULL, NULL, NULL, NULL),
+    (2021, 'Vendeur d''anneaux 51-200', 41, 100, 100, 1, NULL, NULL, NULL, NULL, NULL),
+    (2022, 'Vendeur de bottes 1-50', 70, 100, 100, 0, NULL, NULL, NULL, NULL, NULL),
+    (2023, 'Vendeur de bottes 51-200', 71, 100, 100, 1, NULL, NULL, NULL, NULL, NULL),
+    (2024, 'Vendeur de ceintures 1-50', 100, 100, 100, 0, NULL, NULL, NULL, NULL, NULL),
+    (2025, 'Vendeur de ceintures 51-200', 101, 100, 100, 1, NULL, NULL, NULL, NULL, NULL),
+    (2026, 'Vendeur de coiffes 1-50', 120, 100, 100, 0, NULL, 629, NULL, NULL, NULL),
+    (2027, 'Vendeur de coiffes 51-200', 121, 100, 100, 1, NULL, 698, NULL, NULL, NULL),
+    (2028, 'Vendeur de capes 1-50', 80, 100, 100, 0, NULL, NULL, 774, NULL, NULL),
+    (2029, 'Vendeur de capes 51-200', 81, 100, 100, 1, NULL, NULL, 6800, NULL, NULL),
+    (2030, 'Vendeur de potions d''oubli', 50, 100, 100, 0, NULL, NULL, NULL, NULL, NULL),
+    (2031, 'Vendeur de potions d''oubli de sort (1/2)', 51, 100, 100, 1, NULL, NULL, NULL, NULL, NULL),
+    (2032, 'Vendeur de potions d''oubli de sort (2/2)', 30, 100, 100, 0, NULL, NULL, NULL, NULL, NULL);
+
+-- Les Nopa (amulettes, anneaux, bottes, ceintures), le vendeur de chapeaux et celui de capes laissent leur place
+-- aux vendeurs par tranche de niveau ; leurs étals restent tels quels (le vendeur de capes tient aussi une
+-- boutique en 8731).
+DELETE FROM npc_placements WHERE map_id = 10116 OR (map_id = 10122 AND template_id IN (812, 1158));
 
 INSERT INTO npc_placements (map_id, cell_id, template_id, orientation) VALUES
-    (10114, 209, 2012, 1),
     (10114, 241, 809, 3),
+    (10114, 209, 2012, 1),
+    (10114, 295, 2013, 1),
+    (10114, 168, 2014, 1),
+    (10114, 313, 2015, 3),
+    (10114, 221, 2016, 1),
+    (10114, 136, 2017, 1),
     (10115, 195, 2009, 1),
     (10115, 227, 2010, 3),
     (10115, 221, 2011, 1),
+    (10116, 136, 2018, 1),
+    (10116, 199, 2019, 1),
+    (10116, 209, 2020, 1),
+    (10116, 269, 2021, 1),
+    (10116, 281, 2022, 3),
+    (10116, 153, 2023, 1),
+    (10116, 341, 2024, 1),
+    (10116, 192, 2025, 1),
+    (10117, 226, 2030, 1),
+    (10117, 298, 2031, 1),
+    (10117, 166, 2032, 1),
     (10118, 239, 2005, 1),
     (10118, 152, 2006, 1),
     (10118, 236, 2007, 1),
@@ -75,69 +120,118 @@ INSERT INTO npc_placements (map_id, cell_id, template_id, orientation) VALUES
     (10119, 152, 2001, 1),
     (10119, 236, 2002, 1),
     (10119, 242, 2003, 3),
-    (10119, 326, 2004, 1);
+    (10119, 326, 2004, 1),
+    (10122, 227, 2026, 1),
+    (10122, 281, 2027, 3),
+    (10122, 166, 2028, 1),
+    (10122, 299, 2029, 1);
 
 -- Étals refaits à neuf pour les vendeurs de la zone dont la catégorie change ou s'agrandit. Le maître des clés,
 -- Classman, Bricky Brock et Nounou Veauté gardent le leur.
-DELETE FROM npc_sales WHERE npc_template_id IN (787, 788, 790, 791, 792, 793, 794, 812, 952, 1053, 1158);
+DELETE FROM npc_sales WHERE npc_template_id IN (787, 788, 790, 952, 1053);
 
--- Équipements : un vendeur par type d'objet (ou petit groupe de types).
+-- Un étal par type d'objet (ou petit groupe de types), éventuellement limité à une tranche de niveau.
+-- apparel : 1 pour les objets d'apparat, 0 pour les autres.
 INSERT INTO npc_sales (npc_template_id, position, item_template_id)
-WITH stall (npc_template_id, type_id) AS (VALUES
-    (791, 1),   -- Nopa Prespic : amulettes
-    (792, 9),   -- Nopa Bouftou : anneaux
-    (793, 11),  -- Nopa Bworker : bottes
-    (794, 10),  -- Nopa Abra : ceintures
-    (812, 16),  -- Vendeur de chapeaux : coiffes
-    (1158, 17), -- Vendeur de capes : capes
-    (1158, 81), --   et sacs à dos
-    (1053, 23), -- Vendeur de Dofus
-    (2000, 2),  -- arcs
-    (2001, 3),  -- baguettes
-    (2001, 114), --  et armes magiques
-    (2002, 4),  -- bâtons
-    (2003, 5),  -- dagues
-    (2004, 6),  -- épées
-    (2005, 7),  -- marteaux
-    (2006, 8),  -- pelles
-    (2007, 19), -- haches
-    (2008, 20), -- outils
-    (2008, 21), --   pioches
-    (2008, 22), --   faux
-    (2009, 82), -- boucliers
-    (2010, 18), -- familiers
-    (2011, 83), -- pierres d'âme
-    (2011, 99), --   filets de capture
+WITH ethereal (first_id, last_id) AS (VALUES
+    (2711, 2802), (2898, 2997), (3103, 3202), (3210, 3355), (3359, 3646), (3653, 4240), (4243, 4380),
+    (4383, 4683), (4685, 5121), (5123, 5998), (6000, 6437)
+),
+item AS (
+    SELECT i.id, i.type_id, i.level,
+           CASE WHEN i.type_id IN (1, 16, 17, 18, 82)
+                     AND i.name NOT LIKE '%(MJ)%'
+                     AND NOT EXISTS (SELECT 1 FROM item_template_effects e WHERE e.template_id = i.id)
+                     AND NOT EXISTS (SELECT 1 FROM item_set_items s WHERE s.item_template_id = i.id)
+                THEN 1 ELSE 0 END AS apparel
+    FROM item_templates i
+    WHERE NOT EXISTS (SELECT 1 FROM ethereal WHERE i.id BETWEEN ethereal.first_id AND ethereal.last_id)
+),
+stall (npc_template_id, type_id, apparel, min_level, max_level) AS (VALUES
+    -- Équipement
+    (2018, 1, 0, 0, 50),     -- amulettes
+    (2019, 1, 0, 51, 999),
+    (2020, 9, 0, 0, 50),     -- anneaux
+    (2021, 9, 0, 51, 999),
+    (2022, 11, 0, 0, 50),    -- bottes
+    (2023, 11, 0, 51, 999),
+    (2024, 10, 0, 0, 50),    -- ceintures
+    (2025, 10, 0, 51, 999),
+    (2026, 16, 0, 0, 50),    -- coiffes
+    (2027, 16, 0, 51, 999),
+    (2028, 17, 0, 0, 50),    -- capes
+    (2028, 81, 0, 0, 50),    --   et sacs à dos
+    (2029, 17, 0, 51, 999),
+    (2029, 81, 0, 51, 999),
+    (1053, 23, 0, 0, 999),   -- Vendeur de Dofus
+    (2000, 2, 0, 0, 999),    -- arcs
+    (2001, 3, 0, 0, 999),    -- baguettes
+    (2001, 114, 0, 0, 999),  --   et armes magiques
+    (2002, 4, 0, 0, 999),    -- bâtons
+    (2003, 5, 0, 0, 999),    -- dagues
+    (2004, 6, 0, 0, 999),    -- épées
+    (2005, 7, 0, 0, 999),    -- marteaux
+    (2006, 8, 0, 0, 999),    -- pelles
+    (2007, 19, 0, 0, 999),   -- haches
+    (2008, 20, 0, 0, 999),   -- outils
+    (2008, 21, 0, 0, 999),   --   pioches
+    (2008, 22, 0, 0, 999),   --   faux
+    (2009, 82, 0, 0, 999),   -- boucliers
+    (2010, 18, 0, 0, 999),   -- familiers
+    (2011, 83, 0, 0, 999),   -- pierres d'âme
+    (2011, 99, 0, 0, 999),   --   filets de capture
+    -- Cosmétiques
+    (2012, 113, 0, 0, 999),  -- objets vivants (obvijevants)
+    (2012, 1, 1, 0, 999),    -- amulettes d'apparat
+    (2012, 18, 1, 0, 999),   -- familiers d'apparat
+    (2015, 17, 1, 0, 999),   -- capes d'apparat
     -- Consommables
-    (788, 33),  -- Takeshi No Pain : pains
-    (787, 12),  -- Sister Halliwell : potions
-    (787, 43),  --   d'oubli de sort
-    (787, 44),  --   d'oubli de métier
-    (787, 45),  --   d'oubli de maîtrise
-    (787, 86),  --   d'oubli percepteur
-    (787, 116), --   de familier
-    (952, 13),  -- Vendeur de parchemins : d'expérience
-    (952, 75),  --   de sort
-    (952, 76),  --   de caractéristique
-    (952, 87),  --   de recherche
-    (790, 78),  -- Vendeur de runes : runes de forgemagie
-    (790, 88),  --   pierres magiques (runes de métier)
-    (790, 26)   --   potions de forgemagie
+    (788, 33, 0, 0, 999),    -- Takeshi No Pain : pains
+    (787, 12, 0, 0, 999),    -- Sister Halliwell : potions
+    (787, 116, 0, 0, 999),   --   de familier
+    (2030, 44, 0, 0, 999),   -- potions d'oubli de métier
+    (2030, 45, 0, 0, 999),   --   de maîtrise
+    (2030, 86, 0, 0, 999),   --   de percepteur
+    (952, 13, 0, 0, 999),    -- Vendeur de parchemins : d'expérience
+    (952, 75, 0, 0, 999),    --   de sort
+    (952, 76, 0, 0, 999),    --   de caractéristique
+    (952, 87, 0, 0, 999),    --   de recherche
+    (790, 78, 0, 0, 999),    -- Vendeur de runes : runes de forgemagie
+    (790, 88, 0, 0, 999),    --   pierres magiques (runes de métier)
+    (790, 26, 0, 0, 999)     --   potions de forgemagie
 )
 SELECT stall.npc_template_id,
-       ROW_NUMBER() OVER (PARTITION BY stall.npc_template_id ORDER BY i.level, i.id) - 1,
-       i.id
-FROM item_templates i
-JOIN stall ON stall.type_id = i.type_id;
+       ROW_NUMBER() OVER (PARTITION BY stall.npc_template_id ORDER BY item.level, item.id) - 1,
+       item.id
+FROM item
+JOIN stall ON stall.type_id = item.type_id AND stall.apparel = item.apparel
+          AND item.level BETWEEN stall.min_level AND stall.max_level;
 
--- Vendeur de cosmétiques : les objets vivants (obvijevants) et les objets d'apparat, c'est-à-dire les
--- amulettes, coiffes, capes, familiers et boucliers sans aucun effet, hors panoplie (ceux de Dofus Retro et
--- ceux de la 1.29.1 comme la Cape Hivernale ou le Chapeau du Papa Nowel), sauf les objets de MJ.
+-- Catégories presque toutes du niveau 1, partagées en deux moitiés dans l'ordre des modèles.
 INSERT INTO npc_sales (npc_template_id, position, item_template_id)
-SELECT 2012, ROW_NUMBER() OVER (ORDER BY i.type_id DESC, i.level, i.id) - 1, i.id
-FROM item_templates i
-WHERE i.type_id = 113
-   OR (i.type_id IN (1, 16, 17, 18, 82)
-       AND i.name NOT LIKE '%(MJ)%'
-       AND NOT EXISTS (SELECT 1 FROM item_template_effects e WHERE e.template_id = i.id)
-       AND NOT EXISTS (SELECT 1 FROM item_set_items s WHERE s.item_template_id = i.id));
+WITH half (type_id, apparel, first_npc, second_npc) AS (VALUES
+    (16, 1, 2013, 2014),  -- coiffes d'apparat
+    (82, 1, 2016, 2017),  -- boucliers d'apparat
+    (43, 0, 2031, 2032)   -- potions d'oubli de sort
+),
+item AS (
+    SELECT i.id, i.type_id,
+           CASE WHEN NOT EXISTS (SELECT 1 FROM item_template_effects e WHERE e.template_id = i.id)
+                     AND NOT EXISTS (SELECT 1 FROM item_set_items s WHERE s.item_template_id = i.id)
+                     AND i.name NOT LIKE '%(MJ)%'
+                     AND i.type_id IN (16, 82)
+                THEN 1 ELSE 0 END AS apparel
+    FROM item_templates i
+    WHERE i.type_id IN (16, 43, 82)
+),
+ranked AS (
+    SELECT item.id, half.first_npc, half.second_npc,
+           ROW_NUMBER() OVER (PARTITION BY half.type_id ORDER BY item.id) AS item_rank,
+           (COUNT(*) OVER (PARTITION BY half.type_id) + 1) / 2 AS first_count
+    FROM item
+    JOIN half ON half.type_id = item.type_id AND half.apparel = item.apparel
+)
+SELECT CASE WHEN item_rank <= first_count THEN first_npc ELSE second_npc END,
+       CASE WHEN item_rank <= first_count THEN item_rank - 1 ELSE item_rank - 1 - first_count END,
+       id
+FROM ranked;

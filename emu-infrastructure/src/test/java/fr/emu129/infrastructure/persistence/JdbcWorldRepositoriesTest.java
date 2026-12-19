@@ -31,6 +31,8 @@ import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.job.ForgePotion;
+import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
@@ -454,6 +456,11 @@ class JdbcWorldRepositoriesTest {
         assertThat(jobs.recipe(27, Map.of(285, 1, 311, 1))).as("bread: wheat flour and water").hasValue(468);
         assertThat(jobs.recipe(101, Map.of(473, 2, 476, 2))).hasValue(2539);
         assertThat(jobs.recipe(101, Map.of(285, 1, 311, 1))).as("not at the saw").isEmpty();
+        assertThat(jobs.forgedItemType(1)).as("reforging daggers").hasValue(5);
+        assertThat(jobs.forgedItemType(101)).isEmpty();
+        assertThat(jobs.runes()).hasSize(48);
+        assertThat(jobs.rune(1519)).hasValue(new ForgeRune(1519, 118, 1, 1));
+        assertThat(jobs.potion(1345)).hasValue(new ForgePotion(1345, 99, 50));
     }
 
     @Test

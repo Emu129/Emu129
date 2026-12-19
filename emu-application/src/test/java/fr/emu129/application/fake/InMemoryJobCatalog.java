@@ -9,6 +9,8 @@ import java.util.OptionalInt;
 import java.util.stream.LongStream;
 
 import fr.emu129.application.port.out.JobCatalog;
+import fr.emu129.domain.job.ForgePotion;
+import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.Job;
 import fr.emu129.domain.job.JobExperienceTable;
 import fr.emu129.domain.job.JobSkill;
@@ -30,6 +32,13 @@ public final class InMemoryJobCatalog implements JobCatalog {
     /** Scier (atelier du bûcheron) : deux bois de frêne donnent une planche agglomérée. */
     public static final int SAW = 101;
     public static final int PLANK = 2_000;
+    /** Reforger une dague (forgemage de dagues), et son outil. */
+    public static final int REFORGE_DAGGER = 1;
+    public static final int DAGGER_TYPE = 5;
+    public static final int SMITHMAGUS_HAMMER = 1520;
+    /** Rune Fo (+1 force, poids 1) et potion d'étincelle (dégâts feu, niveau 1). */
+    public static final ForgeRune FO = new ForgeRune(1519, 118, 1, 1);
+    public static final ForgePotion SPARK = new ForgePotion(1333, 99, 1);
     /** Bois de frêne et de châtaignier. */
     public static final int ASH_WOOD = 303;
     public static final int CHESTNUT_WOOD = 473;
@@ -49,6 +58,7 @@ public final class InMemoryJobCatalog implements JobCatalog {
                 new JobSkill(CUT_ASH, LUMBERJACK, JobSkill.Kind.HARVEST, 1, 1, 2, true, 10),
                 new JobSkill(CUT_CHESTNUT, LUMBERJACK, JobSkill.Kind.HARVEST, 10, 1, 2, true, 15),
                 JobSkill.craft(SAW, LUMBERJACK))));
+        skills.put(DAGGER_SMITHMAGUS, new ArrayList<>(List.of(JobSkill.craft(REFORGE_DAGGER, DAGGER_SMITHMAGUS))));
     }
 
     @Override
@@ -88,12 +98,33 @@ public final class InMemoryJobCatalog implements JobCatalog {
     }
 
     @Override
+    public OptionalInt forgedItemType(int skillId) {
+        return skillId == REFORGE_DAGGER ? OptionalInt.of(DAGGER_TYPE) : OptionalInt.empty();
+    }
+
+    @Override
+    public List<ForgeRune> runes() {
+        return List.of(FO);
+    }
+
+    @Override
+    public Optional<ForgeRune> rune(int templateId) {
+        return templateId == FO.templateId() ? Optional.of(FO) : Optional.empty();
+    }
+
+    @Override
+    public Optional<ForgePotion> potion(int templateId) {
+        return templateId == SPARK.templateId() ? Optional.of(SPARK) : Optional.empty();
+    }
+
+    @Override
     public JobExperienceTable experience() {
         return new JobExperienceTable(LongStream.range(0, 100).map(level -> level * 100).boxed().toList());
     }
 
     @Override
     public boolean isTool(int jobId, int itemTemplateId) {
-        return jobId == LUMBERJACK && itemTemplateId == LUMBERJACK_AXE;
+        return jobId == LUMBERJACK && itemTemplateId == LUMBERJACK_AXE
+                || jobId == DAGGER_SMITHMAGUS && itemTemplateId == SMITHMAGUS_HAMMER;
     }
 }

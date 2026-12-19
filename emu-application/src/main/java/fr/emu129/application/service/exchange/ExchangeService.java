@@ -32,6 +32,7 @@ import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.npc.Npc;
 
 /**
@@ -302,6 +303,17 @@ public final class ExchangeService implements ExchangeUseCase {
                 notify(characterId, new GameNotification.TradeItemChanged(false, crafted.item(), 1));
                 notify(characterId, new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED,
                         crafted.item().template().id()));
+            }
+            case Workshops.Outcome.Forged forged -> {
+                Map<ItemId, Integer> again = new LinkedHashMap<>(ingredients);
+                again.remove(forged.replaced());
+                again.put(forged.item().id(), 1);
+                workshop.last = again;
+                notify(characterId, new GameNotification.TradeItemChanged(false, forged.item(), 1));
+                notify(characterId, new GameNotification.ForgemagicApplied(forged.outcome(), forged.lostPower()));
+                notify(characterId, new GameNotification.CraftEnded(forged.outcome() == Forgemagic.Outcome.FAILURE
+                        ? GameNotification.CraftResult.FAILED : GameNotification.CraftResult.CRAFTED,
+                        forged.item().template().id()));
             }
             case Workshops.Outcome.Failed failed -> notify(characterId,
                     new GameNotification.CraftEnded(GameNotification.CraftResult.FAILED, failed.templateId()));

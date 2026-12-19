@@ -49,9 +49,13 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.world.GameMap;
@@ -62,6 +66,8 @@ import fr.emu129.domain.world.MapPopulator;
 class WorkshopsTest {
 
     private static final int MAP = 7411;
+    private static final ItemTemplate DAGGER = new ItemTemplate(42, "Dague Boisaille", InMemoryJobCatalog.DAGGER_TYPE,
+            ItemSuperType.WEAPON, 10, 10, 100, List.of(new ItemEffect(100, 4, 10), new ItemEffect(118, 5, 10)));
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -76,7 +82,14 @@ class WorkshopsTest {
             new ItemTemplate(CHESTNUT_WOOD, "Bois de Châtaignier", 38, ItemSuperType.RESOURCE, 10, 5, 10, List.of()),
             new ItemTemplate(PLANK, "Planche Agglomérée", 38, ItemSuperType.RESOURCE, 1, 5, 30, List.of()),
             new ItemTemplate(LUMBERJACK_AXE, "Hache de l'apprenti bûcheron", 19, ItemSuperType.WEAPON, 1, 10, 50,
-                    List.of()));
+                    List.of()),
+            new ItemTemplate(InMemoryJobCatalog.SMITHMAGUS_HAMMER, "Marteau du forgemage", 7, ItemSuperType.WEAPON, 1,
+                    10, 50, List.of()),
+            DAGGER,
+            new ItemTemplate(InMemoryJobCatalog.FO.templateId(), "Rune Fo", 78, ItemSuperType.RESOURCE, 10, 1, 10,
+                    List.of()),
+            new ItemTemplate(InMemoryJobCatalog.SPARK.templateId(), "Potion d'Etincelle", 26,
+                    ItemSuperType.RESOURCE, 1, 1, 10, List.of()));
     /** Tirage du pourcentage de réussite : 0 réussit toujours, 99 rate une recette qui n'est pas sûre. */
     private int roll;
     private final RandomGenerator dice = new RandomGenerator() {
@@ -209,5 +222,72 @@ class WorkshopsTest {
                 inventories.of(player.id()).find(ash.id()).orElseThrow(), 2));
         exchanges.leave(player.id());
         assertThat(exchanges.openWorkshop(player.id(), SAW)).isInstanceOf(WorkshopOpening.Opened.class);
+    }
+
+    /** Forgemage de dagues, marteau en main, devant son atelier, une dague à 7 de force dans le sac. */
+    private Item openForge() {
+        jobRepository.save(player.id(), CharacterJob.learned(InMemoryJobCatalog.DAGGER_SMITHMAGUS));
+        Item hammer = give(InMemoryJobCatalog.SMITHMAGUS_HAMMER, 1);
+        inventories.apply(player.id(), inventories.of(player.id()),
+                List.of(new InventoryChange.Moved(hammer.id(), Optional.of(EquipmentSlot.WEAPON))));
+        assertThat(exchanges.openWorkshop(player.id(), InMemoryJobCatalog.REFORGE_DAGGER))
+                .isEqualTo(new WorkshopOpening.Opened(InMemoryJobCatalog.REFORGE_DAGGER, 2));
+        Inventory inventory = inventories.of(player.id());
+        Inventory after = inventories.apply(player.id(), inventory, inventory.add(DAGGER, 1,
+                List.of(new ItemEffect(100, 4, 10), ItemEffect.fixed(118, 7))));
+        connection.received().clear();
+        return after.items().stream().filter(item -> item.template().equals(DAGGER)).findFirst().orElseThrow();
+    }
+
+    @Test
+    void aRuneImprovesTheItemAndCanBePassedAgain() {
+        Item dagger = openForge();
+        Item runes = give(InMemoryJobCatalog.FO.templateId(), 2);
+
+        exchanges.offerItem(player.id(), dagger.id().value(), 1);
+        exchanges.offerItem(player.id(), runes.id().value(), 1);
+        exchanges.toggleReady(player.id());
+
+        Item forged = inventories.of(player.id()).items().stream()
+                .filter(item -> item.template().equals(DAGGER)).findFirst().orElseThrow();
+        assertThat(forged.effects()).containsExactly(new ItemEffect(100, 4, 10), ItemEffect.fixed(118, 8));
+        assertThat(quantityOf(InMemoryJobCatalog.FO.templateId())).isEqualTo(1);
+        assertThat(connection.received()).contains(new GameNotification.TradeItemChanged(false, forged, 1),
+                new GameNotification.ForgemagicApplied(Forgemagic.Outcome.CRITICAL_SUCCESS, false),
+                new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED, DAGGER.id()));
+        assertThat(jobs.of(player.id()).find(InMemoryJobCatalog.DAGGER_SMITHMAGUS).orElseThrow().experience())
+                .isEqualTo(Workshops.FORGE_EXPERIENCE);
+
+        connection.received().clear();
+        exchanges.repeatCraft(player.id(), 1);
+        assertThat(inventories.of(player.id()).items()).filteredOn(item -> item.template().equals(DAGGER))
+                .singleElement().satisfies(again -> assertThat(again.effects()).contains(ItemEffect.fixed(118, 9)));
+        assertThat(connection.received()).contains(
+                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.DONE));
+    }
+
+    @Test
+    void aFailedPotionIsLostAndAWrongCombinationCostsNothing() {
+        Item dagger = openForge();
+        Item potion = give(InMemoryJobCatalog.SPARK.templateId(), 1);
+        Item wood = give(ASH_WOOD, 1);
+
+        exchanges.offerItem(player.id(), wood.id().value(), 1);
+        exchanges.offerItem(player.id(), potion.id().value(), 1);
+        exchanges.toggleReady(player.id());
+        assertThat(connection.received()).contains(
+                new GameNotification.CraftEnded(GameNotification.CraftResult.NO_RECIPE, 0));
+        assertThat(quantityOf(ASH_WOOD)).isEqualTo(1);
+        assertThat(quantityOf(InMemoryJobCatalog.SPARK.templateId())).isEqualTo(1);
+
+        exchanges.offerItem(player.id(), dagger.id().value(), 1);
+        exchanges.offerItem(player.id(), potion.id().value(), 1);
+        exchanges.toggleReady(player.id());
+        assertThat(connection.received()).as("no chance at level 1").contains(
+                new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, false),
+                new GameNotification.CraftEnded(GameNotification.CraftResult.FAILED, DAGGER.id()));
+        assertThat(quantityOf(InMemoryJobCatalog.SPARK.templateId())).isZero();
+        assertThat(inventories.of(player.id()).items()).filteredOn(item -> item.template().equals(DAGGER))
+                .singleElement().satisfies(kept -> assertThat(kept.effects()).contains(new ItemEffect(100, 4, 10)));
     }
 }

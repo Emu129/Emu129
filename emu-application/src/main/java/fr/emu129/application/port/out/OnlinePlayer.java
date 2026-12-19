@@ -2,12 +2,12 @@ package fr.emu129.application.port.out;
 
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Title;
 import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MovementPath;
@@ -20,13 +20,13 @@ import fr.emu129.domain.world.Orientation;
  * @param gameMaster  compte maître du jeu : canal administrateur et console
  * @param accessories objets portés visibles des autres joueurs
  * @param fighting    en combat : il a quitté la carte aux yeux des autres joueurs, qui ne le voient plus
- * @param mount       race de la dragodinde qu'il chevauche, vue par tous ; vide s'il est à pied
+ * @param mount       dragodinde qu'il chevauche, vue par tous ; vide s'il est à pied
  * @param appearance  allure donnée par un maître du jeu (MORPH, SIZE), jusqu'à la déconnexion
  * @param title       titre qu'il porte, vu par tous sur la carte ; vide s'il n'en porte pas
  */
 public record OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
                            Optional<MovementPath> movement, boolean gameMaster, Accessories accessories,
-                           boolean fighting, OptionalInt mount, Appearance appearance, Optional<Title> title) {
+                           boolean fighting, Optional<MountLook> mount, Appearance appearance, Optional<Title> title) {
 
     public OnlinePlayer {
         Objects.requireNonNull(character, "character");
@@ -42,14 +42,14 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
     /** Sans titre. */
     public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
                         Optional<MovementPath> movement, boolean gameMaster, Accessories accessories,
-                        boolean fighting, OptionalInt mount, Appearance appearance) {
+                        boolean fighting, Optional<MountLook> mount, Appearance appearance) {
         this(character, orientation, connection, movement, gameMaster, accessories, fighting, mount, appearance,
                 Optional.empty());
     }
 
     public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
                         Optional<MovementPath> movement, boolean gameMaster, Accessories accessories,
-                        boolean fighting, OptionalInt mount) {
+                        boolean fighting, Optional<MountLook> mount) {
         this(character, orientation, connection, movement, gameMaster, accessories, fighting, mount,
                 Appearance.NORMAL);
     }
@@ -57,7 +57,7 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
     public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection,
                         Optional<MovementPath> movement, boolean gameMaster, Accessories accessories,
                         boolean fighting) {
-        this(character, orientation, connection, movement, gameMaster, accessories, fighting, OptionalInt.empty());
+        this(character, orientation, connection, movement, gameMaster, accessories, fighting, Optional.empty());
     }
 
     public OnlinePlayer(PlayerCharacter character, Orientation orientation, PlayerConnection connection) {
@@ -113,10 +113,10 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
                 inFight, mount, appearance, title);
     }
 
-    /** Monte sur une dragodinde de cette race, ou en descend. */
-    public OnlinePlayer riding(OptionalInt mountModel) {
+    /** Monte sur une dragodinde (vue comme ceci), ou en descend. */
+    public OnlinePlayer riding(Optional<MountLook> mountLook) {
         return new OnlinePlayer(character, orientation, connection, movement, gameMaster, accessories, fighting,
-                mountModel, appearance, title);
+                mountLook, appearance, title);
     }
 
     /** Change d'allure (MORPH, SIZE). */

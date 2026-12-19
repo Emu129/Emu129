@@ -15,6 +15,7 @@ import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountId;
+import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
@@ -984,7 +985,7 @@ class GameSessionTest {
     void mountsAndPublicMountPark() {
         Mount mount = new Mount(new MountId(7), CRA.id(), new MountModel(3, "Dragodinde Ebène", 7808,
                 List.of(new ItemEffect(125, 1, 50), new ItemEffect(119, 1, 80))), "Fulgur", Gender.FEMALE, 50, 600,
-                MountPlace.EQUIPPED, OptionalInt.empty(), false);
+                MountPlace.EQUIPPED, OptionalInt.empty(), false, false);
         mounts.equipped = Optional.of(new MountSheet(mount, 500, 700));
         mounts.park = Optional.of(new MountPark(8743, 605, 5));
         mounts.share = new ExperienceShare(10);
@@ -1023,8 +1024,12 @@ class GameSessionTest {
         connection.notify(new GameNotification.MountChanged(new MountNotice.StableRemoved(new MountId(7))));
         assertThat(sink.last()).isEqualTo("Ee-7");
         connection.notify(new GameNotification.MountChanged(new MountNotice.RiderChanged(
-                new MapActor(CRA, Orientation.DEFAULT, Accessories.NONE, OptionalInt.of(3)))));
+                new MapActor(CRA, Orientation.DEFAULT, Accessories.NONE, Optional.of(new MountLook(3, false))))));
         assertThat(sink.last()).startsWith("GM|~").endsWith(";0;3;;");
+        connection.notify(new GameNotification.MountChanged(new MountNotice.RiderChanged(
+                new MapActor(CRA, Orientation.DEFAULT, Accessories.NONE, Optional.of(new MountLook(3, true))))));
+        assertThat(sink.last()).as("a chameleon mount carries the rider's colours").startsWith("GM|~")
+                .matches(".*;0;3,[0-9a-f]*,[0-9a-f]*,[0-9a-f]*;;");
     }
 
     @Test

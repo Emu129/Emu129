@@ -46,4 +46,32 @@ public final class MountCommands {
                         + "."))
                 .orElseGet(() -> error(owner + " n'a pas de dragodinde équipée."));
     }
+
+    /**
+     * DDCHAMELEON [ON|OFF] [personnage] : rend caméléone la dragodinde équipée (elle prend les couleurs de son
+     * cavalier), ou lui rend ses propres couleurs avec OFF.
+     */
+    ConsoleReply chameleon(OnlinePlayer admin, List<String> arguments) {
+        List<String> rest = arguments;
+        boolean chameleon = true;
+        if (!rest.isEmpty() && (rest.getFirst().equalsIgnoreCase("ON") || rest.getFirst().equalsIgnoreCase("OFF"))) {
+            chameleon = rest.getFirst().equalsIgnoreCase("ON");
+            rest = rest.subList(1, rest.size());
+        }
+        if (rest.size() > 1) {
+            return error("Usage : DDCHAMELEON [ON|OFF] [personnage]");
+        }
+        Optional<PlayerCharacter> target = rest.isEmpty()
+                ? Optional.of(admin.character())
+                : progressions.findByName(rest.getFirst());
+        if (target.isEmpty()) {
+            return error("Aucun personnage nommé " + rest.getFirst() + ".");
+        }
+        String owner = target.get().name().value();
+        String state = chameleon ? " est maintenant caméléone : chevauchée, elle prend les couleurs de son cavalier."
+                : " reprend ses propres couleurs.";
+        return mounts.changeChameleon(target.get().id(), chameleon)
+                .map(changed -> success("La dragodinde " + changed.name() + " de " + owner + state))
+                .orElseGet(() -> error(owner + " n'a pas de dragodinde équipée."));
+    }
 }

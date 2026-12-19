@@ -196,6 +196,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `RESTAT [personnage]` | remettre à zéro les caractéristiques d'un personnage (toi par défaut, en jeu ou non) : il récupère tous les points de caractéristiques de son niveau. Les points des parchemins sont perdus aussi |
 | `SPELLRESTAT [personnage]` | remettre les sorts de sa classe au niveau 1 (ils gardent leur case) et rendre tous les points de sorts de son niveau ; les sorts hors de sa classe ne changent pas |
 | `DDLEVEL <niveau> [personnage]` | placer la dragodinde équipée d'un personnage (toi par défaut) à un niveau, de 1 à 100, au début de son expérience ; si elle est chevauchée, ses bonus suivent aussitôt |
+| `DDCHAMELEON [ON\|OFF] [personnage]` | rendre caméléone la dragodinde équipée d'un personnage (toi par défaut) : chevauchée, elle prend les couleurs du cavalier, vue par toute la carte et en combat ; `OFF` lui rend ses propres couleurs. Alias `CAMELEONE` |
 | `FIGHTPOS [ADD <1\|2> [cellule] \| DEL [cellule] \| CLEAR]` | voir ou changer les cellules de placement des combats de la carte (équipe 1 rouge, 2 bleue ; ta cellule par défaut). Sans cellules, les combats se placent autour des combattants |
 | `TRIGGER [ADD <carte> <cellule> \| DEL [cellule]]` | voir les sorties de la carte (cellules qui changent de carte), en poser une sur ta cellule ou retirer celle d'une cellule |
 | `TITLE` | les titres du client (fichier lang `titles`), avec leur numéro |

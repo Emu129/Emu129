@@ -8,16 +8,26 @@ import java.util.Objects;
  * @param alignment 0 neutre, 1 Bonta, 2 Brâkmar
  * @param mount     race de la dragodinde chevauchée, 0 à pied
  * @param title     titre porté, « numéro » ou « numéro*paramètre » ; vide sans titre
+ * @param chameleonMount la dragodinde chevauchée est caméléone : elle prend les couleurs du personnage
  */
 public record PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                         int genderId, int alignment, int level, int primaryColor, int secondaryColor,
-                        int tertiaryColor, ItemView.Accessories accessories, int mount, String title)
+                        int tertiaryColor, ItemView.Accessories accessories, int mount, String title,
+                        boolean chameleonMount)
         implements ActorView {
 
     public PlayerView {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(accessories, "accessories");
         Objects.requireNonNull(title, "title");
+    }
+
+    /** Sur une dragodinde ordinaire. */
+    public PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
+                      int genderId, int alignment, int level, int primaryColor, int secondaryColor,
+                      int tertiaryColor, ItemView.Accessories accessories, int mount, String title) {
+        this(cellId, orientation, id, name, breedId, skin, scale, genderId, alignment, level, primaryColor,
+                secondaryColor, tertiaryColor, accessories, mount, title, false);
     }
 
     /** Sans titre. */
@@ -53,7 +63,8 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
                 .append(';').append(CharacterSummary.color(tertiaryColor))
                 .append(';').append(accessories.encode())
                 .append(';').append(aura())
-                .append(";;;;;0;").append(mount > 0 ? String.valueOf(mount) : "").append(";;");
+                .append(";;;;;0;")
+                .append(mount(mount, chameleonMount, primaryColor, secondaryColor, tertiaryColor)).append(";;");
     }
 
     /** Aura des personnages de haut niveau : 1 dès le niveau 100, 2 au niveau 200. */
@@ -62,5 +73,24 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
             return 2;
         }
         return level >= 100 ? 1 : 0;
+    }
+
+    /**
+     * La dragodinde chevauchée, telle que le client la lit dans GM : sa race, vide à pied. Une caméléone ajoute
+     * les couleurs du cavalier, « race,c1,c2,c3 » en hexadécimal (vide pour la couleur par défaut).
+     */
+    static String mount(int model, boolean chameleon, int primaryColor, int secondaryColor, int tertiaryColor) {
+        if (model <= 0) {
+            return "";
+        }
+        if (!chameleon) {
+            return String.valueOf(model);
+        }
+        return model + "," + chameleonColor(primaryColor) + "," + chameleonColor(secondaryColor) + ","
+                + chameleonColor(tertiaryColor);
+    }
+
+    private static String chameleonColor(int rgb) {
+        return rgb < 0 ? "" : Integer.toHexString(rgb);
     }
 }

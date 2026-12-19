@@ -29,7 +29,7 @@ public final class JdbcMountRepository implements MountRepository {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(JdbcMountRepository.class);
     private static final String COLUMNS =
-            "id, character_id, model_id, name, gender, level, experience, place, park_map_id, ridden";
+            "id, character_id, model_id, name, gender, level, experience, place, park_map_id, ridden, chameleon";
 
     private final JdbcClient jdbc;
     private final MountCatalog catalog;
@@ -82,18 +82,18 @@ public final class JdbcMountRepository implements MountRepository {
                 .query(Long.class)
                 .single();
         return new Mount(new MountId(id), owner, model, Mount.DEFAULT_NAME, gender, 1, 0, place, OptionalInt.empty(),
-                false);
+                false, false);
     }
 
     @Override
     public void update(Mount mount) {
         jdbc.sql("""
                         UPDATE mounts SET character_id = ?, name = ?, level = ?, experience = ?, place = ?,
-                            park_map_id = ?, ridden = ?
+                            park_map_id = ?, ridden = ?, chameleon = ?
                         WHERE id = ?""")
                 .params(mount.owner().value(), mount.name(), mount.level(), mount.experience(), mount.place().name(),
                         mount.parkMapId().isPresent() ? mount.parkMapId().getAsInt() : null, mount.ridden(),
-                        mount.id().value())
+                        mount.chameleon(), mount.id().value())
                 .update();
     }
 
@@ -135,6 +135,6 @@ public final class JdbcMountRepository implements MountRepository {
         return Optional.of(new Mount(new MountId(id), new CharacterId(row.getLong("character_id")), model.get(),
                 row.getString("name"), Gender.fromId(row.getInt("gender")).orElse(Gender.MALE), row.getInt("level"),
                 row.getLong("experience"), MountPlace.valueOf(row.getString("place")), park,
-                row.getBoolean("ridden")));
+                row.getBoolean("ridden"), row.getBoolean("chameleon")));
     }
 }

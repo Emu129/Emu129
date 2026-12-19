@@ -2,11 +2,11 @@ package fr.emu129.domain.world;
 
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalInt;
 
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Title;
 import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.mount.MountLook;
 
 /**
  * Un personnage tel que les autres le voient sur la carte : qui il est, sur quelle cellule, tourné vers où,
@@ -14,7 +14,7 @@ import fr.emu129.domain.item.Accessories;
  * a donnée un maître du jeu, et le titre qu'il porte.
  */
 public record MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories,
-                       OptionalInt mount, Appearance appearance, Optional<Title> title) {
+                       Optional<MountLook> mount, Appearance appearance, Optional<Title> title) {
 
     public MapActor {
         Objects.requireNonNull(character, "character");
@@ -27,16 +27,17 @@ public record MapActor(PlayerCharacter character, Orientation orientation, Acces
 
     /** Sans titre. */
     public MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories,
-                    OptionalInt mount, Appearance appearance) {
+                    Optional<MountLook> mount, Appearance appearance) {
         this(character, orientation, accessories, mount, appearance, Optional.empty());
     }
 
-    public MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories, OptionalInt mount) {
+    public MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories,
+                    Optional<MountLook> mount) {
         this(character, orientation, accessories, mount, Appearance.NORMAL);
     }
 
     public MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories) {
-        this(character, orientation, accessories, OptionalInt.empty());
+        this(character, orientation, accessories, Optional.empty());
     }
 
     public MapActor(PlayerCharacter character, Orientation orientation) {

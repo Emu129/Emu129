@@ -44,7 +44,7 @@ public final class InMemoryMountRepository implements MountRepository {
     @Override
     public Mount create(CharacterId owner, MountModel model, Gender gender, MountPlace place) {
         Mount mount = new Mount(new MountId(nextId++), owner, model, Mount.DEFAULT_NAME, gender, 1, 0, place,
-                OptionalInt.empty(), false);
+                OptionalInt.empty(), false, false);
         mounts.put(mount.id(), mount);
         return mount;
     }

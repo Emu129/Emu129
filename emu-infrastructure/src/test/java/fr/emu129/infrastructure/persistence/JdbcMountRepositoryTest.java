@@ -124,6 +124,9 @@ class JdbcMountRepositoryTest {
         assertThat(mounts.findEquipped(owner.id())).contains(ridden);
         assertThat(ridden.level()).isGreaterThan(1);
         assertThat(ridden.parkMapId()).isEqualTo(OptionalInt.empty());
+        Mount chameleon = ridden.withChameleon(true);
+        mounts.update(chameleon);
+        assertThat(mounts.findEquipped(owner.id())).as("the chameleon ability is kept").contains(chameleon);
 
         Mount other = mounts.create(owner.id(), ebony, Gender.MALE, MountPlace.CERTIFICATE);
         assertThatThrownBy(() -> mounts.update(other.equippedBy(owner.id())))

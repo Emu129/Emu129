@@ -115,6 +115,11 @@ public final class JdbcCharacterRepository implements CharacterRepository {
     }
 
     @Override
+    public void updateName(CharacterId id, CharacterName name) {
+        jdbc.sql("UPDATE characters SET name = ? WHERE id = ?").params(name.value(), id.value()).update();
+    }
+
+    @Override
     public void updateKamas(CharacterId id, Kamas kamas) {
         jdbc.sql("UPDATE characters SET kamas = ? WHERE id = ?").params(kamas.amount(), id.value()).update();
     }

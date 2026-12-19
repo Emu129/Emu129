@@ -67,6 +67,11 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     }
 
     @Override
+    public void updateName(CharacterId id, CharacterName name) {
+        characters.replaceAll(character -> character.id().equals(id) ? character.renamed(name) : character);
+    }
+
+    @Override
     public void updateKamas(CharacterId id, Kamas kamas) {
         characters.replaceAll(character -> character.id().equals(id) ? character.withKamas(kamas) : character);
     }

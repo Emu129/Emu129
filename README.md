@@ -101,6 +101,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | --- | --- | --- |
 | `!help` (`!commandes`, `!aide`) | tous | liste des commandes du tchat permises au joueur |
 | `!admin` (`!console`) | maîtres du jeu | ouvrir la console, en secours quand la touche ² ne marche pas (Linux, Mac) |
+| `!titre [numéro\|off]` (`!title`) | tous | voir ses titres, en porter un (`!titre 8`) ou plus aucun (`!titre off`) ; seul un maître du jeu en donne |
 
 - Console des maîtres du jeu (touche ², ou `!admin` dans le tchat) :
 
@@ -136,7 +137,16 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `LEARNSPELL <sort> [niveau] [personnage]` | apprendre un sort, de sa classe ou non, à un niveau (1 par défaut) ; un sort déjà connu change de niveau |
 | `FIGHTPOS [ADD <1\|2> [cellule] \| DEL [cellule] \| CLEAR]` | voir ou changer les cellules de placement des combats de la carte (équipe 1 rouge, 2 bleue ; ta cellule par défaut). Sans cellules, les combats se placent autour des combattants |
 | `TRIGGER [ADD <carte> <cellule> \| DEL [cellule]]` | voir les sorties de la carte (cellules qui changent de carte), en poser une sur ta cellule ou retirer celle d'une cellule |
+| `TITLE` | les titres du client (fichier lang `titles`), avec leur numéro |
+| `TITLE <numéro>[:texte] [personnage]` | donner un titre à un personnage (toi par défaut, en jeu ou non), qui le porte aussitôt : toute la carte le voit au survol, ex. `TITLE 8 Bou-Tal` (Pourfendeur de Bworker). Les titres à « %1 » attendent un texte, ex. `TITLE 1:Bou-Tal` (Goule de Bou-Tal) |
+| `TITLE OFF [personnage]` / `TITLE DEL <numéro> [personnage]` | ne plus porter de titre (il le garde) / lui retirer un titre |
+| `TITLES [personnage]` | les titres d'un personnage et celui qu'il porte |
+| `RENAME [personnage] <nouveau nom>` | renommer un personnage (toi par défaut), en jeu ou non, pas pendant un combat. Le nom est libre, ex. `RENAME [Admin]Bou-Tal` : 2 à 20 caractères, sans espace ni `; \| , * < > " ' & ~ % # : ^ \` ; un nom qui suit les règles du jeu est mis en forme comme à la création. En jeu, le client du joueur recharge aussitôt son personnage (comme à la sélection) : le nouveau nom s'affiche partout |
 
+- Titres : ceux que le serveur propose sont ceux de `lang/text/titles_fr.txt`, que le client affiche aussi. Pour en
+  créer un, ajoute une ligne, ex. `PT[100] = {t: "Maître du jeu", c: 16711680, pt: 0};` (`c` : couleur RGB en
+  décimal, `pt` : 1 si « %1 » est un numéro de monstre) : le client le recharge à la connexion suivante, le serveur
+  aussitôt. Les titres possédés sont dans la table `character_titles` de la sauvegarde.
 - Écran de connexion : les news (à droite) et les encarts du bas viennent de la base de sauvegarde, tables
   `login_news` (titre, lien, image, date) et `login_banners` (image de `clips/gifts` du client ou adresse http, texte
   au survol, lien, position). Le serveur les sert sur `/dofus/news.xml` et `/dofus/banners.txt`, que le client

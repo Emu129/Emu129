@@ -12,6 +12,7 @@ import fr.emu129.infrastructure.schedule.ExecutorFightScheduler;
 import fr.emu129.infrastructure.client.SwfClientMapLibrary;
 import fr.emu129.infrastructure.event.InMemoryEventBus;
 import fr.emu129.infrastructure.lang.LangFiles;
+import fr.emu129.infrastructure.lang.LangTitleCatalog;
 import fr.emu129.infrastructure.lang.ServerIdentity;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
 import fr.emu129.infrastructure.persistence.JdbcBankRepository;
@@ -32,6 +33,7 @@ import fr.emu129.infrastructure.persistence.JdbcMountRepository;
 import fr.emu129.infrastructure.persistence.JdbcNpcRepository;
 import fr.emu129.infrastructure.persistence.JdbcSpellbookRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
+import fr.emu129.infrastructure.persistence.JdbcTitleRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
 import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
@@ -69,6 +71,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcContactRepository contactRepository(JdbcClient jdbc) {
         return new JdbcContactRepository(jdbc);
+    }
+
+    @Bean
+    JdbcTitleRepository titleRepository(JdbcClient jdbc) {
+        return new JdbcTitleRepository(jdbc);
+    }
+
+    @Bean
+    LangTitleCatalog titleCatalog(EmuProperties properties) {
+        return LangTitleCatalog.french(Path.of(properties.lang().directory()).toAbsolutePath().normalize());
     }
 
     @Bean

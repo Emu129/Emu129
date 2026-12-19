@@ -18,6 +18,7 @@ import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.character.Title;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fighter;
@@ -93,7 +94,13 @@ final class InGameMapper {
                 actor.appearance().morph().orElse(character.skin()), actor.appearance().scale(),
                 character.gender().id(), NEUTRAL, character.level().value(), rgb(character.colors().primary()),
                 rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
-                toAccessories(actor.accessories()), actor.mount().orElse(0));
+                toAccessories(actor.accessories()), actor.mount().orElse(0),
+                actor.title().map(InGameMapper::toTitle).orElse(""));
+    }
+
+    /** « numéro » ou « numéro*paramètre », comme le lit le client dans GM. */
+    static String toTitle(Title title) {
+        return title.parameter().isEmpty() ? String.valueOf(title.id()) : title.id() + "*" + title.parameter();
     }
 
     /** Un membre d'équipe tel que le montrent les épées : le nom d'un joueur, le modèle d'un monstre. */

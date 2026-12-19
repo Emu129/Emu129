@@ -1,18 +1,20 @@
 package fr.emu129.domain.world;
 
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Title;
 import fr.emu129.domain.item.Accessories;
 
 /**
  * Un personnage tel que les autres le voient sur la carte : qui il est, sur quelle cellule, tourné vers où,
  * ce qu'il porte de visible, la race de la dragodinde qu'il chevauche (vide s'il est à pied) et l'allure que lui
- * a donnée un maître du jeu.
+ * a donnée un maître du jeu, et le titre qu'il porte.
  */
 public record MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories,
-                       OptionalInt mount, Appearance appearance) {
+                       OptionalInt mount, Appearance appearance, Optional<Title> title) {
 
     public MapActor {
         Objects.requireNonNull(character, "character");
@@ -20,6 +22,13 @@ public record MapActor(PlayerCharacter character, Orientation orientation, Acces
         Objects.requireNonNull(accessories, "accessories");
         Objects.requireNonNull(mount, "mount");
         Objects.requireNonNull(appearance, "appearance");
+        Objects.requireNonNull(title, "title");
+    }
+
+    /** Sans titre. */
+    public MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories,
+                    OptionalInt mount, Appearance appearance) {
+        this(character, orientation, accessories, mount, appearance, Optional.empty());
     }
 
     public MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories, OptionalInt mount) {

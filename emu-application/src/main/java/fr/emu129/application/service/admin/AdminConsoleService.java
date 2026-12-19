@@ -84,6 +84,18 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                                Optional<Dungeons> dungeons, Optional<PlayerCommands> playerCommands,
                                Optional<CharacterCommands> characterCommands,
                                Optional<WorldEditCommands> worldEdits) {
+        this(presence, maps, teleport, gifts, mapCommands, progressions, combatCommands, fights, dungeons,
+                playerCommands, characterCommands, worldEdits, Optional.empty());
+    }
+
+    /** @param identityCommands titres et nom des personnages (TITLE, TITLES, RENAME) */
+    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions,
+                               CombatCommands combatCommands, Optional<FightService> fights,
+                               Optional<Dungeons> dungeons, Optional<PlayerCommands> playerCommands,
+                               Optional<CharacterCommands> characterCommands,
+                               Optional<WorldEditCommands> worldEdits,
+                               Optional<IdentityCommands> identityCommands) {
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.fights = Objects.requireNonNull(fights, "fights");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -146,6 +158,18 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         playerCommands.ifPresent(this::registerPlayerCommands);
         characterCommands.ifPresent(this::registerCharacterCommands);
         worldEdits.ifPresent(this::registerWorldEdits);
+        identityCommands.ifPresent(this::registerIdentityCommands);
+    }
+
+    private void registerIdentityCommands(IdentityCommands identities) {
+        register(new Command("TITLE", "TITLE [numéro[:texte] | OFF | DEL <numéro>] [personnage]",
+                "liste des titres, ou donner un titre (porté aussitôt, vu au survol du personnage), ne plus en "
+                        + "porter, en retirer un", identities::title), "TITRE");
+        register(new Command("TITLES", "TITLES [personnage]", "les titres d'un personnage et celui qu'il porte",
+                identities::ownedTitles), "TITRES");
+        register(new Command("RENAME", "RENAME [personnage] <nouveau nom>",
+                "renommer un personnage (toi par défaut), en jeu ou non, nom libre (ex. [Admin]Bou-Tal)",
+                identities::rename), "RENOMMER");
     }
 
     private void registerPlayerCommands(PlayerCommands players) {

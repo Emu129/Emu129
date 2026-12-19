@@ -7,14 +7,25 @@ import java.util.Objects;
  *
  * @param alignment 0 neutre, 1 Bonta, 2 Brâkmar
  * @param mount     race de la dragodinde chevauchée, 0 à pied
+ * @param title     titre porté, « numéro » ou « numéro*paramètre » ; vide sans titre
  */
 public record PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                         int genderId, int alignment, int level, int primaryColor, int secondaryColor,
-                        int tertiaryColor, ItemView.Accessories accessories, int mount) implements ActorView {
+                        int tertiaryColor, ItemView.Accessories accessories, int mount, String title)
+        implements ActorView {
 
     public PlayerView {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(accessories, "accessories");
+        Objects.requireNonNull(title, "title");
+    }
+
+    /** Sans titre. */
+    public PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
+                      int genderId, int alignment, int level, int primaryColor, int secondaryColor,
+                      int tertiaryColor, ItemView.Accessories accessories, int mount) {
+        this(cellId, orientation, id, name, breedId, skin, scale, genderId, alignment, level, primaryColor,
+                secondaryColor, tertiaryColor, accessories, mount, "");
     }
 
     /** À pied. */
@@ -26,14 +37,14 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
     }
 
     /**
-     * cellule;orientation;0;id;nom;classe;apparence^taille;genre;alignement,0,0,niveau+id;c1;c2;c3;équipement;
+     * cellule;orientation;0;id;nom;classe[,titre];apparence^taille;genre;alignement,0,0,niveau+id;c1;c2;c3;équipement;
      * aura;émote;durée;guilde;blason;restrictions;dragodinde;.
      */
     @Override
     public void appendTo(StringBuilder entry) {
         entry.append(cellId).append(';').append(orientation).append(";0;").append(id)
                 .append(';').append(name)
-                .append(';').append(breedId)
+                .append(';').append(breedId).append(title.isEmpty() ? "" : "," + title)
                 .append(';').append(skin).append('^').append(scale)
                 .append(';').append(genderId)
                 .append(';').append(alignment).append(",0,0,").append(level + id)

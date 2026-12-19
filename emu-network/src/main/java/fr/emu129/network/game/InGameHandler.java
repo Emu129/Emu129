@@ -37,6 +37,7 @@ import fr.emu129.domain.world.GameMap;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.ChatResponse;
+import fr.emu129.protocol.outgoing.GameResponse;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.protocol.outgoing.InGameResponse;
 
@@ -91,7 +92,8 @@ final class InGameHandler {
     private final GameUseCases useCases;
     private final Account account;
     private final SelectedCharacter selected;
-    private final PlayerCharacter character;
+    /** Rechargé quand un maître du jeu le renomme. */
+    private volatile PlayerCharacter character;
     private final MountHandler mounts;
     private boolean inGame;
     private SessionPlayerConnection connection;
@@ -111,17 +113,11 @@ final class InGameHandler {
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
     void welcome() {
-        Characteristics characteristics = selected.characteristics();
         mounts.welcome();
         sink.send(new InGameResponse.Alignment(0));
         sink.send(new ChatResponse.ChannelsEnabled(
                 DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")));
-        sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(selected.spellbook())));
-        sink.send(new InGameResponse.EmoteList(Emotes.STARTING.mask(), 0));
-        sink.send(new InGameResponse.Restrictions(NO_RESTRICTIONS));
-        sink.send(new InGameResponse.Pods(selected.inventory().usedPods(), characteristics.maxPods()));
-        selected.inventory().wornItemSets().forEach(worn ->
-                sink.send(InGameMapper.toItemSet(GameNotification.ItemSetChanged.of(worn))));
+        sendCharacterState(selected);
         sink.send(new InGameResponse.FriendConnectionAlerts(true));
         sink.send(new ChatResponse.InfoMessage(WELCOME_MESSAGE_ID, ""));
         sink.send(new ChatResponse.InfoMessage(CURRENT_ADDRESS_MESSAGE_ID, hostOf(sink.remoteAddress())));
@@ -129,6 +125,33 @@ final class InGameHandler {
             sink.send(new ChatResponse.ServerNotice(settings.welcomeMessage(), settings.welcomeColor()));
         }
         sink.send(new InGameResponse.LifeRegeneration(LIFE_REGENERATION_MILLIS));
+    }
+
+    /** Ce que le client efface quand il reçoit ASK (LocalPlayer.clean) : il faut le lui renvoyer après. */
+    private void sendCharacterState(SelectedCharacter state) {
+        Characteristics characteristics = state.characteristics();
+        sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(state.spellbook())));
+        sink.send(new InGameResponse.EmoteList(Emotes.STARTING.mask(), 0));
+        sink.send(new InGameResponse.Restrictions(NO_RESTRICTIONS));
+        sink.send(new InGameResponse.Pods(state.inventory().usedPods(), characteristics.maxPods()));
+        state.inventory().wornItemSets().forEach(worn ->
+                sink.send(InGameMapper.toItemSet(GameNotification.ItemSetChanged.of(worn))));
+    }
+
+    /**
+     * Recharge le personnage dans le client, comme à sa sélection : ASK (nom, niveau, objets), puis ce que le
+     * client efface en le recevant. Le client recrée ensuite son contexte de jeu (GC1) et recharge la carte.
+     */
+    private void reload() {
+        useCases.selectCharacter().selectCharacter(account.id(), character.id()).ifPresent(fresh -> {
+            character = fresh.character();
+            sink.send(new GameResponse.CharacterSelected(
+                    CharacterSummaryMapper.toSummary(fresh.character(), fresh.inventory().accessories()),
+                    fresh.inventory().items().stream().map(InGameMapper::toItem).toList()));
+            sink.send(new InGameResponse.Alignment(0));
+            sendCharacterState(fresh);
+            LOGGER.info("{} reloaded", character.name().value());
+        });
     }
 
     /** @return false si le message ne concerne pas le jeu */
@@ -400,7 +423,7 @@ final class InGameHandler {
             LOGGER.debug("Ignored game context {} (already in game: {})", type, inGame);
             return;
         }
-        connection = new SessionPlayerConnection(sink);
+        connection = new SessionPlayerConnection(sink, this::reload);
         EnterGameResult result = useCases.enterGame().enterGame(character, connection, account.isGameMaster());
         switch (result) {
             case EnterGameResult.Entered entered -> {

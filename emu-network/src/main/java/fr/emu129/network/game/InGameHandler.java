@@ -3,6 +3,7 @@ package fr.emu129.network.game;
 import java.time.ZonedDateTime;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.Supplier;
 
 import org.slf4j.Logger;
@@ -74,8 +75,10 @@ final class InGameHandler {
     /** Compétence « Accéder » de la barrière d'un enclos. */
     private static final int OPEN_MOUNT_PARK_SKILL = 175;
     private static final String POSITION_SAVED_MESSAGE_ID = "06";
-    /** « Vous n'exercez pas le métier nécessaire. » : ressources et ateliers, tant que les métiers n'existent pas. */
+    /** « Vous n'exercez pas le métier nécessaire. » */
     static final String JOB_REQUIRED_MESSAGE_ID = "0209";
+    /** « Vous devez équiper votre outil pour cette action. » */
+    static final String TOOL_REQUIRED_MESSAGE_ID = "0210";
     /** « Incarnam ne vous est plus accessible désormais… » : statue de classe au-delà du niveau 15. */
     static final String INCARNAM_CLOSED_MESSAGE_ID = "1127";
     static final String HOUSE_CLOSED_NOTICE = "L'intérieur de cette maison n'est pas encore ouvert.";
@@ -139,6 +142,7 @@ final class InGameHandler {
         if (!state.jobs().isEmpty()) {
             InGameMapper.toJobBook(state.jobs()).forEach(sink::send);
         }
+        state.currentJob().ifPresent(jobId -> sink.send(new InGameResponse.CurrentJob(OptionalInt.of(jobId))));
     }
 
     /**
@@ -626,6 +630,7 @@ final class InGameHandler {
                         character.name().value(), refused.reason());
                 switch (refused.reason()) {
                     case JOB_REQUIRED -> sink.send(new ChatResponse.InfoMessage(JOB_REQUIRED_MESSAGE_ID, ""));
+                    case TOOL_REQUIRED -> sink.send(new ChatResponse.InfoMessage(TOOL_REQUIRED_MESSAGE_ID, ""));
                     case INCARNAM_CLOSED -> sink.send(new ChatResponse.InfoMessage(INCARNAM_CLOSED_MESSAGE_ID, ""));
                     case HOUSE_CLOSED -> sink.send(new ChatResponse.ServerNotice(HOUSE_CLOSED_NOTICE, ERROR_COLOR));
                     default -> {

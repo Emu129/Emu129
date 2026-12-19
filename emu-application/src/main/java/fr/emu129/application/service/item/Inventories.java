@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 import fr.emu129.application.port.out.CharacterJobRepository;
 import fr.emu129.application.port.out.CharacterRepository;
@@ -22,6 +24,7 @@ import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.ItemEffect;
@@ -46,6 +49,8 @@ public final class Inventories {
     private final Lives lives;
     private final MountRepository mounts;
     private final CharacterJobRepository jobs;
+    /** Prévenus quand l'arme d'un joueur en jeu change : un outil fait exercer son métier. */
+    private final List<Consumer<CharacterId>> weaponListeners = new CopyOnWriteArrayList<>();
 
     /** Sans dragodindes. */
     public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
@@ -70,6 +75,11 @@ public final class Inventories {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.experience = Objects.requireNonNull(experience, "experience");
         this.lives = Objects.requireNonNull(lives, "lives");
+    }
+
+    /** Appelle listener à chaque fois que l'arme portée par un joueur en jeu change (ou qu'il l'enlève). */
+    public void onWeaponChanged(Consumer<CharacterId> listener) {
+        weaponListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     public Inventory of(CharacterId owner) {
@@ -207,6 +217,13 @@ public final class Inventories {
         }
         player.connection().notify(new GameNotification.PodsChanged(after.usedPods(),
                 sheet.characteristics().maxPods()));
+        if (!weaponOf(before).equals(weaponOf(after))) {
+            weaponListeners.forEach(listener -> listener.accept(player.character().id()));
+        }
+    }
+
+    private static Optional<Integer> weaponOf(Inventory inventory) {
+        return inventory.equippedIn(EquipmentSlot.WEAPON).map(item -> item.template().id());
     }
 
     /** Montre au joueur chaque panoplie dont les objets portés ont changé, ou qu'il ne porte plus. */

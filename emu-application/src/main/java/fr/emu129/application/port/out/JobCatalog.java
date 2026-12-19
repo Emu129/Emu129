@@ -2,6 +2,7 @@ package fr.emu129.application.port.out;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.domain.job.Job;
 import fr.emu129.domain.job.JobExperienceTable;
@@ -16,6 +17,12 @@ public interface JobCatalog {
 
     /** Compétences du métier, récoltes par niveau requis puis ateliers. */
     List<JobSkill> skillsOf(int jobId);
+
+    /** La compétence de métier, quel que soit le métier qui la donne. */
+    Optional<JobSkill> skill(int skillId);
+
+    /** Ce que rapporte une compétence de récolte (modèle d'objet). */
+    OptionalInt resourceOf(int skillId);
 
     JobExperienceTable experience();
 

@@ -164,6 +164,9 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.JobLevelReached reached ->
                     sink.send(new InGameResponse.JobLevelReached(reached.jobId(), reached.level()));
             case GameNotification.JobForgotten forgotten -> sink.send(new InGameResponse.JobRemoved(forgotten.jobId()));
+            case GameNotification.CurrentJobChanged current -> sink.send(new InGameResponse.CurrentJob(current.jobId()));
+            case GameNotification.HarvestedQuantityShown shown ->
+                    sink.send(new InGameResponse.HarvestedQuantity(shown.characterId().value(), shown.quantity()));
             case GameNotification.SpellLearned learned ->
                     sink.send(new ChatResponse.InfoMessage(SPELL_LEARNED, String.valueOf(learned.spellId())));
             case GameNotification.AccessoriesChanged changed -> sink.send(new InGameResponse.AccessoriesChanged(

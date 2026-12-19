@@ -3,6 +3,7 @@ package fr.emu129.application.service.job;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.application.port.out.CharacterJobRepository;
 import fr.emu129.application.port.out.GameNotification;
@@ -10,6 +11,7 @@ import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.CharacterJobs;
@@ -42,6 +44,7 @@ public final class Jobs {
             throw new IllegalArgumentException("Negative job experience rate: " + experienceRate);
         }
         this.experienceRate = experienceRate;
+        inventories.onWeaponChanged(this::showCurrentJob);
     }
 
     public JobCatalog catalog() {
@@ -64,6 +67,24 @@ public final class Jobs {
                 .map(job -> new JobProgress(job, table.floorOf(job.level()), table.ceilingOf(job.level()),
                         catalog.skillsOf(job.jobId()).stream().filter(skill -> skill.knownAt(job.level())).toList()))
                 .toList();
+    }
+
+    /**
+     * Le métier qu'il exerce en ce moment : celui dont il porte l'outil, s'il l'a appris. Une arme qui sert
+     * d'outil à plusieurs métiers fait exercer le premier appris.
+     */
+    public OptionalInt currentJob(CharacterId characterId) {
+        return inventories.of(characterId).equippedIn(EquipmentSlot.WEAPON)
+                .flatMap(weapon -> of(characterId).all().stream()
+                        .filter(job -> catalog.isTool(job.jobId(), weapon.template().id()))
+                        .findFirst())
+                .map(job -> OptionalInt.of(job.jobId()))
+                .orElse(OptionalInt.empty());
+    }
+
+    /** Dit au joueur en jeu quel métier il exerce, pour que le client propose ses compétences. */
+    public void showCurrentJob(CharacterId characterId) {
+        notify(characterId, new GameNotification.CurrentJobChanged(currentJob(characterId)));
     }
 
     /** Issue d'un apprentissage. */
@@ -92,6 +113,7 @@ public final class Jobs {
         repository.save(characterId, CharacterJob.learned(jobId));
         notify(characterId, new GameNotification.JobLearned(job.get().name()));
         showBook(characterId);
+        showCurrentJob(characterId);
         return new Learning.Learned(job.get());
     }
 
@@ -122,6 +144,7 @@ public final class Jobs {
         if (forgotten) {
             notify(characterId, new GameNotification.JobForgotten(jobId));
             inventories.showPods(characterId);
+            showCurrentJob(characterId);
         }
         return forgotten;
     }

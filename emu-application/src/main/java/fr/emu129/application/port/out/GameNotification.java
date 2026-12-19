@@ -102,14 +102,20 @@ public sealed interface GameNotification {
     }
 
     /**
-     * Un personnage se sert d'un objet du décor (puiser…) : il s'anime pendant durationMillis.
+     * Un personnage se sert d'un objet du décor (puiser, couper…) : il s'anime pendant durationMillis.
      *
-     * @param animation animation du personnage, numérotée comme dans le client
+     * @param animation animation du personnage, numérotée comme dans le client ; vide : celle de l'outil qu'il
+     *                  porte (récoltes)
      */
-    record InteractiveObjectUsed(CharacterId characterId, int cellId, int durationMillis, int animation)
+    record InteractiveObjectUsed(CharacterId characterId, int cellId, int durationMillis, OptionalInt animation)
             implements GameNotification {
         public InteractiveObjectUsed {
             Objects.requireNonNull(characterId, "characterId");
+            Objects.requireNonNull(animation, "animation");
+        }
+
+        public InteractiveObjectUsed(CharacterId characterId, int cellId, int durationMillis, int animation) {
+            this(characterId, cellId, durationMillis, OptionalInt.of(animation));
         }
     }
 
@@ -293,6 +299,23 @@ public sealed interface GameNotification {
 
     /** Le métier est oublié et quitte le livre des métiers. */
     record JobForgotten(int jobId) implements GameNotification {
+    }
+
+    /**
+     * Le métier que le joueur exerce change : celui de l'outil qu'il porte, s'il exerce ce métier. Le client
+     * propose les compétences de ce métier sur les objets du décor.
+     */
+    record CurrentJobChanged(OptionalInt jobId) implements GameNotification {
+        public CurrentJobChanged {
+            Objects.requireNonNull(jobId, "jobId");
+        }
+    }
+
+    /** Le nombre d'exemplaires qu'un personnage vient de récolter, affiché au-dessus de sa tête. */
+    record HarvestedQuantityShown(CharacterId characterId, int quantity) implements GameNotification {
+        public HarvestedQuantityShown {
+            Objects.requireNonNull(characterId, "characterId");
+        }
     }
 
     /** Un personnage de la carte change d'objets visibles. */

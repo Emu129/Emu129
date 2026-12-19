@@ -36,6 +36,7 @@ import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.MapActor;
@@ -102,8 +103,9 @@ final class InGameMapper {
                 actor.appearance().morph().orElse(character.skin()), actor.appearance().scale(),
                 character.gender().id(), NEUTRAL, character.level().value(), rgb(character.colors().primary()),
                 rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
-                toAccessories(actor.accessories()), actor.mount().orElse(0),
-                actor.title().map(InGameMapper::toTitle).orElse(""));
+                toAccessories(actor.accessories()), actor.mount().map(MountLook::modelId).orElse(0),
+                actor.title().map(InGameMapper::toTitle).orElse(""),
+                actor.mount().map(MountLook::chameleon).orElse(false));
     }
 
     /** « numéro » ou « numéro*paramètre », comme le lit le client dans GM. */
@@ -142,7 +144,9 @@ final class InGameMapper {
                         character.breed().id(), character.skin(), DEFAULT_SCALE, character.gender().id(),
                         fighter.level(), NEUTRAL, rgb(character.colors().primary()),
                         rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
-                        toAccessories(player.accessories()), stats, player.mount().orElse(0));
+                        toAccessories(player.accessories()), stats,
+                        player.mount().map(MountLook::modelId).orElse(0),
+                        player.mount().map(MountLook::chameleon).orElse(false));
             }
             case Combatant.Monster monster -> new MonsterFighterView(fighter.cellId(), orientation, fighter.id(),
                     monster.monster().id(), monster.monster().gfxId(), DEFAULT_SCALE, monster.grade(),

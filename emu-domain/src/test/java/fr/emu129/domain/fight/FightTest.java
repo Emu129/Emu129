@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalInt;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,6 +24,7 @@ import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapLayout;
@@ -67,7 +68,7 @@ class FightTest {
                 new CharacterName("Cavalier"), Breed.IOP, Gender.MALE, new Level(1), new Progress(0, 0, 0),
                 Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, 230));
         Fighter rider = new Fighter(8, FightTeam.CHALLENGERS,
-                new Combatant.Player(character, Accessories.NONE, OptionalInt.of(3)), 1, 230, 55, 55, 6, 3, 1,
+                new Combatant.Player(character, Accessories.NONE, Optional.of(new MountLook(3, false))), 1, 230, 55, 55, 6, 3, 1,
                 Resistances.NONE, FighterStats.NONE, Map.of(), false, false);
         Fight fight = new Fight(1, 1, GROUP, PLACES, List.of(player(7, 200, 10), rider,
                 monster(-1, 10, 5), monster(-2, 11, 4)));

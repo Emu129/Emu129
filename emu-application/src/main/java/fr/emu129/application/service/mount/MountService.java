@@ -29,6 +29,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountId;
+import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
@@ -246,7 +247,7 @@ public final class MountService implements MountUseCase {
         });
         Mount ridden = equipped.get().riding(true);
         mounts.update(ridden);
-        showRider(characterId, OptionalInt.of(ridden.model().id()));
+        showRider(characterId, Optional.of(MountLook.of(ridden)));
         notify(characterId, new MountNotice.Equipped(sheet(ridden)));
         notify(characterId, new MountNotice.RidingChanged(true));
         inventories.showSheet(characterId);
@@ -256,16 +257,16 @@ public final class MountService implements MountUseCase {
     private void dismount(CharacterId characterId, Mount ridden) {
         Mount walking = ridden.riding(false);
         mounts.update(walking);
-        showRider(characterId, OptionalInt.empty());
+        showRider(characterId, Optional.empty());
         notify(characterId, new MountNotice.Equipped(sheet(walking)));
         notify(characterId, new MountNotice.RidingChanged(false));
         inventories.showSheet(characterId);
     }
 
     /** Le cavalier change d'allure : tous les joueurs de sa carte, lui compris, le redessinent. */
-    private void showRider(CharacterId characterId, OptionalInt mountModel) {
+    private void showRider(CharacterId characterId, Optional<MountLook> look) {
         presence.find(characterId).ifPresent(player -> {
-            OnlinePlayer updated = player.riding(mountModel);
+            OnlinePlayer updated = player.riding(look);
             presence.place(updated);
             if (!updated.fighting()) {
                 GameNotification changed = new GameNotification.MountChanged(
@@ -318,6 +319,26 @@ public final class MountService implements MountUseCase {
             inventories.showSheet(characterId);
         }
         return Optional.of(new LevelChange(equipped.get(), changed));
+    }
+
+    /**
+     * Rend caméléone la dragodinde équipée, ou lui rend ses propres couleurs (maître du jeu). Si son cavalier la
+     * chevauche, toute la carte le redessine aussitôt.
+     *
+     * @return la dragodinde changée ; vide sans dragodinde équipée
+     */
+    public synchronized Optional<Mount> changeChameleon(CharacterId characterId, boolean chameleon) {
+        Optional<Mount> equipped = mounts.findEquipped(characterId);
+        if (equipped.isEmpty()) {
+            return Optional.empty();
+        }
+        Mount changed = equipped.get().withChameleon(chameleon);
+        mounts.update(changed);
+        notify(characterId, new MountNotice.Equipped(sheet(changed)));
+        if (changed.ridden()) {
+            showRider(characterId, Optional.of(MountLook.of(changed)));
+        }
+        return Optional.of(changed);
     }
 
     /** Niveau maximal d'une dragodinde, borné par les paliers d'expérience connus. */

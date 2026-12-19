@@ -100,7 +100,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 playerCommands, characterCommands, worldEdits, identityCommands, Optional.empty());
     }
 
-    /** @param mountCommands dragodinde équipée (DDLEVEL) */
+    /** @param mountCommands dragodinde équipée (DDLEVEL, DDCHAMELEON) */
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
                                Gifts gifts, MapCommands mapCommands, Progressions progressions,
                                CombatCommands combatCommands, Optional<FightService> fights,
@@ -209,6 +209,9 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("DDLEVEL", "DDLEVEL <niveau> [personnage]",
                 "changer le niveau de la dragodinde équipée d'un personnage (toi par défaut)", mounts::level),
                 "MOUNTLEVEL");
+        register(new Command("DDCHAMELEON", "DDCHAMELEON [ON|OFF] [personnage]",
+                "rendre caméléone la dragodinde équipée d'un personnage (toi par défaut) : elle prend ses couleurs ; "
+                        + "OFF lui rend les siennes", mounts::chameleon), "CAMELEONE", "DDCAMELEON");
     }
 
     private void registerIdentityCommands(IdentityCommands identities) {

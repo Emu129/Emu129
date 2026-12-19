@@ -48,6 +48,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountId;
+import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
@@ -206,7 +207,7 @@ class MountServiceTest {
     void ridingGivesTheBonusesAndChangesTheLookForEveryone() {
         Mount mount = equipNewMount(rider);
         mountRepository.update(new Mount(mount.id(), mount.owner(), mount.model(), mount.name(), mount.gender(), 100,
-                9_900, MountPlace.EQUIPPED, OptionalInt.empty(), false));
+                9_900, MountPlace.EQUIPPED, OptionalInt.empty(), false, false));
         Item pet = inventoryRepository.add(rider.id(), new ItemDraft(PET, 1, Optional.of(EquipmentSlot.PET),
                 List.of()));
         int vitalityBefore = inventories.sheetOf(rider, inventories.of(rider.id())).characteristics()
@@ -215,7 +216,7 @@ class MountServiceTest {
 
         assertThat(mounts.toggleRide(rider.id())).isEqualTo(RideResult.MOUNTED);
 
-        assertThat(presence.find(rider.id()).orElseThrow().mount()).hasValue(3);
+        assertThat(presence.find(rider.id()).orElseThrow().mount()).hasValue(new MountLook(3, false));
         assertThat(inventories.sheetOf(rider, inventories.of(rider.id())).characteristics().total(Stat.VITALITY))
                 .isEqualTo(vitalityBefore + 50);
         assertThat(inventoryRepository.load(rider.id()).find(pet.id()).orElseThrow().isEquipped())
@@ -227,7 +228,8 @@ class MountServiceTest {
                 .filteredOn(GameNotification.MountChanged.class::isInstance).singleElement().isInstanceOfSatisfying(
                 GameNotification.MountChanged.class, changed -> assertThat(changed.notice())
                         .isInstanceOfSatisfying(MountNotice.RiderChanged.class,
-                                rider -> assertThat(rider.actor().mount()).hasValue(3)));
+                                rider -> assertThat(rider.actor().mount())
+                                        .hasValue(new MountLook(3, false))));
 
         assertThat(mounts.toggleRide(rider.id())).isEqualTo(RideResult.DISMOUNTED);
         assertThat(presence.find(rider.id()).orElseThrow().mount()).isEmpty();
@@ -296,6 +298,34 @@ class MountServiceTest {
                 .hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
         assertThat(mounts.changeLevel(rider.id(), 1).orElseThrow().after().level()).isEqualTo(1);
         assertThat(mounts.maxLevel()).isEqualTo(Mount.MAX_LEVEL);
+    }
+
+    @Test
+    void aChameleonMountTakesItsRiderColoursForEveryone() {
+        assertThat(mounts.changeChameleon(rider.id(), true)).as("no mount").isEmpty();
+        Mount mount = equipNewMount(rider);
+        mounts.toggleRide(rider.id());
+        neighbourConnection.received().clear();
+
+        Mount chameleon = mounts.changeChameleon(rider.id(), true).orElseThrow();
+
+        assertThat(chameleon.chameleon()).isTrue();
+        assertThat(mountRepository.findById(mount.id()).orElseThrow().chameleon()).isTrue();
+        assertThat(presence.find(rider.id()).orElseThrow().mount()).hasValue(new MountLook(3, true));
+        assertThat(riderConnection.received()).contains(new GameNotification.MountChanged(
+                new MountNotice.Equipped(MountSheet.of(chameleon, catalog.experience()))));
+        assertThat(neighbourConnection.received())
+                .filteredOn(GameNotification.MountChanged.class::isInstance).singleElement()
+                .isInstanceOfSatisfying(GameNotification.MountChanged.class, changed -> assertThat(changed.notice())
+                        .isInstanceOfSatisfying(MountNotice.RiderChanged.class,
+                                notice -> assertThat(notice.actor().mount()).hasValue(new MountLook(3, true))));
+
+        mounts.toggleRide(rider.id());
+        mounts.toggleRide(rider.id());
+        assertThat(presence.find(rider.id()).orElseThrow().mount()).as("still chameleon once mounted again")
+                .hasValue(new MountLook(3, true));
+        assertThat(mounts.changeChameleon(rider.id(), false).orElseThrow().chameleon()).isFalse();
+        assertThat(presence.find(rider.id()).orElseThrow().mount()).hasValue(new MountLook(3, false));
     }
 
     @Test

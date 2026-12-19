@@ -1,5 +1,7 @@
 package fr.emu129.network.game;
 
+import java.util.List;
+
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountSheet;
@@ -24,7 +26,8 @@ final class MountMapper {
                 mount.maxPods(), MAX_MATURITY, MAX_MATURITY, mount.maxEnergy(), mount.maxEnergy(),
                 mount.model().bonusEffectsAt(mount.level()).stream()
                         .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
-                        .toList());
+                        .toList(),
+                mount.chameleon() ? List.of(Mount.CHAMELEON_ABILITY) : List.of());
     }
 
     static ServerMessage toMessage(MountNotice notice) {

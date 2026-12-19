@@ -15,13 +15,17 @@ import fr.emu129.domain.item.Stats;
  *
  * @param parkMapId carte de l'enclos dont elle occupe l'étable ; vide ailleurs
  * @param ridden    son propriétaire la chevauche (elle est alors équipée)
+ * @param chameleon capacité « caméléone » : chevauchée, elle prend les couleurs de son cavalier
  */
 public record Mount(MountId id, CharacterId owner, MountModel model, String name, Gender gender, int level,
-                    long experience, MountPlace place, OptionalInt parkMapId, boolean ridden) {
+                    long experience, MountPlace place, OptionalInt parkMapId, boolean ridden,
+                    boolean chameleon) {
 
     public static final int MAX_LEVEL = 100;
     /** Niveau qu'il faut à un personnage pour monter une dragodinde. */
     public static final int RIDER_MIN_LEVEL = 60;
+    /** Capacité « caméléone » du client (fichier rides, RIA[9]). */
+    public static final int CHAMELEON_ABILITY = 9;
     public static final String DEFAULT_NAME = "SansNom";
     public static final int MAX_NAME_LENGTH = 20;
     /** Énergie : 1000 plus 90 par niveau ; elle reste pleine tant que l'usure n'existe pas. */
@@ -69,26 +73,28 @@ public record Mount(MountId id, CharacterId owner, MountModel model, String name
     /** Équipée par ce personnage, qui ne la chevauche pas encore. */
     public Mount equippedBy(CharacterId rider) {
         return new Mount(id, rider, model, name, gender, level, experience, MountPlace.EQUIPPED, OptionalInt.empty(),
-                false);
+                false, chameleon);
     }
 
     /** Laissée à l'étable de cet enclos par ce personnage. */
     public Mount stabledIn(int mapId, CharacterId keeper) {
         return new Mount(id, keeper, model, name, gender, level, experience, MountPlace.STABLE, OptionalInt.of(mapId),
-                false);
+                false, chameleon);
     }
 
     public Mount certified() {
         return new Mount(id, owner, model, name, gender, level, experience, MountPlace.CERTIFICATE,
-                OptionalInt.empty(), false);
+                OptionalInt.empty(), false, chameleon);
     }
 
     public Mount riding(boolean newRidden) {
-        return new Mount(id, owner, model, name, gender, level, experience, place, parkMapId, newRidden);
+        return new Mount(id, owner, model, name, gender, level, experience, place, parkMapId, newRidden,
+                chameleon);
     }
 
     public Mount named(String newName) {
-        return new Mount(id, owner, model, cleanName(newName), gender, level, experience, place, parkMapId, ridden);
+        return new Mount(id, owner, model, cleanName(newName), gender, level, experience, place, parkMapId, ridden,
+                chameleon);
     }
 
     /** Gagne de l'expérience et monte les niveaux atteints, jusqu'au niveau maximal. */
@@ -101,13 +107,18 @@ public record Mount(MountId id, CharacterId owner, MountModel model, String name
         while (reached < MAX_LEVEL && reached < table.size() && table.floorOf(new Level(reached + 1)) <= total) {
             reached++;
         }
-        return new Mount(id, owner, model, name, gender, reached, total, place, parkMapId, ridden);
+        return new Mount(id, owner, model, name, gender, reached, total, place, parkMapId, ridden, chameleon);
     }
 
     /** Placée directement à ce niveau, au début de son expérience (maître du jeu). */
     public Mount atLevel(int newLevel, ExperienceTable table) {
         return new Mount(id, owner, model, name, gender, newLevel, table.floorOf(new Level(newLevel)), place,
-                parkMapId, ridden);
+                parkMapId, ridden, chameleon);
+    }
+
+    /** Rendue caméléone, ou ramenée à ses propres couleurs (maître du jeu). */
+    public Mount withChameleon(boolean newChameleon) {
+        return new Mount(id, owner, model, name, gender, level, experience, place, parkMapId, ridden, newChameleon);
     }
 
     /**

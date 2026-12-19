@@ -14,10 +14,12 @@ public sealed interface MountResponse extends ServerMessage {
      *
      * @param experienceCeiling -1 au niveau maximal
      * @param bonus             effets donnés au cavalier
+     * @param abilities         capacités (fichier rides, RIA), séparées par des virgules : 9 pour caméléone
      */
     record MountView(long id, int model, String name, int gender, long experience, long experienceFloor,
                      long experienceCeiling, int level, boolean mountable, int maxPods, int maturity,
-                     int maxMaturity, int energy, int maxEnergy, List<ItemView.Effect> bonus) {
+                     int maxMaturity, int energy, int maxEnergy, List<ItemView.Effect> bonus,
+                     List<Integer> abilities) {
 
         /** Quatorze ancêtres inconnus : la dragodinde n'a pas de parents connus. */
         static final String NO_ANCESTORS = ",,,,,,,,,,,,,";
@@ -31,11 +33,26 @@ public sealed interface MountResponse extends ServerMessage {
         public MountView {
             Objects.requireNonNull(name, "name");
             bonus = List.copyOf(bonus);
+            abilities = List.copyOf(abilities);
+        }
+
+        /** Sans capacité. */
+        public MountView(long id, int model, String name, int gender, long experience, long experienceFloor,
+                         long experienceCeiling, int level, boolean mountable, int maxPods, int maturity,
+                         int maxMaturity, int energy, int maxEnergy, List<ItemView.Effect> bonus) {
+            this(id, model, name, gender, experience, experienceFloor, experienceCeiling, level, mountable, maxPods,
+                    maturity, maxMaturity, energy, maxEnergy, bonus, List.of());
         }
 
         void appendTo(StringBuilder text) {
-            text.append(id).append(':').append(model).append(':').append(NO_ANCESTORS).append(':')
-                    .append(':')
+            text.append(id).append(':').append(model).append(':').append(NO_ANCESTORS).append(':');
+            for (int i = 0; i < abilities.size(); i++) {
+                if (i > 0) {
+                    text.append(',');
+                }
+                text.append(abilities.get(i));
+            }
+            text.append(':')
                     .append(name).append(':').append(gender).append(':')
                     .append(experience).append(',').append(experienceFloor).append(',').append(experienceCeiling)
                     .append(':').append(level).append(':').append(mountable ? 1 : 0)

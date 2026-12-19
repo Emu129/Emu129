@@ -84,6 +84,11 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.ActorsAdded(List.of(new PlayerFighterView(228, 1, 7, "Bou-Tal", 8, 81, 100, 1,
                 12, 0, 0xFF0000, -1, 0xFF, ItemView.Accessories.NONE, stats, 3))).encode())
                 .isEqualTo("GM|+228;1;0;7;Bou-Tal;8;81^100;1;12;0,0,0,7;ff0000;-1;ff;,,,,;55;6;3;1;2;3;4;5;6;7;0;3;");
+        assertThat(new InGameResponse.ActorsAdded(List.of(new PlayerFighterView(228, 1, 7, "Bou-Tal", 8, 81, 100, 1,
+                12, 0, 0xFF0000, -1, 0xFF, ItemView.Accessories.NONE, stats, 3, true))).encode())
+                .as("a chameleon mount takes the rider's colours, empty for the default one")
+                .isEqualTo("GM|+228;1;0;7;Bou-Tal;8;81^100;1;12;0,0,0,7;ff0000;-1;ff;,,,,;55;6;3;1;2;3;4;5;6;7;0;"
+                        + "3,ff0000,,ff;");
         assertThat(new InGameResponse.ActorsAdded(List.of(new MonsterFighterView(354, 1, -1, 31, 1563, 100, 2,
                 "-1,-1,-1", new FighterStats(12, 4, 2, 0, 0, 0, 0, 0, 0, 0, 1)))).encode())
                 .isEqualTo("GM|+354;1;0;-1;31;-2;1563^100;2;-1;-1;-1;0,0,0,0;12;4;2;1");
@@ -248,6 +253,14 @@ class ServerMessageEncodingTest {
                 new ItemView.Accessories(-1, 8243, -1, -1, -1), 0, "1*Ecaflip");
         assertThat(new InGameResponse.ActorReplaced(titled).encode())
                 .isEqualTo("GM|-3|+311;1;0;3;Bou-Tal;9,1*Ecaflip;90^100;0;0,0,0,123;ff0000;-1;ff;,2033,,,;1;;;;;0;;;");
+        PlayerView riding = new PlayerView(311, 1, 3, "Bou-Tal", 9, 90, 100, 0, 0, 120, 0xFF0000, -1, 0xFF,
+                new ItemView.Accessories(-1, 8243, -1, -1, -1), 3, "");
+        assertThat(new InGameResponse.ActorReplaced(riding).encode())
+                .isEqualTo("GM|-3|+311;1;0;3;Bou-Tal;9;90^100;0;0,0,0,123;ff0000;-1;ff;,2033,,,;1;;;;;0;3;;");
+        PlayerView chameleon = new PlayerView(311, 1, 3, "Bou-Tal", 9, 90, 100, 0, 0, 120, 0xFF0000, -1, 0xFF,
+                new ItemView.Accessories(-1, 8243, -1, -1, -1), 3, "", true);
+        assertThat(new InGameResponse.ActorReplaced(chameleon).encode()).isEqualTo(
+                "GM|-3|+311;1;0;3;Bou-Tal;9;90^100;0;0,0,0,123;ff0000;-1;ff;,2033,,,;1;;;;;0;3,ff0000,,ff;;");
         assertThat(new ChatResponse.ChatMessage("", 3, "Bou-Tal", "Salut", "").encode())
                 .isEqualTo("cMK|3|Bou-Tal|Salut|");
     }

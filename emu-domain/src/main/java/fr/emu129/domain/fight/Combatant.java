@@ -1,11 +1,12 @@
 package fr.emu129.domain.fight;
 
 import java.util.Objects;
-import java.util.OptionalInt;
+import java.util.Optional;
 
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.mount.MountLook;
 
 /** Qui se cache derrière un combattant : ce qu'il faut au client pour le dessiner. */
 public sealed interface Combatant {
@@ -21,9 +22,9 @@ public sealed interface Combatant {
     /**
      * Un personnage de joueur, avec les objets visibles qu'il porte.
      *
-     * @param mount race de la dragodinde qu'il chevauche ; vide s'il combat à pied
+     * @param mount dragodinde qu'il chevauche ; vide s'il combat à pied
      */
-    record Player(PlayerCharacter character, Accessories accessories, OptionalInt mount) implements Combatant {
+    record Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount) implements Combatant {
         public Player {
             Objects.requireNonNull(character, "character");
             Objects.requireNonNull(accessories, "accessories");
@@ -31,7 +32,7 @@ public sealed interface Combatant {
         }
 
         public Player(PlayerCharacter character, Accessories accessories) {
-            this(character, accessories, OptionalInt.empty());
+            this(character, accessories, Optional.empty());
         }
 
         public boolean riding() {

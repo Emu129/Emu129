@@ -24,7 +24,7 @@ class MountTest {
 
     private static Mount mount(int level) {
         return new Mount(new MountId(1), OWNER, GOLDEN, Mount.DEFAULT_NAME, Gender.MALE, level, 0,
-                MountPlace.EQUIPPED, OptionalInt.empty(), false);
+                MountPlace.EQUIPPED, OptionalInt.empty(), false, false);
     }
 
     private static ExperienceTable hundredPerLevel() {

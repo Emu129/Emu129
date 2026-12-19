@@ -12,7 +12,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Discussion sur tous les canaux, messages privés.
 - PNJ et groupes de monstres sur les cartes ; les groupes se promènent tout seuls.
 - Dialogues des PNJ, avec les réponses qui enchaînent ou téléportent.
-- Zaaps : tous connus et gratuits.
+- Zaaps : tous connus et gratuits. Un zaap ne propose que ceux de sa super-zone (continent amaknien, Incarnam, Duty Free).
 - Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15 ; les portes des
@@ -40,7 +40,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   son humeur. Pas encore : les phrases des objets vivants.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
-- Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre zone, par n'importe quel zaap) : des vendeurs qui
+- Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre super-zone, la 2, avec sa propre carte du monde ; son zaap ne mène qu'à lui-même) : des vendeurs qui
   vendent tous les objets de leur catégorie (amulettes, anneaux, bottes, ceintures, coiffes, capes et sacs, Dofus,
   boucliers, familiers, pierres d'âme, un vendeur par type d'arme, sans les armes éthérées), plus le pain, les
   potions, les potions d'oubli, les parchemins, les runes, les clés, et des vendeurs de cosmétiques (obvijevants

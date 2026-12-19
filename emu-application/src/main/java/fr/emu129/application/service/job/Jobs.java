@@ -1,0 +1,163 @@
+package fr.emu129.application.service.job;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import fr.emu129.application.port.out.CharacterJobRepository;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.JobCatalog;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.CharacterJobs;
+import fr.emu129.domain.job.Job;
+import fr.emu129.domain.job.JobExperienceTable;
+import fr.emu129.domain.job.JobProgress;
+
+/**
+ * Les métiers des personnages : apprendre (chez un maître de métier ou par un maître du jeu), oublier, gagner de
+ * l'expérience et monter de niveau. Le joueur en jeu voit aussitôt son livre des métiers et ses pods changer.
+ */
+public final class Jobs {
+
+    private final JobCatalog catalog;
+    private final CharacterJobRepository repository;
+    private final PresenceRegistry presence;
+    private final Inventories inventories;
+    private final double experienceRate;
+
+    /**
+     * @param experienceRate multiplicateur de l'expérience de métier gagnée (1 : celle de la 1.29)
+     */
+    public Jobs(JobCatalog catalog, CharacterJobRepository repository, PresenceRegistry presence,
+                Inventories inventories, double experienceRate) {
+        this.catalog = Objects.requireNonNull(catalog, "catalog");
+        this.repository = Objects.requireNonNull(repository, "repository");
+        this.presence = Objects.requireNonNull(presence, "presence");
+        this.inventories = Objects.requireNonNull(inventories, "inventories");
+        if (experienceRate < 0) {
+            throw new IllegalArgumentException("Negative job experience rate: " + experienceRate);
+        }
+        this.experienceRate = experienceRate;
+    }
+
+    public JobCatalog catalog() {
+        return catalog;
+    }
+
+    public CharacterJobs of(CharacterId characterId) {
+        return new CharacterJobs(repository.load(characterId));
+    }
+
+    /** Les pods que rapportent ses métiers. */
+    public Stats podsOf(CharacterId characterId) {
+        return Inventories.jobPods(repository, characterId);
+    }
+
+    /** Le livre des métiers du personnage : niveau, expérience et compétences connues de chacun. */
+    public List<JobProgress> bookOf(CharacterId characterId) {
+        JobExperienceTable table = catalog.experience();
+        return of(characterId).all().stream()
+                .map(job -> new JobProgress(job, table.floorOf(job.level()), table.ceilingOf(job.level()),
+                        catalog.skillsOf(job.jobId()).stream().filter(skill -> skill.knownAt(job.level())).toList()))
+                .toList();
+    }
+
+    /** Issue d'un apprentissage. */
+    public sealed interface Learning {
+        record Learned(Job job) implements Learning {
+        }
+
+        record Refused(Job job, CharacterJobs.Refusal refusal) implements Learning {
+        }
+
+        record UnknownJob(int jobId) implements Learning {
+        }
+    }
+
+    /** Apprend un métier au niveau 1, selon les règles de la 1.29 ; le joueur en jeu est prévenu du refus. */
+    public Learning learn(CharacterId characterId, int jobId) {
+        Optional<Job> job = catalog.job(jobId);
+        if (job.isEmpty()) {
+            return new Learning.UnknownJob(jobId);
+        }
+        Optional<CharacterJobs.Refusal> refusal = of(characterId).refusalToLearn(job.get(), catalog::job);
+        if (refusal.isPresent()) {
+            notify(characterId, new GameNotification.JobLearningRefused(refusal.get(), job.get().name()));
+            return new Learning.Refused(job.get(), refusal.get());
+        }
+        repository.save(characterId, CharacterJob.learned(jobId));
+        notify(characterId, new GameNotification.JobLearned(job.get().name()));
+        showBook(characterId);
+        return new Learning.Learned(job.get());
+    }
+
+    /**
+     * Met un métier à ce niveau, en l'apprenant d'abord s'il ne l'exerce pas (maîtres du jeu).
+     *
+     * @return l'apprentissage, refusé si le personnage ne peut pas apprendre ce métier
+     */
+    public Learning setLevel(CharacterId characterId, int jobId, int level) {
+        Learning learning = of(characterId).find(jobId).isPresent()
+                ? new Learning.Learned(catalog.job(jobId).orElseThrow())
+                : learn(characterId, jobId);
+        if (learning instanceof Learning.Learned) {
+            CharacterJob current = of(characterId).find(jobId).orElseThrow();
+            int clamped = Math.clamp(level, 1, catalog.experience().maxLevel());
+            repository.save(characterId, current.atLevel(clamped, catalog.experience()));
+            if (clamped > current.level()) {
+                notify(characterId, new GameNotification.JobLevelReached(jobId, clamped));
+            }
+            showBook(characterId);
+        }
+        return learning;
+    }
+
+    /** @return faux s'il n'exerçait pas ce métier */
+    public boolean forget(CharacterId characterId, int jobId) {
+        boolean forgotten = repository.forget(characterId, jobId);
+        if (forgotten) {
+            notify(characterId, new GameNotification.JobForgotten(jobId));
+            inventories.showPods(characterId);
+        }
+        return forgotten;
+    }
+
+    /**
+     * Ajoute de l'expérience à un métier exercé, multipliée par le taux du serveur ; le joueur voit son
+     * expérience, et son nouveau niveau s'il en passe un.
+     *
+     * @return le métier après le gain ; vide s'il ne l'exerce pas
+     */
+    public Optional<CharacterJob> gainExperience(CharacterId characterId, int jobId, long experience) {
+        Optional<CharacterJob> current = of(characterId).find(jobId);
+        if (current.isEmpty()) {
+            return Optional.empty();
+        }
+        CharacterJob after = current.get().gain(Math.round(experience * experienceRate), catalog.experience());
+        if (after.equals(current.get())) {
+            return current;
+        }
+        repository.save(characterId, after);
+        if (after.level() > current.get().level()) {
+            notify(characterId, new GameNotification.JobLevelReached(jobId, after.level()));
+            showBook(characterId);
+        } else {
+            notify(characterId, new GameNotification.JobExperienceChanged(bookOf(characterId)));
+        }
+        return Optional.of(after);
+    }
+
+    /** Envoie au joueur en jeu tout son livre des métiers, puis ses pods. */
+    public void showBook(CharacterId characterId) {
+        notify(characterId, new GameNotification.JobsShown(bookOf(characterId)));
+        inventories.showPods(characterId);
+    }
+
+    private void notify(CharacterId characterId, GameNotification notification) {
+        presence.find(characterId).ifPresent(player -> player.connection().notify(notification));
+    }
+}

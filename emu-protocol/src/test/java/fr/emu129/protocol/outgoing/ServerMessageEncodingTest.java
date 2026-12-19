@@ -167,6 +167,16 @@ class ServerMessageEncodingTest {
                 .encode()).isEqualTo("SL161~1~b;169~1~c;1~5~_;");
         assertThat(new InGameResponse.EmoteList(7667711, 0).encode()).isEqualTo("eL7667711|0");
         assertThat(new InGameResponse.Pods(0, 1000).encode()).isEqualTo("Ow0|1000");
+        assertThat(new InGameResponse.JobSkills(List.of(new InGameResponse.JobSkills.KnownJob(2, List.of(
+                new InGameResponse.JobSkills.Skill(6, 1, 2, 11_900),
+                new InGameResponse.JobSkills.Skill(101, 2, 0, 50)))))
+                .encode()).isEqualTo("JS|2;6~1~2~0~11900,101~2~0~0~50");
+        assertThat(new InGameResponse.JobExperience(List.of(
+                new InGameResponse.JobExperience.Progress(2, 3, 140, 150, 271))).encode())
+                .isEqualTo("JX|2;3;140;150;271;");
+        assertThat(new InGameResponse.JobOptions(1, 0, 2).encode()).isEqualTo("JO1|0|2");
+        assertThat(new InGameResponse.JobLevelReached(2, 10).encode()).isEqualTo("JN2|10");
+        assertThat(new InGameResponse.JobRemoved(2).encode()).isEqualTo("JR2");
         assertThat(new InGameResponse.GameContextCreated("Bou-Tal").encode()).isEqualTo("GCK|1|Bou-Tal");
         assertThat(new InGameResponse.MapData(7411, "0711291819", "6b6579").encode())
                 .isEqualTo("GDM|7411|0711291819|6b6579");

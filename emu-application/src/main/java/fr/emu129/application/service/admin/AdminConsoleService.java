@@ -109,6 +109,19 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                                Optional<WorldEditCommands> worldEdits,
                                Optional<IdentityCommands> identityCommands,
                                Optional<MountCommands> mountCommands) {
+        this(presence, maps, teleport, gifts, mapCommands, progressions, combatCommands, fights, dungeons,
+                playerCommands, characterCommands, worldEdits, identityCommands, mountCommands, Optional.empty());
+    }
+
+    /** @param jobCommands métiers des personnages (JOB, UNJOB, JOBS) */
+    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions,
+                               CombatCommands combatCommands, Optional<FightService> fights,
+                               Optional<Dungeons> dungeons, Optional<PlayerCommands> playerCommands,
+                               Optional<CharacterCommands> characterCommands,
+                               Optional<WorldEditCommands> worldEdits,
+                               Optional<IdentityCommands> identityCommands,
+                               Optional<MountCommands> mountCommands, Optional<JobCommands> jobCommands) {
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.fights = Objects.requireNonNull(fights, "fights");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -173,6 +186,17 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         worldEdits.ifPresent(this::registerWorldEdits);
         identityCommands.ifPresent(this::registerIdentityCommands);
         mountCommands.ifPresent(this::registerMountCommands);
+        jobCommands.ifPresent(this::registerJobCommands);
+    }
+
+    private void registerJobCommands(JobCommands jobs) {
+        register(new Command("JOB", "JOB [métier [niveau] [personnage]]",
+                "liste des métiers, ou apprendre un métier (par son numéro ou son nom) à un niveau (1 par défaut)",
+                jobs::job), "METIER");
+        register(new Command("UNJOB", "UNJOB <métier> [personnage]", "oublier un métier", jobs::forget),
+                "OUBLIER");
+        register(new Command("JOBS", "JOBS [personnage]", "les métiers d'un personnage, niveau et expérience",
+                jobs::known), "METIERS");
     }
 
     private void registerMountCommands(MountCommands mounts) {

@@ -46,4 +46,13 @@ public sealed interface AnswerAction {
     /** Le banquier ouvre le coffre du joueur ; le dialogue se ferme. */
     record OpenBank() implements AnswerAction {
     }
+
+    /** Le maître de métier apprend ce métier au joueur, s'il le peut, avant les autres effets de la réponse. */
+    record LearnJob(int jobId) implements AnswerAction {
+        public LearnJob {
+            if (jobId <= 0) {
+                throw new IllegalArgumentException("Invalid job id: " + jobId);
+            }
+        }
+    }
 }

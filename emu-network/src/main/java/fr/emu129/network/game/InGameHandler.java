@@ -136,6 +136,9 @@ final class InGameHandler {
         sink.send(new InGameResponse.Pods(state.inventory().usedPods(), characteristics.maxPods()));
         state.inventory().wornItemSets().forEach(worn ->
                 sink.send(InGameMapper.toItemSet(GameNotification.ItemSetChanged.of(worn))));
+        if (!state.jobs().isEmpty()) {
+            InGameMapper.toJobBook(state.jobs()).forEach(sink::send);
+        }
     }
 
     /**

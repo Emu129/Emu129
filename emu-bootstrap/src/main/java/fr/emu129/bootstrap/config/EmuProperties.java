@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -28,6 +29,7 @@ public record EmuProperties(
         @Valid @DefaultValue Server server,
         @Valid @DefaultValue Client client,
         @Valid @DefaultValue World world,
+        @Valid @DefaultValue Jobs jobs,
         @Valid @DefaultValue Plugins plugins) {
 
     private static final String IPV4 = "^\\d{1,3}(\\.\\d{1,3}){3}$";
@@ -128,6 +130,14 @@ public record EmuProperties(
             @NotBlank @DefaultValue("jdbc:sqlite:./data/world.db") String url,
             @NotNull @DefaultValue("") String username,
             @NotNull @DefaultValue("") String password) {
+    }
+
+    /**
+     * Métiers.
+     *
+     * @param experienceRate multiplicateur de l'expérience de métier gagnée (1 : celle de la 1.29, 2 : double…)
+     */
+    public record Jobs(@DecimalMin("0") @DefaultValue("1") double experienceRate) {
     }
 
     /** Plugins à installer, et leurs réglages : settings.&lt;id&gt;.&lt;clé&gt;. */

@@ -17,6 +17,7 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Statistic;
+import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.outgoing.ActorView;
@@ -32,6 +33,16 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String KAMAS_RECEIVED = "045";
     /** « Tu as appris le sort %1 ». */
     static final String SPELL_LEARNED = "03";
+    /** « Tu as appris le métier %1. » */
+    static final String JOB_LEARNED = "02";
+    /** « Vous avez déjà appris ce métier. » */
+    static final String JOB_ALREADY_KNOWN = "111";
+    /** « Tu connais déjà suffisamment de métiers. » */
+    static final String TOO_MANY_JOBS = "19";
+    /** « Il faut être au moins niveau %1 dans tous ses métiers pour en apprendre un autre. » */
+    static final String OTHER_JOBS_TOO_LOW = "18";
+    /** « Impossible d'apprendre le métier %1. » */
+    static final String JOB_NOT_LEARNABLE = "16";
     /** « Tu as récupéré %1 points de vie. » */
     static final String LIFE_RESTORED = "01";
     /** « Tu as gagné %1 points d'expérience. » */
@@ -138,6 +149,21 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new ChatResponse.InfoMessage(FORBIDDEN_ON_MAP, ""));
             case GameNotification.FireworkLaunched launched -> sink.send(new InGameResponse.FireworkLaunched(
                     launched.characterId().value(), launched.cellId(), launched.gfx(), launched.size()));
+            case GameNotification.JobsShown shown -> InGameMapper.toJobBook(shown.jobs()).forEach(sink::send);
+            case GameNotification.JobExperienceChanged changed ->
+                    sink.send(InGameMapper.toJobExperience(changed.jobs()));
+            case GameNotification.JobLearned learned ->
+                    sink.send(new ChatResponse.InfoMessage(JOB_LEARNED, learned.jobName()));
+            case GameNotification.JobLearningRefused refused -> sink.send(switch (refused.refusal()) {
+                case ALREADY_KNOWN -> new ChatResponse.InfoMessage(JOB_ALREADY_KNOWN, "");
+                case TOO_MANY_JOBS -> new ChatResponse.InfoMessage(TOO_MANY_JOBS, "");
+                case OTHER_JOBS_TOO_LOW -> new ChatResponse.InfoMessage(OTHER_JOBS_TOO_LOW,
+                        String.valueOf(CharacterJobs.LEVEL_FOR_ANOTHER_JOB));
+                case BASE_JOB_TOO_LOW -> new ChatResponse.InfoMessage(JOB_NOT_LEARNABLE, refused.jobName());
+            });
+            case GameNotification.JobLevelReached reached ->
+                    sink.send(new InGameResponse.JobLevelReached(reached.jobId(), reached.level()));
+            case GameNotification.JobForgotten forgotten -> sink.send(new InGameResponse.JobRemoved(forgotten.jobId()));
             case GameNotification.SpellLearned learned ->
                     sink.send(new ChatResponse.InfoMessage(SPELL_LEARNED, String.valueOf(learned.spellId())));
             case GameNotification.AccessoriesChanged changed -> sink.send(new InGameResponse.AccessoriesChanged(

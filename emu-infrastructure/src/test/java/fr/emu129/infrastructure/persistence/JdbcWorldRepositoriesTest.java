@@ -221,6 +221,20 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void npcsDrawnWithAClassBodyWearSomethingVisible() {
+        // Corps de classe (10 à 121) : sans coiffe, cape, familier ni bouclier, le PNJ apparaît nu (l'arme ne se
+        // voit pas sur le personnage).
+        List<String> naked = jdbc.queryForList("""
+                SELECT DISTINCT t.name FROM npc_templates t JOIN npc_placements p ON p.template_id = t.id
+                WHERE t.gfx_id < 200 AND COALESCE(t.hat_gfx, 0) = 0 AND COALESCE(t.cape_gfx, 0) = 0
+                  AND COALESCE(t.pet_gfx, 0) = 0 AND COALESCE(t.shield_gfx, 0) = 0""", String.class);
+        assertThat(naked).isEmpty();
+
+        NpcTemplate bowSeller = new JdbcNpcRepository(jdbc).findTemplates(Set.of(2000)).get(2000);
+        assertThat(bowSeller.accessories()).isEqualTo("58,21bc,2e8,0,0");
+    }
+
+    @Test
     void dungeonsChainTheirRoomsFromTheGatekeeper() {
         JdbcDungeonRepository dungeons = new JdbcDungeonRepository(jdbc);
         JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);

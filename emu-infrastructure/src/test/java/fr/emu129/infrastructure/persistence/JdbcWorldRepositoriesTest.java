@@ -504,6 +504,7 @@ class JdbcWorldRepositoriesTest {
         assertThat(jobs.jobs()).hasSize(33);
         assertThat(jobs.job(2).orElseThrow().name()).isEqualTo("Bûcheron");
         assertThat(jobs.job(43).orElseThrow().baseJobId()).hasValue(17);
+        assertThat(jobs.job(28).orElseThrow().isSpecialization()).as("farmer is a base job").isFalse();
         assertThat(jobs.experience().floorOf(2)).isEqualTo(50);
         assertThat(jobs.experience().floorOf(100)).isEqualTo(581_687);
         assertThat(jobs.experience().maxLevel()).isEqualTo(100);

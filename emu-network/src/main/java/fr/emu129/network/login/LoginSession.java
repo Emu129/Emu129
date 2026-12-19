@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.account.AuthenticationResult;
 import fr.emu129.application.port.out.GameTicket;
+import fr.emu129.application.port.out.LoginToken;
 import fr.emu129.domain.account.Account;
 import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.transport.ConnectionSession;
@@ -24,7 +25,8 @@ import fr.emu129.protocol.outgoing.ServerStatus;
 
 /**
  * Une connexion au serveur de connexion. Les trois premiers messages sont positionnels
- * (version, compte, mot de passe chiffré) ; une fois identifié, le client choisit son serveur.
+ * (version, compte, mot de passe chiffré) ; une fois identifié, le client choisit son serveur. Le client
+ * navigateur peut envoyer, à la place du mot de passe, un jeton de connexion obtenu par la session du site.
  */
 public final class LoginSession implements ConnectionSession {
 
@@ -93,14 +95,26 @@ public final class LoginSession implements ConnectionSession {
             sink.sendAndClose(new LoginResponse.InvalidCredentials());
             return;
         }
-        AuthenticationResult result = useCases.authenticateAccount().authenticate(username, password);
+        boolean withToken = LoginToken.looksLike(password);
+        AuthenticationResult result = withToken
+                ? useCases.loginTokens().authenticateWithToken(username, password)
+                : new AuthenticationResult.InvalidCredentials();
+        if (result instanceof AuthenticationResult.InvalidCredentials) {
+            // pas un jeton valable : peut-être un vrai mot de passe qui commence comme un jeton
+            withToken = false;
+            result = useCases.authenticateAccount().authenticate(username, password);
+        }
         switch (result) {
             case AuthenticationResult.Authenticated authenticated -> {
                 // Comme en 1.29 : une connexion depuis un autre poste coupe la précédente, puis le client
                 // affiche « Tu viens de déconnecter un personnage utilisant déjà ce compte. » et se reconnecte.
                 if (connections.disconnectOthers(authenticated.account().id(), sink)) {
+                    // le jeton reste valable : le client le renvoie en se reconnectant
                     sink.sendAndClose(new LoginResponse.PreviousConnectionClosed());
                     return;
+                }
+                if (withToken) {
+                    useCases.loginTokens().consumeLoginToken(password);
                 }
                 welcome(authenticated.account());
             }

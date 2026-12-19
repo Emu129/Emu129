@@ -45,6 +45,7 @@ import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
 import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
 import fr.emu129.infrastructure.ticket.InMemoryGameTicketStore;
+import fr.emu129.infrastructure.ticket.InMemoryLoginTokenStore;
 
 /** Câblage des adaptateurs de sortie. La source de données et Flyway viennent de Spring Boot. */
 @Configuration(proxyBeanMethods = false)
@@ -106,6 +107,11 @@ class InfrastructureConfiguration {
     @Bean
     InMemoryGameTicketStore gameTicketStore(EmuProperties properties) {
         return new InMemoryGameTicketStore(Clock.systemUTC(), properties.network().ticketTimeToLive());
+    }
+
+    @Bean
+    InMemoryLoginTokenStore loginTokenStore(EmuProperties properties) {
+        return new InMemoryLoginTokenStore(Clock.systemUTC(), properties.network().loginTokenTimeToLive());
     }
 
     @Bean

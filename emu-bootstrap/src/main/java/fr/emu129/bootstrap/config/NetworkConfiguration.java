@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 
 import fr.emu129.application.port.in.account.AuthenticateAccountUseCase;
 import fr.emu129.application.port.in.account.IssueGameTicketUseCase;
+import fr.emu129.application.port.in.account.LoginTokenUseCase;
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.chat.ChatCommandUseCase;
@@ -80,11 +81,11 @@ class NetworkConfiguration {
     @Bean
     LoginServer loginServer(EmuProperties properties, GameServer gameServer, AccountConnections connections,
                             AuthenticateAccountUseCase authenticateAccount, CountCharactersUseCase countCharacters,
-                            IssueGameTicketUseCase issueGameTicket) {
+                            IssueGameTicketUseCase issueGameTicket, LoginTokenUseCase loginTokens) {
         EmuProperties.Login login = properties.login();
         LoginSettings settings = new LoginSettings(login.clientVersion(), login.serverId(), login.subscriptionMillis(),
                 properties.network().publicAddress(), login.encryptedAddress());
-        LoginUseCases useCases = new LoginUseCases(authenticateAccount, countCharacters, issueGameTicket);
+        LoginUseCases useCases = new LoginUseCases(authenticateAccount, countCharacters, issueGameTicket, loginTokens);
         SecureRandom random = new SecureRandom();
         return new LoginServer(new TcpServer(tcpSettings("login", properties, login.port()),
                 sink -> new LoginSession(sink, settings, useCases, gameServer.server()::boundPort, random,

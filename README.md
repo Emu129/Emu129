@@ -232,7 +232,13 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   journée sans activité, perdues au redémarrage), cookie `HttpOnly` et `SameSite=Strict`, cinq essais de mot de passe
   par quart d'heure et par compte. Routes : `POST/GET/DELETE /api/session`, `GET /api/session/game-master` (204 pour un maître du jeu, sert au site à protéger le wiki des maîtres du jeu), `GET /api/account`,
   `POST /api/account/password`, `POST /api/account/secret`, `GET/POST /api/admin/accounts`,
-  `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`.
+  `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`, `POST /api/session/play-token`.
+- Jeu navigateur connecté avec la session du site : `POST /api/session/play-token` donne au joueur connecté sur le site
+  son nom de compte et un jeton à usage unique (`~` suivi de 24 caractères). La page `/play` le passe au client, qui
+  l'envoie au serveur de connexion à la place du mot de passe : le joueur arrive directement à ses personnages. Le jeton
+  ne vaut que pour ce compte, expire au bout de `emu.network.login-token-time-to-live` (5 minutes) et ne sert qu'une
+  fois ; il reste valable le temps de la reconnexion automatique qui suit « Tu viens de déconnecter un personnage
+  utilisant déjà ce compte ». Un compte banni est refusé. Le client de bureau garde le login classique.
 - Encyclopédie du site : sur le même port, en lecture seule et sans connexion, les monstres (grades, butin, zones),
   les objets (effets, conditions, panoplie, recette, monstres qui les laissent) et les panoplies (objets, bonus) de la
   base monde, pour la page **Encyclopédie** du site. Les textes des effets, les descriptions et les familles de

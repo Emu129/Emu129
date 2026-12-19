@@ -37,13 +37,16 @@ public record EmuProperties(
     /**
      * @param bindAddress   adresse d'écoute des serveurs (127.0.0.1 = ce PC uniquement)
      * @param publicAddress adresse IPv4 annoncée au client pour rejoindre le serveur de jeu
+     * @param loginTokenTimeToLive durée de validité du jeton qui connecte le jeu navigateur avec la session du site
+     *                             (le client charge le jeu avant de l'envoyer)
      */
     public record Network(
             @NotBlank @DefaultValue("127.0.0.1") String bindAddress,
             @Pattern(regexp = IPV4) @DefaultValue("127.0.0.1") String publicAddress,
             @Min(256) @DefaultValue("8192") int maxFrameLength,
             @NotNull @DefaultValue("30m") Duration idleTimeout,
-            @NotNull @DefaultValue("1m") Duration ticketTimeToLive) {
+            @NotNull @DefaultValue("1m") Duration ticketTimeToLive,
+            @NotNull @DefaultValue("5m") Duration loginTokenTimeToLive) {
     }
 
     public record Login(

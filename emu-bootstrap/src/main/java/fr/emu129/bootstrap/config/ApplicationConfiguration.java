@@ -22,6 +22,7 @@ import fr.emu129.application.port.out.EncyclopediaTexts;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameTicketStore;
+import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
@@ -42,6 +43,7 @@ import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.service.account.AdministerAccountsService;
 import fr.emu129.application.service.account.AuthenticateAccountService;
 import fr.emu129.application.service.account.IssueGameTicketService;
+import fr.emu129.application.service.account.LoginTokenService;
 import fr.emu129.application.service.account.ManageOwnAccountService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
@@ -147,6 +149,12 @@ class ApplicationConfiguration {
     @Bean
     IssueGameTicketService issueGameTicketService(GameTicketStore tickets) {
         return new IssueGameTicketService(tickets);
+    }
+
+    @Bean
+    LoginTokenService loginTokenService(LoginTokenStore tokens, AccountRepository accounts,
+                                        DomainEventPublisher events) {
+        return new LoginTokenService(tokens, accounts, events);
     }
 
     @Bean

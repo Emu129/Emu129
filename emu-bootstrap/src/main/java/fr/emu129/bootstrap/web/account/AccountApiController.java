@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import fr.emu129.application.port.in.account.AccountUpdateResult;
 import fr.emu129.application.port.in.account.AuthenticateAccountUseCase;
 import fr.emu129.application.port.in.account.AuthenticationResult;
+import fr.emu129.application.port.in.account.LoginTokenUseCase;
 import fr.emu129.application.port.in.account.ManageOwnAccountUseCase;
 import fr.emu129.domain.account.Account;
 
@@ -33,14 +34,17 @@ class AccountApiController {
     private final CurrentAccount currentAccount;
     private final WebSessions sessions;
     private final LoginThrottle throttle;
+    private final LoginTokenUseCase loginTokens;
 
     AccountApiController(AuthenticateAccountUseCase authenticate, ManageOwnAccountUseCase ownAccount,
-                         CurrentAccount currentAccount, WebSessions sessions, LoginThrottle throttle) {
+                         CurrentAccount currentAccount, WebSessions sessions, LoginThrottle throttle,
+                         LoginTokenUseCase loginTokens) {
         this.authenticate = authenticate;
         this.ownAccount = ownAccount;
         this.currentAccount = currentAccount;
         this.sessions = sessions;
         this.throttle = throttle;
+        this.loginTokens = loginTokens;
     }
 
     record LoginRequest(String username, String password) {
@@ -58,6 +62,9 @@ class AccountApiController {
     }
 
     record AccountView(Me account, String secretQuestion, List<CharacterView> characters) {
+    }
+
+    record PlayToken(String username, String token) {
     }
 
     record PasswordChange(String currentPassword, String newPassword) {
@@ -102,6 +109,18 @@ class AccountApiController {
     ResponseEntity<Object> gameMaster(HttpServletRequest request) {
         return currentAccount.resolve(request)
                 .map(account -> account.isGameMaster() ? ResponseEntity.noContent().build() : ApiErrors.forbidden())
+                .orElseGet(ApiErrors::unauthorized);
+    }
+
+    /**
+     * Jeton à usage unique pour la page /play (même domaine, donc avec le cookie de session) : le client navigateur
+     * l'envoie au serveur de connexion à la place du mot de passe. 401 sans session : la page garde le login classique.
+     */
+    @PostMapping("/session/play-token")
+    ResponseEntity<Object> playToken(HttpServletRequest request) {
+        return currentAccount.resolve(request)
+                .<ResponseEntity<Object>>map(account -> ResponseEntity.ok(new PlayToken(account.username().value(),
+                        loginTokens.issueLoginToken(account.id()).value())))
                 .orElseGet(ApiErrors::unauthorized);
     }
 

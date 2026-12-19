@@ -120,4 +120,18 @@ class AccountApiTest {
         assertThat(send(admin, "DELETE", "/api/session", null).statusCode()).isEqualTo(204);
         assertThat(send(admin, "GET", "/api/session", null).statusCode()).isEqualTo(401);
     }
+
+    @Test
+    void aSignedInPlayerGetsASingleUseTokenForTheBrowserGame() throws Exception {
+        assertThat(send(browser(), "POST", "/api/session/play-token", null).statusCode()).isEqualTo(401);
+
+        HttpClient player = browser();
+        assertThat(send(player, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}")
+                .statusCode()).isEqualTo(200);
+        HttpResponse<String> first = send(player, "POST", "/api/session/play-token", null);
+        assertThat(first.statusCode()).isEqualTo(200);
+        assertThat(first.body()).contains("\"username\":\"admin\"").containsPattern("\"token\":\"~[a-z0-9]{24}\"");
+        // chaque appel donne un nouveau jeton
+        assertThat(send(player, "POST", "/api/session/play-token", null).body()).isNotEqualTo(first.body());
+    }
 }

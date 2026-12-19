@@ -218,6 +218,49 @@ class JobsTest {
     }
 
     @Test
+    void gameMastersRaiseEveryJobAtOnceAndKeepTheLevelOfKnownJobs() {
+        console.execute(player.id(), "JOB bucheron 30");
+        console.execute(player.id(), "JOB mineur 30");
+
+        assertThat(level(console.execute(player.id(), "JOBUP"))).isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(jobs.of(player.id()).all()).extracting(CharacterJob::level).containsExactly(100, 100);
+        assertThat(level(console.execute(player.id(), "JOBUP 50 Bucheron"))).isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(jobs.of(player.id()).all()).extracting(CharacterJob::level).containsExactly(50, 50);
+
+        assertThat(level(console.execute(player.id(), "JOB bucheron"))).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(jobs.of(player.id()).find(LUMBERJACK).orElseThrow().level()).isEqualTo(50);
+        assertThat(level(console.execute(player.id(), "JOB bucheron MAX"))).isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(jobs.of(player.id()).find(LUMBERJACK).orElseThrow().level()).isEqualTo(100);
+        assertThat(level(console.execute(player.id(), "JOBUP 101"))).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(level(console.execute(player.id(), "JOBUP 100 Inconnu"))).isEqualTo(ConsoleReply.Level.ERROR);
+    }
+
+    @Test
+    void gameMastersGiveJobExperienceWithoutTheServerRate() {
+        console.execute(player.id(), "JOB bucheron");
+        connection.received().clear();
+
+        assertThat(level(console.execute(player.id(), "JOBXP bucheron 250"))).isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(jobs.of(player.id()).find(LUMBERJACK)).contains(new CharacterJob(LUMBERJACK, 3, 250, 0));
+        assertThat(connection.received()).contains(new GameNotification.JobLevelReached(LUMBERJACK, 3));
+        assertThat(level(console.execute(player.id(), "JOBXP mineur 10"))).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(level(console.execute(player.id(), "JOBXP bucheron -5"))).isEqualTo(ConsoleReply.Level.ERROR);
+    }
+
+    @Test
+    void gameMastersForgetEveryJobAtOnce() {
+        console.execute(player.id(), "JOB bucheron 30");
+        console.execute(player.id(), "JOB pecheur 30");
+        connection.received().clear();
+
+        assertThat(level(console.execute(player.id(), "UNJOB TOUS"))).isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(jobs.of(player.id()).isEmpty()).isTrue();
+        assertThat(connection.received()).contains(new GameNotification.JobForgotten(LUMBERJACK),
+                new GameNotification.JobForgotten(FISHERMAN));
+        assertThat(level(console.execute(player.id(), "UNJOB TOUS"))).isEqualTo(ConsoleReply.Level.ERROR);
+    }
+
+    @Test
     void theSelectedCharacterCarriesItsJobBookAndPods() {
         jobs.setLevel(player.id(), LUMBERJACK, 10);
 
@@ -230,5 +273,10 @@ class JobsTest {
             assertThat(progress.skills()).extracting(skill -> skill.skillId()).containsExactly(6, 39, 101);
             assertThat(progress.craftSlots()).isEqualTo(3);
         });
+    }
+
+    private static ConsoleReply.Level level(ConsoleReply reply) {
+        assertThat(reply.lines()).hasSize(1);
+        return reply.lines().getFirst().level();
     }
 }

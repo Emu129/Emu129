@@ -221,12 +221,12 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
-    void npcsDrawnWithAClassBodyWearSomethingVisible() {
-        // Corps de classe (10 à 121) : sans coiffe, cape, familier ni bouclier, le PNJ apparaît nu (l'arme ne se
-        // voit pas sur le personnage).
+    void dutyFreeSellersWearSomethingVisible() {
+        // Vendeurs créés pour le Duty Free (2000 et plus) : sans coiffe, cape, familier ni bouclier, ils apparaissent
+        // nus (l'arme ne se voit pas sur le personnage). Les PNJ officiels restent comme sur l'officiel.
         List<String> naked = jdbc.queryForList("""
                 SELECT DISTINCT t.name FROM npc_templates t JOIN npc_placements p ON p.template_id = t.id
-                WHERE t.gfx_id < 200 AND COALESCE(t.hat_gfx, 0) = 0 AND COALESCE(t.cape_gfx, 0) = 0
+                WHERE t.id >= 2000 AND COALESCE(t.hat_gfx, 0) = 0 AND COALESCE(t.cape_gfx, 0) = 0
                   AND COALESCE(t.pet_gfx, 0) = 0 AND COALESCE(t.shield_gfx, 0) = 0""", String.class);
         assertThat(naked).isEmpty();
 

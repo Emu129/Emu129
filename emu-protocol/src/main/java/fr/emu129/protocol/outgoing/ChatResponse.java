@@ -62,7 +62,12 @@ public sealed interface ChatResponse extends ServerMessage {
         }
     }
 
-    /** BAT : ligne de la console des maîtres du jeu. Type 0 information, 1 erreur, 2 réussite. */
+    /**
+     * BAT : ligne de la console des maîtres du jeu. Type 0 information, 1 erreur, 2 réussite.
+     * Le client ajoute la ligne telle quelle au HTML de la console : &lt;, &gt; et &amp; sont échappés. Sans cela, les
+     * usages comme « ITEMSET &lt;numéro|nom&gt; » disparaissaient, et sous Ruffle la console ne montrait plus rien
+     * (son analyseur HTML s'arrête à la première balise qu'il ne comprend pas).
+     */
     record ConsoleMessage(int type, String text) implements ChatResponse {
 
         public ConsoleMessage {
@@ -71,7 +76,11 @@ public sealed interface ChatResponse extends ServerMessage {
 
         @Override
         public String encode() {
-            return "BAT" + type + text;
+            return "BAT" + type + escapeHtml(text);
+        }
+
+        private static String escapeHtml(String text) {
+            return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
         }
     }
 }

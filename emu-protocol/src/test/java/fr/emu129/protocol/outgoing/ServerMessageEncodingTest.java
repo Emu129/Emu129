@@ -212,6 +212,9 @@ class ServerMessageEncodingTest {
                 .isEqualTo("GDM|7411|0711291819|6b6579");
         assertThat(new ChatResponse.ChannelsEnabled("*#%!pi$:?^").encode()).isEqualTo("cC+*#%!pi$:?^");
         assertThat(new ChatResponse.InfoMessage("189", "").encode()).isEqualTo("Im189");
+        assertThat(new ChatResponse.ConsoleMessage(0, "ITEMSET <numéro|nom> [MAX] : panoplie & co").encode())
+                .as("the client inserts console lines into HTML")
+                .isEqualTo("BAT0ITEMSET &lt;numéro|nom&gt; [MAX] : panoplie &amp; co");
         assertThat(new ChatResponse.InfoMessage("0153", "127.0.0.1").encode()).isEqualTo("Im0153;127.0.0.1");
     }
 

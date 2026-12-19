@@ -1,5 +1,6 @@
 package fr.emu129.bootstrap.config;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
 
@@ -7,8 +8,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import fr.emu129.application.port.out.LoginScreenRepository;
 import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
 import fr.emu129.infrastructure.schedule.ExecutorFightScheduler;
+import fr.emu129.infrastructure.client.RssLoginNewsFeed;
 import fr.emu129.infrastructure.client.SwfClientMapLibrary;
 import fr.emu129.infrastructure.event.InMemoryEventBus;
 import fr.emu129.infrastructure.lang.LangFiles;
@@ -85,9 +88,12 @@ class InfrastructureConfiguration {
         return LangTitleCatalog.french(Path.of(properties.lang().directory()).toAbsolutePath().normalize());
     }
 
+    // Les news viennent du flux du site quand emu.server.news-feed est réglé, sinon de la table login_news.
     @Bean
-    JdbcLoginScreenRepository loginScreenRepository(JdbcClient jdbc) {
-        return new JdbcLoginScreenRepository(jdbc);
+    LoginScreenRepository loginScreenRepository(JdbcClient jdbc, EmuProperties properties) {
+        JdbcLoginScreenRepository database = new JdbcLoginScreenRepository(jdbc);
+        String feed = properties.server().newsFeed();
+        return feed.isBlank() ? database : RssLoginNewsFeed.fromUrl(database, URI.create(feed), Clock.systemUTC());
     }
 
     @Bean

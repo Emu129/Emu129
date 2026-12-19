@@ -217,6 +217,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   au survol, lien, position). Le serveur les sert sur `/dofus/news.xml` et `/dofus/banners.txt`, que le client
   Emu129 demande à son serveur de données. Sans encart, le client garde ses œufs de Dofus. Exemple :
   `INSERT INTO login_news (title, link) VALUES ('Serveur ouvert !', 'https://…');`
+  Avec `emu.server.news-feed` (variable `EMU_SERVER_NEWSFEED`), les news viennent plutôt d'un flux RSS : celui du
+  [site](https://github.com/Emu129/Emu129-site), `https://dofus.rawz06.fr/news.xml`, pour que les news écrites sur le
+  site s'affichent aussi en jeu. Le flux est relu toutes les cinq minutes ; s'il ne répond pas, les dernières news lues
+  restent, et à défaut celles de `login_news`. Les encarts du bas viennent toujours de la base.
 - Panel admin : avec un compte maître du jeu, **Maj + clic** sur un personnage (le tien ou un autre, ou son nom
   dans le tchat) ouvre un menu qui donne accès à toutes les commandes de la console sans les taper :
   téléportations rapides (Incarnam, Astrub, Bonta, Brâkmar, village d'Amakna, tous les zaaps), donjons, choix

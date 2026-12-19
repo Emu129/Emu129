@@ -304,7 +304,7 @@ d'actions que l'original (seul `guilds` change : son `VERSION` interne, 91, ne c
 
 ## Lancer avec Docker
 
-Chaque commit sur `main` publie une image prête à l'emploi sur `ghcr.io/rawz06/emu129`, taguée `latest` et
+Chaque commit sur `main` publie une image prête à l'emploi sur `ghcr.io/emu129/emu129`, taguée `latest` et
 `sha-<commit>`. Le package doit rester **privé** : `lang/` et les migrations du monde contiennent des données
 d'Ankama.
 
@@ -317,13 +317,13 @@ d'Ankama.
 2. Récupère l'image et lance-la (PowerShell, adapte les chemins à ton dossier) :
 
    ```
-   docker pull ghcr.io/rawz06/emu129:latest
+   docker pull ghcr.io/emu129/emu129:latest
    docker run -d --name emu129 --restart unless-stopped `
      -p 450:450 -p 5555:5555 -p 8080:8080 `
      -v emu129-data:/emu129 `
      -v "C:\Users\user\Documents\DOFUS SERVEUR PRIVE\Eratz\Eratz\Dofus:/dofus/client" `
      -e EMU_SERVER_NAME="Mon serveur" `
-     ghcr.io/rawz06/emu129:latest
+     ghcr.io/emu129/emu129:latest
    ```
 
 3. Lance le client en configuration **Local**, comme sans Docker. Journaux : `docker logs -f emu129`.
@@ -349,7 +349,7 @@ Construire l'image soi-même : `docker build -t emu129 .`
 Après chaque push sur `main`, une fois l'image `latest` publiée, la CI appelle le webhook de déploiement Dokploy :
 le serveur hébergé se met à jour tout seul. L'URL du webhook est dans le secret `DOKPLOY_DEPLOY_URL` du dépôt
 (Settings, Secrets and variables, Actions) ; sans lui, la CI publie l'image sans déployer. Le client navigateur
-([Emu129-client-ruffle](https://github.com/RawZ06/Emu129-client-ruffle)) fait de même avec son propre secret.
+([Emu129-client-ruffle](https://github.com/Emu129/Emu129-client-ruffle)) fait de même avec son propre secret.
 
 ## Architecture
 

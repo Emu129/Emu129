@@ -437,6 +437,10 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findById(7196).orElseThrow().superType()).isEqualTo(ItemSuperType.SHIELD);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_templates WHERE id IN (7196, 9924, 10957, 11472)",
                 Integer.class)).isEqualTo(4);
+        assertThat(templates.isCosmetic(10958)).isTrue();
+        // La Kaskwette est un apparat sur Retro, un chapeau ordinaire en 1.29.1.
+        assertThat(templates.isCosmetic(9653)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_cosmetics", Integer.class)).isEqualTo(616);
     }
 
     @Test

@@ -94,6 +94,17 @@ class AccountApiController {
                 .orElseGet(ApiErrors::unauthorized);
     }
 
+    /**
+     * 204 pour un maître du jeu connecté, 401 sinon connecté, 403 pour un joueur. Le nginx du site s'en sert
+     * (auth_request) pour ne servir les pages du wiki réservées aux maîtres du jeu qu'à eux.
+     */
+    @GetMapping("/session/game-master")
+    ResponseEntity<Object> gameMaster(HttpServletRequest request) {
+        return currentAccount.resolve(request)
+                .map(account -> account.isGameMaster() ? ResponseEntity.noContent().build() : ApiErrors.forbidden())
+                .orElseGet(ApiErrors::unauthorized);
+    }
+
     @DeleteMapping("/session")
     ResponseEntity<Object> logout(HttpServletRequest request, HttpServletResponse response) {
         sessions.close(CurrentAccount.token(request));

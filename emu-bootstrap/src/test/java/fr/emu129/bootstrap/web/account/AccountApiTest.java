@@ -78,6 +78,8 @@ class AccountApiTest {
         assertThat(login.headers().firstValue("Set-Cookie")).hasValueSatisfying(cookie ->
                 assertThat(cookie).contains("HttpOnly").contains("SameSite=Strict").contains("Path=/api"));
 
+        assertThat(send(admin, "GET", "/api/session/game-master", null).statusCode()).isEqualTo(204);
+
         HttpResponse<String> created = send(admin, "POST", "/api/admin/accounts",
                 "{\"username\":\"Nouveau\",\"password\":\"motdepasse\",\"nickname\":\"Nouveau\",\"gameMasterLevel\":0}");
         assertThat(created.statusCode()).isEqualTo(201);
@@ -92,6 +94,8 @@ class AccountApiTest {
         assertThat(send(player, "GET", "/api/account", null).body())
                 .contains("\"nickname\":\"Nouveau\"").contains("\"characters\":[]");
         assertThat(send(player, "GET", "/api/admin/accounts", null).statusCode()).isEqualTo(403);
+        assertThat(send(player, "GET", "/api/session/game-master", null).statusCode()).isEqualTo(403);
+        assertThat(send(browser(), "GET", "/api/session/game-master", null).statusCode()).isEqualTo(401);
         assertThat(send(player, "POST", "/api/account/password",
                 "{\"currentPassword\":\"motdepasse\",\"newPassword\":\"autremot\"}").statusCode()).isEqualTo(204);
         assertThat(passwordHasher.matches("autremot",

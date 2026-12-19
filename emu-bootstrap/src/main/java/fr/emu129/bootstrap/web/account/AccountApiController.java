@@ -107,7 +107,7 @@ class AccountApiController {
 
     @DeleteMapping("/session")
     ResponseEntity<Object> logout(HttpServletRequest request, HttpServletResponse response) {
-        sessions.close(CurrentAccount.token(request));
+        CurrentAccount.tokens(request).forEach(sessions::close);
         CurrentAccount.clearCookie(request, response);
         return ResponseEntity.noContent().build();
     }
@@ -133,7 +133,7 @@ class AccountApiController {
                     change.newPassword());
             if (result instanceof AccountUpdateResult.Updated) {
                 // les autres navigateurs connectés avec l'ancien mot de passe sont déconnectés
-                sessions.closeAll(account.id(), CurrentAccount.token(request));
+                sessions.closeAll(account.id(), currentAccount.token(request));
             }
             return ApiErrors.of(result);
         }).orElseGet(ApiErrors::unauthorized);

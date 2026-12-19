@@ -88,7 +88,7 @@ class AdminAccountsApiController {
             AccountId target = new AccountId(id);
             AccountUpdateResult result = administer.resetPassword(target, reset.password());
             if (result instanceof AccountUpdateResult.Updated) {
-                sessions.closeAll(target, CurrentAccount.token(request));
+                sessions.closeAll(target, currentAccount.token(request));
             }
             return ApiErrors.of(result);
         });

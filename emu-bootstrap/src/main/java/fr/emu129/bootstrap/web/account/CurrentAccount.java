@@ -2,6 +2,7 @@ package fr.emu129.bootstrap.web.account;
 
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.http.HttpHeaders;
@@ -23,7 +24,10 @@ import jakarta.servlet.http.HttpServletResponse;
 class CurrentAccount {
 
     static final String COOKIE = "emu129_session";
-    private static final String COOKIE_PATH = "/api";
+    // "/" et pas "/api" : le site protège aussi ses pages du wiki des maîtres du jeu avec ce cookie
+    private static final String COOKIE_PATH = "/";
+    // Chemin des premiers cookies : effacé à chaque connexion et déconnexion
+    private static final String LEGACY_COOKIE_PATH = "/api";
 
     private final WebSessions sessions;
     private final AccountRepository accounts;
@@ -44,29 +48,42 @@ class CurrentAccount {
         return account;
     }
 
-    static String token(HttpServletRequest request) {
+    /**
+     * Le jeton de session encore valable parmi les cookies reçus. Un navigateur peut en envoyer plusieurs du même
+     * nom (un ancien cookie sur /api passe avant celui de /) : on garde le premier que les sessions connaissent.
+     */
+    String token(HttpServletRequest request) {
+        List<String> tokens = tokens(request);
+        return tokens.stream().filter(token -> sessions.resolve(token).isPresent()).findFirst()
+                .orElse(tokens.isEmpty() ? null : tokens.get(0));
+    }
+
+    static List<String> tokens(HttpServletRequest request) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) {
-            return null;
+            return List.of();
         }
         return Arrays.stream(cookies).filter(cookie -> COOKIE.equals(cookie.getName()))
-                .map(Cookie::getValue).findFirst().orElse(null);
+                .map(Cookie::getValue).toList();
     }
 
     static void writeCookie(HttpServletRequest request, HttpServletResponse response, String token) {
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, token, WebSessions.IDLE_TIMEOUT).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE,
+                cookie(request, token, COOKIE_PATH, WebSessions.IDLE_TIMEOUT).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, "", LEGACY_COOKIE_PATH, Duration.ZERO).toString());
     }
 
     static void clearCookie(HttpServletRequest request, HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, "", Duration.ZERO).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, "", COOKIE_PATH, Duration.ZERO).toString());
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie(request, "", LEGACY_COOKIE_PATH, Duration.ZERO).toString());
     }
 
-    private static ResponseCookie cookie(HttpServletRequest request, String value, Duration maxAge) {
+    private static ResponseCookie cookie(HttpServletRequest request, String value, String path, Duration maxAge) {
         return ResponseCookie.from(COOKIE, value)
                 .httpOnly(true)
                 .secure(isHttps(request))
                 .sameSite("Strict")
-                .path(COOKIE_PATH)
+                .path(path)
                 .maxAge(maxAge)
                 .build();
     }

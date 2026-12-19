@@ -76,7 +76,7 @@ class AccountApiTest {
         assertThat(login.statusCode()).isEqualTo(200);
         assertThat(login.body()).contains("\"gameMaster\":true");
         assertThat(login.headers().firstValue("Set-Cookie")).hasValueSatisfying(cookie ->
-                assertThat(cookie).contains("HttpOnly").contains("SameSite=Strict").contains("Path=/api"));
+                assertThat(cookie).contains("HttpOnly").contains("SameSite=Strict").contains("Path=/;"));
 
         assertThat(send(admin, "GET", "/api/session/game-master", null).statusCode()).isEqualTo(204);
 
@@ -108,6 +108,14 @@ class AccountApiTest {
         assertThat(send(player, "GET", "/api/account", null).statusCode()).isEqualTo(401);
         assertThat(send(player, "POST", "/api/session",
                 "{\"username\":\"nouveau\",\"password\":\"autremot\"}").body()).contains("banned");
+
+        // un ancien cookie sur /api, envoyé avant le bon, ne fait pas perdre la session
+        String token = login.headers().allValues("Set-Cookie").get(0).replaceAll("^emu129_session=([^;]+);.*$", "$1");
+        HttpResponse<String> withLegacyCookie = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + port + "/api/session/game-master"))
+                .header("Cookie", "emu129_session=stale; emu129_session=" + token).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(withLegacyCookie.statusCode()).isEqualTo(204);
 
         assertThat(send(admin, "DELETE", "/api/session", null).statusCode()).isEqualTo(204);
         assertThat(send(admin, "GET", "/api/session", null).statusCode()).isEqualTo(401);

@@ -466,6 +466,7 @@ class JdbcWorldRepositoriesTest {
             assertThat(maps.findPlace(map).orElseThrow()).satisfies(place -> {
                 assertThat(place.subArea()).isEqualTo("Zone Duty Free");
                 assertThat(place.area()).isEqualTo("Duty Free");
+                assertThat(place.superArea()).isEqualTo("Duty Free");
             });
         }
         assertThat(exits.findOnMap(10114)).hasSize(4);

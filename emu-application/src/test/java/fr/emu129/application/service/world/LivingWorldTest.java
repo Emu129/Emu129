@@ -70,6 +70,7 @@ class LivingWorldTest {
     private static final int ASTRUB = 7411;
     private static final int AMAKNA = 7412;
     private static final int EMPTY = 7413;
+    private static final int DUTY_FREE = 10114;
     private static final String WALKABLE = "HhGaeaaaaa";
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
@@ -101,7 +102,8 @@ class LivingWorldTest {
     private final PlayerCharacter player;
 
     LivingWorldTest() {
-        maps.saveAll(List.of(map(ASTRUB), map(AMAKNA), map(EMPTY)));
+        maps.saveAll(List.of(map(ASTRUB), map(AMAKNA), map(EMPTY), map(DUTY_FREE)));
+        maps.place(DUTY_FREE, "Zone Duty Free", "Duty Free", "Duty Free");
         npcs.saveTemplates(List.of(
                 new NpcTemplate(100, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, 1),
                 new NpcTemplate(101, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1),
@@ -123,7 +125,8 @@ class LivingWorldTest {
         monsters.saveMonsters(List.of(new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2))));
         monsters.saveRules(List.of(new MapMonsterRules(ASTRUB, List.of(new MonsterGrade(31, 2)), 3, 2),
                 new MapMonsterRules(EMPTY, List.of(new MonsterGrade(31, 2)), 3, 2)));
-        zaaps.saveAll(List.of(new Zaap(new MapPosition(ASTRUB, 268)), new Zaap(new MapPosition(AMAKNA, 300))));
+        zaaps.saveAll(List.of(new Zaap(new MapPosition(ASTRUB, 268)), new Zaap(new MapPosition(AMAKNA, 300)),
+                new Zaap(new MapPosition(DUTY_FREE, 239))));
         player = characters.add(new CharacterDraft(new AccountId(1), new CharacterName("Voyageur"), Breed.IOP,
                 Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
                 new MapPosition(ASTRUB, 100)));
@@ -215,11 +218,12 @@ class LivingWorldTest {
     }
 
     @Test
-    void zaapListsEveryZaapAndTravelsForFree() {
+    void zaapListsTheZaapsOfItsSuperAreaAndTravelsForFree() {
         assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(ASTRUB, List.of(
                 new UseZaapUseCase.Destination(ASTRUB, 0), new UseZaapUseCase.Destination(AMAKNA, 0))));
 
         assertThat(zaap.travel(player.id(), EMPTY)).isEmpty();
+        assertThat(zaap.travel(player.id(), DUTY_FREE)).isEmpty();
         assertThat(zaap.travel(player.id(), AMAKNA)).hasValueSatisfying(teleported -> {
             assertThat(teleported.map().id()).isEqualTo(AMAKNA);
             assertThat(teleported.cellId()).isEqualTo(300);
@@ -227,6 +231,15 @@ class LivingWorldTest {
 
         teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
         assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.NoZaapHere());
+        assertThat(zaap.travel(player.id(), ASTRUB)).isEmpty();
+    }
+
+    @Test
+    void dutyFreeZaapOnlyLeadsToItself() {
+        teleport.teleport(player.id(), DUTY_FREE, OptionalInt.empty());
+
+        assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(DUTY_FREE, List.of(
+                new UseZaapUseCase.Destination(DUTY_FREE, 0))));
         assertThat(zaap.travel(player.id(), ASTRUB)).isEmpty();
     }
 

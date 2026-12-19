@@ -28,6 +28,10 @@ class LangTitleCatalogTest {
         assertThat(catalog.find(8).orElseThrow().text()).isEqualTo("Pourfendeur de Bworker");
         assertThat(catalog.find(1).orElseThrow().needsParameter()).isTrue();
         assertThat(catalog.find(9999)).isEmpty();
+        // Titres du staff, en couleur.
+        assertThat(catalog.find(55)).contains(new TitleTemplate(55, "Admin", 0xFF0000, 0));
+        assertThat(catalog.find(56)).contains(new TitleTemplate(56, "Dev", 0x33CC33, 0));
+        assertThat(catalog.find(57)).contains(new TitleTemplate(57, "Testeur", 0x3399FF, 0));
     }
 
     @Test

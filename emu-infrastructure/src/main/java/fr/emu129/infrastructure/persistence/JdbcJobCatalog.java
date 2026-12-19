@@ -106,9 +106,10 @@ public final class JdbcJobCatalog implements JobCatalog {
     private Catalog load() {
         Map<Integer, Job> jobs = new LinkedHashMap<>();
         jdbc.query("SELECT id, name, base_job_id FROM jobs ORDER BY id", row -> {
+            // wasNull() ne vaut que pour la dernière colonne lue : base_job_id doit être lue juste avant.
             int base = row.getInt("base_job_id");
-            jobs.put(row.getInt("id"), new Job(row.getInt("id"), row.getString("name"),
-                    row.wasNull() ? OptionalInt.empty() : OptionalInt.of(base)));
+            OptionalInt baseJobId = row.wasNull() ? OptionalInt.empty() : OptionalInt.of(base);
+            jobs.put(row.getInt("id"), new Job(row.getInt("id"), row.getString("name"), baseJobId));
         });
         Map<Integer, List<JobSkill>> skills = new HashMap<>();
         jdbc.query("""

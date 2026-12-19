@@ -194,6 +194,11 @@ final class SessionPlayerConnection implements PlayerConnection {
                     changed.characterId().value(), changed.ready()));
             case GameNotification.ExchangeClosed closed ->
                     sink.send(new InGameResponse.ExchangeClosed(closed.completed()));
+            case GameNotification.CraftEnded ended -> sink.send(new InGameResponse.CraftResult(
+                    InGameResponse.CraftResult.Outcome.valueOf(ended.result().name()), ended.templateId()));
+            case GameNotification.CraftLoopProgressed progressed ->
+                    sink.send(new InGameResponse.CraftLoopProgress(progressed.remaining()));
+            case GameNotification.CraftLoopEnded ended -> sink.send(new InGameResponse.CraftLoopEnd(ended.end().code()));
             case GameNotification.BankItemChanged changed ->
                     sink.send(new InGameResponse.StorageItemChanged(InGameMapper.toItem(changed.item())));
             case GameNotification.BankItemRemoved removed ->

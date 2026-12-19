@@ -628,6 +628,55 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** ECK3|cases;compétence : la fenêtre de fabrication d'un atelier s'ouvre. */
+    record WorkshopOpened(int slots, int skillId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ECK3|" + slots + ';' + skillId;
+        }
+    }
+
+    /**
+     * Issue d'une recette : EcK;modèle (objet fabriqué), EcEF (recette ratée) ou EcEI (la recette ne donne rien).
+     */
+    record CraftResult(Outcome outcome, int templateId) implements InGameResponse {
+
+        public enum Outcome {
+            CRAFTED,
+            FAILED,
+            NO_RECIPE
+        }
+
+        public CraftResult {
+            Objects.requireNonNull(outcome, "outcome");
+        }
+
+        @Override
+        public String encode() {
+            return switch (outcome) {
+                case CRAFTED -> "EcK;" + templateId;
+                case FAILED -> "EcEF";
+                case NO_RECIPE -> "EcEI";
+            };
+        }
+    }
+
+    /** EA&lt;restant&gt; : la recette est refaite encore une fois. */
+    record CraftLoopProgress(int remaining) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "EA" + remaining;
+        }
+    }
+
+    /** Ea&lt;raison&gt; : fin des recettes refaites (1 toutes faites, 2 arrêt, 3 plus d'ingrédients, 4 rien). */
+    record CraftLoopEnd(int reason) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "Ea" + reason;
+        }
+    }
+
     /** ECK1 : la table d'échange entre joueurs s'ouvre. */
     record TradeOpened() implements InGameResponse {
         @Override

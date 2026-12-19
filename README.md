@@ -17,7 +17,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15 ; les portes des
   maisons font entrer à l'intérieur (835 maisons sur 1 092 : les autres n'ont aucune carte reliée au reste du
-  monde). Les ateliers des métiers ne servent pas encore (recettes à venir).
+  monde).
 - Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
   apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
@@ -62,6 +62,14 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   niveau requis et un de plus tous les 5 niveaux (toujours un poisson à la pêche), affiche la quantité au-dessus du
   personnage et donne l'expérience de métier de la ressource. Tous les joueurs de la carte voient la ressource
   s'épuiser ; elle repousse trois minutes plus tard.
+- Ateliers (2 129 recettes du client, 31 ateliers) : avec le métier et son outil en main, l'atelier ouvre la fenêtre
+  de fabrication avec autant de cases que le niveau de métier (2 avant le niveau 10, puis 3 et une de plus tous les
+  20 niveaux, 9 au niveau 100). Valider consomme les ingrédients posés, même si la recette n'existe pas (« Cette
+  recette ne donne rien ») ou rate (« La recette est bonne mais a échoué »). Une recette qui laisse deux cases vides
+  réussit toujours, sinon 50 % avant le niveau 10, puis 54 % et 5 % de plus par dizaine. Réussie, elle donne l'objet
+  (effets tirés au hasard) et de l'expérience de métier selon le nombre d'ingrédients (table d'iCore : plus rien
+  quand la recette est trop simple pour le niveau). On peut refaire la recette plusieurs fois d'affilée et reposer
+  les ingrédients de la dernière. Pas encore : signature (rune de signature et « Fabriqué par »), forgemagie.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
@@ -206,7 +214,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : mode marchand et hôtels de vente, recettes et forgemagie, alignement et grades, guildes.
+Pas encore : mode marchand et hôtels de vente, forgemagie, alignement et grades, guildes.
 
 ## Lancer
 

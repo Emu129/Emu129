@@ -27,6 +27,9 @@ public final class InMemoryJobCatalog implements JobCatalog {
     /** Couper un frêne (niveau 1) et un châtaignier (niveau 10). */
     public static final int CUT_ASH = 6;
     public static final int CUT_CHESTNUT = 39;
+    /** Scier (atelier du bûcheron) : deux bois de frêne donnent une planche agglomérée. */
+    public static final int SAW = 101;
+    public static final int PLANK = 2_000;
     /** Bois de frêne et de châtaignier. */
     public static final int ASH_WOOD = 303;
     public static final int CHESTNUT_WOOD = 473;
@@ -45,7 +48,7 @@ public final class InMemoryJobCatalog implements JobCatalog {
         skills.put(LUMBERJACK, new ArrayList<>(List.of(
                 new JobSkill(CUT_ASH, LUMBERJACK, JobSkill.Kind.HARVEST, 1, 1, 2, true, 10),
                 new JobSkill(CUT_CHESTNUT, LUMBERJACK, JobSkill.Kind.HARVEST, 10, 1, 2, true, 15),
-                JobSkill.craft(101, LUMBERJACK))));
+                JobSkill.craft(SAW, LUMBERJACK))));
     }
 
     @Override
@@ -76,6 +79,12 @@ public final class InMemoryJobCatalog implements JobCatalog {
             case CUT_CHESTNUT -> OptionalInt.of(CHESTNUT_WOOD);
             default -> OptionalInt.empty();
         };
+    }
+
+    @Override
+    public OptionalInt recipe(int skillId, Map<Integer, Integer> ingredients) {
+        return skillId == SAW && ingredients.equals(Map.of(ASH_WOOD, 2)) ? OptionalInt.of(PLANK)
+                : OptionalInt.empty();
     }
 
     @Override

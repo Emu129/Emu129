@@ -284,6 +284,11 @@ final class InGameHandler {
                 }
             }
             case GameRequest.ExchangeKamas kamas -> useCases.exchange().offerKamas(character.id(), kamas.amount());
+            case GameRequest.CraftRepeat repeat -> useCases.exchange().repeatCraft(character.id(), repeat.times());
+            case GameRequest.CraftRepeatStop stop -> {
+                // Les recettes refaites le sont d'un coup : il n'y a rien à arrêter.
+            }
+            case GameRequest.CraftReplay replay -> useCases.exchange().replayCraft(character.id());
             default -> {
                 return false;
             }
@@ -618,6 +623,8 @@ final class InGameHandler {
         switch (result) {
             case UseInteractiveObjectUseCase.Started started -> LOGGER.debug("{} uses the object on cell {}",
                     character.name().value(), interaction.cellId());
+            case UseInteractiveObjectUseCase.WorkshopOpened workshop ->
+                    sink.send(new InGameResponse.WorkshopOpened(workshop.slots(), workshop.skillId()));
             case UseInteractiveObjectUseCase.Healed healed -> LOGGER.debug("{} regenerated {} life points",
                     character.name().value(), healed.points());
             case UseInteractiveObjectUseCase.Teleported teleported -> {

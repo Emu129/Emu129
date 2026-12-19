@@ -451,6 +451,9 @@ class JdbcWorldRepositoriesTest {
         assertThat(jobs.skill(6)).hasValueSatisfying(skill -> assertThat(skill.jobId()).isEqualTo(2));
         assertThat(jobs.resourceOf(6)).as("cutting an ash tree gives ash wood").hasValue(303);
         assertThat(jobs.resourceOf(101)).as("workshops harvest nothing").isEmpty();
+        assertThat(jobs.recipe(27, Map.of(285, 1, 311, 1))).as("bread: wheat flour and water").hasValue(468);
+        assertThat(jobs.recipe(101, Map.of(473, 2, 476, 2))).hasValue(2539);
+        assertThat(jobs.recipe(101, Map.of(285, 1, 311, 1))).as("not at the saw").isEmpty();
     }
 
     @Test

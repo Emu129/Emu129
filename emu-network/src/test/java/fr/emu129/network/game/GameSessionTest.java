@@ -31,6 +31,7 @@ import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
+import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
@@ -392,6 +393,21 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public WorkshopOpening openWorkshop(CharacterId characterId, int skillId) {
+                        return new WorkshopOpening.Opened(skillId, 2);
+                    }
+
+                    @Override
+                    public void repeatCraft(CharacterId characterId, int times) {
+                        exchanges.add("repeat " + times);
+                    }
+
+                    @Override
+                    public void replayCraft(CharacterId characterId) {
+                        exchanges.add("replay");
+                    }
+
+                    @Override
                     public void offerItem(CharacterId characterId, long itemId, int quantity) {
                         exchanges.add("offer " + itemId + "x" + quantity);
                     }
@@ -734,7 +750,14 @@ class GameSessionTest {
         session.onMessage("EMO+12|2");
         session.onMessage("EMO-1000|1");
         session.onMessage("EMG-50");
-        assertThat(exchanges).containsExactly("offer 12x2", "withdraw 1000x1", "kamas -50");
+        session.onMessage("EMR3");
+        session.onMessage("EMr");
+        session.onMessage("EL");
+        assertThat(exchanges).containsExactly("offer 12x2", "withdraw 1000x1", "kamas -50", "repeat 3", "replay");
+        connection.notify(new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED, 468));
+        connection.notify(new GameNotification.CraftLoopProgressed(2));
+        connection.notify(new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
+        assertThat(sink.sent()).endsWith("EcK;468", "EA2", "Ea3");
         connection.notify(new GameNotification.BankItemChanged(new Item(new ItemId(1000), BREAD, 2, Optional.empty(),
                 List.of(ItemEffect.fixed(125, 20)))));
         connection.notify(new GameNotification.BankItemRemoved(new ItemId(1000)));

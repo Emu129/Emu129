@@ -31,6 +31,17 @@ class LangTitleCatalogTest {
     }
 
     @Test
+    void findsTheTitlesInTheSameFolderAsTheLangFilesServedToTheClient() throws IOException {
+        // Comme dans l'image Docker : emu.lang.directory=/dofus/lang, qui contient lang/text/.
+        Path text = Files.createDirectories(directory.resolve("lang").resolve("text"));
+        Files.writeString(text.resolve("titles_fr.txt"), "PT = new Object();\nPT[8] = {t: \"Pourfendeur\", c: 0, pt: 0};\n",
+                StandardCharsets.UTF_8);
+
+        assertThat(LangTitleCatalog.french(directory).find(8)).isPresent();
+        assertThat(LangTitleCatalog.french(Path.of("..")).find(2)).as("the repository root, like run/").isPresent();
+    }
+
+    @Test
     void readsTheFileAgainWhenItChanges() throws IOException {
         Path file = directory.resolve("titles_fr.txt");
         Files.writeString(file, "PT = new Object();\nPT[2] = {t: \"Vampyre\", c: 16777215, pt: 0};\n",

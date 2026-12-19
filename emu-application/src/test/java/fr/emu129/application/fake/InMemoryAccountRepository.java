@@ -8,6 +8,8 @@ import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.account.PasswordHash;
+import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 
 public final class InMemoryAccountRepository implements AccountRepository {
@@ -46,6 +48,31 @@ public final class InMemoryAccountRepository implements AccountRepository {
         findById(id).ifPresent(account -> replace(new Account(account.id(), account.username(),
                 account.passwordHash(), account.nickname(), account.secretChallenge(), gameMasterLevel,
                 account.banned())));
+    }
+
+    @Override
+    public List<Account> findAll() {
+        return List.copyOf(accounts);
+    }
+
+    @Override
+    public void updatePasswordHash(AccountId id, PasswordHash passwordHash) {
+        findById(id).ifPresent(account -> replace(new Account(account.id(), account.username(), passwordHash,
+                account.nickname(), account.secretChallenge(), account.gameMasterLevel(), account.banned())));
+    }
+
+    @Override
+    public void updateSecretChallenge(AccountId id, SecretChallenge secretChallenge) {
+        findById(id).ifPresent(account -> replace(new Account(account.id(), account.username(),
+                account.passwordHash(), account.nickname(), secretChallenge, account.gameMasterLevel(),
+                account.banned())));
+    }
+
+    @Override
+    public void updateBanned(AccountId id, boolean banned) {
+        findById(id).ifPresent(account -> replace(new Account(account.id(), account.username(),
+                account.passwordHash(), account.nickname(), account.secretChallenge(), account.gameMasterLevel(),
+                banned)));
     }
 
     public void replace(Account account) {

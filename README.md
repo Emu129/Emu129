@@ -221,6 +221,15 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   [site](https://github.com/Emu129/Emu129-site), `https://dofus.rawz06.fr/news.xml`, pour que les news écrites sur le
   site s'affichent aussi en jeu. Le flux est relu toutes les cinq minutes ; s'il ne répond pas, les dernières news lues
   restent, et à défaut celles de `login_news`. Les encarts du bas viennent toujours de la base.
+- Comptes sur le site : le serveur sert sur son port HTTP (8080) l'API des pages **Mon compte** et **Administration**
+  du [site](https://github.com/Emu129/Emu129-site), qui la relaie sur `/api/`. Un joueur s'y connecte avec ses
+  identifiants du jeu, voit ses personnages, change son mot de passe et sa question secrète. Un maître du jeu y crée
+  des comptes, les bannit (le compte est aussitôt déconnecté du jeu) ou les débannit, change leur niveau de maître du
+  jeu et réinitialise leur mot de passe ; il ne peut ni se bannir ni se retirer ses droits. Sessions en mémoire (une
+  journée sans activité, perdues au redémarrage), cookie `HttpOnly` et `SameSite=Strict`, cinq essais de mot de passe
+  par quart d'heure et par compte. Routes : `POST/GET/DELETE /api/session`, `GET /api/account`,
+  `POST /api/account/password`, `POST /api/account/secret`, `GET/POST /api/admin/accounts`,
+  `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`.
 - Panel admin : avec un compte maître du jeu, **Maj + clic** sur un personnage (le tien ou un autre, ou son nom
   dans le tchat) ouvre un menu qui donne accès à toutes les commandes de la console sans les taper :
   téléportations rapides (Incarnam, Astrub, Bonta, Brâkmar, village d'Amakna, tous les zaaps), donjons, choix
@@ -261,7 +270,7 @@ Pas encore : mode marchand et hôtels de vente, alignement et grades, guildes.
 | --- | --- |
 | 450 | Serveur de connexion (doit correspondre au `<connserver>` du `config.xml` du client) |
 | 5555 | Serveur de jeu |
-| 8080 | Fichiers lang servis au client (`http://127.0.0.1:8080/dofus/`), compilés depuis `lang/text` |
+| 8080 | Fichiers lang servis au client (`http://127.0.0.1:8080/dofus/`), compilés depuis `lang/text`, et API des comptes du site (`/api/`) |
 
 Le serveur n'écoute que sur `127.0.0.1`. À côté de `Lancer.bat` :
 

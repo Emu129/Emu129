@@ -7,6 +7,7 @@ import java.util.SplittableRandom;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import fr.emu129.application.port.out.AccountDisconnector;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.BankRepository;
 import fr.emu129.application.port.out.BreedRepository;
@@ -36,8 +37,10 @@ import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.port.out.ZaapRepository;
+import fr.emu129.application.service.account.AdministerAccountsService;
 import fr.emu129.application.service.account.AuthenticateAccountService;
 import fr.emu129.application.service.account.IssueGameTicketService;
+import fr.emu129.application.service.account.ManageOwnAccountService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.admin.AdminConsoleService;
@@ -119,6 +122,18 @@ class ApplicationConfiguration {
     @Bean
     ProvisionDefaultAccountService provisionDefaultAccountService(AccountRepository accounts, PasswordHasher hasher) {
         return new ProvisionDefaultAccountService(accounts, hasher);
+    }
+
+    @Bean
+    ManageOwnAccountService manageOwnAccountService(AccountRepository accounts, CharacterRepository characters,
+                                                    PasswordHasher hasher) {
+        return new ManageOwnAccountService(accounts, characters, hasher);
+    }
+
+    @Bean
+    AdministerAccountsService administerAccountsService(AccountRepository accounts, CharacterRepository characters,
+                                                        PasswordHasher hasher, AccountDisconnector disconnector) {
+        return new AdministerAccountsService(accounts, characters, hasher, disconnector);
     }
 
     @Bean

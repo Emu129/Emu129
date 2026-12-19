@@ -15,6 +15,7 @@ import fr.emu129.infrastructure.client.RssLoginNewsFeed;
 import fr.emu129.infrastructure.client.SwfClientMapLibrary;
 import fr.emu129.infrastructure.event.InMemoryEventBus;
 import fr.emu129.infrastructure.lang.LangFiles;
+import fr.emu129.infrastructure.lang.LangEncyclopediaTexts;
 import fr.emu129.infrastructure.lang.LangTitleCatalog;
 import fr.emu129.infrastructure.lang.ServerIdentity;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
@@ -28,6 +29,7 @@ import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcInteractiveObjectRepository;
 import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
+import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
@@ -154,6 +156,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcCombatDataRepository combatDataRepository(WorldDatabase world) {
         return new JdbcCombatDataRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcEncyclopediaSource encyclopediaSource(WorldDatabase world) {
+        return new JdbcEncyclopediaSource(world.jdbc());
+    }
+
+    @Bean
+    LangEncyclopediaTexts encyclopediaTexts(EmuProperties properties) {
+        return LangEncyclopediaTexts.french(Path.of(properties.lang().directory()).toAbsolutePath().normalize());
     }
 
     @Bean

@@ -20,6 +20,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 
+import fr.emu129.application.port.out.EncyclopediaSource;
 import fr.emu129.domain.character.BoostCosts;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.BreedProgression;
@@ -553,5 +554,26 @@ class JdbcWorldRepositoriesTest {
         assertThat(npcs.findAnswer(280).orElseThrow().actions())
                 .startsWith(new AnswerAction.LearnJob(2));
         assertThat(npcs.findAnswer(322).orElseThrow().actions()).first().isEqualTo(new AnswerAction.LearnJob(24));
+    }
+
+    @Test
+    void readsTheWholeEncyclopediaInOneGo() {
+        EncyclopediaSource.Snapshot snapshot = new JdbcEncyclopediaSource(jdbc).load();
+
+        EncyclopediaSource.MonsterRow gobball = snapshot.monsters().stream().filter(monster -> monster.id() == 101)
+                .findFirst().orElseThrow();
+        assertThat(gobball.name()).isEqualTo("Bouftou");
+        assertThat(gobball.grades()).hasSize(5);
+        assertThat(gobball.grades().getFirst().life()).isPositive();
+        assertThat(snapshot.items()).hasSizeGreaterThan(5000);
+        assertThat(snapshot.itemTypes()).isNotEmpty();
+        EncyclopediaSource.SetRow gobballSet = snapshot.sets().stream().filter(set -> set.id() == 1)
+                .findFirst().orElseThrow();
+        assertThat(gobballSet.itemIds()).contains(2411, 2425, 2414);
+        assertThat(gobballSet.bonuses()).containsKey(2);
+        assertThat(snapshot.drops()).anySatisfy(drop -> assertThat(drop.monsterId()).isEqualTo(101));
+        assertThat(snapshot.ingredients()).isNotEmpty();
+        assertThat(snapshot.recipeJobs()).isNotEmpty();
+        assertThat(snapshot.spawns()).anySatisfy(spawn -> assertThat(spawn.monsterId()).isEqualTo(101));
     }
 }

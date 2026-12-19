@@ -354,10 +354,12 @@ class ApplicationConfiguration {
     UseInteractiveObjectService useInteractiveObjectService(PresenceRegistry presence, MapRepository maps,
                                                             InteractiveObjectRepository objects,
                                                             TeleportService teleport, Gifts gifts, Lives lives,
-                                                            FightScheduler scheduler, EmuProperties properties) {
+                                                            FightScheduler scheduler, EmuProperties properties,
+                                                            Jobs jobs) {
         EmuProperties.Characters characters = properties.characters();
         return new UseInteractiveObjectService(presence, maps, objects, teleport, gifts, lives, scheduler,
-                new SplittableRandom(), new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()));
+                new SplittableRandom(), new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
+                Optional.of(jobs));
     }
 
     /** Chaque groupe d'une carte occupée a une chance sur cinq de bouger à chaque passage. */

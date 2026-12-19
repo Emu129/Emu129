@@ -24,6 +24,12 @@ public final class InMemoryJobCatalog implements JobCatalog {
     public static final int DAGGER_SMITHMAGUS = 43;
     /** Hache de l'apprenti bûcheron. */
     public static final int LUMBERJACK_AXE = 454;
+    /** Couper un frêne (niveau 1) et un châtaignier (niveau 10). */
+    public static final int CUT_ASH = 6;
+    public static final int CUT_CHESTNUT = 39;
+    /** Bois de frêne et de châtaignier. */
+    public static final int ASH_WOOD = 303;
+    public static final int CHESTNUT_WOOD = 473;
 
     private final Map<Integer, Job> jobs = new LinkedHashMap<>();
     private final Map<Integer, List<JobSkill>> skills = new LinkedHashMap<>();
@@ -37,8 +43,8 @@ public final class InMemoryJobCatalog implements JobCatalog {
         jobs.put(DAGGER_SMITHMAGUS, new Job(DAGGER_SMITHMAGUS, "Forgemage de Dagues",
                 OptionalInt.of(DAGGER_SMITH)));
         skills.put(LUMBERJACK, new ArrayList<>(List.of(
-                new JobSkill(6, LUMBERJACK, JobSkill.Kind.HARVEST, 1, 1, 2, true, 10),
-                new JobSkill(39, LUMBERJACK, JobSkill.Kind.HARVEST, 10, 1, 2, true, 15),
+                new JobSkill(CUT_ASH, LUMBERJACK, JobSkill.Kind.HARVEST, 1, 1, 2, true, 10),
+                new JobSkill(CUT_CHESTNUT, LUMBERJACK, JobSkill.Kind.HARVEST, 10, 1, 2, true, 15),
                 JobSkill.craft(101, LUMBERJACK))));
     }
 
@@ -55,6 +61,21 @@ public final class InMemoryJobCatalog implements JobCatalog {
     @Override
     public List<JobSkill> skillsOf(int jobId) {
         return skills.getOrDefault(jobId, List.of());
+    }
+
+    @Override
+    public Optional<JobSkill> skill(int skillId) {
+        return skills.values().stream().flatMap(List::stream).filter(skill -> skill.skillId() == skillId)
+                .findFirst();
+    }
+
+    @Override
+    public OptionalInt resourceOf(int skillId) {
+        return switch (skillId) {
+            case CUT_ASH -> OptionalInt.of(ASH_WOOD);
+            case CUT_CHESTNUT -> OptionalInt.of(CHESTNUT_WOOD);
+            default -> OptionalInt.empty();
+        };
     }
 
     @Override

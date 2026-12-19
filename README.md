@@ -17,8 +17,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15 ; les portes des
   maisons font entrer à l'intérieur (835 maisons sur 1 092 : les autres n'ont aucune carte reliée au reste du
-  monde). Les ressources et les ateliers des métiers répondent encore « Vous n'exercez pas le métier nécessaire »
-  (récolte et recettes arrivent ensuite).
+  monde). Les ateliers des métiers ne servent pas encore (recettes à venir).
 - Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
   apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
@@ -57,6 +56,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   cases et chance des ateliers. Chaque niveau de métier rapporte 5 pods, et le niveau 100 1 000 de plus.
   `emu.jobs.experience-rate` multiplie l'expérience de métier gagnée (1 par défaut). Les métiers sans maître dans la
   base (forgeurs, tailleur, chasseur, boucher, poissonnier, spécialisations) s'apprennent pour l'instant avec `JOB`.
+- Récolte (bûcheron, mineur, paysan, alchimiste, pêcheur ; 53 ressources) : il faut exercer le métier au niveau
+  requis et porter son outil (le client propose alors les compétences du métier ; sinon « Vous devez équiper votre
+  outil pour cette action »). La récolte dure 12 s moins 0,1 s par niveau de métier, rapporte de 1 à 2 exemplaires au
+  niveau requis et un de plus tous les 5 niveaux (toujours un poisson à la pêche), affiche la quantité au-dessus du
+  personnage et donne l'expérience de métier de la ressource. Tous les joueurs de la carte voient la ressource
+  s'épuiser ; elle repousse trois minutes plus tard.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
@@ -197,7 +202,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : mode marchand et hôtels de vente, récolte, recettes et forgemagie, alignement et grades, guildes.
+Pas encore : mode marchand et hôtels de vente, recettes et forgemagie, alignement et grades, guildes.
 
 ## Lancer
 

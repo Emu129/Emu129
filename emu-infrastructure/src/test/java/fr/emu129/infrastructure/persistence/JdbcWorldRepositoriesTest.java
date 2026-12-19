@@ -448,6 +448,9 @@ class JdbcWorldRepositoriesTest {
         assertThat(jobs.skillsOf(36)).filteredOn(JobSkill::isHarvest).allMatch(skill -> !skill.quantityGrows());
         assertThat(jobs.isTool(2, 454)).isTrue();
         assertThat(jobs.isTool(24, 454)).isFalse();
+        assertThat(jobs.skill(6)).hasValueSatisfying(skill -> assertThat(skill.jobId()).isEqualTo(2));
+        assertThat(jobs.resourceOf(6)).as("cutting an ash tree gives ash wood").hasValue(303);
+        assertThat(jobs.resourceOf(101)).as("workshops harvest nothing").isEmpty();
     }
 
     @Test

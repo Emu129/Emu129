@@ -45,6 +45,17 @@ public final class JdbcJobCatalog implements JobCatalog {
     }
 
     @Override
+    public Optional<JobSkill> skill(int skillId) {
+        return Optional.ofNullable(catalog().skillsById().get(skillId));
+    }
+
+    @Override
+    public OptionalInt resourceOf(int skillId) {
+        Integer resource = catalog().resources().get(skillId);
+        return resource == null ? OptionalInt.empty() : OptionalInt.of(resource);
+    }
+
+    @Override
     public JobExperienceTable experience() {
         return catalog().experience();
     }
@@ -79,6 +90,16 @@ public final class JdbcJobCatalog implements JobCatalog {
                     row.getInt("max_quantity"), row.getBoolean("quantity_grows"), row.getInt("experience"));
             skills.computeIfAbsent(skill.jobId(), id -> new ArrayList<>()).add(skill);
         });
+        Map<Integer, JobSkill> skillsById = new HashMap<>();
+        skills.values().forEach(list -> list.forEach(skill -> skillsById.put(skill.skillId(), skill)));
+        Map<Integer, Integer> resources = new HashMap<>();
+        jdbc.query("""
+                SELECT job_skills.skill_id, skills.item_template_id
+                FROM job_skills JOIN skills ON skills.id = job_skills.skill_id
+                WHERE job_skills.kind = 'HARVEST' AND skills.item_template_id IS NOT NULL""",
+                row -> {
+                    resources.put(row.getInt("skill_id"), row.getInt("item_template_id"));
+                });
         Map<Integer, List<JobSkill>> sorted = new HashMap<>();
         skills.forEach((jobId, list) -> sorted.put(jobId, list.stream()
                 .sorted(Comparator.comparing(JobSkill::kind).thenComparingInt(JobSkill::minLevel)
@@ -88,13 +109,14 @@ public final class JdbcJobCatalog implements JobCatalog {
                 (row, rowNumber) -> row.getLong("experience"));
         Set<Tool> tools = new HashSet<>(jdbc.query("SELECT job_id, item_template_id FROM job_tools",
                 (row, rowNumber) -> new Tool(row.getInt("job_id"), row.getInt("item_template_id"))));
-        return new Catalog(jobs, sorted, new JobExperienceTable(floors), tools);
+        return new Catalog(jobs, sorted, skillsById, resources, new JobExperienceTable(floors), tools);
     }
 
     private record Tool(int jobId, int itemTemplateId) {
     }
 
     private record Catalog(Map<Integer, Job> jobs, Map<Integer, List<JobSkill>> skills,
+                           Map<Integer, JobSkill> skillsById, Map<Integer, Integer> resources,
                            JobExperienceTable experience, Set<Tool> tools) {
     }
 }

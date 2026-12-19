@@ -3,6 +3,7 @@ package fr.emu129.application.service.character;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.SelectedCharacter;
@@ -51,7 +52,8 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
                             .plus(jobs.map(known -> known.podsOf(character.id())).orElse(Stats.NONE));
                     return new SelectedCharacter(character, inventory, Characteristics.of(character, bonus),
                             spellbooks.of(character),
-                            jobs.map(known -> known.bookOf(character.id())).orElse(List.of()));
+                            jobs.map(known -> known.bookOf(character.id())).orElse(List.of()),
+                            jobs.map(known -> known.currentJob(character.id())).orElse(OptionalInt.empty()));
                 });
     }
 }

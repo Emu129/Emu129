@@ -42,6 +42,7 @@ import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
@@ -317,6 +318,14 @@ class JdbcWorldRepositoriesTest {
                 .isEqualTo(new SpellEffect(97, 5, 9, 0, 0, 0, "1d5+4", AreaOfEffect.SINGLE_CELL));
         assertThat(first.criticalEffects()).singleElement().extracting(SpellEffect::min).isEqualTo(7);
         assertThat(pressure.level(6).orElseThrow().requiredLevel()).isEqualTo(101);
+        assertThat(first.effects().getFirst().targets()).isEqualTo(EffectTargets.ANYONE);
+
+        // Guide de Bravoure ne donne ses dommages qu'au camp du lanceur.
+        SpellLevel bravery = combat.findSpell(147).orElseThrow().level(1).orElseThrow();
+        assertThat(bravery.effects()).extracting(SpellEffect::targets)
+                .containsOnly(new EffectTargets(EffectTargets.NOT_ENEMIES));
+        assertThat(bravery.criticalEffects()).extracting(SpellEffect::targets)
+                .containsOnly(new EffectTargets(EffectTargets.NOT_ENEMIES));
 
         // Les sorts de monstres sont là aussi, sans niveau requis.
         Spell bite = combat.findSpell(2000).orElseThrow();

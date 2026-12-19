@@ -513,6 +513,18 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** OCK : un objet de l'inventaire change (effets d'un objet vivant…) ; le client le remplace. */
+    record ItemChanged(ItemView item) implements InGameResponse {
+        public ItemChanged {
+            Objects.requireNonNull(item, "item");
+        }
+
+        @Override
+        public String encode() {
+            return "OCK" + item.encode();
+        }
+    }
+
     /** OQ id|quantité : le nombre d'exemplaires d'un objet change. */
     record ItemQuantityChanged(long itemId, int quantity) implements InGameResponse {
         @Override

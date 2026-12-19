@@ -31,6 +31,14 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   conditions des autres objets. Un objet de panoplie ne se porte qu'une fois (pas deux anneaux identiques). Les
   bonus viennent de la base d'iCore (le client 1.29.1 ne les a pas) ; les réductions de dommages (effets 183 et
   184) sont affichées mais pas encore appliquées.
+- Obvijevans (cape, chapeau, amulette, anneau) : déposé sur l'objet porté du type qu'il affectionne, l'Obvijevan s'y
+  associe et lui donne son apparence, vue par tous pour la coiffe et la cape (« Vous ne pouvez pas équiper un objet
+  vivant directement » sinon, ou si l'objet n'est pas échangeable). On le nourrit d'un objet du même type pris dans
+  le sac : il gagne la moitié du niveau de l'objet en expérience, jusqu'au niveau 20 (paliers du client), et chaque
+  niveau débloque une apparence à choisir. Un second repas en moins de douze heures le rend obèse, et obèse il refuse
+  de manger jusqu'à ce que les douze heures soient passées ; trois jours sans repas le rendent maigre (l'humeur est
+  mise à jour à la connexion et à chaque action). Dissocié, il revient dans le sac avec son niveau, son apparence et
+  son humeur. Pas encore : les phrases des objets vivants.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Échange entre deux joueurs de la même carte : objets du sac et kamas, conclu quand les deux ont validé.

@@ -66,7 +66,8 @@ public final class Inventory {
 
     public Accessories accessories() {
         return new Accessories(templateIn(EquipmentSlot.WEAPON), templateIn(EquipmentSlot.HAT),
-                templateIn(EquipmentSlot.CAPE), templateIn(EquipmentSlot.PET), templateIn(EquipmentSlot.SHIELD));
+                templateIn(EquipmentSlot.CAPE), templateIn(EquipmentSlot.PET), templateIn(EquipmentSlot.SHIELD),
+                livingLookIn(EquipmentSlot.HAT), livingLookIn(EquipmentSlot.CAPE));
     }
 
     public int usedPods() {
@@ -210,6 +211,9 @@ public final class Inventory {
                         item.effects()) : item);
                 case InventoryChange.Moved moved -> result.replaceAll(item -> item.id().equals(moved.itemId())
                         ? new Item(item.id(), item.template(), item.quantity(), moved.slot(), item.effects()) : item);
+                case InventoryChange.EffectsChanged changed -> result.replaceAll(item -> item.id().equals(
+                        changed.itemId()) ? new Item(item.id(), item.template(), item.quantity(), item.slot(),
+                        changed.effects()) : item);
                 case InventoryChange.Deleted deleted -> result.removeIf(item -> item.id().equals(deleted.itemId()));
                 case InventoryChange.Created created -> throw new IllegalStateException("Unexpected " + created);
             }
@@ -229,8 +233,16 @@ public final class Inventory {
         return items.stream().filter(item -> item.stacksWith(template, effects)).findFirst();
     }
 
+    /** Modèle visible à cet emplacement : celui de l'Obvijevan quand l'objet porté en a un. */
     private OptionalInt templateIn(EquipmentSlot slot) {
-        return equippedIn(slot).map(item -> OptionalInt.of(item.template().id())).orElse(OptionalInt.empty());
+        return equippedIn(slot).map(item -> OptionalInt.of(LivingItem.isAssociated(item)
+                        ? LivingItem.of(item).orElseThrow().templateId() : item.template().id()))
+                .orElse(OptionalInt.empty());
+    }
+
+    private Optional<Accessories.LivingLook> livingLookIn(EquipmentSlot slot) {
+        return equippedIn(slot).filter(LivingItem::isAssociated).flatMap(LivingItem::of)
+                .map(living -> new Accessories.LivingLook(living.itemType(), living.skin()));
     }
 
     /** Résultat d'un déplacement d'objet. */

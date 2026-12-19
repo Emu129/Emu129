@@ -58,6 +58,12 @@ final class InGameHandler {
     static final String CURRENT_ADDRESS_MESSAGE_ID = "0153";
     /** « Tes caractéristiques ne conviennent pas » : conditions d'un objet non remplies. */
     static final String CONDITIONS_NOT_MET_MESSAGE_ID = "119";
+    /** ERROR_161 : « Vous ne pouvez pas équiper un objet vivant directement, essayez plutôt de l'associer… » */
+    static final String LIVING_ITEM_NEEDS_HOST_MESSAGE_ID = "1161";
+    /** ERROR_162 : « Vous ne pouvez pas associer un objet vivant à un objet inanimé non échangeable. » */
+    static final String LIVING_ITEM_HOST_NOT_EXCHANGEABLE_MESSAGE_ID = "1162";
+    /** ERROR_163 : « Votre objet vivant n'a pas l'air de vouloir ingurgiter quoi que ce soit pour le moment. » */
+    static final String LIVING_ITEM_NOT_HUNGRY_MESSAGE_ID = "1163";
     /** « Vous êtes trop chargé. Jetez quelques objets afin de pouvoir bouger. » */
     static final String OVERLOADED_MESSAGE_ID = "112";
     /** Une seule action à la fois hors combat : son numéro est toujours 0, comme sur le serveur officiel. */
@@ -239,6 +245,12 @@ final class InGameHandler {
             case GameRequest.DirectionChange direction -> useCases.express().turn(character.id(), direction.direction());
             case GameRequest.ItemMove move -> refuseIfNeeded(
                     useCases.manageInventory().moveItem(character.id(), move.itemId(), move.position()));
+            case GameRequest.LivingItemDissociation dissociation -> refuseIfNeeded(
+                    useCases.livingItems().dissociate(character.id(), dissociation.itemId()));
+            case GameRequest.LivingItemFeeding feeding -> refuseIfNeeded(
+                    useCases.livingItems().feed(character.id(), feeding.itemId(), feeding.foodId()));
+            case GameRequest.LivingItemSkinChange change -> refuseIfNeeded(
+                    useCases.livingItems().changeSkin(character.id(), change.itemId(), change.skin()));
             case GameRequest.ItemDestruction destruction -> refuseIfNeeded(
                     useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
             case GameRequest.ItemUse use -> {
@@ -355,14 +367,22 @@ final class InGameHandler {
     private void refuseIfNeeded(InventoryResult result) {
         if (result instanceof InventoryResult.Refused refused) {
             LOGGER.debug("Item action of {} refused: {}", character.name().value(), refused.reason());
-            if (refused.reason() == InventoryResult.Reason.CONDITIONS_NOT_MET) {
-                sink.send(new ChatResponse.InfoMessage(CONDITIONS_NOT_MET_MESSAGE_ID, ""));
+            Optional<String> errorMessage = switch (refused.reason()) {
+                case CONDITIONS_NOT_MET -> Optional.of(CONDITIONS_NOT_MET_MESSAGE_ID);
+                case LIVING_ITEM_NEEDS_HOST -> Optional.of(LIVING_ITEM_NEEDS_HOST_MESSAGE_ID);
+                case LIVING_ITEM_HOST_NOT_EXCHANGEABLE -> Optional.of(LIVING_ITEM_HOST_NOT_EXCHANGEABLE_MESSAGE_ID);
+                case LIVING_ITEM_NOT_HUNGRY -> Optional.of(LIVING_ITEM_NOT_HUNGRY_MESSAGE_ID);
+                default -> Optional.empty();
+            };
+            if (errorMessage.isPresent()) {
+                sink.send(new ChatResponse.InfoMessage(errorMessage.get(), ""));
                 return;
             }
             sink.send(new InGameResponse.ItemRefused(switch (refused.reason()) {
                 case LEVEL_TOO_LOW -> InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
                 case ALREADY_EQUIPPED -> InGameResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
-                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE, USELESS, FORBIDDEN_ON_MAP ->
+                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE, USELESS, FORBIDDEN_ON_MAP,
+                     LIVING_ITEM_NEEDS_HOST, LIVING_ITEM_HOST_NOT_EXCHANGEABLE, LIVING_ITEM_NOT_HUNGRY ->
                         InGameResponse.ItemRefused.Reason.OTHER;
             }));
         }

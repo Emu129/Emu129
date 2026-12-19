@@ -149,6 +149,13 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Les effets d'un objet du joueur changent (Obvijevan associé, nourri…) : le client le remplace. */
+    record ItemChanged(Item item) implements GameNotification {
+        public ItemChanged {
+            Objects.requireNonNull(item, "item");
+        }
+    }
+
     /** Le nombre d'exemplaires d'un objet du joueur change. */
     record ItemQuantityChanged(ItemId itemId, int quantity) implements GameNotification {
         public ItemQuantityChanged {

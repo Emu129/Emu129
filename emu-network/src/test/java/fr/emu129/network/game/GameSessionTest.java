@@ -42,6 +42,7 @@ import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
+import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.AddContactResult;
@@ -130,6 +131,7 @@ class GameSessionTest {
     private final AccountConnections connections = new AccountConnections();
     private final List<SpeakCommand> spoken = new ArrayList<>();
     private final List<CharacterId> left = new ArrayList<>();
+    private final List<String> livingItemRequests = new ArrayList<>();
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
@@ -348,6 +350,25 @@ class GameSessionTest {
                             return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);
                         }
                         connection.notify(new GameNotification.LifeRestored(10));
+                        return new InventoryResult.Done();
+                    }
+                },
+                new ManageLivingItemsUseCase() {
+                    @Override
+                    public InventoryResult feed(CharacterId characterId, long itemId, long foodId) {
+                        livingItemRequests.add("feed " + itemId + " " + foodId);
+                        return new InventoryResult.Refused(InventoryResult.Reason.LIVING_ITEM_NOT_HUNGRY);
+                    }
+
+                    @Override
+                    public InventoryResult dissociate(CharacterId characterId, long itemId) {
+                        livingItemRequests.add("dissociate " + itemId);
+                        return new InventoryResult.Done();
+                    }
+
+                    @Override
+                    public InventoryResult changeSkin(CharacterId characterId, long itemId, int skin) {
+                        livingItemRequests.add("skin " + itemId + " " + skin);
                         return new InventoryResult.Done();
                     }
                 },
@@ -1034,6 +1055,15 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("Im119");
         session.onMessage("Od12|1");
         assertThat(sink.last()).isEqualTo("OAE");
+        session.onMessage("Of12|6|40");
+        assertThat(sink.last()).as("an obese living item refuses food").isEqualTo("Im1163");
+        session.onMessage("Ox12|6");
+        session.onMessage("Os12|-1|3");
+        assertThat(livingItemRequests).containsExactly("feed 12 40", "dissociate 12", "skin 12 3");
+        connection.notify(new GameNotification.ItemChanged(new Item(new ItemId(12), new ItemTemplate(8243,
+                "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 300, List.of()), 1, Optional.of(EquipmentSlot.HAT),
+                List.of(ItemEffect.fixed(970, 9234), ItemEffect.fixed(972, 3)))));
+        assertThat(sink.last()).isEqualTo("OCKc~2033~1~6~3ca#0#0#2412,3cc#0#0#3");
         session.onMessage("OU77|");
         assertThat(sink.last()).isEqualTo("Im01;10");
         session.onMessage("OU12");

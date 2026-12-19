@@ -71,6 +71,7 @@ import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.item.LivingItemsService;
 import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.npc.TalkToNpcService;
@@ -315,6 +316,12 @@ class ApplicationConfiguration {
     ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories,
                                                   ItemTemplateRepository itemTemplates, Consumables consumables) {
         return new ManageInventoryService(presence, inventories, itemTemplates, consumables);
+    }
+
+    @Bean
+    LivingItemsService livingItemsService(PresenceRegistry presence, Inventories inventories,
+                                          ItemTemplateRepository itemTemplates) {
+        return new LivingItemsService(presence, inventories, itemTemplates, Clock.systemUTC());
     }
 
     @Bean

@@ -34,10 +34,29 @@ public record ItemView(long id, int templateId, int quantity, int position, List
         return text.toString();
     }
 
-    /** Un effet : valeur fixe (min = max) ou fourchette, avec son jet de dés « XdY+Z » affiché par le client. */
-    public record Effect(int effectId, int min, int max) {
+    /**
+     * Un effet : valeur fixe (min = max) ou fourchette, avec son jet de dés « XdY+Z » affiché par le client. Un effet
+     * brut donne tels quels ses trois paramètres (objet vivant, date…), sans jet de dés.
+     */
+    public record Effect(int effectId, int min, int max, int third, boolean raw) {
+
+        public Effect(int effectId, int min, int max) {
+            this(effectId, min, max, 0, false);
+        }
+
+        /** Effet dont le client lit les trois paramètres : effets d'Obvijevan (le troisième), dates (les trois). */
+        public static Effect raw(int effectId, int first, int second, int third) {
+            return new Effect(effectId, first, second, third, true);
+        }
 
         void appendTo(StringBuilder text) {
+            if (raw) {
+                text.append(Integer.toHexString(effectId)).append('#')
+                        .append(Integer.toHexString(min)).append('#')
+                        .append(Integer.toHexString(max)).append('#')
+                        .append(Integer.toHexString(third));
+                return;
+            }
             boolean fixed = min == max;
             text.append(Integer.toHexString(effectId)).append('#')
                     .append(Integer.toHexString(min)).append('#')
@@ -46,17 +65,37 @@ public record ItemView(long id, int templateId, int quantity, int position, List
         }
     }
 
-    /** Objets portés visibles, par numéro de modèle (-1 : rien) : arme,coiffe,cape,familier,bouclier. */
-    public record Accessories(int weapon, int hat, int cape, int pet, int shield) {
+    /**
+     * Objets portés visibles, par numéro de modèle (-1 : rien) : arme,coiffe,cape,familier,bouclier. Une coiffe ou une
+     * cape qui porte un Obvijevan s'écrit « modèle~type~apparence » : modèle de l'Obvijevan, type de l'objet (16, 17)
+     * et apparence choisie (0 : pas d'Obvijevan).
+     */
+    public record Accessories(int weapon, int hat, int cape, int pet, int shield, LivingLook hatLook,
+                              LivingLook capeLook) {
 
         public static final Accessories NONE = new Accessories(-1, -1, -1, -1, -1);
 
+        public Accessories(int weapon, int hat, int cape, int pet, int shield) {
+            this(weapon, hat, cape, pet, shield, LivingLook.NONE, LivingLook.NONE);
+        }
+
         String encode() {
-            return hex(weapon) + ',' + hex(hat) + ',' + hex(cape) + ',' + hex(pet) + ',' + hex(shield);
+            return hex(weapon) + ',' + hex(hat) + hatLook.suffix() + ',' + hex(cape) + capeLook.suffix() + ','
+                    + hex(pet) + ',' + hex(shield);
         }
 
         private static String hex(int templateId) {
             return templateId < 0 ? "" : Integer.toHexString(templateId);
+        }
+
+        /** Apparence d'un Obvijevan associé : type de l'objet qui le porte, apparence choisie (1 à 20). */
+        public record LivingLook(int itemType, int skin) {
+
+            public static final LivingLook NONE = new LivingLook(0, 0);
+
+            String suffix() {
+                return skin <= 0 ? "" : "~" + itemType + "~" + skin;
+            }
         }
     }
 

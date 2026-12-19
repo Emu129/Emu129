@@ -156,6 +156,25 @@ class JdbcInventoryRepositoryTest {
     }
 
     @Test
+    void replacesTheEffectsOfAnItem() {
+        Item worn = inventories.add(owner.id(), new ItemDraft(templates.findById(HAT).orElseThrow(), 1,
+                Optional.of(EquipmentSlot.HAT), List.of(ItemEffect.fixed(125, 17), ItemEffect.fixed(118, 3))));
+        List<ItemEffect> alive = List.of(ItemEffect.fixed(125, 17), ItemEffect.fixed(970, 9234),
+                ItemEffect.fixed(971, 0), ItemEffect.fixed(808, 29_000_000));
+
+        inventories.updateEffects(worn.id(), alive);
+
+        assertThat(inventories.load(owner.id()).find(worn.id()).orElseThrow().effects()).isEqualTo(alive);
+    }
+
+    @Test
+    void obvijevanTemplatesNameTheItemTypeTheyLike() {
+        assertThat(templates.findById(9234).orElseThrow().effects()).contains(ItemEffect.fixed(973, 16));
+        assertThat(templates.findById(9233).orElseThrow().effects()).contains(ItemEffect.fixed(973, 17));
+        assertThat(templates.findById(9256).orElseThrow().effects()).contains(ItemEffect.fixed(973, 9));
+    }
+
+    @Test
     void deletingTheCharacterDeletesItsItems() {
         inventories.add(owner.id(), new ItemDraft(templates.findById(HAT).orElseThrow(), 1, Optional.empty(),
                 List.of(ItemEffect.fixed(125, 10))));

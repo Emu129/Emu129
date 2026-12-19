@@ -21,7 +21,7 @@ import fr.emu129.domain.spell.Spell;
 
 /**
  * Commandes de la console sur la progression d'un personnage (toi par défaut, sinon par son nom, en jeu ou non) :
- * points de caractéristiques, points de sorts, sorts appris.
+ * points de caractéristiques, points de sorts, sorts appris, remises à zéro.
  */
 public final class CharacterCommands {
 
@@ -70,6 +70,36 @@ public final class CharacterCommands {
         int total = characteristics ? changed.progress().characteristicPoints() : changed.progress().spellPoints();
         return success(changed.name().value() + " a maintenant " + total
                 + (characteristics ? " points de caractéristiques." : " points de sorts."));
+    }
+
+    /** RESTAT [personnage] : caractéristiques remises à zéro, tous les points de son niveau rendus. */
+    ConsoleReply resetCharacteristics(OnlinePlayer admin, List<String> arguments) {
+        if (arguments.size() > 1) {
+            return error("Usage : RESTAT [personnage]");
+        }
+        Optional<PlayerCharacter> target = target(admin, arguments, 0);
+        if (target.isEmpty()) {
+            return error("Aucun personnage nommé " + arguments.getFirst() + ".");
+        }
+        return progressions.resetCharacteristics(target.get().id())
+                .map(reset -> success("Caractéristiques de " + reset.name().value() + " remises à zéro : "
+                        + reset.progress().characteristicPoints() + " points de caractéristiques à répartir."))
+                .orElseGet(() -> error("Personnage introuvable."));
+    }
+
+    /** SPELLRESTAT [personnage] : sorts de sa classe remis au niveau 1, tous les points de son niveau rendus. */
+    ConsoleReply resetSpells(OnlinePlayer admin, List<String> arguments) {
+        if (arguments.size() > 1) {
+            return error("Usage : SPELLRESTAT [personnage]");
+        }
+        Optional<PlayerCharacter> target = target(admin, arguments, 0);
+        if (target.isEmpty()) {
+            return error("Aucun personnage nommé " + arguments.getFirst() + ".");
+        }
+        return progressions.resetSpells(target.get().id())
+                .map(reset -> success("Sorts de " + reset.name().value() + " remis au niveau 1 : "
+                        + reset.progress().spellPoints() + " points de sorts à répartir."))
+                .orElseGet(() -> error("Personnage introuvable."));
     }
 
     /** LEARNSPELL &lt;sort&gt; [niveau] [personnage] : apprendre un sort, de sa classe ou non. */

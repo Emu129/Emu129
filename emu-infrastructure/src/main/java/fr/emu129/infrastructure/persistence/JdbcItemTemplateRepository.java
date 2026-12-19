@@ -40,6 +40,8 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
 
     private final JdbcTemplate jdbc;
     private final Map<Integer, ItemTemplate> cache = new ConcurrentHashMap<>();
+    /** Objets d'apparat, lus au premier besoin. */
+    private volatile Set<Integer> cosmetics;
     private volatile ItemSets itemSets;
 
     public JdbcItemTemplateRepository(JdbcTemplate jdbc) {
@@ -98,6 +100,16 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
     @Override
     public List<ItemSet> findSetsContaining(int templateId) {
         return Optional.ofNullable(itemSets().byTemplate().get(templateId)).stream().toList();
+    }
+
+    @Override
+    public boolean isCosmetic(int templateId) {
+        Set<Integer> loaded = cosmetics;
+        if (loaded == null) {
+            loaded = Set.copyOf(jdbc.queryForList("SELECT template_id FROM item_cosmetics", Integer.class));
+            cosmetics = loaded;
+        }
+        return loaded.contains(templateId);
     }
 
     @Override

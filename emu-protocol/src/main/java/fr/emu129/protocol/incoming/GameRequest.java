@@ -212,6 +212,18 @@ public sealed interface GameRequest extends ClientMessage {
         }
     }
 
+    /** Ox id|position : séparer l'Obvijevan de l'objet qui le porte. */
+    record LivingItemDissociation(long itemId) implements GameRequest {
+    }
+
+    /** Of id|position|nourriture : nourrir l'Obvijevan d'un objet avec un objet du sac. */
+    record LivingItemFeeding(long itemId, long foodId) implements GameRequest {
+    }
+
+    /** Os id|position|apparence : choisir l'apparence d'un objet vivant (1 à 20). */
+    record LivingItemSkinChange(long itemId, int skin) implements GameRequest {
+    }
+
     /** ER type|cible : ouvrir l'étal d'un PNJ (0) ou proposer un échange à un joueur (1). */
     record ExchangeRequest(int type, long targetId) implements GameRequest {
 

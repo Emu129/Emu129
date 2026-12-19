@@ -48,6 +48,11 @@ public enum ItemSuperType {
         return id;
     }
 
+    /** Emplacements où se portent les objets de cette famille. */
+    public Set<EquipmentSlot> slots() {
+        return Set.copyOf(slots);
+    }
+
     public boolean fits(EquipmentSlot slot) {
         return slots.contains(slot);
     }

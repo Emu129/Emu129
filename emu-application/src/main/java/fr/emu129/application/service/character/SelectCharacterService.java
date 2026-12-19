@@ -1,5 +1,6 @@
 package fr.emu129.application.service.character;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -16,6 +17,8 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSelected;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.item.InventoryChange;
+import fr.emu129.domain.item.LivingItems;
 import fr.emu129.domain.item.Stats;
 
 public final class SelectCharacterService implements SelectCharacterUseCase {
@@ -25,16 +28,30 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
     private final DomainEventPublisher events;
     private final Spellbooks spellbooks;
     private final Optional<Jobs> jobs;
+    private final Clock clock;
 
     public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
                                   DomainEventPublisher events, Spellbooks spellbooks) {
-        this(characters, inventories, events, spellbooks, Optional.empty());
+        this(characters, inventories, events, spellbooks, Optional.empty(), Clock.systemUTC());
     }
 
     /** @param jobs métiers des personnages, pour leur livre des métiers et leurs pods ; vide pour aucun */
     public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
                                   DomainEventPublisher events, Spellbooks spellbooks, Optional<Jobs> jobs) {
+        this(characters, inventories, events, spellbooks, jobs, Clock.systemUTC());
+    }
+
+    /** @param clock heure qui décide de l'humeur des objets vivants (maigres après trois jours sans repas) */
+    public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
+                                  DomainEventPublisher events, Spellbooks spellbooks, Clock clock) {
+        this(characters, inventories, events, spellbooks, Optional.empty(), clock);
+    }
+
+    public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
+                                  DomainEventPublisher events, Spellbooks spellbooks, Optional<Jobs> jobs,
+                                  Clock clock) {
         this.jobs = Objects.requireNonNull(jobs, "jobs");
+        this.clock = Objects.requireNonNull(clock, "clock");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.events = Objects.requireNonNull(events, "events");
@@ -47,7 +64,7 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
                 .filter(character -> character.belongsTo(accountId))
                 .map(character -> {
                     events.publish(new CharacterSelected(character));
-                    Inventory inventory = inventories.load(character.id());
+                    Inventory inventory = withCurrentMoods(character.id(), inventories.load(character.id()));
                     Stats bonus = inventory.equipmentStats()
                             .plus(jobs.map(known -> known.podsOf(character.id())).orElse(Stats.NONE));
                     return new SelectedCharacter(character, inventory, Characteristics.of(character, bonus),
@@ -55,5 +72,15 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
                             jobs.map(known -> known.bookOf(character.id())).orElse(List.of()),
                             jobs.map(known -> known.currentJob(character.id())).orElse(OptionalInt.empty()));
                 });
+    }
+
+    /** Les objets vivants arrivent avec leur humeur du moment, sauvegardée. */
+    private Inventory withCurrentMoods(CharacterId owner, Inventory inventory) {
+        List<InventoryChange.EffectsChanged> changes = LivingItems.refreshMoods(inventory, clock.instant());
+        if (changes.isEmpty()) {
+            return inventory;
+        }
+        changes.forEach(changed -> inventories.updateEffects(changed.itemId(), changed.effects()));
+        return inventories.load(owner);
     }
 }

@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import fr.emu129.application.port.out.CharacterJobRepository;
 import fr.emu129.application.port.out.CharacterRepository;
@@ -176,31 +177,40 @@ public final class Inventories {
         if (changes.isEmpty()) {
             return before;
         }
-        List<GameNotification> notifications = new ArrayList<>(changes.size());
+        // Un objet dont les effets changent est montré tel qu'il est une fois tous les changements faits.
+        List<Function<Inventory, Optional<GameNotification>>> notifications = new ArrayList<>(changes.size());
         for (InventoryChange change : changes) {
             notifications.add(switch (change) {
-                case InventoryChange.Created created ->
-                        new GameNotification.ItemAdded(inventories.add(owner, created.draft()));
+                case InventoryChange.Created created -> shown(
+                        new GameNotification.ItemAdded(inventories.add(owner, created.draft())));
                 case InventoryChange.QuantityChanged changed -> {
                     inventories.updateQuantity(changed.itemId(), changed.quantity());
-                    yield new GameNotification.ItemQuantityChanged(changed.itemId(), changed.quantity());
+                    yield shown(new GameNotification.ItemQuantityChanged(changed.itemId(), changed.quantity()));
                 }
                 case InventoryChange.Moved moved -> {
                     inventories.move(moved.itemId(), moved.slot());
-                    yield new GameNotification.ItemMoved(moved.itemId(), moved.slot());
+                    yield shown(new GameNotification.ItemMoved(moved.itemId(), moved.slot()));
+                }
+                case InventoryChange.EffectsChanged changed -> {
+                    inventories.updateEffects(changed.itemId(), changed.effects());
+                    yield inventory -> inventory.find(changed.itemId()).map(GameNotification.ItemChanged::new);
                 }
                 case InventoryChange.Deleted deleted -> {
                     inventories.delete(deleted.itemId());
-                    yield new GameNotification.ItemRemoved(deleted.itemId());
+                    yield shown(new GameNotification.ItemRemoved(deleted.itemId()));
                 }
             });
         }
         Inventory after = inventories.load(owner);
         presence.find(owner).ifPresent(player -> {
-            notifications.forEach(player.connection()::notify);
+            notifications.forEach(notification -> notification.apply(after).ifPresent(player.connection()::notify));
             refresh(player, before, after);
         });
         return after;
+    }
+
+    private static Function<Inventory, Optional<GameNotification>> shown(GameNotification notification) {
+        return inventory -> Optional.of(notification);
     }
 
     private void refresh(OnlinePlayer player, Inventory before, Inventory after) {

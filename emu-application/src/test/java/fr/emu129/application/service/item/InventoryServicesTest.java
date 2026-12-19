@@ -69,6 +69,8 @@ class InventoryServicesTest {
     private static final int OTHER_HAT = 8244;
     private static final int HIGH_LEVEL_HAT = 8245;
     private static final int BREAD = 468;
+    /** Objet d'apparat : coiffe sans effet. */
+    private static final int CROW_HAT = 10958;
     private static final int SET_CAPE = 2414;
     private static final int SET_RING = 2419;
     /** Coiffe du Bouftou, cape et anneau : +10 force à deux objets, +20 force et +1 PA à trois. */
@@ -95,7 +97,9 @@ class InventoryServicesTest {
                     .inSet(SET),
             new ItemTemplate(OTHER_HAT, "Coiffe du Tofu", 16, ItemSuperType.HAT, 1, 5, 800, List.of()),
             new ItemTemplate(HIGH_LEVEL_HAT, "Coiffe de Maître", 16, ItemSuperType.HAT, 150, 5, 90000, List.of()),
-            new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15, List.of())).saveSet(SET);
+            new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15, List.of()),
+            new ItemTemplate(CROW_HAT, "Casque du Corbeau Noir", 16, ItemSuperType.HAT, 1, 0, 2900, List.of()))
+            .saveSet(SET).cosmetics(CROW_HAT);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final InMemorySpellbookRepository spellbookRepository = new InMemorySpellbookRepository();
@@ -137,6 +141,49 @@ class InventoryServicesTest {
 
     private List<Item> items() {
         return inventoryRepository.load(admin.id()).items();
+    }
+
+    @Test
+    void usingACosmeticGivesItsLookToTheWornItemUntilItIsDissociated() {
+        console.execute(admin.id(), "ITEM 8243 MAX");
+        console.execute(admin.id(), "ITEM 10958");
+        long hat = items().getFirst().id().value();
+        long crow = items().getLast().id().value();
+        manage.moveItem(admin.id(), hat, EquipmentSlot.HAT.position());
+        neighbour.received().clear();
+
+        assertThat(manage.useItem(admin.id(), crow, OptionalInt.empty())).isEqualTo(new InventoryResult.Done());
+
+        assertThat(items()).singleElement().satisfies(item -> {
+            assertThat(item.id().value()).isEqualTo(hat);
+            assertThat(item.appearance()).hasValue(CROW_HAT);
+            assertThat(item.effects()).contains(ItemEffect.fixed(125, 20));
+        });
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.ItemChanged.class);
+        assertThat(neighbour.received()).anySatisfy(notification -> assertThat(notification)
+                .isInstanceOfSatisfying(GameNotification.AccessoriesChanged.class, changed ->
+                        assertThat(changed.accessories().hat()).hasValue(CROW_HAT)));
+
+        LivingItemsService livingItems = new LivingItemsService(presence, inventories, templates, clock);
+        assertThat(livingItems.dissociate(admin.id(), hat)).isEqualTo(new InventoryResult.Done());
+        assertThat(livingItems.dissociate(admin.id(), hat)).as("nothing left to dissociate")
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM));
+
+        assertThat(items()).hasSize(2).anySatisfy(item -> {
+            assertThat(item.id().value()).isEqualTo(hat);
+            assertThat(item.appearance()).isEmpty();
+        }).anySatisfy(item -> assertThat(item.template().id()).isEqualTo(CROW_HAT));
+    }
+
+    @Test
+    void aCosmeticNeedsSomethingWornInItsSlot() {
+        console.execute(admin.id(), "ITEM 10958");
+        long crow = items().getFirst().id().value();
+
+        assertThat(manage.useItem(admin.id(), crow, OptionalInt.empty()))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+        assertThat(items()).singleElement().extracting(Item::quantity).isEqualTo(1);
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.Information.class);
     }
 
     @Test

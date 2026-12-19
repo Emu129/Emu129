@@ -118,6 +118,16 @@ class GameMessageParserTest {
     }
 
     @Test
+    void parsesLivingItemActions() {
+        assertThat(parser.parse("Ox12|6")).isEqualTo(new GameRequest.LivingItemDissociation(12));
+        assertThat(parser.parse("Of12|6|40")).isEqualTo(new GameRequest.LivingItemFeeding(12, 40));
+        assertThat(parser.parse("Os12|-1|3")).isEqualTo(new GameRequest.LivingItemSkinChange(12, 3));
+        assertThat(parser.parse("Ox12")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("Of12|6")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("Os12|6|x")).isInstanceOf(ClientMessage.Malformed.class);
+    }
+
+    @Test
     void parsesWorkshopMessages() {
         assertThat(parser.parse("EMO+12|2")).isEqualTo(new GameRequest.ExchangeItemMove(true, 12, 2));
         assertThat(parser.parse("EK")).isEqualTo(new GameRequest.ExchangeReady());

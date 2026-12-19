@@ -60,7 +60,7 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String SPELL_POINTS_GAINED = "016";
     /** « Cette action n'est pas autorisée sur cette carte. » */
     static final String FORBIDDEN_ON_MAP = "113";
-    /** Couleur des messages du serveur sur le combat. */
+    /** Couleur des messages du serveur (combat, objets d'apparat…). */
     private static final String NOTICE_COLOR = "888888";
     /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
     private static final String ANNOUNCEMENT_COLOR = "FF00FF";
@@ -129,6 +129,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     InGameMapper.positionOf(moved.slot())));
             case GameNotification.ItemRemoved removed ->
                     sink.send(new InGameResponse.ItemRemoved(removed.itemId().value()));
+            case GameNotification.ItemChanged changed ->
+                    sink.send(new InGameResponse.ItemChanged(InGameMapper.toItem(changed.item())));
             case GameNotification.ItemSetChanged changed -> sink.send(InGameMapper.toItemSet(changed));
             case GameNotification.ItemsReceived received -> sink.send(new ChatResponse.InfoMessage(ITEMS_RECEIVED,
                     received.quantity() + "~" + received.templateId()));
@@ -188,6 +190,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.MapData(away.map().id(), away.map().version(), away.map().key()));
                 sink.send(new InGameResponse.FightCount(0));
             }
+            case GameNotification.Information information ->
+                    sink.send(new ChatResponse.ServerNotice(information.text(), NOTICE_COLOR));
             case GameNotification.Announcement announcement ->
                     sink.send(new ChatResponse.ServerNotice(announcement.text(), ANNOUNCEMENT_COLOR));
             case GameNotification.TradeRequested requested -> sink.send(new InGameResponse.TradeRequested(

@@ -110,6 +110,12 @@ public final class GameMessageParser {
             case "OM" -> parseItemMove(raw, body);
             case "Od" -> parseItemDestruction(raw, body);
             case "OU" -> parseItemUse(raw, body);
+            case "Ox" -> parseLivingItem(raw, body, 2, fields -> new GameRequest.LivingItemDissociation(fields[0]));
+            case "Of" -> parseLivingItem(raw, body, 3,
+                    fields -> new GameRequest.LivingItemFeeding(fields[0], fields[2]));
+            case "Os" -> parseLivingItem(raw, body, 3,
+                    fields -> new GameRequest.LivingItemSkinChange(fields[0],
+                            (int) Math.clamp(fields[2], Integer.MIN_VALUE, Integer.MAX_VALUE)));
             case "ER" -> parseExchangeRequest(raw, body);
             case "EA" -> new GameRequest.ExchangeAccept();
             case "EK" -> new GameRequest.ExchangeReady();
@@ -180,6 +186,27 @@ public final class GameMessageParser {
         return id.isPresent() && quantity.isPresent()
                 ? new GameRequest.ItemDestruction(id.get(), quantity.get())
                 : new ClientMessage.Malformed(raw, "id and quantity must be numbers");
+    }
+
+    /**
+     * Ox id|position, Of id|position|nourriture, Os id|position|apparence : objet vivant porté (position) ou dans le
+     * sac (-1). Tous les champs sont des nombres.
+     */
+    private static ClientMessage parseLivingItem(String raw, String body, int expectedFields,
+                                                 Function<long[], GameRequest> request) {
+        String[] fields = body.split("\\|");
+        if (fields.length != expectedFields) {
+            return new ClientMessage.Malformed(raw, "expected " + expectedFields + " fields");
+        }
+        long[] values = new long[fields.length];
+        for (int i = 0; i < fields.length; i++) {
+            Optional<Long> value = Numbers.parseLong(fields[i]);
+            if (value.isEmpty()) {
+                return new ClientMessage.Malformed(raw, "fields must be numbers");
+            }
+            values[i] = value.get();
+        }
+        return request.apply(values);
     }
 
     /** OU id[|cible[|cellule]] : la cible est vide quand on vise une cellule. */

@@ -30,6 +30,7 @@ import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.job.ForgePotion;
 import fr.emu129.domain.job.ForgeRune;
@@ -422,6 +423,19 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findSet(1)).contains(bouftou);
         assertThat(templates.findSet(999_999)).isEmpty();
         assertThat(templates.findById(6031).orElseThrow().itemSet()).isEmpty();
+    }
+
+    @Test
+    void readsCosmeticItemsImportedFromRetro() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+        assertThat(templates.findById(10958)).hasValueSatisfying(hat -> {
+            assertThat(hat.name()).isEqualTo("Casque du Corbeau Noir");
+            assertThat(hat.superType()).isEqualTo(ItemSuperType.HAT);
+            assertThat(hat.effects()).isEmpty();
+        });
+        assertThat(templates.findById(7196).orElseThrow().superType()).isEqualTo(ItemSuperType.SHIELD);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_templates WHERE id IN (7196, 9924, 10957, 11472)",
+                Integer.class)).isEqualTo(4);
     }
 
     @Test

@@ -13,6 +13,7 @@ import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 
 public final class InMemoryInventoryRepository implements InventoryRepository {
@@ -47,6 +48,11 @@ public final class InMemoryInventoryRepository implements InventoryRepository {
     @Override
     public void move(ItemId id, Optional<EquipmentSlot> slot) {
         items.computeIfPresent(id, (key, item) -> new Item(id, item.template(), item.quantity(), slot, item.effects()));
+    }
+
+    @Override
+    public void updateEffects(ItemId id, List<ItemEffect> effects) {
+        items.computeIfPresent(id, (key, item) -> new Item(id, item.template(), item.quantity(), item.slot(), effects));
     }
 
     @Override

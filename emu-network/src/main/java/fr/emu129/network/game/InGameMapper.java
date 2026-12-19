@@ -1,6 +1,8 @@
 package fr.emu129.network.game;
 
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -25,7 +27,9 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.job.JobProgress;
@@ -176,7 +180,32 @@ final class InGameMapper {
 
     static ItemView.Accessories toAccessories(Accessories accessories) {
         return new ItemView.Accessories(templateOf(accessories.weapon()), templateOf(accessories.hat()),
-                templateOf(accessories.cape()), templateOf(accessories.pet()), templateOf(accessories.shield()));
+                templateOf(accessories.cape()), templateOf(accessories.pet()), templateOf(accessories.shield()),
+                toLook(accessories.livingHat()), toLook(accessories.livingCape()));
+    }
+
+    private static ItemView.Accessories.LivingLook toLook(Optional<Accessories.LivingLook> look) {
+        return look.map(living -> new ItemView.Accessories.LivingLook(living.itemType(), living.skin()))
+                .orElse(ItemView.Accessories.LivingLook.NONE);
+    }
+
+    /**
+     * Un effet d'objet possédé. Le client lit la valeur des effets d'Obvijevan dans le troisième paramètre, et la date
+     * du dernier repas en trois paramètres : année, mois (à partir de 0) × 100 + jour, heure × 100 + minute.
+     */
+    static ItemView.Effect toEffect(ItemEffect effect) {
+        return switch (effect.effectId()) {
+            case LivingItem.TEMPLATE_EFFECT, LivingItem.MOOD_EFFECT, LivingItem.SKIN_EFFECT,
+                 LivingItem.ITEM_TYPE_EFFECT, LivingItem.EXPERIENCE_EFFECT ->
+                    ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
+            case LivingItem.LAST_MEAL_EFFECT -> {
+                ZonedDateTime date = Instant.ofEpochSecond(effect.min() * 60L).atZone(ZoneId.systemDefault());
+                yield ItemView.Effect.raw(effect.effectId(), date.getYear(),
+                        (date.getMonthValue() - 1) * 100 + date.getDayOfMonth(),
+                        date.getHour() * 100 + date.getMinute());
+            }
+            default -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max());
+        };
     }
 
     static InGameResponse.ItemSetChanged toItemSet(GameNotification.ItemSetChanged changed) {
@@ -188,14 +217,13 @@ final class InGameMapper {
         return new ItemView(item.id().value(), item.template().id(), item.quantity(), positionOf(item.slot()),
                 item.effects().stream()
                         .filter(effect -> !effect.isHidden())
-                        .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
+                        .map(InGameMapper::toEffect)
                         .toList());
     }
 
     static InGameResponse.ShopItems.ShopItem toShopItem(ItemTemplate template) {
         return new InGameResponse.ShopItems.ShopItem(template.id(), template.effects().stream()
-                .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
-                .toList());
+                .map(InGameMapper::toEffect).toList());
     }
 
     /** Position du client : celle de l'emplacement, -1 pour le sac. */

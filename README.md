@@ -113,7 +113,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   (capacités de la carte, donjons…), rappel et potions de cité sont refusés (« Cette action n'est pas autorisée
   sur cette carte »). Rien ne s'utilise en combat. Pas encore : friandises (bonus de quelques combats),
   potions d'oubli, de métier, de village alignée, objets d'élevage, utilisation sur un autre joueur.
-- Données de combat, prêtes pour le futur moteur : tous les sorts du client niveau par niveau (PA, portée, taux de
+- Données de combat : tous les sorts du client niveau par niveau (PA, portée, taux de
   coups critiques et d'échecs, limites de lancer, effets normaux et critiques avec leur zone, états requis ou
   interdits) et chaque grade de monstre (vie, PA, PM, initiative, expérience, caractéristiques, résistances,
   esquives, sorts). On les consulte avec `SPELL` et `MOBINFO`.
@@ -143,8 +143,25 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   quand il en désigne une ; il est réussi à la victoire s'il n'a pas échoué entre-temps. 37 challenges sont suivis
   (Zombie, Statue, Désigné volontaire, Cruel, Intouchable, Économe, Élémentaire, Hardi, Duel, Partage…) ; pas encore
   Jardinier, Fossoyeur, Casino Royal, Araknophile, Barbare, Mystique, Contamination et Les mules d'abord. Le bonus des
-  étoiles et des challenges réussis s'ajoute à l'expérience et à la prospection de l'équipe pour le butin. Pas encore : effets qui durent (poisons, bonus, retraits de PA/PM, états),
-  poussées et invocations, attaques à l'arme, animations des sorts.
+  étoiles et des challenges réussis s'ajoute à l'expérience et à la prospection de l'équipe pour le butin.
+- Effets de sort en combat : chaque sort joue son animation du client (sauf en échec critique). Effets qui durent,
+  comptés en tours du porteur : bonus et malus (PA, PM, vitalité, portée, dommages, soins, coups critiques,
+  caractéristiques, réductions de dommages), vols de caractéristiques, poisons (dont le poison de PA), armures,
+  renvois de dommages et de sorts, états requis ou interdits, invisibilité et révélation, changement d'apparence,
+  Chance d'Ecaflip, Brokle et Poisse, Châtiment, désenvoûtement. Déplacements : poussée (avec dégâts contre un
+  obstacle), attirance, téléportation, échange de places, porter et jeter. Invocations (une à la fois plus les bonus
+  d'invocations, statiques en plus, jouées par l'IA juste après leur lanceur et qui tombent avec lui), doubles,
+  pièges et glyphes.
+- Fin de combat : après une défaite ou une fuite contre des monstres, le joueur revient à son point de sauvegarde
+  (zaap sauvegardé, « Sauvegarder » sur un zaap) avec la vie qui lui reste. Une déconnexion en plein combat le
+  laisse dans le combat, ses tours passent ; il le retrouve en se reconnectant, et tombe au-delà de 20 tours manqués.
+- Groupes de joueurs (jusqu'à 8) : invitation, chef, exclusion, canal de groupe (`$`). En combat contre des
+  monstres, les épées du combat restent sur la carte pendant le placement et les autres joueurs peuvent rejoindre
+  l'équipe ; expérience, kamas et butin sont partagés.
+- Combats entre joueurs : défi (accepté ou refusé, chacun garde sa vie et sa place) et agression (le perdant
+  retourne à son point de sauvegarde). Fuir donne la victoire à l'autre équipe ; ni expérience ni butin.
+- Une session par compte : se connecter avec un compte déjà en ligne déconnecte l'autre connexion (« Tu viens de
+  déconnecter un personnage utilisant déjà ce compte »).
 - Donjons (31) : le gardien à l'entrée fait entrer dans la première salle quand on choisit « donner la clef »,
   sans la demander pour l'instant. Chaque victoire dans une salle envoie les vainqueurs, ensemble, dans la salle
   suivante (au hasard parmi plusieurs dans un labyrinthe), et le groupe de la salle revient pour les suivants. Une
@@ -271,7 +288,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : mode marchand et hôtels de vente, alignement et grades, guildes.
+Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
+
+- combat : attaques à l'arme équipée, quelques derniers effets de sort, effets d'équipement ignorés en combat
+  (réductions de dommages 183 et 184…), derniers challenges ;
+- quêtes ;
+- mode marchand et hôtels de vente, alignement et grades, guildes.
 
 ## Lancer
 

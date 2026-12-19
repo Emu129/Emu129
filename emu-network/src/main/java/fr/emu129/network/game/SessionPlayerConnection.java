@@ -3,6 +3,7 @@ package fr.emu129.network.game;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -41,6 +42,12 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String TOO_MANY_JOBS = "19";
     /** « Il faut être au moins niveau %1 dans tous ses métiers pour en apprendre un autre. » */
     static final String OTHER_JOBS_TOO_LOW = "18";
+    /** « La magie n'a pas parfaitement fonctionné, une des caractéristiques de l'objet a baissé en puissance. » */
+    static final String FORGE_NEUTRAL_SUCCESS = "0194";
+    /** « Malgré vos talents, la magie n'opère pas et vous sentez l'échec de la transformation. » */
+    static final String FORGE_FAILURE = "0183";
+    /** Le même échec, « ainsi que la diminution de la puissance de l'objet. » */
+    static final String FORGE_FAILURE_WITH_LOSS = "0117";
     /** « Impossible d'apprendre le métier %1. » */
     static final String JOB_NOT_LEARNABLE = "16";
     /** « Tu as récupéré %1 points de vie. » */
@@ -196,6 +203,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.ExchangeClosed(closed.completed()));
             case GameNotification.CraftEnded ended -> sink.send(new InGameResponse.CraftResult(
                     InGameResponse.CraftResult.Outcome.valueOf(ended.result().name()), ended.templateId()));
+            case GameNotification.ForgemagicApplied applied -> forgemagicMessage(applied)
+                    .ifPresent(message -> sink.send(new ChatResponse.InfoMessage(message, "")));
             case GameNotification.CraftLoopProgressed progressed ->
                     sink.send(new InGameResponse.CraftLoopProgress(progressed.remaining()));
             case GameNotification.CraftLoopEnded ended -> sink.send(new InGameResponse.CraftLoopEnd(ended.end().code()));
@@ -486,6 +495,15 @@ final class SessionPlayerConnection implements PlayerConnection {
         if (!(mark.trap() && mark.team() == FightTeam.DEFENDERS)) {
             sink.send(new InGameResponse.ZoneMarked(added, mark.cellId(), mark.size(), mark.color()));
         }
+    }
+
+    /** Le message d'une rune passée ; aucun pour une réussite critique. */
+    static Optional<String> forgemagicMessage(GameNotification.ForgemagicApplied applied) {
+        return switch (applied.outcome()) {
+            case CRITICAL_SUCCESS -> Optional.empty();
+            case NEUTRAL_SUCCESS -> Optional.of(FORGE_NEUTRAL_SUCCESS);
+            case FAILURE -> Optional.of(applied.lostPower() ? FORGE_FAILURE_WITH_LOSS : FORGE_FAILURE);
+        };
     }
 
     private static String parameter(int value) {

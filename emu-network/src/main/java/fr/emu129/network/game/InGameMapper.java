@@ -187,6 +187,7 @@ final class InGameMapper {
     static ItemView toItem(Item item) {
         return new ItemView(item.id().value(), item.template().id(), item.quantity(), positionOf(item.slot()),
                 item.effects().stream()
+                        .filter(effect -> !effect.isHidden())
                         .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
                         .toList());
     }

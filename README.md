@@ -69,7 +69,19 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   réussit toujours, sinon 50 % avant le niveau 10, puis 54 % et 5 % de plus par dizaine. Réussie, elle donne l'objet
   (effets tirés au hasard) et de l'expérience de métier selon le nombre d'ingrédients (table d'iCore : plus rien
   quand la recette est trop simple pour le niveau). On peut refaire la recette plusieurs fois d'affilée et reposer
-  les ingrédients de la dernière. Pas encore : signature (rune de signature et « Fabriqué par »), forgemagie.
+  les ingrédients de la dernière. Pas encore : signature (rune de signature et « Fabriqué par »).
+- Forgemagie (15 ateliers, 48 runes, 12 potions) : l'atelier de forgemagie améliore un objet de son type avec une
+  rune ou une potion, une de chaque par tentative. Chaque point d'effet a un poids (celui de la plus petite rune de
+  l'effet : 1 pour la force, 1/3 pour la vitalité, 100 pour un PA…). La chance de réussite d'une rune est celle
+  d'iCore : elle baisse avec le poids de l'objet et de la rune, et beaucoup pour un effet exotique (x0,25) ou déjà
+  au maximum du modèle (x0,15). Réussite critique dans la première moitié des chances (l'effet est ajouté, rien
+  n'est perdu), neutre sinon (d'autres effets perdent le poids de la rune), échec (le poids de la rune est perdu).
+  Puits : le poids perdu s'accumule sur l'objet, invisible pour le client ; tant qu'il vaut au moins le poids de la
+  rune, c'est lui qui paie. Une rune réduit d'abord le malus contraire. Les potions changent les dégâts neutres
+  d'une arme en dégâts de leur élément (50, 65 ou 85 % des dégâts selon la potion), avec une chance qui monte avec
+  le niveau de métier. Chaque tentative consomme la rune ou la potion et rapporte 10 d'expérience de forgemage.
+  `emu.jobs.forgemagic-rate` multiplie les chances des runes (1 par défaut). Pas encore : rune de signature
+  (« Modifié par »).
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
@@ -214,7 +226,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 suite à la carte. Ces changements sont perdus si tu supprimes `world.db` : pour les garder, recopie-les dans
 une migration.
 
-Pas encore : mode marchand et hôtels de vente, forgemagie, alignement et grades, guildes.
+Pas encore : mode marchand et hôtels de vente, alignement et grades, guildes.
 
 ## Lancer
 

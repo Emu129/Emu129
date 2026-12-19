@@ -136,8 +136,10 @@ public record EmuProperties(
      * Métiers.
      *
      * @param experienceRate multiplicateur de l'expérience de métier gagnée (1 : celle de la 1.29, 2 : double…)
+     * @param forgemagicRate multiplicateur des chances de réussite des runes de forgemagie (1 : celles d'iCore)
      */
-    public record Jobs(@DecimalMin("0") @DefaultValue("1") double experienceRate) {
+    public record Jobs(@DecimalMin("0") @DefaultValue("1") double experienceRate,
+                       @DecimalMin("0.01") @DefaultValue("1") double forgemagicRate) {
     }
 
     /** Plugins à installer, et leurs réglages : settings.&lt;id&gt;.&lt;clé&gt;. */

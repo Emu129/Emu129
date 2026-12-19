@@ -332,10 +332,10 @@ class ApplicationConfiguration {
     @Bean
     ExchangeService exchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                     ItemTemplateRepository itemTemplates, Inventories inventories,
-                                    BankRepository banks, Jobs jobs) {
+                                    BankRepository banks, Jobs jobs, EmuProperties properties) {
         return new ExchangeService(presence, maps, populations, itemTemplates, inventories, banks,
-                new SplittableRandom(),
-                Optional.of(new Workshops(jobs, inventories, itemTemplates, new SplittableRandom())));
+                new SplittableRandom(), Optional.of(new Workshops(jobs, inventories, itemTemplates,
+                        new SplittableRandom(), properties.jobs().forgemagicRate())));
     }
 
     @Bean

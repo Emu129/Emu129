@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
+import fr.emu129.domain.job.ForgePotion;
+import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.Job;
 import fr.emu129.domain.job.JobExperienceTable;
 import fr.emu129.domain.job.JobSkill;
@@ -31,6 +33,18 @@ public interface JobCatalog {
      * @param ingredients quantité de chaque modèle d'objet posé
      */
     OptionalInt recipe(int skillId, Map<Integer, Integer> ingredients);
+
+    /** Le type d'objet qu'améliore cet atelier de forgemagie ; vide pour un autre atelier. */
+    OptionalInt forgedItemType(int skillId);
+
+    /** Toutes les runes de forgemagie. */
+    List<ForgeRune> runes();
+
+    /** La rune de forgemagie de ce modèle d'objet. */
+    Optional<ForgeRune> rune(int templateId);
+
+    /** La potion de forgemagie de ce modèle d'objet. */
+    Optional<ForgePotion> potion(int templateId);
 
     JobExperienceTable experience();
 

@@ -93,6 +93,7 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -757,9 +758,13 @@ class GameSessionTest {
         connection.notify(new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED, 468));
         connection.notify(new GameNotification.CraftLoopProgressed(2));
         connection.notify(new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
-        assertThat(sink.sent()).endsWith("EcK;468", "EA2", "Ea3");
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.CRITICAL_SUCCESS, false));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.NEUTRAL_SUCCESS, true));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, false));
+        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, true));
+        assertThat(sink.sent()).endsWith("EcK;468", "EA2", "Ea3", "Im0194", "Im0183", "Im0117");
         connection.notify(new GameNotification.BankItemChanged(new Item(new ItemId(1000), BREAD, 2, Optional.empty(),
-                List.of(ItemEffect.fixed(125, 20)))));
+                List.of(ItemEffect.fixed(125, 20), ItemEffect.fixed(ItemEffect.FORGE_WELL, 5)))));
         connection.notify(new GameNotification.BankItemRemoved(new ItemId(1000)));
         connection.notify(new GameNotification.BankKamasChanged(200));
         assertThat(sink.sent()).endsWith("EsKO+1000|2|2025|7d#14#0#0#0d0+20", "EsKO-1000", "EsKG200");

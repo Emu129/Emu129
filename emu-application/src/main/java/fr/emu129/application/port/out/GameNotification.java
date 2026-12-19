@@ -29,6 +29,7 @@ import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.WornItemSet;
@@ -418,6 +419,16 @@ public sealed interface GameNotification {
     record CraftEnded(CraftResult result, int templateId) implements GameNotification {
         public CraftEnded {
             Objects.requireNonNull(result, "result");
+        }
+    }
+
+    /**
+     * Une rune ou une potion vient d'être passée : réussite critique, neutre (des effets ont baissé) ou échec (avec
+     * ou sans baisse).
+     */
+    record ForgemagicApplied(Forgemagic.Outcome outcome, boolean lostPower) implements GameNotification {
+        public ForgemagicApplied {
+            Objects.requireNonNull(outcome, "outcome");
         }
     }
 

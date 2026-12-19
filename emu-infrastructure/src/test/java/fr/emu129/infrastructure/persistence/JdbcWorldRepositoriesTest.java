@@ -444,7 +444,10 @@ class JdbcWorldRepositoriesTest {
         JdbcTeleporterRepository exits = new JdbcTeleporterRepository(jdbc);
         for (int map = 10114; map <= 10122; map++) {
             assertThat(exits.findOnMap(map)).as("sorties de la carte %d", map).isNotEmpty();
-            assertThat(maps.findPlace(map).orElseThrow().subArea()).isEqualTo("Zone Duty Free");
+            assertThat(maps.findPlace(map).orElseThrow()).satisfies(place -> {
+                assertThat(place.subArea()).isEqualTo("Zone Duty Free");
+                assertThat(place.area()).isEqualTo("Duty Free");
+            });
         }
         assertThat(exits.findOnMap(10114)).hasSize(4);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM waypoints WHERE map_id = 10114", Integer.class))

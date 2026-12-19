@@ -1,14 +1,15 @@
 # syntax=docker/dockerfile:1
 
 # --- Construction : compile et assemble emu129.jar (les tests tournent dans la CI, pas ici) ---
-FROM eclipse-temurin:21-jdk AS build
+# Image avec Maven déjà installé (même version que .mvn/wrapper) : le wrapper téléchargeait Maven depuis
+# repo.maven.apache.org avec wget, sans nouvel essai, et ce téléchargement échouait par moments dans la CI.
+FROM maven:3.9.11-eclipse-temurin-21 AS build
 WORKDIR /src
 
 COPY . .
 # Le dépôt Maven local est gardé en cache entre deux constructions.
 RUN --mount=type=cache,target=/root/.m2 \
-    chmod +x mvnw \
-    && ./mvnw -B -pl emu-bootstrap -am package -DskipTests \
+    mvn -B -pl emu-bootstrap -am package -DskipTests \
     && cp emu-bootstrap/target/emu129.jar /emu129.jar
 
 # --- Exécution : JRE seul, utilisateur non root ---

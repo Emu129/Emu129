@@ -54,4 +54,15 @@ class JobProgressionTest {
         assertThat(Crafting.fullSlotsChance(10)).isEqualTo(54);
         assertThat(Crafting.fullSlotsChance(100)).isEqualTo(99);
     }
+
+    @Test
+    void recipesAreSafeWithTwoEmptySlotsAndGiveLessExperienceWhenTooSimple() {
+        assertThat(Crafting.successChance(1, 1)).as("2 slots at level 1").isEqualTo(50);
+        assertThat(Crafting.successChance(40, 3)).as("5 slots at level 40").isEqualTo(100);
+        assertThat(Crafting.successChance(40, 4)).isEqualTo(69);
+        assertThat(Crafting.experience(1, 2)).isEqualTo(10);
+        assertThat(Crafting.experience(60, 2)).isZero();
+        assertThat(Crafting.experience(40, 5)).isEqualTo(100);
+        assertThat(Crafting.experience(100, 8)).isZero();
+    }
 }

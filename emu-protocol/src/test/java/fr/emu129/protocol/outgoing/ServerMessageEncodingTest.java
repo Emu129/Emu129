@@ -26,6 +26,15 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.CurrentJob(OptionalInt.of(2)).encode()).isEqualTo("OT2");
         assertThat(new InGameResponse.CurrentJob(OptionalInt.empty()).encode()).isEqualTo("OT");
         assertThat(new InGameResponse.HarvestedQuantity(9, 3).encode()).isEqualTo("IQ9|3");
+        assertThat(new InGameResponse.WorkshopOpened(2, 101).encode()).isEqualTo("ECK3|2;101");
+        assertThat(new InGameResponse.CraftResult(InGameResponse.CraftResult.Outcome.CRAFTED, 2000).encode())
+                .isEqualTo("EcK;2000");
+        assertThat(new InGameResponse.CraftResult(InGameResponse.CraftResult.Outcome.FAILED, 2000).encode())
+                .isEqualTo("EcEF");
+        assertThat(new InGameResponse.CraftResult(InGameResponse.CraftResult.Outcome.NO_RECIPE, 0).encode())
+                .isEqualTo("EcEI");
+        assertThat(new InGameResponse.CraftLoopProgress(3).encode()).isEqualTo("EA3");
+        assertThat(new InGameResponse.CraftLoopEnd(1).encode()).isEqualTo("Ea1");
         assertThat(new InGameResponse.InteractiveObjectFrames(List.of(
                 new InGameResponse.InteractiveObjectFrames.Frame(268, 3, false),
                 new InGameResponse.InteractiveObjectFrames.Frame(300, 5, true))).encode())

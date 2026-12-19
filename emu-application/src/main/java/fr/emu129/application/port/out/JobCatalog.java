@@ -1,6 +1,7 @@
 package fr.emu129.application.port.out;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 
@@ -23,6 +24,13 @@ public interface JobCatalog {
 
     /** Ce que rapporte une compétence de récolte (modèle d'objet). */
     OptionalInt resourceOf(int skillId);
+
+    /**
+     * L'objet que fabrique cette compétence d'atelier avec exactement ces ingrédients.
+     *
+     * @param ingredients quantité de chaque modèle d'objet posé
+     */
+    OptionalInt recipe(int skillId, Map<Integer, Integer> ingredients);
 
     JobExperienceTable experience();
 

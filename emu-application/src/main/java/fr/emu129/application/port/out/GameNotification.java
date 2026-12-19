@@ -404,6 +404,55 @@ public sealed interface GameNotification {
     record ExchangeClosed(boolean completed) implements GameNotification {
     }
 
+    /** Issue d'une recette à l'atelier. */
+    enum CraftResult {
+        /** L'objet est fabriqué. */
+        CRAFTED,
+        /** La recette existe mais a échoué. */
+        FAILED,
+        /** Ces ingrédients ne donnent rien. */
+        NO_RECIPE
+    }
+
+    /** Une recette vient d'être tentée à l'atelier ; templateId : l'objet fabriqué (0 si aucun). */
+    record CraftEnded(CraftResult result, int templateId) implements GameNotification {
+        public CraftEnded {
+            Objects.requireNonNull(result, "result");
+        }
+    }
+
+    /** La recette est refaite encore une fois ; remaining : combien de fois après celle-ci. */
+    record CraftLoopProgressed(int remaining) implements GameNotification {
+    }
+
+    /** Pourquoi la recette n'est plus refaite. */
+    enum CraftLoopEnd {
+        /** Tous les objets sont fabriqués. */
+        DONE(1),
+        /** Le joueur a arrêté. */
+        INTERRUPTED(2),
+        /** Plus assez d'ingrédients. */
+        OUT_OF_INGREDIENTS(3),
+        /** La recette ne donne rien. */
+        NO_RECIPE(4);
+
+        private final int code;
+
+        CraftLoopEnd(int code) {
+            this.code = code;
+        }
+
+        public int code() {
+            return code;
+        }
+    }
+
+    record CraftLoopEnded(CraftLoopEnd end) implements GameNotification {
+        public CraftLoopEnded {
+            Objects.requireNonNull(end, "end");
+        }
+    }
+
     /** Un objet du coffre en banque apparaît ou change de quantité : son état complet. */
     record BankItemChanged(Item item) implements GameNotification {
         public BankItemChanged {

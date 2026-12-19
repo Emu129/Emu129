@@ -56,6 +56,12 @@ public final class JdbcJobCatalog implements JobCatalog {
     }
 
     @Override
+    public OptionalInt recipe(int skillId, Map<Integer, Integer> ingredients) {
+        Integer item = catalog().recipes().getOrDefault(skillId, Map.of()).get(ingredients);
+        return item == null ? OptionalInt.empty() : OptionalInt.of(item);
+    }
+
+    @Override
     public JobExperienceTable experience() {
         return catalog().experience();
     }
@@ -100,6 +106,17 @@ public final class JdbcJobCatalog implements JobCatalog {
                 row -> {
                     resources.put(row.getInt("skill_id"), row.getInt("item_template_id"));
                 });
+        Map<Integer, Map<Integer, Integer>> ingredients = new HashMap<>();
+        jdbc.query("SELECT item_template_id, ingredient_template_id, quantity FROM recipe_ingredients", row -> {
+            ingredients.computeIfAbsent(row.getInt("item_template_id"), item -> new HashMap<>())
+                    .put(row.getInt("ingredient_template_id"), row.getInt("quantity"));
+        });
+        Map<Integer, Map<Map<Integer, Integer>, Integer>> recipes = new HashMap<>();
+        jdbc.query("SELECT skill_id, item_template_id FROM skill_recipes", row -> {
+            int item = row.getInt("item_template_id");
+            recipes.computeIfAbsent(row.getInt("skill_id"), skill -> new HashMap<>())
+                    .putIfAbsent(Map.copyOf(ingredients.getOrDefault(item, Map.of())), item);
+        });
         Map<Integer, List<JobSkill>> sorted = new HashMap<>();
         skills.forEach((jobId, list) -> sorted.put(jobId, list.stream()
                 .sorted(Comparator.comparing(JobSkill::kind).thenComparingInt(JobSkill::minLevel)
@@ -109,7 +126,7 @@ public final class JdbcJobCatalog implements JobCatalog {
                 (row, rowNumber) -> row.getLong("experience"));
         Set<Tool> tools = new HashSet<>(jdbc.query("SELECT job_id, item_template_id FROM job_tools",
                 (row, rowNumber) -> new Tool(row.getInt("job_id"), row.getInt("item_template_id"))));
-        return new Catalog(jobs, sorted, skillsById, resources, new JobExperienceTable(floors), tools);
+        return new Catalog(jobs, sorted, skillsById, resources, recipes, new JobExperienceTable(floors), tools);
     }
 
     private record Tool(int jobId, int itemTemplateId) {
@@ -117,6 +134,7 @@ public final class JdbcJobCatalog implements JobCatalog {
 
     private record Catalog(Map<Integer, Job> jobs, Map<Integer, List<JobSkill>> skills,
                            Map<Integer, JobSkill> skillsById, Map<Integer, Integer> resources,
+                           Map<Integer, Map<Map<Integer, Integer>, Integer>> recipes,
                            JobExperienceTable experience, Set<Tool> tools) {
     }
 }

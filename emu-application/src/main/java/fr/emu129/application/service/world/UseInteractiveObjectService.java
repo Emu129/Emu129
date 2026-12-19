@@ -10,6 +10,8 @@ import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.random.RandomGenerator;
 
+import fr.emu129.application.port.in.exchange.ExchangeUseCase;
+import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
@@ -35,8 +37,8 @@ import fr.emu129.domain.world.Skill;
 /**
  * Les objets du décor, comme en 1.29.1 : on puise de l'eau aux puits, on se régénère aux sources et aux
  * marmites, on entre dans les maisons, les statues de classe ramènent les débutants à Incarnam. On récolte les
- * ressources (couper, faucher, miner, pêcher…) dans un métier qu'on exerce, son outil en main ; les ateliers
- * ne servent pas encore.
+ * ressources (couper, faucher, miner, pêcher…) et on travaille aux ateliers dans un métier qu'on exerce, son
+ * outil en main.
  */
 public final class UseInteractiveObjectService implements UseInteractiveObjectUseCase {
 
@@ -79,6 +81,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     private final RandomGenerator random;
     private final MapPosition incarnam;
     private final Optional<Jobs> jobs;
+    private final Optional<ExchangeUseCase> exchanges;
     /** Objets qui ne sont pas pleins, par carte puis par cellule ; un objet absent est plein. */
     private final Map<Integer, Map<Integer, InteractiveObjectFrame>> frames = new ConcurrentHashMap<>();
 
@@ -90,15 +93,20 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
                                        InteractiveObjectRepository objects, TeleportUseCase teleport, Gifts gifts,
                                        Lives lives, FightScheduler scheduler, RandomGenerator random,
                                        MapPosition incarnam) {
-        this(presence, maps, objects, teleport, gifts, lives, scheduler, random, incarnam, Optional.empty());
+        this(presence, maps, objects, teleport, gifts, lives, scheduler, random, incarnam, Optional.empty(),
+                Optional.empty());
     }
 
-    /** @param jobs métiers des personnages, pour récolter ; vide : les compétences de métier sont refusées */
+    /**
+     * @param jobs      métiers des personnages, pour récolter ; vide : les compétences de métier sont refusées
+     * @param exchanges commerce, qui ouvre la fenêtre de fabrication des ateliers ; vide : ateliers fermés
+     */
     public UseInteractiveObjectService(PresenceRegistry presence, MapRepository maps,
                                        InteractiveObjectRepository objects, TeleportUseCase teleport, Gifts gifts,
                                        Lives lives, FightScheduler scheduler, RandomGenerator random,
-                                       MapPosition incarnam, Optional<Jobs> jobs) {
+                                       MapPosition incarnam, Optional<Jobs> jobs, Optional<ExchangeUseCase> exchanges) {
         this.jobs = Objects.requireNonNull(jobs, "jobs");
+        this.exchanges = Objects.requireNonNull(exchanges, "exchanges");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.objects = Objects.requireNonNull(objects, "objects");
@@ -187,6 +195,9 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
      * de l'expérience de métier, puis repousse trois minutes plus tard.
      */
     private InteractionResult harvest(OnlinePlayer player, int cellId, int skillId, Jobs jobs) {
+        if (jobs.catalog().skill(skillId).filter(skill -> !skill.isHarvest()).isPresent()) {
+            return openWorkshop(player.character().id(), skillId);
+        }
         Optional<JobSkill> found = jobs.catalog().skill(skillId).filter(JobSkill::isHarvest);
         OptionalInt resource = jobs.catalog().resourceOf(skillId);
         if (found.isEmpty() || resource.isEmpty()) {
@@ -224,6 +235,22 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
             refillLater(mapId, cellId, RESOURCE_REGROWTH_TIME);
         });
         return new Started(duration);
+    }
+
+    /** Ouvre la fenêtre de fabrication de l'atelier. */
+    private InteractionResult openWorkshop(CharacterId characterId, int skillId) {
+        if (exchanges.isEmpty()) {
+            return new Refused(Reason.NOT_SUPPORTED);
+        }
+        return switch (exchanges.get().openWorkshop(characterId, skillId)) {
+            case WorkshopOpening.Opened opened -> new WorkshopOpened(opened.skillId(), opened.slots());
+            case WorkshopOpening.Refused refused -> new Refused(switch (refused.reason()) {
+                case JOB_REQUIRED -> Reason.JOB_REQUIRED;
+                case TOOL_REQUIRED -> Reason.TOOL_REQUIRED;
+                case BUSY -> Reason.OBJECT_BUSY;
+                case NOT_A_WORKSHOP -> Reason.NOT_SUPPORTED;
+            });
+        };
     }
 
     /** L'objet vide redevient plein après ce délai ; les joueurs de la carte le voient se remplir. */

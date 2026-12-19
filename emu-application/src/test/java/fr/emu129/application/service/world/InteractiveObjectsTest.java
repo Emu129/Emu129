@@ -116,7 +116,7 @@ class InteractiveObjectsTest {
     private final UseInteractiveObjectService harvesting = new UseInteractiveObjectService(presence, maps, objects,
             new TeleportService(presence, maps, characters, events),
             new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler, new SplittableRandom(1),
-            new MapPosition(INCARNAM, 200), Optional.of(jobs));
+            new MapPosition(INCARNAM, 200), Optional.of(jobs), Optional.empty());
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter player;

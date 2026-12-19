@@ -25,6 +25,10 @@ public interface UseInteractiveObjectUseCase {
     record Started(int durationMillis) implements InteractionResult {
     }
 
+    /** La fenêtre de fabrication d'un atelier s'ouvre, avec ce nombre de cases. */
+    record WorkshopOpened(int skillId, int slots) implements InteractionResult {
+    }
+
     /** Le joueur a retrouvé toute sa vie (source de jouvence, marmite). */
     record Healed(int points) implements InteractionResult {
     }

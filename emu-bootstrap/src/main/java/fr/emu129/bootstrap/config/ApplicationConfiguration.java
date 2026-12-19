@@ -61,6 +61,7 @@ import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.fight.FightService;
@@ -328,9 +329,10 @@ class ApplicationConfiguration {
     @Bean
     ExchangeService exchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                     ItemTemplateRepository itemTemplates, Inventories inventories,
-                                    BankRepository banks) {
+                                    BankRepository banks, Jobs jobs) {
         return new ExchangeService(presence, maps, populations, itemTemplates, inventories, banks,
-                new SplittableRandom());
+                new SplittableRandom(),
+                Optional.of(new Workshops(jobs, inventories, itemTemplates, new SplittableRandom())));
     }
 
     @Bean
@@ -355,11 +357,11 @@ class ApplicationConfiguration {
                                                             InteractiveObjectRepository objects,
                                                             TeleportService teleport, Gifts gifts, Lives lives,
                                                             FightScheduler scheduler, EmuProperties properties,
-                                                            Jobs jobs) {
+                                                            Jobs jobs, ExchangeService exchanges) {
         EmuProperties.Characters characters = properties.characters();
         return new UseInteractiveObjectService(presence, maps, objects, teleport, gifts, lives, scheduler,
                 new SplittableRandom(), new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
-                Optional.of(jobs));
+                Optional.of(jobs), Optional.of(exchanges));
     }
 
     /** Chaque groupe d'une carte occupée a une chance sur cinq de bouger à chaque passage. */

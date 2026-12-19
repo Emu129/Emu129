@@ -138,6 +138,22 @@ public record PlayerCharacter(
                 baseCharacteristics.plus(characteristic, points), lifeLost);
     }
 
+    /**
+     * Caractéristiques remises à zéro : il récupère tous les points de caractéristiques de son niveau. Les points
+     * donnés sans en dépenser (parchemins) font partie des caractéristiques de base et sont perdus aussi. Comme sa
+     * vie maximale change, il retrouve toute sa vie.
+     */
+    public PlayerCharacter withCharacteristicsReset() {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level,
+                progress.resettingCharacteristicPoints(level), colors, kamas, position, BaseCharacteristics.NONE);
+    }
+
+    /** Points de sorts remis à zéro : il récupère tous ceux de son niveau (ses sorts sont remis au niveau 1 à part). */
+    public PlayerCharacter withSpellPointsReset() {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress.resettingSpellPoints(level),
+                colors, kamas, position, baseCharacteristics, lifeLost);
+    }
+
     /** Le même personnage, à qui il manque ce nombre de points de vie. */
     public PlayerCharacter withLifeLost(int newLifeLost) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, position,

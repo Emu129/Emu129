@@ -298,6 +298,43 @@ public final class MountService implements MountUseCase {
     }
 
     /**
+     * Place la dragodinde équipée du personnage à ce niveau, au début de son expérience (maître du jeu). S'il la
+     * chevauche, ses bonus suivent aussitôt.
+     *
+     * @return la dragodinde avant et après ; vide s'il n'en a pas d'équipée
+     */
+    public synchronized Optional<LevelChange> changeLevel(CharacterId characterId, int level) {
+        if (level < 1 || level > maxLevel()) {
+            throw new IllegalArgumentException("Invalid mount level " + level);
+        }
+        Optional<Mount> equipped = mounts.findEquipped(characterId);
+        if (equipped.isEmpty()) {
+            return Optional.empty();
+        }
+        Mount changed = equipped.get().atLevel(level, catalog.experience());
+        mounts.update(changed);
+        notify(characterId, new MountNotice.Equipped(sheet(changed)));
+        if (changed.ridden()) {
+            inventories.showSheet(characterId);
+        }
+        return Optional.of(new LevelChange(equipped.get(), changed));
+    }
+
+    /** Niveau maximal d'une dragodinde, borné par les paliers d'expérience connus. */
+    public int maxLevel() {
+        int known = catalog.experience().size();
+        return known == 0 ? Mount.MAX_LEVEL : Math.min(Mount.MAX_LEVEL, known);
+    }
+
+    /** Un changement de niveau d'une dragodinde. */
+    public record LevelChange(Mount before, Mount after) {
+        public LevelChange {
+            Objects.requireNonNull(before, "before");
+            Objects.requireNonNull(after, "after");
+        }
+    }
+
+    /**
      * Expérience de combat d'un vainqueur : s'il chevauche sa dragodinde, elle en prend sa part.
      *
      * @return l'expérience qui reste au personnage

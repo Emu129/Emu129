@@ -1,6 +1,7 @@
 package fr.emu129.domain.fight;
 
 import java.util.Objects;
+import java.util.OptionalInt;
 
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.Accessories;
@@ -17,11 +18,24 @@ public sealed interface Combatant {
         };
     }
 
-    /** Un personnage de joueur, avec les objets visibles qu'il porte. */
-    record Player(PlayerCharacter character, Accessories accessories) implements Combatant {
+    /**
+     * Un personnage de joueur, avec les objets visibles qu'il porte.
+     *
+     * @param mount race de la dragodinde qu'il chevauche ; vide s'il combat à pied
+     */
+    record Player(PlayerCharacter character, Accessories accessories, OptionalInt mount) implements Combatant {
         public Player {
             Objects.requireNonNull(character, "character");
             Objects.requireNonNull(accessories, "accessories");
+            Objects.requireNonNull(mount, "mount");
+        }
+
+        public Player(PlayerCharacter character, Accessories accessories) {
+            this(character, accessories, OptionalInt.empty());
+        }
+
+        public boolean riding() {
+            return mount.isPresent();
         }
     }
 

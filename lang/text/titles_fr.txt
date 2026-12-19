@@ -53,3 +53,6 @@ PT[51] = {t: "Cordomage Primordial", c: 16777215, pt: 0};
 PT[52] = {t: "Joaillomage Primordial", c: 16777215, pt: 0};
 PT[53] = {t: "Costumage Primordial", c: 16777215, pt: 0};
 PT[54] = {t: "Bricoleur Primordial", c: 16777215, pt: 0};
+PT[55] = {t: "Admin", c: 16711680, pt: 0};
+PT[56] = {t: "Dev", c: 3394611, pt: 0};
+PT[57] = {t: "Testeur", c: 3381759, pt: 0};

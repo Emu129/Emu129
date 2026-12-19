@@ -138,7 +138,7 @@ final class InGameMapper {
                         character.breed().id(), character.skin(), DEFAULT_SCALE, character.gender().id(),
                         fighter.level(), NEUTRAL, rgb(character.colors().primary()),
                         rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
-                        toAccessories(player.accessories()), stats);
+                        toAccessories(player.accessories()), stats, player.mount().orElse(0));
             }
             case Combatant.Monster monster -> new MonsterFighterView(fighter.cellId(), orientation, fighter.id(),
                     monster.monster().id(), monster.monster().gfxId(), DEFAULT_SCALE, monster.grade(),

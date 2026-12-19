@@ -32,6 +32,8 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.WornItemSet;
+import fr.emu129.domain.job.CharacterJobs;
+import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.world.GameMap;
@@ -268,6 +270,36 @@ public sealed interface GameNotification {
 
     /** Le joueur apprend un sort (message dans la discussion). */
     record SpellLearned(int spellId) implements GameNotification {
+    }
+
+    /** Tout le livre des métiers : compétences, niveaux et expérience, options. */
+    record JobsShown(List<JobProgress> jobs) implements GameNotification {
+        public JobsShown {
+            jobs = List.copyOf(jobs);
+        }
+    }
+
+    /** L'expérience des métiers a changé, sans nouveau niveau. */
+    record JobExperienceChanged(List<JobProgress> jobs) implements GameNotification {
+        public JobExperienceChanged {
+            jobs = List.copyOf(jobs);
+        }
+    }
+
+    /** « Tu as appris le métier %1. » */
+    record JobLearned(String jobName) implements GameNotification {
+    }
+
+    /** Le métier ne peut pas être appris. */
+    record JobLearningRefused(CharacterJobs.Refusal refusal, String jobName) implements GameNotification {
+    }
+
+    /** « Ton métier %1 passe niveau %2. » */
+    record JobLevelReached(int jobId, int level) implements GameNotification {
+    }
+
+    /** Le métier est oublié et quitte le livre des métiers. */
+    record JobForgotten(int jobId) implements GameNotification {
     }
 
     /** Un personnage de la carte change d'objets visibles. */

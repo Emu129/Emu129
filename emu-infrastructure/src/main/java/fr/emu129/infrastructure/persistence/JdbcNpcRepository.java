@@ -88,7 +88,10 @@ public final class JdbcNpcRepository implements NpcRepository {
         return Optional.of(new NpcQuestion(id, parameters, answers));
     }
 
-    /** Les dons de la réponse d'abord, puis le service rendu (coffre en banque), puis ses autres effets. */
+    /**
+     * Les dons de la réponse d'abord, puis le métier appris, puis le service rendu (coffre en banque), puis ses
+     * autres effets.
+     */
     @Override
     public Optional<NpcAnswer> findAnswer(int id) {
         List<AnswerAction> actions = new ArrayList<>(jdbc.query("""
@@ -101,6 +104,8 @@ public final class JdbcNpcRepository implements NpcRepository {
                             : new AnswerAction.GiveKamas(kamas);
                 },
                 id));
+        actions.addAll(jdbc.query("SELECT job_id FROM dialog_answer_jobs WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.LearnJob(row.getInt("job_id")), id));
         actions.addAll(jdbc.query("SELECT service FROM dialog_answer_services WHERE answer_id = ?",
                 (row, rowNumber) -> switch (row.getString("service")) {
                     case "OPEN_BANK" -> new AnswerAction.OpenBank();

@@ -32,6 +32,7 @@ import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
@@ -43,6 +44,7 @@ import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
@@ -318,6 +320,14 @@ class JdbcWorldRepositoriesTest {
                 .isEqualTo(new SpellEffect(97, 5, 9, 0, 0, 0, "1d5+4", AreaOfEffect.SINGLE_CELL));
         assertThat(first.criticalEffects()).singleElement().extracting(SpellEffect::min).isEqualTo(7);
         assertThat(pressure.level(6).orElseThrow().requiredLevel()).isEqualTo(101);
+        assertThat(first.effects().getFirst().targets()).isEqualTo(EffectTargets.ANYONE);
+
+        // Guide de Bravoure ne donne ses dommages qu'au camp du lanceur.
+        SpellLevel bravery = combat.findSpell(147).orElseThrow().level(1).orElseThrow();
+        assertThat(bravery.effects()).extracting(SpellEffect::targets)
+                .containsOnly(new EffectTargets(EffectTargets.NOT_ENEMIES));
+        assertThat(bravery.criticalEffects()).extracting(SpellEffect::targets)
+                .containsOnly(new EffectTargets(EffectTargets.NOT_ENEMIES));
 
         // Les sorts de monstres sont là aussi, sans niveau requis.
         Spell bite = combat.findSpell(2000).orElseThrow();
@@ -442,5 +452,33 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findUseActions(7521)).containsExactly(new UseAction.GiveItem(7518, 1));
         assertThat(templates.findUseActions(2240)).containsExactly(new UseAction.LaunchFirework(2900, 1));
         assertThat(templates.findUseActions(468)).isEmpty();
+    }
+
+    @Test
+    void readsJobsWithTheirSkillsToolsAndExperience() {
+        JdbcJobCatalog jobs = new JdbcJobCatalog(jdbc);
+
+        assertThat(jobs.jobs()).hasSize(33);
+        assertThat(jobs.job(2).orElseThrow().name()).isEqualTo("Bûcheron");
+        assertThat(jobs.job(43).orElseThrow().baseJobId()).hasValue(17);
+        assertThat(jobs.experience().floorOf(2)).isEqualTo(50);
+        assertThat(jobs.experience().floorOf(100)).isEqualTo(581_687);
+        assertThat(jobs.experience().maxLevel()).isEqualTo(100);
+        List<JobSkill> lumberjack = jobs.skillsOf(2);
+        assertThat(lumberjack.getFirst()).isEqualTo(new JobSkill(6, 2, JobSkill.Kind.HARVEST, 1, 1, 2, true, 10));
+        assertThat(lumberjack).filteredOn(skill -> !skill.isHarvest()).extracting(JobSkill::skillId)
+                .containsExactly(101);
+        assertThat(jobs.skillsOf(36)).filteredOn(JobSkill::isHarvest).allMatch(skill -> !skill.quantityGrows());
+        assertThat(jobs.isTool(2, 454)).isTrue();
+        assertThat(jobs.isTool(24, 454)).isFalse();
+    }
+
+    @Test
+    void jobMastersTeachTheirJob() {
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+
+        assertThat(npcs.findAnswer(280).orElseThrow().actions())
+                .startsWith(new AnswerAction.LearnJob(2));
+        assertThat(npcs.findAnswer(322).orElseThrow().actions()).first().isEqualTo(new AnswerAction.LearnJob(24));
     }
 }

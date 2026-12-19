@@ -10,6 +10,7 @@ import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.InventoryRepository;
+import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSelected;
@@ -17,6 +18,7 @@ import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.LivingItems;
+import fr.emu129.domain.item.Stats;
 
 public final class SelectCharacterService implements SelectCharacterUseCase {
 
@@ -24,21 +26,35 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
     private final InventoryRepository inventories;
     private final DomainEventPublisher events;
     private final Spellbooks spellbooks;
+    private final Optional<Jobs> jobs;
     private final Clock clock;
 
     public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
                                   DomainEventPublisher events, Spellbooks spellbooks) {
-        this(characters, inventories, events, spellbooks, Clock.systemUTC());
+        this(characters, inventories, events, spellbooks, Optional.empty(), Clock.systemUTC());
+    }
+
+    /** @param jobs métiers des personnages, pour leur livre des métiers et leurs pods ; vide pour aucun */
+    public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
+                                  DomainEventPublisher events, Spellbooks spellbooks, Optional<Jobs> jobs) {
+        this(characters, inventories, events, spellbooks, jobs, Clock.systemUTC());
     }
 
     /** @param clock heure qui décide de l'humeur des objets vivants (maigres après trois jours sans repas) */
     public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
                                   DomainEventPublisher events, Spellbooks spellbooks, Clock clock) {
+        this(characters, inventories, events, spellbooks, Optional.empty(), clock);
+    }
+
+    public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
+                                  DomainEventPublisher events, Spellbooks spellbooks, Optional<Jobs> jobs,
+                                  Clock clock) {
+        this.jobs = Objects.requireNonNull(jobs, "jobs");
+        this.clock = Objects.requireNonNull(clock, "clock");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.events = Objects.requireNonNull(events, "events");
         this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
-        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     @Override
@@ -48,8 +64,11 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
                 .map(character -> {
                     events.publish(new CharacterSelected(character));
                     Inventory inventory = withCurrentMoods(character.id(), inventories.load(character.id()));
-                    return new SelectedCharacter(character, inventory,
-                            Characteristics.of(character, inventory.equipmentStats()), spellbooks.of(character));
+                    Stats bonus = inventory.equipmentStats()
+                            .plus(jobs.map(known -> known.podsOf(character.id())).orElse(Stats.NONE));
+                    return new SelectedCharacter(character, inventory, Characteristics.of(character, bonus),
+                            spellbooks.of(character),
+                            jobs.map(known -> known.bookOf(character.id())).orElse(List.of()));
                 });
     }
 

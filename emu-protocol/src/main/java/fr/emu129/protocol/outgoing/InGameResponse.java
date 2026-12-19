@@ -1522,4 +1522,87 @@ public sealed interface InGameResponse extends ServerMessage {
             return "hP" + houseId + "|?;0";
         }
     }
+
+    /**
+     * JS|métier;compétence~a~b~0~c,…|… : les compétences de chaque métier, pour le livre des métiers et les
+     * objets interactifs. Récolte : a et b les exemplaires récoltés au moins et au plus, c la durée en
+     * millisecondes. Atelier : a les cases de la fenêtre de fabrication, b 0, c la chance de réussite en
+     * remplissant toutes les cases.
+     */
+    record JobSkills(List<KnownJob> jobs) implements InGameResponse {
+
+        public JobSkills {
+            jobs = List.copyOf(jobs);
+        }
+
+        public record KnownJob(int jobId, List<Skill> skills) {
+            public KnownJob {
+                skills = List.copyOf(skills);
+            }
+        }
+
+        public record Skill(int skillId, int first, int second, int third) {
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder packet = new StringBuilder("JS");
+            for (KnownJob job : jobs) {
+                packet.append('|').append(job.jobId()).append(';');
+                for (int index = 0; index < job.skills().size(); index++) {
+                    Skill skill = job.skills().get(index);
+                    packet.append(index == 0 ? "" : ",").append(skill.skillId()).append('~').append(skill.first())
+                            .append('~').append(skill.second()).append("~0~").append(skill.third());
+                }
+            }
+            return packet.toString();
+        }
+    }
+
+    /** JX|métier;niveau;xp du niveau;xp;xp du niveau suivant;|… : niveau et expérience de chaque métier. */
+    record JobExperience(List<Progress> jobs) implements InGameResponse {
+
+        public JobExperience {
+            jobs = List.copyOf(jobs);
+        }
+
+        public record Progress(int jobId, int level, long floor, long experience, long ceiling) {
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder packet = new StringBuilder("JX");
+            jobs.forEach(job -> packet.append('|').append(job.jobId()).append(';').append(job.level()).append(';')
+                    .append(job.floor()).append(';').append(job.experience()).append(';').append(job.ceiling())
+                    .append(';'));
+            return packet.toString();
+        }
+    }
+
+    /**
+     * JO&lt;place&gt;|options|cases minimales : options d'artisan d'un métier, désigné par sa place dans le livre
+     * des métiers.
+     */
+    record JobOptions(int index, int options, int minSlots) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "JO" + index + '|' + options + '|' + minSlots;
+        }
+    }
+
+    /** JN&lt;métier&gt;|niveau : fenêtre « Ton métier %1 passe niveau %2. ». */
+    record JobLevelReached(int jobId, int level) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "JN" + jobId + '|' + level;
+        }
+    }
+
+    /** JR&lt;métier&gt; : le métier est retiré du livre (« Tu as désappris le métier %1. »). */
+    record JobRemoved(int jobId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "JR" + jobId;
+        }
+    }
 }

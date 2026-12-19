@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.MovementResult;
+import fr.emu129.application.port.out.CharacterJobRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.GameNotification;
@@ -15,6 +16,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.MapPosition;
@@ -37,10 +39,19 @@ public final class MoveService implements MoveUseCase {
     private final InventoryRepository inventories;
     private final MapTransfer transfer;
     private final Lives lives;
+    private final CharacterJobRepository jobs;
 
     public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                        CharacterRepository characters, DomainEventPublisher events, Lives lives,
                        InventoryRepository inventories) {
+        this(presence, maps, teleporters, characters, events, lives, inventories, CharacterJobRepository.NONE);
+    }
+
+    /** @param jobs métiers des personnages : leurs niveaux donnent des pods */
+    public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
+                       CharacterRepository characters, DomainEventPublisher events, Lives lives,
+                       InventoryRepository inventories, CharacterJobRepository jobs) {
+        this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
@@ -59,7 +70,8 @@ public final class MoveService implements MoveUseCase {
         }
         OnlinePlayer player = found.get();
         Inventory inventory = inventories.load(characterId);
-        int maxPods = Characteristics.of(player.character(), inventory.equipmentStats()).maxPods();
+        int maxPods = Characteristics.of(player.character(),
+                inventory.equipmentStats().plus(Inventories.jobPods(jobs, characterId))).maxPods();
         if (inventory.usedPods() > maxPods) {
             return new MovementResult.Overloaded(inventory.usedPods(), maxPods);
         }

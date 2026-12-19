@@ -9,12 +9,14 @@ import java.util.Set;
 import java.util.function.ToIntFunction;
 import java.util.random.RandomGenerator;
 
+import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 
 /**
  * Lance un sort dans un combat : vérifie qu'il peut partir, tire le coup critique ou l'échec critique, puis
- * applique ses effets à tous les combattants debout dans chaque zone, alliés compris, comme en 1.29.
+ * applique ses effets à tous les combattants debout dans chaque zone, alliés compris, comme en 1.29, sauf pour
+ * les effets qui ne visent qu'un camp ou que le lanceur (voir {@link EffectTargets}).
  *
  * <p>Les effets qui durent (poisons, bonus et malus, retraits de PA ou de PM, armures, renvois, états) sont posés
  * sur leur cible et comptés en tours de celle-ci ; voir {@link Buff}. Poussées, attirances, téléportations et
@@ -104,8 +106,7 @@ public final class SpellCasting {
             }
             return;
         }
-        List<Fighter> targets = grid.area(effect.area(), caster.cellId(), targetCell).stream()
-                .map(fight::fighterAt).flatMap(Optional::stream).toList();
+        List<Fighter> targets = targets(fight, grid, caster, effect, targetCell);
         for (Fighter target : targets) {
             Fighter current = fight.fighter(target.id()).orElse(target);
             Fighter source = fight.fighter(caster.id()).orElse(caster);
@@ -120,6 +121,22 @@ public final class SpellCasting {
                 default -> applyTo(fight, grid, source, current, spellId, effect, kind, random, events);
             }
         }
+    }
+
+    /**
+     * Les combattants que l'effet touche : ceux de sa zone que ses drapeaux de cible acceptent (Guide de Bravoure
+     * ne touche que le camp du lanceur), ou le lanceur seul, même hors zone, pour un effet qui ne vise que lui.
+     */
+    static List<Fighter> targets(Fight fight, FightGrid grid, Fighter caster, SpellEffect effect, int targetCell) {
+        EffectTargets allowed = effect.targets();
+        if (allowed.onlyCaster()) {
+            return List.of(caster);
+        }
+        return grid.area(effect.area(), caster.cellId(), targetCell).stream()
+                .map(fight::fighterAt).flatMap(Optional::stream)
+                .filter(target -> allowed.accepts(target.id() == caster.id(), target.team() == caster.team(),
+                        fight.isSummon(target.id())))
+                .toList();
     }
 
     private static void applyTo(Fight fight, FightGrid grid, Fighter caster, Fighter hit, int spellId,

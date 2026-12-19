@@ -32,6 +32,8 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.job.JobProgress;
+import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.Npc;
@@ -60,6 +62,8 @@ final class InGameMapper {
     private static final int DEFAULT_COLOR = -1;
     private static final int DEFAULT_SCALE = 100;
     private static final int NEUTRAL = 0;
+    /** Cases minimales qu'un artisan demande pour travailler pour un autre (le client en exige au moins 2). */
+    private static final int MIN_CRAFT_SLOTS = 2;
 
     private InGameMapper() {
     }
@@ -245,6 +249,43 @@ final class InGameMapper {
 
     private static int templateOf(OptionalInt templateId) {
         return templateId.orElse(-1);
+    }
+
+    /** JS : les compétences de chaque métier, avec ce que le niveau en donne. */
+    static InGameResponse.JobSkills toJobSkills(List<JobProgress> jobs) {
+        return new InGameResponse.JobSkills(jobs.stream()
+                .map(progress -> new InGameResponse.JobSkills.KnownJob(progress.job().jobId(), progress.skills().stream()
+                        .map(skill -> toJobSkill(skill, progress))
+                        .toList()))
+                .toList());
+    }
+
+    private static InGameResponse.JobSkills.Skill toJobSkill(JobSkill skill, JobProgress progress) {
+        int level = progress.job().level();
+        return skill.isHarvest()
+                ? new InGameResponse.JobSkills.Skill(skill.skillId(), skill.minQuantityAt(level),
+                        skill.maxQuantityAt(level), skill.harvestMillisAt(level))
+                : new InGameResponse.JobSkills.Skill(skill.skillId(), progress.craftSlots(), 0,
+                        progress.fullCraftChance());
+    }
+
+    /** JX : niveau et expérience de chaque métier. */
+    static InGameResponse.JobExperience toJobExperience(List<JobProgress> jobs) {
+        return new InGameResponse.JobExperience(jobs.stream()
+                .map(progress -> new InGameResponse.JobExperience.Progress(progress.job().jobId(),
+                        progress.job().level(), progress.floor(), progress.job().experience(), progress.ceiling()))
+                .toList());
+    }
+
+    /** JS, JX puis un JO par métier, désigné par sa place dans le livre. */
+    static List<InGameResponse> toJobBook(List<JobProgress> jobs) {
+        List<InGameResponse> messages = new ArrayList<>();
+        messages.add(toJobSkills(jobs));
+        messages.add(toJobExperience(jobs));
+        for (int index = 0; index < jobs.size(); index++) {
+            messages.add(new InGameResponse.JobOptions(index, jobs.get(index).job().options(), MIN_CRAFT_SLOTS));
+        }
+        return messages;
     }
 
     static List<InGameResponse.SpellList.Spell> toSpells(Spellbook spellbook) {

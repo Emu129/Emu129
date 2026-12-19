@@ -9,6 +9,7 @@ import java.util.OptionalLong;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
+import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
@@ -215,6 +216,36 @@ public sealed interface GameNotification {
 
     /** Le joueur regagne des points de vie (pain, potion…) : message dans la discussion. */
     record LifeRestored(int points) implements GameNotification {
+    }
+
+    /** Le joueur gagne de l'expérience en utilisant un objet (parchemin…) : message dans la discussion. */
+    record ExperienceGained(long points) implements GameNotification {
+    }
+
+    /** Le joueur gagne des points de base d'une caractéristique (parchemin…) : message dans la discussion. */
+    record CharacteristicGained(Characteristic characteristic, int points) implements GameNotification {
+        public CharacteristicGained {
+            Objects.requireNonNull(characteristic, "characteristic");
+        }
+    }
+
+    /** Le joueur gagne des points de caractéristiques à investir : message dans la discussion. */
+    record CharacteristicPointsGained(int points) implements GameNotification {
+    }
+
+    /** Le joueur gagne des points de sorts : message dans la discussion. */
+    record SpellPointsGained(int points) implements GameNotification {
+    }
+
+    /** L'action est interdite sur la carte où se trouve le joueur (potion de rappel en donjon…). */
+    record ForbiddenOnMap() implements GameNotification {
+    }
+
+    /** Un personnage de la carte lance une fée d'artifice sur une cellule. */
+    record FireworkLaunched(CharacterId characterId, int cellId, int gfx, int size) implements GameNotification {
+        public FireworkLaunched {
+            Objects.requireNonNull(characterId, "characterId");
+        }
     }
 
     /** Le joueur passe à un autre niveau. */

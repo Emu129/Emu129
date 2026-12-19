@@ -35,6 +35,7 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ManageInventoryService;
@@ -96,10 +97,14 @@ class LifeAndCombatDataTest {
             new MapPosition(MAP, 311));
     private final LeaveGameService leaveGame = new LeaveGameService(presence, events, lives);
     private final ExpressService express = new ExpressService(presence, lives);
-    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, lives,
-            new SplittableRandom(1));
+    private final Spellbooks spellbooks = new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds());
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
-            new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds()), inventories);
+            spellbooks, inventories);
+    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
+            new Consumables(presence, lives, progressions, spellbooks, inventories,
+                    new Gifts(templates, inventories, new SplittableRandom(1)),
+                    new SavePoints(characters, new MapPosition(MAP, 311)),
+                    new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
     private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
     private final InMemoryCombatData combatData = new InMemoryCombatData();
     private final AdminConsoleService console = new AdminConsoleService(presence, maps,

@@ -56,8 +56,16 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   dans la barre.
 - Points de vie : la vie actuelle est gardée entre deux connexions et suit la vie maximale (niveau, vitalité,
   équipement). Hors combat, elle remonte d'un point toutes les deux secondes, toutes les secondes assis (attitude
-  « s'asseoir »). Les objets à usage unique qui rendent de la vie (pains, potions de soin, poissons, viandes…)
-  s'utilisent depuis l'inventaire.
+  « s'asseoir »).
+- Consommables : pains, bières, potions de soin, poissons et viandes rendent de la vie (on mange le pain et on
+  boit la bière, attitudes 17 et 18 vues par toute la carte) ; parchemins de caractéristique (points de base
+  définitifs), d'expérience, de points de sorts et de sorts ; bourses de kamas ; cadeaux ; potion de rappel
+  (point de sauvegarde) et potions de cité ; fées d'artifice lancées sur la cellule visée. Un objet qui ne
+  servirait à rien reste dans le sac : pain à vie pleine, sort déjà connu, potion de rappel sur la carte de
+  sauvegarde, potion d'énergie (l'énergie ne baisse pas encore). Là où le client interdit la téléportation
+  (capacités de la carte, donjons…), rappel et potions de cité sont refusés (« Cette action n'est pas autorisée
+  sur cette carte »). Rien ne s'utilise en combat. Pas encore : friandises (bonus de quelques combats),
+  potions d'oubli, de métier, de village alignée, objets d'élevage, utilisation sur un autre joueur.
 - Données de combat, prêtes pour le futur moteur : tous les sorts du client niveau par niveau (PA, portée, taux de
   coups critiques et d'échecs, limites de lancer, effets normaux et critiques avec leur zone, états requis ou
   interdits) et chaque grade de monstre (vie, PA, PM, initiative, expérience, caractéristiques, résistances,

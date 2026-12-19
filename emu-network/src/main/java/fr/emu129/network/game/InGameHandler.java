@@ -243,7 +243,7 @@ final class InGameHandler {
                     useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
             case GameRequest.ItemUse use -> {
                 if (inGame) {
-                    refuseIfNeeded(useCases.manageInventory().useItem(character.id(), use.itemId()));
+                    refuseIfNeeded(useCases.manageInventory().useItem(character.id(), use.itemId(), use.cellId()));
                 }
             }
             case GameRequest.CharacteristicBoost boost -> boostCharacteristic(boost);
@@ -362,7 +362,7 @@ final class InGameHandler {
             sink.send(new InGameResponse.ItemRefused(switch (refused.reason()) {
                 case LEVEL_TOO_LOW -> InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
                 case ALREADY_EQUIPPED -> InGameResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
-                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE ->
+                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE, USELESS, FORBIDDEN_ON_MAP ->
                         InGameResponse.ItemRefused.Reason.OTHER;
             }));
         }

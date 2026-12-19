@@ -23,6 +23,7 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.UseAction;
 
 /**
  * Modèles d'objets de la base monde, avec leur panoplie, gardés en mémoire une fois lus : ils ne changent pas en
@@ -97,6 +98,31 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
     @Override
     public List<ItemSet> findSetsContaining(int templateId) {
         return Optional.ofNullable(itemSets().byTemplate().get(templateId)).stream().toList();
+    }
+
+    @Override
+    public List<UseAction> findUseActions(int templateId) {
+        return jdbc.query("SELECT action, first_value, second_value FROM item_use_actions WHERE template_id = ? "
+                        + "ORDER BY position",
+                (row, rowNumber) -> useAction(templateId, row.getString("action"), row.getInt("first_value"),
+                        row.getInt("second_value")), templateId)
+                .stream().flatMap(Optional::stream).toList();
+    }
+
+    /** Action lue ; une action inconnue ou invalide est ignorée. */
+    private static Optional<UseAction> useAction(int templateId, String action, int first, int second) {
+        try {
+            return Optional.of(switch (action) {
+                case "TELEPORT" -> new UseAction.Teleport(first, second);
+                case "LEARN_SPELL" -> new UseAction.LearnSpell(first);
+                case "GIVE_ITEM" -> new UseAction.GiveItem(first, second);
+                case "FIREWORK" -> new UseAction.LaunchFirework(first, second);
+                default -> throw new IllegalArgumentException("unknown action " + action);
+            });
+        } catch (IllegalArgumentException e) {
+            LOGGER.warn("Item template {}: use action ignored ({})", templateId, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     private ItemSets itemSets() {

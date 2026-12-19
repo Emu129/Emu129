@@ -338,7 +338,12 @@ class GameSessionTest {
                     }
 
                     @Override
-                    public InventoryResult useItem(CharacterId characterId, long itemId) {
+                    public InventoryResult useItem(CharacterId characterId, long itemId, OptionalInt cellId) {
+                        if (itemId == 66 && cellId.isPresent()) {
+                            connection.notify(new GameNotification.FireworkLaunched(characterId, cellId.getAsInt(),
+                                    2900, 2));
+                            return new InventoryResult.Done();
+                        }
                         if (itemId != 77) {
                             return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);
                         }
@@ -1033,6 +1038,9 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("Im01;10");
         session.onMessage("OU12");
         assertThat(sink.last()).isEqualTo("OAE");
+        // Fée d'artifice : le client vise une cellule, sans cible
+        session.onMessage("OU66||250");
+        assertThat(sink.last()).matches("GA0;228;\\d+;250,2900,11,8,2");
 
         connection.notify(new GameNotification.ItemAdded(new Item(new ItemId(13), hat, 2, Optional.empty(),
                 List.of())));

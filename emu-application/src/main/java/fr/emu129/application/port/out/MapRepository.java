@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapPlace;
 
 /** Cartes du monde, stockées dans la base monde. */
@@ -35,4 +36,7 @@ public interface MapRepository {
 
     /** Remplace les cellules de placement de la carte ; sans aucune cellule, la carte n'en a plus. */
     void saveFightPlaces(int mapId, FightPlaces places);
+
+    /** Ce que la carte interdit (téléportation…) ; rien si la base ne dit rien d'elle. */
+    MapCapabilities findCapabilities(int mapId);
 }

@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPlace;
 
@@ -102,6 +103,12 @@ public final class JdbcMapRepository implements MapRepository {
                 ON CONFLICT (map_id) DO UPDATE
                 SET first_team = excluded.first_team, second_team = excluded.second_team""",
                 mapId, join(places.challengers()), join(places.defenders()));
+    }
+
+    @Override
+    public MapCapabilities findCapabilities(int mapId) {
+        return jdbc.queryForList("SELECT capabilities FROM map_capabilities WHERE map_id = ?", Integer.class, mapId)
+                .stream().findFirst().map(MapCapabilities::new).orElse(MapCapabilities.NONE);
     }
 
     private static String join(List<Integer> cells) {

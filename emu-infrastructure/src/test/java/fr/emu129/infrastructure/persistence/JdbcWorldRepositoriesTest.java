@@ -30,6 +30,7 @@ import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
@@ -48,6 +49,7 @@ import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.HouseDoor;
+import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Orientation;
@@ -408,5 +410,23 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findSet(1)).contains(bouftou);
         assertThat(templates.findSet(999_999)).isEmpty();
         assertThat(templates.findById(6031).orElseThrow().itemSet()).isEmpty();
+    }
+
+    @Test
+    void readsWhatMapsForbidFromTheClient() {
+        assertThat(maps.findCapabilities(2084).allowsTeleport()).isFalse();
+        assertThat(maps.findCapabilities(ASTRUB_START).allowsTeleport()).isTrue();
+        assertThat(maps.findCapabilities(ASTRUB_START).allowsAggression()).isFalse();
+        assertThat(maps.findCapabilities(999_999)).isEqualTo(MapCapabilities.NONE);
+    }
+
+    @Test
+    void readsUseActionsOfCityPotionsScrollsGiftsAndFireworks() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+        assertThat(templates.findUseActions(6965)).containsExactly(new UseAction.Teleport(6159, 211));
+        assertThat(templates.findUseActions(718)).containsExactly(new UseAction.LearnSpell(350));
+        assertThat(templates.findUseActions(7521)).containsExactly(new UseAction.GiveItem(7518, 1));
+        assertThat(templates.findUseActions(2240)).containsExactly(new UseAction.LaunchFirework(2900, 1));
+        assertThat(templates.findUseActions(468)).isEmpty();
     }
 }

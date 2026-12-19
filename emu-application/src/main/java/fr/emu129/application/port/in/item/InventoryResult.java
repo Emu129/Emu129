@@ -21,7 +21,11 @@ public sealed interface InventoryResult {
         LEVEL_TOO_LOW,
         CONDITIONS_NOT_MET,
         ALREADY_EQUIPPED,
-        /** L'objet ne s'utilise pas (ou pas encore : seuls ceux qui rendent de la vie sont gérés). */
-        NOT_USABLE
+        /** L'objet ne s'utilise pas (ou pas encore), ou pas en combat. */
+        NOT_USABLE,
+        /** L'objet ne servirait à rien (vie pleine, sort déjà connu…) : il n'est pas consommé. */
+        USELESS,
+        /** La carte l'interdit (potion de rappel là où la téléportation l'est) : il n'est pas consommé. */
+        FORBIDDEN_ON_MAP
     }
 }

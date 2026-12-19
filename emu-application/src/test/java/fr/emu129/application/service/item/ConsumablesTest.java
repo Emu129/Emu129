@@ -1,0 +1,330 @@
+package fr.emu129.application.service.item;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.OptionalInt;
+import java.util.SplittableRandom;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedBreeds;
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemorySpellbookRepository;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.item.InventoryResult;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.SavePoints;
+import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Characteristic;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCapabilities;
+import fr.emu129.domain.world.MapCoordinates;
+
+/** Pains, bières, potions, parchemins et fées d'artifice : ce qu'ils font, et quand ils restent dans le sac. */
+class ConsumablesTest {
+
+    private static final int MAP = 7411;
+    private static final int DUNGEON = 2084;
+    private static final int BONTA = 6159;
+    private static final int BREAD = 468;
+    private static final int BEER = 351;
+    private static final int RECALL_POTION = 548;
+    private static final int BONTA_POTION = 6965;
+    private static final int ENERGY_POTION = 580;
+    private static final int WISDOM_SCROLL = 802;
+    private static final int EXPERIENCE_SCROLL = 678;
+    private static final int SPELL_SCROLL = 718;
+    private static final int GIFT = 7521;
+    private static final int PET = 7518;
+    private static final int FIREWORK = 2240;
+    private static final int FISH = 1769;
+    private static final int HAT = 8243;
+    private static final int FLAMICHE = 350;
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final Lives lives = new Lives(characters, presence, new TestClock());
+    private final RecordingEventPublisher events = new RecordingEventPublisher();
+    private final InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
+    private final FixedExperience experience = new FixedExperience();
+    private final Inventories inventories = new Inventories(inventoryRepository, characters, presence, experience,
+            lives);
+    private final InMemorySpellbookRepository spellbookRepository = new InMemorySpellbookRepository();
+    private final Spellbooks spellbooks = new Spellbooks(spellbookRepository, new FixedBreeds());
+    private final Progressions progressions = new Progressions(characters, presence, experience, spellbooks,
+            inventories);
+    private final InMemoryItemTemplates templates = new InMemoryItemTemplates()
+            .save(consumable(BREAD, "Pain d'Amakna", 33, new ItemEffect(110, 10, 10)),
+                    consumable(BEER, "Bière d'Amakna", 37, new ItemEffect(110, 1, 1)),
+                    consumable(RECALL_POTION, "Potion de Rappel", 12, ItemEffect.fixed(600, 0)),
+                    consumable(BONTA_POTION, "Potion de cité : Bonta", 12),
+                    consumable(ENERGY_POTION, "Potion Ghetto Raide", 12, new ItemEffect(139, 101, 200)),
+                    consumable(WISDOM_SCROLL, "Petit Parchemin de Sagesse", 76, ItemEffect.fixed(124, 1)),
+                    consumable(EXPERIENCE_SCROLL, "Parchemin d'Ivoire", 13, new ItemEffect(605, 1000, 1000)),
+                    consumable(SPELL_SCROLL, "Parchemin de Sort Flamiche", 75, ItemEffect.fixed(604, 0)),
+                    consumable(GIFT, "Cadeau Fotome", 87),
+                    consumable(PET, "Fotome", 18),
+                    consumable(FIREWORK, "Petite Fée d'Artifice Rouge", 74),
+                    consumable(FISH, "Poisson-Tigre fumé ****", 49, new ItemEffect(110, 30, 30),
+                            ItemEffect.fixed(124, 1)),
+                    new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 1000, List.of()))
+            .useActions(BONTA_POTION, new UseAction.Teleport(BONTA, 211))
+            .useActions(SPELL_SCROLL, new UseAction.LearnSpell(FLAMICHE))
+            .useActions(GIFT, new UseAction.GiveItem(PET, 1))
+            .useActions(FIREWORK, new UseAction.LaunchFirework(2900, 1));
+    private final SavePoints savePoints = new SavePoints(characters, new MapPosition(MAP, 311));
+    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
+            new Consumables(presence, lives, progressions, spellbooks, inventories,
+                    new Gifts(templates, inventories, new SplittableRandom(1)), savePoints,
+                    new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
+    private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
+            new MapPosition(MAP, 311));
+    private final RecordingConnection connection = new RecordingConnection();
+    private final RecordingConnection neighbour = new RecordingConnection();
+    private final PlayerCharacter player;
+
+    ConsumablesTest() {
+        for (int mapId : List.of(MAP, DUNGEON, BONTA)) {
+            maps.saveAll(List.of(new GameMap(mapId, "v", "", 15, 17, new MapCoordinates(4, -19, 440),
+                    "HhGaeaaaaa".repeat(479))));
+        }
+        maps.restrict(DUNGEON, new MapCapabilities(14));
+        player = character("Gardien", MAP);
+        enterGame.enterGame(player, connection, false);
+        enterGame.enterGame(character("Voisin", MAP), neighbour, false);
+        connection.received().clear();
+        neighbour.received().clear();
+    }
+
+    private static ItemTemplate consumable(int id, String name, int typeId, ItemEffect... effects) {
+        return new ItemTemplate(id, name, typeId, ItemSuperType.CONSUMABLE, 1, 1, 10, List.of(effects));
+    }
+
+    private PlayerCharacter character(String name, int mapId) {
+        return characters.add(new CharacterDraft(new AccountId(1), new CharacterName(name), Breed.IOP,
+                Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(mapId, 100)));
+    }
+
+    private Item give(int templateId, int quantity) {
+        ItemTemplate template = templates.findById(templateId).orElseThrow();
+        inventories.give(player.id(), template, quantity, template.effects());
+        connection.received().clear();
+        return inventoryRepository.load(player.id()).items().stream()
+                .filter(item -> item.template().id() == templateId).findFirst().orElseThrow();
+    }
+
+    private int quantityOf(int templateId) {
+        return inventoryRepository.load(player.id()).items().stream()
+                .filter(item -> item.template().id() == templateId).mapToInt(Item::quantity).sum();
+    }
+
+    private PlayerCharacter current() {
+        return presence.find(player.id()).orElseThrow().character();
+    }
+
+    private InventoryResult use(Item item) {
+        return manage.useItem(player.id(), item.id().value());
+    }
+
+    @Test
+    void breadIsEatenWithTheEatingEmoteSeenByTheWholeMap() {
+        Item bread = give(BREAD, 2);
+        lives.setLifeLost(player.id(), 20);
+
+        assertThat(use(bread)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(quantityOf(BREAD)).isEqualTo(1);
+        assertThat(current().lifeLost()).isEqualTo(10);
+        GameNotification eating = new GameNotification.EmotePlayed(player.id(), OptionalInt.of(ItemUse.EAT_EMOTE));
+        assertThat(connection.received()).contains(eating, new GameNotification.LifeRestored(10));
+        assertThat(neighbour.received()).contains(eating);
+    }
+
+    @Test
+    void beerIsDrunkWithTheDrinkingEmote() {
+        Item beer = give(BEER, 1);
+        lives.setLifeLost(player.id(), 5);
+
+        assertThat(use(beer)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(neighbour.received())
+                .contains(new GameNotification.EmotePlayed(player.id(), OptionalInt.of(ItemUse.DRINK_EMOTE)));
+    }
+
+    @Test
+    void breadStaysInTheBagWhenLifeIsFull() {
+        Item bread = give(BREAD, 1);
+
+        assertThat(use(bread)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+
+        assertThat(quantityOf(BREAD)).isEqualTo(1);
+        assertThat(neighbour.received()).isEmpty();
+    }
+
+    @Test
+    void energyPotionStaysInTheBagWhileEnergyIsFull() {
+        Item potion = give(ENERGY_POTION, 1);
+
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+        assertThat(quantityOf(ENERGY_POTION)).isEqualTo(1);
+    }
+
+    @Test
+    void fishWithALastingBonusIsStillUsefulAtFullLife() {
+        Item fish = give(FISH, 1);
+
+        assertThat(use(fish)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(current().baseCharacteristics().get(Characteristic.WISDOM)).isEqualTo(1);
+        assertThat(connection.received()).contains(new GameNotification.CharacteristicGained(Characteristic.WISDOM, 1))
+                .noneMatch(GameNotification.LifeRestored.class::isInstance);
+    }
+
+    @Test
+    void recallPotionBringsBackToTheSavePoint() {
+        savePoints.save(player.id(), new MapPosition(BONTA, 211));
+        Item potion = give(RECALL_POTION, 1);
+
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(current().position().mapId()).isEqualTo(BONTA);
+        assertThat(quantityOf(RECALL_POTION)).isZero();
+    }
+
+    @Test
+    void recallPotionIsKeptOnAMapForbiddingTeleportation() {
+        savePoints.save(player.id(), new MapPosition(BONTA, 211));
+        Item potion = give(RECALL_POTION, 1);
+        new TeleportService(presence, maps, characters, events).teleport(player.id(), DUNGEON, OptionalInt.empty());
+        connection.received().clear();
+
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP));
+
+        assertThat(current().position().mapId()).isEqualTo(DUNGEON);
+        assertThat(quantityOf(RECALL_POTION)).isEqualTo(1);
+        assertThat(connection.received()).contains(new GameNotification.ForbiddenOnMap());
+    }
+
+    @Test
+    void recallPotionIsKeptWhenAlreadyOnTheSavePointMap() {
+        Item potion = give(RECALL_POTION, 1);
+
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+        assertThat(quantityOf(RECALL_POTION)).isEqualTo(1);
+    }
+
+    @Test
+    void cityPotionTeleportsToItsCity() {
+        Item potion = give(BONTA_POTION, 1);
+
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(current().position()).isEqualTo(new MapPosition(BONTA, 211));
+    }
+
+    @Test
+    void characteristicScrollAddsBasePointsForGood() {
+        Item scroll = give(WISDOM_SCROLL, 1);
+
+        assertThat(use(scroll)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(current().baseCharacteristics().get(Characteristic.WISDOM)).isEqualTo(1);
+        assertThat(characters.findById(player.id()).orElseThrow().baseCharacteristics().get(Characteristic.WISDOM))
+                .isEqualTo(1);
+        assertThat(current().progress().characteristicPoints()).isZero();
+    }
+
+    @Test
+    void experienceScrollGivesExperience() {
+        Item scroll = give(EXPERIENCE_SCROLL, 1);
+
+        assertThat(use(scroll)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(current().progress().experience()).isEqualTo(1000);
+        assertThat(connection.received()).contains(new GameNotification.ExperienceGained(1000));
+    }
+
+    @Test
+    void spellScrollTeachesItsSpellOnce() {
+        Item scroll = give(SPELL_SCROLL, 2);
+
+        assertThat(use(scroll)).isEqualTo(new InventoryResult.Done());
+        assertThat(spellbookRepository.load(player.id()).find(FLAMICHE)).isPresent();
+        assertThat(connection.received()).contains(new GameNotification.SpellLearned(FLAMICHE));
+
+        assertThat(use(scroll)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+        assertThat(quantityOf(SPELL_SCROLL)).isEqualTo(1);
+    }
+
+    @Test
+    void giftGivesWhatItHolds() {
+        Item gift = give(GIFT, 1);
+
+        assertThat(use(gift)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(quantityOf(GIFT)).isZero();
+        assertThat(quantityOf(PET)).isEqualTo(1);
+    }
+
+    @Test
+    void fireworkIsLaunchedOnTheTargetedCellForEveryone() {
+        Item firework = give(FIREWORK, 1);
+
+        assertThat(use(firework)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+        assertThat(manage.useItem(player.id(), firework.id().value(), OptionalInt.of(250)))
+                .isEqualTo(new InventoryResult.Done());
+
+        assertThat(neighbour.received()).contains(new GameNotification.FireworkLaunched(player.id(), 250, 2900, 1));
+        assertThat(quantityOf(FIREWORK)).isZero();
+    }
+
+    @Test
+    void itemsWithoutAnyKnownUseAreNotUsable() {
+        Item hat = give(HAT, 1);
+        Item pet = give(PET, 1);
+
+        assertThat(use(hat)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE));
+        assertThat(use(pet)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE));
+    }
+
+    @Test
+    void nothingIsUsedDuringAFight() {
+        Item bread = give(BREAD, 1);
+        lives.setLifeLost(player.id(), 20);
+        presence.place(presence.find(player.id()).orElseThrow().inFight(true));
+
+        assertThat(use(bread)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE));
+        assertThat(quantityOf(BREAD)).isEqualTo(1);
+    }
+}

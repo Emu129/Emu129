@@ -150,17 +150,39 @@ public final class Jobs {
     }
 
     /**
+     * Oublie tous ses métiers (maîtres du jeu).
+     *
+     * @return le nombre de métiers oubliés
+     */
+    public int forgetAll(CharacterId characterId) {
+        return (int) of(characterId).all().stream().filter(job -> forget(characterId, job.jobId())).count();
+    }
+
+    /**
      * Ajoute de l'expérience à un métier exercé, multipliée par le taux du serveur ; le joueur voit son
      * expérience, et son nouveau niveau s'il en passe un.
      *
      * @return le métier après le gain ; vide s'il ne l'exerce pas
      */
     public Optional<CharacterJob> gainExperience(CharacterId characterId, int jobId, long experience) {
+        return addExperience(characterId, jobId, Math.round(experience * experienceRate));
+    }
+
+    /**
+     * Donne de l'expérience à un métier exercé, telle quelle, sans le taux du serveur (maîtres du jeu).
+     *
+     * @return le métier après le gain ; vide s'il ne l'exerce pas
+     */
+    public Optional<CharacterJob> giveExperience(CharacterId characterId, int jobId, long experience) {
+        return addExperience(characterId, jobId, experience);
+    }
+
+    private Optional<CharacterJob> addExperience(CharacterId characterId, int jobId, long experience) {
         Optional<CharacterJob> current = of(characterId).find(jobId);
         if (current.isEmpty()) {
             return Optional.empty();
         }
-        CharacterJob after = current.get().gain(Math.round(experience * experienceRate), catalog.experience());
+        CharacterJob after = current.get().gain(experience, catalog.experience());
         if (after.equals(current.get())) {
             return current;
         }

@@ -113,7 +113,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 playerCommands, characterCommands, worldEdits, identityCommands, mountCommands, Optional.empty());
     }
 
-    /** @param jobCommands métiers des personnages (JOB, UNJOB, JOBS) */
+    /** @param jobCommands métiers des personnages (JOB, JOBUP, JOBXP, UNJOB, JOBS) */
     public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
                                Gifts gifts, MapCommands mapCommands, Progressions progressions,
                                CombatCommands combatCommands, Optional<FightService> fights,
@@ -190,11 +190,17 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     }
 
     private void registerJobCommands(JobCommands jobs) {
-        register(new Command("JOB", "JOB [métier [niveau] [personnage]]",
-                "liste des métiers, ou apprendre un métier (par son numéro ou son nom) à un niveau (1 par défaut)",
-                jobs::job), "METIER");
-        register(new Command("UNJOB", "UNJOB <métier> [personnage]", "oublier un métier", jobs::forget),
-                "OUBLIER");
+        register(new Command("JOB", "JOB [métier [niveau|MAX] [personnage]]",
+                "liste des métiers, ou apprendre un métier (par son numéro ou son nom) à un niveau (1 par défaut), "
+                        + "ou changer son niveau", jobs::job), "METIER");
+        register(new Command("JOBUP", "JOBUP [niveau|MAX] [personnage]",
+                "passer tous les métiers d'un personnage à un niveau (100 par défaut)", jobs::levelUpAll),
+                "METIERSMAX");
+        register(new Command("JOBXP", "JOBXP <métier> <expérience> [personnage]",
+                "donner de l'expérience dans un métier exercé (sans le taux du serveur)", jobs::experience),
+                "XPMETIER");
+        register(new Command("UNJOB", "UNJOB <métier|TOUS> [personnage]", "oublier un métier, ou tous",
+                jobs::forget), "OUBLIER");
         register(new Command("JOBS", "JOBS [personnage]", "les métiers d'un personnage, niveau et expérience",
                 jobs::known), "METIERS");
     }

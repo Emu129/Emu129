@@ -23,12 +23,16 @@ import fr.emu129.domain.job.Job;
 
 /**
  * Commandes de la console sur les métiers d'un personnage (toi par défaut, sinon par son nom, en jeu ou non) :
- * apprendre un métier à un niveau, l'oublier, voir ses métiers. Les règles de la 1.29 s'appliquent (trois
+ * apprendre un métier à un niveau, monter tous ses métiers, donner de l'expérience, oublier un métier ou tous,
+ * voir ses métiers. Les règles de la 1.29 s'appliquent (trois
  * métiers, niveau 30 pour en apprendre un autre, niveau 65 pour une spécialisation).
  */
 public final class JobCommands {
 
-    static final String JOB_USAGE = "Usage : JOB <métier> [niveau] [personnage]";
+    static final String JOB_USAGE = "Usage : JOB <métier> [niveau|MAX] [personnage]";
+    static final String JOBUP_USAGE = "Usage : JOBUP [niveau|MAX] [personnage]";
+    static final String JOBXP_USAGE = "Usage : JOBXP <métier> <expérience> [personnage]";
+    static final String UNJOB_USAGE = "Usage : UNJOB <métier|TOUS> [personnage]";
 
     private final Jobs jobs;
     private final Progressions progressions;
@@ -38,7 +42,10 @@ public final class JobCommands {
         this.progressions = Objects.requireNonNull(progressions, "progressions");
     }
 
-    /** JOB : la liste des métiers ; JOB &lt;métier&gt; [niveau] [personnage] : l'apprendre, à ce niveau. */
+    /**
+     * JOB : la liste des métiers ; JOB &lt;métier&gt; [niveau|MAX] [personnage] : l'apprendre, ou changer son
+     * niveau. Sans niveau, un métier déjà exercé garde le sien.
+     */
     ConsoleReply job(OnlinePlayer admin, List<String> arguments) {
         if (arguments.isEmpty()) {
             return catalog();
@@ -51,11 +58,11 @@ public final class JobCommands {
             return error("Aucun métier « " + arguments.getFirst() + " ». Tape JOB pour la liste.");
         }
         List<String> rest = arguments.subList(1, arguments.size());
-        Optional<Integer> level = rest.isEmpty() ? Optional.empty() : number(rest.getFirst());
+        Optional<Integer> level = rest.isEmpty() ? Optional.empty() : level(rest.getFirst());
         if (level.isPresent()) {
             rest = rest.subList(1, rest.size());
-            if (level.get() < 1 || level.get() > CharacterJob.MAX_LEVEL) {
-                return error("Le niveau d'un métier va de 1 à " + CharacterJob.MAX_LEVEL + ".");
+            if (outOfRange(level.get())) {
+                return levelRangeError();
             }
         }
         if (rest.size() > 1) {
@@ -66,6 +73,11 @@ public final class JobCommands {
             return notFound(rest.getFirst());
         }
         String name = target.get().name().value();
+        Optional<CharacterJob> known = jobs.of(target.get().id()).find(job.get().id());
+        if (level.isEmpty() && known.isPresent()) {
+            return error(name + " exerce déjà " + job.get().name() + " au niveau " + known.get().level()
+                    + ". Tape JOB <métier> <niveau> pour le changer.");
+        }
         Jobs.Learning learning = jobs.setLevel(target.get().id(), job.get().id(), level.orElse(1));
         return switch (learning) {
             case Jobs.Learning.Learned learned -> success(name + " exerce " + job.get().name() + " au niveau "
@@ -76,10 +88,75 @@ public final class JobCommands {
         };
     }
 
-    /** UNJOB &lt;métier&gt; [personnage] : oublier un métier. */
+    /** JOBUP [niveau|MAX] [personnage] : tous ses métiers à ce niveau (100 par défaut). */
+    ConsoleReply levelUpAll(OnlinePlayer admin, List<String> arguments) {
+        if (arguments.size() > 2) {
+            return error(JOBUP_USAGE);
+        }
+        List<String> rest = arguments;
+        Optional<Integer> level = rest.isEmpty() ? Optional.empty() : level(rest.getFirst());
+        if (level.isPresent()) {
+            rest = rest.subList(1, rest.size());
+            if (outOfRange(level.get())) {
+                return levelRangeError();
+            }
+        }
+        if (rest.size() > 1) {
+            return error(JOBUP_USAGE);
+        }
+        Optional<PlayerCharacter> target = target(admin, rest);
+        if (target.isEmpty()) {
+            return notFound(rest.getFirst());
+        }
+        String name = target.get().name().value();
+        List<CharacterJob> known = jobs.of(target.get().id()).all();
+        if (known.isEmpty()) {
+            return error(name + " n'exerce aucun métier. Tape JOB <métier> MAX pour lui en apprendre un.");
+        }
+        int wanted = level.orElse(CharacterJob.MAX_LEVEL);
+        known.forEach(job -> jobs.setLevel(target.get().id(), job.jobId(), wanted));
+        return success(name + " passe " + (known.size() == 1 ? "son métier" : "ses " + known.size() + " métiers")
+                + " au niveau " + wanted + ".");
+    }
+
+    /** JOBXP &lt;métier&gt; &lt;expérience&gt; [personnage] : de l'expérience dans un métier exercé, sans le taux. */
+    ConsoleReply experience(OnlinePlayer admin, List<String> arguments) {
+        if (arguments.size() < 2 || arguments.size() > 3) {
+            return error(JOBXP_USAGE);
+        }
+        Optional<Job> job = find(arguments.getFirst());
+        if (job.isEmpty()) {
+            return error("Aucun métier « " + arguments.getFirst() + " ». Tape JOB pour la liste.");
+        }
+        Optional<Integer> experience = number(arguments.get(1)).filter(amount -> amount > 0);
+        if (experience.isEmpty()) {
+            return error(JOBXP_USAGE + " (expérience positive)");
+        }
+        Optional<PlayerCharacter> target = target(admin, arguments.subList(2, arguments.size()));
+        if (target.isEmpty()) {
+            return notFound(arguments.get(2));
+        }
+        String name = target.get().name().value();
+        Optional<CharacterJob> before = jobs.of(target.get().id()).find(job.get().id());
+        if (before.isEmpty()) {
+            return error(name + " n'exerce pas le métier " + job.get().name() + ".");
+        }
+        if (before.get().level() >= CharacterJob.MAX_LEVEL) {
+            return error(name + " est déjà au niveau " + CharacterJob.MAX_LEVEL + " en " + job.get().name() + ".");
+        }
+        CharacterJob after = jobs.giveExperience(target.get().id(), job.get().id(), experience.get())
+                .orElseThrow();
+        return success(name + " gagne " + (after.experience() - before.get().experience()) + " XP en "
+                + job.get().name() + " : niveau " + after.level() + " (" + after.experience() + " XP).");
+    }
+
+    /** UNJOB &lt;métier|TOUS&gt; [personnage] : oublier un métier, ou tous. */
     ConsoleReply forget(OnlinePlayer admin, List<String> arguments) {
         if (arguments.isEmpty() || arguments.size() > 2) {
-            return error("Usage : UNJOB <métier> [personnage]");
+            return error(UNJOB_USAGE);
+        }
+        if (isAll(arguments.getFirst())) {
+            return forgetAll(admin, arguments.subList(1, arguments.size()));
         }
         Optional<Job> job = find(arguments.getFirst());
         if (job.isEmpty()) {
@@ -116,6 +193,17 @@ public final class JobCommands {
         return new ConsoleReply(lines, Optional.empty());
     }
 
+    private ConsoleReply forgetAll(OnlinePlayer admin, List<String> nameArgument) {
+        Optional<PlayerCharacter> target = target(admin, nameArgument);
+        if (target.isEmpty()) {
+            return notFound(nameArgument.getFirst());
+        }
+        String name = target.get().name().value();
+        int forgotten = jobs.forgetAll(target.get().id());
+        return forgotten == 0 ? error(name + " n'exerce aucun métier.")
+                : success(name + " oublie " + (forgotten == 1 ? "son métier." : "ses " + forgotten + " métiers."));
+    }
+
     private ConsoleReply catalog() {
         List<ConsoleLine> lines = new ArrayList<>();
         lines.add(ConsoleLine.success("Métiers (JOB <numéro|nom> [niveau] [personnage]) :"));
@@ -135,6 +223,23 @@ public final class JobCommands {
         List<Job> all = jobs.catalog().jobs();
         return all.stream().filter(job -> simplify(job.name()).equals(wanted)).findFirst()
                 .or(() -> all.stream().filter(job -> simplify(job.name()).startsWith(wanted)).findFirst());
+    }
+
+    /** Un niveau de métier : un nombre, ou MAX pour le niveau 100. */
+    private static Optional<Integer> level(String argument) {
+        return argument.equalsIgnoreCase("MAX") ? Optional.of(CharacterJob.MAX_LEVEL) : number(argument);
+    }
+
+    private static boolean outOfRange(int level) {
+        return level < 1 || level > CharacterJob.MAX_LEVEL;
+    }
+
+    private static ConsoleReply levelRangeError() {
+        return error("Le niveau d'un métier va de 1 à " + CharacterJob.MAX_LEVEL + ".");
+    }
+
+    private static boolean isAll(String argument) {
+        return argument.equalsIgnoreCase("TOUS") || argument.equalsIgnoreCase("ALL");
     }
 
     private static String simplify(String text) {

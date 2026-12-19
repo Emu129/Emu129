@@ -232,6 +232,13 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   par quart d'heure et par compte. Routes : `POST/GET/DELETE /api/session`, `GET /api/session/game-master` (204 pour un maître du jeu, sert au site à protéger le wiki des maîtres du jeu), `GET /api/account`,
   `POST /api/account/password`, `POST /api/account/secret`, `GET/POST /api/admin/accounts`,
   `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`.
+- Encyclopédie du site : sur le même port, en lecture seule et sans connexion, les monstres (grades, butin, zones),
+  les objets (effets, conditions, panoplie, recette, monstres qui les laissent) et les panoplies (objets, bonus) de la
+  base monde, pour la page **Encyclopédie** du site. Les textes des effets, les descriptions et les familles de
+  monstres viennent de `lang/text`. Lue une fois au premier appel, puis gardée en mémoire. Routes :
+  `GET /api/encyclopedia/filters`, `GET /api/encyclopedia/monsters?q=&family=&page=`, `…/monsters/{id}`,
+  `GET /api/encyclopedia/items?q=&type=&minLevel=&maxLevel=&page=`, `…/items/{id}`,
+  `GET /api/encyclopedia/sets?q=&page=`, `…/sets/{id}` (50 résultats par page).
 - Panel admin : avec un compte maître du jeu, **Maj + clic** sur un personnage (le tien ou un autre, ou son nom
   dans le tchat) ouvre un menu qui donne accès à toutes les commandes de la console sans les taper :
   téléportations rapides (Incarnam, Astrub, Bonta, Brâkmar, village d'Amakna, tous les zaaps), donjons, choix

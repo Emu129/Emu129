@@ -17,6 +17,8 @@ import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.ContactRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.DungeonRepository;
+import fr.emu129.application.port.out.EncyclopediaSource;
+import fr.emu129.application.port.out.EncyclopediaTexts;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameTicketStore;
@@ -55,6 +57,7 @@ import fr.emu129.application.service.admin.IdentityCommands;
 import fr.emu129.application.service.admin.JobCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
 import fr.emu129.application.service.character.CreateCharacterService;
+import fr.emu129.application.service.encyclopedia.EncyclopediaService;
 import fr.emu129.application.service.character.DeleteCharacterService;
 import fr.emu129.application.service.character.ListCharactersService;
 import fr.emu129.application.service.character.Lives;
@@ -128,6 +131,11 @@ class ApplicationConfiguration {
     ManageOwnAccountService manageOwnAccountService(AccountRepository accounts, CharacterRepository characters,
                                                     PasswordHasher hasher) {
         return new ManageOwnAccountService(accounts, characters, hasher);
+    }
+
+    @Bean
+    EncyclopediaService encyclopediaService(EncyclopediaSource source, EncyclopediaTexts texts) {
+        return new EncyclopediaService(source, texts);
     }
 
     @Bean

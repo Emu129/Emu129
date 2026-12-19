@@ -94,6 +94,26 @@ class InventoryTest {
     }
 
     @Test
+    void aCosmeticAndAnObvijevanDoNotShareAnItem() {
+        List<ItemEffect> withObvijevan = List.of(ItemEffect.fixed(125, 10),
+                ItemEffect.fixed(LivingItem.TEMPLATE_EFFECT, 9234), ItemEffect.fixed(LivingItem.MOOD_EFFECT, 1),
+                ItemEffect.fixed(LivingItem.SKIN_EFFECT, 1), ItemEffect.fixed(LivingItem.ITEM_TYPE_EFFECT, 16),
+                ItemEffect.fixed(LivingItem.EXPERIENCE_EFFECT, 0));
+        Inventory obvijevan = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT, withObvijevan),
+                item(2, CROW_HAT, 1, null, List.of())));
+
+        assertThat(obvijevan.find(new ItemId(1)).orElseThrow().appearance()).isEmpty();
+        assertThat(obvijevan.applyCosmetic(new ItemId(2))).isEqualTo(
+                new Inventory.CosmeticResult.Refused(Inventory.CosmeticResult.Reason.LIVING_ITEM_ASSOCIATED));
+
+        Item withCrow = item(1, HAT, 1, EquipmentSlot.HAT, List.of(ItemEffect.fixed(125, 10),
+                ItemEffect.fixed(Item.APPEARANCE_EFFECT, 10958), ItemEffect.fixed(Item.MOOD_EFFECT, 1),
+                ItemEffect.fixed(Item.SKIN_EFFECT, 1)));
+        assertThat(LivingItem.isAssociated(withCrow)).as("a cosmetic is no Obvijevan").isFalse();
+        assertThat(new Inventory(List.of(withCrow)).accessories().livingHat()).isEmpty();
+    }
+
+    @Test
     void dissociatingACosmeticGivesItsTemplateBack() {
         Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT,
                 List.of(ItemEffect.fixed(Item.APPEARANCE_EFFECT, 9924), ItemEffect.fixed(125, 10),

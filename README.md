@@ -40,7 +40,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   son humeur. Pas encore : les phrases des objets vivants.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
-- Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, par n'importe quel zaap) : des vendeurs qui
+- Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre zone, par n'importe quel zaap) : des vendeurs qui
   vendent tous les objets de leur catégorie (amulettes, anneaux, bottes, ceintures, coiffes, capes et sacs, Dofus,
   boucliers, familiers, pierres d'âme, un vendeur par type d'arme, sans les armes éthérées), plus le pain, les
   potions, les potions d'oubli, les parchemins, les runes, les clés, et des vendeurs de cosmétiques (obvijevants

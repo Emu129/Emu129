@@ -277,6 +277,28 @@ class MountServiceTest {
     }
 
     @Test
+    void theEquippedMountCanBePutAtAnyLevel() {
+        assertThat(mounts.changeLevel(rider.id(), 50)).as("no mount").isEmpty();
+        Mount mount = equipNewMount(rider);
+        mounts.toggleRide(rider.id());
+        riderConnection.received().clear();
+
+        MountService.LevelChange change = mounts.changeLevel(rider.id(), 50).orElseThrow();
+
+        assertThat(change.before().level()).isEqualTo(1);
+        Mount grown = mountRepository.findById(mount.id()).orElseThrow();
+        assertThat(grown.level()).isEqualTo(50);
+        assertThat(grown.experience()).isEqualTo(4_900);
+        assertThat(grown.ridden()).isTrue();
+        assertThat(riderConnection.received())
+                .contains(new GameNotification.MountChanged(new MountNotice.Equipped(MountSheet.of(grown,
+                        catalog.experience()))))
+                .hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
+        assertThat(mounts.changeLevel(rider.id(), 1).orElseThrow().after().level()).isEqualTo(1);
+        assertThat(mounts.maxLevel()).isEqualTo(Mount.MAX_LEVEL);
+    }
+
+    @Test
     void aMountCanBeRenamedOrFreed() {
         Mount mount = equipNewMount(rider);
         assertThat(mounts.rename(rider.id(), "  Ful:gur|  ")).isTrue();

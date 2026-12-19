@@ -113,9 +113,17 @@ class GameMessageParserTest {
         assertThat(parser.parse("OM12|-1")).isEqualTo(new GameRequest.ItemMove(12, -1, 1));
         assertThat(parser.parse("OM12|35|4")).isEqualTo(new GameRequest.ItemMove(12, 35, 4));
         assertThat(parser.parse("Od12|3")).isEqualTo(new GameRequest.ItemDestruction(12, 3));
-        assertThat(parser.parse("Ox12|6")).isEqualTo(new GameRequest.ItemDissociation(12));
-        assertThat(parser.parse("Oxabc|6")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("OM12")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("Odx|1")).isInstanceOf(ClientMessage.Malformed.class);
+    }
+
+    @Test
+    void parsesLivingItemActions() {
+        assertThat(parser.parse("Ox12|6")).isEqualTo(new GameRequest.LivingItemDissociation(12));
+        assertThat(parser.parse("Of12|6|40")).isEqualTo(new GameRequest.LivingItemFeeding(12, 40));
+        assertThat(parser.parse("Os12|-1|3")).isEqualTo(new GameRequest.LivingItemSkinChange(12, 3));
+        assertThat(parser.parse("Ox12")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("Of12|6")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("Os12|6|x")).isInstanceOf(ClientMessage.Malformed.class);
     }
 }

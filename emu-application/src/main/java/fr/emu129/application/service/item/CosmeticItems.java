@@ -51,6 +51,8 @@ public final class CosmeticItems {
                     case NOTHING_WORN -> "Porte d'abord un objet du même emplacement pour lui donner l'apparence de « "
                             + cosmetic.template().name() + " ».";
                     case ALREADY_APPLIED -> "Ton objet a déjà l'apparence de « " + cosmetic.template().name() + " ».";
+                    case LIVING_ITEM_ASSOCIATED -> "Dissocie d'abord l'Obvijevan de ton objet pour lui donner "
+                            + "l'apparence de « " + cosmetic.template().name() + " ».";
                     case UNKNOWN_ITEM -> "Cet objet d'apparat n'est pas dans ton sac.";
                 });
                 yield new InventoryResult.Refused(refused.reason() == Inventory.CosmeticResult.Reason.UNKNOWN_ITEM

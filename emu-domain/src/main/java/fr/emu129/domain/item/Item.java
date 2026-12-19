@@ -32,19 +32,22 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
      * Effet du client 1.29.1 qui donne à un objet l'apparence d'un autre modèle (troisième paramètre) : celle
      * de l'objet d'apparat qu'on lui a appliqué.
      */
-    public static final int APPEARANCE_EFFECT = 970;
+    public static final int APPEARANCE_EFFECT = LivingItem.TEMPLATE_EFFECT;
     /** Humeur d'un objet associé, comme un obvijevant (1 : satisfait). */
-    public static final int MOOD_EFFECT = 971;
+    public static final int MOOD_EFFECT = LivingItem.MOOD_EFFECT;
     /**
      * Apparence choisie d'un objet associé. Avec elle, le client le traite comme un obvijevant associé : il montre
      * sous l'inventaire le panneau qui propose de le dissocier.
      */
-    public static final int SKIN_EFFECT = 972;
+    public static final int SKIN_EFFECT = LivingItem.SKIN_EFFECT;
     private static final Set<Integer> ASSOCIATION_EFFECTS = Set.of(APPEARANCE_EFFECT,
             MOOD_EFFECT, SKIN_EFFECT);
 
     /** Modèle de l'objet d'apparat appliqué, dont l'objet prend l'apparence. */
     public OptionalInt appearance() {
+        if (LivingItem.isAssociated(this)) {
+            return OptionalInt.empty();
+        }
         return effects.stream().filter(effect -> effect.effectId() == APPEARANCE_EFFECT)
                 .mapToInt(ItemEffect::min).findFirst();
     }

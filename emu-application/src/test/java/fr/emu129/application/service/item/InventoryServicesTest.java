@@ -164,8 +164,9 @@ class InventoryServicesTest {
                 .isInstanceOfSatisfying(GameNotification.AccessoriesChanged.class, changed ->
                         assertThat(changed.accessories().hat()).hasValue(CROW_HAT)));
 
-        assertThat(manage.dissociateItem(admin.id(), hat)).isEqualTo(new InventoryResult.Done());
-        assertThat(manage.dissociateItem(admin.id(), hat)).as("nothing left to dissociate")
+        LivingItemsService livingItems = new LivingItemsService(presence, inventories, templates, clock);
+        assertThat(livingItems.dissociate(admin.id(), hat)).isEqualTo(new InventoryResult.Done());
+        assertThat(livingItems.dissociate(admin.id(), hat)).as("nothing left to dissociate")
                 .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM));
 
         assertThat(items()).hasSize(2).anySatisfy(item -> {

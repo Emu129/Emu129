@@ -202,10 +202,6 @@ public sealed interface GameRequest extends ClientMessage {
     record ItemDestruction(long itemId, int quantity) implements GameRequest {
     }
 
-    /** Ox id|position : dissocier l'objet associé (obvijevant, objet d'apparat) de cet objet. */
-    record ItemDissociation(long itemId) implements GameRequest {
-    }
-
     /**
      * OU id[|cible[|cellule]] : utiliser un objet du sac, sur soi ou sur une cellule visée (fée d'artifice). La
      * cible (un autre joueur) n'est pas encore gérée.
@@ -214,6 +210,18 @@ public sealed interface GameRequest extends ClientMessage {
         public ItemUse(long itemId) {
             this(itemId, OptionalInt.empty());
         }
+    }
+
+    /** Ox id|position : séparer l'Obvijevan de l'objet qui le porte. */
+    record LivingItemDissociation(long itemId) implements GameRequest {
+    }
+
+    /** Of id|position|nourriture : nourrir l'Obvijevan d'un objet avec un objet du sac. */
+    record LivingItemFeeding(long itemId, long foodId) implements GameRequest {
+    }
+
+    /** Os id|position|apparence : choisir l'apparence d'un objet vivant (1 à 20). */
+    record LivingItemSkinChange(long itemId, int skin) implements GameRequest {
     }
 
     /** ER type|cible : ouvrir l'étal d'un PNJ (0) ou proposer un échange à un joueur (1). */

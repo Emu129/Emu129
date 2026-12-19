@@ -105,14 +105,14 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.DirectionChanged(turn.characterId().value(), turn.orientation().id()));
             case GameNotification.ItemAdded added -> sink.send(new InGameResponse.ItemAdded(
                     InGameMapper.toItem(added.item())));
-            case GameNotification.ItemChanged changed -> sink.send(new InGameResponse.ItemChanged(
-                    InGameMapper.toItem(changed.item())));
             case GameNotification.ItemQuantityChanged changed -> sink.send(new InGameResponse.ItemQuantityChanged(
                     changed.itemId().value(), changed.quantity()));
             case GameNotification.ItemMoved moved -> sink.send(new InGameResponse.ItemMoved(moved.itemId().value(),
                     InGameMapper.positionOf(moved.slot())));
             case GameNotification.ItemRemoved removed ->
                     sink.send(new InGameResponse.ItemRemoved(removed.itemId().value()));
+            case GameNotification.ItemChanged changed ->
+                    sink.send(new InGameResponse.ItemChanged(InGameMapper.toItem(changed.item())));
             case GameNotification.ItemSetChanged changed -> sink.send(InGameMapper.toItemSet(changed));
             case GameNotification.ItemsReceived received -> sink.send(new ChatResponse.InfoMessage(ITEMS_RECEIVED,
                     received.quantity() + "~" + received.templateId()));

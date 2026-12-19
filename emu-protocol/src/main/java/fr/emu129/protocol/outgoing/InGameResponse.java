@@ -513,7 +513,7 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
-    /** OCO : un objet de l'inventaire change d'effets (apparat appliqué ou retiré). */
+    /** OCK : un objet de l'inventaire change (effets d'un objet vivant…) ; le client le remplace. */
     record ItemChanged(ItemView item) implements InGameResponse {
         public ItemChanged {
             Objects.requireNonNull(item, "item");
@@ -521,7 +521,7 @@ public sealed interface InGameResponse extends ServerMessage {
 
         @Override
         public String encode() {
-            return "OCO" + item.encode();
+            return "OCK" + item.encode();
         }
     }
 

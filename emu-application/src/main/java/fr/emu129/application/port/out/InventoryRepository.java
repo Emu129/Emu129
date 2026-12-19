@@ -23,8 +23,8 @@ public interface InventoryRepository {
 
     void move(ItemId id, Optional<EquipmentSlot> slot);
 
-    void delete(ItemId id);
-
-    /** Remplace tous les effets d'un objet. */
+    /** Remplace les effets d'un objet. */
     void updateEffects(ItemId id, List<ItemEffect> effects);
+
+    void delete(ItemId id);
 }

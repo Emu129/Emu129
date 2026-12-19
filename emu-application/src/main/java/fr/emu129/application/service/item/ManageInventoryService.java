@@ -18,6 +18,8 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.LivingItem;
+import fr.emu129.domain.item.LivingItems;
 import fr.emu129.domain.item.Wearer;
 
 public final class ManageInventoryService implements ManageInventoryUseCase {
@@ -54,6 +56,11 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             return new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT);
         }
         Inventory inventory = inventories.of(characterId);
+        Optional<Item> living = inventory.find(new ItemId(itemId)).filter(LivingItem::isLivingItem);
+        if (living.isPresent() && target.isPresent()) {
+            return LivingItemsService.apply(inventories, characterId, inventory,
+                    LivingItems.associate(inventory, living.get().id(), target.get()));
+        }
         Wearer wearer = player.get().character().wearer();
         return switch (inventory.move(new ItemId(itemId), target, wearer)) {
             case Inventory.MoveResult.Moved moved -> {
@@ -118,16 +125,5 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             case USELESS -> new InventoryResult.Refused(InventoryResult.Reason.USELESS);
             case FORBIDDEN_ON_MAP -> new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP);
         };
-    }
-
-    @Override
-    public InventoryResult dissociateItem(CharacterId characterId, long itemId) {
-        if (presence.find(characterId).isEmpty()) {
-            return new InventoryResult.Refused(InventoryResult.Reason.NOT_IN_GAME);
-        }
-        if (itemId <= 0) {
-            return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
-        }
-        return cosmetics.dissociate(characterId, new ItemId(itemId));
     }
 }

@@ -29,7 +29,7 @@ public sealed interface InventoryChange {
         }
     }
 
-    /** Les effets d'un objet changent (apparat appliqué ou retiré). */
+    /** Les effets d'un objet changent (Obvijevan associé, nourri, dissocié…). */
     record EffectsChanged(ItemId itemId, List<ItemEffect> effects) implements InventoryChange {
         public EffectsChanged {
             Objects.requireNonNull(itemId, "itemId");

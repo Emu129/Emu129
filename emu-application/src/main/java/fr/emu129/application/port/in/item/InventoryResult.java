@@ -26,6 +26,15 @@ public sealed interface InventoryResult {
         /** L'objet ne servirait à rien (vie pleine, sort déjà connu…) : il n'est pas consommé. */
         USELESS,
         /** La carte l'interdit (potion de rappel là où la téléportation l'est) : il n'est pas consommé. */
-        FORBIDDEN_ON_MAP
+        FORBIDDEN_ON_MAP,
+        /**
+         * Un Obvijevan ne se porte pas : il s'associe à un objet porté du type qu'il affectionne, et il n'y en a pas
+         * à cet emplacement.
+         */
+        LIVING_ITEM_NEEDS_HOST,
+        /** Un Obvijevan ne s'associe pas à un objet non échangeable. */
+        LIVING_ITEM_HOST_NOT_EXCHANGEABLE,
+        /** L'Obvijevan, obèse, ne veut plus rien avaler pour le moment. */
+        LIVING_ITEM_NOT_HUNGRY
     }
 }

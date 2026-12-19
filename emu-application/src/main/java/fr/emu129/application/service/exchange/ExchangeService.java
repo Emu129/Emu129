@@ -228,7 +228,7 @@ public final class ExchangeService implements ExchangeUseCase {
                 }
                 case InventoryChange.Moved moved -> throw new IllegalStateException("Nothing is worn in a bank");
                 case InventoryChange.EffectsChanged changed ->
-                        throw new IllegalStateException("No cosmetic is applied in a bank");
+                        throw new IllegalStateException("Items do not change in a bank");
             });
         }
     }

@@ -134,10 +134,6 @@ class ServerMessageEncodingTest {
     void encodesInventoryChanges() {
         assertThat(new InGameResponse.ItemAdded(new ItemView(255, 8243, 3, -1, List.of())).encode())
                 .isEqualTo("OAKOff~2033~3~~");
-        assertThat(new InGameResponse.ItemChanged(new ItemView(255, 8243, 1, 6, List.of(
-                new ItemView.Effect(125, 20, 20), new ItemView.Effect(970, 10958, 10958)))).encode())
-                .as("the appearance template is the third parameter")
-                .isEqualTo("OCOff~2033~1~6~7d#14#0#0#0d0+20,3ca#0#0#2ace#0d0+10958");
         assertThat(new InGameResponse.ItemQuantityChanged(255, 2).encode()).isEqualTo("OQ255|2");
         assertThat(new InGameResponse.ItemMoved(255, 6).encode()).isEqualTo("OM255|6");
         assertThat(new InGameResponse.ItemMoved(255, -1).encode()).isEqualTo("OM255|");
@@ -154,6 +150,21 @@ class ServerMessageEncodingTest {
         assertThat(new GameResponse.CharacterList(31536000000L, 1, List.of(new CharacterSummary(3, "Bou-Tal", 1, 81,
                 8, 1, -1, -1, -1, new ItemView.Accessories(40, -1, -1, -1, -1)))).encode())
                 .isEqualTo("ALK31536000000|1|3;Bou-Tal;1;81;-1;-1;-1;28,,,,;0;1;;;");
+    }
+
+    @Test
+    void encodesLivingItems() {
+        ItemView hat = new ItemView(12, 8243, 1, 6, List.of(new ItemView.Effect(125, 20, 20),
+                ItemView.Effect.raw(970, 0, 0, 9234), ItemView.Effect.raw(971, 0, 0, 1),
+                ItemView.Effect.raw(972, 0, 0, 3), ItemView.Effect.raw(973, 0, 0, 16),
+                ItemView.Effect.raw(974, 0, 0, 21), ItemView.Effect.raw(808, 2026, 1119, 1030)));
+
+        assertThat(new InGameResponse.ItemChanged(hat).encode()).isEqualTo(
+                "OCKc~2033~1~6~7d#14#0#0#0d0+20,3ca#0#0#2412,3cb#0#0#1,3cc#0#0#3,3cd#0#0#10,3ce#0#0#15,"
+                        + "328#7ea#45f#406");
+        assertThat(new InGameResponse.AccessoriesChanged(3, new ItemView.Accessories(40, 9234, 9233, -1, -1,
+                new ItemView.Accessories.LivingLook(16, 3), new ItemView.Accessories.LivingLook(17, 1))).encode())
+                .isEqualTo("Oa3|28,2412~16~3,2411~17~1,,");
     }
 
     @Test

@@ -149,7 +149,7 @@ public sealed interface GameNotification {
         }
     }
 
-    /** Un objet du joueur change d'effets (apparat appliqué ou retiré), tel qu'il est maintenant. */
+    /** Les effets d'un objet du joueur changent (Obvijevan associé, nourri…) : le client le remplace. */
     record ItemChanged(Item item) implements GameNotification {
         public ItemChanged {
             Objects.requireNonNull(item, "item");

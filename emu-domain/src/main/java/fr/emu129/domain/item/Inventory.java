@@ -66,7 +66,8 @@ public final class Inventory {
 
     public Accessories accessories() {
         return new Accessories(templateIn(EquipmentSlot.WEAPON), templateIn(EquipmentSlot.HAT),
-                templateIn(EquipmentSlot.CAPE), templateIn(EquipmentSlot.PET), templateIn(EquipmentSlot.SHIELD));
+                templateIn(EquipmentSlot.CAPE), templateIn(EquipmentSlot.PET), templateIn(EquipmentSlot.SHIELD),
+                livingLookIn(EquipmentSlot.HAT), livingLookIn(EquipmentSlot.CAPE));
     }
 
     public int usedPods() {
@@ -210,10 +211,10 @@ public final class Inventory {
                         item.effects()) : item);
                 case InventoryChange.Moved moved -> result.replaceAll(item -> item.id().equals(moved.itemId())
                         ? new Item(item.id(), item.template(), item.quantity(), moved.slot(), item.effects()) : item);
-                case InventoryChange.Deleted deleted -> result.removeIf(item -> item.id().equals(deleted.itemId()));
                 case InventoryChange.EffectsChanged changed -> result.replaceAll(item -> item.id().equals(
                         changed.itemId()) ? new Item(item.id(), item.template(), item.quantity(), item.slot(),
                         changed.effects()) : item);
+                case InventoryChange.Deleted deleted -> result.removeIf(item -> item.id().equals(deleted.itemId()));
                 case InventoryChange.Created created -> throw new IllegalStateException("Unexpected " + created);
             }
         }
@@ -232,10 +233,20 @@ public final class Inventory {
         return items.stream().filter(item -> item.stacksWith(template, effects)).findFirst();
     }
 
-    /** Modèle dont l'objet porté a l'apparence : celui de son objet d'apparat s'il en a un, sinon le sien. */
+    /**
+     * Modèle visible à cet emplacement : celui de l'Obvijevan quand l'objet porté en a un, celui de son objet
+     * d'apparat s'il en a un, sinon le sien.
+     */
     private OptionalInt templateIn(EquipmentSlot slot) {
-        return equippedIn(slot).map(item -> item.appearance().isPresent() ? item.appearance()
-                : OptionalInt.of(item.template().id())).orElse(OptionalInt.empty());
+        return equippedIn(slot).map(item -> LivingItem.isAssociated(item)
+                        ? OptionalInt.of(LivingItem.of(item).orElseThrow().templateId())
+                        : item.appearance().isPresent() ? item.appearance() : OptionalInt.of(item.template().id()))
+                .orElse(OptionalInt.empty());
+    }
+
+    private Optional<Accessories.LivingLook> livingLookIn(EquipmentSlot slot) {
+        return equippedIn(slot).filter(LivingItem::isAssociated).flatMap(LivingItem::of)
+                .map(living -> new Accessories.LivingLook(living.itemType(), living.skin()));
     }
 
     /**
@@ -252,6 +263,9 @@ public final class Inventory {
                 .map(this::equippedIn).flatMap(Optional::stream).findFirst();
         if (host.isEmpty()) {
             return new CosmeticResult.Refused(CosmeticResult.Reason.NOTHING_WORN);
+        }
+        if (LivingItem.isAssociated(host.get())) {
+            return new CosmeticResult.Refused(CosmeticResult.Reason.LIVING_ITEM_ASSOCIATED);
         }
         OptionalInt previous = host.get().appearance();
         if (previous.equals(OptionalInt.of(cosmetic.template().id()))) {
@@ -300,7 +314,9 @@ public final class Inventory {
             /** Rien n'est porté à l'emplacement de l'objet d'apparat. */
             NOTHING_WORN,
             /** L'objet porté a déjà l'apparence de cet objet d'apparat. */
-            ALREADY_APPLIED
+            ALREADY_APPLIED,
+            /** L'objet porté a un Obvijevan, qui décide déjà de son apparence. */
+            LIVING_ITEM_ASSOCIATED
         }
     }
 

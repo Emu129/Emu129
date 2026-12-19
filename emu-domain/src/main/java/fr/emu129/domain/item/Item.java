@@ -1,8 +1,10 @@
 package fr.emu129.domain.item;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Un objet possédé : un ou plusieurs exemplaires identiques, dans le sac ou porté.
@@ -23,6 +25,26 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
         if (slot.isPresent() && quantity != 1) {
             throw new IllegalArgumentException("An equipped item is unique: " + quantity);
         }
+    }
+
+    /**
+     * Effet du client 1.29.1 qui donne à un objet l'apparence d'un autre modèle (troisième paramètre) : celle
+     * de l'objet d'apparat qu'on lui a appliqué.
+     */
+    public static final int APPEARANCE_EFFECT = 970;
+
+    /** Modèle de l'objet d'apparat appliqué, dont l'objet prend l'apparence. */
+    public OptionalInt appearance() {
+        return effects.stream().filter(effect -> effect.effectId() == APPEARANCE_EFFECT)
+                .mapToInt(ItemEffect::min).findFirst();
+    }
+
+    /** Les effets de l'objet avec l'apparence de ce modèle, ou sans apparence empruntée. */
+    public List<ItemEffect> effectsWithAppearance(OptionalInt templateId) {
+        List<ItemEffect> result = new ArrayList<>(effects.stream()
+                .filter(effect -> effect.effectId() != APPEARANCE_EFFECT).toList());
+        templateId.ifPresent(id -> result.add(ItemEffect.fixed(APPEARANCE_EFFECT, id)));
+        return result;
     }
 
     public boolean isEquipped() {

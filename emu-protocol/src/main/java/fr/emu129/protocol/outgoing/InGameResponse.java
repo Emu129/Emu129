@@ -513,6 +513,18 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** OCO : un objet de l'inventaire change d'effets (apparat appliqué ou retiré). */
+    record ItemChanged(ItemView item) implements InGameResponse {
+        public ItemChanged {
+            Objects.requireNonNull(item, "item");
+        }
+
+        @Override
+        public String encode() {
+            return "OCO" + item.encode();
+        }
+    }
+
     /** OQ id|quantité : le nombre d'exemplaires d'un objet change. */
     record ItemQuantityChanged(long itemId, int quantity) implements InGameResponse {
         @Override

@@ -84,16 +84,19 @@ public final class JdbcInventoryRepository implements InventoryRepository {
                 .params(owner.value(), draft.template().id(), draft.quantity(), positionOf(draft.slot()))
                 .query(Long.class)
                 .single();
-        List<ItemEffect> effects = draft.effects();
+        insertEffects(id, draft.effects());
+        return draft.withId(new ItemId(id));
+    }
+
+    private void insertEffects(long itemId, List<ItemEffect> effects) {
         for (int position = 0; position < effects.size(); position++) {
             ItemEffect effect = effects.get(position);
             jdbc.sql("""
                             INSERT INTO character_item_effects (item_id, position, effect_id, min_value, max_value)
                             VALUES (?, ?, ?, ?, ?)""")
-                    .params(id, position, effect.effectId(), effect.min(), effect.max())
+                    .params(itemId, position, effect.effectId(), effect.min(), effect.max())
                     .update();
         }
-        return draft.withId(new ItemId(id));
     }
 
     @Override
@@ -106,6 +109,12 @@ public final class JdbcInventoryRepository implements InventoryRepository {
         jdbc.sql("UPDATE character_items SET position = ? WHERE id = ?")
                 .params(positionOf(slot), id.value())
                 .update();
+    }
+
+    @Override
+    public void updateEffects(ItemId id, List<ItemEffect> effects) {
+        jdbc.sql("DELETE FROM character_item_effects WHERE item_id = ?").param(id.value()).update();
+        insertEffects(id.value(), effects);
     }
 
     @Override

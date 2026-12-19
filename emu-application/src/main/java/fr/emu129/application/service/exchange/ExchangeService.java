@@ -227,6 +227,8 @@ public final class ExchangeService implements ExchangeUseCase {
                     yield new GameNotification.BankItemRemoved(deleted.itemId());
                 }
                 case InventoryChange.Moved moved -> throw new IllegalStateException("Nothing is worn in a bank");
+                case InventoryChange.EffectsChanged changed ->
+                        throw new IllegalStateException("No cosmetic is applied in a bank");
             });
         }
     }

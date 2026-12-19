@@ -23,6 +23,7 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
+import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Stats;
@@ -147,6 +148,12 @@ public final class Inventories {
                 case InventoryChange.Deleted deleted -> {
                     inventories.delete(deleted.itemId());
                     yield new GameNotification.ItemRemoved(deleted.itemId());
+                }
+                case InventoryChange.EffectsChanged changed -> {
+                    inventories.updateEffects(changed.itemId(), changed.effects());
+                    Item item = before.find(changed.itemId()).orElseThrow();
+                    yield new GameNotification.ItemChanged(new Item(item.id(), item.template(), item.quantity(),
+                            item.slot(), changed.effects()));
                 }
             });
         }

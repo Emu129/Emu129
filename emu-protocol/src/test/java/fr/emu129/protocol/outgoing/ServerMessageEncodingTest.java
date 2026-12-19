@@ -134,6 +134,10 @@ class ServerMessageEncodingTest {
     void encodesInventoryChanges() {
         assertThat(new InGameResponse.ItemAdded(new ItemView(255, 8243, 3, -1, List.of())).encode())
                 .isEqualTo("OAKOff~2033~3~~");
+        assertThat(new InGameResponse.ItemChanged(new ItemView(255, 8243, 1, 6, List.of(
+                new ItemView.Effect(125, 20, 20), new ItemView.Effect(970, 10958, 10958)))).encode())
+                .as("the appearance template is the third parameter")
+                .isEqualTo("OCOff~2033~1~6~7d#14#0#0#0d0+20,3ca#0#0#2ace#0d0+10958");
         assertThat(new InGameResponse.ItemQuantityChanged(255, 2).encode()).isEqualTo("OQ255|2");
         assertThat(new InGameResponse.ItemMoved(255, 6).encode()).isEqualTo("OM255|6");
         assertThat(new InGameResponse.ItemMoved(255, -1).encode()).isEqualTo("OM255|");

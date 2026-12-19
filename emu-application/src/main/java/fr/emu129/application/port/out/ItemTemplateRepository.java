@@ -29,4 +29,7 @@ public interface ItemTemplateRepository {
      * d'un parchemin, contenu d'un cadeau, fée d'artifice. Vide pour la plupart des objets.
      */
     List<UseAction> findUseActions(int templateId);
+
+    /** Objet d'apparat : il s'utilise pour donner son apparence à l'objet porté au même emplacement. */
+    boolean isCosmetic(int templateId);
 }

@@ -149,6 +149,13 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Un objet du joueur change d'effets (apparat appliqué ou retiré), tel qu'il est maintenant. */
+    record ItemChanged(Item item) implements GameNotification {
+        public ItemChanged {
+            Objects.requireNonNull(item, "item");
+        }
+    }
+
     /** Le nombre d'exemplaires d'un objet du joueur change. */
     record ItemQuantityChanged(ItemId itemId, int quantity) implements GameNotification {
         public ItemQuantityChanged {
@@ -300,6 +307,13 @@ public sealed interface GameNotification {
         public TeleportedAway {
             Objects.requireNonNull(characterId, "characterId");
             Objects.requireNonNull(map, "map");
+        }
+    }
+
+    /** Message du serveur au seul joueur, dans son tchat. */
+    record Information(String text) implements GameNotification {
+        public Information {
+            Objects.requireNonNull(text, "text");
         }
     }
 

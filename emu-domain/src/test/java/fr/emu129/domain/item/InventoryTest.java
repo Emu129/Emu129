@@ -39,6 +39,71 @@ class InventoryTest {
         return new Item(new ItemId(id), template, quantity, Optional.ofNullable(slot), effects);
     }
 
+    private static final ItemTemplate HAT = new ItemTemplate(400, "Coiffe", 16, ItemSuperType.HAT, 1, 5, 100,
+            List.of(new ItemEffect(125, 10, 10)));
+    private static final ItemTemplate CROW_HAT = new ItemTemplate(10958, "Casque du Corbeau Noir", 16,
+            ItemSuperType.HAT, 1, 0, 2900, List.of());
+    private static final ItemTemplate HORNS = new ItemTemplate(9924, "Corno fulgures", 16, ItemSuperType.HAT, 1, 0,
+            4825, List.of());
+    private static final List<ItemEffect> VITALITY = List.of(ItemEffect.fixed(125, 10));
+
+    @Test
+    void appliesACosmeticToTheItemWornInTheSameSlot() {
+        Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT, VITALITY),
+                item(2, CROW_HAT, 2, null, List.of())));
+
+        Inventory.CosmeticResult result = inventory.applyCosmetic(new ItemId(2));
+
+        List<ItemEffect> withCrow = List.of(ItemEffect.fixed(125, 10), ItemEffect.fixed(Item.APPEARANCE_EFFECT, 10958));
+        assertThat(result).isEqualTo(new Inventory.CosmeticResult.Applied(inventory.find(new ItemId(1)).orElseThrow(),
+                List.of(new InventoryChange.QuantityChanged(new ItemId(2), 1),
+                        new InventoryChange.EffectsChanged(new ItemId(1), withCrow)), OptionalInt.empty()));
+        Inventory after = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT, withCrow)));
+        assertThat(after.accessories().hat()).as("seen with the cosmetic's look").hasValue(10958);
+        assertThat(after.equipmentStats()).as("keeps its bonuses").isEqualTo(inventory.equipmentStats());
+    }
+
+    @Test
+    void replacingACosmeticReturnsThePreviousOne() {
+        List<ItemEffect> withHorns = List.of(ItemEffect.fixed(125, 10), ItemEffect.fixed(Item.APPEARANCE_EFFECT, 9924));
+        Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT, withHorns),
+                item(2, CROW_HAT, 1, null, List.of())));
+
+        Inventory.CosmeticResult result = inventory.applyCosmetic(new ItemId(2));
+
+        assertThat(result).isInstanceOfSatisfying(Inventory.CosmeticResult.Applied.class, applied -> {
+            assertThat(applied.returned()).hasValue(9924);
+            assertThat(applied.changes()).containsExactly(new InventoryChange.Deleted(new ItemId(2)),
+                    new InventoryChange.EffectsChanged(new ItemId(1), List.of(ItemEffect.fixed(125, 10),
+                            ItemEffect.fixed(Item.APPEARANCE_EFFECT, 10958))));
+        });
+    }
+
+    @Test
+    void refusesACosmeticWithNothingWornInItsSlot() {
+        Inventory inventory = new Inventory(List.of(item(1, HAT, 1, null, VITALITY),
+                item(2, CROW_HAT, 1, null, List.of())));
+
+        assertThat(inventory.applyCosmetic(new ItemId(2)))
+                .isEqualTo(new Inventory.CosmeticResult.Refused(Inventory.CosmeticResult.Reason.NOTHING_WORN));
+        assertThat(inventory.applyCosmetic(new ItemId(9)))
+                .isEqualTo(new Inventory.CosmeticResult.Refused(Inventory.CosmeticResult.Reason.UNKNOWN_ITEM));
+    }
+
+    @Test
+    void removesACosmeticAndGivesItsTemplateBack() {
+        Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT,
+                List.of(ItemEffect.fixed(Item.APPEARANCE_EFFECT, 9924), ItemEffect.fixed(125, 10)))));
+
+        assertThat(inventory.removeCosmetic(EquipmentSlot.HAT)).hasValueSatisfying(removed -> {
+            assertThat(removed.returned()).hasValue(9924);
+            assertThat(removed.changes()).containsExactly(new InventoryChange.EffectsChanged(new ItemId(1), VITALITY));
+        });
+        assertThat(inventory.removeCosmetic(EquipmentSlot.CAPE)).isEmpty();
+        assertThat(new Inventory(List.of(item(1, HORNS, 1, EquipmentSlot.HAT, List.of())))
+                .removeCosmetic(EquipmentSlot.HAT)).isEmpty();
+    }
+
     @Test
     void rollsOnlyCharacteristicEffects() {
         List<ItemEffect> rolled = SWORD.roll(new SplittableRandom(1));

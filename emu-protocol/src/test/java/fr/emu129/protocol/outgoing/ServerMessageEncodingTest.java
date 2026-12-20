@@ -43,6 +43,13 @@ class ServerMessageEncodingTest {
     }
 
     @Test
+    void encodesSpellBonusesOfClassItems() {
+        assertThat(new InGameResponse.GearSpellBoost(281, 141, 3).encode()).isEqualTo("SB281;141;3");
+        assertThat(new ItemView(1, 8619, 1, -1, List.of(ItemView.Effect.raw(287, 145, 0, 25))).encode())
+                .endsWith("11f#91#0#19");
+    }
+
+    @Test
     void encodesLoginResponses() {
         assertThat(new LoginResponse.ServerList(List.of(new ServerStatus(1, ServerStatus.State.ONLINE, 110, true)))
                 .encode()).isEqualTo("AH1;1;110;1");

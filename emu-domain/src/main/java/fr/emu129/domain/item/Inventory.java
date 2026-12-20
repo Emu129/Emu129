@@ -51,6 +51,12 @@ public final class Inventory {
         return statsOf(items.stream().filter(Item::isEquipped).toList());
     }
 
+    /** Bonus de sort des objets de classe portés (effets 281 à 292), par effet et par sort. */
+    public List<SpellBoost> spellBoosts() {
+        return SpellBoost.of(items.stream().filter(Item::isEquipped).flatMap(item -> item.effects().stream())
+                .toList());
+    }
+
     /** Panoplies dont au moins un objet est porté, avec leur bonus. */
     public List<WornItemSet> wornItemSets() {
         return WornItemSet.of(items.stream().filter(Item::isEquipped).toList());

@@ -30,6 +30,7 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.SpellBoost;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.job.CharacterJobs;
@@ -222,6 +223,7 @@ public final class Inventories {
             presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(changed));
         }
         showItemSets(player, before, after);
+        showSpellBoosts(player, before, after);
         if (!before.equipmentStats().equals(after.equipmentStats())) {
             player.connection().notify(new GameNotification.CharacteristicsChanged(sheet));
         }
@@ -234,6 +236,18 @@ public final class Inventories {
 
     private static Optional<Integer> weaponOf(Inventory inventory) {
         return inventory.equippedIn(EquipmentSlot.WEAPON).map(item -> item.template().id());
+    }
+
+    /** Montre au joueur chaque bonus de sort des objets portés qui a changé ; 0 pour un bonus qu'il n'a plus. */
+    private static void showSpellBoosts(OnlinePlayer player, Inventory before, Inventory after) {
+        List<SpellBoost> now = after.spellBoosts();
+        now.stream().filter(boost -> !before.spellBoosts().contains(boost))
+                .forEach(boost -> player.connection().notify(new GameNotification.SpellBoosted(boost)));
+        before.spellBoosts().stream()
+                .filter(old -> now.stream().noneMatch(boost -> boost.effectId() == old.effectId()
+                        && boost.spellId() == old.spellId()))
+                .forEach(old -> player.connection().notify(new GameNotification.SpellBoosted(
+                        new SpellBoost(old.effectId(), old.spellId(), 0))));
     }
 
     /** Montre au joueur chaque panoplie dont les objets portés ont changé, ou qu'il ne porte plus. */

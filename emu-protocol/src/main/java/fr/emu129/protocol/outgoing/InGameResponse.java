@@ -1073,6 +1073,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** SBeffet;sort;valeur : bonus des objets portés sur un sort (portée, coût, relance…), valeur totale. */
+    record GearSpellBoost(int effectId, int spellId, int value) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "SB" + effectId + ';' + spellId + ';' + value;
+        }
+    }
+
     /** GA;303;lanceur;cellule : un coup d'arme (ou à mains nues) part vers cette cellule. */
     record CloseCombatShown(long casterId, int cellId) implements InGameResponse {
         @Override

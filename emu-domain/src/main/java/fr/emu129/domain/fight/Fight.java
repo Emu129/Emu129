@@ -679,7 +679,7 @@ public final class Fight {
         long alive = summoners.entrySet().stream().filter(entry -> entry.getValue() == casterId)
                 .filter(entry -> !staticSummons.contains(entry.getKey()))
                 .filter(entry -> fighters.get(entry.getKey()).alive()).count();
-        return alive < 1 + buffTotal(casterId, Statistic.SUMMONS);
+        return alive < 1 + bonus(casterId, Statistic.SUMMONS);
     }
 
     /** L'invoqué entre dans le combat et joue juste après celui qui l'a invoqué. */
@@ -829,6 +829,20 @@ public final class Fight {
     /** Les effets qui durent sur ce combattant. */
     public List<Buff> buffs(long fighterId) {
         return List.copyOf(buffs.getOrDefault(fighterId, List.of()));
+    }
+
+    /**
+     * Ce que le combat compte d'après les effets (invocations, échecs critiques, dommages et réductions physiques ou
+     * magiques) : ses effets en cours plus ce que donne son équipement.
+     */
+    public int bonus(long fighterId, Statistic statistic) {
+        return buffTotal(fighterId, statistic) + gear(fighterId).bonus(statistic);
+    }
+
+    /** Ce que son équipement apporte en combat ; rien pour un monstre. */
+    public Gear gear(long fighterId) {
+        Fighter fighter = fighters.get(fighterId);
+        return fighter != null && fighter.combatant() instanceof Combatant.Player player ? player.gear() : Gear.NONE;
     }
 
     /** Somme des bonus et malus de ses effets sur cette valeur. */

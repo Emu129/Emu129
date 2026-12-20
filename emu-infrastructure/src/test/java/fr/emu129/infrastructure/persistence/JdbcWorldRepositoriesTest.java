@@ -34,6 +34,7 @@ import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.WeaponStats;
 import fr.emu129.domain.job.ForgePotion;
@@ -192,6 +193,15 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findSetsContaining(2411)).extracting(ItemSet::id).containsExactly(1);
         assertThat(templates.findSetsContaining(-1)).isEmpty();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_sets", Integer.class)).isEqualTo(140);
+    }
+
+    @Test
+    void classItemsKeepTheValueOfTheirSpellBonuses() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+
+        // Casque Keutumedi : +25 aux CC sur le sort 145, +1 de portée sur le sort 141
+        assertThat(templates.findById(8619).orElseThrow().effects()).contains(
+                SpellModifierEffect.of(287, 145, 25), SpellModifierEffect.of(281, 141, 1));
     }
 
     @Test

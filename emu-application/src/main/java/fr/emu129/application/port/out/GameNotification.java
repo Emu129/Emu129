@@ -32,6 +32,7 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.SpellBoost;
 import fr.emu129.domain.item.WornItemSet;
 import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.job.JobProgress;
@@ -184,6 +185,12 @@ public sealed interface GameNotification {
      * Les objets portés d'une panoplie changent : ceux qui restent portés et le bonus qu'ils donnent. Aucun
      * modèle quand le joueur n'en porte plus.
      */
+    record SpellBoosted(SpellBoost boost) implements GameNotification {
+        public SpellBoosted {
+            Objects.requireNonNull(boost, "boost");
+        }
+    }
+
     record ItemSetChanged(int setId, List<Integer> wornTemplateIds, List<ItemEffect> bonus)
             implements GameNotification {
         public ItemSetChanged {

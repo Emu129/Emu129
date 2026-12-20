@@ -87,7 +87,7 @@ public final class SpellCasting {
         fight.recordCast(casterId, level, targetCell);
         List<Event> events = new ArrayList<>();
         int failureRate = criticalFailureRate(level.criticalFailureRate(),
-                fight.buffTotal(casterId, Statistic.CRITICAL_FAILURES));
+                fight.bonus(casterId, Statistic.CRITICAL_FAILURES));
         if (failureRate > 0 && random.nextInt(failureRate) == 0) {
             return new Outcome.Cast(level, targetCell, Kind.CRITICAL_FAILURE, events,
                     level.criticalFailureEndsTurn());
@@ -592,15 +592,39 @@ public final class SpellCasting {
         Fighter caster = fight.fighter(mark.casterId()).orElse(fighter.get());
         List<Event> events = new ArrayList<>();
         for (SpellEffect effect : mark.spell().effects()) {
-            applyFrom(fight, grid, caster, mark.cellId(), mark.spell().spellId(), effect, mark.cellId(), random,
-                    events);
+            applyFrom(fight, grid, trapper(fight, caster), mark.cellId(), mark.spell().spellId(), effect,
+                    mark.cellId(), random, events, true);
         }
         return Optional.of(new TrapTriggered(fighterId, mark, events));
+    }
+
+    /**
+     * Le poseur d'un piège tel que le piège frappe : ses dommages de pièges (fixes et en %) s'ajoutent à ses
+     * dommages.
+     */
+    private static Fighter trapper(Fight fight, Fighter caster) {
+        Fighter current = fight.fighter(caster.id()).orElse(caster);
+        Gear gear = fight.gear(current.id());
+        if (gear.trapDamage() == 0 && gear.trapDamagePercent() == 0) {
+            return current;
+        }
+        FighterStats s = current.stats();
+        return current.withStats(new FighterStats(s.strength(), s.intelligence(), s.chance(), s.agility(),
+                s.damage() + gear.trapDamage(), s.damagePercent() + gear.trapDamagePercent(), s.heals(),
+                s.criticalHits(), s.range(), s.neutralReduction(), s.earthReduction(), s.fireReduction(),
+                s.waterReduction(), s.airReduction(), s.wisdom(), s.prospection()));
     }
 
     /** Un sort lancé depuis une case (piège, glyphe) plutôt que depuis le lanceur. */
     private static void applyFrom(Fight fight, FightGrid grid, Fighter caster, int originCell, int spellId,
                                   SpellEffect effect, int targetCell, RandomGenerator random, List<Event> events) {
+        applyFrom(fight, grid, caster, originCell, spellId, effect, targetCell, random, events, false);
+    }
+
+    /** @param asGiven le lanceur tel quel (poseur de piège renforcé), sans le relire dans le combat */
+    private static void applyFrom(Fight fight, FightGrid grid, Fighter caster, int originCell, int spellId,
+                                  SpellEffect effect, int targetCell, RandomGenerator random, List<Event> events,
+                                  boolean asGiven) {
         Optional<EffectKind> kind = EffectKind.of(effect.effectId());
         if (kind.isEmpty() || effect.chance() > 0 && random.nextInt(PERCENT) >= effect.chance()) {
             return;
@@ -608,7 +632,7 @@ public final class SpellCasting {
         for (int cell : grid.area(effect.area(), originCell, targetCell)) {
             Optional<Fighter> target = fight.fighterAt(cell);
             if (target.isPresent()) {
-                Fighter source = fight.fighter(caster.id()).orElse(caster);
+                Fighter source = asGiven ? caster : fight.fighter(caster.id()).orElse(caster);
                 switch (kind.get()) {
                     case EffectKind.Push push -> push(fight, grid, source.at(originCell), target.get(),
                             targetCell, roll(effect, random), random, events);
@@ -762,11 +786,12 @@ public final class SpellCasting {
                 .filter(Buff.Effect.DamageMultiplier.class::isInstance)
                 .mapToInt(found -> ((Buff.Effect.DamageMultiplier) found).factor()).reduce(1, (a, b) -> a * b);
         int boosted = FightFormulas.damage(roll, element, caster.stats())
-                + (element.physical() ? fight.buffTotal(caster.id(), Statistic.PHYSICAL_DAMAGE) : 0);
+                + (element.physical() ? fight.bonus(caster.id(), Statistic.PHYSICAL_DAMAGE) : 0);
         int dealt = FightFormulas.afterResistances(Math.max(0, boosted) * multiplier, element, current.resistances(),
                 current.stats());
-        dealt = Math.max(0, dealt - fight.buffTotal(current.id(), element.physical()
+        dealt = Math.max(0, dealt - fight.bonus(current.id(), element.physical()
                 ? Statistic.PHYSICAL_REDUCTION : Statistic.MAGIC_REDUCTION));
+        dealt = againstPlayer(fight, caster, current, element, dealt);
         for (Buff buff : fight.buffs(current.id())) {
             if (buff.effect() instanceof Buff.Effect.Gamble gamble && dealt > 0) {
                 if (random.nextInt(PERCENT) < gamble.percent()) {
@@ -796,10 +821,29 @@ public final class SpellCasting {
         if (steal && lost / 2 > 0) {
             heal(fight, caster, lost / 2, events);
         }
-        int reflect = total(fight, current.id(), Buff.Effect.Reflect.class, Buff.Effect.Reflect::amount);
+        int reflect = total(fight, current.id(), Buff.Effect.Reflect.class, Buff.Effect.Reflect::amount)
+                + fight.gear(current.id()).damageReflection();
         if (reflect > 0 && lost > 0 && caster.id() != current.id()) {
             loseLife(fight, fight.fighter(caster.id()).orElse(caster), Math.min(reflect, lost), events);
         }
+    }
+
+    /**
+     * Entre joueurs (défi, agression), les résistances de l'équipement aux coups des joueurs s'ajoutent : un
+     * pourcentage puis une réduction fixe, pour un coup venu d'un joueur (ou de son invocation).
+     */
+    private static int againstPlayer(Fight fight, Fighter caster, Fighter target, Element element, int dealt) {
+        if (fight.type() == FightType.PVM || dealt <= 0 || !fromPlayer(fight, caster)) {
+            return dealt;
+        }
+        Gear gear = fight.gear(target.id());
+        int percent = Math.min(PERCENT, gear.pvpPercent().of(element));
+        return Math.max(0, dealt * (PERCENT - percent) / PERCENT - gear.pvpReduction().of(element));
+    }
+
+    private static boolean fromPlayer(Fight fight, Fighter caster) {
+        long owner = fight.summonerOf(caster.id()).orElse(caster.id());
+        return fight.fighter(owner).map(Fighter::isPlayer).orElse(false);
     }
 
     /**
@@ -930,7 +974,7 @@ public final class SpellCasting {
             }
             int lost = used / poison.actionPoints() * poison.life();
             int reduced = Math.min(Math.max(0, lost), total(fight, fighterId, Buff.Effect.Armor.class,
-                    Buff.Effect.Armor::amount) + Math.max(0, fight.buffTotal(fighterId, Statistic.PHYSICAL_REDUCTION)));
+                    Buff.Effect.Armor::amount) + Math.max(0, fight.bonus(fighterId, Statistic.PHYSICAL_REDUCTION)));
             if (reduced > 0) {
                 events.add(new Event.DamageReduced(fighterId, reduced));
             }

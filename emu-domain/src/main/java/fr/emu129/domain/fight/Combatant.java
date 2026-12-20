@@ -26,12 +26,18 @@ public sealed interface Combatant {
      * @param weapon arme portée ; vide s'il frappe à mains nues
      */
     record Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount,
-                  Optional<Weapon> weapon) implements Combatant {
+                  Optional<Weapon> weapon, Gear gear) implements Combatant {
         public Player {
             Objects.requireNonNull(character, "character");
             Objects.requireNonNull(accessories, "accessories");
             Objects.requireNonNull(mount, "mount");
             Objects.requireNonNull(weapon, "weapon");
+            Objects.requireNonNull(gear, "gear");
+        }
+
+        public Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount,
+                      Optional<Weapon> weapon) {
+            this(character, accessories, mount, weapon, Gear.NONE);
         }
 
         public Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount) {

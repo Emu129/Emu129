@@ -133,6 +133,8 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.ItemChanged changed ->
                     sink.send(new InGameResponse.ItemChanged(InGameMapper.toItem(changed.item())));
             case GameNotification.ItemSetChanged changed -> sink.send(InGameMapper.toItemSet(changed));
+            case GameNotification.SpellBoosted boosted -> sink.send(new InGameResponse.GearSpellBoost(
+                    boosted.boost().effectId(), boosted.boost().spellId(), boosted.boost().value()));
             case GameNotification.ItemsReceived received -> sink.send(new ChatResponse.InfoMessage(ITEMS_RECEIVED,
                     received.quantity() + "~" + received.templateId()));
             case GameNotification.KamasReceived received ->

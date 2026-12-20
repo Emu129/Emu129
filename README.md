@@ -38,6 +38,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   de manger jusqu'à ce que les douze heures soient passées ; trois jours sans repas le rendent maigre (l'humeur est
   mise à jour à la connexion et à chaque action). Dissocié, il revient dans le sac avec son niveau, son apparence et
   son humeur. Pas encore : les phrases des objets vivants.
+- Objets d'apparat Retro : utilisés, ils donnent leur apparence à l'objet porté au même emplacement (bouton
+  « Dissocier » pour la retirer) ; ils ne se portent jamais à la place de cet objet.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre super-zone, la 2, avec sa propre carte du monde ; son zaap ne mène qu'à lui-même) : des vendeurs qui

@@ -61,6 +61,16 @@ public final class CosmeticItems {
         };
     }
 
+    /**
+     * Un objet d'apparat ne se porte pas : il ne fait que donner son apparence à l'objet porté, quand on
+     * l'utilise.
+     */
+    public InventoryResult refuseWearing(CharacterId owner, Item cosmetic) {
+        inform(owner, "« " + cosmetic.template().name() + " » est un objet d'apparat : il ne se porte pas. "
+                + "Utilise-le pour donner son apparence à l'objet que tu portes.");
+        return new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT);
+    }
+
     /** Dissocie l'objet d'apparat de cet objet (bouton « Dissocier » du client) et le rend au sac. */
     public InventoryResult dissociate(CharacterId owner, ItemId itemId) {
         Inventory inventory = inventories.of(owner);

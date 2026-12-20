@@ -54,6 +54,14 @@ public final class JdbcQuestRepository implements QuestRepository {
                 npcTemplateId);
     }
 
+    @Override
+    public boolean completedByDialog(int objectiveId) {
+        Integer count = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM dialog_answer_quests
+                WHERE action = 'COMPLETE_OBJECTIVE' AND objective_id = ?""", Integer.class, objectiveId);
+        return count != null && count > 0;
+    }
+
     private QuestStep step(StepRow row) {
         List<QuestObjective> objectives = jdbc.query("""
                         SELECT id, type, npc_template_id, item_template_id, monster_id, quantity, map_id

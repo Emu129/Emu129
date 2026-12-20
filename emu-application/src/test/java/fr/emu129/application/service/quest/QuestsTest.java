@@ -146,6 +146,7 @@ class QuestsTest {
                 new NpcAnswer(3266, List.of(new AnswerAction.StartQuest(184), new AnswerAction.EndDialog()))));
         questData.save(new Quest(183, List.of(new QuestStep(348, List.of(QuestObjective.talkTo(756, WELCOME_NPC)),
                         QuestReward.NONE))))
+                .completeThroughDialog(756)
                 .greet(WELCOME_NPC, new QuestGreeting(183, QuestGreeting.When.AVAILABLE, 3706))
                 .greet(WELCOME_NPC, new QuestGreeting(183, QuestGreeting.When.ONGOING, 3707))
                 .greet(WELCOME_NPC, new QuestGreeting(183, QuestGreeting.When.FINISHED, 3713));
@@ -163,6 +164,12 @@ class QuestsTest {
                         QuestObjective.defeat(9012, TOFU, 2)), new QuestReward(0, 30, List.of(), List.of())),
                 new QuestStep(902, List.of(new QuestObjective(9021, ObjectiveType.RETURN_TO_NPC, PIOU_NPC, 0, 0, 1,
                         0)), QuestReward.NONE))));
+        // Sans dialogue dédié : aller voir Evayée en lui rapportant du blé, puis retourner voir Piou.
+        questData.save(new Quest(910, List.of(
+                new QuestStep(911, List.of(QuestObjective.talkTo(9111, WELCOME_NPC),
+                        QuestObjective.bring(9112, WELCOME_NPC, WHEAT, 2)), QuestReward.NONE),
+                new QuestStep(912, List.of(new QuestObjective(9121, ObjectiveType.RETURN_TO_NPC, PIOU_NPC, 0, 0, 1,
+                        0)), new QuestReward(0, 15, List.of(), List.of())))));
         templates.save(resource(WHEAT, "Blé"), resource(FLAX, "Fleur de Lin"), resource(FEATHER, "Plume de Piou Bleu"),
                 resource(PLUSSAIN, "Le Plussain"));
         player = characters.add(new CharacterDraft(new AccountId(1), new CharacterName("Aventurier"), Breed.IOP,
@@ -258,6 +265,32 @@ class QuestsTest {
         assertThat(quests.completeObjective(player.id(), 9021)).isTrue();
         assertThat(quests.find(player.id(), 900).orElseThrow().finished()).isTrue();
         assertThat(quests.ongoingQuestIds(player.id())).isEmpty();
+    }
+
+    @Test
+    void npcsWithoutQuestDialogsValidateTheVisitsAndTakeTheItemsWhenSpokenTo() {
+        quests.start(player.id(), 910);
+
+        // Piou n'est attendu qu'à la deuxième étape ; il garde son accueil de la quête 184.
+        assertThat(talk.startDialog(player.id(), actorOf(PIOU_NPC))).isInstanceOfSatisfying(
+                DialogStep.Question.class, question -> assertThat(question.questionId()).isEqualTo(3710));
+        talk.leaveDialog(player.id());
+        assertThat(quests.find(player.id(), 910)).contains(new QuestProgress(910, 911, Set.of(), false));
+
+        // Sans le blé, seule la visite est validée.
+        talk.startDialog(player.id(), actorOf(WELCOME_NPC));
+        talk.leaveDialog(player.id());
+        assertThat(quests.find(player.id(), 910)).contains(new QuestProgress(910, 911, Set.of(9111), false));
+
+        gifts.giveItem(player.id(), WHEAT, 3, false);
+        talk.startDialog(player.id(), actorOf(WELCOME_NPC));
+        talk.leaveDialog(player.id());
+        assertThat(carried(WHEAT)).isEqualTo(1);
+        assertThat(quests.find(player.id(), 910)).contains(new QuestProgress(910, 912, Set.of(), false));
+
+        talk.startDialog(player.id(), actorOf(PIOU_NPC));
+        assertThat(quests.find(player.id(), 910).orElseThrow().finished()).isTrue();
+        assertThat(characters.findById(player.id()).orElseThrow().kamas()).isEqualTo(new Kamas(15));
     }
 
     @Test

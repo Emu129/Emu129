@@ -25,6 +25,11 @@ public interface QuestRepository {
         public List<QuestGreeting> findGreetings(int npcTemplateId) {
             return List.of();
         }
+
+        @Override
+        public boolean completedByDialog(int objectiveId) {
+            return false;
+        }
     };
 
     Optional<Quest> findQuest(int questId);
@@ -34,4 +39,7 @@ public interface QuestRepository {
 
     /** Accueils de ce PNJ selon les quêtes, dans l'ordre où les essayer. */
     List<QuestGreeting> findGreetings(int npcTemplateId);
+
+    /** Une réponse de dialogue remplit cet objectif : le PNJ ne le remplit pas d'office quand on l'aborde. */
+    boolean completedByDialog(int objectiveId);
 }

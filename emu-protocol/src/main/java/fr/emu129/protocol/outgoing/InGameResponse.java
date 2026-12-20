@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import java.util.stream.Collectors;
 
 import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.incoming.GameRequest;
@@ -1070,6 +1071,59 @@ public sealed interface InGameResponse extends ServerMessage {
         @Override
         public String encode() {
             return "GA;302;" + casterId + ';' + spellId;
+        }
+    }
+
+    /**
+     * QL|quête;terminée;ordre|… : les quêtes du journal (le client saute le caractère qui suit QL). L'ordre trie la
+     * liste du journal.
+     */
+    record QuestList(List<QuestEntry> quests) implements InGameResponse {
+
+        public QuestList {
+            quests = List.copyOf(quests);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder text = new StringBuilder("QL");
+            for (int index = 0; index < quests.size(); index++) {
+                QuestEntry quest = quests.get(index);
+                text.append('|').append(quest.questId()).append(';').append(quest.finished() ? 1 : 0).append(';')
+                        .append(index);
+            }
+            return quests.isEmpty() ? "QL|" : text.toString();
+        }
+
+        /** Une quête du journal. */
+        public record QuestEntry(int questId, boolean finished) {
+        }
+    }
+
+    /**
+     * QSquête|étape|objectif,rempli;…|étapes faites;…|étapes à venir;… : l'étape en cours d'une quête. Les étapes
+     * faites vont de la plus récente à la plus ancienne (le client les remet dans l'ordre).
+     */
+    record QuestStep(int questId, int stepId, List<Objective> objectives,
+                     List<Integer> previousSteps, List<Integer> nextSteps) implements InGameResponse {
+
+        public QuestStep {
+            objectives = List.copyOf(objectives);
+            previousSteps = List.copyOf(previousSteps);
+            nextSteps = List.copyOf(nextSteps);
+        }
+
+        @Override
+        public String encode() {
+            return "QS" + questId + '|' + stepId + '|'
+                    + objectives.stream().map(objective -> objective.id() + "," + (objective.completed() ? 1 : 0))
+                            .collect(Collectors.joining(";"))
+                    + '|' + previousSteps.stream().map(String::valueOf).collect(Collectors.joining(";"))
+                    + '|' + nextSteps.stream().map(String::valueOf).collect(Collectors.joining(";"));
+        }
+
+        /** Un objectif de l'étape, rempli ou non. */
+        public record Objective(int id, boolean completed) {
         }
     }
 

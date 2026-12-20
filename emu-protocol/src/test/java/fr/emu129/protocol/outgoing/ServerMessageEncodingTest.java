@@ -43,6 +43,16 @@ class ServerMessageEncodingTest {
     }
 
     @Test
+    void encodesTheQuestJournal() {
+        assertThat(new InGameResponse.QuestList(List.of()).encode()).isEqualTo("QL|");
+        assertThat(new InGameResponse.QuestList(List.of(new InGameResponse.QuestList.QuestEntry(183, true),
+                new InGameResponse.QuestList.QuestEntry(184, false))).encode()).isEqualTo("QL|183;1;0|184;0;1");
+        assertThat(new InGameResponse.QuestStep(184, 349, List.of(new InGameResponse.QuestStep.Objective(757, true),
+                new InGameResponse.QuestStep.Objective(785, false)), List.of(), List.of()).encode())
+                .isEqualTo("QS184|349|757,1;785,0||");
+    }
+
+    @Test
     void encodesSpellBonusesOfClassItems() {
         assertThat(new InGameResponse.GearSpellBoost(281, 141, 3).encode()).isEqualTo("SB281;141;3");
         assertThat(new ItemView(1, 8619, 1, -1, List.of(ItemView.Effect.raw(287, 145, 0, 25))).encode())

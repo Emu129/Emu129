@@ -201,6 +201,17 @@ final class InGameHandler {
                 useCases.talkToNpc().leaveDialog(character.id());
                 sink.send(new InGameResponse.DialogClosed());
             }
+            case GameRequest.QuestList list -> sink.send(new InGameResponse.QuestList(
+                    useCases.quests().journal(character.id()).stream()
+                            .map(entry -> new InGameResponse.QuestList.QuestEntry(entry.questId(), entry.finished()))
+                            .toList()));
+            case GameRequest.QuestSteps steps -> useCases.quests().page(character.id(), steps.questId())
+                    .ifPresent(page -> sink.send(new InGameResponse.QuestStep(page.questId(), page.stepId(),
+                            page.objectives().stream()
+                                    .map(objective -> new InGameResponse.QuestStep.Objective(objective.id(),
+                                            objective.completed()))
+                                    .toList(),
+                            page.previousSteps(), page.nextSteps())));
             case GameRequest.Interaction interaction -> interact(interaction);
             case GameRequest.ZaapTravel travel -> travelByZaap(travel.mapId());
             case GameRequest.ZaapClose close -> sink.send(new InGameResponse.ZaapClosed());

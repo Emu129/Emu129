@@ -55,4 +55,21 @@ public sealed interface AnswerAction {
             }
         }
     }
+
+    /** Le PNJ donne de l'expérience ; le dialogue continue avec l'effet suivant. */
+    record GiveExperience(long amount) implements AnswerAction {
+        public GiveExperience {
+            if (amount <= 0) {
+                throw new IllegalArgumentException("Amount must be positive: " + amount);
+            }
+        }
+    }
+
+    /** Le joueur commence cette quête, s'il ne l'a jamais commencée ; le dialogue continue. */
+    record StartQuest(int questId) implements AnswerAction {
+    }
+
+    /** Cet objectif de quête est rempli, si le joueur en est là ; le dialogue continue. */
+    record CompleteObjective(int objectiveId) implements AnswerAction {
+    }
 }

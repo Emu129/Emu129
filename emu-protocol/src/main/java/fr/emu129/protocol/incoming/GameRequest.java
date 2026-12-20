@@ -138,6 +138,14 @@ public sealed interface GameRequest extends ClientMessage {
     record DialogLeave() implements GameRequest {
     }
 
+    /** QL : le journal de quêtes s'ouvre et demande la liste des quêtes. */
+    record QuestList() implements GameRequest {
+    }
+
+    /** QS : le journal demande l'étape en cours d'une quête (QSquête, suivi d'un décalage que le serveur ignore). */
+    record QuestSteps(int questId) implements GameRequest {
+    }
+
     /** GA500 : utiliser un objet interactif de la carte avec une compétence (114 : utiliser un zaap). */
     record Interaction(int cellId, int skillId) implements GameRequest {
     }

@@ -1,0 +1,67 @@
+package fr.emu129.domain.quest;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.stream.IntStream;
+
+/**
+ * Quête : des étapes faites l'une après l'autre. Son nom, et ceux de ses étapes, sont dans le fichier lang
+ * « quests » du client.
+ */
+public record Quest(int id, List<QuestStep> steps) {
+
+    public Quest {
+        steps = List.copyOf(steps);
+        if (steps.isEmpty()) {
+            throw new IllegalArgumentException("Quest " + id + " has no step");
+        }
+        Set<Integer> objectiveIds = new HashSet<>();
+        steps.forEach(step -> step.objectives().forEach(objective -> {
+            if (!objectiveIds.add(objective.id())) {
+                throw new IllegalArgumentException("Objective " + objective.id() + " twice in quest " + id);
+            }
+        }));
+    }
+
+    public QuestStep firstStep() {
+        return steps.getFirst();
+    }
+
+    public Optional<QuestStep> step(int stepId) {
+        return steps.stream().filter(step -> step.id() == stepId).findFirst();
+    }
+
+    /** L'étape qui suit celle-ci ; vide après la dernière. */
+    public Optional<QuestStep> stepAfter(int stepId) {
+        OptionalInt index = indexOf(stepId);
+        return index.isPresent() && index.getAsInt() + 1 < steps.size()
+                ? Optional.of(steps.get(index.getAsInt() + 1)) : Optional.empty();
+    }
+
+    /** Étapes déjà faites avant celle-ci, de la plus récente à la plus ancienne (ordre attendu par le client). */
+    public List<Integer> stepIdsBefore(int stepId) {
+        List<Integer> before = new ArrayList<>(steps.subList(0, indexOf(stepId).orElse(0)).stream()
+                .map(QuestStep::id).toList());
+        return before.reversed();
+    }
+
+    /** Étapes qui restent après celle-ci, dans l'ordre. */
+    public List<Integer> stepIdsAfter(int stepId) {
+        OptionalInt index = indexOf(stepId);
+        return index.isEmpty() ? List.of()
+                : steps.subList(index.getAsInt() + 1, steps.size()).stream().map(QuestStep::id).toList();
+    }
+
+    /** L'étape où se trouve cet objectif. */
+    public Optional<QuestStep> stepOf(int objectiveId) {
+        return steps.stream().filter(step -> step.objective(objectiveId).isPresent()).findFirst();
+    }
+
+    private OptionalInt indexOf(int stepId) {
+        return IntStream.range(0, steps.size()).filter(index -> steps.get(index).id() == stepId).findFirst();
+    }
+}

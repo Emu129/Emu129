@@ -46,6 +46,9 @@ import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
 import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.application.port.in.quest.QuestJournalEntry;
+import fr.emu129.application.port.in.quest.QuestJournalPage;
+import fr.emu129.application.port.in.quest.QuestJournalUseCase;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
@@ -623,7 +626,20 @@ class GameSessionTest {
                 }, mounts, (speaker, text) -> text.equals("!admin")
                         ? Optional.of(ChatCommandReply.of(ChatCommandReply.Line.console("Console ouverte."),
                                 ChatCommandReply.Line.chat("Bonne partie.")))
-                        : Optional.empty()), connections);
+                        : Optional.empty(), new QuestJournalUseCase() {
+                    @Override
+                    public List<QuestJournalEntry> journal(CharacterId characterId) {
+                        return List.of(new QuestJournalEntry(183, false), new QuestJournalEntry(184, true));
+                    }
+
+                    @Override
+                    public Optional<QuestJournalPage> page(CharacterId characterId, int questId) {
+                        return questId == 183 ? Optional.of(new QuestJournalPage(183, 349,
+                                List.of(new QuestJournalPage.Objective(757, true),
+                                        new QuestJournalPage.Objective(785, false)), List.of(348), List.of(350, 351)))
+                                : Optional.empty();
+                    }
+                }), connections);
     }
 
     @Test
@@ -765,6 +781,29 @@ class GameSessionTest {
         connection.notify(new GameNotification.SpellsChanged(new Spellbook(List.of(new SpellSlot(171, 1, 0),
                 new SpellSlot(161, 2, 2)))));
         assertThat(sink.sent()).endsWith("AN12", "Im03;171", "SL161~2~c;171~1~_;");
+    }
+
+    @Test
+    void theQuestJournalListsTheQuestsThenShowsTheCurrentStep() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+
+        session.onMessage("QL");
+        assertThat(sink.sent()).last().isEqualTo("QL|183;0;0|184;1;1");
+        session.onMessage("QS183");
+        assertThat(sink.sent()).last().isEqualTo("QS183|349|757,1;785,0|348|350;351");
+        int sent = sink.sent().size();
+        session.onMessage("QS184|-1");
+        assertThat(sink.sent()).hasSize(sent);
+
+        connection.notify(new GameNotification.QuestStarted(183));
+        connection.notify(new GameNotification.QuestUpdated(183));
+        connection.notify(new GameNotification.QuestFinished(183));
+        connection.notify(new GameNotification.ItemsGiven(289, 6));
+        assertThat(sink.sent()).endsWith("Im054;183", "Im055;183", "Im056;183", "Im022;6~289");
     }
 
     @Test

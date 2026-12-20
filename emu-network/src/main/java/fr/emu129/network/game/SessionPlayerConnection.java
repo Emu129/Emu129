@@ -33,6 +33,14 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String ITEMS_RECEIVED = "021";
     /** « Tu as gagné %1 kamas ». */
     static final String KAMAS_RECEIVED = "045";
+    /** « Tu as perdu %1 '%2'. » */
+    static final String ITEMS_GIVEN = "022";
+    /** « Nouvelle quête : %1 » */
+    static final String QUEST_STARTED = "054";
+    /** « Quête mise à jour : %1 » */
+    static final String QUEST_UPDATED = "055";
+    /** « Quête terminée : %1 » */
+    static final String QUEST_FINISHED = "056";
     /** « Tu as appris le sort %1 ». */
     static final String SPELL_LEARNED = "03";
     /** « Tu as appris le métier %1. » */
@@ -137,6 +145,14 @@ final class SessionPlayerConnection implements PlayerConnection {
                     boosted.boost().effectId(), boosted.boost().spellId(), boosted.boost().value()));
             case GameNotification.ItemsReceived received -> sink.send(new ChatResponse.InfoMessage(ITEMS_RECEIVED,
                     received.quantity() + "~" + received.templateId()));
+            case GameNotification.ItemsGiven given -> sink.send(new ChatResponse.InfoMessage(ITEMS_GIVEN,
+                    given.quantity() + "~" + given.templateId()));
+            case GameNotification.QuestStarted started ->
+                    sink.send(new ChatResponse.InfoMessage(QUEST_STARTED, String.valueOf(started.questId())));
+            case GameNotification.QuestUpdated updated ->
+                    sink.send(new ChatResponse.InfoMessage(QUEST_UPDATED, String.valueOf(updated.questId())));
+            case GameNotification.QuestFinished finished ->
+                    sink.send(new ChatResponse.InfoMessage(QUEST_FINISHED, String.valueOf(finished.questId())));
             case GameNotification.KamasReceived received ->
                     sink.send(new ChatResponse.InfoMessage(KAMAS_RECEIVED, String.valueOf(received.amount())));
             case GameNotification.PodsChanged pods -> sink.send(new InGameResponse.Pods(pods.used(), pods.max()));

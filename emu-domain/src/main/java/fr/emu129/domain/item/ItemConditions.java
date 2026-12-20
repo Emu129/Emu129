@@ -16,9 +16,10 @@ import java.util.Optional;
  *       totaux (équipement compris) ; en minuscule après le C ({@code Cs}…), les valeurs de base seules ;</li>
  *   <li>{@code PL} niveau, {@code PG} classe, {@code PS} sexe (0 homme, 1 femme), {@code PK} kamas,
  *       {@code PN} nom du personnage, {@code PO} possède l'objet (numéro de modèle) ;</li>
+ *   <li>{@code Qa} : quête en cours ({@code Qa=166}), ou pas en cours ({@code Qa!166}) ;</li>
  *   <li>{@code BI} : objet qu'on ne peut jamais porter.</li>
  * </ul>
- * Les critères qui portent sur ce que le serveur ne gère pas encore (métiers, alignement, quêtes, rang de
+ * Les critères qui portent sur ce que le serveur ne gère pas encore (métiers, alignement, étapes de quête, rang de
  * maître du jeu, mariage…) sont considérés comme remplis.
  */
 public final class ItemConditions {
@@ -112,6 +113,7 @@ public final class ItemConditions {
                 case "PK" -> compare(subject.kamas());
                 case "PN" -> compareName(subject.name());
                 case "PO" -> owns(subject);
+                case "Qa" -> questOngoing(subject);
                 default -> characteristic(subject);
             };
         }
@@ -147,6 +149,19 @@ public final class ItemConditions {
             return switch (operator) {
                 case '=' -> owned;
                 case '!' -> !owned;
+                default -> true;
+            };
+        }
+
+        private boolean questOngoing(ConditionSubject subject) {
+            Optional<Long> questId = number();
+            if (questId.isEmpty()) {
+                return true;
+            }
+            boolean ongoing = subject.ongoingQuestIds().contains(questId.get().intValue());
+            return switch (operator) {
+                case '=' -> ongoing;
+                case '!' -> !ongoing;
                 default -> true;
             };
         }

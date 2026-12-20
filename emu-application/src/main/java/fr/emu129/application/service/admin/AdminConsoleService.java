@@ -122,6 +122,21 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                                Optional<WorldEditCommands> worldEdits,
                                Optional<IdentityCommands> identityCommands,
                                Optional<MountCommands> mountCommands, Optional<JobCommands> jobCommands) {
+        this(presence, maps, teleport, gifts, mapCommands, progressions, combatCommands, fights, dungeons,
+                playerCommands, characterCommands, worldEdits, identityCommands, mountCommands, jobCommands,
+                Optional.empty());
+    }
+
+    /** @param questCommands quêtes des personnages (QUESTS, QUEST, UNQUEST) */
+    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions,
+                               CombatCommands combatCommands, Optional<FightService> fights,
+                               Optional<Dungeons> dungeons, Optional<PlayerCommands> playerCommands,
+                               Optional<CharacterCommands> characterCommands,
+                               Optional<WorldEditCommands> worldEdits,
+                               Optional<IdentityCommands> identityCommands,
+                               Optional<MountCommands> mountCommands, Optional<JobCommands> jobCommands,
+                               Optional<QuestCommands> questCommands) {
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.fights = Objects.requireNonNull(fights, "fights");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -187,6 +202,17 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         identityCommands.ifPresent(this::registerIdentityCommands);
         mountCommands.ifPresent(this::registerMountCommands);
         jobCommands.ifPresent(this::registerJobCommands);
+        questCommands.ifPresent(this::registerQuestCommands);
+    }
+
+    private void registerQuestCommands(QuestCommands quests) {
+        register(new Command("QUESTS", "QUESTS [personnage]",
+                "les quêtes d'un personnage : étape en cours et objectifs remplis, ou terminée", quests::known),
+                "QUETES");
+        register(new Command("QUEST", "QUEST <quête> [personnage]", "commencer une quête par son numéro",
+                quests::start), "QUETE");
+        register(new Command("UNQUEST", "UNQUEST <quête> [personnage]",
+                "effacer une quête d'un personnage, qui pourra la refaire depuis le début", quests::forget));
     }
 
     private void registerJobCommands(JobCommands jobs) {

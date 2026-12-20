@@ -4,9 +4,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
+import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -21,6 +23,7 @@ import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.LivingItems;
 import fr.emu129.domain.item.Wearer;
+import fr.emu129.domain.quest.QuestProgress;
 
 public final class ManageInventoryService implements ManageInventoryUseCase {
 
@@ -32,9 +35,18 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
     private final ItemTemplateRepository templates;
     private final Consumables consumables;
     private final CosmeticItems cosmetics;
+    private final CharacterQuestRepository quests;
 
     public ManageInventoryService(PresenceRegistry presence, Inventories inventories,
                                   ItemTemplateRepository templates, Consumables consumables) {
+        this(presence, inventories, templates, consumables, CharacterQuestRepository.NONE);
+    }
+
+    /** @param quests quêtes des personnages, que regardent certaines conditions d'objets (Qa) */
+    public ManageInventoryService(PresenceRegistry presence, Inventories inventories,
+                                  ItemTemplateRepository templates, Consumables consumables,
+                                  CharacterQuestRepository quests) {
+        this.quests = Objects.requireNonNull(quests, "quests");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.templates = Objects.requireNonNull(templates, "templates");
@@ -61,7 +73,7 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             return LivingItemsService.apply(inventories, characterId, inventory,
                     LivingItems.associate(inventory, living.get().id(), target.get()));
         }
-        Wearer wearer = player.get().character().wearer();
+        Wearer wearer = wearer(player.get());
         return switch (inventory.move(new ItemId(itemId), target, wearer)) {
             case Inventory.MoveResult.Moved moved -> {
                 Inventory after = inventories.apply(characterId, inventory, moved.changes());
@@ -115,7 +127,7 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         if (use.isEmpty() || player.get().fighting()) {
             return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);
         }
-        if (!inventory.meetsConditions(template, player.get().character().wearer())) {
+        if (!inventory.meetsConditions(template, wearer(player.get()))) {
             return new InventoryResult.Refused(InventoryResult.Reason.CONDITIONS_NOT_MET);
         }
         Consumables.Outcome outcome = consumables.use(player.get(), use, cellId, () -> inventories.apply(characterId,
@@ -125,5 +137,13 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             case USELESS -> new InventoryResult.Refused(InventoryResult.Reason.USELESS);
             case FORBIDDEN_ON_MAP -> new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP);
         };
+    }
+
+    /** Le personnage, avec ses quêtes en cours pour les conditions qui les regardent. */
+    private Wearer wearer(OnlinePlayer player) {
+        return player.character().wearer().withOngoingQuests(quests.load(player.character().id()).stream()
+                .filter(QuestProgress::ongoing)
+                .map(QuestProgress::questId)
+                .collect(Collectors.toUnmodifiableSet()));
     }
 }

@@ -64,6 +64,10 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "NPC id is not a number"));
             case "DR" -> parseDialogAnswer(raw, body);
             case "DV" -> new GameRequest.DialogLeave();
+            case "QL" -> new GameRequest.QuestList();
+            case "QS" -> Numbers.parseInt(body.split("\\|", 2)[0])
+                    .<ClientMessage>map(GameRequest.QuestSteps::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "quest id is not a number"));
             case "WU" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.ZaapTravel::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));

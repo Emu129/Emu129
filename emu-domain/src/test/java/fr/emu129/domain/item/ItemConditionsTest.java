@@ -79,6 +79,18 @@ class ItemConditionsTest {
     }
 
     @Test
+    void questCriteriaLookAtTheQuestsInProgress() {
+        Stats none = Stats.of(Map.of());
+        ConditionSubject onQuest = new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(166));
+        ConditionSubject idle = subject(CRA, Map.of(), Map.of());
+
+        assertThat(ItemConditions.parse("Qa=166").isMetBy(onQuest)).isTrue();
+        assertThat(ItemConditions.parse("Qa=166").isMetBy(idle)).isFalse();
+        assertThat(ItemConditions.parse("Qa!166").isMetBy(idle)).isTrue();
+        assertThat(ItemConditions.parse("Qa=439").isMetBy(onQuest)).isFalse();
+    }
+
+    @Test
     void malformedExpressionsAreRejected() {
         assertThatThrownBy(() -> ItemConditions.parse("CS>4&")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ItemConditions.parse("(CS>4")).isInstanceOf(IllegalArgumentException.class);

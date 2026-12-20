@@ -219,6 +219,22 @@ public sealed interface GameNotification {
     }
 
     /** Le joueur reçoit des kamas (message dans la discussion). */
+    /** Objets remis à un PNJ (quête) : « Tu as perdu %1 '%2'. » */
+    record ItemsGiven(int templateId, int quantity) implements GameNotification {
+    }
+
+    /** « Nouvelle quête : %1 ». */
+    record QuestStarted(int questId) implements GameNotification {
+    }
+
+    /** « Quête mise à jour : %1 » : un objectif rempli, ou une étape franchie. */
+    record QuestUpdated(int questId) implements GameNotification {
+    }
+
+    /** « Quête terminée : %1 ». */
+    record QuestFinished(int questId) implements GameNotification {
+    }
+
     record KamasReceived(long amount) implements GameNotification {
     }
 

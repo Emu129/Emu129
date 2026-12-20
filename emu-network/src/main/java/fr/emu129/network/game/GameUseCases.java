@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
+import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.in.character.CreateCharacterUseCase;
 import fr.emu129.application.port.in.chat.ChatCommandUseCase;
 import fr.emu129.application.port.in.character.DeleteCharacterUseCase;
@@ -55,7 +56,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            PartyUseCase party,
                            MountUseCase mounts,
                            ChatCommandUseCase chatCommands,
-                           QuestJournalUseCase quests) {
+                           QuestJournalUseCase quests,
+                           ChooseTitleUseCase titles) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -84,5 +86,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(mounts, "mounts");
         Objects.requireNonNull(chatCommands, "chatCommands");
         Objects.requireNonNull(quests, "quests");
+        Objects.requireNonNull(titles, "titles");
     }
 }

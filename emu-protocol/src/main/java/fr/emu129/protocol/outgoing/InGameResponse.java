@@ -1075,6 +1075,34 @@ public sealed interface InGameResponse extends ServerMessage {
     }
 
     /**
+     * nT&lt;porté&gt;|&lt;titre&gt;:&lt;titre&gt;*&lt;paramètre&gt;,… : les titres du personnage pour la fenêtre Titres du client
+     * Dofus Retro (format de son module NameCustomization). Le premier nombre d'une entrée est ce que le client
+     * renvoie dans nt pour la porter : c'est ici le numéro du titre. 0 : il n'en porte aucun.
+     */
+    record TitleList(OptionalInt worn, List<TitleEntry> titles) implements InGameResponse {
+
+        public TitleList {
+            Objects.requireNonNull(worn, "worn");
+            titles = List.copyOf(titles);
+        }
+
+        @Override
+        public String encode() {
+            return "nT" + worn.orElse(0) + "|" + titles.stream()
+                    .map(title -> title.id() + ":" + title.id() + "*" + title.parameter())
+                    .collect(Collectors.joining(","));
+        }
+
+        /** Un titre qu'il possède, avec le texte qui remplace son « %1 » (vide sinon). */
+        public record TitleEntry(int id, String parameter) {
+
+            public TitleEntry {
+                Objects.requireNonNull(parameter, "parameter");
+            }
+        }
+    }
+
+    /**
      * QL|quête;terminée;ordre|… : les quêtes du journal (le client saute le caractère qui suit QL). L'ordre trie la
      * liste du journal.
      */

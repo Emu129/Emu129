@@ -12,6 +12,7 @@ import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.chat.ChatCommandUseCase;
 import fr.emu129.application.port.in.character.CountCharactersUseCase;
+import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.in.character.CreateCharacterUseCase;
 import fr.emu129.application.port.in.character.DeleteCharacterUseCase;
 import fr.emu129.application.port.in.character.ListCharactersUseCase;
@@ -68,13 +69,14 @@ class NetworkConfiguration {
                           ManageLivingItemsUseCase livingItems,
                           ExchangeUseCase exchange, ProgressCharacterUseCase progressCharacter,
                           FightUseCase fight, PartyUseCase party, MountUseCase mounts,
-                          ChatCommandUseCase chatCommands, QuestJournalUseCase quests) {
+                          ChatCommandUseCase chatCommands, QuestJournalUseCase quests,
+                          ChooseTitleUseCase titles) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, move,
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
-                livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests);
+                livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

@@ -46,6 +46,7 @@ import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
 import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.in.quest.QuestJournalEntry;
 import fr.emu129.application.port.in.quest.QuestJournalPage;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
@@ -80,6 +81,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.character.Title;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.fight.Buff;
@@ -139,6 +141,7 @@ class GameSessionTest {
     private final List<SpeakCommand> spoken = new ArrayList<>();
     private final List<CharacterId> left = new ArrayList<>();
     private final List<String> livingItemRequests = new ArrayList<>();
+    private int wornTitle;
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
@@ -639,6 +642,25 @@ class GameSessionTest {
                                         new QuestJournalPage.Objective(785, false)), List.of(348), List.of(350, 351)))
                                 : Optional.empty();
                     }
+                }, new ChooseTitleUseCase() {
+                    @Override
+                    public List<Title> owned(CharacterId characterId) {
+                        return List.of(new Title(1, "Bou"), new Title(3));
+                    }
+
+                    @Override
+                    public Optional<Title> worn(CharacterId characterId) {
+                        return owned(characterId).stream().filter(title -> title.id() == wornTitle).findFirst();
+                    }
+
+                    @Override
+                    public boolean choose(CharacterId characterId, OptionalInt titleId) {
+                        if (titleId.isPresent() && titleId.getAsInt() != 1 && titleId.getAsInt() != 3) {
+                            return false;
+                        }
+                        wornTitle = titleId.orElse(0);
+                        return true;
+                    }
                 }), connections);
     }
 
@@ -781,6 +803,28 @@ class GameSessionTest {
         connection.notify(new GameNotification.SpellsChanged(new Spellbook(List.of(new SpellSlot(171, 1, 0),
                 new SpellSlot(161, 2, 2)))));
         assertThat(sink.sent()).endsWith("AN12", "Im03;171", "SL161~2~c;171~1~_;");
+    }
+
+    @Test
+    void theRetroTitleWindowListsTheTitlesAndWearsTheChosenOne() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+
+        session.onMessage("nT");
+        assertThat(sink.sent()).last().isEqualTo("nT0|1:1*Bou,3:3*");
+
+        session.onMessage("nt3");
+        assertThat(sink.sent()).last().isEqualTo("nT3|1:1*Bou,3:3*");
+
+        int sent = sink.sent().size();
+        session.onMessage("nt99");
+        assertThat(sink.sent()).hasSize(sent);
+
+        session.onMessage("nt0");
+        assertThat(sink.sent()).last().isEqualTo("nT0|1:1*Bou,3:3*");
     }
 
     @Test

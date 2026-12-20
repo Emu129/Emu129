@@ -123,7 +123,12 @@ public final class Quests implements QuestJournalUseCase {
      * @return vide pour l'accueil habituel du PNJ
      */
     public OptionalInt greetingFor(CharacterId characterId, int npcTemplateId) {
-        for (QuestGreeting greeting : quests.findGreetings(npcTemplateId)) {
+        List<QuestGreeting> greetings = quests.findGreetings(npcTemplateId);
+        met(characterId, npcTemplateId, greetings.stream()
+                .filter(greeting -> greeting.when() == QuestGreeting.When.ITEMS_BROUGHT)
+                .map(QuestGreeting::questId)
+                .collect(Collectors.toUnmodifiableSet()));
+        for (QuestGreeting greeting : greetings) {
             Optional<QuestProgress> current = find(characterId, greeting.questId());
             boolean matches = switch (greeting.when()) {
                 case AVAILABLE -> current.isEmpty() && quests.findQuest(greeting.questId()).isPresent();
@@ -169,6 +174,36 @@ public final class Quests implements QuestJournalUseCase {
                 .filter(objective -> objective.type() == ObjectiveType.BRING_ITEM)
                 .forEach(objective -> take(characterId, objective.itemTemplateId(), objective.quantity()));
         return complete(characterId, quest.get(), asked.stream().map(QuestObjective::id).toList());
+    }
+
+    /**
+     * Il vient d'aborder ce PNJ : le PNJ remplit d'office les objectifs « aller voir » et « retourner voir » qui le
+     * désignent, sauf ceux qu'une réponse de dialogue remplit, et prend les objets qu'on lui rapporte s'ils y sont
+     * tous.
+     *
+     * @param handingOver quêtes dont le PNJ prend les objets par un accueil « objets remis »
+     */
+    public void met(CharacterId characterId, int npcTemplateId, Set<Integer> handingOver) {
+        for (QuestProgress current : progress.load(characterId)) {
+            if (!current.ongoing() || handingOver.contains(current.questId())) {
+                continue;
+            }
+            quests.findQuest(current.questId()).ifPresent(quest -> {
+                bringItems(characterId, quest.id(), npcTemplateId);
+                List<Integer> visits = find(characterId, quest.id())
+                        .map(now -> now.pendingObjectives(quest).stream()
+                                .filter(objective -> objective.npcId() == npcTemplateId
+                                        && (objective.type() == ObjectiveType.TALK_TO_NPC
+                                        || objective.type() == ObjectiveType.RETURN_TO_NPC)
+                                        && !quests.completedByDialog(objective.id()))
+                                .map(QuestObjective::id)
+                                .toList())
+                        .orElse(List.of());
+                if (!visits.isEmpty()) {
+                    complete(characterId, quest, visits);
+                }
+            });
+        }
     }
 
     /** Il vient d'arriver sur cette carte : les objectifs qui demandaient de la découvrir sont remplis. */

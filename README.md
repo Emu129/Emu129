@@ -182,8 +182,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   aussi en remettant au PNJ tous les objets demandés (rien n'est pris s'il en manque un), en découvrant une carte
   ou en gagnant un combat contre assez de monstres d'une espèce ; « Retourner voir » attend les autres objectifs
   de l'étape. Une étape remplie donne sa récompense (expérience, kamas, objets, sorts) et mène à la suivante. La
-  progression est sauvegardée par personnage. Quêtes en base pour l'instant : 183 « Bienvenue ! » et 184 « Piou »
-  (Incarnam) ; les autres quêtes de la 1.29 arrivent avec leur import. Pas encore : émotes et titres en
+  progression est sauvegardée par personnage. Aborder un PNJ remplit d'office les objectifs « aller voir » et
+  « retourner voir » qui le désignent (sauf ceux qu'une réponse de dialogue remplit) et lui remet les objets
+  demandés. Quêtes en base : 183 « Bienvenue ! » et 184 « Piou » (Incarnam), plus 302 quêtes de la 1.29
+  importées par `tools/generate_quest_migrations.py` (V47) ; 33 ont une réponse de départ, 15 sont
+  jouables de bout en bout (donnée par un PNJ placé), les autres attendent leurs dialogues (objectifs « texte libre » ou de zone) ou se
+  donnent à la console (`QUEST`). Pas encore : objectifs selon la classe (quête 172), émotes et titres en
   récompense, quêtes de compte ou répétables, conditions pour prendre une quête.
 - Donjons (31) : le gardien à l'entrée fait entrer dans la première salle quand on choisit « donner la clef »,
   sans la demander pour l'instant. Chaque victoire dans une salle envoie les vainqueurs, ensemble, dans la salle

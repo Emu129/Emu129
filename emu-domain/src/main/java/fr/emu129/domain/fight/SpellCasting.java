@@ -142,6 +142,21 @@ public final class SpellCasting {
             throwCarried(fight, grid, caster, targetCell, events);
             return;
         }
+        if (kind instanceof EffectKind.NoEffect) {
+            return;
+        }
+        if (kind instanceof EffectKind.Resurrect) {
+            resurrect(fight, grid, caster, effect, targetCell, random, events);
+            return;
+        }
+        if (kind instanceof EffectKind.BackToStart) {
+            backToStart(fight, events);
+            return;
+        }
+        if (kind instanceof EffectKind.PushTowardTarget) {
+            pushTowardTarget(fight, grid, caster, targetCell, random, events);
+            return;
+        }
         if (kind instanceof EffectKind.Teleport) {
             if (grid.walkable(targetCell) && fight.fighterAt(targetCell).isEmpty()) {
                 fight.relocate(caster.id(), targetCell);
@@ -213,6 +228,25 @@ public final class SpellCasting {
             case EffectKind.FixedSteal steal -> {
                 int lost = loseLife(fight, target, roll, events);
                 heal(fight, caster, lost, events);
+            }
+            case EffectKind.MissingLifeDamage damage -> {
+                int missing = Math.max(0, caster.maxLife() - caster.life());
+                loseLife(fight, target, FightFormulas.afterResistances(missing * roll / PERCENT, damage.element(),
+                        target.resistances(), target.stats()), events);
+            }
+            case EffectKind.PunishmentDamage punishment -> loseLife(fight, target, FightFormulas.afterResistances(
+                    punishmentDamage(caster.life(), caster.maxLife(), roll), Element.NEUTRAL, target.resistances(),
+                    target.stats()), events);
+            case EffectKind.HealOnAttack heal -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.HealOnAttack(effect.param3() > 0
+                    ? effect.param3() : PERCENT)), events);
+            case EffectKind.TriggeredSpell triggered -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.TriggeredSpell(effect.param1(),
+                    Math.max(1, effect.param2()))), events);
+            case EffectKind.StealKamas steal -> {
+                if (target.id() != caster.id() && roll > 0) {
+                    events.add(new Event.KamasStolen(caster.id(), target.id(), roll));
+                }
             }
             case EffectKind.CasterLifeDamage damage -> {
                 int dealt = FightFormulas.afterResistances(caster.life() * roll / PERCENT, damage.element(),
@@ -332,6 +366,18 @@ public final class SpellCasting {
             case EffectKind.Teleport teleport -> {
                 // le lanceur seul, avant la boucle des cibles
             }
+            case EffectKind.NoEffect none -> {
+                // rien à faire : voir NoEffect
+            }
+            case EffectKind.Resurrect resurrect -> {
+                // sur la case visée, avant la boucle des cibles
+            }
+            case EffectKind.BackToStart back -> {
+                // tout le monde, avant la boucle des cibles
+            }
+            case EffectKind.PushTowardTarget push -> {
+                // le voisin du lanceur, avant la boucle des cibles
+            }
             case EffectKind.Summon summon -> {
                 // sur la case visée, avant la boucle des cibles
             }
@@ -391,6 +437,79 @@ public final class SpellCasting {
         fight.relocate(target.id(), casterCell);
         events.add(new Event.Teleported(caster.id(), target.cellId()));
         events.add(new Event.Teleported(target.id(), casterCell));
+    }
+
+    /**
+     * Peur : le combattant collé au lanceur, du côté de la case visée, est poussé jusqu'à elle ; arrêté plus tôt
+     * par un obstacle, il perd de la vie comme pour une poussée.
+     */
+    private static void pushTowardTarget(Fight fight, FightGrid grid, Fighter caster, int targetCell,
+                                         RandomGenerator random, List<Event> events) {
+        int distance = grid.distance(caster.cellId(), targetCell) - 1;
+        if (distance < 1) {
+            return;
+        }
+        int[] step = step(grid, caster.cellId(), targetCell);
+        Optional<Fighter> pushed = grid.cellAt(grid.x(caster.cellId()) + step[0], grid.y(caster.cellId()) + step[1])
+                .flatMap(fight::fighterAt);
+        if (pushed.isEmpty()) {
+            return;
+        }
+        int moved = slide(fight, grid, pushed.get(), step, distance, events);
+        if (distance - moved > 0) {
+            loseLife(fight, fight.fighter(pushed.get().id()).orElse(pushed.get()),
+                    FightFormulas.pushDamage(distance - moved, caster.level(), random), events);
+        }
+    }
+
+    /**
+     * Raulebaque : chacun retourne sur sa cellule du début du combat ; si quelqu'un l'occupe, ils échangent leurs
+     * places. Les invocations, qui n'en ont pas, restent où elles sont.
+     */
+    private static void backToStart(Fight fight, List<Event> events) {
+        fight.startCells().entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            Optional<Fighter> fighter = fight.fighter(entry.getKey()).filter(Fighter::alive);
+            int start = entry.getValue();
+            if (fighter.isEmpty() || fighter.get().cellId() == start) {
+                return;
+            }
+            int left = fighter.get().cellId();
+            Optional<Fighter> occupant = fight.fighterAt(start);
+            fight.relocate(fighter.get().id(), start);
+            events.add(new Event.Teleported(fighter.get().id(), start));
+            occupant.ifPresent(other -> {
+                fight.relocate(other.id(), left);
+                events.add(new Event.Teleported(other.id(), left));
+            });
+        });
+    }
+
+    /**
+     * Laisse spirituelle : le dernier allié tombé (hors invocations) se relève sur la case visée, si elle est
+     * libre, avec param1 % de sa vie maximale.
+     */
+    private static void resurrect(Fight fight, FightGrid grid, Fighter caster, SpellEffect effect, int targetCell,
+                                  RandomGenerator random, List<Event> events) {
+        Optional<Fighter> fallen = fight.lastFallen(caster.team());
+        if (fallen.isEmpty() || !grid.walkable(targetCell) || fight.fighterAt(targetCell).isPresent()) {
+            return;
+        }
+        int life = Math.max(1, fallen.get().maxLife() * roll(effect, random) / PERCENT);
+        if (fight.revive(fallen.get().id(), targetCell, life)) {
+            events.add(new Event.Revived(caster.id(), fight.fighter(fallen.get().id()).orElseThrow(), fight.order()));
+        }
+    }
+
+    /**
+     * Punition : au plus fort à mi-vie, nul à vie pleine ou presque nulle :
+     * {@code (cos(2π(vie/max − ½)) + 1)² / 4 × max × pourcentage / 100}.
+     */
+    static int punishmentDamage(int life, int maxLife, int percent) {
+        if (maxLife <= 0 || percent <= 0) {
+            return 0;
+        }
+        double base = Math.cos(2 * Math.PI * ((double) life / maxLife - 0.5)) + 1;
+        return Math.max(0, (int) (base * base / 4 * maxLife * percent / PERCENT));
     }
 
     /** Fait glisser le combattant case par case dans cette direction ; renvoie le nombre de cases parcourues. */
@@ -666,6 +785,10 @@ public final class SpellCasting {
         }
         int lost = loseLife(fight, current, dealt, events);
         punish(fight, current.id(), lost, events);
+        int healOnAttack = total(fight, current.id(), Buff.Effect.HealOnAttack.class, Buff.Effect.HealOnAttack::percent);
+        if (healOnAttack > 0 && lost > 0 && caster.id() != current.id()) {
+            heal(fight, caster, lost * healOnAttack / PERCENT, events);
+        }
         int erosion = total(fight, current.id(), Buff.Effect.Erosion.class, Buff.Effect.Erosion::percent);
         if (erosion > 0 && lost > 0) {
             fight.erode(current.id(), lost * Math.min(PERCENT, erosion) / PERCENT);
@@ -756,6 +879,10 @@ public final class SpellCasting {
             if (carrier.isEmpty()) {
                 break;
             }
+            if (buff.effect() instanceof Buff.Effect.TriggeredSpell triggered) {
+                castOnStart(fight, grid, carrier.get(), triggered, random, events);
+                continue;
+            }
             if (buff.effect() instanceof Buff.Effect.Poison poison) {
                 int roll = roll(buff.source(), random);
                 if (poison.element().isPresent()) {
@@ -769,6 +896,22 @@ public final class SpellCasting {
             }
         }
         return events;
+    }
+
+    /** Mot Lotof : le porteur lance lui-même le sort de l'effet sur sa propre case. */
+    private static void castOnStart(Fight fight, FightGrid grid, Fighter carrier, Buff.Effect.TriggeredSpell triggered,
+                                    RandomGenerator random, List<Event> events) {
+        Optional<SpellLevel> spell = fight.catalog().spellLevel(triggered.spellId(), triggered.grade());
+        if (spell.isEmpty()) {
+            return;
+        }
+        int cell = carrier.cellId();
+        for (SpellEffect effect : spell.get().effects()) {
+            Optional<Fighter> caster = fight.fighter(carrier.id()).filter(Fighter::alive);
+            if (caster.isPresent()) {
+                applyFrom(fight, grid, caster.get(), cell, triggered.spellId(), effect, cell, random, events);
+            }
+        }
     }
 
     /**
@@ -916,6 +1059,18 @@ public final class SpellCasting {
 
         /** Le lanceur jette celui qu'il portait sur cette case. */
         record Thrown(long carrierId, long carriedId, int cellId) implements Event {
+        }
+
+        /** Laisse spirituelle : un allié tombé revient dans le combat ; l'ordre de jeu est rappelé. */
+        record Revived(long casterId, Fighter fighter, List<Long> order) implements Event {
+            public Revived {
+                Objects.requireNonNull(fighter, "fighter");
+                order = List.copyOf(order);
+            }
+        }
+
+        /** Vol de kamas : le voleur prend jusqu'à {@code amount} kamas à sa cible (voir le service de combat). */
+        record KamasStolen(long thiefId, long victimId, int amount) implements Event {
         }
 
         /** Un piège ou un glyphe est posé. */
@@ -1090,6 +1245,47 @@ public final class SpellCasting {
         record Punishment() implements EffectKind {
         }
 
+        /** Dommages : param % de la vie qui manque au lanceur, dans cet élément. */
+        record MissingLifeDamage(Element element) implements EffectKind {
+        }
+
+        /** Punition : des dommages neutres qui dépendent de la vie du lanceur (voir punishmentDamage). */
+        record PunishmentDamage() implements EffectKind {
+        }
+
+        /** Soin sylvestre : qui frappe la cible est soigné d'une part (param3 %) des dommages faits. */
+        record HealOnAttack() implements EffectKind {
+        }
+
+        /** Mot Lotof : au début de son tour, la cible lance le sort param1 au niveau param2 sur sa case. */
+        record TriggeredSpell() implements EffectKind {
+        }
+
+        /** Laisse spirituelle : relève le dernier allié tombé sur la case visée. */
+        record Resurrect() implements EffectKind {
+        }
+
+        /** Raulebaque : tout le monde retourne sur sa cellule de début de combat. */
+        record BackToStart() implements EffectKind {
+        }
+
+        /** Peur : pousse le voisin du lanceur jusqu'à la case visée. */
+        record PushTowardTarget() implements EffectKind {
+        }
+
+        /** Vol de kamas (Arnaque). */
+        record StealKamas() implements EffectKind {
+        }
+
+        /**
+         * Effets connus du client qui ne font rien en combat ici, volontairement : 666 (« pas d'effet
+         * supplémentaire »), 333 (couleur, purement visuelle), 201 (objet posé au sol, Grokokoko : pas d'objets au
+         * sol en combat), 750 et 751 (capture d'âme et de monture, hors combat), 770 à 775 (confusion) et 284 à 290
+         * (modificateurs de sorts), qui ne servent qu'à des sorts inachevés du client (« [wait_mod] », Folie).
+         */
+        record NoEffect() implements EffectKind {
+        }
+
         /** Change l'apparence de la cible pour l'apparence param3. */
         record Appearance() implements EffectKind {
         }
@@ -1097,7 +1293,8 @@ public final class SpellCasting {
         /** Les effets qui font perdre de la vie à leur cible tout de suite. */
         default boolean hurts() {
             return this instanceof Damage || this instanceof LifeSteal || this instanceof FixedSteal
-                    || this instanceof CasterLifeDamage;
+                    || this instanceof CasterLifeDamage || this instanceof MissingLifeDamage
+                    || this instanceof PunishmentDamage;
         }
 
         static Optional<EffectKind> of(int effectId) {
@@ -1169,8 +1366,26 @@ public final class SpellCasting {
                 case 782 -> new FixedRolls(true);
                 case 788 -> new Punishment();
                 case 149 -> new Appearance();
-                default -> modifier(effectId);
+                default -> lastEffect(effectId);
             });
+        }
+
+        private static EffectKind lastEffect(int effectId) {
+            return switch (effectId) {
+                case 276 -> new MissingLifeDamage(Element.EARTH);
+                case 279 -> new MissingLifeDamage(Element.NEUTRAL);
+                case 671 -> new CasterLifeDamage(Element.NEUTRAL);
+                case 672 -> new PunishmentDamage();
+                case 786 -> new HealOnAttack();
+                case 787 -> new TriggeredSpell();
+                case 780 -> new Resurrect();
+                case 784 -> new BackToStart();
+                case 783 -> new PushTowardTarget();
+                case 130 -> new StealKamas();
+                case 666, 333, 201, 750, 751, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->
+                        new NoEffect();
+                default -> modifier(effectId);
+            };
         }
 
         private static EffectKind modifier(int effectId) {

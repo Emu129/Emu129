@@ -101,6 +101,12 @@ public record Fighter(long id, FightTeam team, Combatant combatant, int level, i
                 movementPoints, initiative, resistances, stats, spells, ready, dead);
     }
 
+    /** Relevé (Laisse spirituelle) sur cette cellule, avec cette vie (au moins 1, au plus son maximum). */
+    public Fighter revived(int newCellId, int newLife) {
+        return new Fighter(id, team, combatant, level, newCellId, Math.clamp(newLife, 1, Math.max(1, maxLife)),
+                maxLife, actionPoints, movementPoints, initiative, resistances, stats, spells, ready, false);
+    }
+
     /** Hors de combat : plus de vie. */
     public Fighter killed() {
         return new Fighter(id, team, combatant, level, cellId, 0, maxLife, actionPoints, movementPoints, initiative,

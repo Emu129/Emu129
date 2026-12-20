@@ -80,6 +80,10 @@ public final class Fight {
     private CombatCatalog catalog = CombatCatalog.NONE;
     /** Qui porte qui (Pandawa) : le porté reste sur la case de son porteur. */
     private final Map<Long, Long> carried = new HashMap<>();
+    /** La cellule de chacun au début du combat (Raulebaque). */
+    private final Map<Long, Integer> startCells = new LinkedHashMap<>();
+    /** Ceux qui sont tombés, du premier au dernier, qu'une Laisse spirituelle peut relever. */
+    private final List<Long> fallenOrder = new ArrayList<>();
 
     /**
      * @param group    groupe de monstres attaqué, rendu à la carte si les joueurs fuient
@@ -242,6 +246,7 @@ public final class Fight {
         }
         order = List.copyOf(sequence);
         state = State.ACTIVE;
+        fighters.values().forEach(fighter -> startCells.put(fighter.id(), fighter.cellId()));
         // Qui est monté le reste tout le combat
         fighters.values().stream()
                 .filter(fighter -> fighter.combatant() instanceof Combatant.Player player && player.riding())
@@ -781,6 +786,44 @@ public final class Fight {
         }
     }
 
+    // ------------------------------------------------------------------ Raulebaque et Laisse spirituelle
+
+    /** La cellule de chacun au début du combat ; les invocations n'en ont pas. */
+    public Map<Long, Integer> startCells() {
+        return Map.copyOf(startCells);
+    }
+
+    /** Le dernier tombé de cette équipe (hors invocations) qui peut encore être relevé. */
+    public Optional<Fighter> lastFallen(FightTeam team) {
+        for (int i = fallenOrder.size() - 1; i >= 0; i--) {
+            Fighter fighter = fighters.get(fallenOrder.get(i));
+            if (fighter != null && fighter.dead() && fighter.team() == team) {
+                return Optional.of(fighter);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Il a quitté le combat (fuite, abandon) : aucune Laisse spirituelle ne le relèvera. */
+    public void forbidRevival(long fighterId) {
+        fallenOrder.remove(Long.valueOf(fighterId));
+    }
+
+    /**
+     * Relève un combattant tombé sur une cellule libre, avec cette vie ; il rejoue à sa place dans l'ordre de jeu.
+     *
+     * @return faux s'il n'est pas tombé ou si la cellule est prise
+     */
+    public boolean revive(long fighterId, int cellId, int life) {
+        Fighter fighter = fighters.get(fighterId);
+        if (fighter == null || fighter.alive() || occupant(cellId).isPresent()) {
+            return false;
+        }
+        fighters.put(fighterId, fighter.revived(cellId, life));
+        fallenOrder.remove(Long.valueOf(fighterId));
+        return true;
+    }
+
     // ------------------------------------------------------------------ effets qui durent
 
     /** Les effets qui durent sur ce combattant. */
@@ -908,6 +951,10 @@ public final class Fight {
      * 1.29 (un sacrifice, un vol de PA ou un poison cessent avec leur lanceur).
      */
     private void fallen(long fighterId) {
+        fallenOrder.remove(Long.valueOf(fighterId));
+        if (!summoners.containsKey(fighterId)) {
+            fallenOrder.add(fighterId);
+        }
         buffs.remove(fighterId);
         endedBuffs.removeIf(ended -> ended.fighterId() == fighterId);
         buffs.forEach((carrierId, carried) -> carried.removeIf(buff -> {

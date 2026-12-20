@@ -68,6 +68,37 @@ def lang_quests(path):
     return data
 
 
+def npcs_offering_answers(world, migration):
+    """Pour chaque réponse, les PNJ placés dont un accueil mène à une question qui la propose (V47 appliquée)."""
+    base = sqlite3.connect(':memory:')
+    world.backup(base)
+    base.executescript(migration)
+    asks = {}
+    for answer, question in base.execute(
+            'SELECT answer_id, next_question_id FROM dialog_answer_effects WHERE next_question_id IS NOT NULL'):
+        asks.setdefault(answer, set()).add(question)
+    answers = {}
+    for question, answer in base.execute('SELECT question_id, answer_id FROM dialog_question_answers'):
+        answers.setdefault(question, set()).add(answer)
+    placed = {row[0] for row in base.execute('SELECT DISTINCT template_id FROM npc_placements')}
+    roots = list(base.execute('SELECT id, greeting_question_id FROM npc_templates WHERE greeting_question_id > 0'))
+    roots += list(base.execute("SELECT npc_template_id, question_id FROM npc_quest_greetings WHERE situation = 'AVAILABLE'"))
+    offered = {}
+    for npc, root in roots:
+        if npc not in placed:
+            continue
+        seen, stack = set(), [root]
+        while stack:
+            question = stack.pop()
+            if question in seen:
+                continue
+            seen.add(question)
+            for answer in answers.get(question, ()):
+                offered.setdefault(answer, set()).add(npc)
+                stack.extend(asks.get(answer, ()))
+    return offered
+
+
 def quote(text):
     return "'" + text.replace("'", "''") + "'"
 
@@ -244,28 +275,57 @@ def main(game_sql, lang_path, world_db, output, coverage):
                                                            otherwise, npc_id, quest_id, otherwise))
             greetings[quest_id].add(npc_id)
     lines.append('')
+
+    # Accueils déduits : la question qui donne la quête n'est posée par aucun dialogue accessible (scripts StarLoco
+    # en lua). Si le PNJ du premier objectif est placé et que son accueil habituel est voisin de cette question
+    # (même bloc de dialogues), il pose cette question tant que la quête n'est pas commencée.
+    givers = npcs_offering_answers(world, '\n'.join(lines))
+    greeting_of = {npc: question for question, npc_ids in greeters.items() for npc in npc_ids}
+    placed = {row[0] for row in world.execute('SELECT DISTINCT template_id FROM npc_placements')}
+    deduced = defaultdict(int)
+    lines.append('-- Accueils déduits (question de départ voisine de l\'accueil du PNJ du premier objectif).')
+    for quest_id in sorted(starts):
+        if any(givers.get(answer) for answer in starts[quest_id]):
+            continue
+        first = [objective for objective in imported[quest_id][1][0][7] if objective[1] in (1, 2, 3, 9)]
+        if not first or first[0][2] not in placed or first[0][2] not in greeting_of:
+            continue
+        npc_id = first[0][2]
+        asking = sorted(question for question, answer_ids in question_answers.items()
+                        if any(answer in answer_ids for answer in starts[quest_id]))
+        near = [question for question in asking if abs(question - greeting_of[npc_id]) <= 10]
+        if not near:
+            continue
+        lines.append("INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, "
+                     "question_id) VALUES (%d, %d, %d, 'AVAILABLE', %d);"
+                     % (npc_id, 10 + deduced[npc_id], quest_id, near[0]))
+        deduced[npc_id] += 1
+        greetings[quest_id].add(npc_id)
+    lines.append('')
     open(output, 'w', encoding='utf-8').write('\n'.join(lines))
 
-    # Couverture.
+    # Couverture : une quête n'est donnée que si sa réponse de départ s'atteint depuis l'accueil d'un PNJ placé.
+    givers = npcs_offering_answers(world, '\n'.join(lines))
     playable = []
     for quest_id, (name, built_steps) in sorted(imported.items()):
         kinds = {objective[1] for step in built_steps for objective in step[7]}
         automatic = kinds <= AUTOMATIC_TYPES
         started = bool(starts.get(quest_id))
-        reachable = [a for a in starts.get(quest_id, ()) if any(a in question_answers[q] for q in question_answers)]
-        status = ('jouable' if automatic and started else
+        given_by = sorted({npc for answer in starts.get(quest_id, ()) for npc in givers.get(answer, ())})
+        reachable = bool(given_by)
+        status = ('jouable (PNJ %s)' % ', '.join(map(str, given_by)) if automatic and reachable else
                   'objectifs automatiques, sans PNJ donneur (console QUEST)' if automatic else
                   'objectifs à relier aux dialogues (%s)' % ', '.join('type %d' % k for k in sorted(kinds - AUTOMATIC_TYPES)))
         if started and not reachable:
-            status += ' ; réponse de départ proposée par aucune question'
-        if automatic and started:
+            status += ' ; réponse de départ hors des dialogues accessibles'
+        if automatic and reachable:
             playable.append(quest_id)
         report.append((quest_id, name, status))
     with open(coverage, 'w', encoding='utf-8') as out:
         out.write('# Couverture des quêtes 1.29 (EMU129-6)\n\n')
         out.write('- Quêtes du client : %d\n' % len(lang['q']))
         out.write('- Importées : %d (+ 183 et 184 de V46)\n' % len(imported))
-        out.write('- Données par une réponse de dialogue : %d\n' % len(starts))
+        out.write('- Avec une réponse de départ : %d\n' % len(starts))
         out.write('- Jouables de bout en bout (donnée par un PNJ, objectifs remplis par le serveur) : %d\n'
                   % len(playable))
         out.write('- Écartées : %d\n\n' % sum(1 for r in report if r[2].startswith('écartée')))

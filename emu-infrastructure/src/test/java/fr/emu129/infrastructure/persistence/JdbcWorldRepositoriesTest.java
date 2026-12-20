@@ -628,6 +628,9 @@ class JdbcWorldRepositoriesTest {
         assertThat(quests.findQuest(185)).contains(new Quest(185, List.of(new QuestStep(350,
                 List.of(QuestObjective.bring(758, 870, 311, 4)), new QuestReward(75, 25, List.of(), List.of())))));
         assertThat(npcs.findAnswer(3258).orElseThrow().actions()).contains(new AnswerAction.StartQuest(185));
+        // Tenva Lakruche pose la question de départ tant que la quête n'est pas commencée.
+        assertThat(quests.findGreetings(870)).contains(new QuestGreeting(185, QuestGreeting.When.AVAILABLE, 3718));
+        assertThat(npcs.findQuestion(3718).orElseThrow().answers()).contains(3258);
         // Objectifs selon la classe : pas encore gérés, la quête n'est pas importée.
         assertThat(quests.findQuest(172)).isEmpty();
         assertThat(quests.completedByDialog(756)).isTrue();

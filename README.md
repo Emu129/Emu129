@@ -185,8 +185,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   progression est sauvegardée par personnage. Aborder un PNJ remplit d'office les objectifs « aller voir » et
   « retourner voir » qui le désignent (sauf ceux qu'une réponse de dialogue remplit) et lui remet les objets
   demandés. Quêtes en base : 183 « Bienvenue ! » et 184 « Piou » (Incarnam), plus 302 quêtes de la 1.29
-  importées par `tools/generate_quest_migrations.py` (V47) ; 33 sont données par une réponse de PNJ, 17 sont
-  jouables de bout en bout, les autres attendent leurs dialogues (objectifs « texte libre » ou de zone) ou se
+  importées par `tools/generate_quest_migrations.py` (V47) ; 33 ont une réponse de départ, 15 sont
+  jouables de bout en bout (donnée par un PNJ placé), les autres attendent leurs dialogues (objectifs « texte libre » ou de zone) ou se
   donnent à la console (`QUEST`). Pas encore : objectifs selon la classe (quête 172), émotes et titres en
   récompense, quêtes de compte ou répétables, conditions pour prendre une quête.
 - Donjons (31) : le gardien à l'entrée fait entrer dans la première salle quand on choisit « donner la clef »,

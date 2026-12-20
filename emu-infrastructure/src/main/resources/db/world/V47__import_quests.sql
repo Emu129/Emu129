@@ -3167,3 +3167,18 @@ INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation,
 INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (454, 0, 24, 'AVAILABLE', 1885), (454, 1, 24, 'ONGOING', 1887), (454, 2, 24, 'FINISHED', 1887);
 INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (468, 0, 13, 'AVAILABLE', 1895), (468, 1, 13, 'ONGOING', 2289), (468, 2, 13, 'FINISHED', 2289);
 INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (878, 0, 190, 'AVAILABLE', 3786), (878, 1, 190, 'ONGOING', 3788), (878, 2, 190, 'FINISHED', 3788);
+
+-- Accueils déduits (question de départ voisine de l'accueil du PNJ du premier objectif).
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (457, 10, 4, 'AVAILABLE', 1843);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (467, 10, 14, 'AVAILABLE', 1858);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (455, 10, 24, 'AVAILABLE', 1886);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (622, 10, 95, 'AVAILABLE', 2495);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (747, 10, 131, 'AVAILABLE', 3044);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (743, 10, 134, 'AVAILABLE', 3074);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (842, 10, 168, 'AVAILABLE', 3551);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (857, 10, 181, 'AVAILABLE', 3652);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (859, 10, 182, 'AVAILABLE', 3663);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (870, 10, 185, 'AVAILABLE', 3718);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (886, 10, 198, 'AVAILABLE', 3826);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (925, 10, 231, 'AVAILABLE', 4125);
+INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation, question_id) VALUES (925, 11, 232, 'AVAILABLE', 4132);

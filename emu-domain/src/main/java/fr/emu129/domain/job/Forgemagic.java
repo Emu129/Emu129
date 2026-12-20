@@ -159,6 +159,19 @@ public final class Forgemagic {
         }).toList());
     }
 
+    /**
+     * Les effets de l'objet après l'ajout sûr de points à un bonus (commande des maîtres du jeu) : le malus contraire
+     * baisse d'abord, sinon le bonus monte ou apparaît, sans limite ni perte, puits gardé.
+     */
+    public static List<ItemEffect> withBonus(List<ItemEffect> effects, int effectId, int amount) {
+        if (amount <= 0) {
+            throw new IllegalArgumentException("Bonus amount must be positive: " + amount);
+        }
+        List<ItemEffect> result = new ArrayList<>(effects);
+        add(result, effectId, amount);
+        return result;
+    }
+
     /** Poids des bonus des effets : leur valeur tirée, ou le haut de leur fourchette (modèle). */
     private double weightOf(List<ItemEffect> effects, boolean upper) {
         double weight = 0;

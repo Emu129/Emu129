@@ -58,6 +58,14 @@ class GameMessageParserTest {
     }
 
     @Test
+    void parsesQuestJournalRequests() {
+        assertThat(parser.parse("QL")).isEqualTo(new GameRequest.QuestList());
+        assertThat(parser.parse("QS183")).isEqualTo(new GameRequest.QuestSteps(183));
+        assertThat(parser.parse("QS183|+1")).isEqualTo(new GameRequest.QuestSteps(183));
+        assertThat(parser.parse("QSx")).isInstanceOf(ClientMessage.Malformed.class);
+    }
+
+    @Test
     void parsesFightMessages() {
         assertThat(parser.parse("Gp263")).isEqualTo(new GameRequest.FightPlaceChange(263));
         assertThat(parser.parse("GR1")).isEqualTo(new GameRequest.FightReady(true));

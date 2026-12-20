@@ -1,0 +1,306 @@
+package fr.emu129.application.service.quest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.SplittableRandom;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedBreeds;
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryBankRepository;
+import fr.emu129.application.fake.InMemoryCharacterQuestRepository;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryCombatData;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.fake.InMemoryNpcRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryQuestRepository;
+import fr.emu129.application.fake.InMemorySpellbookRepository;
+import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.application.port.in.quest.QuestJournalEntry;
+import fr.emu129.application.port.in.quest.QuestJournalPage;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.admin.CombatCommands;
+import fr.emu129.application.service.admin.MapCommands;
+import fr.emu129.application.service.admin.QuestCommands;
+import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.npc.TalkToNpcService;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.quest.ObjectiveType;
+import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.quest.QuestGreeting;
+import fr.emu129.domain.quest.QuestObjective;
+import fr.emu129.domain.quest.QuestProgress;
+import fr.emu129.domain.quest.QuestReward;
+import fr.emu129.domain.quest.QuestStep;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.Orientation;
+
+/**
+ * Les quêtes d'Incarnam de la base (183 « Bienvenue ! », 184 « Piou ») et une quête en deux étapes : se prendre au
+ * détour d'un dialogue, s'afficher dans le journal, avancer et se terminer avec sa récompense.
+ */
+class QuestsTest {
+
+    private static final int MAP = 10337;
+    private static final int OTHER_MAP = 10338;
+    private static final int WELCOME_NPC = 868;
+    private static final int PIOU_NPC = 869;
+    private static final int WHEAT = 289;
+    private static final int FLAX = 421;
+    private static final int FEATHER = 6897;
+    private static final int PLUSSAIN = 8537;
+    private static final int TOFU = 970;
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final Lives lives = new Lives(characters, presence, new TestClock());
+    private final RecordingEventPublisher events = new RecordingEventPublisher();
+    private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
+            new FixedExperience(), lives);
+    private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
+            new MapPosition(MAP, 311));
+    private final InMemoryNpcRepository npcs = new InMemoryNpcRepository();
+    private final MapPopulations populations = new MapPopulations(npcs, new InMemoryMonsterRepository(),
+            new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)));
+    private final TeleportService teleport = new TeleportService(presence, maps, characters, events);
+    private final InMemoryItemTemplates templates = new InMemoryItemTemplates();
+    private final Gifts gifts = new Gifts(templates, inventories, new SplittableRandom(1));
+    private final Spellbooks spellbooks = new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds());
+    private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
+            spellbooks, inventories);
+    private final InMemoryQuestRepository questData = new InMemoryQuestRepository();
+    private final InMemoryCharacterQuestRepository saved = new InMemoryCharacterQuestRepository();
+    private final Quests quests = new Quests(questData, saved, presence, progressions, gifts, inventories,
+            spellbooks);
+    private final TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts,
+            new InMemoryBankRepository(), Optional.empty(), Optional.of(quests));
+    private final AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
+            new MapCommands(presence, maps, populations, npcs, new InMemoryMonsterRepository(),
+                    new SplittableRandom(1)),
+            progressions, new CombatCommands(new InMemoryCombatData(), new InMemoryMonsterRepository(), progressions,
+                    inventories, lives),
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(new QuestCommands(quests, progressions)));
+    private final RecordingConnection connection = new RecordingConnection();
+    private final PlayerCharacter player;
+
+    QuestsTest() {
+        maps.saveAll(List.of(map(MAP), map(OTHER_MAP)));
+        npcs.saveTemplates(List.of(
+                new NpcTemplate(WELCOME_NPC, "Evayée Doureve", 101, 100, 100, 1, -1, -1, -1, "0,0,0,0,0", -1, 0, 3706),
+                new NpcTemplate(PIOU_NPC, "Piou", 1212, 100, 100, 1, -1, -1, -1, "0,0,0,0,0", 4, 0, 3710)));
+        npcs.saveSpawns(List.of(new NpcSpawn(WELCOME_NPC, new MapPosition(MAP, 225), Orientation.SOUTH_WEST),
+                new NpcSpawn(PIOU_NPC, new MapPosition(MAP, 240), Orientation.SOUTH_WEST)));
+        // Dialogues de la base (V46) : accueil, prise de la quête, fin selon la réponse choisie.
+        npcs.saveQuestions(List.of(question(3706, 3248), question(3707, 3250, 3249), question(3713),
+                question(3710, 3266), question(3712), question(3722), question(3711)));
+        npcs.saveAnswers(List.of(
+                new NpcAnswer(3248, List.of(new AnswerAction.StartQuest(183), new AnswerAction.AskQuestion(3707))),
+                new NpcAnswer(3250, List.of(new AnswerAction.GiveExperience(5),
+                        new AnswerAction.CompleteObjective(756), new AnswerAction.EndDialog())),
+                new NpcAnswer(3266, List.of(new AnswerAction.StartQuest(184), new AnswerAction.EndDialog()))));
+        questData.save(new Quest(183, List.of(new QuestStep(348, List.of(QuestObjective.talkTo(756, WELCOME_NPC)),
+                        QuestReward.NONE))))
+                .greet(WELCOME_NPC, new QuestGreeting(183, QuestGreeting.When.AVAILABLE, 3706))
+                .greet(WELCOME_NPC, new QuestGreeting(183, QuestGreeting.When.ONGOING, 3707))
+                .greet(WELCOME_NPC, new QuestGreeting(183, QuestGreeting.When.FINISHED, 3713));
+        questData.save(new Quest(184, List.of(new QuestStep(349, List.of(QuestObjective.bring(757, PIOU_NPC, WHEAT, 6),
+                        QuestObjective.bring(785, PIOU_NPC, FLAX, 6)),
+                        new QuestReward(250, 0, List.of(new QuestReward.Item(FEATHER, 2),
+                                new QuestReward.Item(PLUSSAIN, 1)), List.of())))))
+                .greet(PIOU_NPC, new QuestGreeting(184, QuestGreeting.When.AVAILABLE, 3710))
+                .greet(PIOU_NPC, new QuestGreeting(184, QuestGreeting.When.ITEMS_BROUGHT, 3722))
+                .greet(PIOU_NPC, new QuestGreeting(184, QuestGreeting.When.ONGOING, 3712))
+                .greet(PIOU_NPC, new QuestGreeting(184, QuestGreeting.When.FINISHED, 3711));
+        // Deux étapes : découvrir une carte et vaincre deux tofus, puis retourner voir Piou.
+        questData.save(new Quest(900, List.of(
+                new QuestStep(901, List.of(QuestObjective.discover(9011, OTHER_MAP),
+                        QuestObjective.defeat(9012, TOFU, 2)), new QuestReward(0, 30, List.of(), List.of())),
+                new QuestStep(902, List.of(new QuestObjective(9021, ObjectiveType.RETURN_TO_NPC, PIOU_NPC, 0, 0, 1,
+                        0)), QuestReward.NONE))));
+        templates.save(resource(WHEAT, "Blé"), resource(FLAX, "Fleur de Lin"), resource(FEATHER, "Plume de Piou Bleu"),
+                resource(PLUSSAIN, "Le Plussain"));
+        player = characters.add(new CharacterDraft(new AccountId(1), new CharacterName("Aventurier"), Breed.IOP,
+                Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(MAP, 100)));
+        enterGame.enterGame(player, connection, true);
+        connection.received().clear();
+    }
+
+    @Test
+    void theWelcomeQuestIsTakenShownAndFinishedThroughTheDialog() {
+        DialogStep greeting = talk.startDialog(player.id(), actorOf(WELCOME_NPC));
+        assertThat(greeting).isInstanceOfSatisfying(DialogStep.Question.class,
+                question -> assertThat(question.questionId()).isEqualTo(3706));
+
+        DialogStep next = talk.answer(player.id(), 3706, 3248);
+
+        assertThat(next).isInstanceOfSatisfying(DialogStep.Question.class,
+                question -> assertThat(question.questionId()).isEqualTo(3707));
+        assertThat(connection.received()).contains(new GameNotification.QuestStarted(183));
+        assertThat(quests.journal(player.id())).containsExactly(new QuestJournalEntry(183, false));
+        assertThat(quests.page(player.id(), 183)).contains(new QuestJournalPage(183, 348,
+                List.of(new QuestJournalPage.Objective(756, false)), List.of(), List.of()));
+
+        talk.leaveDialog(player.id());
+        assertThat(talk.startDialog(player.id(), actorOf(WELCOME_NPC))).isInstanceOfSatisfying(
+                DialogStep.Question.class, question -> assertThat(question.questionId()).isEqualTo(3707));
+        connection.received().clear();
+
+        assertThat(talk.answer(player.id(), 3707, 3250)).isEqualTo(new DialogStep.Ended());
+
+        assertThat(connection.received()).contains(new GameNotification.ExperienceGained(5),
+                new GameNotification.QuestFinished(183));
+        assertThat(characters.findById(player.id()).orElseThrow().progress().experience()).isEqualTo(5);
+        assertThat(quests.journal(player.id())).containsExactly(new QuestJournalEntry(183, true));
+        assertThat(quests.page(player.id(), 183)).isEmpty();
+        assertThat(talk.startDialog(player.id(), actorOf(WELCOME_NPC))).isInstanceOfSatisfying(
+                DialogStep.Question.class, question -> assertThat(question.questionId()).isEqualTo(3713));
+    }
+
+    @Test
+    void piouTakesTheItemsOnlyWhenAllAreBroughtThenGivesTheReward() {
+        talk.startDialog(player.id(), actorOf(PIOU_NPC));
+        talk.answer(player.id(), 3710, 3266);
+        assertThat(quests.find(player.id(), 184)).contains(new QuestProgress(184, 349, Set.of(), false));
+        gifts.giveItem(player.id(), WHEAT, 6, false);
+        gifts.giveItem(player.id(), FLAX, 5, false);
+        connection.received().clear();
+
+        // Il manque une fleur de lin : rien n'est pris.
+        assertThat(talk.startDialog(player.id(), actorOf(PIOU_NPC))).isInstanceOfSatisfying(
+                DialogStep.Question.class, question -> assertThat(question.questionId()).isEqualTo(3712));
+        assertThat(carried(WHEAT)).isEqualTo(6);
+
+        gifts.giveItem(player.id(), FLAX, 3, false);
+        connection.received().clear();
+        assertThat(talk.startDialog(player.id(), actorOf(PIOU_NPC))).isInstanceOfSatisfying(
+                DialogStep.Question.class, question -> assertThat(question.questionId()).isEqualTo(3722));
+
+        assertThat(carried(WHEAT)).isZero();
+        assertThat(carried(FLAX)).isEqualTo(2);
+        assertThat(carried(FEATHER)).isEqualTo(2);
+        assertThat(carried(PLUSSAIN)).isEqualTo(1);
+        assertThat(connection.received()).contains(new GameNotification.ItemsGiven(WHEAT, 6),
+                new GameNotification.ItemsGiven(FLAX, 6), new GameNotification.ExperienceGained(250),
+                new GameNotification.ItemsReceived(FEATHER, 2), new GameNotification.QuestFinished(184));
+        assertThat(characters.findById(player.id()).orElseThrow().progress().experience()).isEqualTo(250);
+        assertThat(talk.startDialog(player.id(), actorOf(PIOU_NPC))).isInstanceOfSatisfying(
+                DialogStep.Question.class, question -> assertThat(question.questionId()).isEqualTo(3711));
+    }
+
+    @Test
+    void aStepFinishedByExplorationAndVictoryLeadsToTheNextOne() {
+        assertThat(quests.start(player.id(), 900)).isTrue();
+        assertThat(quests.start(player.id(), 900)).isFalse();
+
+        quests.monstersDefeated(player.id(), Map.of(TOFU, 1));
+        assertThat(quests.find(player.id(), 900).orElseThrow().completedObjectives()).isEmpty();
+        // « Retourner voir » attend la fin des autres objectifs (et de l'étape).
+        assertThat(quests.completeObjective(player.id(), 9021)).isFalse();
+
+        quests.mapEntered(player.id(), OTHER_MAP);
+        quests.monstersDefeated(player.id(), Map.of(TOFU, 2, 31, 1));
+
+        assertThat(quests.find(player.id(), 900)).contains(new QuestProgress(900, 902, Set.of(), false));
+        assertThat(characters.findById(player.id()).orElseThrow().kamas()).isEqualTo(new Kamas(30));
+        assertThat(quests.page(player.id(), 900)).contains(new QuestJournalPage(900, 902,
+                List.of(new QuestJournalPage.Objective(9021, false)), List.of(901), List.of()));
+        assertThat(connection.received()).contains(new GameNotification.QuestStarted(900),
+                new GameNotification.QuestUpdated(900));
+        assertThat(quests.ongoingQuestIds(player.id())).containsExactly(900);
+
+        assertThat(quests.completeObjective(player.id(), 9021)).isTrue();
+        assertThat(quests.find(player.id(), 900).orElseThrow().finished()).isTrue();
+        assertThat(quests.ongoingQuestIds(player.id())).isEmpty();
+    }
+
+    @Test
+    void gameMastersStartListAndEraseQuests() {
+        assertThat(console.execute(player.id(), "QUEST 184").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(console.execute(player.id(), "QUEST 184").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(player.id(), "QUEST 5").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(player.id(), "QUESTS").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Quêtes de Aventurier :", "  quête 184 : étape 349, objectifs remplis aucun");
+
+        assertThat(console.execute(player.id(), "UNQUEST 184").lines()).singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
+        assertThat(quests.journal(player.id())).isEmpty();
+        assertThat(talk.startDialog(player.id(), actorOf(PIOU_NPC))).isInstanceOfSatisfying(
+                DialogStep.Question.class, question -> assertThat(question.questionId()).isEqualTo(3710));
+    }
+
+    private int actorOf(int templateId) {
+        return populations.of(maps.findById(MAP).orElseThrow()).npcs().stream()
+                .filter(npc -> npc.template().id() == templateId)
+                .mapToInt(Npc::actorId)
+                .findFirst().orElseThrow();
+    }
+
+    private int carried(int templateId) {
+        return inventories.of(player.id()).items().stream()
+                .filter(item -> item.template().id() == templateId)
+                .mapToInt(Item::quantity)
+                .sum();
+    }
+
+    private static NpcQuestion question(int id, Integer... answers) {
+        return new NpcQuestion(id, List.of(), List.of(answers));
+    }
+
+    private static ItemTemplate resource(int id, String name) {
+        return new ItemTemplate(id, name, 48, ItemSuperType.RESOURCE, 1, 1, 10, List.of());
+    }
+
+    private static GameMap map(int id) {
+        return new GameMap(id, "v", "", 15, 17, new MapCoordinates(0, -3, 440), "HhGaeaaaaa".repeat(479));
+    }
+}

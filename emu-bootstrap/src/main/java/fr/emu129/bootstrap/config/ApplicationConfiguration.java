@@ -33,9 +33,11 @@ import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.CharacterJobRepository;
+import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
@@ -57,6 +59,7 @@ import fr.emu129.application.service.admin.MountCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
 import fr.emu129.application.service.admin.IdentityCommands;
 import fr.emu129.application.service.admin.JobCommands;
+import fr.emu129.application.service.admin.QuestCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.encyclopedia.EncyclopediaService;
@@ -88,6 +91,7 @@ import fr.emu129.application.service.item.LivingItemsService;
 import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.npc.TalkToNpcService;
+import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.ExpressService;
 import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.PartyService;
@@ -278,7 +282,7 @@ class ApplicationConfiguration {
                                             CombatDataRepository combat, Inventories inventories, Lives lives,
                                             FightService fights, Dungeons dungeons, Spellbooks spellbooks,
                                             TeleporterRepository teleporters, Titles titles,
-                                            MountService mounts, Jobs jobs) {
+                                            MountService mounts, Jobs jobs, Quests quests) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives), Optional.of(fights),
@@ -287,7 +291,8 @@ class ApplicationConfiguration {
                 Optional.of(new WorldEditCommands(maps, teleporters)),
                 Optional.of(new IdentityCommands(titles, progressions)),
                 Optional.of(new MountCommands(mounts, progressions)),
-                Optional.of(new JobCommands(jobs, progressions)));
+                Optional.of(new JobCommands(jobs, progressions)),
+                Optional.of(new QuestCommands(quests, progressions)));
     }
 
     @Bean
@@ -314,8 +319,20 @@ class ApplicationConfiguration {
     @Bean
     TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                       NpcRepository npcs, TeleportService teleport, Gifts gifts,
-                                      BankRepository banks, Jobs jobs) {
-        return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks, Optional.of(jobs));
+                                      BankRepository banks, Jobs jobs, Quests quests) {
+        return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks, Optional.of(jobs),
+                Optional.of(quests));
+    }
+
+    /** Les quêtes avancent aussi en découvrant une carte et en gagnant un combat contre des monstres. */
+    @Bean
+    Quests quests(QuestRepository quests, CharacterQuestRepository progress, PresenceRegistry presence,
+                  Progressions progressions, Gifts gifts, Inventories inventories, Spellbooks spellbooks,
+                  FightService fights, DescribeMapService maps) {
+        Quests created = new Quests(quests, progress, presence, progressions, gifts, inventories, spellbooks);
+        fights.onMonstersDefeated(created::monstersDefeated);
+        maps.onMapDescribed(created::mapEntered);
+        return created;
     }
 
     @Bean
@@ -357,8 +374,9 @@ class ApplicationConfiguration {
 
     @Bean
     ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories,
-                                                  ItemTemplateRepository itemTemplates, Consumables consumables) {
-        return new ManageInventoryService(presence, inventories, itemTemplates, consumables);
+                                                  ItemTemplateRepository itemTemplates, Consumables consumables,
+                                                  CharacterQuestRepository quests) {
+        return new ManageInventoryService(presence, inventories, itemTemplates, consumables, quests);
     }
 
     @Bean

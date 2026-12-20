@@ -14,7 +14,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 
@@ -141,6 +143,9 @@ public final class FightService implements FightUseCase {
     /** Défis en attente de réponse : qui défie qui. */
     private final Map<CharacterId, CharacterId> challenges = new ConcurrentHashMap<>();
     private final RiderExperience riderExperience;
+    /** Prévenus des monstres vaincus par chaque joueur vainqueur (objectifs de quête). */
+    private final List<BiConsumer<CharacterId, Map<Integer, Integer>>> victoryListeners =
+            new CopyOnWriteArrayList<>();
 
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                         CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
@@ -185,6 +190,14 @@ public final class FightService implements FightUseCase {
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    /**
+     * Appelle listener pour chaque joueur vainqueur d'un combat contre des monstres, avec le nombre de monstres
+     * vaincus de chaque espèce (invocations exclues).
+     */
+    public void onMonstersDefeated(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
+        victoryListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     /** Sorts des pièges et glyphes, monstres invoqués : lus dans les données de combat. */
@@ -1113,10 +1126,12 @@ public final class FightService implements FightUseCase {
                 .toList();
         List<FightRewards.Defeated> defeated = new ArrayList<>();
         Map<Integer, MonsterLoot> loot = new HashMap<>();
+        Map<Integer, Integer> defeatedSpecies = new HashMap<>();
         for (Fighter fighter : fight.fighters()) {
             if (fighter.combatant() instanceof Combatant.Monster monster && fighter.team() == FightTeam.DEFENDERS
                     && !fight.isSummon(fighter.id())) {
                 int monsterId = monster.monster().id();
+                defeatedSpecies.merge(monsterId, 1, Integer::sum);
                 long experience = combatData.findMonsterGrades(monsterId).stream()
                         .filter(grade -> grade.level() == fighter.level())
                         .mapToLong(MonsterGradeStats::experience).findFirst().orElse(0);
@@ -1136,6 +1151,8 @@ public final class FightService implements FightUseCase {
             }
             reward.items().forEach((templateId, quantity) -> gifts.giveItem(id, templateId, quantity, false));
         });
+        winners.forEach(winner -> victoryListeners.forEach(listener ->
+                listener.accept(new CharacterId(winner.id()), Map.copyOf(defeatedSpecies))));
         return rewards;
     }
 

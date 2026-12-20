@@ -89,8 +89,8 @@ public final class JdbcNpcRepository implements NpcRepository {
     }
 
     /**
-     * Les dons de la réponse d'abord, puis le métier appris, puis le service rendu (coffre en banque), puis ses
-     * autres effets.
+     * Les dons de la réponse d'abord (objets, kamas, expérience), puis le métier appris, puis ses effets de quête,
+     * puis le service rendu (coffre en banque), puis ses autres effets.
      */
     @Override
     public Optional<NpcAnswer> findAnswer(int id) {
@@ -104,8 +104,20 @@ public final class JdbcNpcRepository implements NpcRepository {
                             : new AnswerAction.GiveKamas(kamas);
                 },
                 id));
+        actions.addAll(jdbc.query("SELECT experience FROM dialog_answer_experience WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.GiveExperience(row.getLong("experience")), id));
         actions.addAll(jdbc.query("SELECT job_id FROM dialog_answer_jobs WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.LearnJob(row.getInt("job_id")), id));
+        actions.addAll(jdbc.query("""
+                SELECT action, quest_id, objective_id
+                FROM dialog_answer_quests WHERE answer_id = ? ORDER BY position""",
+                (row, rowNumber) -> switch (row.getString("action")) {
+                    case "START_QUEST" -> new AnswerAction.StartQuest(row.getInt("quest_id"));
+                    case "COMPLETE_OBJECTIVE" -> new AnswerAction.CompleteObjective(row.getInt("objective_id"));
+                    default -> throw new IllegalStateException(
+                            "Unknown dialog quest action " + row.getString("action"));
+                },
+                id));
         actions.addAll(jdbc.query("SELECT service FROM dialog_answer_services WHERE answer_id = ?",
                 (row, rowNumber) -> switch (row.getString("service")) {
                     case "OPEN_BANK" -> new AnswerAction.OpenBank();

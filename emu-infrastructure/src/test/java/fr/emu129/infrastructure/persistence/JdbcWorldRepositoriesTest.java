@@ -60,6 +60,11 @@ import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapCapabilities;
+import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.quest.QuestGreeting;
+import fr.emu129.domain.quest.QuestObjective;
+import fr.emu129.domain.quest.QuestReward;
+import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Orientation;
@@ -585,6 +590,34 @@ class JdbcWorldRepositoriesTest {
         assertThat(npcs.findAnswer(280).orElseThrow().actions())
                 .startsWith(new AnswerAction.LearnJob(2));
         assertThat(npcs.findAnswer(322).orElseThrow().actions()).first().isEqualTo(new AnswerAction.LearnJob(24));
+    }
+
+    @Test
+    void incarnamQuestsAreTakenAndAdvancedThroughTheirNpcDialogs() {
+        JdbcQuestRepository quests = new JdbcQuestRepository(jdbc);
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+
+        assertThat(quests.findQuest(183)).contains(new Quest(183, List.of(new QuestStep(348,
+                List.of(QuestObjective.talkTo(756, 868)), QuestReward.NONE))));
+        assertThat(quests.findQuest(184)).contains(new Quest(184, List.of(new QuestStep(349,
+                List.of(QuestObjective.bring(757, 869, 289, 6), QuestObjective.bring(785, 869, 421, 6)),
+                new QuestReward(250, 0, List.of(new QuestReward.Item(6897, 2), new QuestReward.Item(8537, 1)),
+                        List.of())))));
+        assertThat(quests.findQuestOfObjective(785)).map(Quest::id).contains(184);
+        assertThat(quests.findQuest(1)).isEmpty();
+        assertThat(quests.findGreetings(869)).containsExactly(
+                new QuestGreeting(184, QuestGreeting.When.AVAILABLE, 3710),
+                new QuestGreeting(184, QuestGreeting.When.ITEMS_BROUGHT, 3722),
+                new QuestGreeting(184, QuestGreeting.When.ONGOING, 3712),
+                new QuestGreeting(184, QuestGreeting.When.FINISHED, 3711));
+
+        assertThat(npcs.findQuestion(3706).orElseThrow().answers()).containsExactly(3248);
+        assertThat(npcs.findAnswer(3248).orElseThrow().actions()).containsExactly(new AnswerAction.StartQuest(183),
+                new AnswerAction.AskQuestion(3707));
+        assertThat(npcs.findAnswer(3253).orElseThrow().actions()).containsExactly(
+                new AnswerAction.GiveExperience(20), new AnswerAction.CompleteObjective(756),
+                new AnswerAction.EndDialog());
+        assertThat(npcs.findQuestion(3713)).isPresent();
     }
 
     @Test

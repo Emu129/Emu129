@@ -18,6 +18,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.quest.Quests;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.Npc;
@@ -30,6 +31,9 @@ import fr.emu129.domain.npc.NpcQuestion;
  * suivante, téléportation, ouverture du coffre en banque ou fermeture. Un maître de métier qui ne peut pas
  * apprendre son métier au joueur le lui dit (question 336) au lieu de poursuivre. Une réponse sans effet ferme simplement le
  * dialogue.
+ *
+ * <p>Les quêtes changent l'accueil d'un PNJ selon où en est le joueur ; une réponse peut commencer une quête,
+ * remplir un objectif ou donner de l'expérience avant d'enchaîner.
  */
 public final class TalkToNpcService implements TalkToNpcUseCase {
 
@@ -44,6 +48,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private final Gifts gifts;
     private final BankRepository banks;
     private final Optional<Jobs> jobs;
+    private final Optional<Quests> quests;
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
 
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
@@ -55,7 +60,18 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                             NpcRepository npcs, TeleportUseCase teleport, Gifts gifts, BankRepository banks,
                             Optional<Jobs> jobs) {
+        this(presence, maps, populations, npcs, teleport, gifts, banks, jobs, Optional.empty());
+    }
+
+    /**
+     * @param jobs   métiers, appris chez les maîtres de métier ; vide pour aucun
+     * @param quests quêtes, qui changent les dialogues ; vide pour aucune
+     */
+    public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                            NpcRepository npcs, TeleportUseCase teleport, Gifts gifts, BankRepository banks,
+                            Optional<Jobs> jobs, Optional<Quests> quests) {
         this.jobs = Objects.requireNonNull(jobs, "jobs");
+        this.quests = Objects.requireNonNull(quests, "quests");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
@@ -83,7 +99,12 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         if (!npc.get().template().talks()) {
             return new DialogStep.Refused("NPC " + npc.get().template().id() + " has no dialog");
         }
-        return ask(player.get(), npcActorId, npc.get().template().greetingQuestionId());
+        int templateId = npc.get().template().id();
+        int greeting = quests.map(known -> known.greetingFor(characterId, templateId))
+                .filter(OptionalInt::isPresent)
+                .map(OptionalInt::getAsInt)
+                .orElse(npc.get().template().greetingQuestionId());
+        return ask(player.get(), npcActorId, greeting);
     }
 
     @Override
@@ -123,6 +144,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 }
                 case AnswerAction.GiveItem gift -> gifts.giveItem(characterId, gift.templateId(), gift.quantity(), false);
                 case AnswerAction.GiveKamas gift -> gifts.giveKamas(characterId, gift.amount());
+                case AnswerAction.GiveExperience gift ->
+                        quests.ifPresent(known -> known.giveExperience(characterId, gift.amount()));
+                case AnswerAction.StartQuest start -> quests.ifPresent(known -> known.start(characterId, start.questId()));
+                case AnswerAction.CompleteObjective done ->
+                        quests.ifPresent(known -> known.completeObjective(characterId, done.objectiveId()));
                 case AnswerAction.LearnJob learn -> {
                     boolean learned = jobs.map(known -> known.learn(characterId, learn.jobId()))
                             .filter(Jobs.Learning.Learned.class::isInstance)

@@ -1,6 +1,9 @@
 package fr.emu129.application.service.game;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.MapContents;
@@ -15,6 +18,8 @@ public final class DescribeMapService implements DescribeMapUseCase {
     private final PresenceRegistry presence;
     private final MapRepository maps;
     private final MapPopulations populations;
+    /** Prévenus de chaque carte chargée par un joueur (objectifs de quête « découvrir la carte »). */
+    private final List<BiConsumer<CharacterId, Integer>> listeners = new CopyOnWriteArrayList<>();
 
     public DescribeMapService(PresenceRegistry presence, MapRepository maps, MapPopulations populations) {
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -22,8 +27,15 @@ public final class DescribeMapService implements DescribeMapUseCase {
         this.populations = Objects.requireNonNull(populations, "populations");
     }
 
+    /** Appelle listener à chaque fois qu'un joueur a chargé une carte, avec son numéro. */
+    public void onMapDescribed(BiConsumer<CharacterId, Integer> listener) {
+        listeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
     @Override
     public MapContents describeMapOf(CharacterId characterId) {
+        presence.find(characterId).ifPresent(player ->
+                listeners.forEach(listener -> listener.accept(characterId, player.mapId())));
         return presence.find(characterId)
                 .map(player -> new MapContents(
                         presence.playersOn(player.mapId()).stream().map(OnlinePlayer::toActor).toList(),

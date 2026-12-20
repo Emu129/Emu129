@@ -22,8 +22,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
   possédé…) ; un objet dont les conditions ne tiennent plus, par exemple après avoir retiré celui qui donnait
-  la force nécessaire, retourne dans le sac. Les conditions de métier, d'alignement ou de quête sont ignorées
-  tant que ces systèmes n'existent pas. Au-delà de ses pods (1000 + 5 par point de force + bonus de pods), un
+  la force nécessaire, retourne dans le sac. La condition « quête en cours » (`Qa`) est vérifiée ; les
+  conditions de métier, d'alignement ou d'étape de quête sont ignorées tant que ces systèmes n'existent pas. Au-delà de ses pods (1000 + 5 par point de force + bonus de pods), un
   personnage ne peut plus se déplacer. Les réponses de PNJ peuvent donner des objets ou des kamas.
 - Panoplies (140 du client) : à partir de deux objets portés d'une même panoplie, son bonus s'ajoute à la fiche
   selon le nombre d'objets portés, et le client l'affiche dans l'inventaire (paquet `OS`). Le bonus compte pour les
@@ -175,6 +175,16 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   retourne à son point de sauvegarde). Fuir donne la victoire à l'autre équipe ; ni expérience ni butin.
 - Une session par compte : se connecter avec un compte déjà en ligne déconnecte l'autre connexion (« Tu viens de
   déconnecter un personnage utilisant déjà ce compte »).
+- Quêtes : journal du client (liste des quêtes, puis étape en cours avec ses objectifs remplis ou non, étapes
+  faites et à venir), « Nouvelle quête », « Quête mise à jour » et « Quête terminée » dans le tchat. Un PNJ
+  accueille le joueur selon où il en est d'une quête (jamais commencée, en cours, objets remis, terminée) ; une
+  réponse peut commencer une quête, remplir un objectif ou donner de l'expérience. Les objectifs se remplissent
+  aussi en remettant au PNJ tous les objets demandés (rien n'est pris s'il en manque un), en découvrant une carte
+  ou en gagnant un combat contre assez de monstres d'une espèce ; « Retourner voir » attend les autres objectifs
+  de l'étape. Une étape remplie donne sa récompense (expérience, kamas, objets, sorts) et mène à la suivante. La
+  progression est sauvegardée par personnage. Quêtes en base pour l'instant : 183 « Bienvenue ! » et 184 « Piou »
+  (Incarnam) ; les autres quêtes de la 1.29 arrivent avec leur import. Pas encore : émotes et titres en
+  récompense, quêtes de compte ou répétables, conditions pour prendre une quête.
 - Donjons (31) : le gardien à l'entrée fait entrer dans la première salle quand on choisit « donner la clef »,
   sans la demander pour l'instant. Chaque victoire dans une salle envoie les vainqueurs, ensemble, dans la salle
   suivante (au hasard parmi plusieurs dans un labyrinthe), et le groupe de la salle revient pour les suivants. Une
@@ -238,6 +248,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `JOBXP <métier> <expérience> [personnage]` | donner de l'expérience dans un métier exercé, telle quelle (sans le taux du serveur) ; le joueur voit son niveau monter |
 | `UNJOB <métier\|TOUS> [personnage]` | oublier un métier, ou tous ses métiers |
 | `JOBS [personnage]` | les métiers d'un personnage, avec leur niveau et leur expérience |
+| `QUESTS [personnage]` | les quêtes d'un personnage : étape en cours et objectifs remplis, ou terminée |
+| `QUEST <quête> [personnage]` | commencer une quête par son numéro |
+| `UNQUEST <quête> [personnage]` | effacer une quête d'un personnage, qui peut la refaire depuis le début |
 | `RENAME [personnage] <nouveau nom>` | renommer un personnage (toi par défaut), en jeu ou non, pas pendant un combat. Le nom est libre, ex. `RENAME [Admin]Bou-Tal` : 2 à 20 caractères, sans espace ni `; \| , * < > " ' & ~ % # : ^ \` ; un nom qui suit les règles du jeu est mis en forme comme à la création. En jeu, le client du joueur recharge aussitôt son personnage (comme à la sélection) : le nouveau nom s'affiche partout |
 
 - Titres : ceux que le serveur propose sont ceux de `lang/text/titles_fr.txt`, que le client affiche aussi. Pour en

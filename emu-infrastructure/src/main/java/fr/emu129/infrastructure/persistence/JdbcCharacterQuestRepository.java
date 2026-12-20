@@ -1,0 +1,67 @@
+package fr.emu129.infrastructure.persistence;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import fr.emu129.application.port.out.CharacterQuestRepository;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.quest.QuestProgress;
+
+/** Quêtes des personnages, dans la sauvegarde. SQL identique sur SQLite et PostgreSQL. */
+public final class JdbcCharacterQuestRepository implements CharacterQuestRepository {
+
+    private final JdbcClient jdbc;
+
+    public JdbcCharacterQuestRepository(JdbcClient jdbc) {
+        this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+    }
+
+    @Override
+    public List<QuestProgress> load(CharacterId characterId) {
+        return jdbc.sql("""
+                        SELECT quest_id, step_id, completed_objectives, finished FROM character_quests
+                        WHERE character_id = ? ORDER BY position""")
+                .param(characterId.value())
+                .query((row, rowNumber) -> new QuestProgress(row.getInt("quest_id"), row.getInt("step_id"),
+                        objectives(row.getString("completed_objectives")), row.getBoolean("finished")))
+                .list();
+    }
+
+    @Override
+    public void save(CharacterId characterId, QuestProgress progress) {
+        String completed = progress.completedObjectives().stream().sorted().map(String::valueOf)
+                .collect(Collectors.joining(","));
+        int updated = jdbc.sql("""
+                        UPDATE character_quests SET step_id = ?, completed_objectives = ?, finished = ?
+                        WHERE character_id = ? AND quest_id = ?""")
+                .params(progress.stepId(), completed, progress.finished(), characterId.value(), progress.questId())
+                .update();
+        if (updated == 0) {
+            jdbc.sql("""
+                            INSERT INTO character_quests
+                                (character_id, quest_id, position, step_id, completed_objectives, finished)
+                            SELECT ?, ?, COALESCE(MAX(position) + 1, 0), ?, ?, ?
+                            FROM character_quests WHERE character_id = ?""")
+                    .params(characterId.value(), progress.questId(), progress.stepId(), completed,
+                            progress.finished(), characterId.value())
+                    .update();
+        }
+    }
+
+    @Override
+    public boolean forget(CharacterId characterId, int questId) {
+        return jdbc.sql("DELETE FROM character_quests WHERE character_id = ? AND quest_id = ?")
+                .params(characterId.value(), questId)
+                .update() > 0;
+    }
+
+    private static Set<Integer> objectives(String text) {
+        return text == null || text.isBlank() ? Set.of()
+                : Arrays.stream(text.split(",")).map(String::strip).map(Integer::valueOf).collect(Collectors.toSet());
+    }
+}

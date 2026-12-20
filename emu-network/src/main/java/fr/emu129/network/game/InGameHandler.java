@@ -182,6 +182,11 @@ final class InGameHandler {
                     sink.send(new InGameResponse.ActionRefused());
                 }
             }
+            case GameRequest.CloseCombatRequest attack -> {
+                if (!useCases.fight().attackWithWeapon(character.id(), attack.cellId())) {
+                    sink.send(new InGameResponse.ActionRefused());
+                }
+            }
             case GameRequest.FightReady ready -> useCases.fight().setReady(character.id(), ready.ready());
             case GameRequest.TurnPass pass -> useCases.fight().passTurn(character.id());
             case GameRequest.TurnAcknowledged acknowledged -> LOGGER.trace("Turn end shown");

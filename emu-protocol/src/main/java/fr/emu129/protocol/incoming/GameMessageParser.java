@@ -17,6 +17,7 @@ public final class GameMessageParser {
     private static final String MOVEMENT_ACTION = "001";
     private static final String INTERACTION_ACTION = "500";
     private static final String SPELL_ACTION = "300";
+    private static final String CLOSE_COMBAT_ACTION = "303";
     private static final String CHALLENGE_ACTION = "900";
     private static final String ACCEPT_CHALLENGE_ACTION = "901";
     private static final String REFUSE_CHALLENGE_ACTION = "902";
@@ -428,7 +429,7 @@ public final class GameMessageParser {
     }
 
     /**
-     * GA + type d'action sur 3 chiffres + arguments : déplacement (001), sort (300), objets interactifs
+     * GA + type d'action sur 3 chiffres + arguments : déplacement (001), sort (300), coup d'arme (303), objets interactifs
      * (500), défis (900 à 902) et agression (906).
      */
     private static ClientMessage parseGameAction(String raw, String body) {
@@ -437,6 +438,11 @@ public final class GameMessageParser {
         }
         if (body.startsWith(SPELL_ACTION)) {
             return parseSpellCast(raw, body);
+        }
+        if (body.startsWith(CLOSE_COMBAT_ACTION)) {
+            return Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH))
+                    .<ClientMessage>map(GameRequest.CloseCombatRequest::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "cell must be a number"));
         }
         if (body.startsWith(JOIN_FIGHT_ACTION)) {
             return parseFightJoin(raw, body);

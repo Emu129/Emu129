@@ -1073,6 +1073,30 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** GA;303;lanceur;cellule : un coup d'arme (ou à mains nues) part vers cette cellule. */
+    record CloseCombatShown(long casterId, int cellId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;303;" + casterId + ';' + cellId;
+        }
+    }
+
+    /** GA;304;lanceur; : coup critique sur un coup d'arme. */
+    record CloseCombatCriticalHit(long casterId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;304;" + casterId + ';';
+        }
+    }
+
+    /** GA;305;lanceur; : échec critique sur un coup d'arme, qui ne fait rien et termine le tour. */
+    record CloseCombatCriticalFailure(long casterId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;305;" + casterId + ';';
+        }
+    }
+
     /** GA;100;source;cible,±n : la cible gagne (+) ou perd (-) n points de vie. */
     record LifeChanged(long sourceId, long targetId, int delta) implements InGameResponse {
         @Override

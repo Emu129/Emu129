@@ -89,6 +89,7 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Statistic;
+import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
@@ -546,6 +547,12 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public boolean attackWithWeapon(CharacterId characterId, int cellId) {
+                        fightCalls.add("weapon on " + cellId);
+                        return cellId != 0;
+                    }
+
+                    @Override
                     public void finishMove(CharacterId characterId) {
                         fightCalls.add("moved");
                     }
@@ -677,13 +684,14 @@ class GameSessionTest {
         session.onMessage("GA300161;0");
         assertThat(sink.last()).isEqualTo("GA;0");
         session.onMessage("GA300161;354");
+        session.onMessage("GA303354");
         session.onMessage("Gt");
         session.onMessage("GT");
         session.onMessage("GI");
         assertThat(sink.last()).isEqualTo("GDK");
         session.onMessage("GQ");
         assertThat(fightCalls).containsExactly("rejoin", "engage", "place 228", "ready true", "move 337", "move 0", "moved",
-                "cast 161 on 0", "cast 161 on 354", "pass", "show", "flee");
+                "cast 161 on 0", "cast 161 on 354", "weapon on 354", "pass", "show", "flee");
 
         connection.notify(new GameNotification.FightStarted(List.of(me, larvaFighter), List.of(9L, -1L)));
         assertThat(sink.sent()).endsWith("GIC|9;228;1|-1;354;1|", "GS", "GTL|9|-1", "GTM|9;0;50;6;3;228;;55|-1;0;12;4;2;354;;12");
@@ -699,6 +707,13 @@ class GameSessionTest {
         connection.notify(new GameNotification.SpellCast(9, 161, 2, 354, SpellCasting.Kind.CRITICAL_FAILURE, 4,
                 List.of(), SpellAnimation.NONE));
         assertThat(sink.sent()).endsWith("GAS9", "GA;302;9;161", "GA;102;9;9,-4", "GAF0|9");
+        connection.notify(new GameNotification.SpellCast(9, Weapon.SPELL_ID, 1, 354, SpellCasting.Kind.CRITICAL_HIT,
+                4, List.of(new SpellCasting.Event.LifeChanged(-1, -25)), SpellAnimation.NONE));
+        assertThat(sink.sent()).endsWith("GAS9", "GA;304;9;", "GA;303;9;354", "GA;100;9;-1,-25", "GA;102;9;9,-4",
+                "GAF0|9");
+        connection.notify(new GameNotification.SpellCast(9, Weapon.SPELL_ID, 1, 354,
+                SpellCasting.Kind.CRITICAL_FAILURE, 4, List.of(), SpellAnimation.NONE));
+        assertThat(sink.sent()).endsWith("GAS9", "GA;305;9;", "GA;102;9;9,-4", "GAF0|9");
         SpellEffect poison = new SpellEffect(99, 5, 9, 0, 2, 0, "1d5+4", AreaOfEffect.SINGLE_CELL);
         connection.notify(new GameNotification.SpellCast(9, 181, 1, 354, SpellCasting.Kind.NORMAL, 3,
                 List.of(new SpellCasting.Event.PointsDodged(-1, true, 1),

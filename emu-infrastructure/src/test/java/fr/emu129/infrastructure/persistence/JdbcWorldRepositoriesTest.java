@@ -34,6 +34,7 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.WeaponStats;
 import fr.emu129.domain.job.ForgePotion;
 import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.JobSkill;
@@ -321,6 +322,16 @@ class JdbcWorldRepositoriesTest {
 
         assertThat(floors).hasSizeGreaterThanOrEqualTo(200).containsEntry(1, 0L);
         assertThat(new JdbcExperienceRepository(jdbc).load().ceilingOf(new Level(1))).isPositive();
+    }
+
+    @Test
+    void readsWeaponStatsFromTheClient() {
+        JdbcCombatDataRepository combat = new JdbcCombatDataRepository(jdbc);
+
+        // Epée de Boisaille : 4 PA, au contact, 1/50 de coup critique (+5), 1/30 d'échec critique
+        assertThat(combat.findWeapon(42)).contains(new WeaponStats(4, 1, 1, 50, 30, 5, false, false));
+        assertThat(combat.findWeapon(39)).as("an amulet is no weapon").isEmpty();
+        assertThat(combat.findSpell(0).orElseThrow().name()).isEqualTo("Coup de poing");
     }
 
     @Test

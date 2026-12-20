@@ -187,6 +187,25 @@ class InventoryServicesTest {
     }
 
     @Test
+    void aCosmeticIsNeverWornInPlaceOfTheWornItem() {
+        console.execute(admin.id(), "ITEM 8243 MAX");
+        console.execute(admin.id(), "ITEM 10958");
+        long hat = items().getFirst().id().value();
+        long crow = items().getLast().id().value();
+        manage.moveItem(admin.id(), hat, EquipmentSlot.HAT.position());
+        adminConnection.received().clear();
+
+        assertThat(manage.moveItem(admin.id(), crow, EquipmentSlot.HAT.position()))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT));
+
+        assertThat(items()).filteredOn(Item::isEquipped).singleElement()
+                .satisfies(item -> assertThat(item.id().value()).isEqualTo(hat));
+        assertThat(items()).filteredOn(item -> item.id().value() == crow).singleElement()
+                .satisfies(item -> assertThat(item.isEquipped()).isFalse());
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.Information.class);
+    }
+
+    @Test
     void itemCommandPutsTheItemInTheBag() {
         ConsoleReply reply = console.execute(admin.id(), "ITEM 8243 MAX");
 

@@ -73,6 +73,11 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             return LivingItemsService.apply(inventories, characterId, inventory,
                     LivingItems.associate(inventory, living.get().id(), target.get()));
         }
+        Optional<Item> cosmetic = inventory.find(new ItemId(itemId))
+                .filter(item -> !item.isEquipped() && cosmetics.isCosmetic(item.template()));
+        if (cosmetic.isPresent() && target.isPresent()) {
+            return cosmetics.refuseWearing(characterId, cosmetic.get());
+        }
         Wearer wearer = wearer(player.get());
         return switch (inventory.move(new ItemId(itemId), target, wearer)) {
             case Inventory.MoveResult.Moved moved -> {

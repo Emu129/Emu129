@@ -242,6 +242,21 @@ class FightServiceTest {
     }
 
     @Test
+    void scamGivesTheStolenKamasToThePlayer() {
+        SpellLevel scam = new SpellLevel(70, 1, 1, 3, new SpellLevel.CastRange(0, 60, false, false, false, false),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(130, 40, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
+                Set.of());
+        combatData.save(new Spell(70, "Arnaque", List.of(scam)));
+        spellbooks.save(player.id(), new Spellbook(List.of(new SpellSlot(70, 1, 1))));
+        startOnStoredPlaces();
+
+        assertThat(fights.castSpell(player.id(), 70, 10)).isTrue();
+
+        assertThat(inventories.kamasOf(player.id())).contains(new Kamas(40));
+    }
+
+    @Test
     void winnersEarnExperienceKamasAndItemsAndTheMonstersComeBack() {
         combatData.save(new MonsterLoot(31, 10, 10, List.of(new MonsterLoot.Drop(500, 100, 0, 1))));
         startOnStoredPlaces();

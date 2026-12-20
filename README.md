@@ -156,7 +156,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   Chance d'Ecaflip, Brokle et Poisse, Châtiment, désenvoûtement. Déplacements : poussée (avec dégâts contre un
   obstacle), attirance, téléportation, échange de places, porter et jeter. Invocations (une à la fois plus les bonus
   d'invocations, statiques en plus, jouées par l'IA juste après leur lanceur et qui tombent avec lui), doubles,
-  pièges et glyphes.
+  pièges et glyphes. Aussi : dommages selon la vie qui manque au lanceur ou selon sa vie (Combustion spontanée,
+  Punition), Laisse spirituelle (relève le dernier allié tombé), Peur, Raulebaque, Soin sylvestre, Mot Lotof et vol
+  de kamas (Arnaque). Aucun effet de sort du client n'est ignoré en silence : ceux qui n'ont pas de sens en combat
+  (couleur, « pas d'effet », capture d'âme, sorts inachevés du client) sont listés comme tels.
 - Fin de combat : après une défaite ou une fuite contre des monstres, le joueur revient à son point de sauvegarde
   (zaap sauvegardé, « Sauvegarder » sur un zaap) avec la vie qui lui reste. Une déconnexion en plein combat le
   laisse dans le combat, ses tours passent ; il le retrouve en se reconnectant, et tombe au-delà de 20 tours manqués.
@@ -295,7 +298,7 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- combat : quelques derniers effets de sort, effets d'équipement ignorés en combat
+- combat : effets d'équipement ignorés en combat
   (réductions de dommages 183 et 184…), derniers challenges ;
 - quêtes ;
 - mode marchand et hôtels de vente, alignement et grades, guildes.

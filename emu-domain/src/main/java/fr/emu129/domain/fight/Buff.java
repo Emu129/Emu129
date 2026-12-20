@@ -131,5 +131,13 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         /** Le porteur prend l'apparence {@code gfxId}, et retrouve {@code defaultGfxId} quand l'effet s'en va. */
         record Appearance(int gfxId, int defaultGfxId) implements Effect {
         }
+
+        /** Soin sylvestre : qui frappe le porteur est soigné de {@code percent} % des dommages qu'il lui fait. */
+        record HealOnAttack(int percent) implements Effect {
+        }
+
+        /** Mot Lotof : au début de son tour, le porteur lance le sort {@code spellId} au niveau {@code grade} sur sa case. */
+        record TriggeredSpell(int spellId, int grade) implements Effect {
+        }
     }
 }

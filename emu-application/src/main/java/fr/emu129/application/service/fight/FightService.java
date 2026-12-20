@@ -40,6 +40,7 @@ import fr.emu129.domain.ai.core.AiStep;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
+import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.SpellSlot;
@@ -610,6 +611,7 @@ public final class FightService implements FightUseCase {
         if (running.disconnected(fighter.id())) {
             if (running.missTurn(fighter.id()) > MAX_MISSED_TURNS) {
                 fight.kill(fighter.id());
+                fight.forbidRevival(fighter.id());
                 notifyPlayers(running, new GameNotification.FighterAbandoned(fighter.id(), nameOf(fighter)));
                 afterAction(running, fighter.id(), false);
             } else {
@@ -654,6 +656,7 @@ public final class FightService implements FightUseCase {
                 }
                 case AiStep.Cast cast -> {
                     SpellCasting.Outcome.Cast done = cast.outcome();
+                    stealKamas(running, done.events());
                     notifyPlayers(running, new GameNotification.SpellCast(monster.id(), cast.spellId(),
                             done.level().grade(), done.targetCell(), done.kind(), done.level().actionPoints(),
                             done.events(), animationOf(cast.spellId())));
@@ -757,6 +760,7 @@ public final class FightService implements FightUseCase {
                     cellId, random);
             if (outcome instanceof SpellCasting.Outcome.Cast done) {
                 cast[0] = true;
+                stealKamas(running, done.events());
                 notifyPlayers(running, new GameNotification.SpellCast(characterId.value(), spellId,
                         done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events(),
                         animationOf(spellId)));
@@ -793,6 +797,32 @@ public final class FightService implements FightUseCase {
             }
         });
         return attacked[0];
+    }
+
+    /**
+     * Vol de kamas (Arnaque) : une victime joueur perd au plus ce qu'elle a ; un voleur joueur gagne ce qui a été
+     * pris, ou tout le jet sur un monstre, qui n'a pas de bourse.
+     */
+    private void stealKamas(Running running, List<SpellCasting.Event> events) {
+        Fight fight = running.fight();
+        for (SpellCasting.Event event : events) {
+            if (!(event instanceof SpellCasting.Event.KamasStolen stolen)) {
+                continue;
+            }
+            long taken = stolen.amount();
+            if (fight.fighter(stolen.victimId()).map(Fighter::isPlayer).orElse(false)) {
+                CharacterId victim = new CharacterId(stolen.victimId());
+                Optional<Kamas> purse = inventories.kamasOf(victim);
+                taken = Math.min(taken, purse.map(Kamas::amount).orElse(0L));
+                if (taken > 0) {
+                    inventories.setKamas(victim, purse.orElseThrow().minus(taken));
+                }
+            }
+            if (taken > 0 && fight.fighter(stolen.thiefId()).map(Fighter::isPlayer).orElse(false)
+                    && !fight.isSummon(stolen.thiefId())) {
+                gifts.giveKamas(new CharacterId(stolen.thiefId()), taken);
+            }
+        }
     }
 
     private SpellAnimation animationOf(int spellId) {
@@ -857,6 +887,7 @@ public final class FightService implements FightUseCase {
             if (fight.type() != FightType.PVM) {
                 // Entre joueurs, fuir (même pendant le placement), c'est perdre : l'autre équipe gagne.
                 fight.kill(characterId.value());
+                fight.forbidRevival(characterId.value());
                 Optional<FightTeam> winner = fight.winner();
                 if (winner.isPresent()) {
                     finishWith(running, winner.get());
@@ -915,6 +946,7 @@ public final class FightService implements FightUseCase {
         long id = characterId.value();
         boolean hisTurn = fight.isTurnOf(id);
         fight.kill(id);
+        fight.forbidRevival(id);
         Fighter fighter = fight.fighter(id).orElseThrow();
         notifyPlayers(running, new GameNotification.FighterFled(id, nameOf(fighter)));
         running.depart(id);

@@ -28,6 +28,7 @@ import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
@@ -332,6 +333,14 @@ class JdbcWorldRepositoriesTest {
         assertThat(combat.findWeapon(42)).contains(new WeaponStats(4, 1, 1, 50, 30, 5, false, false));
         assertThat(combat.findWeapon(39)).as("an amulet is no weapon").isEmpty();
         assertThat(combat.findSpell(0).orElseThrow().name()).isEqualTo("Coup de poing");
+    }
+
+    @Test
+    void everySpellEffectOfTheClientIsKnownByTheFight() {
+        List<Integer> unknown = jdbc.queryForList("SELECT DISTINCT effect_id FROM spell_effects ORDER BY effect_id",
+                Integer.class).stream().filter(effectId -> SpellCasting.EffectKind.of(effectId).isEmpty()).toList();
+
+        assertThat(unknown).as("spell effects silently ignored in fights").isEmpty();
     }
 
     @Test

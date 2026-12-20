@@ -412,6 +412,15 @@ final class SessionPlayerConnection implements PlayerConnection {
                         InGameMapper.toFighter(summoned.summon())));
                 sink.send(new InGameResponse.TurnOrder(summoned.order()));
             }
+            case SpellCasting.Event.Revived revived -> {
+                // comme une invocation : le client remet le combattant sur la carte, puis l'ordre de jeu
+                sink.send(new InGameResponse.FighterSummoned(revived.casterId(),
+                        InGameMapper.toFighter(revived.fighter())));
+                sink.send(new InGameResponse.TurnOrder(revived.order()));
+            }
+            case SpellCasting.Event.KamasStolen stolen -> {
+                // les kamas passent d'un inventaire à l'autre : le joueur reçoit sa fiche à jour
+            }
             case SpellCasting.Event.MarkPlaced placed -> showMark(placed.mark(), true);
             case SpellCasting.Event.Revealed revealed ->
                     sink.send(new InGameResponse.Invisibility(source, revealed.fighterId(), 0));
@@ -480,6 +489,11 @@ final class SessionPlayerConnection implements PlayerConnection {
             }
             case Buff.Effect.FixedRolls rolls -> {
                 // rien à préciser
+            }
+            case Buff.Effect.HealOnAttack heal -> param3 = String.valueOf(heal.percent());
+            case Buff.Effect.TriggeredSpell triggered -> {
+                param1 = String.valueOf(triggered.spellId());
+                param2 = String.valueOf(triggered.grade());
             }
             case Buff.Effect.Punishment punishment -> {
                 param1 = String.valueOf(punishment.statEffectId());

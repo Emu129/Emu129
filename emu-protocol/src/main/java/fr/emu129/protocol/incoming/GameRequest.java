@@ -194,6 +194,14 @@ public sealed interface GameRequest extends ClientMessage {
     record FriendConnectionNotice(boolean enabled) implements GameRequest {
     }
 
+    /** nT : la liste de ses titres, pour la fenêtre Titres du client Retro. */
+    record TitleList() implements GameRequest {
+    }
+
+    /** nt&lt;titre&gt; : porter un de ses titres ; vide pour n'en porter aucun (numéro 0 ou négatif). */
+    record TitleChoice(OptionalInt titleId) implements GameRequest {
+    }
+
     /** eU : jouer une attitude (s'asseoir, saluer…). */
     record EmoteUse(int emoteId) implements GameRequest {
     }

@@ -169,6 +169,15 @@ final class InGameHandler {
         });
     }
 
+    /** Les titres qu'il possède et celui qu'il porte, pour la fenêtre Titres du client Retro. */
+    private void sendTitles() {
+        OptionalInt worn = useCases.titles().worn(character.id())
+                .map(title -> OptionalInt.of(title.id())).orElse(OptionalInt.empty());
+        sink.send(new InGameResponse.TitleList(worn, useCases.titles().owned(character.id()).stream()
+                .map(title -> new InGameResponse.TitleList.TitleEntry(title.id(), title.parameter()))
+                .toList()));
+    }
+
     /** @return false si le message ne concerne pas le jeu */
     boolean handle(GameRequest request) {
         switch (request) {
@@ -200,6 +209,12 @@ final class InGameHandler {
             case GameRequest.DialogLeave leave -> {
                 useCases.talkToNpc().leaveDialog(character.id());
                 sink.send(new InGameResponse.DialogClosed());
+            }
+            case GameRequest.TitleList list -> sendTitles();
+            case GameRequest.TitleChoice choice -> {
+                if (useCases.titles().choose(character.id(), choice.titleId())) {
+                    sendTitles();
+                }
             }
             case GameRequest.QuestList list -> sink.send(new InGameResponse.QuestList(
                     useCases.quests().journal(character.id()).stream()

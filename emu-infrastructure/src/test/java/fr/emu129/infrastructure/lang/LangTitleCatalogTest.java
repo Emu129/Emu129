@@ -23,15 +23,18 @@ class LangTitleCatalogTest {
     void readsTheTitlesOfTheClient() {
         LangTitleCatalog catalog = LangTitleCatalog.french(Path.of("..", "lang"));
 
-        assertThat(catalog.all()).hasSizeGreaterThanOrEqualTo(54);
+        // Les 184 titres du client Dofus Retro, plus ceux du staff.
+        assertThat(catalog.all()).hasSizeGreaterThanOrEqualTo(187);
+        assertThat(catalog.find(190).orElseThrow().text()).isEqualTo("Noweliste Assidu");
         assertThat(catalog.find(1)).contains(new TitleTemplate(1, "Goule de %1", 16_777_215, 0));
         assertThat(catalog.find(8).orElseThrow().text()).isEqualTo("Pourfendeur de Bworker");
         assertThat(catalog.find(1).orElseThrow().needsParameter()).isTrue();
         assertThat(catalog.find(9999)).isEmpty();
-        // Titres du staff, en couleur.
-        assertThat(catalog.find(55)).contains(new TitleTemplate(55, "Admin", 0xFF0000, 0));
-        assertThat(catalog.find(56)).contains(new TitleTemplate(56, "Dev", 0x33CC33, 0));
-        assertThat(catalog.find(57)).contains(new TitleTemplate(57, "Testeur", 0x3399FF, 0));
+        assertThat(catalog.find(55).orElseThrow().text()).isEqualTo("Aventurier de l'Avent 651");
+        // Titres du staff, en couleur, après ceux du Retro.
+        assertThat(catalog.find(900)).contains(new TitleTemplate(900, "Admin", 0xFF0000, 0));
+        assertThat(catalog.find(901)).contains(new TitleTemplate(901, "Dev", 0x33CC33, 0));
+        assertThat(catalog.find(902)).contains(new TitleTemplate(902, "Testeur", 0x3399FF, 0));
     }
 
     @Test

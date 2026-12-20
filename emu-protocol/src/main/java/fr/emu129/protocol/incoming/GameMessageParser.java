@@ -95,6 +95,8 @@ public final class GameMessageParser {
             case "FO" -> body.equals("+") || body.equals("-")
                     ? new GameRequest.FriendConnectionNotice(body.equals("+"))
                     : new ClientMessage.Malformed(raw, "expected + or -");
+            case "nT" -> new GameRequest.TitleList();
+            case "nt" -> parseTitleChoice(raw, body);
             case "eU" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.EmoteUse::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "emote id is not a number"));
@@ -480,4 +482,14 @@ public final class GameMessageParser {
             default -> new ClientMessage.Unknown(raw);
         };
     }
+
+    private static ClientMessage parseTitleChoice(String raw, String body) {
+        if (body.isBlank()) {
+            return new GameRequest.TitleChoice(OptionalInt.empty());
+        }
+        return Numbers.parseInt(body.trim())
+                .<ClientMessage>map(id -> new GameRequest.TitleChoice(id > 0 ? OptionalInt.of(id) : OptionalInt.empty()))
+                .orElseGet(() -> new ClientMessage.Malformed(raw, "title id is not a number"));
+    }
+
 }

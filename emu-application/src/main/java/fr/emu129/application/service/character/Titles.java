@@ -3,7 +3,9 @@ package fr.emu129.application.service.character;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
+import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -21,7 +23,7 @@ import fr.emu129.domain.character.TitleTemplate;
  * enregistré, puis montré tout de suite à la carte si le personnage est en jeu (hors combat ; il réapparaît avec
  * à la fin du combat).
  */
-public final class Titles {
+public final class Titles implements ChooseTitleUseCase {
 
     private final TitleCatalog catalog;
     private final TitleRepository titles;
@@ -44,10 +46,12 @@ public final class Titles {
         return catalog.find(id);
     }
 
+    @Override
     public List<Title> owned(CharacterId characterId) {
         return titles.owned(characterId);
     }
 
+    @Override
     public Optional<Title> worn(CharacterId characterId) {
         return titles.worn(characterId);
     }
@@ -72,6 +76,12 @@ public final class Titles {
         titles.wear(characterId, titleId);
         show(characterId, wanted);
         return Optional.of(wanted);
+    }
+
+    @Override
+    public boolean choose(CharacterId characterId, OptionalInt titleId) {
+        Optional<Integer> wanted = titleId.isPresent() ? Optional.of(titleId.getAsInt()) : Optional.empty();
+        return wear(characterId, wanted).isPresent();
     }
 
     /** @return faux s'il ne possédait pas ce titre */

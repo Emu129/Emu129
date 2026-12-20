@@ -44,7 +44,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   vendent tous les objets de leur catégorie (amulettes, anneaux, bottes, ceintures, coiffes, capes et sacs, Dofus,
   boucliers, familiers, pierres d'âme, un vendeur par type d'arme, sans les armes éthérées), plus le pain, les
   potions, les potions d'oubli, les parchemins, les runes, les clés, et des vendeurs de cosmétiques (obvijevants
-  et objets d'apparat sans effet). Au plus 150 objets par étal : au-delà, deux vendeurs (1-50 et 51 et plus).
+  et les 616 objets d'apparat Retro ; les objets 1.29 sans effet restent sur les étals ordinaires). Au plus 150 objets par étal : au-delà, deux vendeurs (1-50 et 51 et plus).
 - Échange entre deux joueurs de la même carte : objets du sac et kamas, conclu quand les deux ont validé.
 - Banque : « Consulter son coffre personnel » chez un banquier ouvre le coffre du compte, partagé par tous ses
   personnages. Chaque consultation coûte un kama par objet différent rangé dans le coffre (le banquier annonce le

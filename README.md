@@ -160,6 +160,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   Punition), Laisse spirituelle (relève le dernier allié tombé), Peur, Raulebaque, Soin sylvestre, Mot Lotof et vol
   de kamas (Arnaque). Aucun effet de sort du client n'est ignoré en silence : ceux qui n'ont pas de sens en combat
   (couleur, « pas d'effet », capture d'âme, sorts inachevés du client) sont listés comme tels.
+- Équipement en combat : en plus des caractéristiques, les réductions de dommages physiques et magiques (184,
+  183), le renvoi de dommages, les dommages de pièges, les invocations et échecs critiques en plus, les
+  résistances aux coups des joueurs (seulement entre joueurs) et le vol de kamas des armes. Les objets de classe
+  modifient leur sort : portée (et portée modifiable), dommages, soins, coût en PA, délai de relance, coups
+  critiques, lancer en ligne, ligne de vue et nombre de lancers.
 - Fin de combat : après une défaite ou une fuite contre des monstres, le joueur revient à son point de sauvegarde
   (zaap sauvegardé, « Sauvegarder » sur un zaap) avec la vie qui lui reste. Une déconnexion en plein combat le
   laisse dans le combat, ses tours passent ; il le retrouve en se reconnectant, et tombe au-delà de 20 tours manqués.
@@ -298,8 +303,7 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- combat : effets d'équipement ignorés en combat
-  (réductions de dommages 183 et 184…), derniers challenges ;
+- combat : derniers challenges ;
 - quêtes ;
 - mode marchand et hôtels de vente, alignement et grades, guildes.
 

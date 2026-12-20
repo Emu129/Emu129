@@ -57,6 +57,8 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
+import fr.emu129.domain.fight.Gear;
+import fr.emu129.domain.fight.GearSpellModifiers;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Weapon;
@@ -65,6 +67,8 @@ import fr.emu129.domain.fight.challenge.ChallengeUpdate;
 import fr.emu129.domain.fight.challenge.FightChallenges;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -421,18 +425,35 @@ public final class FightService implements FightUseCase {
                 stats.total(Stat.RANGE), stats.total(Stat.NEUTRAL_RESISTANCE), stats.total(Stat.EARTH_RESISTANCE),
                 stats.total(Stat.FIRE_RESISTANCE), stats.total(Stat.WATER_RESISTANCE),
                 stats.total(Stat.AIR_RESISTANCE), stats.total(Stat.WISDOM), stats.prospection());
+        List<ItemEffect> worn = inventory.items().stream().filter(Item::isEquipped)
+                .flatMap(item -> item.effects().stream()).toList();
         Map<Integer, SpellLevel> spells = new HashMap<>();
         for (SpellSlot slot : spellbooks.load(player.character().id()).slots()) {
             combatData.findSpell(slot.spellId()).flatMap(spell -> spell.level(slot.level()))
-                    .ifPresent(level -> spells.put(slot.spellId(), level));
+                    .ifPresent(level -> spells.put(slot.spellId(), GearSpellModifiers.apply(level, worn)));
         }
         int maxLife = Math.max(1, stats.maxLife());
         return new Fighter(player.character().id().value(), FightTeam.CHALLENGERS,
-                new Combatant.Player(sheet.character(), player.accessories(), player.mount(), weaponOf(inventory)),
+                new Combatant.Player(sheet.character(), player.accessories(), player.mount(), weaponOf(inventory),
+                        gearOf(stats)),
                 sheet.character().level().value(),
                 cellId, Math.clamp(stats.life(), 1, maxLife), maxLife, Math.max(0, stats.actionPoints()),
                 Math.max(0, stats.movementPoints()), stats.initiative(), resistances, fighterStats, spells, false,
                 false);
+    }
+
+    /** Ce que l'équipement apporte en combat en plus des caractéristiques de la fiche. */
+    private static Gear gearOf(Characteristics stats) {
+        return new Gear(stats.total(Stat.PHYSICAL_DAMAGE), stats.total(Stat.PHYSICAL_REDUCTION),
+                stats.total(Stat.MAGIC_REDUCTION), stats.total(Stat.CRITICAL_FAILURES), stats.total(Stat.SUMMONS),
+                stats.total(Stat.DAMAGE_REFLECTION), stats.total(Stat.TRAP_DAMAGE),
+                stats.total(Stat.TRAP_DAMAGE_PERCENT),
+                new Gear.Elemental(stats.total(Stat.NEUTRAL_PVP_RESISTANCE_PERCENT),
+                        stats.total(Stat.EARTH_PVP_RESISTANCE_PERCENT), stats.total(Stat.FIRE_PVP_RESISTANCE_PERCENT),
+                        stats.total(Stat.WATER_PVP_RESISTANCE_PERCENT), stats.total(Stat.AIR_PVP_RESISTANCE_PERCENT)),
+                new Gear.Elemental(stats.total(Stat.NEUTRAL_PVP_RESISTANCE), stats.total(Stat.EARTH_PVP_RESISTANCE),
+                        stats.total(Stat.FIRE_PVP_RESISTANCE), stats.total(Stat.WATER_PVP_RESISTANCE),
+                        stats.total(Stat.AIR_PVP_RESISTANCE)));
     }
 
     /** L'arme portée, avec ses effets d'exemplaire (forgemagie comprise) ; vide à mains nues. */
@@ -788,6 +809,7 @@ public final class FightService implements FightUseCase {
                     bareHands.get(), cellId, random);
             if (outcome instanceof SpellCasting.Outcome.Cast done) {
                 attacked[0] = true;
+                stealKamas(running, done.events());
                 notifyPlayers(running, new GameNotification.SpellCast(characterId.value(), Weapon.SPELL_ID,
                         done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events(),
                         SpellAnimation.NONE));

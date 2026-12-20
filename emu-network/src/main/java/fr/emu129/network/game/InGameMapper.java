@@ -28,6 +28,7 @@ import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Stat;
@@ -208,7 +209,11 @@ final class InGameMapper {
                         (date.getMonthValue() - 1) * 100 + date.getDayOfMonth(),
                         date.getHour() * 100 + date.getMinute());
             }
-            default -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max());
+            default -> SpellModifierEffect.is(effect.effectId())
+                    // bonus de sort d'un objet de classe : le sort en premier paramètre, la valeur en troisième
+                    ? ItemView.Effect.raw(effect.effectId(), SpellModifierEffect.spellId(effect), 0,
+                    SpellModifierEffect.value(effect))
+                    : new ItemView.Effect(effect.effectId(), effect.min(), effect.max());
         };
     }
 

@@ -19,6 +19,10 @@ public enum Stat {
     TRAP_DAMAGE,
     TRAP_DAMAGE_PERCENT,
     DAMAGE_REFLECTION,
+    /** Réduction fixe des coups neutres et terre (physiques). */
+    PHYSICAL_REDUCTION,
+    /** Réduction fixe des coups feu, eau et air (magiques). */
+    MAGIC_REDUCTION,
     CRITICAL_HITS,
     CRITICAL_FAILURES,
     ACTION_POINT_DODGE,

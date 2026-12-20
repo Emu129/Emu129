@@ -78,10 +78,10 @@ public record Weapon(int templateId, int typeId, WeaponStats stats, List<ItemEff
         return ABILITIES.getOrDefault(breed, Map.of()).getOrDefault(typeId, DEFAULT_ABILITY);
     }
 
-    /** Effets que l'arme applique en frappant : vols de vie, dégâts, soins, retraits de PA ou de PM. */
+    /** Effets que l'arme applique en frappant : vols de vie, dégâts, soins, retraits de PA ou de PM, vol de kamas. */
     public static boolean isWeaponEffect(int effectId) {
         return switch (effectId) {
-            case 81, 84, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 108, 127 -> true;
+            case 81, 84, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 108, 127, 130 -> true;
             default -> false;
         };
     }

@@ -523,7 +523,14 @@ class JdbcWorldRepositoriesTest {
         JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
         assertThat(templates.findSoldBy(2012)).extracting(ItemTemplate::superType)
                 .contains(ItemSuperType.LIVING_ITEM, ItemSuperType.PET);
-        assertThat(templates.findSoldBy(2013)).extracting(ItemTemplate::id).contains(8334, 10958);
+        // Vendeurs d'apparat : seulement les apparats Retro ; les objets 1.29 sans effet sont sur les étals ordinaires.
+        assertThat(templates.findSoldBy(2013)).extracting(ItemTemplate::id).contains(10958).doesNotContain(8334);
+        assertThat(templates.findSoldBy(2026)).extracting(ItemTemplate::id).contains(8334);
+        assertThat(templates.findSoldBy(2009)).extracting(ItemTemplate::id).contains(10073);
+        for (int seller : new int[] {2013, 2014, 2015, 2016, 2017}) {
+            assertThat(templates.findSoldBy(seller)).as("vendeur d'apparat %d", seller).isNotEmpty()
+                    .allSatisfy(item -> assertThat(templates.isCosmetic(item.id())).as(item.name()).isTrue());
+        }
         assertThat(templates.findSoldBy(2014)).isNotEmpty();
         assertThat(templates.findSoldBy(2004)).extracting(ItemTemplate::id).doesNotContain(4691);
         assertThat(jdbc.queryForObject("""

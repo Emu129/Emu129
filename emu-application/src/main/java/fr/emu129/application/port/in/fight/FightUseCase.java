@@ -71,6 +71,13 @@ public interface FightUseCase {
      */
     boolean castSpell(CharacterId characterId, int spellId, int cellId);
 
+    /**
+     * Frapper cette case avec l'arme portée, ou à mains nues (GA303).
+     *
+     * @return false si le coup est refusé
+     */
+    boolean attackWithWeapon(CharacterId characterId, int cellId);
+
     /** Le client a fini d'animer le déplacement. */
     void finishMove(CharacterId characterId);
 

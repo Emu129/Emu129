@@ -36,6 +36,8 @@ class GameMessageParserTest {
         assertThat(parser.parse("GA300ac5")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("GA300161;x")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("GA300161;241")).isEqualTo(new GameRequest.SpellCastRequest(161, 241));
+        assertThat(parser.parse("GA303241")).isEqualTo(new GameRequest.CloseCombatRequest(241));
+        assertThat(parser.parse("GA303x")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("GA400ac5")).isEqualTo(new ClientMessage.Unknown("GA400ac5"));
         assertThat(parser.parse("GA500ac5")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("DRx|1")).isInstanceOf(ClientMessage.Malformed.class);

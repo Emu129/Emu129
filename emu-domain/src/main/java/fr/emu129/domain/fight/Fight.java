@@ -411,7 +411,30 @@ public final class Fight {
         if (known.isEmpty()) {
             return Optional.of(CastRefusal.UNKNOWN_SPELL);
         }
-        SpellLevel level = known.get();
+        return levelRefusal(caster, known.get(), fromCell, targetCell, grid);
+    }
+
+    /**
+     * Pourquoi ce combattant ne peut pas frapper cette case avec son arme (ou à mains nues), décrite comme un
+     * niveau de sort par {@link Weapon#asSpellLevel}.
+     *
+     * @return vide s'il le peut
+     */
+    public Optional<CastRefusal> closeCombatRefusal(long casterId, SpellLevel weapon, int targetCell,
+                                                    FightGrid grid) {
+        Fighter caster = fighters.get(casterId);
+        if (caster == null || !isTurnOf(casterId)) {
+            return Optional.of(CastRefusal.NOT_YOUR_TURN);
+        }
+        if (pendingMove.isPresent()) {
+            return Optional.of(CastRefusal.BUSY);
+        }
+        return levelRefusal(caster, weapon, caster.cellId(), targetCell, grid);
+    }
+
+    private Optional<CastRefusal> levelRefusal(Fighter caster, SpellLevel level, int fromCell, int targetCell,
+                                               FightGrid grid) {
+        long casterId = caster.id();
         Set<Integer> states = states(casterId);
         if (!states.containsAll(level.requiredStates()) || level.forbiddenStates().stream().anyMatch(states::contains)) {
             return Optional.of(CastRefusal.STATE);

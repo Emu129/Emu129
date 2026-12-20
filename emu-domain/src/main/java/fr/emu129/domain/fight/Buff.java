@@ -86,6 +86,10 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record SpellBoost(int spellId, int amount) implements Effect {
         }
 
+        /** Maîtrise : les coups d'arme de ce type font {@code percent} % de dégâts en plus (voir {@link Weapon}). */
+        record WeaponMastery(int weaponTypeId, int percent) implements Effect {
+        }
+
         /** Esquive {@code percent} % des coups au contact, en reculant de {@code cells} cases. */
         record Dodge(int percent, int cells) implements Effect {
         }

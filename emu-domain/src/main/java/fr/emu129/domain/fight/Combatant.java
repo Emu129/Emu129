@@ -22,13 +22,20 @@ public sealed interface Combatant {
     /**
      * Un personnage de joueur, avec les objets visibles qu'il porte.
      *
-     * @param mount dragodinde qu'il chevauche ; vide s'il combat à pied
+     * @param mount  dragodinde qu'il chevauche ; vide s'il combat à pied
+     * @param weapon arme portée ; vide s'il frappe à mains nues
      */
-    record Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount) implements Combatant {
+    record Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount,
+                  Optional<Weapon> weapon) implements Combatant {
         public Player {
             Objects.requireNonNull(character, "character");
             Objects.requireNonNull(accessories, "accessories");
             Objects.requireNonNull(mount, "mount");
+            Objects.requireNonNull(weapon, "weapon");
+        }
+
+        public Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount) {
+            this(character, accessories, mount, Optional.empty());
         }
 
         public Player(PlayerCharacter character, Accessories accessories) {

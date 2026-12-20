@@ -58,9 +58,12 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.fight.challenge.ChallengeUpdate;
 import fr.emu129.domain.fight.challenge.FightChallenges;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -404,7 +407,8 @@ public final class FightService implements FightUseCase {
     }
 
     private Fighter playerFighter(OnlinePlayer player, int cellId) {
-        CharacterSheet sheet = inventories.sheetOf(player.character(), inventories.of(player.character().id()));
+        Inventory inventory = inventories.of(player.character().id());
+        CharacterSheet sheet = inventories.sheetOf(player.character(), inventory);
         Characteristics stats = sheet.characteristics();
         Resistances resistances = new Resistances(stats.total(Stat.NEUTRAL_RESISTANCE_PERCENT),
                 stats.total(Stat.EARTH_RESISTANCE_PERCENT), stats.total(Stat.FIRE_RESISTANCE_PERCENT),
@@ -423,11 +427,17 @@ public final class FightService implements FightUseCase {
         }
         int maxLife = Math.max(1, stats.maxLife());
         return new Fighter(player.character().id().value(), FightTeam.CHALLENGERS,
-                new Combatant.Player(sheet.character(), player.accessories(), player.mount()),
+                new Combatant.Player(sheet.character(), player.accessories(), player.mount(), weaponOf(inventory)),
                 sheet.character().level().value(),
                 cellId, Math.clamp(stats.life(), 1, maxLife), maxLife, Math.max(0, stats.actionPoints()),
                 Math.max(0, stats.movementPoints()), stats.initiative(), resistances, fighterStats, spells, false,
                 false);
+    }
+
+    /** L'arme portée, avec ses effets d'exemplaire (forgemagie comprise) ; vide à mains nues. */
+    private Optional<Weapon> weaponOf(Inventory inventory) {
+        return inventory.equippedIn(EquipmentSlot.WEAPON).flatMap(item -> combatData.findWeapon(item.template().id())
+                .map(stats -> new Weapon(item.template().id(), item.template().typeId(), stats, item.effects())));
     }
 
     private Fighter monsterFighter(long id, MonsterGroup.Member member, int cellId) {
@@ -756,6 +766,33 @@ public final class FightService implements FightUseCase {
             }
         });
         return cast[0];
+    }
+
+    @Override
+    public boolean attackWithWeapon(CharacterId characterId, int cellId) {
+        boolean[] attacked = new boolean[1];
+        withFight(characterId, running -> {
+            Fight fight = running.fight();
+            if (fight.state() != Fight.State.ACTIVE) {
+                return;
+            }
+            Optional<SpellLevel> bareHands = combatData.findSpell(Weapon.SPELL_ID).flatMap(spell -> spell.level(1));
+            if (bareHands.isEmpty()) {
+                return;
+            }
+            SpellCasting.Outcome outcome = SpellCasting.closeCombat(fight, running.grid(), characterId.value(),
+                    bareHands.get(), cellId, random);
+            if (outcome instanceof SpellCasting.Outcome.Cast done) {
+                attacked[0] = true;
+                notifyPlayers(running, new GameNotification.SpellCast(characterId.value(), Weapon.SPELL_ID,
+                        done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events(),
+                        SpellAnimation.NONE));
+                running.challenges().ifPresent(challenges -> showChallenges(running, challenges.spellCast(fight,
+                        characterId.value(), done.level(), done.kind(), done.events())));
+                afterAction(running, characterId.value(), done.endsTurn());
+            }
+        });
+        return attacked[0];
     }
 
     private SpellAnimation animationOf(int spellId) {

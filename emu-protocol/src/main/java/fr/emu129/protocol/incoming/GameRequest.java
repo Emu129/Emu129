@@ -78,6 +78,10 @@ public sealed interface GameRequest extends ClientMessage {
     record SpellCastRequest(int spellId, int cellId) implements GameRequest {
     }
 
+    /** GA303 cellule : frapper avec son arme (ou à mains nues) pendant son tour de combat. */
+    record CloseCombatRequest(int cellId) implements GameRequest {
+    }
+
     /** GKK : le client a terminé l'action annoncée (fin d'animation du déplacement). */
     record ActionFinished(int actionId) implements GameRequest {
     }

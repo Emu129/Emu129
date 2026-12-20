@@ -40,7 +40,50 @@ public final class SpellCasting {
             return new Outcome.Refused(refusal.get());
         }
         Fighter caster = fight.fighter(casterId).orElseThrow();
-        SpellLevel level = caster.spell(spellId).orElseThrow();
+        return castLevel(fight, grid, caster, caster.spell(spellId).orElseThrow(), targetCell, random);
+    }
+
+    /**
+     * Un coup d'arme (ou à mains nues) : comme un sort, avec le coût, la portée, les taux et les effets de l'arme
+     * portée (voir {@link Weapon}), ou du coup de poing {@code bareHands} sans arme. L'échec critique termine le
+     * tour.
+     *
+     * @param bareHands le coup de poing (sort 0), pour un combattant sans arme
+     */
+    public static Outcome closeCombat(Fight fight, FightGrid grid, long casterId, SpellLevel bareHands,
+                                      int targetCell, RandomGenerator random) {
+        Objects.requireNonNull(fight, "fight");
+        Objects.requireNonNull(grid, "grid");
+        Objects.requireNonNull(bareHands, "bareHands");
+        Objects.requireNonNull(random, "random");
+        Optional<Fighter> found = fight.fighter(casterId);
+        if (found.isEmpty()) {
+            return new Outcome.Refused(CastRefusal.NOT_YOUR_TURN);
+        }
+        SpellLevel level = closeCombatLevel(fight, found.get(), bareHands);
+        Optional<CastRefusal> refusal = fight.closeCombatRefusal(casterId, level, targetCell, grid);
+        if (refusal.isPresent()) {
+            return new Outcome.Refused(refusal.get());
+        }
+        return castLevel(fight, grid, found.get(), level, targetCell, random);
+    }
+
+    /** Le coup d'arme du combattant : son arme, avec son habileté et ses maîtrises, ou le coup de poing. */
+    static SpellLevel closeCombatLevel(Fight fight, Fighter caster, SpellLevel bareHands) {
+        if (!(caster.combatant() instanceof Combatant.Player player) || player.weapon().isEmpty()) {
+            return bareHands;
+        }
+        Weapon weapon = player.weapon().get();
+        int mastery = fight.buffs(caster.id()).stream().map(Buff::effect)
+                .filter(effect -> effect instanceof Buff.Effect.WeaponMastery found
+                        && found.weaponTypeId() == weapon.typeId())
+                .mapToInt(effect -> ((Buff.Effect.WeaponMastery) effect).percent()).sum();
+        return weapon.asSpellLevel(Weapon.ability(player.character().breed(), weapon.typeId()) + mastery);
+    }
+
+    private static Outcome castLevel(Fight fight, FightGrid grid, Fighter caster, SpellLevel level, int targetCell,
+                                     RandomGenerator random) {
+        long casterId = caster.id();
         fight.recordCast(casterId, level, targetCell);
         List<Event> events = new ArrayList<>();
         int failureRate = criticalFailureRate(level.criticalFailureRate(),
@@ -232,6 +275,9 @@ public final class SpellCasting {
             }
             case EffectKind.MultiplyDamage multiply -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
                     turns(fight, target, effect), new Buff.Effect.DamageMultiplier(Math.max(1, roll))), events);
+            case EffectKind.WeaponMastery mastery -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.WeaponMastery(effect.param1(), effect.param2())),
+                    events);
             case EffectKind.BoostSpell boost -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
                     turns(fight, target, effect), new Buff.Effect.SpellBoost(effect.param1(), effect.param3())), events);
             case EffectKind.DodgeHits dodge -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
@@ -475,7 +521,8 @@ public final class SpellCasting {
      */
     private static Fighter redirected(Fight fight, Fighter caster, Fighter target, int spellId) {
         int grade = caster.spell(spellId).map(SpellLevel::grade).orElse(1);
-        boolean reflected = fight.buffs(target.id()).stream().map(Buff::effect)
+        // le renvoi de sort ne renvoie pas les coups d'arme
+        boolean reflected = spellId != Weapon.SPELL_ID && fight.buffs(target.id()).stream().map(Buff::effect)
                 .anyMatch(found -> found instanceof Buff.Effect.SpellReflection reflection
                         && grade <= reflection.maxGrade());
         if (reflected) {
@@ -1002,6 +1049,10 @@ public final class SpellCasting {
         }
 
         /** Le sort param1 fait param3 dommages de plus. */
+        /** Maîtrise d'arme (165) : les coups du type d'arme param1 font param2 % de dégâts en plus. */
+        record WeaponMastery() implements EffectKind {
+        }
+
         record BoostSpell() implements EffectKind {
         }
 
@@ -1100,6 +1151,7 @@ public final class SpellCasting {
                 case 106 -> new ReflectSpells();
                 case 114 -> new MultiplyDamage();
                 case 293 -> new BoostSpell();
+                case 165 -> new WeaponMastery();
                 case 9 -> new DodgeHits();
                 case 405 -> new KillAndSummon();
                 case 765 -> new Sacrifice();

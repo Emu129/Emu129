@@ -17,6 +17,7 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.spell.SpellEffect;
@@ -351,6 +352,10 @@ final class SessionPlayerConnection implements PlayerConnection {
     private void showSpell(GameNotification.SpellCast spell) {
         long caster = spell.casterId();
         sink.send(new InGameResponse.FightActionStarted(caster));
+        if (spell.spellId() == Weapon.SPELL_ID) {
+            showCloseCombat(spell);
+            return;
+        }
         if (spell.kind() == SpellCasting.Kind.CRITICAL_FAILURE) {
             sink.send(new InGameResponse.CriticalFailure(caster, spell.spellId()));
         } else {
@@ -362,6 +367,22 @@ final class SessionPlayerConnection implements PlayerConnection {
         }
         spell.events().forEach(event -> showEvent(caster, event));
         sink.send(new InGameResponse.ActionPointsUsed(caster, spell.actionPoints()));
+        sink.send(new InGameResponse.SpellActionFinished(caster));
+    }
+
+    /** Un coup d'arme (ou à mains nues) : ses propres paquets 303, 304 et 305, puis ses effets comme un sort. */
+    private void showCloseCombat(GameNotification.SpellCast attack) {
+        long caster = attack.casterId();
+        if (attack.kind() == SpellCasting.Kind.CRITICAL_FAILURE) {
+            sink.send(new InGameResponse.CloseCombatCriticalFailure(caster));
+        } else {
+            if (attack.kind() == SpellCasting.Kind.CRITICAL_HIT) {
+                sink.send(new InGameResponse.CloseCombatCriticalHit(caster));
+            }
+            sink.send(new InGameResponse.CloseCombatShown(caster, attack.cellId()));
+        }
+        attack.events().forEach(event -> showEvent(caster, event));
+        sink.send(new InGameResponse.ActionPointsUsed(caster, attack.actionPoints()));
         sink.send(new InGameResponse.SpellActionFinished(caster));
     }
 
@@ -439,6 +460,9 @@ final class SessionPlayerConnection implements PlayerConnection {
             case Buff.Effect.SpellReflection reflection -> param2 = String.valueOf(reflection.maxGrade());
             case Buff.Effect.Sacrifice sacrifice -> {
                 // rien à préciser
+            }
+            case Buff.Effect.WeaponMastery mastery -> {
+                // type d'arme et pourcentage : les paramètres du sort, que le client affiche tels quels
             }
             case Buff.Effect.Appearance appearance -> {
                 sink.send(new InGameResponse.AppearanceChanged(buff.casterId(), targetId, appearance.defaultGfxId(),

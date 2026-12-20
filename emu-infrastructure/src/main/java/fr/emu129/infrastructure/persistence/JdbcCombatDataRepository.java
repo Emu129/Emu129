@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.CombatDataRepository;
+import fr.emu129.domain.item.WeaponStats;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
@@ -30,6 +31,7 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
 
     private final JdbcTemplate jdbc;
     private final Map<Integer, Optional<Spell>> spells = new ConcurrentHashMap<>();
+    private final Map<Integer, Optional<WeaponStats>> weapons = new ConcurrentHashMap<>();
 
     public JdbcCombatDataRepository(JdbcTemplate jdbc) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
@@ -89,6 +91,19 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
                 row.getInt("param_3"), row.getInt("duration"), row.getInt("chance"), dice == null ? "" : dice,
                 new AreaOfEffect(shape == null || shape.isEmpty() ? 'P' : shape.charAt(0), row.getInt("zone_size")),
                 new EffectTargets(row.getInt("targets")));
+    }
+
+    @Override
+    public Optional<WeaponStats> findWeapon(int templateId) {
+        return weapons.computeIfAbsent(templateId, id -> jdbc.query("""
+                        SELECT action_point_cost, min_range, max_range, critical_hit_rate, critical_failure_rate,
+                               critical_hit_bonus, line_only, line_of_sight
+                        FROM weapon_templates WHERE template_id = ?""",
+                (row, rowNumber) -> new WeaponStats(row.getInt("action_point_cost"), row.getInt("min_range"),
+                        row.getInt("max_range"), row.getInt("critical_hit_rate"),
+                        row.getInt("critical_failure_rate"), row.getInt("critical_hit_bonus"),
+                        row.getBoolean("line_only"), row.getBoolean("line_of_sight")), id)
+                .stream().findFirst());
     }
 
     @Override

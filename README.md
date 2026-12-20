@@ -144,6 +144,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   (Zombie, Statue, Désigné volontaire, Cruel, Intouchable, Économe, Élémentaire, Hardi, Duel, Partage…) ; pas encore
   Jardinier, Fossoyeur, Casino Royal, Araknophile, Barbare, Mystique, Contamination et Les mules d'abord. Le bonus des
   étoiles et des challenges réussis s'ajoute à l'expérience et à la prospection de l'équipe pour le butin.
+- Attaques à l'arme : la case de l'arme dans la barre de sorts frappe avec l'arme portée (ou à mains nues, sort 0
+  « Coup de poing »), avec son coût en PA, sa portée, ses taux et son bonus de coup critique (table `weapon_templates`,
+  recopiée du client) et les effets de l'exemplaire porté, forgemagie comprise. Dégâts selon l'habileté de la classe
+  (90 %, 95 ou 100 % pour ses armes de prédilection) plus les maîtrises d'arme (effet 165). Le bâton touche aussi les
+  deux cases de part et d'autre de la cible, le marteau la croix autour d'elle. Un échec critique termine le tour.
 - Effets de sort en combat : chaque sort joue son animation du client (sauf en échec critique). Effets qui durent,
   comptés en tours du porteur : bonus et malus (PA, PM, vitalité, portée, dommages, soins, coups critiques,
   caractéristiques, réductions de dommages), vols de caractéristiques, poisons (dont le poison de PA), armures,
@@ -290,7 +295,7 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- combat : attaques à l'arme équipée, quelques derniers effets de sort, effets d'équipement ignorés en combat
+- combat : quelques derniers effets de sort, effets d'équipement ignorés en combat
   (réductions de dommages 183 et 184…), derniers challenges ;
 - quêtes ;
 - mode marchand et hôtels de vente, alignement et grades, guildes.

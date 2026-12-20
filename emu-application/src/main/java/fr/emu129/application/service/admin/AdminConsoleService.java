@@ -137,6 +137,21 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                                Optional<IdentityCommands> identityCommands,
                                Optional<MountCommands> mountCommands, Optional<JobCommands> jobCommands,
                                Optional<QuestCommands> questCommands) {
+        this(presence, maps, teleport, gifts, mapCommands, progressions, combatCommands, fights, dungeons,
+                playerCommands, characterCommands, worldEdits, identityCommands, mountCommands, jobCommands,
+                questCommands, Optional.empty());
+    }
+
+    /** @param forgeCommands forgemagie réussie à coup sûr sur un objet porté (FM) */
+    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions,
+                               CombatCommands combatCommands, Optional<FightService> fights,
+                               Optional<Dungeons> dungeons, Optional<PlayerCommands> playerCommands,
+                               Optional<CharacterCommands> characterCommands,
+                               Optional<WorldEditCommands> worldEdits,
+                               Optional<IdentityCommands> identityCommands,
+                               Optional<MountCommands> mountCommands, Optional<JobCommands> jobCommands,
+                               Optional<QuestCommands> questCommands, Optional<ForgeCommands> forgeCommands) {
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.fights = Objects.requireNonNull(fights, "fights");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -203,6 +218,14 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         mountCommands.ifPresent(this::registerMountCommands);
         jobCommands.ifPresent(this::registerJobCommands);
         questCommands.ifPresent(this::registerQuestCommands);
+        forgeCommands.ifPresent(this::registerForgeCommands);
+    }
+
+    private void registerForgeCommands(ForgeCommands forge) {
+        register(new Command("FM", "FM <emplacement> <caractéristique> <points> | FM ARME <élément> [1|25|50]",
+                "forgemagie réussie à coup sûr sur un objet porté (toi par défaut, sinon [personnage] à la fin) : "
+                        + "ajouter des points à une caractéristique, même au-delà du maximum, ou rendre une arme "
+                        + "élémentaire", forge::forge), "FORGEMAGIE");
     }
 
     private void registerQuestCommands(QuestCommands quests) {

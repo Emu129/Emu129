@@ -31,6 +31,7 @@ import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
+import fr.emu129.application.service.admin.ForgeCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
@@ -73,6 +74,7 @@ class InventoryServicesTest {
     private static final int CROW_HAT = 10958;
     private static final int SET_CAPE = 2414;
     private static final int SET_RING = 2419;
+    private static final int SWORD = 40;
     /** Coiffe du Bouftou, cape et anneau : +10 force à deux objets, +20 force et +1 PA à trois. */
     private static final ItemSet SET = new ItemSet(1, "Panoplie du Bouftou", List.of(HAT, SET_CAPE, SET_RING),
             Map.of(2, List.of(ItemEffect.fixed(118, 10)),
@@ -98,6 +100,8 @@ class InventoryServicesTest {
             new ItemTemplate(OTHER_HAT, "Coiffe du Tofu", 16, ItemSuperType.HAT, 1, 5, 800, List.of()),
             new ItemTemplate(HIGH_LEVEL_HAT, "Coiffe de Maître", 16, ItemSuperType.HAT, 150, 5, 90000, List.of()),
             new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15, List.of()),
+            new ItemTemplate(SWORD, "Épée de Boisaille", 6, ItemSuperType.WEAPON, 1, 5, 100,
+                    List.of(new ItemEffect(100, 10, 20))),
             new ItemTemplate(CROW_HAT, "Casque du Corbeau Noir", 16, ItemSuperType.HAT, 1, 0, 2900, List.of()))
             .saveSet(SET).cosmetics(CROW_HAT);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
@@ -115,6 +119,17 @@ class InventoryServicesTest {
                     new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
             progressions,
             new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives));
+    private final AdminConsoleService forgeConsole = new AdminConsoleService(presence, maps,
+            new TeleportService(presence, maps, characters, events),
+            new Gifts(templates, inventories, new SplittableRandom(1)),
+            new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(),
+                    new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
+                    new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
+            progressions,
+            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives),
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.of(new ForgeCommands(inventories, progressions)));
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
             new Consumables(presence, lives, progressions, spellbooks, inventories,
                     new Gifts(templates, inventories, new SplittableRandom(1)),
@@ -243,6 +258,54 @@ class InventoryServicesTest {
         assertThat(console.execute(admin.id(), "ITEM").lines()).singleElement()
                 .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
         assertThat(items()).isEmpty();
+    }
+
+    @Test
+    void gameMastersForgeAWornItemWithoutFailingAndBeyondItsMaximum() {
+        console.execute(admin.id(), "ITEM 8243 MAX");
+        ItemId hat = items().getFirst().id();
+        manage.moveItem(admin.id(), hat.value(), EquipmentSlot.HAT.position());
+        adminConnection.received().clear();
+
+        assertThat(forgeConsole.execute(admin.id(), "FM COIFFE VITA 50").lines()).singleElement()
+                .satisfies(line -> assertThat(line.text()).isEqualTo("Coiffe du Bouftou de Gardien : +50 VITA."));
+        assertThat(forgeConsole.execute(admin.id(), "fm coiffe pa 1").lines()).singleElement()
+                .satisfies(line -> assertThat(line.text()).contains("+1 PA"));
+
+        assertThat(items().getFirst().id()).isEqualTo(hat);
+        assertThat(items().getFirst().slot()).contains(EquipmentSlot.HAT);
+        assertThat(items().getFirst().effects()).containsExactly(ItemEffect.fixed(125, 70), ItemEffect.fixed(111, 1));
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.ItemChanged.class);
+        assertThat(adminConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
+                .last().satisfies(changed -> assertThat(((GameNotification.CharacteristicsChanged) changed).sheet()
+                        .characteristics().maxLife()).isEqualTo(120));
+    }
+
+    @Test
+    void gameMastersTurnTheNeutralDamageOfAWornWeaponIntoAnElement() {
+        console.execute(admin.id(), "ITEM 40 MAX");
+        ItemId sword = items().getFirst().id();
+        manage.moveItem(admin.id(), sword.value(), EquipmentSlot.WEAPON.position());
+
+        assertThat(forgeConsole.execute(admin.id(), "FM ARME FEU").lines()).singleElement()
+                .satisfies(line -> assertThat(line.text()).contains("feu (85 % gardés)"));
+        assertThat(items().getFirst().effects()).containsExactly(new ItemEffect(99, 8, 17));
+        assertThat(forgeConsole.execute(admin.id(), "FM ARME EAU").lines()).singleElement()
+                .satisfies(line -> assertThat(line.text()).isEqualTo("Épée de Boisaille n'a pas de dégâts neutres à changer."));
+    }
+
+    @Test
+    void forgeCommandExplainsWhatIsWrong() {
+        assertThat(forgeConsole.execute(admin.id(), "FM COIFFE VITA 10").lines()).singleElement()
+                .satisfies(line -> assertThat(line.text()).isEqualTo("Gardien ne porte rien sur cet emplacement."));
+        assertThat(forgeConsole.execute(admin.id(), "FM TETE VITA 10").lines()).singleElement()
+                .satisfies(line -> assertThat(line.text()).startsWith("Emplacement inconnu « TETE »"));
+        assertThat(forgeConsole.execute(admin.id(), "FM COIFFE CHARISME 10").lines()).singleElement()
+                .satisfies(line -> assertThat(line.text()).startsWith("Caractéristique inconnue « CHARISME »"));
+        assertThat(forgeConsole.execute(admin.id(), "FM COIFFE VITA 0").lines()).singleElement()
+                .satisfies(line -> assertThat(line.text()).startsWith("Usage : FM <emplacement>"));
+        assertThat(forgeConsole.execute(admin.id(), "FM COIFFE VITA 10 Personne").lines()).singleElement()
+                .satisfies(line -> assertThat(line.text()).isEqualTo("Aucun personnage nommé Personne."));
     }
 
     @Test

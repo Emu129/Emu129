@@ -54,6 +54,7 @@ import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.chat.ChatCommandService;
 import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.admin.CombatCommands;
+import fr.emu129.application.service.admin.ForgeCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.admin.MountCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
@@ -292,7 +293,8 @@ class ApplicationConfiguration {
                 Optional.of(new IdentityCommands(titles, progressions)),
                 Optional.of(new MountCommands(mounts, progressions)),
                 Optional.of(new JobCommands(jobs, progressions)),
-                Optional.of(new QuestCommands(quests, progressions)));
+                Optional.of(new QuestCommands(quests, progressions)),
+                Optional.of(new ForgeCommands(inventories, progressions)));
     }
 
     @Bean

@@ -239,6 +239,28 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void npcDialogsAreCompletedFromPublicSources() {
+        // EMU129-7 : Bowisse propose aussi de parler de l'ordre du cul botté, qui enchaîne sur sa question.
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+
+        assertThat(npcs.findQuestion(29).orElseThrow().answers()).contains(81, 82, 326, 377);
+        assertThat(npcs.findAnswer(81).orElseThrow().actions()).containsExactly(new AnswerAction.AskQuestion(85));
+        assertThat(npcs.findQuestion(85).orElseThrow().answers()).contains(630);
+    }
+
+    @Test
+    void npcsMovedOffBlockedCellsStandOnWalkableCells() {
+        // EMU129-7 : les PNJ placés depuis StarLoco sur une cellule non praticable sont décalés à côté.
+        List<Map<String, Object>> placements = jdbc.queryForList("""
+                SELECT map_id, cell_id FROM npc_placements WHERE template_id IN (38, 40, 41, 43, 47, 1220)""");
+        assertThat(placements).hasSize(6).allSatisfy(placement -> {
+            int mapId = ((Number) placement.get("map_id")).intValue();
+            MapLayout layout = MapLayout.of(maps.findById(mapId).orElseThrow());
+            assertThat(layout.isWalkable(((Number) placement.get("cell_id")).intValue())).isTrue();
+        });
+    }
+
+    @Test
     void dutyFreeSellersWearSomethingVisible() {
         // Vendeurs créés pour le Duty Free (2000 et plus) : sans coiffe, cape, familier ni bouclier, ils apparaissent
         // nus (l'arme ne se voit pas sur le personnage). Les PNJ officiels restent comme sur l'officiel.

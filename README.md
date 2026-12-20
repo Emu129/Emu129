@@ -11,7 +11,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Entrée en jeu, déplacements, changements de carte par les bords, les portes et les escaliers.
 - Discussion sur tous les canaux, messages privés.
 - PNJ et groupes de monstres sur les cartes ; les groupes se promènent tout seuls.
-- Dialogues des PNJ, avec les réponses qui enchaînent ou téléportent.
+- Dialogues des PNJ, avec les réponses qui enchaînent ou téléportent. Les enchaînements absents du client sont
+  repris de la base publique StarLoco quand le serveur sait faire tout ce que la réponse demande
+  (`tools/generate_dialog_migrations.py`).
 - Zaaps : tous connus et gratuits. Un zaap ne propose que ceux de sa super-zone (continent amaknien, Incarnam, Duty Free).
 - Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les

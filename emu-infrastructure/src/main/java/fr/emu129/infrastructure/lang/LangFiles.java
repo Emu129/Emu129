@@ -37,7 +37,8 @@ import fr.emu129.infrastructure.lang.script.Statement.SetMember;
  *
  * <p>Le client garde chaque fichier en cache selon le numéro annoncé par versions_&lt;langue&gt;.txt : ce numéro
  * est donc calculé à partir du texte, pour qu'une modification soit toujours rechargée. Le fichier « servers »
- * reçoit en plus l'entrée de notre serveur.
+ * reçoit en plus l'entrée de notre serveur. Dans tous les textes, ${server.name} et ${server.website} sont
+ * remplacés par le nom et l'adresse du site de notre serveur.
  */
 public final class LangFiles {
 
@@ -45,6 +46,8 @@ public final class LangFiles {
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2}");
     private static final Pattern NAME = Pattern.compile("[A-Za-z]+");
     private static final String SERVERS = "servers";
+    private static final String NAME_PLACEHOLDER = "${server.name}";
+    private static final String WEBSITE_PLACEHOLDER = "${server.website}";
     private static final String TEXT_SUFFIX = ".txt";
     /** Plage des versions calculées : au-dessus de celles d'Ankama, qui restent sous 1000. */
     private static final int VERSION_BASE = 10_000;
@@ -103,14 +106,21 @@ public final class LangFiles {
         }
     }
 
-    /** Le texte compilé : la source, plus notre serveur pour le fichier « servers ». */
+    /** Le texte compilé : la source, avec le nom et le site du serveur, plus son entrée pour le fichier « servers ». */
     private String source(String language, String name) {
-        String text = new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8);
+        String text = new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8)
+                .replace(NAME_PLACEHOLDER, escape(server.name()))
+                .replace(WEBSITE_PLACEHOLDER, escape(server.website()));
         if (!name.equals(SERVERS)) {
             return text;
         }
         return text + (text.isEmpty() || text.endsWith("\n") ? "" : "\n")
                 + ScriptWriter.write(List.of(serverEntry(language)));
+    }
+
+    /** Le texte tel qu'il s'écrit entre les guillemets d'une chaîne de la source. */
+    private static String escape(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     /** SR[id] = {rlng: [], date, c, t, p, l, n, d}, comme les entrées d'Ankama. */

@@ -38,6 +38,7 @@ emu:
     description: Serveur local.
     image: ""                      # numéro d'une illustration du client (clips/artworks/servers) ou chemin d'un .swf
     news-feed: ""                  # flux RSS du site (https://…/news.xml) pour les news de l'écran de connexion ; vide : table login_news
+    website: https://dofus.rawz06.fr   # site du serveur, sans / final : les liens du client (compte, aide…) y mènent
   client:
     directory: ""                  # dossier du client (celui de Dofus.exe), pour y installer l'illustration
   world:

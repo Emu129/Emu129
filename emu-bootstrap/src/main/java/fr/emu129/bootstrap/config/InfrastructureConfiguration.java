@@ -230,7 +230,7 @@ class InfrastructureConfiguration {
     LangFiles langFiles(EmuProperties properties) {
         return new LangFiles(Path.of(properties.lang().directory()).toAbsolutePath().normalize(),
                 new ServerIdentity(properties.login().serverId(), properties.server().name(),
-                        properties.server().description()));
+                        properties.server().description(), properties.server().website()));
     }
 
     @Bean

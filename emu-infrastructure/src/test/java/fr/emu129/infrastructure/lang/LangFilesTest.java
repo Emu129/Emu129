@@ -26,7 +26,8 @@ import fr.emu129.infrastructure.lang.script.SwfScriptReader;
 
 class LangFilesTest {
 
-    private static final ServerIdentity SERVER = new ServerIdentity(1, "Mon serveur", "Rien que pour moi");
+    private static final ServerIdentity SERVER = new ServerIdentity(1, "Mon serveur", "Rien que pour moi",
+            "https://example.org");
     private static final Pattern ENTRY = Pattern.compile("([A-Za-z]+),fr,(\\d+)");
 
     @TempDir
@@ -65,7 +66,8 @@ class LangFilesTest {
 
     @Test
     void serverListVersionChangesWithTheServerName() {
-        LangFiles renamed = new LangFiles(directory, new ServerIdentity(1, "Autre nom", ""));
+        LangFiles renamed = new LangFiles(directory, new ServerIdentity(1, "Autre nom", "",
+                "https://example.org"));
 
         assertThat(renamed.versions("fr").orElseThrow()).isNotEqualTo(lang.versions("fr").orElseThrow());
     }
@@ -96,6 +98,20 @@ class LangFilesTest {
     }
 
     @Test
+    void textsGetTheNameAndTheWebsiteOfTheServer() throws IOException {
+        Files.writeString(text.resolve("extra_fr.txt"),
+                "LOGIN_ACCOUNT = \"Compte ${server.name}\";\nLINK = \"${server.website}/account/\";\n");
+        LangFiles quoted = new LangFiles(directory, new ServerIdentity(1, "Le \"Bouftou\" \\o/", "",
+                "https://example.org"));
+        int version = version(quoted, "extra");
+
+        assertThat(SwfScriptReader.read(quoted.swf("extra", "fr", version).orElseThrow())).contains(
+                new SetVariable("LOGIN_ACCOUNT", new StringValue("Compte Le \"Bouftou\" \\o/")),
+                new SetVariable("LINK", new StringValue("https://example.org/account/")));
+        assertThat(version(lang, "extra")).isNotEqualTo(version);
+    }
+
+    @Test
     void ignoresOtherVersionsUnknownFilesAndLanguages() {
         assertThat(lang.swf("guilds", "fr", 93)).isEmpty();
         assertThat(lang.swf("shortcuts", "fr", version("guilds"))).isEmpty();
@@ -113,7 +129,11 @@ class LangFilesTest {
     }
 
     private int version(String name) {
-        Matcher entry = ENTRY.matcher(lang.versions("fr").orElseThrow());
+        return version(lang, name);
+    }
+
+    private static int version(LangFiles files, String name) {
+        Matcher entry = ENTRY.matcher(files.versions("fr").orElseThrow());
         while (entry.find()) {
             if (entry.group(1).equals(name)) {
                 return Integer.parseInt(entry.group(2));

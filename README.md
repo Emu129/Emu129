@@ -282,6 +282,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   [site](https://github.com/Emu129/Emu129-site), `https://dofus.rawz06.fr/news.xml`, pour que les news écrites sur le
   site s'affichent aussi en jeu. Le flux est relu toutes les cinq minutes ; s'il ne répond pas, les dernières news lues
   restent, et à défaut celles de `login_news`. Les encarts du bas viennent toujours de la base.
+- Nom et site du serveur : Emu129 est l'émulateur, le serveur de jeu a son propre nom (`emu.server.name`, variable
+  `EMU_SERVER_NAME`, par exemple « Alaxar ») et son site (`emu.server.website`, variable `EMU_SERVER_WEBSITE`,
+  `https://dofus.rawz06.fr` par défaut). Le client les affiche (« Compte Alaxar ») et ses liens (S'inscrire, Mot de passe
+  oublié, aide, téléchargement, changelog…) mènent aux pages de ce site.
 - Comptes sur le site : le serveur sert sur son port HTTP (8080) l'API des pages **Mon compte** et **Administration**
   du [site](https://github.com/Emu129/Emu129-site), qui la relaie sur `/api/`. Un joueur s'y connecte avec ses
   identifiants du jeu, voit ses personnages, change son mot de passe et sa question secrète. Un maître du jeu y crée
@@ -416,6 +420,7 @@ tout fichier modifié. Il n'y a donc rien à générer ni à committer en plus.
   vides sont permis.
 - `lang/versions_fr.txt` (celui d'Ankama) ne sert plus qu'à l'ordre des fichiers ; ses numéros sont ignorés.
   Un nouveau fichier `lang/text/<nom>_fr.txt` est annoncé après les autres.
+- `${server.name}` et `${server.website}` y sont remplacés par le nom et le site du serveur (`emu.server`).
 - Une erreur de syntaxe fait échouer le build (test `LangTextFilesTest`) avec le fichier, la ligne et la
   colonne.
 

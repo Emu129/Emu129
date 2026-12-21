@@ -108,12 +108,16 @@ public record EmuProperties(
      * @param newsFeed    adresse d'un flux RSS (celui du site, par exemple https://dofus.rawz06.fr/news.xml) dont
      *                    les news remplacent celles de la table login_news sur l'écran de connexion ; vide pour
      *                    garder la base
+     * @param website     adresse du site du serveur, sans « / » final : les liens du client (compte, aide,
+     *                    téléchargement…) y mènent
      */
     public record Server(
             @NotBlank @DefaultValue("Emu 1.29") String name,
             @NotNull @DefaultValue("Serveur local.") String description,
             @NotNull @DefaultValue("") String image,
-            @NotNull @Pattern(regexp = "^(https?://\\S+)?$") @DefaultValue("") String newsFeed) {
+            @NotNull @Pattern(regexp = "^(https?://\\S+)?$") @DefaultValue("") String newsFeed,
+            @NotNull @Pattern(regexp = "^https?://[^\\s\"'<>\\\\]*[^\\s\"'<>\\\\/]$")
+            @DefaultValue("https://dofus.rawz06.fr") String website) {
     }
 
     /**

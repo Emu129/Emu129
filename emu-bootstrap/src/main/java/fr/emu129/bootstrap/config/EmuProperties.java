@@ -30,7 +30,8 @@ public record EmuProperties(
         @Valid @DefaultValue Client client,
         @Valid @DefaultValue World world,
         @Valid @DefaultValue Jobs jobs,
-        @Valid @DefaultValue Plugins plugins) {
+        @Valid @DefaultValue Plugins plugins,
+        @Valid @DefaultValue Web web) {
 
     private static final String IPV4 = "^\\d{1,3}(\\.\\d{1,3}){3}$";
 
@@ -153,5 +154,43 @@ public record EmuProperties(
     public record Plugins(
             @NotNull @DefaultValue List<String> enabled,
             @NotNull @DefaultValue Map<String, Map<String, String>> settings) {
+    }
+
+    /** Le site : connexion par un fournisseur d'identité (Authelia) en plus des identifiants du jeu. */
+    public record Web(@Valid @DefaultValue Oidc oidc) {
+    }
+
+    /**
+     * Connexion au site en OpenID Connect (Authelia, Keycloak…), désactivée par défaut. Le joueur connecté ainsi a
+     * une session du site comme les autres : la page /play le fait entrer en jeu sans mot de passe.
+     *
+     * @param enabled        vrai pour proposer le bouton sur la page Mon compte
+     * @param issuer         adresse du fournisseur, par exemple https://auth.exemple.fr (sa découverte est lue sur
+     *                       /.well-known/openid-configuration)
+     * @param clientId       identifiant du client déclaré chez le fournisseur
+     * @param clientSecret   secret de ce client (envoyé en client_secret_basic)
+     * @param redirectUri    adresse de retour déclarée chez le fournisseur : https://&lt;site&gt;/api/oidc/callback
+     * @param scopes         portées demandées
+     * @param usernameClaim  information qui donne le nom du compte du jeu (preferred_username pour Authelia)
+     * @param allowedGroup   si non vide, seuls les membres de ce groupe (information groups) peuvent se connecter
+     * @param createAccounts vrai pour créer le compte du jeu s'il n'existe pas encore (pseudo = nom du compte)
+     * @param buttonLabel    texte du bouton sur le site
+     */
+    public record Oidc(
+            @DefaultValue("false") boolean enabled,
+            @NotNull @Pattern(regexp = "^(https?://\\S+)?$") @DefaultValue("") String issuer,
+            @NotNull @DefaultValue("") String clientId,
+            @NotNull @DefaultValue("") String clientSecret,
+            @NotNull @Pattern(regexp = "^(https?://\\S+)?$") @DefaultValue("") String redirectUri,
+            @NotBlank @DefaultValue("openid profile email groups") String scopes,
+            @NotBlank @DefaultValue("preferred_username") String usernameClaim,
+            @NotNull @DefaultValue("") String allowedGroup,
+            @DefaultValue("false") boolean createAccounts,
+            @NotBlank @DefaultValue("Se connecter avec Authelia") String buttonLabel) {
+
+        @Override
+        public String toString() {
+            return "Oidc[enabled=" + enabled + ", issuer=" + issuer + ", clientId=" + clientId + ", clientSecret=***]";
+        }
     }
 }

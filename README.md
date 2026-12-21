@@ -297,6 +297,39 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   ne vaut que pour ce compte, expire au bout de `emu.network.login-token-time-to-live` (5 minutes) et ne sert qu'une
   fois ; il reste valable le temps de la reconnexion automatique qui suit « Tu viens de déconnecter un personnage
   utilisant déjà ce compte ». Un compte banni est refusé. Le client de bureau garde le login classique.
+- Connexion au site par Authelia (OpenID Connect), désactivée par défaut : la page **Mon compte** propose alors un
+  bouton « Se connecter avec Authelia ». Le joueur s'identifie chez Authelia et revient connecté au site, sur le compte
+  du jeu qui porte son nom d'utilisateur (`preferred_username`, sans tenir compte des majuscules) ; la page `/play` le
+  fait ensuite entrer en jeu sans mot de passe, avec le jeton ci-dessus. Flux « code d'autorisation » avec PKCE, `state`
+  lié au navigateur (cookie `emu129_oidc`, dix minutes, usage unique) et `nonce`. Routes : `GET /api/oidc` (le bouton
+  est-il proposé, et son texte), `GET /api/oidc/login?next=/page/`, `GET /api/oidc/callback`. En cas d'échec, retour sur
+  `/account/?oidc_error=<code>` (`no_game_account`, `not_in_group`, `banned`, `invalid_username`, `invalid_state`,
+  `access_denied`, `provider_unavailable`, `provider_error`, `account_creation_failed`). Réglages `emu.web.oidc.*` :
+  `enabled`, `issuer` (ex. `https://auth.exemple.fr`), `client-id`, `client-secret` (variable
+  `EMU_WEB_OIDC_CLIENTSECRET`), `redirect-uri` (`https://<site>/api/oidc/callback`), `scopes`, `username-claim`,
+  `allowed-group` (réservé aux membres de ce groupe Authelia), `create-accounts` (crée le compte du jeu absent, pseudo =
+  nom du compte, mot de passe aléatoire : un maître du jeu peut lui en donner un), `button-label`. Client à déclarer
+  dans la configuration d'Authelia :
+
+  ```yaml
+  identity_providers:
+    oidc:
+      clients:
+        - client_id: emu129
+          client_name: Emu129
+          client_secret: '$pbkdf2-sha512$…'   # authelia crypto hash generate pbkdf2 --variant sha512
+          authorization_policy: one_factor
+          require_pkce: true
+          pkce_challenge_method: S256
+          redirect_uris:
+            - https://dofus.exemple.fr/api/oidc/callback
+          scopes: [openid, profile, email, groups]
+          grant_types: [authorization_code]
+          response_types: [code]
+          token_endpoint_auth_method: client_secret_basic
+  ```
+
+  Le client de bureau garde le login classique : le mot de passe du jeu reste valable pour lui.
 - Encyclopédie du site : sur le même port, en lecture seule et sans connexion, les monstres (grades, butin, zones),
   les objets (effets, conditions, panoplie, recette, monstres qui les laissent) et les panoplies (objets, bonus) de la
   base monde, pour la page **Encyclopédie** du site. Les textes des effets, les descriptions et les familles de

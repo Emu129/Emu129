@@ -53,6 +53,18 @@ emu:
       start-boost:
         level: 200
         kamas: 1000000
+  web:
+    oidc:                          # connexion au site par Authelia (OpenID Connect), puis au jeu navigateur via /play
+      enabled: false
+      issuer: ""                   # ex. https://auth.exemple.fr
+      client-id: ""
+      client-secret: ""            # variable EMU_WEB_OIDC_CLIENTSECRET plutôt qu'en clair ici
+      redirect-uri: ""             # ex. https://dofus.exemple.fr/api/oidc/callback (à déclarer chez le fournisseur)
+      scopes: openid profile email groups
+      username-claim: preferred_username   # le compte du jeu qui porte ce nom
+      allowed-group: ""            # si renseigné, réservé aux membres de ce groupe
+      create-accounts: false       # true : crée le compte du jeu s'il n'existe pas
+      button-label: Se connecter avec Authelia
 
 spring:
   application:

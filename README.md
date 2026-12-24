@@ -154,9 +154,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   vaincu, jusqu'à dix (200 %) ; il les garde en se promenant ou après une fuite, et repart de zéro quand il
   réapparaît. Challenges : chaque combat contre des monstres en tire un (lang `fightChallenge`), choisi parmi ceux qui
   ont un sens pour les équipes (plusieurs monstres, plusieurs joueurs, les deux sexes…), avec sa cible marquée
-  quand il en désigne une ; il est réussi à la victoire s'il n'a pas échoué entre-temps. 37 challenges sont suivis
-  (Zombie, Statue, Désigné volontaire, Cruel, Intouchable, Économe, Élémentaire, Hardi, Duel, Partage…) ; pas encore
-  Jardinier, Fossoyeur, Casino Royal, Araknophile, Barbare, Mystique, Contamination et Les mules d'abord. Le bonus des
+  quand il en désigne une ; il est réussi à la victoire s'il n'a pas échoué entre-temps. les 46 challenges du client sont suivis
+  (Zombie, Statue, Désigné volontaire, Cruel, Intouchable, Économe, Élémentaire, Hardi, Duel, Partage…) ; Jardinier,
+  Fossoyeur, Casino Royal et Araknophile ne sont tirés que si un joueur connaît le sort demandé, Contamination qu'à
+  plusieurs, Les mules d'abord que si un joueur a plus de dix niveaux de moins que les autres. Le bonus des
   étoiles et des challenges réussis s'ajoute à l'expérience et à la prospection de l'équipe pour le butin.
 - Attaques à l'arme : la case de l'arme dans la barre de sorts frappe avec l'arme portée (ou à mains nues, sort 0
   « Coup de poing »), avec son coût en PA, sa portée, ses taux et son bonus de coup critique (table `weapon_templates`,
@@ -379,7 +380,6 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- combat : derniers challenges ;
 - quêtes ;
 - mode marchand et hôtels de vente, alignement et grades, guildes.
 

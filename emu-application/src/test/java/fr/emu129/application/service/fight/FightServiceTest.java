@@ -62,6 +62,7 @@ import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.fight.challenge.Challenge;
+import fr.emu129.domain.fight.challenge.ChallengeType;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -328,7 +329,7 @@ class FightServiceTest {
         assertThat(shown).hasSize(1);
         Challenge challenge = shown.getFirst().challenge();
         assertThat(challenge.bonus()).isEqualTo(challenge.type().bonus(2));
-        assertThat(challenge.type().fits(1, 2, false)).isTrue();
+        assertThat(challenge.type().fits(new ChallengeType.Teams(1, 2, false, false, Set.of()))).isTrue();
         assertThat(received(witnessConnection, GameNotification.ChallengeShown.class))
                 .as("only the fighters see it").isEmpty();
     }

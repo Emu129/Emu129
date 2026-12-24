@@ -500,6 +500,35 @@ public final class Fight {
         return Optional.empty();
     }
 
+    /**
+     * Ce combattant, dont le tour s'achève, avait ce sort à sa disposition et ne l'a pas lancé : il le connaît,
+     * le délai de relance est passé, il avait assez de PA au début du tour et, pour une invocation, il lui
+     * restait de la place.
+     */
+    public boolean couldHaveCast(long casterId, int spellId) {
+        Fighter caster = fighters.get(casterId);
+        if (caster == null || !isTurnOf(casterId)) {
+            return false;
+        }
+        Optional<SpellLevel> known = caster.spell(spellId);
+        if (known.isEmpty() || castsThisTurn.containsKey(spellId)
+                || cooldowns.getOrDefault(casterId, Map.of()).containsKey(spellId)) {
+            return false;
+        }
+        SpellLevel level = known.get();
+        Set<Integer> states = states(casterId);
+        return states.containsAll(level.requiredStates())
+                && level.forbiddenStates().stream().noneMatch(states::contains)
+                && level.actionPoints() <= remainingActionPoints + actionPointsUsed
+                && (!summonsPlayingCreature(level) || canSummon(casterId));
+    }
+
+    private static boolean summonsPlayingCreature(SpellLevel level) {
+        return level.effects().stream().map(effect -> SpellCasting.EffectKind.of(effect.effectId()))
+                .flatMap(Optional::stream)
+                .anyMatch(kind -> kind instanceof SpellCasting.EffectKind.Summon summon && summon.playing());
+    }
+
     /** Le sort part (même en échec critique) : PA dépensés, lancer compté, délai de relance posé. */
     public void recordCast(long casterId, SpellLevel level, int targetCell) {
         if (!isTurnOf(casterId)) {

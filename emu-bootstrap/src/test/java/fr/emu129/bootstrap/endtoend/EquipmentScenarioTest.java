@@ -54,6 +54,14 @@ class EquipmentScenarioTest extends EndToEndTest {
     }
 
     @Test
+    void aPlayerNeverResistsMoreThanHalfTheDamage() throws Exception {
+        int hat = hat(990305, 210, 80);
+        try (TestPlayer iop = iop("Rempart").wear(hat, HAT_SLOT)) {
+            assertThat(damageTakenBy(iop)).isEqualTo(MONSTER_DAMAGE / 2);
+        }
+    }
+
+    @Test
     void pointsAndLifeOfAnItemShowOnTheFighter() throws Exception {
         // 111 : PA ; 128 : PM ; 125 : vitalité.
         int hat = hat(990303, 111, 1, 128, 2, 125, 30);

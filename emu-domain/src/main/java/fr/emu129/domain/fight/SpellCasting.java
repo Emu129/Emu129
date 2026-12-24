@@ -276,11 +276,11 @@ public final class SpellCasting {
             case EffectKind.MissingLifeDamage damage -> {
                 int missing = Math.max(0, caster.maxLife() - caster.life());
                 loseLife(fight, target, FightFormulas.afterResistances(missing * roll / PERCENT, damage.element(),
-                        target.resistances(), target.stats()), Optional.of(damage.element()), events);
+                        target), Optional.of(damage.element()), events);
             }
             case EffectKind.PunishmentDamage punishment -> loseLife(fight, target, FightFormulas.afterResistances(
-                    punishmentDamage(caster.life(), caster.maxLife(), roll), Element.NEUTRAL, target.resistances(),
-                    target.stats()), Optional.of(Element.NEUTRAL), events);
+                    punishmentDamage(caster.life(), caster.maxLife(), roll), Element.NEUTRAL, target),
+                    Optional.of(Element.NEUTRAL), events);
             case EffectKind.HealOnAttack heal -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
                     turns(fight, target, effect), new Buff.Effect.HealOnAttack(effect.param3() > 0
                     ? effect.param3() : PERCENT)), events);
@@ -294,7 +294,7 @@ public final class SpellCasting {
             }
             case EffectKind.CasterLifeDamage damage -> {
                 int dealt = FightFormulas.afterResistances(caster.life() * roll / PERCENT, damage.element(),
-                        target.resistances(), target.stats());
+                        target);
                 loseLife(fight, target, dealt, Optional.of(damage.element()), events);
             }
             case EffectKind.GiveLife give -> {
@@ -858,8 +858,7 @@ public final class SpellCasting {
                 .mapToInt(found -> ((Buff.Effect.DamageMultiplier) found).factor()).reduce(1, (a, b) -> a * b);
         int boosted = FightFormulas.damage(roll, element, caster.stats())
                 + (element.physical() ? fight.bonus(caster.id(), Statistic.PHYSICAL_DAMAGE) : 0);
-        int dealt = FightFormulas.afterResistances(Math.max(0, boosted) * multiplier, element, current.resistances(),
-                current.stats());
+        int dealt = FightFormulas.afterResistances(Math.max(0, boosted) * multiplier, element, current);
         dealt = Math.max(0, dealt - fight.bonus(current.id(), element.physical()
                 ? Statistic.PHYSICAL_REDUCTION : Statistic.MAGIC_REDUCTION));
         dealt = againstPlayer(fight, caster, current, element, dealt);
@@ -1006,7 +1005,7 @@ public final class SpellCasting {
                 if (poison.element().isPresent()) {
                     Element element = poison.element().get();
                     int dealt = FightFormulas.afterResistances(FightFormulas.damage(roll, element,
-                            poison.casterStats()), element, carrier.get().resistances(), carrier.get().stats());
+                            poison.casterStats()), element, carrier.get());
                     loseLife(fight, carrier.get(), dealt, Optional.of(element), events);
                 } else {
                     heal(fight, carrier.get(), FightFormulas.heal(roll, poison.casterStats()), events);

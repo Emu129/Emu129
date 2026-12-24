@@ -2111,6 +2111,7 @@ UNHAPPY_WORD = "Mécontent";
 UNIT_PRICE = "Prix unitaire";
 UNKNOWN_AREA = "zone inconnue";
 UNKNOW_COMMAND = "Commande non reconnue : <b>%1</b>";
+UNKNOW_JOB = "Métier non appris";
 UNLIMITED_WORD = "Illimité";
 UNLOCK = "Dévérouiller";
 UNLOCK_INFOS = "Pour déverrouiller, il te suffit de saisir le bon code à l'aide du pavé numérique ou des boutons situés à droite.";

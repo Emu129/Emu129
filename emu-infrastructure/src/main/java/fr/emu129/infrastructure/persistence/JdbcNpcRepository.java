@@ -112,9 +112,16 @@ public final class JdbcNpcRepository implements NpcRepository {
                 (row, rowNumber) -> new AnswerAction.LearnSpell(row.getInt("spell_id")), id));
         actions.addAll(jdbc.query("SELECT job_id FROM dialog_answer_jobs WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.LearnJob(row.getInt("job_id")), id));
+        List<Integer> successiveQuests = jdbc.query("""
+                SELECT quest_id FROM dialog_answer_quests
+                WHERE answer_id = ? AND action = 'START_NEXT_QUEST' ORDER BY position""",
+                (row, rowNumber) -> row.getInt("quest_id"), id);
+        if (!successiveQuests.isEmpty()) {
+            actions.add(new AnswerAction.StartNextQuest(successiveQuests));
+        }
         actions.addAll(jdbc.query("""
-                SELECT action, quest_id, objective_id
-                FROM dialog_answer_quests WHERE answer_id = ? ORDER BY position""",
+                SELECT action, quest_id, objective_id FROM dialog_answer_quests
+                WHERE answer_id = ? AND action <> 'START_NEXT_QUEST' ORDER BY position""",
                 (row, rowNumber) -> switch (row.getString("action")) {
                     case "START_QUEST" -> new AnswerAction.StartQuest(row.getInt("quest_id"));
                     case "COMPLETE_OBJECTIVE" -> new AnswerAction.CompleteObjective(row.getInt("objective_id"));
@@ -122,6 +129,8 @@ public final class JdbcNpcRepository implements NpcRepository {
                             "Unknown dialog quest action " + row.getString("action"));
                 },
                 id));
+        actions.addAll(jdbc.query("SELECT monster_id, grade FROM dialog_answer_fights WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.StartFight(row.getInt("monster_id"), row.getInt("grade")), id));
         actions.addAll(jdbc.query("SELECT service FROM dialog_answer_services WHERE answer_id = ?",
                 (row, rowNumber) -> switch (row.getString("service")) {
                     case "OPEN_BANK" -> new AnswerAction.OpenBank();

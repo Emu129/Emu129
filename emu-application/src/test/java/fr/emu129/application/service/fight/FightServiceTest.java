@@ -178,6 +178,30 @@ class FightServiceTest {
     }
 
     @Test
+    void aMonsterCalledByAnNpcIsNeverPutOnTheMap() {
+        monsters.saveMonsters(List.of(LARVA));
+
+        assertThat(fights.fightMonster(player.id(), 999, 1)).as("unknown monster").isFalse();
+        assertThat(fights.fightMonster(player.id(), 31, 3)).as("unknown grade").isFalse();
+        assertThat(fights.fightMonster(player.id(), 31, 1)).isTrue();
+
+        List<Fighter> fighters = received(connection, GameNotification.FightersShown.class).getFirst().fighters();
+        assertThat(fighters).extracting(Fighter::id).containsExactly(player.id().value(), -1L);
+        assertThat(fighters.getLast().level()).isEqualTo(2);
+        assertThat(received(witnessConnection, GameNotification.InhabitantRemoved.class)).isEmpty();
+        assertThat(fights.fightMonster(player.id(), 31, 1)).as("already fighting").isFalse();
+
+        fights.setReady(player.id(), true);
+        assertThat(fights.winFight(player.id())).isTrue();
+        assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class)).isEmpty();
+        assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).containsExactly(group);
+
+        assertThat(fights.fightMonster(player.id(), 31, 1)).isTrue();
+        fights.flee(player.id());
+        assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class)).isEmpty();
+    }
+
+    @Test
     void aGroupTooFarAwayIsNotAttacked() {
         populations.takeGroup(ASTRUB, group.actorId());
         populations.addMonsterGroup(MAP, 300, Orientation.SOUTH_WEST, List.of(new MonsterGroup.Member(LARVA, 2)),

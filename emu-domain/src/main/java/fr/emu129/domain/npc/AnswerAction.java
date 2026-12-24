@@ -1,5 +1,6 @@
 package fr.emu129.domain.npc;
 
+import java.util.List;
 import java.util.Objects;
 
 import fr.emu129.domain.character.MapPosition;
@@ -51,6 +52,15 @@ public sealed interface AnswerAction {
     record OpenBank() implements AnswerAction {
     }
 
+    /** Le PNJ lance ce monstre contre le joueur ; le dialogue se ferme et le combat commence. */
+    record StartFight(int monsterId, int grade) implements AnswerAction {
+        public StartFight {
+            if (monsterId <= 0 || grade <= 0) {
+                throw new IllegalArgumentException("Invalid monster: " + monsterId + " grade " + grade);
+            }
+        }
+    }
+
     /** Le maître de métier apprend ce métier au joueur, s'il le peut, avant les autres effets de la réponse. */
     record LearnJob(int jobId) implements AnswerAction {
         public LearnJob {
@@ -80,6 +90,13 @@ public sealed interface AnswerAction {
 
     /** Le joueur commence cette quête, s'il ne l'a jamais commencée ; le dialogue continue. */
     record StartQuest(int questId) implements Gift {
+    }
+
+    /** Le joueur commence la première de ces quêtes qu'il n'a jamais commencée ; le dialogue continue. */
+    record StartNextQuest(List<Integer> questIds) implements Gift {
+        public StartNextQuest {
+            questIds = List.copyOf(questIds);
+        }
     }
 
     /** Cet objectif de quête est rempli, si le joueur en est là ; le dialogue continue. */

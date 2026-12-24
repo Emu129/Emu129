@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** Personnage de test en jeu, préparé avec les commandes de maître du jeu et joué avec les paquets du client. */
 record TestPlayer(FakeClient client, String id, String name) implements AutoCloseable {
@@ -12,6 +14,7 @@ record TestPlayer(FakeClient client, String id, String name) implements AutoClos
     /** Cellule de départ des personnages, et la même un pas plus au sud. */
     static final int PLAYER_CELL = 311;
     static final int TARGET_CELL = 340;
+    private static final int CELLS_PER_ROW = 29;
     /** Chemins du client entre ces deux cellules. */
     private static final String TO_TARGET_CELL = "cfu";
     private static final String TO_PLAYER_CELL = "ge3";
@@ -58,12 +61,20 @@ record TestPlayer(FakeClient client, String id, String name) implements AutoClos
      * rend la main au premier tour du joueur.
      */
     void attack(Dummy dummy) throws Exception {
+        attack(dummy.monsterId());
+    }
+
+    /** Attaque de même un groupe de vrais monstres. */
+    void attack(int... monsterIds) throws Exception {
         command("FIGHTPOS CLEAR");
         command("FIGHTPOS ADD 1 " + PLAYER_CELL);
         command("FIGHTPOS ADD 2 " + TARGET_CELL);
+        for (int i = 1; i < monsterIds.length; i++) {
+            command("FIGHTPOS ADD 2 " + (TARGET_CELL + i * CELLS_PER_ROW));
+        }
         // Plus de groupe laissé par un autre test ; celui de la cible naît sous le joueur, qui s'écarte puis revient.
         command("MOBRELOAD");
-        command("MOBSPAWN " + dummy.monsterId());
+        command("MOBSPAWN " + Arrays.stream(monsterIds).mapToObj(String::valueOf).collect(Collectors.joining(" ")));
         walk(TO_TARGET_CELL);
         walk(TO_PLAYER_CELL);
         EndToEndTest.readUntilPrefix(client, "GJK");

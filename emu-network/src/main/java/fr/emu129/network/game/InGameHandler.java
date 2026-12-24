@@ -646,6 +646,10 @@ final class InGameHandler {
                 sink.send(new InGameResponse.DialogClosed());
                 openBank();
             }
+            case DialogStep.FightRequested fight -> {
+                sink.send(new InGameResponse.DialogClosed());
+                useCases.fight().fightMonster(character.id(), fight.monsterId(), fight.grade());
+            }
             case DialogStep.Teleported teleported -> {
                 sink.send(new InGameResponse.DialogClosed());
                 sendMapChange(teleported.destination().map());

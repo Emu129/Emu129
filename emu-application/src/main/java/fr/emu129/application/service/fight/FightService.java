@@ -56,12 +56,14 @@ import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.fight.challenge.ChallengeUpdate;
 import fr.emu129.domain.fight.challenge.FightChallenges;
 import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MovementPath;
+import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
 
 /**
@@ -92,6 +94,8 @@ public final class FightService implements FightUseCase {
     /** Cellules de placement générées par équipe, pour une carte qui n'en a pas. */
     static final int GENERATED_PLACES_PER_TEAM = 8;
     private static final int PERCENT = 100;
+    /** Acteur du groupe qu'un PNJ lance contre un joueur, hors des numéros des habitants de la carte. */
+    private static final int SUMMONED_GROUP_ACTOR_ID = -100_000;
     /** Tours qu'un joueur déconnecté peut manquer avant d'être compté hors de combat. */
     static final int MAX_MISSED_TURNS = 20;
 
@@ -99,6 +103,7 @@ public final class FightService implements FightUseCase {
     private final MapRepository maps;
     private final MapPopulations populations;
     private final CombatDataRepository combatData;
+    private final MonsterRepository monsters;
     private final Inventories inventories;
     private final Lives lives;
     private final Progressions progressions;
@@ -141,6 +146,7 @@ public final class FightService implements FightUseCase {
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
         this.combatData = Objects.requireNonNull(combatData, "combatData");
+        this.monsters = Objects.requireNonNull(monsters, "monsters");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.lives = Objects.requireNonNull(lives, "lives");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
@@ -196,8 +202,26 @@ public final class FightService implements FightUseCase {
             populations.returnGroup(map.get(), group.get());
             return false;
         }
-        start(player, map.get(), layout, group.get(), places.get());
+        start(player, map.get(), layout, group.get(), places.get(), group);
         return true;
+    }
+
+    @Override
+    public boolean fightMonster(CharacterId characterId, int monsterId, int grade) {
+        Optional<OnlinePlayer> player = presence.find(characterId).filter(this::free);
+        Optional<MonsterTemplate> monster = Optional.ofNullable(monsters.findMonsters(List.of(monsterId)).get(monsterId))
+                .filter(found -> grade >= 1 && grade <= found.levels().size());
+        Optional<GameMap> map = player.flatMap(found -> maps.findById(found.mapId()));
+        if (monster.isEmpty() || map.isEmpty()) {
+            return false;
+        }
+        MapLayout layout = MapLayout.of(map.get());
+        // Ce groupe n'est pas posé sur la carte : il n'y revient ni après une défaite, ni après une victoire.
+        MonsterGroup group = new MonsterGroup(SUMMONED_GROUP_ACTOR_ID, player.get().cellId(), Orientation.DEFAULT,
+                List.of(new MonsterGroup.Member(monster.get(), monster.get().levels().get(grade - 1))), true);
+        Optional<FightPlaces> places = placesFor(map.get(), layout, player.get().cellId(), group);
+        places.ifPresent(chosen -> start(player.get(), map.get(), layout, group, chosen, Optional.empty()));
+        return places.isPresent();
     }
 
     /** Celles de la base si chacun y trouve sa place, sinon des cellules autour du joueur et du groupe. */
@@ -210,7 +234,9 @@ public final class FightService implements FightUseCase {
                 .filter(chosen -> chosen.fits(1, monsters));
     }
 
-    private void start(OnlinePlayer player, GameMap map, MapLayout layout, MonsterGroup group, FightPlaces places) {
+    /** @param onMap le groupe s'il était posé sur la carte, où il reviendra ; vide pour un monstre lancé par un PNJ */
+    private void start(OnlinePlayer player, GameMap map, MapLayout layout, MonsterGroup group, FightPlaces places,
+                       Optional<MonsterGroup> onMap) {
         List<Integer> challengerCells = shuffled(places.challengers());
         List<Integer> defenderCells = shuffled(places.defenders());
         List<Fighter> fighters = new ArrayList<>();
@@ -218,19 +244,19 @@ public final class FightService implements FightUseCase {
         for (int i = 0; i < group.members().size(); i++) {
             fighters.add(fighterFactory.monsterFighter(-(i + 1), group.members().get(i), defenderCells.get(i)));
         }
-        Fight fight = new Fight(nextFightId.getAndIncrement(), map.id(), group, places, fighters);
+        Fight fight = new Fight(nextFightId.getAndIncrement(), map.id(), FightType.PVM, onMap, places, fighters);
         fight.useCatalog(fighterFactory);
         RunningFight running = new RunningFight(fight, map, new FightGrid(layout), player.character().id().value(),
                 clock.instant());
-        running.starBonus(populations.starBonus(group));
+        onMap.ifPresent(found -> running.starBonus(populations.starBonus(found)));
         synchronized (running) {
             fightsByCharacter.put(player.character().id(), running);
             presence.place(player.inFight(true));
             GameNotification playerGone = new GameNotification.PlayerDisappeared(player.character().id());
-            GameNotification groupGone = new GameNotification.InhabitantRemoved(group.actorId());
             presence.playersOn(map.id()).forEach(other -> {
                 other.connection().notify(playerGone);
-                other.connection().notify(groupGone);
+                onMap.ifPresent(found -> other.connection().notify(
+                        new GameNotification.InhabitantRemoved(found.actorId())));
             });
             player.connection().notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS, places,
                     (int) PLACEMENT_TIME.toMillis(), FightType.PVM));

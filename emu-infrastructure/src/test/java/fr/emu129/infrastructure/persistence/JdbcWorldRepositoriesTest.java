@@ -8,8 +8,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +20,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
@@ -60,8 +64,10 @@ import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.DialogPassage;
+import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.Spell;
@@ -752,10 +758,82 @@ class JdbcWorldRepositoriesTest {
         // Tenva Lakruche pose la question de départ tant que la quête n'est pas commencée.
         assertThat(quests.findGreetings(870)).contains(new QuestGreeting(185, QuestGreeting.When.AVAILABLE, 3718));
         assertThat(npcs.findQuestion(3718).orElseThrow().answers()).contains(3258);
-        // Objectifs selon la classe : pas encore gérés, la quête n'est pas importée.
-        assertThat(quests.findQuest(172)).isEmpty();
+        assertThat(quests.findGreetings(857)).contains(new QuestGreeting(181, QuestGreeting.When.ONGOING, 3655,
+                new QuestGreeting.Audience(343, 0, 0, 0, 0)));
+        // La prison, 39 cartes : n'importe laquelle convient.
+        assertThat(quests.findQuestOfObjective(284).orElseThrow().stepOf(284).orElseThrow().objectives())
+                .filteredOn(objective -> objective.id() == 284).singleElement()
+                .satisfies(objective -> assertThat(objective.mapIds()).hasSize(39));
         assertThat(quests.completedByDialog(756)).isTrue();
         assertThat(quests.completedByDialog(758)).isFalse();
+    }
+
+    @Test
+    void theFirstQuestAsksEachBreedForItsOwnFight() {
+        JdbcQuestRepository quests = new JdbcQuestRepository(jdbc);
+        Quest firstWeapons = quests.findQuest(172).orElseThrow();
+
+        for (Breed breed : Breed.values()) {
+            assertThat(firstWeapons.forBreed(breed).steps().getFirst().objectives()).as(breed.name())
+                    .extracting(QuestObjective::type)
+                    .containsExactly(ObjectiveType.DEFEAT_IN_ONE_FIGHT, ObjectiveType.RETURN_TO_NPC);
+            assertThat(quests.findGreetings(843)).as(breed.name())
+                    .filteredOn(greeting -> greeting.audience().breedId() == breed.id()).hasSize(1);
+        }
+    }
+
+    /** Chaque quête d'Incarnam se prend, en suivant les réponses proposées depuis un accueil « jamais commencée ». */
+    @Test
+    void everyIncarnamQuestCanBeTakenFromItsFirstGreeting() {
+        JdbcQuestRepository quests = new JdbcQuestRepository(jdbc);
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+        Map<Integer, Set<Integer>> taken = new HashMap<>();
+        for (int npc : jdbc.queryForList("""
+                SELECT DISTINCT g.npc_template_id FROM npc_quest_greetings g
+                JOIN npc_placements p ON p.template_id = g.npc_template_id""", Integer.class)) {
+            for (QuestGreeting greeting : quests.findGreetings(npc)) {
+                if (greeting.when() == QuestGreeting.When.AVAILABLE) {
+                    taken.computeIfAbsent(greeting.questId(), id -> new HashSet<>())
+                            .addAll(questsTakenFrom(npcs, greeting.questionId()));
+                }
+            }
+        }
+
+        // 177 : son PNJ n'est pas posé ; 187 : le client n'en a pas les textes.
+        IntStream.rangeClosed(172, 200).filter(quest -> quest != 177 && quest != 187)
+                .forEach(quest -> assertThat(taken.get(quest)).as("quest " + quest).contains(quest));
+    }
+
+    private static Set<Integer> questsTakenFrom(JdbcNpcRepository npcs, int firstQuestion) {
+        Set<Integer> taken = new HashSet<>();
+        Set<Integer> asked = new HashSet<>(Set.of(firstQuestion));
+        Deque<Integer> toAsk = new ArrayDeque<>(asked);
+        while (!toAsk.isEmpty()) {
+            for (int answer : npcs.findQuestion(toAsk.pop()).orElseThrow().answers()) {
+                // Une réponse sans effet ferme le dialogue : la base ne la décrit pas.
+                for (AnswerAction action : npcs.findAnswer(answer).map(NpcAnswer::actions).orElse(List.of())) {
+                    switch (action) {
+                        case AnswerAction.StartQuest start -> taken.add(start.questId());
+                        case AnswerAction.StartNextQuest next -> taken.addAll(next.questIds());
+                        case AnswerAction.AskQuestion next -> {
+                            if (asked.add(next.questionId())) {
+                                toAsk.push(next.questionId());
+                            }
+                        }
+                        default -> { }
+                    }
+                }
+            }
+        }
+        return taken;
+    }
+
+    /** Les réponses importées avaient perdu leur dernier chiffre : « Demander le contenu de la liste » partout. */
+    @Test
+    void noDialogOffersAnAnswerWithATruncatedNumber() {
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM dialog_question_answers
+                WHERE question_id >= 1000 AND answer_id * 8 < question_id""", Integer.class)).isZero();
     }
 
     @Test

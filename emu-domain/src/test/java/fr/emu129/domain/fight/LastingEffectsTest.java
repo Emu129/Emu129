@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 
@@ -177,7 +178,7 @@ class LastingEffectsTest {
         // Le joueur se frappe lui-même : 10 × 2 (force) - 4 (armure).
         SpellCasting.Outcome.Cast hit = cast(fight, 3, PLAYER_CELL);
         assertThat(hit.events()).containsExactly(new SpellCasting.Event.DamageReduced(PLAYER, 4),
-                new SpellCasting.Event.LifeChanged(PLAYER, -16));
+                new SpellCasting.Event.LifeChanged(PLAYER, -16, Optional.of(Element.EARTH)));
 
         assertThat(cast(fight, 2, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.BuffsRemoved(PLAYER));
         assertThat(fighter(fight, PLAYER).stats().strength()).isZero();
@@ -264,7 +265,7 @@ class LastingEffectsTest {
 
         cast(fight, 1, PLAYER_CELL);
         assertThat(cast(fight, 3, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
-                -20));
+                -20, Optional.of(Element.EARTH)));
 
         fight.removeBuffs(PLAYER);
         cast(fight, 2, PLAYER_CELL);
@@ -281,7 +282,7 @@ class LastingEffectsTest {
         cast(fight, 1, PLAYER_CELL);
 
         assertThat(cast(fight, 2, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
-                -20));
+                -20, Optional.of(Element.EARTH)));
     }
 
     @Test
@@ -308,9 +309,9 @@ class LastingEffectsTest {
 
         // Terre : 10 + 7 - 5 ; feu : 10 - 2.
         assertThat(cast(fight, 2, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
-                -12));
+                -12, Optional.of(Element.EARTH)));
         assertThat(cast(fight, 3, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
-                -8));
+                -8, Optional.of(Element.FIRE)));
     }
 
     @Test

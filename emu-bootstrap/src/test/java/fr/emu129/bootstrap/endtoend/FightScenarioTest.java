@@ -30,14 +30,14 @@ class FightScenarioTest extends EndToEndTest {
 
             assertThat(iop.cast(PRESSURE, TestPlayer.TARGET_CELL))
                     .anyMatch(message -> message.startsWith("GA;300;" + iop.id() + ';' + PRESSURE + ','))
-                    .contains("GA;100;" + iop.id() + ";-1,-" + PRESSURE_DAMAGE)
+                    .contains("GA;100;" + iop.id() + ";-1,-" + PRESSURE_DAMAGE + ",1")
                     .contains("GA;102;" + iop.id() + ';' + iop.id() + ",-3");
 
             // Premier tirage : pas d'échec critique ; second : coup critique ; les dégâts restent au maximum.
             dice.next(1, 0);
             assertThat(iop.cast(PRESSURE, TestPlayer.TARGET_CELL))
                     .contains("GA;301;" + iop.id() + ';' + PRESSURE)
-                    .contains("GA;100;" + iop.id() + ";-1,-" + PRESSURE_CRITICAL_DAMAGE);
+                    .contains("GA;100;" + iop.id() + ";-1,-" + PRESSURE_CRITICAL_DAMAGE + ",1");
 
             // La cible passe son tour, puis la main revient au joueur, qui rate son sort.
             iop.passTurn();
@@ -79,7 +79,7 @@ class FightScenarioTest extends EndToEndTest {
             iop.attack(dummy);
 
             assertThat(iop.cast(PRESSURE, TestPlayer.TARGET_CELL))
-                    .contains("GA;100;" + iop.id() + ";-1,-" + 12 * (100 + STRENGTH + 50) / 100);
+                    .contains("GA;100;" + iop.id() + ";-1,-" + 12 * (100 + STRENGTH + 50) / 100 + ",1");
         }
     }
 

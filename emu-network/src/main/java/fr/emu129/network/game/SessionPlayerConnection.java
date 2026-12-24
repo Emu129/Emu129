@@ -410,7 +410,8 @@ final class SessionPlayerConnection implements PlayerConnection {
     private void showEvent(long source, SpellCasting.Event event) {
         switch (event) {
             case SpellCasting.Event.LifeChanged life ->
-                    sink.send(new InGameResponse.LifeChanged(source, life.fighterId(), life.delta()));
+                    sink.send(new InGameResponse.LifeChanged(source, life.fighterId(), life.delta(),
+                            life.element().map(InGameMapper::toElement)));
             case SpellCasting.Event.Died died -> sink.send(new InGameResponse.FighterDied(source, died.fighterId()));
             case SpellCasting.Event.BuffAdded added -> showBuff(added.fighterId(), added.buff(), true);
             case SpellCasting.Event.PointsDodged dodged -> sink.send(new InGameResponse.PointsDodged(

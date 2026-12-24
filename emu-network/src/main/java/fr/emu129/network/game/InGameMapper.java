@@ -23,6 +23,7 @@ import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.character.Title;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.fight.Combatant;
+import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
@@ -133,12 +134,26 @@ final class InGameMapper {
                 member.maxLife(), character.level().value(), member.initiative(), member.prospection());
     }
 
+    /** Le numéro d'un élément dans les messages de combat. */
+    static int toElement(Element element) {
+        return switch (element) {
+            case NEUTRAL -> 0;
+            case EARTH -> 1;
+            case FIRE -> 2;
+            case WATER -> 3;
+            case AIR -> 4;
+        };
+    }
+
     /** Un combattant tel que GM le montre en combat ; les combattants regardent tous vers le sud-est. */
     static ActorView toFighter(Fighter fighter) {
         Resistances resistances = fighter.resistances();
         FighterStats stats = new FighterStats(fighter.life(), fighter.actionPoints(), fighter.movementPoints(),
                 resistances.neutral(), resistances.earth(), resistances.fire(), resistances.water(), resistances.air(),
-                resistances.dodgeActionPoints(), resistances.dodgeMovementPoints(), fighter.team().id());
+                resistances.dodgeActionPoints(), resistances.dodgeMovementPoints(), fighter.team().id(),
+                new FighterStats.FixedResistances(fighter.stats().neutralReduction(),
+                        fighter.stats().earthReduction(), fighter.stats().fireReduction(),
+                        fighter.stats().waterReduction(), fighter.stats().airReduction()));
         int orientation = Orientation.SOUTH_EAST.id();
         return switch (fighter.combatant()) {
             case Combatant.Player player -> {

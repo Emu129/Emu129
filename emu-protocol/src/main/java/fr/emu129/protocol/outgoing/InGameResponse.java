@@ -1195,11 +1195,17 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
-    /** GA;100;source;cible,±n : la cible gagne (+) ou perd (-) n points de vie. */
-    record LifeChanged(long sourceId, long targetId, int delta) implements InGameResponse {
+    /**
+     * GA;100;source;cible,±n[,élément] : la cible gagne (+) ou perd (-) n points de vie. L'élément, ajouté par
+     * Dofus Retro, donne la couleur des dégâts dans le chat ; le client 1.29 d'origine l'ignore.
+     *
+     * @param element 0 neutre, 1 terre, 2 feu, 3 eau, 4 air
+     */
+    record LifeChanged(long sourceId, long targetId, int delta, Optional<Integer> element) implements InGameResponse {
         @Override
         public String encode() {
-            return "GA;100;" + sourceId + ';' + targetId + ',' + (delta >= 0 ? "+" : "") + delta;
+            return "GA;100;" + sourceId + ';' + targetId + ',' + (delta >= 0 ? "+" : "") + delta
+                    + element.map(id -> "," + id).orElse("");
         }
     }
 

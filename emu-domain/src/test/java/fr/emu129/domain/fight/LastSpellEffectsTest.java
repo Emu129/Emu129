@@ -178,7 +178,7 @@ class LastSpellEffectsTest {
         }
         List<SpellCasting.Event> events = SpellCasting.startTurn(fight, GRID, MONSTER, new SplittableRandom(1));
 
-        assertThat(events).contains(new SpellCasting.Event.LifeChanged(MONSTER, -10));
+        assertThat(events).contains(new SpellCasting.Event.LifeChanged(MONSTER, -10, Optional.of(Element.NEUTRAL)));
         assertThat(fighter(fight, MONSTER).life()).isEqualTo(90);
     }
 

@@ -127,7 +127,7 @@ class SummonsAndMarksTest {
 
         fight.beginNextTurn();
         assertThat(SpellCasting.startTurn(fight, GRID, -1, new SplittableRandom(1)))
-                .containsExactly(new SpellCasting.Event.LifeChanged(-1, -10));
+                .containsExactly(new SpellCasting.Event.LifeChanged(-1, -10, Optional.of(Element.FIRE)));
 
         fight.beginNextTurn();
         fight.beginNextTurn();
@@ -150,7 +150,7 @@ class SummonsAndMarksTest {
         fight.relocate(-1, trapCell);
         SpellCasting.TrapTriggered triggered = SpellCasting.enterCell(fight, GRID, -1, new SplittableRandom(1))
                 .orElseThrow();
-        assertThat(triggered.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -10));
+        assertThat(triggered.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -10, Optional.of(Element.FIRE)));
         assertThat(fight.marks()).isEmpty();
         assertThat(SpellCasting.enterCell(fight, GRID, -1, new SplittableRandom(1))).isEmpty();
     }

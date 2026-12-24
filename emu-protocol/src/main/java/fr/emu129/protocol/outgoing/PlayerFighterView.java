@@ -61,6 +61,7 @@ public record PlayerFighterView(int cellId, int orientation, long id, String nam
                 .append(';').append(stats.team())
                 .append(';')
                 .append(PlayerView.mount(mount, chameleonMount, primaryColor, secondaryColor, tertiaryColor))
-                .append(';');
+                // dernier champ propre à Emu129 : les résistances fixes, que le client 1.29 d'origine ignore
+                .append(';').append(stats.fixed().encode());
     }
 }

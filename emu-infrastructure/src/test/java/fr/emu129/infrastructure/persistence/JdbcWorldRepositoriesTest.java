@@ -837,6 +837,34 @@ class JdbcWorldRepositoriesTest {
         assertThat(wrong).isEmpty();
     }
 
+    /** Archimonstre et monstre de base partagent apparence et niveaux : le premier rapporte le double. */
+    @Test
+    void archmonstersGiveTwiceTheExperienceOfTheirBaseMonster() throws IOException {
+        Pattern monster = Pattern.compile("^M\\[(\\d+)] = .*?\\bb: (\\d+), g: (\\d+)");
+        int archmonsterRace = 78;
+        Map<Integer, List<Integer>> baseMonsters = new HashMap<>();
+        Map<Integer, Integer> archmonsters = new HashMap<>();
+        for (String line : Files.readAllLines(Path.of("..", "lang", "text", "monsters_fr.txt"))) {
+            Matcher found = monster.matcher(line);
+            if (found.find()) {
+                int id = Integer.parseInt(found.group(1));
+                int appearance = Integer.parseInt(found.group(3));
+                if (Integer.parseInt(found.group(2)) == archmonsterRace) {
+                    archmonsters.put(id, appearance);
+                } else {
+                    baseMonsters.computeIfAbsent(appearance, key -> new ArrayList<>()).add(id);
+                }
+            }
+        }
+        String query = "SELECT grade || ':' || level || ':' || (experience * ?) FROM monster_grades WHERE monster_id = ?";
+        assertThat(archmonsters).hasSize(286).allSatisfy((id, appearance) -> {
+            List<String> given = jdbc.queryForList(query, String.class, 1, id);
+            assertThat(given).as("archmonster %d", id).hasSize(5).noneMatch(grade -> grade.endsWith(":0"));
+            assertThat(baseMonsters.get(appearance)).as("base monsters of %d", id)
+                    .anyMatch(base -> jdbc.queryForList(query, String.class, 2, base).containsAll(given));
+        });
+    }
+
     @Test
     void theLanceChaferGivesItsOfficialExperience() {
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(290))

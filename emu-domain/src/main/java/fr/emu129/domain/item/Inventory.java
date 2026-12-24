@@ -80,6 +80,14 @@ public final class Inventory {
         return items.stream().mapToInt(Item::totalWeight).sum();
     }
 
+    /** Exemplaires de ce modèle dans le sac (les objets portés ne comptent pas). */
+    public int carried(int templateId) {
+        return items.stream()
+                .filter(item -> !item.isEquipped() && item.template().id() == templateId)
+                .mapToInt(Item::quantity)
+                .sum();
+    }
+
     /** Range de nouveaux exemplaires dans le sac, sur une pile identique s'il y en a une. */
     public List<InventoryChange> add(ItemTemplate template, int quantity, List<ItemEffect> effects) {
         if (quantity <= 0) {

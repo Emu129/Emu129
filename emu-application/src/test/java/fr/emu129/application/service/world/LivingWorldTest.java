@@ -34,6 +34,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
@@ -50,11 +51,13 @@ import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
+import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
@@ -71,6 +74,7 @@ class LivingWorldTest {
     private static final int AMAKNA = 7412;
     private static final int EMPTY = 7413;
     private static final int DUTY_FREE = 10114;
+    private static final int KEY = 1568;
     private static final String WALKABLE = "HhGaeaaaaa";
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
@@ -173,6 +177,63 @@ class LivingWorldTest {
         assertThat(last).isInstanceOfSatisfying(DialogStep.Teleported.class, teleported ->
                 assertThat(teleported.destination().map().id()).isEqualTo(AMAKNA));
         assertThat(presence.find(player.id()).orElseThrow().mapId()).isEqualTo(AMAKNA);
+    }
+
+    @Test
+    void gatekeeperTakesTheKeyThenTheKeyringAndRefusesEmptyHands() {
+        ItemTemplate key = new ItemTemplate(KEY, "Clef", 84, ItemSuperType.QUEST, 1, 1, 100, List.of());
+        ItemTemplate keyring = new ItemTemplate(Keyring.TEMPLATE_ID, "Trousseau de clefs", 24, ItemSuperType.QUEST, 1,
+                0, 0, List.of(ItemEffect.fixed(Keyring.KEY_EFFECT, KEY)));
+        npcs.saveQuestions(List.of(new NpcQuestion(4, List.of(), List.of(12))));
+        npcs.saveGreeting(ASTRUB, 101, 4);
+        MapPosition room = new MapPosition(AMAKNA, 150);
+        npcs.savePassages(ASTRUB, 4, List.of(
+                new DialogPassage(41, DialogPassage.Toll.KEY, OptionalInt.of(KEY), List.of(), room),
+                new DialogPassage(42, DialogPassage.Toll.KEYRING, OptionalInt.of(KEY), List.of(), room)));
+        TalkToNpcService gate = new TalkToNpcService(presence, maps, populations, npcs, teleport,
+                new Gifts(new InMemoryItemTemplates(), inventories, new SplittableRandom(3)), banks, Optional.empty(),
+                Optional.empty(), Optional.of(new Passages(npcs, inventories, clock)));
+
+        // Muet partout ailleurs, ce PNJ parle ici ; sans clef, il ne propose pas d'entrer.
+        assertThat(gate.startDialog(player.id(), -2))
+                .isEqualTo(new DialogStep.Question(-2, 4, List.of(), List.of(12)));
+        assertThat(gate.answer(player.id(), 4, 41)).isInstanceOf(DialogStep.Refused.class);
+
+        inventories.give(player.id(), key, 1, List.of());
+        inventories.give(player.id(), keyring, 1, keyring.effects());
+        assertThat(gate.startDialog(player.id(), -2))
+                .isEqualTo(new DialogStep.Question(-2, 4, List.of(), List.of(41, 42, 12)));
+        assertThat(gate.answer(player.id(), 4, 41)).isInstanceOf(DialogStep.Teleported.class);
+        assertThat(inventories.of(player.id()).carried(KEY)).isZero();
+
+        teleport.teleport(player.id(), ASTRUB, OptionalInt.of(100));
+        assertThat(gate.startDialog(player.id(), -2))
+                .isEqualTo(new DialogStep.Question(-2, 4, List.of(), List.of(42, 12)));
+        assertThat(gate.answer(player.id(), 4, 42)).isInstanceOf(DialogStep.Teleported.class);
+
+        teleport.teleport(player.id(), ASTRUB, OptionalInt.of(100));
+        assertThat(gate.startDialog(player.id(), -2))
+                .isEqualTo(new DialogStep.Question(-2, 4, List.of(), List.of(12)));
+    }
+
+    @Test
+    void passageItemsAreKeptOrOnlyShown() {
+        ItemTemplate relic = new ItemTemplate(901, "Relique", 24, ItemSuperType.QUEST, 1, 1, 0, List.of());
+        ItemTemplate brooch = new ItemTemplate(902, "Broche", 24, ItemSuperType.QUEST, 1, 1, 0, List.of());
+        Passages passages = new Passages(npcs, inventories, clock);
+        DialogPassage passage = new DialogPassage(43, DialogPassage.Toll.FREE, OptionalInt.empty(),
+                List.of(new DialogPassage.RequiredItem(901, 2, true), new DialogPassage.RequiredItem(902, 1, false)),
+                new MapPosition(AMAKNA, 150));
+
+        inventories.give(player.id(), relic, 1, List.of());
+        inventories.give(player.id(), brooch, 1, List.of());
+        assertThat(passages.pay(player.id(), passage)).isFalse();
+        assertThat(inventories.of(player.id()).carried(901)).isEqualTo(1);
+
+        inventories.give(player.id(), relic, 2, List.of());
+        assertThat(passages.pay(player.id(), passage)).isTrue();
+        assertThat(inventories.of(player.id()).carried(901)).isEqualTo(1);
+        assertThat(inventories.of(player.id()).carried(902)).isEqualTo(1);
     }
 
     @Test

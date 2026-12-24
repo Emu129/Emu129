@@ -92,6 +92,7 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.LivingItemsService;
 import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.mount.MountService;
+import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.ExpressService;
@@ -323,9 +324,9 @@ class ApplicationConfiguration {
     @Bean
     TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                       NpcRepository npcs, TeleportService teleport, Gifts gifts,
-                                      BankRepository banks, Jobs jobs, Quests quests) {
+                                      BankRepository banks, Jobs jobs, Quests quests, Inventories inventories) {
         return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks, Optional.of(jobs),
-                Optional.of(quests));
+                Optional.of(quests), Optional.of(new Passages(npcs, inventories, Clock.systemUTC())));
     }
 
     /** Les quêtes avancent aussi en découvrant une carte et en gagnant un combat contre des monstres. */

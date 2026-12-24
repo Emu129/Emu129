@@ -13,7 +13,7 @@ import fr.emu129.domain.world.Dungeon;
 
 /**
  * Progression dans les donjons : une victoire dans une salle fait passer à la suivante. L'entrée se fait par le
- * dialogue du gardien ; pour l'instant il ne demande pas la clef.
+ * dialogue du gardien, contre la clef du donjon.
  */
 public final class Dungeons {
 

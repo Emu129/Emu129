@@ -6,9 +6,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
@@ -20,6 +22,8 @@ public final class InMemoryNpcRepository implements NpcRepository {
     private final List<NpcSpawn> spawns = new ArrayList<>();
     private final Map<Integer, NpcQuestion> questions = new HashMap<>();
     private final Map<Integer, NpcAnswer> answers = new HashMap<>();
+    private final Map<List<Integer>, Integer> greetings = new HashMap<>();
+    private final Map<List<Integer>, List<DialogPassage>> passages = new HashMap<>();
 
     @Override
     public int countSpawns() {
@@ -50,6 +54,25 @@ public final class InMemoryNpcRepository implements NpcRepository {
     @Override
     public Optional<NpcAnswer> findAnswer(int id) {
         return Optional.ofNullable(answers.get(id));
+    }
+
+    @Override
+    public OptionalInt findGreetingOn(int mapId, int templateId) {
+        Integer question = greetings.get(List.of(mapId, templateId));
+        return question == null ? OptionalInt.empty() : OptionalInt.of(question);
+    }
+
+    @Override
+    public List<DialogPassage> findPassages(int mapId, int questionId) {
+        return passages.getOrDefault(List.of(mapId, questionId), List.of());
+    }
+
+    public void saveGreeting(int mapId, int templateId, int questionId) {
+        greetings.put(List.of(mapId, templateId), questionId);
+    }
+
+    public void savePassages(int mapId, int questionId, List<DialogPassage> newPassages) {
+        passages.put(List.of(mapId, questionId), newPassages);
     }
 
     public void saveQuestions(Collection<NpcQuestion> newQuestions) {

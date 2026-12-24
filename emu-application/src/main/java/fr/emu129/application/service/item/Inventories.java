@@ -28,6 +28,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
+import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.SpellBoost;
@@ -141,6 +142,25 @@ public final class Inventories {
         apply(owner, inventory, inventory.add(template, quantity, effects));
         presence.find(owner).ifPresent(player -> player.connection()
                 .notify(new GameNotification.ItemsReceived(template.id(), quantity)));
+    }
+
+    /** Prend au personnage des objets de son sac, autant qu'il en a, et le lui dit. */
+    public void take(CharacterId owner, int templateId, int quantity) {
+        int left = quantity;
+        Inventory inventory = of(owner);
+        for (Item item : inventory.items()) {
+            if (left == 0) {
+                break;
+            }
+            if (!item.isEquipped() && item.template().id() == templateId) {
+                int taken = Math.min(left, item.quantity());
+                inventory = apply(owner, inventory, inventory.remove(item.id(), taken).orElseThrow());
+                left -= taken;
+            }
+        }
+        int given = quantity - left;
+        presence.find(owner).ifPresent(player -> player.connection()
+                .notify(new GameNotification.ItemsGiven(templateId, given)));
     }
 
     /** Donne des kamas au personnage. */

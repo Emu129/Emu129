@@ -193,12 +193,13 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   jouables de bout en bout (donnée par un PNJ placé), les autres attendent leurs dialogues (objectifs « texte libre » ou de zone) ou se
   donnent à la console (`QUEST`). Pas encore : objectifs selon la classe (quête 172), émotes et titres en
   récompense, quêtes de compte ou répétables, conditions pour prendre une quête.
-- Donjons (31) : le gardien à l'entrée fait entrer dans la première salle quand on choisit « donner la clef »,
-  sans la demander pour l'instant. Chaque victoire dans une salle envoie les vainqueurs, ensemble, dans la salle
-  suivante (au hasard parmi plusieurs dans un labyrinthe), et le groupe de la salle revient pour les suivants. Une
-  salle gardée par un groupe fixe n'a plus de groupes au hasard. Pas encore : clefs et trousseau, gardiens qui ne
-  parlent que sur certaines cartes (Chêne Mou, Minotot, Grotte Hesque, Squelettes), sortie de quelques dernières
-  salles.
+- Donjons (37) : le gardien à l'entrée ne propose d'entrer qu'à qui porte la clef du donjon, qu'il prend, ou un
+  trousseau de clefs où elle reste. Une clef du trousseau sert une fois par jour ; le « Maître des clés » de Duty Free
+  vend le trousseau, faute de l'épreuve du temple. Un gardien muet ailleurs parle sur les cartes où il garde une porte
+  (`npc_map_greetings`). Chaque victoire dans une salle envoie les vainqueurs, ensemble, dans la salle suivante (au
+  hasard parmi plusieurs dans un labyrinthe), et le groupe de la salle revient pour les suivants. Une salle gardée par
+  un groupe fixe n'a plus de groupes au hasard. En sortant, le PNJ de la dernière salle remet la récompense (objets,
+  sorts). Pas encore : reliques des labyrinthes du Minotoror et du Dragon Cochon, émote d'Igloute.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
   Pour en ajouter une : `ChatCommandService.register`, en disant qui peut l'utiliser.

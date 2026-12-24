@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 
 import org.flywaydb.core.Flyway;
@@ -48,6 +49,7 @@ import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
+import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.spell.AreaOfEffect;
@@ -278,10 +280,12 @@ class JdbcWorldRepositoriesTest {
     void dungeonsChainTheirRoomsFromTheGatekeeper() {
         JdbcDungeonRepository dungeons = new JdbcDungeonRepository(jdbc);
         JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
-        // Altaïr garde le donjon des Bouftous : « Donner la clé des bouftous » fait entrer, sans clé pour l'instant.
-        assertThat(npcs.findQuestion(660).orElseThrow().answers()).contains(564);
-        assertThat(npcs.findAnswer(564).orElseThrow().actions())
-                .containsExactly(new AnswerAction.Teleport(new MapPosition(2073, 409)));
+        // Altaïr garde le donjon des Bouftous : « Donner la clé des bouftous » ou « Utiliser le trousseau de clefs ».
+        MapPosition firstRoom = new MapPosition(2073, 409);
+        assertThat(npcs.findPassages(1856, 660)).containsExactly(
+                new DialogPassage(564, DialogPassage.Toll.KEY, OptionalInt.of(1568), List.of(), firstRoom),
+                new DialogPassage(6602, DialogPassage.Toll.KEYRING, OptionalInt.of(1568), List.of(), firstRoom));
+        assertThat(npcs.findPassages(1856, 677)).isEmpty();
         Dungeon gobballs = dungeons.findAll().stream().filter(found -> found.name().equals("Bouftou"))
                 .findFirst().orElseThrow();
         assertThat(gobballs.entranceMapId()).isEqualTo(1856);
@@ -309,6 +313,68 @@ class JdbcWorldRepositoriesTest {
         assertThat(arrivals).hasSizeGreaterThan(300).allSatisfy(arrival -> assertThat(
                 MapLayout.of(maps.findById(arrival.mapId()).orElseThrow()).isWalkable(arrival.cellId()))
                 .as("arrival %s", arrival).isTrue());
+    }
+
+    @Test
+    void everyDungeonAsksForItsKeyAndTheKeyringHoldsOneForEachKeyringPassage() {
+        JdbcDungeonRepository dungeons = new JdbcDungeonRepository(jdbc);
+        for (Dungeon dungeon : dungeons.findAll()) {
+            int key = dungeon.keyItemId().orElseThrow();
+            assertThat(jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM dialog_passages p JOIN npc_placements n ON n.map_id = p.map_id
+                    WHERE p.map_id = ? AND p.key_item_id = ? AND p.target_map_id = ?""", Integer.class,
+                    dungeon.entranceMapId(), key, dungeon.firstRoom().mapId())).as("gate of %s", dungeon.name())
+                    .isPositive();
+            assertThat(jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM map_exits WHERE map_id = ? AND target_map_id = ?""", Integer.class,
+                    dungeon.entranceMapId(), dungeon.firstRoom().mapId())).as("open door of %s", dungeon.name())
+                    .isZero();
+        }
+        assertThat(jdbc.queryForList("""
+                SELECT DISTINCT key_item_id FROM dialog_passages
+                WHERE toll NOT IN ('FREE', 'KEY') AND key_item_id NOT IN (
+                    SELECT min_value FROM item_template_effects WHERE template_id = 10207 AND effect_id = 814)""",
+                Integer.class)).isEmpty();
+    }
+
+    @Test
+    void theLastRoomOfEveryDungeonHasAWayOut() {
+        // Restent sans sortie : la presqu'île des Gelées et l'île où attend Kradoc, qui ne sont pas des donjons à clef.
+        assertThat(jdbc.queryForList("""
+                SELECT DISTINCT r.target_map_id FROM dungeon_rooms r
+                WHERE r.target_map_id NOT IN (SELECT map_id FROM dungeon_rooms)
+                  AND r.target_map_id NOT IN (SELECT map_id FROM map_exits)
+                  AND r.target_map_id NOT IN (SELECT map_id FROM dialog_passages)
+                  AND r.target_map_id NOT IN (
+                      SELECT p.map_id FROM npc_placements p JOIN npc_templates t ON t.id = p.template_id
+                      JOIN dialog_question_answers q ON q.question_id = t.greeting_question_id
+                      JOIN dialog_answer_effects e ON e.answer_id = q.answer_id AND e.effect = 'TELEPORT')
+                ORDER BY 1""", Integer.class)).containsExactly(6819, 6823, 6840, 10257, 11101);
+    }
+
+    @Test
+    void passagesLeadToWalkableCells() {
+        List<MapPosition> arrivals = jdbc.query("SELECT DISTINCT target_map_id, target_cell_id FROM dialog_passages",
+                (row, rowNumber) -> new MapPosition(row.getInt(1), row.getInt(2)));
+
+        assertThat(arrivals).hasSizeGreaterThan(60).allSatisfy(arrival -> assertThat(
+                MapLayout.of(maps.findById(arrival.mapId()).orElseThrow()).isWalkable(arrival.cellId()))
+                .as("arrival %s", arrival).isTrue());
+    }
+
+    @Test
+    void gatekeepersSpeakDifferentlyOnEachMap() {
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+
+        // Lorkos garde aussi l'entrée du Minotot, une fois le Minotoror vaincu.
+        assertThat(npcs.findGreetingOn(9877, 783)).hasValue(3210);
+        assertThat(npcs.findGreetingOn(9538, 783)).isEmpty();
+        assertThat(npcs.findAnswer(2528).orElseThrow().actions()).contains(new AnswerAction.LearnSpell(413));
+        // Les broches des quatre soeurs sont montrées à Frivolak, puis données à Skeunk.
+        assertThat(npcs.findPassages(8973, 3139).getFirst().items()).hasSize(4)
+                .noneMatch(DialogPassage.RequiredItem::consumed);
+        assertThat(npcs.findPassages(8978, 3144).getFirst().items()).hasSize(4)
+                .allMatch(DialogPassage.RequiredItem::consumed);
     }
 
     @Test

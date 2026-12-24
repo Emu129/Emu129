@@ -32,6 +32,7 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SpellBoost;
 import fr.emu129.domain.item.WornItemSet;
 import fr.emu129.domain.job.CharacterJobs;
@@ -802,5 +803,16 @@ public sealed interface GameNotification {
         public MountChanged {
             Objects.requireNonNull(notice, "notice");
         }
+    }
+
+    /** Le familier du joueur réagit : content, affamé, oublié, mort… */
+    record PetReacted(Pets.Reaction reaction) implements GameNotification {
+        public PetReacted {
+            Objects.requireNonNull(reaction, "reaction");
+        }
+    }
+
+    /** La table où ressusciter un familier s'ouvre auprès de ce PNJ. */
+    record PetResurrectionOpened(int npcActorId) implements GameNotification {
     }
 }

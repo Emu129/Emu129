@@ -26,4 +26,7 @@ public interface ManageInventoryUseCase {
     default InventoryResult useItem(CharacterId characterId, long itemId) {
         return useItem(characterId, itemId, OptionalInt.empty());
     }
+
+    /** Le personnage vient d'arriver en jeu : ses familiers l'accueillent, ou pâtissent d'avoir été oubliés. */
+    void welcomeByPets(CharacterId characterId);
 }

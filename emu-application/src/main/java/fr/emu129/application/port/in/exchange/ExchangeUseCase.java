@@ -24,6 +24,14 @@ public interface ExchangeUseCase {
      */
     BankOpening openBank(CharacterId characterId);
 
+    /**
+     * Ouvre la table où ce PNJ ressuscite un familier : le joueur y pose le fantôme et une poudre de résurrection, puis
+     * valide.
+     *
+     * @return faux si ce PNJ n'est pas là, ne sait pas le faire, ou si le joueur est occupé
+     */
+    boolean openPetResurrection(CharacterId characterId, int npcActorId);
+
     /** Propose un échange à un joueur de la même carte ; les deux joueurs sont prévenus. */
     TradeRequest requestTrade(CharacterId characterId, long targetId);
 

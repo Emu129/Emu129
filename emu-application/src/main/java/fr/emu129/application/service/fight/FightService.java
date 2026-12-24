@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -109,6 +110,7 @@ public final class FightService implements FightUseCase {
     private final RandomGenerator random;
     private final FighterFactory fighterFactory;
     private final FightSpoils spoils;
+    private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
     private final MonsterAi monsterAi = new MonsterAi();
     private final AtomicInteger nextFightId = new AtomicInteger(1);
     private final Map<CharacterId, RunningFight> fightsByCharacter = new ConcurrentHashMap<>();
@@ -149,6 +151,11 @@ public final class FightService implements FightUseCase {
         this.random = Objects.requireNonNull(random, "random");
         fighterFactory = new FighterFactory(combatData, monsters, inventories, spellbooks);
         this.spoils = new FightSpoils(presence, combatData, inventories, progressions, gifts, riderExperience, random);
+    }
+
+    /** Appelle listener pour chaque joueur qui perd un combat ou l'abandonne, sauf un défi. */
+    public void onFightLost(Consumer<CharacterId> listener) {
+        defeatListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     /**
@@ -875,6 +882,7 @@ public final class FightService implements FightUseCase {
         notifyPlayers(running, new GameNotification.FighterFled(id, nameOf(fighter)));
         running.depart(id);
         fightsByCharacter.remove(characterId, running);
+        fightLost(running.fight(), characterId);
         MapPosition savePoint = savePoints.sendBack(characterId);
         presence.find(characterId).ifPresentOrElse(player -> {
             player.connection().notify(new GameNotification.FightLeft());
@@ -1044,12 +1052,21 @@ public final class FightService implements FightUseCase {
         });
     }
 
+    /** Un défi ne compte pas : personne n'y perd rien. */
+    private void fightLost(Fight fight, CharacterId id) {
+        if (fight.type() != FightType.CHALLENGE) {
+            defeatListeners.forEach(listener -> FightSteps.attempt("defeat of fighter " + id.value(),
+                    () -> listener.accept(id)));
+        }
+    }
+
     private void sendBack(Fight fight, Fighter fighter, Optional<FightTeam> winner, Optional<MapPosition> nextRoom) {
         CharacterId id = new CharacterId(fighter.id());
         boolean lost = winner.map(team -> team != fighter.team()).orElse(true);
         boolean keepsLife = fight.type() != FightType.CHALLENGE;
         if (lost && keepsLife) {
             // Défaite (ou fuite) : retour au point de sauvegarde, avec ce qui lui reste de vie.
+            fightLost(fight, id);
             MapPosition savePoint = savePoints.sendBack(id);
             presence.find(id).ifPresentOrElse(
                     player -> rejoinMap(player, fighter, Optional.of(savePoint), true),

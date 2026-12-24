@@ -42,6 +42,14 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   son humeur. Pas encore : les phrases des objets vivants.
 - Objets d'apparat Retro : utilisés, ils donnent leur apparence à l'objet porté au même emplacement (bouton
   « Dissocier » pour la retirer) ; ils ne se portent jamais à la place de cet objet.
+- Familiers (54 du client 1.29, `V53`) : neufs, ils n'ont aucun bonus. Une ressource qu'ils aiment, déposée sur
+  l'emplacement du familier porté, compte pour un repas ; trois repas donnent un point (10 pods, 5 en initiative),
+  jusqu'au maximum du familier. Nourri trop tôt, il devient obèse, puis fait une indigestion (un point de vie en
+  moins, repas perdu) ; oublié, il maigrit, puis perd un point de vie à chaque retour en jeu. Les dévoreurs d'âmes
+  grandissent avec les monstres vaincus en les portant. Une défaite (hors défi) coûte un point de vie, que la poudre
+  d'Eniripsa rend ; à zéro, le familier devient un fantôme. Doro le Blak (temple Xélor) et Oshima le ressuscitent
+  contre une poudre de résurrection : il garde ses bonus et revient avec un point de vie. Pas encore : potions
+  d'amélioration (Eupéoh), chanil.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre super-zone, la 2, avec sa propre carte du monde ; son zaap ne mène qu'à lui-même) : des vendeurs qui

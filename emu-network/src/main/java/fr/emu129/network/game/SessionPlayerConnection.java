@@ -19,6 +19,7 @@ import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.fight.Statistic;
+import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.network.transport.MessageSink;
@@ -215,6 +216,10 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new ChatResponse.ServerNotice(announcement.text(), ANNOUNCEMENT_COLOR));
             case GameNotification.TradeRequested requested -> sink.send(new InGameResponse.TradeRequested(
                     requested.initiator().value(), requested.target().value()));
+            case GameNotification.PetReacted reacted -> sink.send(new ChatResponse.InfoMessage(
+                    petMessage(reacted.reaction()), ""));
+            case GameNotification.PetResurrectionOpened opened ->
+                    sink.send(new InGameResponse.PetResurrectionOpened(opened.npcActorId()));
             case GameNotification.TradeOpened opened -> sink.send(new InGameResponse.TradeOpened());
             case GameNotification.TradeItemChanged changed -> sink.send(new InGameResponse.TradeItemChanged(
                     changed.own(), InGameMapper.toItem(changed.item()), changed.quantity()));
@@ -582,4 +587,18 @@ final class SessionPlayerConnection implements PlayerConnection {
         };
     }
 
+    /** Messages du client sur les familiers : INFOS_25 à 32 (0xx), ERROR_50 à 54 (1xx). */
+    private static String petMessage(Pets.Reaction reaction) {
+        return switch (reaction) {
+            case HAPPY -> "025";
+            case NOT_HUNGRY -> "026";
+            case INDIGESTION -> "027";
+            case STARVING -> "029";
+            case ENJOYED -> "032";
+            case FORGOTTEN -> "150";
+            case FORGOTTEN_WHILE_FAT -> "151";
+            case FORGOTTEN_WHILE_LEAN -> "152";
+            case DIED -> "154";
+        };
+    }
 }

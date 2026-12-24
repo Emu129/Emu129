@@ -249,6 +249,8 @@ public sealed interface GameRequest extends ClientMessage {
 
         public static final int NPC_SHOP = 0;
         public static final int PLAYER_TRADE = 1;
+        /** « Ressusciter un familier », dans le menu d'un PNJ. */
+        public static final int PET_RESURRECTION = 17;
     }
 
     /** EA : accepter l'échange proposé. */

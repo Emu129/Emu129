@@ -68,6 +68,8 @@ final class InGameHandler {
     static final String LIVING_ITEM_HOST_NOT_EXCHANGEABLE_MESSAGE_ID = "1162";
     /** ERROR_163 : « Votre objet vivant n'a pas l'air de vouloir ingurgiter quoi que ce soit pour le moment. » */
     static final String LIVING_ITEM_NOT_HUNGRY_MESSAGE_ID = "1163";
+    /** « Votre familier prend la ressource, la renifle un peu, ne semble pas convaincu et vous la rend. » */
+    static final String PET_DISLIKES_FOOD_MESSAGE_ID = "153";
     /** « Vous êtes trop chargé. Jetez quelques objets afin de pouvoir bouger. » */
     static final String OVERLOADED_MESSAGE_ID = "112";
     /** Une seule action à la fois hors combat : son numéro est toujours 0, comme sur le serveur officiel. */
@@ -411,6 +413,11 @@ final class InGameHandler {
                             outcome == ExchangeUseCase.TradeRequest.BUSY ? EXCHANGE_BUSY : EXCHANGE_IMPOSSIBLE));
                 }
             }
+            case GameRequest.ExchangeRequest.PET_RESURRECTION -> {
+                if (!useCases.exchange().openPetResurrection(character.id(), (int) request.targetId())) {
+                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                }
+            }
             default -> {
                 LOGGER.debug("Exchange type {} not supported yet", request.type());
                 sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
@@ -425,6 +432,7 @@ final class InGameHandler {
                 case CONDITIONS_NOT_MET -> Optional.of(CONDITIONS_NOT_MET_MESSAGE_ID);
                 case LIVING_ITEM_NEEDS_HOST -> Optional.of(LIVING_ITEM_NEEDS_HOST_MESSAGE_ID);
                 case LIVING_ITEM_HOST_NOT_EXCHANGEABLE -> Optional.of(LIVING_ITEM_HOST_NOT_EXCHANGEABLE_MESSAGE_ID);
+                case PET_DISLIKES_FOOD -> Optional.of(PET_DISLIKES_FOOD_MESSAGE_ID);
                 case LIVING_ITEM_NOT_HUNGRY -> Optional.of(LIVING_ITEM_NOT_HUNGRY_MESSAGE_ID);
                 default -> Optional.empty();
             };
@@ -436,7 +444,8 @@ final class InGameHandler {
                 case LEVEL_TOO_LOW -> InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
                 case ALREADY_EQUIPPED -> InGameResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
                 case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE, USELESS, FORBIDDEN_ON_MAP,
-                     LIVING_ITEM_NEEDS_HOST, LIVING_ITEM_HOST_NOT_EXCHANGEABLE, LIVING_ITEM_NOT_HUNGRY ->
+                     LIVING_ITEM_NEEDS_HOST, LIVING_ITEM_HOST_NOT_EXCHANGEABLE, LIVING_ITEM_NOT_HUNGRY,
+                     PET_DISLIKES_FOOD ->
                         InGameResponse.ItemRefused.Reason.OTHER;
             }));
         }
@@ -522,6 +531,7 @@ final class InGameHandler {
                 if (useCases.fight().rejoin(character.id())) {
                     LOGGER.info("{} rejoined a fight", character.name().value());
                 }
+                useCases.manageInventory().welcomeByPets(character.id());
             }
             case EnterGameResult.MapNotFound missing -> {
                 LOGGER.error("Map {} of {} does not exist: is the world imported?", missing.mapId(),

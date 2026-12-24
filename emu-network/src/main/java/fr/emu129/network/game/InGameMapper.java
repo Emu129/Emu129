@@ -32,6 +32,7 @@ import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.LivingItem;
+import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.job.JobProgress;
@@ -205,6 +206,16 @@ final class InGameMapper {
             case LivingItem.TEMPLATE_EFFECT, LivingItem.MOOD_EFFECT, LivingItem.SKIN_EFFECT,
                  LivingItem.ITEM_TYPE_EFFECT, LivingItem.EXPERIENCE_EFFECT, Keyring.KEY_EFFECT ->
                     ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
+            case Pets.LIFE_EFFECT, Pets.LAST_FOOD_EFFECT ->
+                    ItemView.Effect.raw(effect.effectId(), effect.min(), 0, effect.min());
+            // obèse si le deuxième paramètre dépasse 6, maigrichon si c'est le troisième
+            case Pets.CORPULENCE_EFFECT -> switch (Pets.Corpulence.of(effect)) {
+                case NORMAL -> ItemView.Effect.raw(effect.effectId(), 0, 0, 0);
+                case FAT -> ItemView.Effect.raw(effect.effectId(), 7, 7, 7);
+                case LEAN -> ItemView.Effect.raw(effect.effectId(), 7, 0, 7);
+            };
+            case Pets.DEVOURED_EFFECT ->
+                    ItemView.Effect.raw(effect.effectId(), Pets.monsterOf(effect), 0, Pets.countOf(effect));
             case LivingItem.LAST_MEAL_EFFECT -> {
                 ZonedDateTime date = Instant.ofEpochSecond(effect.min() * 60L).atZone(ZoneId.systemDefault());
                 yield ItemView.Effect.raw(effect.effectId(), date.getYear(),

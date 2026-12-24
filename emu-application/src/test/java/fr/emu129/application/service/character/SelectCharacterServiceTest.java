@@ -30,6 +30,9 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountModel;
@@ -61,6 +64,21 @@ class SelectCharacterServiceTest {
 
         assertThat(maxPods(rider)).isGreaterThan(onFoot)
                 .isEqualTo(inventories.sheetOf(rider, inventories.of(rider.id())).characteristics().maxPods());
+    }
+
+    @Test
+    void aKeyringUsedAnotherDayComesBackFullAtLogin() {
+        PlayerCharacter owner = characters.add(new CharacterDraft(ACCOUNT, new CharacterName("Portier"), Breed.IOP,
+                Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(7411, 100)));
+        ItemTemplate keyring = new ItemTemplate(Keyring.TEMPLATE_ID, "Trousseau de clefs", 24, ItemSuperType.QUEST, 1,
+                0, 0, List.of(ItemEffect.fixed(Keyring.KEY_EFFECT, 1568)));
+        inventories.give(owner.id(), keyring, 1, List.of(ItemEffect.fixed(ItemEffect.KEYRING_DAY, 1)));
+
+        assertThat(select.selectCharacter(ACCOUNT, owner.id()).orElseThrow().inventory().items().getFirst().effects())
+                .isEqualTo(keyring.effects());
+        assertThat(inventoryRepository.load(owner.id()).items().getFirst().effects())
+                .isEqualTo(keyring.effects());
     }
 
     private int maxPods(PlayerCharacter character) {

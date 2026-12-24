@@ -30,6 +30,7 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
@@ -195,13 +196,14 @@ final class InGameMapper {
     }
 
     /**
-     * Un effet d'objet possédé. Le client lit la valeur des effets d'Obvijevan dans le troisième paramètre, et la date
-     * du dernier repas en trois paramètres : année, mois (à partir de 0) × 100 + jour, heure × 100 + minute.
+     * Un effet d'objet possédé. Le client lit la valeur des effets d'Obvijevan et les clefs d'un trousseau dans le
+     * troisième paramètre, et la date du dernier repas en trois paramètres : année, mois (à partir de 0) × 100 + jour,
+     * heure × 100 + minute.
      */
     static ItemView.Effect toEffect(ItemEffect effect) {
         return switch (effect.effectId()) {
             case LivingItem.TEMPLATE_EFFECT, LivingItem.MOOD_EFFECT, LivingItem.SKIN_EFFECT,
-                 LivingItem.ITEM_TYPE_EFFECT, LivingItem.EXPERIENCE_EFFECT ->
+                 LivingItem.ITEM_TYPE_EFFECT, LivingItem.EXPERIENCE_EFFECT, Keyring.KEY_EFFECT ->
                     ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
             case LivingItem.LAST_MEAL_EFFECT -> {
                 ZonedDateTime date = Instant.ofEpochSecond(effect.min() * 60L).atZone(ZoneId.systemDefault());

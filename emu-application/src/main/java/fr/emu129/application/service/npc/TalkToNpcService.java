@@ -1,10 +1,12 @@
 package fr.emu129.application.service.npc;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
@@ -20,7 +22,9 @@ import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
@@ -34,6 +38,8 @@ import fr.emu129.domain.npc.NpcQuestion;
  *
  * <p>Les quêtes changent l'accueil d'un PNJ selon où en est le joueur ; une réponse peut commencer une quête,
  * remplir un objectif ou donner de l'expérience avant d'enchaîner.
+ *
+ * <p>Un gardien de donjon ne propose ses passages qu'à celui qui a la clef, et la prend avant de le laisser passer.
  */
 public final class TalkToNpcService implements TalkToNpcUseCase {
 
@@ -49,6 +55,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private final BankRepository banks;
     private final Optional<Jobs> jobs;
     private final Optional<Quests> quests;
+    private final Optional<Passages> passages;
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
 
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
@@ -70,6 +77,18 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                             NpcRepository npcs, TeleportUseCase teleport, Gifts gifts, BankRepository banks,
                             Optional<Jobs> jobs, Optional<Quests> quests) {
+        this(presence, maps, populations, npcs, teleport, gifts, banks, jobs, quests, Optional.empty());
+    }
+
+    /**
+     * @param jobs     métiers, appris chez les maîtres de métier ; vide pour aucun
+     * @param quests   quêtes, qui changent les dialogues ; vide pour aucune
+     * @param passages entrées et sorties de donjon ; vide pour aucune
+     */
+    public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                            NpcRepository npcs, TeleportUseCase teleport, Gifts gifts, BankRepository banks,
+                            Optional<Jobs> jobs, Optional<Quests> quests, Optional<Passages> passages) {
+        this.passages = Objects.requireNonNull(passages, "passages");
         this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.quests = Objects.requireNonNull(quests, "quests");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -96,14 +115,15 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         if (npc.isEmpty()) {
             return new DialogStep.Refused("no NPC " + npcActorId + " on map " + player.get().mapId());
         }
-        if (!npc.get().template().talks()) {
-            return new DialogStep.Refused("NPC " + npc.get().template().id() + " has no dialog");
-        }
         int templateId = npc.get().template().id();
+        OptionalInt greetingHere = npcs.findGreetingOn(player.get().mapId(), templateId);
+        if (!npc.get().template().talks() && greetingHere.isEmpty()) {
+            return new DialogStep.Refused("NPC " + templateId + " has no dialog");
+        }
         int greeting = quests.map(known -> known.greetingFor(characterId, templateId))
                 .filter(OptionalInt::isPresent)
                 .map(OptionalInt::getAsInt)
-                .orElse(npc.get().template().greetingQuestionId());
+                .orElse(greetingHere.orElse(npc.get().template().greetingQuestionId()));
         return ask(player.get(), npcActorId, greeting);
     }
 
@@ -112,11 +132,16 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         Conversation conversation = conversations.get(characterId);
         Optional<OnlinePlayer> player = presence.find(characterId);
         if (conversation == null || player.isEmpty() || conversation.question().id() != questionId
-                || !conversation.question().answers().contains(answerId)) {
+                || !conversation.answers().contains(answerId)) {
             conversations.remove(characterId);
             return new DialogStep.Refused("unexpected answer " + answerId + " to question " + questionId);
         }
         Optional<NpcAnswer> answer = npcs.findAnswer(answerId);
+        Optional<DialogPassage> passage = conversation.passageOf(answerId);
+        if (passage.isPresent()) {
+            conversations.remove(characterId);
+            return take(characterId, passage.get(), answer.map(NpcAnswer::actions).orElse(List.of()));
+        }
         if (answer.isEmpty()) {
             conversations.remove(characterId);
             return new DialogStep.Ended();
@@ -128,11 +153,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 }
                 case AnswerAction.Teleport destination -> {
                     conversations.remove(characterId);
-                    TeleportResult result = teleport.teleport(characterId, destination.destination().mapId(),
-                            OptionalInt.of(destination.destination().cellId()));
-                    return result instanceof TeleportResult.Teleported teleported
-                            ? new DialogStep.Teleported(teleported)
-                            : new DialogStep.Ended();
+                    return teleport(characterId, destination.destination());
                 }
                 case AnswerAction.OpenBank bank -> {
                     conversations.remove(characterId);
@@ -142,13 +163,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     conversations.remove(characterId);
                     return new DialogStep.Ended();
                 }
-                case AnswerAction.GiveItem gift -> gifts.giveItem(characterId, gift.templateId(), gift.quantity(), false);
-                case AnswerAction.GiveKamas gift -> gifts.giveKamas(characterId, gift.amount());
-                case AnswerAction.GiveExperience gift ->
-                        quests.ifPresent(known -> known.giveExperience(characterId, gift.amount()));
-                case AnswerAction.StartQuest start -> quests.ifPresent(known -> known.start(characterId, start.questId()));
-                case AnswerAction.CompleteObjective done ->
-                        quests.ifPresent(known -> known.completeObjective(characterId, done.objectiveId()));
+                case AnswerAction.Gift gift -> give(characterId, gift);
                 case AnswerAction.LearnJob learn -> {
                     boolean learned = jobs.map(known -> known.learn(characterId, learn.jobId()))
                             .filter(Jobs.Learning.Learned.class::isInstance)
@@ -163,6 +178,41 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         return new DialogStep.Ended();
     }
 
+    /** Le gardien prend la clef, donne ce que la réponse rapporte, puis fait passer le joueur. */
+    private DialogStep take(CharacterId characterId, DialogPassage passage, List<AnswerAction> actions) {
+        if (!passages.map(known -> known.pay(characterId, passage)).orElse(false)) {
+            return new DialogStep.Ended();
+        }
+        for (AnswerAction action : actions) {
+            if (action instanceof AnswerAction.Gift gift) {
+                give(characterId, gift);
+            }
+        }
+        return teleport(characterId, passage.destination());
+    }
+
+    private DialogStep teleport(CharacterId characterId, MapPosition destination) {
+        TeleportResult result = teleport.teleport(characterId, destination.mapId(),
+                OptionalInt.of(destination.cellId()));
+        return result instanceof TeleportResult.Teleported teleported
+                ? new DialogStep.Teleported(teleported)
+                : new DialogStep.Ended();
+    }
+
+    private void give(CharacterId characterId, AnswerAction.Gift gift) {
+        switch (gift) {
+            case AnswerAction.GiveItem item -> gifts.giveItem(characterId, item.templateId(), item.quantity(), false);
+            case AnswerAction.GiveKamas kamas -> gifts.giveKamas(characterId, kamas.amount());
+            case AnswerAction.GiveExperience experience ->
+                    quests.ifPresent(known -> known.giveExperience(characterId, experience.amount()));
+            case AnswerAction.LearnSpell spell ->
+                    quests.ifPresent(known -> known.learnSpells(characterId, List.of(spell.spellId())));
+            case AnswerAction.StartQuest start -> quests.ifPresent(known -> known.start(characterId, start.questId()));
+            case AnswerAction.CompleteObjective done ->
+                    quests.ifPresent(known -> known.completeObjective(characterId, done.objectiveId()));
+        }
+    }
+
     @Override
     public void leaveDialog(CharacterId characterId) {
         conversations.remove(characterId);
@@ -174,14 +224,31 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             conversations.remove(player.character().id());
             return new DialogStep.Ended();
         }
-        conversations.put(player.character().id(), new Conversation(npcActorId, question.get()));
+        CharacterId characterId = player.character().id();
+        // La carte du moment : une réponse a pu déplacer le joueur depuis le début du dialogue.
+        int mapId = presence.find(characterId).map(OnlinePlayer::mapId).orElse(player.mapId());
+        List<DialogPassage> offered = passages.map(known -> known.offeredTo(characterId, mapId, questionId))
+                .orElse(List.of());
+        Conversation conversation = new Conversation(npcActorId, question.get(), offered);
+        conversations.put(characterId, conversation);
         long bankCost = question.get().mentionsBankCost()
                 ? banks.load(player.character().accountId()).openingCost()
                 : 0;
         return new DialogStep.Question(npcActorId, questionId,
-                question.get().parametersFor(player.character().name().value(), bankCost), question.get().answers());
+                question.get().parametersFor(player.character().name().value(), bankCost), conversation.answers());
     }
 
-    private record Conversation(int npcActorId, NpcQuestion question) {
+    /** @param passages passages que le joueur peut payer, proposés avant les autres réponses */
+    private record Conversation(int npcActorId, NpcQuestion question, List<DialogPassage> passages) {
+
+        List<Integer> answers() {
+            return Stream.concat(passages.stream().map(DialogPassage::answerId), question.answers().stream())
+                    .distinct()
+                    .toList();
+        }
+
+        Optional<DialogPassage> passageOf(int answerId) {
+            return passages.stream().filter(passage -> passage.answerId() == answerId).findFirst();
+        }
     }
 }

@@ -24,7 +24,6 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
-import fr.emu129.domain.item.Item;
 import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
@@ -166,13 +165,13 @@ public final class Quests implements QuestJournalUseCase {
         Map<Integer, Integer> needed = asked.stream().collect(Collectors.toMap(QuestObjective::itemTemplateId,
                 QuestObjective::quantity, Integer::sum));
         boolean hasAll = needed.entrySet().stream()
-                .allMatch(entry -> carried(inventory, entry.getKey()) >= entry.getValue());
+                .allMatch(entry -> inventory.carried(entry.getKey()) >= entry.getValue());
         if (!hasAll) {
             return false;
         }
         asked.stream()
                 .filter(objective -> objective.type() == ObjectiveType.BRING_ITEM)
-                .forEach(objective -> take(characterId, objective.itemTemplateId(), objective.quantity()));
+                .forEach(objective -> inventories.take(characterId, objective.itemTemplateId(), objective.quantity()));
         return complete(characterId, quest.get(), asked.stream().map(QuestObjective::id).toList());
     }
 
@@ -281,45 +280,24 @@ public final class Quests implements QuestJournalUseCase {
             gifts.giveKamas(characterId, reward.kamas());
         }
         reward.items().forEach(item -> gifts.giveItem(characterId, item.templateId(), item.quantity(), false));
-        if (!reward.spells().isEmpty()) {
-            Spellbook spellbook = spellbooks.load(characterId);
-            List<Integer> learned = new ArrayList<>();
-            for (int spellId : reward.spells()) {
-                if (spellbook.find(spellId).isEmpty()) {
-                    spellbook = spellbook.teach(spellId, 1);
-                    learned.add(spellId);
-                }
-            }
-            if (!learned.isEmpty()) {
-                spellbooks.save(characterId, spellbook);
-                notify(characterId, new GameNotification.SpellsChanged(spellbook));
-                learned.forEach(spellId -> notify(characterId, new GameNotification.SpellLearned(spellId)));
-            }
-        }
+        learnSpells(characterId, reward.spells());
     }
 
-    /** Exemplaires de ce modèle dans le sac (les objets portés ne comptent pas). */
-    private static int carried(Inventory inventory, int templateId) {
-        return inventory.items().stream()
-                .filter(item -> !item.isEquipped() && item.template().id() == templateId)
-                .mapToInt(Item::quantity)
-                .sum();
-    }
-
-    private void take(CharacterId characterId, int templateId, int quantity) {
-        int left = quantity;
-        Inventory inventory = inventories.of(characterId);
-        for (Item item : inventory.items()) {
-            if (left == 0) {
-                break;
-            }
-            if (!item.isEquipped() && item.template().id() == templateId) {
-                int taken = Math.min(left, item.quantity());
-                inventory = inventories.apply(characterId, inventory, inventory.remove(item.id(), taken).orElseThrow());
-                left -= taken;
+    /** Apprend au joueur ceux de ces sorts qu'il ne connaît pas encore. */
+    public void learnSpells(CharacterId characterId, List<Integer> spellIds) {
+        Spellbook spellbook = spellbooks.load(characterId);
+        List<Integer> learned = new ArrayList<>();
+        for (int spellId : spellIds) {
+            if (spellbook.find(spellId).isEmpty()) {
+                spellbook = spellbook.teach(spellId, 1);
+                learned.add(spellId);
             }
         }
-        notify(characterId, new GameNotification.ItemsGiven(templateId, quantity - left));
+        if (!learned.isEmpty()) {
+            spellbooks.save(characterId, spellbook);
+            notify(characterId, new GameNotification.SpellsChanged(spellbook));
+            learned.forEach(spellId -> notify(characterId, new GameNotification.SpellLearned(spellId)));
+        }
     }
 
     private void notify(CharacterId characterId, GameNotification notification) {

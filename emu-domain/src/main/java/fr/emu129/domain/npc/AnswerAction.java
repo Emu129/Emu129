@@ -7,6 +7,10 @@ import fr.emu129.domain.character.MapPosition;
 /** Ce que déclenche une réponse choisie dans un dialogue. */
 public sealed interface AnswerAction {
 
+    /** Ce que la réponse apporte au joueur, avant de poursuivre le dialogue ou de le laisser partir. */
+    sealed interface Gift extends AnswerAction {
+    }
+
     /** Le PNJ enchaîne sur une autre question. */
     record AskQuestion(int questionId) implements AnswerAction {
     }
@@ -24,7 +28,7 @@ public sealed interface AnswerAction {
     }
 
     /** Le PNJ donne des objets ; le dialogue continue avec l'effet suivant. */
-    record GiveItem(int templateId, int quantity) implements AnswerAction {
+    record GiveItem(int templateId, int quantity) implements Gift {
 
         public GiveItem {
             if (quantity <= 0) {
@@ -34,7 +38,7 @@ public sealed interface AnswerAction {
     }
 
     /** Le PNJ donne des kamas ; le dialogue continue avec l'effet suivant. */
-    record GiveKamas(long amount) implements AnswerAction {
+    record GiveKamas(long amount) implements Gift {
 
         public GiveKamas {
             if (amount <= 0) {
@@ -56,8 +60,17 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Le PNJ apprend un sort au joueur, s'il ne le connaît pas ; le dialogue continue avec l'effet suivant. */
+    record LearnSpell(int spellId) implements Gift {
+        public LearnSpell {
+            if (spellId <= 0) {
+                throw new IllegalArgumentException("Invalid spell id: " + spellId);
+            }
+        }
+    }
+
     /** Le PNJ donne de l'expérience ; le dialogue continue avec l'effet suivant. */
-    record GiveExperience(long amount) implements AnswerAction {
+    record GiveExperience(long amount) implements Gift {
         public GiveExperience {
             if (amount <= 0) {
                 throw new IllegalArgumentException("Amount must be positive: " + amount);
@@ -66,10 +79,10 @@ public sealed interface AnswerAction {
     }
 
     /** Le joueur commence cette quête, s'il ne l'a jamais commencée ; le dialogue continue. */
-    record StartQuest(int questId) implements AnswerAction {
+    record StartQuest(int questId) implements Gift {
     }
 
     /** Cet objectif de quête est rempli, si le joueur en est là ; le dialogue continue. */
-    record CompleteObjective(int objectiveId) implements AnswerAction {
+    record CompleteObjective(int objectiveId) implements Gift {
     }
 }

@@ -1,6 +1,9 @@
 package fr.emu129.application.service.character;
 
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -19,6 +22,7 @@ import fr.emu129.domain.character.CharacterSelected;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
+import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.LivingItems;
 import fr.emu129.domain.item.Stats;
 
@@ -61,7 +65,7 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
                 .filter(character -> character.belongsTo(accountId))
                 .map(character -> {
                     events.publish(new CharacterSelected(character));
-                    Inventory inventory = withCurrentMoods(character.id(), inventories.load(character.id()));
+                    Inventory inventory = upToDate(character.id(), inventories.load(character.id()));
                     Stats bonus = bonuses.bonusOf(character.id(), inventory);
                     return new SelectedCharacter(character, inventory, Characteristics.of(character, bonus),
                             spellbooks.of(character),
@@ -70,9 +74,14 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
                 });
     }
 
-    /** Les objets vivants arrivent avec leur humeur du moment, sauvegardée. */
-    private Inventory withCurrentMoods(CharacterId owner, Inventory inventory) {
-        List<InventoryChange.EffectsChanged> changes = LivingItems.refreshMoods(inventory, clock.instant());
+    /**
+     * Les objets vivants arrivent avec leur humeur du moment, et les trousseaux entamés un autre jour avec toutes
+     * leurs clefs ; le tout est sauvegardé.
+     */
+    private Inventory upToDate(CharacterId owner, Inventory inventory) {
+        List<InventoryChange.EffectsChanged> changes =
+                new ArrayList<>(LivingItems.refreshMoods(inventory, clock.instant()));
+        changes.addAll(Keyring.recharge(inventory, LocalDate.now(clock.withZone(ZoneId.systemDefault()))));
         if (changes.isEmpty()) {
             return inventory;
         }

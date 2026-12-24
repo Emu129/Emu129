@@ -5,10 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.protocol.outgoing.ItemView;
 
 class InGameMapperTest {
+
+    @Test
+    void keysOfAKeyringTravelAsTheThirdParameter() {
+        assertThat(InGameMapper.toEffect(ItemEffect.fixed(Keyring.KEY_EFFECT, 1568)))
+                .isEqualTo(ItemView.Effect.raw(814, 0, 0, 1568));
+    }
 
     @Test
     void aSpellBonusOfAClassItemSendsTheSpellThenTheValue() {

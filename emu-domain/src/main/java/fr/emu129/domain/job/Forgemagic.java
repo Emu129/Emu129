@@ -83,7 +83,7 @@ public final class Forgemagic {
 
     /** Le puits (reliquat) de l'objet, en points de poids. */
     public static int wellOf(List<ItemEffect> effects) {
-        return effects.stream().filter(ItemEffect::isHidden).mapToInt(ItemEffect::min).sum();
+        return effects.stream().filter(effect -> effect.effectId() == ItemEffect.FORGE_WELL).mapToInt(ItemEffect::min).sum();
     }
 
     /** Chance de réussite de la rune sur un objet de ce modèle portant ces effets, en pourcentage (1 à 100). */

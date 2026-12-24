@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -16,6 +17,7 @@ import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
+import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
@@ -89,7 +91,7 @@ public final class JdbcNpcRepository implements NpcRepository {
     }
 
     /**
-     * Les dons de la réponse d'abord (objets, kamas, expérience), puis le métier appris, puis ses effets de quête,
+     * Les dons de la réponse d'abord (objets, kamas, expérience, sort), puis le métier appris, puis ses effets de quête,
      * puis le service rendu (coffre en banque), puis ses autres effets.
      */
     @Override
@@ -106,6 +108,8 @@ public final class JdbcNpcRepository implements NpcRepository {
                 id));
         actions.addAll(jdbc.query("SELECT experience FROM dialog_answer_experience WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.GiveExperience(row.getLong("experience")), id));
+        actions.addAll(jdbc.query("SELECT spell_id FROM dialog_answer_spells WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.LearnSpell(row.getInt("spell_id")), id));
         actions.addAll(jdbc.query("SELECT job_id FROM dialog_answer_jobs WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.LearnJob(row.getInt("job_id")), id));
         actions.addAll(jdbc.query("""
@@ -136,6 +140,40 @@ public final class JdbcNpcRepository implements NpcRepository {
                 },
                 id));
         return actions.isEmpty() ? Optional.empty() : Optional.of(new NpcAnswer(id, actions));
+    }
+
+    @Override
+    public OptionalInt findGreetingOn(int mapId, int templateId) {
+        return jdbc.query("SELECT question_id FROM npc_map_greetings WHERE map_id = ? AND npc_template_id = ?",
+                        (row, rowNumber) -> row.getInt("question_id"), mapId, templateId).stream()
+                .mapToInt(Integer::intValue)
+                .findFirst();
+    }
+
+    @Override
+    public List<DialogPassage> findPassages(int mapId, int questionId) {
+        Map<Integer, List<DialogPassage.RequiredItem>> items = new HashMap<>();
+        jdbc.query("""
+                SELECT answer_id, item_template_id, quantity, consumed
+                FROM dialog_passage_items WHERE map_id = ? AND question_id = ? ORDER BY item_template_id""",
+                row -> {
+                    items.computeIfAbsent(row.getInt("answer_id"), answer -> new ArrayList<>())
+                            .add(new DialogPassage.RequiredItem(row.getInt("item_template_id"),
+                                    row.getInt("quantity"), row.getInt("consumed") == 1));
+                },
+                mapId, questionId);
+        return jdbc.query("""
+                SELECT answer_id, toll, key_item_id, target_map_id, target_cell_id
+                FROM dialog_passages WHERE map_id = ? AND question_id = ? ORDER BY position""",
+                (row, rowNumber) -> {
+                    int answerId = row.getInt("answer_id");
+                    int keyItemId = row.getInt("key_item_id");
+                    OptionalInt key = row.wasNull() ? OptionalInt.empty() : OptionalInt.of(keyItemId);
+                    return new DialogPassage(answerId, DialogPassage.Toll.valueOf(row.getString("toll")), key,
+                            items.getOrDefault(answerId, List.of()),
+                            new MapPosition(row.getInt("target_map_id"), row.getInt("target_cell_id")));
+                },
+                mapId, questionId);
     }
 
     @Override

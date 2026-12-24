@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
 
@@ -11,6 +12,7 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMountRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
@@ -32,8 +34,13 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.ItemDraft;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountId;
+import fr.emu129.domain.mount.MountModel;
+import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.Orientation;
@@ -55,10 +62,12 @@ class MoveServiceTest {
     private final TestClock clock = new TestClock();
     private final Lives lives = new Lives(characters, presence, clock);
     private final RecordingEventPublisher events = new RecordingEventPublisher();
-    private final InMemoryInventoryRepository inventories = new InMemoryInventoryRepository();
+    private final InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
+    private final InMemoryMountRepository mounts = new InMemoryMountRepository();
+    private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
+            new FixedExperience(), lives, mounts);
     private final EnterGameService enterGame = new EnterGameService(maps,
-            new Inventories(inventories, characters, presence, new FixedExperience(), lives),
-            presence, events,
+            inventories, presence, events,
             characters, new MapPosition(MAP_ID, 311));
     private final MoveService move = new MoveService(presence, maps, teleporters, characters, events, lives,
             inventories);
@@ -154,10 +163,22 @@ class MoveServiceTest {
     @Test
     void anOverloadedCharacterCannotMove() {
         ItemTemplate anvil = new ItemTemplate(1, "Enclume", 15, ItemSuperType.RESOURCE, 1, 1001, 1, List.of());
-        inventories.add(walkerCharacter.id(), new ItemDraft(anvil, 1, Optional.empty(), List.of()));
+        inventoryRepository.add(walkerCharacter.id(), new ItemDraft(anvil, 1, Optional.empty(), List.of()));
 
         assertThat(move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.SOUTH_EAST, 130))))
                 .isEqualTo(new MovementResult.Overloaded(1001, 1000));
         assertThat(watcher.received()).isEmpty();
+    }
+
+    @Test
+    void theStrengthOfTheRiddenMountHelpsToCarry() {
+        ItemTemplate anvil = new ItemTemplate(1, "Enclume", 15, ItemSuperType.RESOURCE, 1, 1001, 1, List.of());
+        inventoryRepository.add(walkerCharacter.id(), new ItemDraft(anvil, 1, Optional.empty(), List.of()));
+        MountModel strong = new MountModel(1, "Dragodinde", 7001, List.of(new ItemEffect(118, 10, 10)));
+        mounts.update(new Mount(new MountId(1), walkerCharacter.id(), strong, "Costaud", Gender.MALE, 100, 0,
+                MountPlace.EQUIPPED, OptionalInt.empty(), true, false));
+
+        assertThat(move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.SOUTH_EAST, 130))))
+                .isInstanceOf(MovementResult.Started.class);
     }
 }

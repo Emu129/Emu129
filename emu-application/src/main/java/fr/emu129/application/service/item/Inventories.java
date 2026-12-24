@@ -104,11 +104,11 @@ public final class Inventories {
     public Stats bonusOf(CharacterId owner, Inventory inventory) {
         return inventory.equipmentStats()
                 .plus(riddenMount(owner).map(Mount::bonus).orElse(Stats.NONE))
-                .plus(jobPods(jobs, owner));
+                .plus(jobPods(owner));
     }
 
     /** Les pods que rapportent les métiers du personnage. */
-    public static Stats jobPods(CharacterJobRepository jobs, CharacterId owner) {
+    public Stats jobPods(CharacterId owner) {
         int pods = new CharacterJobs(jobs.load(owner)).pods();
         return pods == 0 ? Stats.NONE : Stats.of(Map.of(Stat.PODS, pods));
     }

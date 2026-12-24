@@ -388,6 +388,40 @@ class FightServiceTest {
     }
 
     @Test
+    void anErrorDuringATurnDoesNotFreezeTheFight() {
+        startOnStoredPlaces();
+        connection.failOnceOn(sent -> sent instanceof GameNotification.TurnStarted turn && turn.fighterId() == -1);
+
+        fights.passTurn(player.id());
+        scheduler.runLatest();
+
+        assertThat(received(connection, GameNotification.TurnStarted.class)).as("the next monster plays")
+                .last().extracting(GameNotification.TurnStarted::fighterId).isEqualTo(-2L);
+    }
+
+    @Test
+    void anErrorAtTheEndOfATurnStillHandsItOver() {
+        startOnStoredPlaces();
+        connection.failOnceOn(GameNotification.TurnEnded.class::isInstance);
+
+        scheduler.runLatest();
+
+        assertThat(received(connection, GameNotification.TurnStarted.class))
+                .last().extracting(GameNotification.TurnStarted::fighterId).isEqualTo(-1L);
+    }
+
+    @Test
+    void anErrorInTheResultsStillGivesTheMapBackToThePlayers() {
+        startOnStoredPlaces();
+        connection.failOnceOn(GameNotification.FightEnded.class::isInstance);
+
+        fights.winFight(player.id());
+
+        assertThat(fights.isFighting(player.id())).isFalse();
+        assertThat(describeMap.describeMapOf(witness.id()).players()).hasSize(2);
+    }
+
+    @Test
     void aStaleTurnTimerDoesNothing() {
         startOnStoredPlaces();
         List<Runnable> stale = List.of(scheduler::runNext, scheduler::runNext);

@@ -688,7 +688,7 @@ final class InGameHandler {
         }
     }
 
-    /** Puits, sources, portes de maisons, statues… et les ressources des métiers, refusées pour l'instant. */
+    /** Puits, sources, portes de maisons, statues, ressources et ateliers des métiers. */
     private void useObject(GameRequest.Interaction interaction) {
         UseInteractiveObjectUseCase.InteractionResult result = useCases.useInteractiveObject()
                 .use(character.id(), interaction.cellId(), interaction.skillId());

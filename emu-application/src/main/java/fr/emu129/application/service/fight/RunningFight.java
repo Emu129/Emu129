@@ -1,0 +1,142 @@
+package fr.emu129.application.service.fight;
+
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import fr.emu129.domain.fight.Fight;
+import fr.emu129.domain.fight.FightGrid;
+import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.challenge.FightChallenges;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapLayout;
+
+/** Un combat en cours et ce qu'il faut garder à côté ; sert aussi de verrou. */
+final class RunningFight {
+
+    private final Fight fight;
+    private final GameMap map;
+    private final FightGrid grid;
+    private final long initiatorId;
+    private final Instant startedAt;
+    private boolean active = true;
+    /** Joueurs partis en plein combat, avec les tours qu'ils ont manqués depuis. */
+    private final Map<Long, Integer> missedTurns = new HashMap<>();
+    /** Joueurs qui ont abandonné : ils ne sont plus du combat, même s'ils y restent comme morts. */
+    private final Set<Long> departed = new HashSet<>();
+    /** Meneur et cellule des épées de chaque équipe tant que le combat est en placement ; vide sinon. */
+    private long[] flags = new long[0];
+    /** Bonus des étoiles du groupe attaqué, figé au début du combat. */
+    private int starBonus;
+    /** Challenges d'un combat contre des monstres, une fois le combat commencé. */
+    private FightChallenges challenges;
+
+    RunningFight(Fight fight, GameMap map, FightGrid grid, long initiatorId, Instant startedAt) {
+        this.fight = fight;
+        this.map = map;
+        this.grid = grid;
+        this.initiatorId = initiatorId;
+        this.startedAt = startedAt;
+    }
+
+    Fight fight() {
+        return fight;
+    }
+
+    GameMap map() {
+        return map;
+    }
+
+    MapLayout layout() {
+        return grid.layout();
+    }
+
+    FightGrid grid() {
+        return grid;
+    }
+
+    long initiatorId() {
+        return initiatorId;
+    }
+
+    Instant startedAt() {
+        return startedAt;
+    }
+
+    boolean active() {
+        return active;
+    }
+
+    void deactivate() {
+        active = false;
+    }
+
+    int starBonus() {
+        return starBonus;
+    }
+
+    void starBonus(int bonus) {
+        starBonus = bonus;
+    }
+
+    Optional<FightChallenges> challenges() {
+        return Optional.ofNullable(challenges);
+    }
+
+    void challenges(FightChallenges drawn) {
+        challenges = drawn;
+    }
+
+    void disconnect(long fighterId) {
+        missedTurns.putIfAbsent(fighterId, 0);
+    }
+
+    /** Les épées des deux équipes : le meneur et la cellule de chacune, sur la carte. */
+    void plantFlags(int challengersCell, long defendersLeader, int defendersCell) {
+        flags = new long[] {initiatorId, challengersCell, defendersLeader, defendersCell};
+    }
+
+    boolean flagsShown() {
+        return flags.length > 0;
+    }
+
+    void removeFlags() {
+        flags = new long[0];
+    }
+
+    long leaderOf(FightTeam team) {
+        if (flags.length == 0) {
+            return team == FightTeam.CHALLENGERS ? initiatorId : 0;
+        }
+        return team == FightTeam.CHALLENGERS ? flags[0] : flags[2];
+    }
+
+    int flagCellOf(FightTeam team) {
+        return (int) (team == FightTeam.CHALLENGERS ? flags[1] : flags[3]);
+    }
+
+    void depart(long fighterId) {
+        departed.add(fighterId);
+    }
+
+    boolean departed(long fighterId) {
+        return departed.contains(fighterId);
+    }
+
+    /** @return il était déconnecté */
+    boolean reconnect(long fighterId) {
+        return missedTurns.remove(fighterId) != null;
+    }
+
+    boolean disconnected(long fighterId) {
+        return missedTurns.containsKey(fighterId);
+    }
+
+    /** @return les tours manqués, celui-ci compris */
+    int missTurn(long fighterId) {
+        return missedTurns.merge(fighterId, 1, Integer::sum);
+    }
+}

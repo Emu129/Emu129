@@ -476,7 +476,7 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.StateChanged(buff.casterId(), targetId, state.stateId(), true));
                 param3 = String.valueOf(state.stateId());
             }
-            case Buff.Effect.Armor armor -> param1 = String.valueOf(armor.amount());
+            case Buff.Effect.Armor armor -> param1 = String.valueOf(armor.shown());
             case Buff.Effect.Reflect reflect -> param1 = String.valueOf(reflect.amount());
             case Buff.Effect.Poison poison -> {
                 // le jet se fait à chaque tour : les paramètres du sort suffisent

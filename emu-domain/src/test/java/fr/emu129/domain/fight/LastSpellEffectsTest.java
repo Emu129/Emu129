@@ -253,4 +253,54 @@ class LastSpellEffectsTest {
         assertThat(cast(fight, 1, MONSTER_CELL).events()).isEmpty();
         assertThat(fighter(fight, MONSTER).life()).isEqualTo(100);
     }
+
+    private static SpellEffect uncertain(int effectId, int value, int chance) {
+        return new SpellEffect(effectId, value, 0, 0, 0, chance, "", AreaOfEffect.SINGLE_CELL);
+    }
+
+    @Test
+    void onlyOneOfTheEffectsWithAChanceIsDrawn() {
+        SpellEffect always = effect(97, 1, 0, 0, 0);
+        SpellEffect often = uncertain(96, 10, 90);
+        SpellEffect rarely = uncertain(98, 20, 10);
+        SplittableRandom random = new SplittableRandom(3);
+        int rare = 0;
+        for (int i = 0; i < 1000; i++) {
+            List<SpellEffect> drawn = SpellCasting.drawn(List.of(always, often, rarely), random);
+            assertThat(drawn).hasSize(2).contains(always);
+            rare += drawn.contains(rarely) ? 1 : 0;
+        }
+        assertThat(rare).isBetween(70, 130);
+    }
+
+    @Test
+    void aLoneEffectWithAChanceMayNotStart() {
+        SplittableRandom random = new SplittableRandom(3);
+        int started = 0;
+        for (int i = 0; i < 1000; i++) {
+            started += SpellCasting.drawn(List.of(uncertain(96, 10, 25)), random).size();
+        }
+        assertThat(started).isBetween(200, 300);
+    }
+
+    @Test
+    void aRootedFighterIsNeitherMovedNorTackled() {
+        for (int effectId : List.of(5, 6, 8, 50)) {
+            spell(1, effect(950, 0, 0, Fight.ROOTED_STATE, 3), effect(effectId, 2, 0, 0, 0));
+            Fight fight = started();
+
+            cast(fight, 1, MONSTER_CELL);
+
+            assertThat(fighter(fight, MONSTER).cellId()).as("effect %d", effectId).isEqualTo(MONSTER_CELL);
+            assertThat(fighter(fight, PLAYER).cellId()).as("effect %d", effectId).isEqualTo(PLAYER_CELL);
+            assertThat(fight.carriedBy(PLAYER)).isEmpty();
+        }
+        spell(1, effect(950, 0, 0, Fight.ROOTED_STATE, 3));
+        Fight fight = started();
+        fight.relocate(MONSTER, GRID.cellAt(GRID.x(PLAYER_CELL) + 1, GRID.y(PLAYER_CELL)).orElseThrow());
+        assertThat(fight.tacklers(PLAYER, GRID)).hasSize(1);
+        cast(fight, 1, PLAYER_CELL);
+        assertThat(fight.tacklers(PLAYER, GRID)).isEmpty();
+        assertThat(fight.tacklers(MONSTER, GRID)).isEmpty();
+    }
 }

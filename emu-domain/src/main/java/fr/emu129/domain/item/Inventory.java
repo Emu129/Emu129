@@ -65,7 +65,7 @@ public final class Inventory {
     /** Effets des objets portés, plus les bonus de leurs panoplies selon le nombre d'objets portés de chacune. */
     private static Stats statsOf(List<Item> worn) {
         List<ItemEffect> effects = new ArrayList<>();
-        worn.forEach(item -> effects.addAll(item.effects()));
+        worn.forEach(item -> effects.addAll(item.wornEffects()));
         WornItemSet.of(worn).forEach(set -> effects.addAll(set.bonus()));
         return Stats.fromEffects(effects);
     }

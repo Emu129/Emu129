@@ -55,6 +55,6 @@ public final class DamageForecast {
     }
 
     private static int resisted(int damage, Element element, Fighter target) {
-        return FightFormulas.afterResistances(damage, element, target.resistances(), target.stats());
+        return FightFormulas.afterResistances(damage, element, target);
     }
 }

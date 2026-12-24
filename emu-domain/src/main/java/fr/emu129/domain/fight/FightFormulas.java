@@ -19,6 +19,7 @@ public final class FightFormulas {
     private static final int MAX_ESCAPE = 90;
     private static final double BASE_LOSS_CHANCE = 0.5;
     private static final int WISDOM_PER_REMOVAL = 4;
+    private static final int MAX_PLAYER_RESISTANCE = 50;
     private static final int PUSH_BASE = 8;
     private static final int PUSH_LEVEL_DIVISOR = 50;
 
@@ -31,9 +32,20 @@ public final class FightFormulas {
         return Math.max(0, roll * (PERCENT + boost) / PERCENT + caster.damage());
     }
 
+    /** Dégâts encaissés par ce combattant : un joueur n'a jamais plus de 50 % de résistance, quoi qu'il porte. */
+    public static int afterResistances(int damage, Element element, Fighter target) {
+        int limit = target.combatant() instanceof Combatant.Player ? MAX_PLAYER_RESISTANCE : PERCENT;
+        return afterResistances(damage, element, target.resistances(), target.stats(), limit);
+    }
+
     /** Dégâts encaissés après la résistance en pourcentage (négative : faiblesse) puis la réduction fixe. */
     public static int afterResistances(int damage, Element element, Resistances resistances, FighterStats target) {
-        int percent = Math.min(PERCENT, element.resistancePercent(resistances));
+        return afterResistances(damage, element, resistances, target, PERCENT);
+    }
+
+    private static int afterResistances(int damage, Element element, Resistances resistances, FighterStats target,
+                                        int limit) {
+        int percent = Math.min(limit, element.resistancePercent(resistances));
         return Math.max(0, damage * (PERCENT - percent) / PERCENT - element.fixedReduction(target));
     }
 

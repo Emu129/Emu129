@@ -256,6 +256,12 @@ class JdbcInventoryRepositoryTest {
         old.update("INSERT INTO character_item_effects (item_id, position, effect_id, min_value, max_value) "
                 + "VALUES (7, 0, 125, 15, 15), (7, 1, 118, 3, 3)");
         old.update("DELETE FROM character_items WHERE id = 15");
+        SQLiteDataSource unchecked = new SQLiteDataSource();
+        unchecked.setUrl("jdbc:sqlite:" + saveDirectory.resolve("old.db"));
+        JdbcTemplate byHand = new JdbcTemplate(unchecked);
+        byHand.update("INSERT INTO character_items (id, character_id, template_id, quantity) VALUES (12, 99, ?, 1)", HAT);
+        byHand.update("INSERT INTO character_item_effects (item_id, position, effect_id, min_value, max_value) "
+                + "VALUES (12, 0, 125, 1, 1), (13, 0, 125, 1, 1)");
 
         Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
 

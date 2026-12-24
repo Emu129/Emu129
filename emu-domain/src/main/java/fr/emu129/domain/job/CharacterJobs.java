@@ -7,16 +7,14 @@ import java.util.OptionalInt;
 import java.util.function.IntFunction;
 
 /**
- * Les métiers d'un personnage, dans l'ordre où il les a appris (celui du livre des métiers du client), avec les
- * règles de la 1.29 : trois métiers de base, et trois spécialisations ; un nouveau métier de base demande le
- * niveau 30 dans tous les autres, une spécialisation le niveau 65 dans son métier de base.
+ * Les métiers d'un personnage, dans l'ordre où il les a appris (celui du livre des métiers du client), sans
+ * limite de nombre, comme dans le Retro remastered. Comme en 1.29, un nouveau métier de base demande le niveau 30
+ * dans tous les autres, une spécialisation le niveau 65 dans son métier de base.
  */
 public final class CharacterJobs {
 
     public static final CharacterJobs NONE = new CharacterJobs(List.of());
 
-    public static final int MAX_BASE_JOBS = 3;
-    public static final int MAX_SPECIALIZATIONS = 3;
     /** Niveau à atteindre dans chacun de ses métiers de base pour en apprendre un autre. */
     public static final int LEVEL_FOR_ANOTHER_JOB = 30;
     /** Niveau à atteindre dans le métier de base pour apprendre sa spécialisation. */
@@ -37,8 +35,6 @@ public final class CharacterJobs {
     /** Pourquoi un métier ne peut pas être appris. */
     public enum Refusal {
         ALREADY_KNOWN,
-        /** Trois métiers de base, ou trois spécialisations, déjà appris. */
-        TOO_MANY_JOBS,
         /** Un de ses métiers de base n'a pas atteint le niveau 30. */
         OTHER_JOBS_TOO_LOW,
         /** Le métier de base de la spécialisation n'est pas appris ou n'a pas atteint le niveau 65. */
@@ -76,19 +72,14 @@ public final class CharacterJobs {
         if (find(job.id()).isPresent()) {
             return Optional.of(Refusal.ALREADY_KNOWN);
         }
-        List<CharacterJob> sameKind = jobs.stream()
-                .filter(known -> catalog.apply(known.jobId()).map(Job::isSpecialization).orElse(false)
-                        == job.isSpecialization())
-                .toList();
-        if (sameKind.size() >= (job.isSpecialization() ? MAX_SPECIALIZATIONS : MAX_BASE_JOBS)) {
-            return Optional.of(Refusal.TOO_MANY_JOBS);
-        }
         if (job.isSpecialization()) {
             int baseJobId = job.baseJobId().getAsInt();
             boolean trained = find(baseJobId).filter(base -> base.level() >= LEVEL_FOR_SPECIALIZATION).isPresent();
             return trained ? Optional.empty() : Optional.of(Refusal.BASE_JOB_TOO_LOW);
         }
-        return sameKind.stream().anyMatch(known -> known.level() < LEVEL_FOR_ANOTHER_JOB)
+        return jobs.stream()
+                .filter(known -> !catalog.apply(known.jobId()).map(Job::isSpecialization).orElse(false))
+                .anyMatch(known -> known.level() < LEVEL_FOR_ANOTHER_JOB)
                 ? Optional.of(Refusal.OTHER_JOBS_TOO_LOW)
                 : Optional.empty();
     }

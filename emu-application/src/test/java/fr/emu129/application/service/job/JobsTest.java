@@ -196,13 +196,13 @@ class JobsTest {
         console.execute(player.id(), "JOB " + MINER + " 30");
         console.execute(player.id(), "JOB " + DAGGER_SMITH + " 65");
         console.execute(player.id(), "JOB " + DAGGER_SMITHMAGUS);
-        assertThat(console.execute(player.id(), "JOB " + FARMER).lines()).singleElement()
-                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+        assertThat(console.execute(player.id(), "JOB " + FARMER).lines()).as("a fourth base job").singleElement()
+                .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
 
         assertThat(jobs.of(player.id()).all()).extracting(CharacterJob::jobId)
-                .containsExactly(LUMBERJACK, MINER, DAGGER_SMITH, DAGGER_SMITHMAGUS);
+                .containsExactly(LUMBERJACK, MINER, DAGGER_SMITH, DAGGER_SMITHMAGUS, FARMER);
         assertThat(jobs.of(player.id()).find(LUMBERJACK).orElseThrow().experience()).isEqualTo(2900);
-        assertThat(console.execute(player.id(), "JOBS").lines()).hasSize(5);
+        assertThat(console.execute(player.id(), "JOBS").lines()).hasSize(6);
     }
 
     @Test

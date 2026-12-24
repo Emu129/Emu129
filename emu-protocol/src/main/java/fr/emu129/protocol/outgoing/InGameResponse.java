@@ -1111,6 +1111,48 @@ public sealed interface InGameResponse extends ServerMessage {
     }
 
     /**
+     * xC&lt;ensemble&gt;|&lt;icône&gt;|&lt;nom&gt;|&lt;objets&gt; : un ensemble d'équipement rapide (format du module
+     * RapidStuff de Dofus Retro). Les objets s'écrivent comme dans l'inventaire.
+     */
+    record EquipmentSetContent(int number, int icon, String name, List<ItemView> items) implements InGameResponse {
+
+        public EquipmentSetContent {
+            Objects.requireNonNull(name, "name");
+            items = List.copyOf(items);
+        }
+
+        @Override
+        public String encode() {
+            return "xC" + number + '|' + icon + '|' + name + '|' + ItemView.encodeAll(items);
+        }
+    }
+
+    /** xC&lt;ensemble&gt;|0 : cet emplacement d'ensemble est vide. */
+    record EquipmentSetEmpty(int number) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "xC" + number + "|0";
+        }
+    }
+
+    /**
+     * xL&lt;ensemble&gt;|&lt;modèle&gt;,… : l'ensemble vient d'être équipé, sauf les objets de ces modèles (propre au client
+     * Emu129).
+     */
+    record EquipmentSetEquipped(int number, List<Integer> missingTemplates) implements InGameResponse {
+
+        public EquipmentSetEquipped {
+            missingTemplates = List.copyOf(missingTemplates);
+        }
+
+        @Override
+        public String encode() {
+            return "xL" + number + '|' + missingTemplates.stream().map(String::valueOf)
+                    .collect(Collectors.joining(","));
+        }
+    }
+
+    /**
      * QL|quête;terminée;ordre|… : les quêtes du journal (le client saute le caractère qui suit QL). L'ordre trie la
      * liste du journal.
      */

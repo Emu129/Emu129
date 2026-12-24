@@ -215,8 +215,11 @@ public final class Inventory {
         return changes;
     }
 
-    /** L'inventaire une fois des changements sans création appliqués. */
-    private Inventory after(List<InventoryChange> changes) {
+    /**
+     * L'inventaire une fois ces changements appliqués. Un objet créé y a un identifiant provisoire : le vrai ne lui
+     * est donné qu'à la sauvegarde.
+     */
+    Inventory after(List<InventoryChange> changes) {
         List<Item> result = new ArrayList<>(items);
         for (InventoryChange change : changes) {
             switch (change) {
@@ -229,10 +232,18 @@ public final class Inventory {
                         changed.itemId()) ? new Item(item.id(), item.template(), item.quantity(), item.slot(),
                         changed.effects()) : item);
                 case InventoryChange.Deleted deleted -> result.removeIf(item -> item.id().equals(deleted.itemId()));
-                case InventoryChange.Created created -> throw new IllegalStateException("Unexpected " + created);
+                case InventoryChange.Created created -> result.add(created.draft().withId(unusedId(result)));
             }
         }
         return new Inventory(result);
+    }
+
+    private static ItemId unusedId(List<Item> items) {
+        long id = Long.MAX_VALUE;
+        for (Item item : items) {
+            id = Math.min(id, item.id().value() > Long.MAX_VALUE / 2 ? item.id().value() - 1 : id);
+        }
+        return new ItemId(id);
     }
 
     private List<InventoryChange> unequip(Item item) {

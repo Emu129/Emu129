@@ -202,6 +202,26 @@ public sealed interface GameRequest extends ClientMessage {
     record TitleChoice(OptionalInt titleId) implements GameRequest {
     }
 
+    /** xG : ses ensembles d'équipement rapide, à l'ouverture de leur panneau (propre au client Emu129). */
+    record EquipmentSetList() implements GameRequest {
+    }
+
+    /** xE&lt;ensemble&gt;|&lt;icône&gt;|&lt;nom&gt; : renommer un ensemble, ou le créer avec l'équipement porté. */
+    record EquipmentSetEdition(int number, int icon, String name) implements GameRequest {
+    }
+
+    /** xS&lt;ensemble&gt; : y enregistrer l'équipement porté. */
+    record EquipmentSetSave(int number) implements GameRequest {
+    }
+
+    /** xD&lt;ensemble&gt; : le supprimer. */
+    record EquipmentSetDeletion(int number) implements GameRequest {
+    }
+
+    /** xL&lt;ensemble&gt; : tout équiper. */
+    record EquipmentSetEquip(int number) implements GameRequest {
+    }
+
     /** eU : jouer une attitude (s'asseoir, saluer…). */
     record EmoteUse(int emoteId) implements GameRequest {
     }

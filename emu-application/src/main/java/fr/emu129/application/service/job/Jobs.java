@@ -57,7 +57,7 @@ public final class Jobs {
 
     /** Les pods que rapportent ses métiers. */
     public Stats podsOf(CharacterId characterId) {
-        return Inventories.jobPods(repository, characterId);
+        return inventories.jobPods(characterId);
     }
 
     /** Le livre des métiers du personnage : niveau, expérience et compétences connues de chacun. */

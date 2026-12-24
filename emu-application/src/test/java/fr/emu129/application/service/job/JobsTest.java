@@ -264,8 +264,8 @@ class JobsTest {
     void theSelectedCharacterCarriesItsJobBookAndPods() {
         jobs.setLevel(player.id(), LUMBERJACK, 10);
 
-        SelectedCharacter selected = new SelectCharacterService(characters, inventoryRepository, events,
-                spellbooks, Optional.of(jobs)).selectCharacter(new AccountId(1), player.id()).orElseThrow();
+        SelectedCharacter selected = new SelectCharacterService(characters, inventoryRepository, inventories,
+                events, spellbooks, Optional.of(jobs)).selectCharacter(new AccountId(1), player.id()).orElseThrow();
 
         assertThat(selected.characteristics().maxPods()).isEqualTo(1050);
         assertThat(selected.jobs()).singleElement().satisfies(progress -> {

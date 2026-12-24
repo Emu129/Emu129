@@ -108,7 +108,7 @@ public final class Inventories {
     }
 
     /** Les pods que rapportent les métiers du personnage. */
-    public Stats jobPods(CharacterId owner) {
+    private Stats jobPods(CharacterId owner) {
         int pods = new CharacterJobs(jobs.load(owner)).pods();
         return pods == 0 ? Stats.NONE : Stats.of(Map.of(Stat.PODS, pods));
     }

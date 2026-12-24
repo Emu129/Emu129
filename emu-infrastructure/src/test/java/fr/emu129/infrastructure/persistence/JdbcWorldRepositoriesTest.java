@@ -316,6 +316,22 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void mostMonstersMetInTheWorldLeaveSomething() {
+        // Restent sans butin : fantômes, gardes, coeurs de village, cibles d'entraînement, protecteurs…
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM monsters WHERE id NOT IN (SELECT monster_id FROM monster_drops)
+                AND (id IN (SELECT monster_id FROM map_monster_candidates)
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(77);
+        // Larve Bleue : sa peau, mais pas sa chair, réservée aux chasseurs.
+        assertThat(jdbc.queryForList("SELECT item_template_id FROM monster_drops WHERE monster_id = 31",
+                Integer.class)).contains(362).doesNotContain(1898);
+        // Les Zoths du village laissent la même chose que ceux de la savane.
+        String zoth = "SELECT item_template_id FROM monster_drops WHERE monster_id = ? ORDER BY item_template_id";
+        assertThat(jdbc.queryForList(zoth, Integer.class, 1106)).isNotEmpty()
+                .isEqualTo(jdbc.queryForList(zoth, Integer.class, 1056));
+    }
+
+    @Test
     void everyDungeonAsksForItsKeyAndTheKeyringHoldsOneForEachKeyringPassage() {
         JdbcDungeonRepository dungeons = new JdbcDungeonRepository(jdbc);
         for (Dungeon dungeon : dungeons.findAll()) {

@@ -107,7 +107,7 @@ class WorkshopsTest {
             new MapPopulations(new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new InMemoryTeleporters(),
                     new MapPopulator(new SplittableRandom(1))),
             templates, inventories, new InMemoryBankRepository(), new SplittableRandom(1),
-            Optional.of(new Workshops(jobs, inventories, templates, dice)));
+            Optional.of(new Workshops(jobs, inventories, templates, dice)), Runnable::run);
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter player;
 

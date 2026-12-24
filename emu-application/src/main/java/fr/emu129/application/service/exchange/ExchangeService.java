@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.exchange.BankOpening;
@@ -19,6 +20,7 @@ import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.port.out.UnitOfWork;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Workshops;
@@ -52,18 +54,23 @@ public final class ExchangeService implements ExchangeUseCase {
     private final BankRepository banks;
     private final RandomGenerator random;
     private final Optional<Workshops> workshops;
+    private final UnitOfWork unitOfWork;
     private final Map<CharacterId, Activity> activities = new HashMap<>();
 
     public ExchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                            ItemTemplateRepository templates, Inventories inventories, BankRepository banks,
                            RandomGenerator random) {
-        this(presence, maps, populations, templates, inventories, banks, random, Optional.empty());
+        this(presence, maps, populations, templates, inventories, banks, random, Optional.empty(), Runnable::run);
     }
 
-    /** @param workshops ateliers des métiers ; vide : aucun atelier ne s'ouvre */
+    /**
+     * @param workshops  ateliers des métiers ; vide : aucun atelier ne s'ouvre
+     * @param unitOfWork enregistre un achat, un dépôt ou un échange en entier, ou pas du tout
+     */
     public ExchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                            ItemTemplateRepository templates, Inventories inventories, BankRepository banks,
-                           RandomGenerator random, Optional<Workshops> workshops) {
+                           RandomGenerator random, Optional<Workshops> workshops, UnitOfWork unitOfWork) {
+        this.unitOfWork = Objects.requireNonNull(unitOfWork, "unitOfWork");
         this.workshops = Objects.requireNonNull(workshops, "workshops");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
@@ -117,10 +124,12 @@ public final class ExchangeService implements ExchangeUseCase {
         if (kamas.get().amount() < cost) {
             return false;
         }
-        inventories.setKamas(characterId, kamas.get().minus(cost));
-        Inventory inventory = inventories.of(characterId);
-        inventories.apply(characterId, inventory,
-                inventory.add(template.get(), quantity, template.get().roll(random)));
+        atomically(List.of(characterId), () -> {
+            inventories.setKamas(characterId, kamas.get().minus(cost));
+            Inventory inventory = inventories.of(characterId);
+            inventories.apply(characterId, inventory,
+                    inventory.add(template.get(), quantity, template.get().roll(random)));
+        });
         return true;
     }
 
@@ -140,8 +149,10 @@ public final class ExchangeService implements ExchangeUseCase {
         if (changes.isEmpty()) {
             return false;
         }
-        inventories.apply(characterId, inventory, changes.get());
-        inventories.setKamas(characterId, kamas.get().plus(item.get().template().resalePrice(sold)));
+        atomically(List.of(characterId), () -> {
+            inventories.apply(characterId, inventory, changes.get());
+            inventories.setKamas(characterId, kamas.get().plus(item.get().template().resalePrice(sold)));
+        });
         return true;
     }
 
@@ -299,7 +310,10 @@ public final class ExchangeService implements ExchangeUseCase {
         Map<ItemId, Integer> ingredients = new LinkedHashMap<>(workshop.ingredients.items());
         workshop.ingredients = TradeOffer.EMPTY;
         workshop.last = ingredients;
-        Workshops.Outcome outcome = workshops.orElseThrow().craft(characterId, workshop.skillId, ingredients);
+        AtomicReference<Workshops.Outcome> crafting = new AtomicReference<>();
+        atomically(List.of(characterId), () -> crafting.set(
+                workshops.orElseThrow().craft(characterId, workshop.skillId, ingredients)));
+        Workshops.Outcome outcome = crafting.get();
         switch (outcome) {
             case Workshops.Outcome.Crafted crafted -> {
                 notify(characterId, new GameNotification.TradeItemChanged(false, crafted.item(), 1));
@@ -393,7 +407,7 @@ public final class ExchangeService implements ExchangeUseCase {
     @Override
     public synchronized void offerItem(CharacterId characterId, long itemId, int quantity) {
         if (activities.get(characterId) instanceof Banking banking) {
-            deposit(characterId, banking, itemId, quantity);
+            atomically(List.of(characterId), () -> deposit(characterId, banking, itemId, quantity));
             return;
         }
         if (activities.get(characterId) instanceof Workshop workshop) {
@@ -418,7 +432,7 @@ public final class ExchangeService implements ExchangeUseCase {
     @Override
     public synchronized void withdrawItem(CharacterId characterId, long itemId, int quantity) {
         if (activities.get(characterId) instanceof Banking banking) {
-            withdrawFromBank(characterId, banking, itemId, quantity);
+            atomically(List.of(characterId), () -> withdrawFromBank(characterId, banking, itemId, quantity));
             return;
         }
         if (activities.get(characterId) instanceof Workshop workshop) {
@@ -441,7 +455,7 @@ public final class ExchangeService implements ExchangeUseCase {
     @Override
     public synchronized void offerKamas(CharacterId characterId, long amount) {
         if (activities.get(characterId) instanceof Banking banking) {
-            moveBankKamas(characterId, banking, amount);
+            atomically(List.of(characterId), () -> moveBankKamas(characterId, banking, amount));
             return;
         }
         openTradeOf(characterId).ifPresent(trade -> {
@@ -519,16 +533,39 @@ public final class ExchangeService implements ExchangeUseCase {
             notifyBoth(trade, new GameNotification.ExchangeClosed(false));
             return;
         }
-        List<Item> toTarget = handOver(trade.initiator, initiatorItems, trade.initiatorOffer);
-        List<Item> toInitiator = handOver(trade.target, targetItems, trade.targetOffer);
-        receive(trade.target, toTarget);
-        receive(trade.initiator, toInitiator);
-        long initiatorBalance = trade.targetOffer.kamas() - trade.initiatorOffer.kamas();
-        if (initiatorBalance != 0) {
-            inventories.setKamas(trade.initiator, shift(initiatorKamas.get(), initiatorBalance));
-            inventories.setKamas(trade.target, shift(targetKamas.get(), -initiatorBalance));
+        boolean concluded = false;
+        try {
+            atomically(List.of(trade.initiator, trade.target), () -> {
+                List<Item> toTarget = handOver(trade.initiator, initiatorItems, trade.initiatorOffer);
+                List<Item> toInitiator = handOver(trade.target, targetItems, trade.targetOffer);
+                receive(trade.target, toTarget);
+                receive(trade.initiator, toInitiator);
+                long initiatorBalance = trade.targetOffer.kamas() - trade.initiatorOffer.kamas();
+                if (initiatorBalance != 0) {
+                    inventories.setKamas(trade.initiator, shift(initiatorKamas.get(), initiatorBalance));
+                    inventories.setKamas(trade.target, shift(targetKamas.get(), -initiatorBalance));
+                }
+            });
+            concluded = true;
+        } finally {
+            notifyBoth(trade, new GameNotification.ExchangeClosed(concluded));
         }
-        notifyBoth(trade, new GameNotification.ExchangeClosed(true));
+    }
+
+    /**
+     * Enregistre tout ou rien. Les kamas des joueurs en jeu sont aussi gardés en mémoire : en cas d'erreur, ils
+     * reviennent à ce que dit la sauvegarde.
+     */
+    private void atomically(List<CharacterId> involved, Runnable action) {
+        Map<CharacterId, Kamas> before = new HashMap<>();
+        involved.forEach(id -> inventories.kamasOf(id).ifPresent(kamas -> before.put(id, kamas)));
+        try {
+            unitOfWork.run(action);
+        } catch (RuntimeException failure) {
+            before.forEach((id, kamas) -> presence.find(id).ifPresent(player ->
+                    presence.place(player.withCharacter(player.character().withKamas(kamas)))));
+            throw failure;
+        }
     }
 
     /** Retire du sac ce qui est donné ; renvoie les exemplaires donnés, avec leurs effets. */

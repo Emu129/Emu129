@@ -7,6 +7,8 @@ import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.emu129.application.port.out.LoginScreenRepository;
 import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
@@ -44,6 +46,7 @@ import fr.emu129.infrastructure.persistence.JdbcSpellbookRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.persistence.JdbcTitleRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
+import fr.emu129.infrastructure.persistence.TransactionalUnitOfWork;
 import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
 import fr.emu129.infrastructure.ticket.InMemoryGameTicketStore;
@@ -56,6 +59,11 @@ class InfrastructureConfiguration {
     @Bean
     ExecutorFightScheduler fightScheduler() {
         return new ExecutorFightScheduler();
+    }
+
+    @Bean
+    TransactionalUnitOfWork unitOfWork(PlatformTransactionManager transactions) {
+        return new TransactionalUnitOfWork(new TransactionTemplate(transactions));
     }
 
     @Bean

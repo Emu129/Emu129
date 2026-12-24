@@ -2,15 +2,21 @@ package fr.emu129.infrastructure.persistence;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
@@ -795,5 +801,47 @@ class JdbcWorldRepositoriesTest {
                 assertThat(pet.effects()).as(pet.name()).anyMatch(effect -> effect.effectId() == Pets.LIFE_EFFECT);
             });
         });
+    }
+
+    /** Le client affiche les niveaux de sa lang ; le serveur calcule l'expérience avec les siens. */
+    @Test
+    void monsterGradesHaveTheLevelsTheClientShows() throws IOException {
+        Pattern monster = Pattern.compile("^M\\[(\\d+)] = ");
+        Pattern grade = Pattern.compile("\\bg(\\d+): \\{[^}]*?r: \\[[^]]*], l: (\\d+)}");
+        List<String> wrong = new ArrayList<>();
+        int compared = 0;
+        for (String line : Files.readAllLines(Path.of("..", "lang", "text", "monsters_fr.txt"))) {
+            Matcher found = monster.matcher(line);
+            // Dopeuls (160 à 169) : absents des cartes, leurs caractéristiques restent à revoir.
+            if (!found.find() || Integer.parseInt(found.group(1)) / 10 == 16) {
+                continue;
+            }
+            int monsterId = Integer.parseInt(found.group(1));
+            Map<Integer, Integer> levels = new HashMap<>();
+            jdbc.query("SELECT grade, level FROM monster_grades WHERE monster_id = ?",
+                    row -> {
+                        levels.put(row.getInt(1), row.getInt(2));
+                    }, monsterId);
+            Matcher shown = grade.matcher(line);
+            while (shown.find()) {
+                Integer level = levels.get(Integer.parseInt(shown.group(1)));
+                if (level != null) {
+                    compared++;
+                    if (level != Integer.parseInt(shown.group(2))) {
+                        wrong.add(monsterId + " grade " + shown.group(1) + ": " + level + " vs " + shown.group(2));
+                    }
+                }
+            }
+        }
+        assertThat(compared).isGreaterThan(5_000);
+        assertThat(wrong).isEmpty();
+    }
+
+    @Test
+    void theLanceChaferGivesItsOfficialExperience() {
+        assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(290))
+                .extracting(MonsterGradeStats::level, MonsterGradeStats::life, MonsterGradeStats::experience)
+                .containsExactly(tuple(40, 390, 8500), tuple(42, 410, 9000), tuple(44, 430, 9500),
+                        tuple(46, 450, 10000), tuple(48, 470, 10500));
     }
 }

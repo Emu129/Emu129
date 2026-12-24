@@ -26,12 +26,17 @@ import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 
-/** Données de combat de la base monde. Les sorts ne changent pas en cours de partie : gardés après la première lecture. */
+/**
+ * Données de combat de la base monde. Sorts, armes et monstres ne changent pas en cours de partie : gardés après la
+ * première lecture.
+ */
 public final class JdbcCombatDataRepository implements CombatDataRepository {
 
     private final JdbcTemplate jdbc;
     private final Map<Integer, Optional<Spell>> spells = new ConcurrentHashMap<>();
     private final Map<Integer, Optional<WeaponStats>> weapons = new ConcurrentHashMap<>();
+    private final Map<Integer, MonsterLoot> loot = new ConcurrentHashMap<>();
+    private final Map<Integer, List<MonsterGradeStats>> grades = new ConcurrentHashMap<>();
 
     public JdbcCombatDataRepository(JdbcTemplate jdbc) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
@@ -108,6 +113,10 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
 
     @Override
     public MonsterLoot findMonsterLoot(int monsterId) {
+        return loot.computeIfAbsent(monsterId, this::loadMonsterLoot);
+    }
+
+    private MonsterLoot loadMonsterLoot(int monsterId) {
         List<long[]> kamas = jdbc.query("SELECT min_kamas, max_kamas FROM monsters WHERE id = ?",
                 (row, rowNumber) -> new long[] {row.getLong("min_kamas"), row.getLong("max_kamas")}, monsterId);
         if (kamas.isEmpty()) {
@@ -124,6 +133,10 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
 
     @Override
     public List<MonsterGradeStats> findMonsterGrades(int monsterId) {
+        return grades.computeIfAbsent(monsterId, this::loadMonsterGrades);
+    }
+
+    private List<MonsterGradeStats> loadMonsterGrades(int monsterId) {
         Map<Integer, List<MonsterGradeStats.MonsterSpell>> spellsByGrade = new HashMap<>();
         jdbc.query("""
                         SELECT grade, spell_id, spell_level FROM monster_grade_spells
@@ -132,7 +145,7 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
                     spellsByGrade.computeIfAbsent(row.getInt("grade"), grade -> new ArrayList<>())
                             .add(new MonsterGradeStats.MonsterSpell(row.getInt("spell_id"), row.getInt("spell_level")));
                 }, monsterId);
-        return jdbc.query("SELECT * FROM monster_grades WHERE monster_id = ? ORDER BY grade",
+        return List.copyOf(jdbc.query("SELECT * FROM monster_grades WHERE monster_id = ? ORDER BY grade",
                 (row, rowNumber) -> {
                     int grade = row.getInt("grade");
                     return new MonsterGradeStats(monsterId, grade, row.getInt("level"), row.getInt("life"),
@@ -144,6 +157,6 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
                                     row.getInt("resist_fire"), row.getInt("resist_water"), row.getInt("resist_air"),
                                     row.getInt("dodge_action_points"), row.getInt("dodge_movement_points")),
                             spellsByGrade.getOrDefault(grade, List.of()));
-                }, monsterId);
+                }, monsterId));
     }
 }

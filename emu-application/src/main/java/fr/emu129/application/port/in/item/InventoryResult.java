@@ -35,6 +35,8 @@ public sealed interface InventoryResult {
         /** Un Obvijevan ne s'associe pas à un objet non échangeable. */
         LIVING_ITEM_HOST_NOT_EXCHANGEABLE,
         /** L'Obvijevan, obèse, ne veut plus rien avaler pour le moment. */
-        LIVING_ITEM_NOT_HUNGRY
+        LIVING_ITEM_NOT_HUNGRY,
+        /** Le familier ne mange pas de cette ressource. */
+        PET_DISLIKES_FOOD
     }
 }

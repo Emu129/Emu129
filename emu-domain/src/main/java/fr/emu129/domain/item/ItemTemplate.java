@@ -15,10 +15,11 @@ import java.util.random.RandomGenerator;
  * @param effects    fourchettes des effets, dans l'ordre du client
  * @param conditions conditions de caractéristiques, de classe… pour le porter ou l'utiliser
  * @param itemSet    panoplie dont l'objet fait partie
+ * @param diet       comment élever ce familier ; vide pour tout autre objet
  */
 public record ItemTemplate(int id, String name, int typeId, ItemSuperType superType, int level, int weight,
                            int price, List<ItemEffect> effects, ItemConditions conditions,
-                           Optional<ItemSet> itemSet) {
+                           Optional<ItemSet> itemSet, Optional<PetDiet> diet) {
 
     /** Un PNJ rachète un objet dix fois moins cher qu'il ne le vend. */
     public static final int RESALE_DIVISOR = 10;
@@ -28,11 +29,18 @@ public record ItemTemplate(int id, String name, int typeId, ItemSuperType superT
         Objects.requireNonNull(superType, "superType");
         Objects.requireNonNull(conditions, "conditions");
         Objects.requireNonNull(itemSet, "itemSet");
+        Objects.requireNonNull(diet, "diet");
         effects = typeId == LivingItem.LIVING_ITEM_TYPE
                 ? List.copyOf(LivingItem.fixTemplateEffects(id, effects)) : List.copyOf(effects);
         if (id <= 0 || level < 0 || weight < 0 || price < 0) {
             throw new IllegalArgumentException("Invalid item template " + id);
         }
+    }
+
+    /** Modèle qui n'est pas un familier à élever. */
+    public ItemTemplate(int id, String name, int typeId, ItemSuperType superType, int level, int weight, int price,
+                        List<ItemEffect> effects, ItemConditions conditions, Optional<ItemSet> itemSet) {
+        this(id, name, typeId, superType, level, weight, price, effects, conditions, itemSet, Optional.empty());
     }
 
     /** Modèle hors panoplie. */
@@ -50,7 +58,13 @@ public record ItemTemplate(int id, String name, int typeId, ItemSuperType superT
     /** Le même modèle, membre de cette panoplie. */
     public ItemTemplate inSet(ItemSet set) {
         return new ItemTemplate(id, name, typeId, superType, level, weight, price, effects, conditions,
-                Optional.of(set));
+                Optional.of(set), diet);
+    }
+
+    /** Le même modèle, familier qui s'élève ainsi. */
+    public ItemTemplate raisedWith(PetDiet petDiet) {
+        return new ItemTemplate(id, name, typeId, superType, level, weight, price, effects, conditions, itemSet,
+                Optional.of(petDiet));
     }
 
     /** Ce qu'un PNJ marchand rend pour des exemplaires : le dixième de leur prix, arrondi en dessous. */
@@ -58,9 +72,14 @@ public record ItemTemplate(int id, String name, int typeId, ItemSuperType superT
         return (long) price * quantity / RESALE_DIVISOR;
     }
 
-    /** Effets d'un nouvel exemplaire, tirés au hasard dans les fourchettes. */
+    /**
+     * Effets d'un nouvel exemplaire, tirés au hasard dans les fourchettes. Un familier arrive sans les bonus qu'il
+     * gagnera en mangeant : leur fourchette dit jusqu'où ils montent.
+     */
     public List<ItemEffect> roll(RandomGenerator random) {
-        return effects.stream().map(effect -> effect.roll(random)).toList();
+        return effects.stream()
+                .filter(effect -> effect.isFixed() || diet.isEmpty() || !diet.get().raises(effect.effectId()))
+                .map(effect -> effect.roll(random)).toList();
     }
 
     /** Effets d'un exemplaire au jet parfait. */

@@ -1,5 +1,6 @@
 package fr.emu129.infrastructure.persistence;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -23,6 +25,8 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.PetDiet;
+import fr.emu129.domain.item.PetFood;
 import fr.emu129.domain.item.UseAction;
 
 /**
@@ -43,6 +47,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
     /** Objets d'apparat, lus au premier besoin. */
     private volatile Set<Integer> cosmetics;
     private volatile ItemSets itemSets;
+    private volatile Map<Integer, PetDiet> petDiets;
 
     public JdbcItemTemplateRepository(JdbcTemplate jdbc) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
@@ -146,6 +151,37 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
         return loaded;
     }
 
+    private Map<Integer, PetDiet> petDiets() {
+        Map<Integer, PetDiet> loaded = petDiets;
+        if (loaded == null) {
+            loaded = loadPetDiets();
+            petDiets = loaded;
+        }
+        return loaded;
+    }
+
+    private Map<Integer, PetDiet> loadPetDiets() {
+        Map<Integer, List<PetFood>> foods = new HashMap<>();
+        jdbc.query("SELECT pet_template_id, effect_id, kind, food_id, quantity FROM pet_foods "
+                        + "ORDER BY pet_template_id, kind, food_id",
+                (RowCallbackHandler) row -> foods.computeIfAbsent(row.getInt("pet_template_id"),
+                        id -> new ArrayList<>()).add(new PetFood(row.getInt("effect_id"),
+                        PetFood.Kind.valueOf(row.getString("kind")), row.getInt("food_id"), row.getInt("quantity"))));
+        Map<Integer, PetDiet> diets = new HashMap<>();
+        jdbc.query("SELECT template_id, power, min_meal_hours, max_meal_hours, ghost_template_id FROM pets",
+                (RowCallbackHandler) row -> {
+                    int id = row.getInt("template_id");
+                    int maxHours = row.getInt("max_meal_hours");
+                    int ghost = row.getInt("ghost_template_id");
+                    diets.put(id, new PetDiet(row.getInt("power"),
+                            maxHours == 0 ? Optional.empty() : Optional.of(new PetDiet.MealTimes(
+                                    Duration.ofHours(row.getInt("min_meal_hours")), Duration.ofHours(maxHours))),
+                            ghost == 0 ? OptionalInt.empty() : OptionalInt.of(ghost),
+                            foods.getOrDefault(id, List.of())));
+                });
+        return Map.copyOf(diets);
+    }
+
     private record ItemSets(Map<Integer, ItemSet> byId, Map<Integer, ItemSet> byTemplate) {
     }
 
@@ -197,6 +233,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                         .add(new ItemEffect(row.getInt("effect_id"), row.getInt("min_value"),
                                 row.getInt("max_value"))),
                 arguments);
+        Map<Integer, PetDiet> petDiets = petDiets();
         Map<Integer, ItemSet> sets = itemSets().byTemplate();
         Map<Integer, ItemTemplate> templates = new LinkedHashMap<>();
         jdbc.query(SELECT + where + " ORDER BY t.id",
@@ -206,7 +243,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                             ItemSuperType.fromId(row.getInt("super_type_id")).orElse(ItemSuperType.OTHER),
                             row.getInt("level"), row.getInt("weight"), row.getInt("price"), effects.getOrDefault(id, List.of()),
                             conditions(id, row.getString("expression")),
-                            Optional.ofNullable(sets.get(id))));
+                            Optional.ofNullable(sets.get(id)), Optional.ofNullable(petDiets.get(id))));
                 },
                 arguments);
         return List.copyOf(templates.values());

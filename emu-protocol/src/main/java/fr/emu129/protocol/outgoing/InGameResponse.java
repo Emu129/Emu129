@@ -698,6 +698,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** ECK9|PNJ : la table où un PNJ ressuscite un familier s'ouvre. */
+    record PetResurrectionOpened(int npcActorId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ECK9|" + npcActorId;
+        }
+    }
+
     /** EL modèle;fourchettes|… : ce que vend le PNJ. */
     record ShopItems(List<ShopItem> items) implements InGameResponse {
 

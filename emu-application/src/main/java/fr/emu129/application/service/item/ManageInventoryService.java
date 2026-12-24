@@ -1,5 +1,6 @@
 package fr.emu129.application.service.item;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -18,10 +19,12 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.LivingItems;
+import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.Wearer;
 import fr.emu129.domain.quest.QuestProgress;
 
@@ -36,6 +39,7 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
     private final Consumables consumables;
     private final CosmeticItems cosmetics;
     private final CharacterQuestRepository quests;
+    private final PetCare pets;
 
     public ManageInventoryService(PresenceRegistry presence, Inventories inventories,
                                   ItemTemplateRepository templates, Consumables consumables) {
@@ -46,6 +50,15 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
     public ManageInventoryService(PresenceRegistry presence, Inventories inventories,
                                   ItemTemplateRepository templates, Consumables consumables,
                                   CharacterQuestRepository quests) {
+        this(presence, inventories, templates, consumables, quests,
+                new PetCare(inventories, templates, presence, Clock.systemUTC()));
+    }
+
+    /** @param pets repas et accueil des familiers */
+    public ManageInventoryService(PresenceRegistry presence, Inventories inventories,
+                                  ItemTemplateRepository templates, Consumables consumables,
+                                  CharacterQuestRepository quests, PetCare pets) {
+        this.pets = Objects.requireNonNull(pets, "pets");
         this.quests = Objects.requireNonNull(quests, "quests");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
@@ -78,6 +91,15 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         if (cosmetic.isPresent() && target.isPresent()) {
             return cosmetics.refuseWearing(characterId, cosmetic.get());
         }
+        Optional<Item> food = inventory.find(new ItemId(itemId)).filter(item -> !item.isEquipped()
+                && item.template().superType() != ItemSuperType.PET);
+        if (target.equals(Optional.of(EquipmentSlot.PET)) && food.isPresent() && Pets.worn(inventory).isPresent()) {
+            if (player.get().fighting()) {
+                return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);
+            }
+            return pets.feed(characterId, inventory, food.get()) ? new InventoryResult.Done()
+                    : new InventoryResult.Refused(InventoryResult.Reason.PET_DISLIKES_FOOD);
+        }
         Wearer wearer = wearer(player.get());
         return switch (inventory.move(new ItemId(itemId), target, wearer)) {
             case Inventory.MoveResult.Moved moved -> {
@@ -93,6 +115,11 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
                 case ALREADY_EQUIPPED -> InventoryResult.Reason.ALREADY_EQUIPPED;
             });
         };
+    }
+
+    @Override
+    public void welcomeByPets(CharacterId characterId) {
+        pets.welcome(characterId);
     }
 
     @Override

@@ -48,6 +48,7 @@ import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
@@ -97,8 +98,10 @@ class ExchangeServiceTest {
         maps.saveAll(List.of(map(ASTRUB), map(ELSEWHERE)));
         npcs.saveTemplates(List.of(
                 new NpcTemplate(100, "Marchand", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1),
+                new NpcTemplate(1076, "Doro le Blak", 51, 100, 100, 1, -1, -1, -1, "0,0,0,0", -1, 0, -1),
                 new NpcTemplate(101, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1)));
         npcs.saveSpawns(List.of(new NpcSpawn(100, new MapPosition(ASTRUB, 200), Orientation.SOUTH_WEST),
+                new NpcSpawn(1076, new MapPosition(ASTRUB, 204), Orientation.SOUTH_WEST),
                 new NpcSpawn(101, new MapPosition(ASTRUB, 202), Orientation.SOUTH_WEST)));
         buyer = character("Acheteur", 5_000);
         friend = character("Ami", 300);
@@ -427,5 +430,38 @@ class ExchangeServiceTest {
                 new MapPosition(ASTRUB, 100)));
         enterGame.enterGame(stranger, new RecordingConnection());
         assertOpensEmptyForFree(exchange.openBank(stranger.id()));
+    }
+
+    @Test
+    void aGhostAndAPowderBringThePetBack() {
+        ItemTemplate pet = new ItemTemplate(2077, "Bwak de Terre", 18, ItemSuperType.PET, 1, 1, 1, List.of());
+        ItemTemplate ghostTemplate = new ItemTemplate(7542, "Fantôme", 90, ItemSuperType.OTHER, 1, 1, 1, List.of());
+        ItemTemplate powderTemplate = new ItemTemplate(Pets.RESURRECTION_POWDER, "Poudre", 48, ItemSuperType.OTHER, 1,
+                1, 1, List.of());
+        templates.save(pet, ghostTemplate, powderTemplate);
+        Item ghost = give(buyer, ghostTemplate, 1, List.of(ItemEffect.fixed(118, 12),
+                ItemEffect.fixed(Pets.LIFE_EFFECT, 0), ItemEffect.fixed(ItemEffect.GHOST_OF, pet.id())));
+        Item powder = give(buyer, powderTemplate, 2, List.of());
+        Item bread = give(buyer, BREAD, 1, List.of());
+        int healer = populations.of(maps.findById(ASTRUB).orElseThrow()).npcs().stream()
+                .filter(npc -> npc.template().id() == 1076).findFirst().orElseThrow().actorId();
+
+        assertThat(exchange.openPetResurrection(buyer.id(), merchant)).isFalse();
+        assertThat(exchange.openPetResurrection(buyer.id(), healer)).isTrue();
+        exchange.offerItem(buyer.id(), bread.id().value(), 1);
+        exchange.offerItem(buyer.id(), ghost.id().value(), 1);
+        exchange.toggleReady(buyer.id());
+        assertThat(itemsOf(buyer)).as("sans poudre, rien ne se passe").contains(ghost);
+        exchange.offerItem(buyer.id(), powder.id().value(), 2);
+        exchange.toggleReady(buyer.id());
+
+        assertThat(itemsOf(buyer)).extracting(item -> item.template().id(), Item::quantity)
+                .containsExactlyInAnyOrder(tuple(pet.id(), 1), tuple(powderTemplate.id(), 1), tuple(BREAD.id(), 1));
+        assertThat(itemsOf(buyer)).filteredOn(item -> item.template().equals(pet)).singleElement()
+                .satisfies(revived -> assertThat(revived.effects()).containsExactlyInAnyOrder(
+                        ItemEffect.fixed(118, 12), ItemEffect.fixed(Pets.LIFE_EFFECT, 1)));
+        assertThat(buyerConnection.received()).contains(new GameNotification.PetResurrectionOpened(healer),
+                new GameNotification.ExchangeClosed(true));
+        assertThat(exchange.openPetResurrection(buyer.id(), healer)).isTrue();
     }
 }

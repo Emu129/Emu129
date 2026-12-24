@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +36,9 @@ import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.PetDiet;
+import fr.emu129.domain.item.PetFood;
+import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.WeaponStats;
@@ -767,5 +771,29 @@ class JdbcWorldRepositoriesTest {
         assertThat(snapshot.ingredients()).isNotEmpty();
         assertThat(snapshot.recipeJobs()).isNotEmpty();
         assertThat(snapshot.spawns()).anySatisfy(spawn -> assertThat(spawn.monsterId()).isEqualTo(101));
+    }
+
+    @Test
+    void petsKnowWhatTheyEatAndWhatTheyBecomeWhenTheyDie() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+
+        PetDiet bwak = templates.findById(2077).orElseThrow().diet().orElseThrow();
+        assertThat(bwak.power()).isEqualTo(80);
+        assertThat(bwak.mealTimes()).contains(new PetDiet.MealTimes(Duration.ofHours(11), Duration.ofHours(36)));
+        assertThat(bwak.ghostTemplateId()).hasValue(7542);
+        assertThat(bwak.mealOf(templates.findById(287).orElseThrow())).map(PetFood::effectId).contains(118);
+        PetDiet bouloute = templates.findById(8151).orElseThrow().diet().orElseThrow();
+        assertThat(bouloute.mealTimes()).isEmpty();
+        assertThat(bouloute.foods()).contains(new PetFood(125, PetFood.Kind.MONSTER, 101, 50));
+        assertThat(templates.findById(2411).orElseThrow().diet()).isEmpty();
+
+        List<Integer> pets = jdbc.queryForList("SELECT template_id FROM pets", Integer.class);
+        assertThat(pets).hasSize(54).allSatisfy(id -> {
+            ItemTemplate pet = templates.findById(id).orElseThrow();
+            pet.diet().orElseThrow().ghostTemplateId().ifPresent(ghost -> {
+                assertThat(templates.findById(ghost)).isPresent();
+                assertThat(pet.effects()).as(pet.name()).anyMatch(effect -> effect.effectId() == Pets.LIFE_EFFECT);
+            });
+        });
     }
 }

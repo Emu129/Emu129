@@ -15,6 +15,10 @@ public record ItemEffect(int effectId, int min, int max) {
     public static final int FORGE_WELL = 9_999;
     /** Effet caché : le jour (depuis 1970) où une clef d'un trousseau a servi pour la dernière fois. */
     public static final int KEYRING_DAY = 9_998;
+    /** Effet caché : les repas d'un familier qui comptent pour son prochain gain. */
+    public static final int PET_MEALS = 9_997;
+    /** Effet caché : le modèle du familier dont un objet est le fantôme. */
+    public static final int GHOST_OF = 9_996;
 
     public ItemEffect {
         if (effectId <= 0 || min > max) {
@@ -28,7 +32,7 @@ public record ItemEffect(int effectId, int min, int max) {
 
     /** Vrai pour un effet que le client ne doit pas voir. */
     public boolean isHidden() {
-        return effectId == FORGE_WELL || effectId == KEYRING_DAY;
+        return effectId >= GHOST_OF && effectId <= FORGE_WELL;
     }
 
     public boolean isFixed() {

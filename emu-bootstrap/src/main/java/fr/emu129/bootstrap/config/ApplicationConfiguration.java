@@ -91,6 +91,7 @@ import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.LivingItemsService;
 import fr.emu129.application.service.item.ManageInventoryService;
+import fr.emu129.application.service.item.PetCare;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.TalkToNpcService;
@@ -380,8 +381,18 @@ class ApplicationConfiguration {
     @Bean
     ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories,
                                                   ItemTemplateRepository itemTemplates, Consumables consumables,
-                                                  CharacterQuestRepository quests) {
-        return new ManageInventoryService(presence, inventories, itemTemplates, consumables, quests);
+                                                  CharacterQuestRepository quests, PetCare pets) {
+        return new ManageInventoryService(presence, inventories, itemTemplates, consumables, quests, pets);
+    }
+
+    /** Les familiers dévorent l'âme des monstres vaincus, et souffrent des défaites. */
+    @Bean
+    PetCare petCare(Inventories inventories, ItemTemplateRepository itemTemplates, PresenceRegistry presence,
+                    FightService fights) {
+        PetCare pets = new PetCare(inventories, itemTemplates, presence, Clock.systemUTC());
+        fights.onMonstersDefeated(pets::monstersDefeated);
+        fights.onFightLost(pets::fightLost);
+        return pets;
     }
 
     @Bean

@@ -32,8 +32,10 @@ import fr.emu129.domain.exchange.TradeOffer;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.npc.Npc;
 
@@ -92,11 +94,7 @@ public final class ExchangeService implements ExchangeUseCase {
         if (activities.containsKey(characterId)) {
             return new ShopOpening.Refused("already trading");
         }
-        Optional<Npc> npc = maps.findById(player.get().mapId())
-                .map(populations::of)
-                .flatMap(population -> population.npcs().stream()
-                        .filter(found -> found.actorId() == npcActorId)
-                        .findFirst());
+        Optional<Npc> npc = npcNear(player.get(), npcActorId);
         if (npc.isEmpty()) {
             return new ShopOpening.Refused("no NPC " + npcActorId + " on map " + player.get().mapId());
         }
@@ -106,6 +104,14 @@ public final class ExchangeService implements ExchangeUseCase {
         }
         activities.put(characterId, new Shopping(offered));
         return new ShopOpening.Opened(npcActorId, offered);
+    }
+
+    private Optional<Npc> npcNear(OnlinePlayer player, int npcActorId) {
+        return maps.findById(player.mapId())
+                .map(populations::of)
+                .flatMap(population -> population.npcs().stream()
+                        .filter(found -> found.actorId() == npcActorId)
+                        .findFirst());
     }
 
     @Override
@@ -255,6 +261,78 @@ public final class ExchangeService implements ExchangeUseCase {
                         throw new IllegalStateException("Items do not change in a bank");
             });
         }
+    }
+
+    // ------------------------------------------------------------------ résurrection des familiers
+
+    @Override
+    public synchronized boolean openPetResurrection(CharacterId characterId, int npcActorId) {
+        Optional<OnlinePlayer> player = presence.find(characterId).filter(found -> !found.fighting());
+        if (player.isEmpty() || activities.containsKey(characterId)
+                || npcNear(player.get(), npcActorId).filter(npc -> Pets.resurrectsPets(npc.template().id())).isEmpty()) {
+            return false;
+        }
+        activities.put(characterId, new PetResurrection());
+        notify(characterId, new GameNotification.PetResurrectionOpened(npcActorId));
+        return true;
+    }
+
+    /** Pose un fantôme de familier ou une poudre de résurrection, un seul de chaque ; le reste n'a rien à y faire. */
+    private void addToResurrection(CharacterId characterId, PetResurrection table, long itemId) {
+        Optional<Item> item = inventories.of(characterId).find(new ItemId(itemId)).filter(found -> !found.isEquipped());
+        if (item.isEmpty()) {
+            return;
+        }
+        if (item.get().template().id() == Pets.RESURRECTION_POWDER && table.powder.isEmpty()) {
+            table.powder = item;
+        } else if (table.ghost.isEmpty() && Pets.revived(item.get(), templates::findById).isPresent()) {
+            table.ghost = item;
+        } else {
+            return;
+        }
+        notify(characterId, new GameNotification.TradeItemChanged(true, item.get(), 1));
+        showRevived(characterId, table, 1);
+    }
+
+    private void removeFromResurrection(CharacterId characterId, PetResurrection table, long itemId) {
+        ItemId id = new ItemId(itemId);
+        Optional<Item> removed = table.ghost.filter(item -> item.id().equals(id))
+                .or(() -> table.powder.filter(item -> item.id().equals(id)));
+        if (removed.isEmpty()) {
+            return;
+        }
+        showRevived(characterId, table, 0);
+        table.ghost = table.ghost.filter(item -> !item.id().equals(id));
+        table.powder = table.powder.filter(item -> !item.id().equals(id));
+        notify(characterId, new GameNotification.TradeItemChanged(true, removed.get(), 0));
+    }
+
+    /** Montre, une fois le fantôme et la poudre posés, le familier qu'il redeviendra (ou le retire). */
+    private void showRevived(CharacterId characterId, PetResurrection table, int quantity) {
+        if (table.powder.isPresent()) {
+            table.ghost.flatMap(ghost -> Pets.revived(ghost, templates::findById).map(draft -> draft.withId(ghost.id())))
+                    .ifPresent(pet -> notify(characterId, new GameNotification.TradeItemChanged(false, pet, quantity)));
+        }
+    }
+
+    /** Le fantôme et la poudre contre le familier ; rien ne se passe si le joueur n'a plus l'un des deux. */
+    private void resurrect(CharacterId characterId, PetResurrection table) {
+        if (table.ghost.isEmpty() || table.powder.isEmpty()) {
+            return;
+        }
+        activities.remove(characterId);
+        Inventory inventory = inventories.of(characterId);
+        Optional<Item> ghost = inventory.find(table.ghost.get().id());
+        Optional<ItemDraft> pet = ghost.flatMap(found -> Pets.revived(found, templates::findById));
+        if (pet.isEmpty() || inventory.find(table.powder.get().id()).isEmpty()) {
+            notify(characterId, new GameNotification.ExchangeClosed(false));
+            return;
+        }
+        List<InventoryChange> changes = new ArrayList<>(inventory.remove(table.powder.get().id(), 1).orElseThrow());
+        changes.addAll(inventory.remove(ghost.get().id(), 1).orElseThrow());
+        changes.add(new InventoryChange.Created(pet.get()));
+        atomically(List.of(characterId), () -> inventories.apply(characterId, inventory, changes));
+        notify(characterId, new GameNotification.ExchangeClosed(true));
     }
 
     // ------------------------------------------------------------------ ateliers
@@ -414,6 +492,12 @@ public final class ExchangeService implements ExchangeUseCase {
             addIngredient(characterId, workshop, itemId, quantity);
             return;
         }
+        if (activities.get(characterId) instanceof PetResurrection table) {
+            if (itemId > 0 && quantity > 0) {
+                addToResurrection(characterId, table, itemId);
+            }
+            return;
+        }
         openTradeOf(characterId).ifPresent(trade -> {
             ItemId id = new ItemId(itemId);
             Optional<Item> item = inventories.of(characterId).find(id).filter(found -> !found.isEquipped());
@@ -437,6 +521,12 @@ public final class ExchangeService implements ExchangeUseCase {
         }
         if (activities.get(characterId) instanceof Workshop workshop) {
             removeIngredient(characterId, workshop, itemId, quantity);
+            return;
+        }
+        if (activities.get(characterId) instanceof PetResurrection table) {
+            if (itemId > 0) {
+                removeFromResurrection(characterId, table, itemId);
+            }
             return;
         }
         openTradeOf(characterId).ifPresent(trade -> {
@@ -473,6 +563,10 @@ public final class ExchangeService implements ExchangeUseCase {
             if (!workshop.ingredients.items().isEmpty()) {
                 craft(characterId, workshop, false);
             }
+            return;
+        }
+        if (activities.get(characterId) instanceof PetResurrection table) {
+            resurrect(characterId, table);
             return;
         }
         openTradeOf(characterId).ifPresent(trade -> {
@@ -603,7 +697,14 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Ce qu'un joueur est en train de faire. */
-    private sealed interface Activity permits Shopping, Trade, Banking, Workshop {
+    private sealed interface Activity permits Shopping, Trade, Banking, Workshop, PetResurrection {
+    }
+
+    /** Table où un PNJ ramène un familier à la vie : ce que le joueur y a posé. */
+    private static final class PetResurrection implements Activity {
+
+        private Optional<Item> ghost = Optional.empty();
+        private Optional<Item> powder = Optional.empty();
     }
 
     /** Fenêtre de fabrication d'un atelier : les ingrédients posés, et ceux de la dernière recette. */

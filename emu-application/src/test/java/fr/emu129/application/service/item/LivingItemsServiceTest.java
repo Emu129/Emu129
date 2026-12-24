@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,9 @@ import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.LivingItem;
+import fr.emu129.domain.item.PetDiet;
+import fr.emu129.domain.item.PetFood;
+import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 
@@ -213,5 +217,37 @@ class LivingItemsServiceTest {
                 .selectCharacter(new AccountId(1), player.id()).orElseThrow();
 
         assertThat(hatState().mood()).isEqualTo(LivingItem.Mood.LEAN);
+    }
+
+    @Test
+    void foodDroppedOnTheWornPetIsEaten() {
+        ItemTemplate seeds = new ItemTemplate(287, "Graine de Sésame", 34, ItemSuperType.OTHER, 1, 1, 1, List.of());
+        ItemTemplate ghost = new ItemTemplate(7542, "Fantôme", 90, ItemSuperType.OTHER, 1, 1, 1, List.of());
+        ItemTemplate bwak = new ItemTemplate(2077, "Bwak de Terre", 18, ItemSuperType.PET, 1, 1, 1, List.of())
+                .raisedWith(new PetDiet(80, Optional.of(new PetDiet.MealTimes(Duration.ofHours(11),
+                        Duration.ofHours(36))), OptionalInt.of(ghost.id()),
+                        List.of(new PetFood(118, PetFood.Kind.ITEM, seeds.id(), 1))));
+        templates.save(seeds, ghost, bwak);
+        Item pet = inventoryRepository.add(player.id(), new ItemDraft(bwak, 1, Optional.of(EquipmentSlot.PET),
+                List.of()));
+
+        Item meal = food(seeds);
+        assertThat(manage.moveItem(player.id(), meal.id().value(), EquipmentSlot.PET.position()))
+                .isEqualTo(new InventoryResult.Done());
+        assertThat(manage.moveItem(player.id(), food(GELOHAT).id().value(), EquipmentSlot.PET.position()))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.PET_DISLIKES_FOOD));
+
+        assertThat(inventoryRepository.load(player.id()).find(meal.id())).isEmpty();
+        assertThat(connection.received()).contains(new GameNotification.ItemChanged(stored(pet.id())),
+                new GameNotification.PetReacted(Pets.Reaction.ENJOYED));
+
+        PetCare care = new PetCare(inventories, templates, presence, clock);
+        for (int defeat = 0; defeat < 10; defeat++) {
+            care.fightLost(player.id());
+        }
+        assertThat(connection.received()).contains(new GameNotification.PetReacted(Pets.Reaction.DIED));
+        assertThat(inventoryRepository.load(player.id()).items()).extracting(Item::template).contains(ghost)
+                .doesNotContain(bwak);
+        assertThat(presence.find(player.id()).orElseThrow().accessories().pet()).isEmpty();
     }
 }

@@ -333,6 +333,10 @@ class GameSessionTest {
                 },
                 new ManageInventoryUseCase() {
                     @Override
+                    public void welcomeByPets(CharacterId characterId) {
+                    }
+
+                    @Override
                     public InventoryResult moveItem(CharacterId characterId, long itemId, int position) {
                         if (itemId == 99) {
                             return new InventoryResult.Refused(InventoryResult.Reason.LEVEL_TOO_LOW);
@@ -402,6 +406,11 @@ class GameSessionTest {
                     public boolean sell(CharacterId characterId, long itemId, int quantity) {
                         exchanges.add("sell " + itemId + "x" + quantity);
                         return itemId == 12;
+                    }
+
+                    @Override
+                    public boolean openPetResurrection(CharacterId characterId, int npcActorId) {
+                        return false;
                     }
 
                     @Override

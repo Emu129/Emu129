@@ -1,6 +1,7 @@
 package fr.emu129.network.game;
 
 import java.time.ZonedDateTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -35,7 +36,9 @@ import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.social.ContactKind;
 import fr.emu129.domain.social.Emotes;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MovementPath;
 import fr.emu129.network.transport.MessageSink;
+import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.GameResponse;
@@ -265,7 +268,13 @@ final class InGameHandler {
                 if (fighting()) {
                     useCases.fight().finishMove(character.id());
                 } else {
-                    sendMovementOutcome(useCases.move().interruptMovement(character.id(), interrupted.cellId()));
+                    MovementResult outcome = useCases.move().interruptMovement(character.id(), interrupted.cellId());
+                    if (outcome instanceof MovementResult.Arrived arrived && arrived.cellId() != interrupted.cellId()) {
+                        // Le client croit être ailleurs : ses prochains trajets partiront d'une autre cellule.
+                        LOGGER.warn("{} stopped on cell {} for the client but cell {} for the server",
+                                character.name().value(), interrupted.cellId(), arrived.cellId());
+                    }
+                    sendMovementOutcome(outcome);
                 }
             }
             case GameRequest.ContactList list -> sink.send(new InGameResponse.ContactList(list.kind(),
@@ -781,11 +790,30 @@ final class InGameHandler {
             sink.send(new InGameResponse.ActionRefused());
             sink.send(new ChatResponse.InfoMessage(OVERLOADED_MESSAGE_ID, ""));
         } else if (result instanceof MovementResult.Refused refused) {
-            LOGGER.debug("Movement of {} refused: {}", character.name().value(), refused.reason());
+            // Visible sans activer le mode debug : un trajet refusé laisse le personnage sur place.
+            LOGGER.info("Movement of {} refused: {} (requested {})", character.name().value(), refused.reason(),
+                    PathCodec.encode(request.path()));
             sink.send(new InGameResponse.ActionRefused());
         } else {
+            if (result instanceof MovementResult.Started started) {
+                logShortenedPath(request, started.path());
+            }
             moving = true;
             pendingInteraction = null;
+        }
+    }
+
+    /**
+     * Trace un trajet que le serveur a raccourci (obstacle, objet interactif) : le personnage s'arrête alors avant
+     * la cellule visée par le client. Sert à diagnostiquer les personnages qui « butent ».
+     */
+    private void logShortenedPath(GameRequest.MovementRequest request, MovementPath accepted) {
+        List<PathCodec.Segment> requested = request.path();
+        int target = requested.getLast().cellId();
+        if (accepted.destination() != target) {
+            LOGGER.info("Movement of {} shortened: from cell {} towards {} stops on {} (requested {})",
+                    character.name().value(), accepted.start(), target, accepted.destination(),
+                    PathCodec.encode(requested));
         }
     }
 

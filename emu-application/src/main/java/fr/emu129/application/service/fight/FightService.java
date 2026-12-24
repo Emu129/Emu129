@@ -338,6 +338,15 @@ public final class FightService implements FightUseCase {
         }
     }
 
+    /** Un joueur qui part n'a plus de demande de défi en attente, ni faite ni reçue ; l'autre joueur le voit. */
+    private void cancelChallengesOf(CharacterId characterId) {
+        challenges.forEach((challenger, target) -> {
+            if (challenger.equals(characterId) || target.equals(characterId)) {
+                answerChallenge(target, challenger, false);
+            }
+        });
+    }
+
     @Override
     public boolean aggress(CharacterId characterId, CharacterId targetId) {
         Optional<OnlinePlayer[]> pair = opponents(characterId, targetId);
@@ -557,6 +566,7 @@ public final class FightService implements FightUseCase {
 
     @Override
     public void disconnect(CharacterId characterId) {
+        cancelChallengesOf(characterId);
         withFight(characterId, running -> {
             Fight fight = running.fight();
             if (fight.state() != Fight.State.ACTIVE) {

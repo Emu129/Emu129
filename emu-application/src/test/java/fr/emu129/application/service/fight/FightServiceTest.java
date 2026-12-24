@@ -548,6 +548,23 @@ class FightServiceTest {
     }
 
     @Test
+    void aPlayerWhoDisconnectsDropsHisPendingChallenge() {
+        fights.challenge(player.id(), witness.id());
+
+        fights.disconnect(player.id());
+
+        assertThat(received(witnessConnection, GameNotification.ChallengeAnswered.class)).hasSize(1)
+                .allMatch(answer -> !answer.accepted());
+        assertThat(fights.challenge(player.id(), witness.id())).as("free again").isTrue();
+
+        fights.disconnect(witness.id());
+
+        assertThat(received(connection, GameNotification.ChallengeAnswered.class)).hasSize(2)
+                .allMatch(answer -> !answer.accepted());
+        assertThat(fights.challenge(player.id(), witness.id())).as("free again").isTrue();
+    }
+
+    @Test
     void fleeingAChallengeHandsTheVictoryToTheOtherAndKeepsLifeAndPlace() {
         fights.challenge(player.id(), witness.id());
         fights.answerChallenge(witness.id(), player.id(), true);

@@ -112,6 +112,33 @@ class PlayerJourneyTest extends EndToEndTest {
     }
 
     @Test
+    void aSavedEquipmentSetIsWornAgainAtOnce() throws Exception {
+        JdbcTemplate world = database("world.db");
+        world.update("INSERT INTO item_types (id, super_type_id, name) VALUES (9902, 10, 'Chapeau rapide')");
+        world.update("INSERT INTO item_templates (id, type_id, name, level, weight, price) "
+                + "VALUES (990002, 9902, 'Coiffe rapide', 1, 5, 100)");
+        world.update("INSERT INTO item_template_effects (template_id, position, effect_id, min_value, max_value) "
+                + "VALUES (990002, 0, 125, 10, 20)");
+
+        try (FakeClient client = joinGameServer()) {
+            String id = createCharacter(client, "rapide|8|0|-1|-1|-1");
+            enterGame(client, id, "Rapide");
+            new TestPlayer(client, id, "Rapide").wear(990002, 6);
+
+            client.send("xE0|3|Vitalité");
+            String saved = client.read();
+            assertThat(saved).startsWith("xC0|3|Vitalité|").endsWith("~1~6~7d#14#0#0#0d0+20;");
+            String itemId = String.valueOf(Long.parseLong(saved.split("\\|")[3].split("~")[0], 16));
+            client.send("OM" + itemId + "|-1");
+            readUntilPrefix(client, "Ow");
+
+            client.send("xL0");
+            assertThat(client.read()).isEqualTo("OM" + itemId + "|6");
+            assertThat(readUntilPrefix(client, "xL")).isEqualTo("xL0|");
+        }
+    }
+
+    @Test
     void gameMasterTakesATitleAndAStaffNameThatEveryoneSeesAtOnce() throws Exception {
         try (FakeClient first = joinGameServer()) {
             String sentinelleId = createCharacter(first, "sentinelle|8|0|-1|-1|-1");

@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.OptionalInt;
 import java.util.function.Function;
+import java.util.function.IntFunction;
 
 import fr.emu129.protocol.codec.PathCodec;
 
@@ -97,6 +98,11 @@ public final class GameMessageParser {
                     : new ClientMessage.Malformed(raw, "expected + or -");
             case "nT" -> new GameRequest.TitleList();
             case "nt" -> parseTitleChoice(raw, body);
+            case "xG" -> new GameRequest.EquipmentSetList();
+            case "xE" -> parseEquipmentSetEdition(raw, body);
+            case "xS" -> parseEquipmentSet(raw, body, GameRequest.EquipmentSetSave::new);
+            case "xD" -> parseEquipmentSet(raw, body, GameRequest.EquipmentSetDeletion::new);
+            case "xL" -> parseEquipmentSet(raw, body, GameRequest.EquipmentSetEquip::new);
             case "eU" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.EmoteUse::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "emote id is not a number"));
@@ -140,6 +146,22 @@ public final class GameMessageParser {
                             .orElseGet(() -> new ClientMessage.Malformed(raw, "member id is not a number"));
             default -> new ClientMessage.Unknown(raw);
         };
+    }
+
+    private static ClientMessage parseEquipmentSet(String raw, String body, IntFunction<GameRequest> request) {
+        return Numbers.parseInt(body)
+                .<ClientMessage>map(request::apply)
+                .orElseGet(() -> new ClientMessage.Malformed(raw, "equipment set is not a number"));
+    }
+
+    /** xE ensemble|icône|nom. */
+    private static ClientMessage parseEquipmentSetEdition(String raw, String body) {
+        String[] fields = body.split("\\|", -1);
+        Optional<Integer> number = fields.length == 3 ? Numbers.parseInt(fields[0]) : Optional.empty();
+        Optional<Integer> icon = fields.length == 3 ? Numbers.parseInt(fields[1]) : Optional.empty();
+        return number.isPresent() && icon.isPresent()
+                ? new GameRequest.EquipmentSetEdition(number.get(), icon.get(), fields[2])
+                : new ClientMessage.Malformed(raw, "expected set|icon|name");
     }
 
     /** OM id|position ou OM id|position|quantité. */

@@ -14,6 +14,7 @@ import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
+import fr.emu129.application.fake.InMemoryEquipmentSetRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
@@ -28,6 +29,8 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.item.InventoryResult;
+import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
+import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
@@ -135,6 +138,8 @@ class InventoryServicesTest {
                     new Gifts(templates, inventories, new SplittableRandom(1)),
                     new SavePoints(characters, new MapPosition(MAP, 311)),
                     new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
+    private final EquipmentSetsService equipmentSets = new EquipmentSetsService(new InMemoryEquipmentSetRepository(),
+            inventories, presence, new Wearers(CharacterQuestRepository.NONE));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;
@@ -188,6 +193,72 @@ class InventoryServicesTest {
             assertThat(item.id().value()).isEqualTo(hat);
             assertThat(item.appearance()).isEmpty();
         }).anySatisfy(item -> assertThat(item.template().id()).isEqualTo(CROW_HAT));
+    }
+
+    @Test
+    void anEquipmentSetIsWornAtOnceAndTheSheetIsSentOnce() {
+        console.execute(admin.id(), "ITEM 8243 MAX");
+        console.execute(admin.id(), "ITEM " + SET_CAPE);
+        long hat = items().getFirst().id().value();
+        long cape = items().getLast().id().value();
+        manage.moveItem(admin.id(), hat, EquipmentSlot.HAT.position());
+        manage.moveItem(admin.id(), cape, EquipmentSlot.CAPE.position());
+        assertThat(equipmentSets.edit(admin.id(), 3, 7, "Bouftou")).isTrue();
+        console.execute(admin.id(), "ITEM " + OTHER_HAT);
+        manage.moveItem(admin.id(), items().getLast().id().value(), EquipmentSlot.HAT.position());
+        manage.moveItem(admin.id(), cape, -1);
+        adminConnection.received().clear();
+
+        assertThat(equipmentSets.equip(admin.id(), 3))
+                .isEqualTo(new ManageEquipmentSetsUseCase.Result.Equipped(List.of()));
+
+        assertThat(items()).filteredOn(Item::isEquipped).extracting(item -> item.template().id())
+                .containsExactlyInAnyOrder(HAT, SET_CAPE);
+        assertThat(adminConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
+                .hasSize(1);
+    }
+
+    @Test
+    void anEquipmentSetTellsWhatItCouldNotWear() {
+        console.execute(admin.id(), "ITEM 8243 MAX");
+        long hat = items().getFirst().id().value();
+        manage.moveItem(admin.id(), hat, EquipmentSlot.HAT.position());
+        equipmentSets.edit(admin.id(), 0, 1, "Coiffe");
+        manage.destroyItem(admin.id(), hat, 1);
+
+        assertThat(equipmentSets.equip(admin.id(), 0))
+                .isEqualTo(new ManageEquipmentSetsUseCase.Result.Equipped(List.of(HAT)));
+    }
+
+    @Test
+    void anEquipmentSetIsRenamedReplacedAndDeleted() {
+        console.execute(admin.id(), "ITEM 8243 MAX");
+        manage.moveItem(admin.id(), items().getFirst().id().value(), EquipmentSlot.HAT.position());
+        assertThat(equipmentSets.saveWorn(admin.id(), 0)).as("not created yet").isFalse();
+        equipmentSets.edit(admin.id(), 0, 1, "Coiffe");
+        manage.moveItem(admin.id(), items().getFirst().id().value(), -1);
+
+        assertThat(equipmentSets.edit(admin.id(), 0, 2, "Tout nu")).isTrue();
+        assertThat(equipmentSets.sets(admin.id())).singleElement().satisfies(set -> {
+            assertThat(set.name()).isEqualTo("Tout nu");
+            assertThat(set.icon()).isEqualTo(2);
+            assertThat(set.pieces()).as("renaming keeps the items").hasSize(1);
+        });
+        assertThat(equipmentSets.saveWorn(admin.id(), 0)).isTrue();
+        assertThat(equipmentSets.sets(admin.id()).getFirst().pieces()).isEmpty();
+        assertThat(equipmentSets.edit(admin.id(), 0, 2, "a|b|c")).isFalse();
+
+        equipmentSets.delete(admin.id(), 0);
+        assertThat(equipmentSets.sets(admin.id())).isEmpty();
+    }
+
+    @Test
+    void noEquipmentSetIsWornDuringAFight() {
+        equipmentSets.edit(admin.id(), 0, 1, "Combat");
+        presence.place(presence.find(admin.id()).orElseThrow().inFight(true));
+
+        assertThat(equipmentSets.equip(admin.id(), 0)).isEqualTo(new ManageEquipmentSetsUseCase.Result.Refused(
+                ManageEquipmentSetsUseCase.Result.Reason.FIGHTING));
     }
 
     @Test

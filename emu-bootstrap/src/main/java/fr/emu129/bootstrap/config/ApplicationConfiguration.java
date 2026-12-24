@@ -42,6 +42,7 @@ import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.port.out.ZaapRepository;
+import fr.emu129.application.port.out.UnitOfWork;
 import fr.emu129.application.service.account.AdministerAccountsService;
 import fr.emu129.application.service.account.AuthenticateAccountService;
 import fr.emu129.application.service.account.IssueGameTicketService;
@@ -390,10 +391,11 @@ class ApplicationConfiguration {
     @Bean
     ExchangeService exchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                     ItemTemplateRepository itemTemplates, Inventories inventories,
-                                    BankRepository banks, Jobs jobs, EmuProperties properties) {
+                                    BankRepository banks, Jobs jobs, EmuProperties properties,
+                                    UnitOfWork unitOfWork) {
         return new ExchangeService(presence, maps, populations, itemTemplates, inventories, banks,
                 new SplittableRandom(), Optional.of(new Workshops(jobs, inventories, itemTemplates,
-                        new SplittableRandom(), properties.jobs().forgemagicRate())));
+                        new SplittableRandom(), properties.jobs().forgemagicRate())), unitOfWork);
     }
 
     @Bean

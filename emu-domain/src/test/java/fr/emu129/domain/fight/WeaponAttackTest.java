@@ -93,7 +93,7 @@ class WeaponAttackTest {
         SpellCasting.Outcome.Cast outcome = (SpellCasting.Outcome.Cast) attack(fight, NEXT_CELL);
 
         assertThat(outcome.level().spellId()).isEqualTo(Weapon.SPELL_ID);
-        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -20));
+        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -20, Optional.of(Element.NEUTRAL)));
         assertThat(fight.remainingActionPoints()).isEqualTo(2);
     }
 
@@ -103,7 +103,7 @@ class WeaponAttackTest {
 
         SpellCasting.Outcome.Cast outcome = (SpellCasting.Outcome.Cast) attack(fight, NEXT_CELL);
 
-        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -18));
+        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -18, Optional.of(Element.NEUTRAL)));
     }
 
     @Test
@@ -116,7 +116,7 @@ class WeaponAttackTest {
         SpellCasting.Outcome.Cast outcome = (SpellCasting.Outcome.Cast) attack(fight, NEXT_CELL);
 
         // 20 × (90 + 50) %
-        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -28));
+        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -28, Optional.of(Element.NEUTRAL)));
     }
 
     @Test
@@ -127,7 +127,7 @@ class WeaponAttackTest {
 
         SpellCasting.Outcome.Cast outcome = (SpellCasting.Outcome.Cast) attack(fight, NEXT_CELL);
 
-        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -20));
+        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -20, Optional.of(Element.NEUTRAL)));
     }
 
     @Test
@@ -164,7 +164,7 @@ class WeaponAttackTest {
         SpellCasting.Outcome.Cast outcome = (SpellCasting.Outcome.Cast) attack(fight, NEXT_CELL);
 
         assertThat(outcome.level()).isEqualTo(BARE_HANDS);
-        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -3));
+        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -3, Optional.of(Element.NEUTRAL)));
     }
 
     @Test
@@ -175,8 +175,8 @@ class WeaponAttackTest {
 
         SpellCasting.Outcome.Cast outcome = (SpellCasting.Outcome.Cast) attack(fight, NEXT_CELL);
 
-        assertThat(outcome.events()).contains(new SpellCasting.Event.LifeChanged(-1, -10))
-                .doesNotContain(new SpellCasting.Event.LifeChanged(7, -10))
+        assertThat(outcome.events()).contains(new SpellCasting.Event.LifeChanged(-1, -10, Optional.of(Element.NEUTRAL)))
+                .doesNotContain(new SpellCasting.Event.LifeChanged(7, -10, Optional.of(Element.NEUTRAL)))
                 .noneMatch(event -> event instanceof SpellCasting.Event.LifeChanged changed
                         && changed.fighterId() == -3);
     }

@@ -232,11 +232,11 @@ public final class SpellCasting {
             case EffectKind.MissingLifeDamage damage -> {
                 int missing = Math.max(0, caster.maxLife() - caster.life());
                 loseLife(fight, target, FightFormulas.afterResistances(missing * roll / PERCENT, damage.element(),
-                        target.resistances(), target.stats()), events);
+                        target.resistances(), target.stats()), Optional.of(damage.element()), events);
             }
             case EffectKind.PunishmentDamage punishment -> loseLife(fight, target, FightFormulas.afterResistances(
                     punishmentDamage(caster.life(), caster.maxLife(), roll), Element.NEUTRAL, target.resistances(),
-                    target.stats()), events);
+                    target.stats()), Optional.of(Element.NEUTRAL), events);
             case EffectKind.HealOnAttack heal -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
                     turns(fight, target, effect), new Buff.Effect.HealOnAttack(effect.param3() > 0
                     ? effect.param3() : PERCENT)), events);
@@ -251,7 +251,7 @@ public final class SpellCasting {
             case EffectKind.CasterLifeDamage damage -> {
                 int dealt = FightFormulas.afterResistances(caster.life() * roll / PERCENT, damage.element(),
                         target.resistances(), target.stats());
-                loseLife(fight, target, dealt, events);
+                loseLife(fight, target, dealt, Optional.of(damage.element()), events);
             }
             case EffectKind.GiveLife give -> {
                 int given = caster.life() * roll / PERCENT;
@@ -765,10 +765,16 @@ public final class SpellCasting {
         }
     }
 
-    /** Vie perdue sans calcul : ni caractéristiques, ni armure. */
+    /** Vie perdue sans calcul ni élément : poussée, renvoi, don de vie. */
     private static int loseLife(Fight fight, Fighter target, int amount, List<Event> events) {
+        return loseLife(fight, target, amount, Optional.empty(), events);
+    }
+
+    /** Vie perdue sans calcul : ni caractéristiques, ni armure. */
+    private static int loseLife(Fight fight, Fighter target, int amount, Optional<Element> element,
+                                List<Event> events) {
         int lost = fight.damage(target.id(), amount);
-        events.add(new Event.LifeChanged(target.id(), -lost));
+        events.add(new Event.LifeChanged(target.id(), -lost, element));
         if (lost > 0 && fight.fighter(target.id()).map(Fighter::dead).orElse(false)) {
             events.add(new Event.Died(target.id()));
             fight.dropSummonsOf(target.id()).forEach(summon -> events.add(new Event.Died(summon)));
@@ -808,7 +814,7 @@ public final class SpellCasting {
             dealt -= reduced;
             events.add(new Event.DamageReduced(current.id(), reduced));
         }
-        int lost = loseLife(fight, current, dealt, events);
+        int lost = loseLife(fight, current, dealt, Optional.of(element), events);
         punish(fight, current.id(), lost, events);
         int healOnAttack = total(fight, current.id(), Buff.Effect.HealOnAttack.class, Buff.Effect.HealOnAttack::percent);
         if (healOnAttack > 0 && lost > 0 && caster.id() != current.id()) {
@@ -933,7 +939,7 @@ public final class SpellCasting {
                     Element element = poison.element().get();
                     int dealt = FightFormulas.afterResistances(FightFormulas.damage(roll, element,
                             poison.casterStats()), element, carrier.get().resistances(), carrier.get().stats());
-                    loseLife(fight, carrier.get(), dealt, events);
+                    loseLife(fight, carrier.get(), dealt, Optional.of(element), events);
                 } else {
                     heal(fight, carrier.get(), FightFormulas.heal(roll, poison.casterStats()), events);
                 }
@@ -1044,8 +1050,19 @@ public final class SpellCasting {
     /** Un changement à montrer aux joueurs, dans l'ordre où il s'est produit. */
     public sealed interface Event {
 
-        /** @param delta vie gagnée (positive) ou perdue (négative) */
-        record LifeChanged(long fighterId, int delta) implements Event {
+        /**
+         * @param delta   vie gagnée (positive) ou perdue (négative)
+         * @param element celui des dommages ; aucun pour un soin, une poussée ou un renvoi
+         */
+        record LifeChanged(long fighterId, int delta, Optional<Element> element) implements Event {
+
+            public LifeChanged {
+                Objects.requireNonNull(element, "element");
+            }
+
+            public LifeChanged(long fighterId, int delta) {
+                this(fighterId, delta, Optional.empty());
+            }
         }
 
         record Died(long fighterId) implements Event {

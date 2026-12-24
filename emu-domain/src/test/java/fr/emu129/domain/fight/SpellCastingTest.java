@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 
@@ -115,7 +116,7 @@ class SpellCastingTest {
 
         assertThat(outcome).isInstanceOf(SpellCasting.Outcome.Cast.class);
         assertThat(((SpellCasting.Outcome.Cast) outcome).events())
-                .containsExactly(new SpellCasting.Event.LifeChanged(-1, -15));
+                .containsExactly(new SpellCasting.Event.LifeChanged(-1, -15, Optional.of(Element.EARTH)));
         assertThat(fight.fighter(-1).orElseThrow().life()).isEqualTo(35);
         assertThat(fight.remainingActionPoints()).isEqualTo(3);
     }
@@ -126,7 +127,7 @@ class SpellCastingTest {
 
         SpellCasting.Outcome.Cast outcome = (SpellCasting.Outcome.Cast) cast(fight, 161, PLAYER_CELL + WIDTH);
 
-        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -8),
+        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -8, Optional.of(Element.EARTH)),
                 new SpellCasting.Event.Died(-1));
         assertThat(fight.winner()).contains(FightTeam.CHALLENGERS);
     }
@@ -186,7 +187,7 @@ class SpellCastingTest {
 
         SpellCasting.Outcome.Cast outcome = (SpellCasting.Outcome.Cast) cast(fight, 123, PLAYER_CELL + 2 * WIDTH);
 
-        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -10),
+        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -10, Optional.of(Element.EARTH)),
                 new SpellCasting.Event.LifeChanged(7, 10));
     }
 
@@ -197,7 +198,7 @@ class SpellCastingTest {
 
         SpellCasting.Outcome.Cast outcome = (SpellCasting.Outcome.Cast) cast(fight, 150, PLAYER_CELL + 2 * WIDTH);
 
-        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -20),
+        assertThat(outcome.events()).containsExactly(new SpellCasting.Event.LifeChanged(-1, -20, Optional.of(Element.EARTH)),
                 new SpellCasting.Event.LifeChanged(7, 10));
         assertThat(cast(fight, 150, PLAYER_CELL + 2 * WIDTH))
                 .isEqualTo(new SpellCasting.Outcome.Refused(CastRefusal.TOO_MANY_ON_TARGET));

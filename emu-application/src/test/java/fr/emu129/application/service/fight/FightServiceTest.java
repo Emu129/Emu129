@@ -52,6 +52,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
@@ -79,6 +80,8 @@ import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
 
 class FightServiceTest {
+
+    private static final Optional<Element> NEUTRAL = Optional.of(Element.NEUTRAL);
 
     private static final int ASTRUB = 7411;
     private static final String WALKABLE = "HhGaeaaaaa";
@@ -235,8 +238,8 @@ class FightServiceTest {
 
         GameNotification.SpellCast cast = received(connection, GameNotification.SpellCast.class).getFirst();
         assertThat(cast.actionPoints()).isEqualTo(4);
-        assertThat(cast.events()).contains(new SpellCasting.Event.LifeChanged(-1, -12),
-                new SpellCasting.Event.Died(-1), new SpellCasting.Event.LifeChanged(-2, -40),
+        assertThat(cast.events()).contains(new SpellCasting.Event.LifeChanged(-1, -12, NEUTRAL),
+                new SpellCasting.Event.Died(-1), new SpellCasting.Event.LifeChanged(-2, -40, NEUTRAL),
                 new SpellCasting.Event.Died(-2));
         assertThat(received(connection, GameNotification.FightEnded.class)).hasSize(1);
         assertThat(fights.isFighting(player.id())).isFalse();
@@ -385,7 +388,8 @@ class FightServiceTest {
         assertThat(moves).extracting(GameNotification.FighterMoving::fighterId).contains(-1L);
         GameNotification.SpellCast cast = received(connection, GameNotification.SpellCast.class).getFirst();
         assertThat(cast.casterId()).isEqualTo(-1L);
-        assertThat(cast.events()).containsExactly(new SpellCasting.Event.LifeChanged(player.id().value(), -5));
+        assertThat(cast.events()).containsExactly(
+                new SpellCasting.Event.LifeChanged(player.id().value(), -5, NEUTRAL));
     }
 
     @Test

@@ -38,7 +38,8 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
         try {
             session.onMessage(message);
         } catch (RuntimeException failure) {
-            LOGGER.error("[{}] {} failed to handle '{}'", serverName, sink.remoteAddress(), message, failure);
+            LOGGER.error("[{}] {} failed to handle '{}'", serverName, sink.remoteAddress(),
+                    PacketSecrets.maskReceived(message), failure);
         }
     }
 

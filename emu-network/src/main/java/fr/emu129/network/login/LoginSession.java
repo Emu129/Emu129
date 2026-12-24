@@ -15,6 +15,7 @@ import fr.emu129.domain.account.Account;
 import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.transport.ConnectionSession;
 import fr.emu129.network.transport.MessageSink;
+import fr.emu129.network.transport.PacketSecrets;
 import fr.emu129.protocol.codec.ConnectionKey;
 import fr.emu129.protocol.codec.PasswordCipher;
 import fr.emu129.protocol.incoming.ClientMessage;
@@ -152,7 +153,8 @@ public final class LoginSession implements ConnectionSession {
                     useCases.countCharacters().countCharacters(account.id())));
             case LoginRequest.ServerSelection selection -> selectServer(selection.serverId());
             case ClientMessage.Malformed malformed ->
-                    LOGGER.warn("Malformed login message '{}': {}", malformed.raw(), malformed.reason());
+                    LOGGER.warn("Malformed login message '{}': {}", PacketSecrets.maskReceived(malformed.raw()),
+                            malformed.reason());
             default -> LOGGER.debug("Unhandled login message: {}", message);
         }
     }

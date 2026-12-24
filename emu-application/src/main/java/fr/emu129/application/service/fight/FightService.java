@@ -116,6 +116,7 @@ public final class FightService implements FightUseCase {
     private final FighterFactory fighterFactory;
     private final FightSpoils spoils;
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
+    private final List<Consumer<CharacterId>> participationListeners = new CopyOnWriteArrayList<>();
     private final MonsterAi monsterAi = new MonsterAi();
     private final AtomicInteger nextFightId = new AtomicInteger(1);
     private final Map<CharacterId, RunningFight> fightsByCharacter = new ConcurrentHashMap<>();
@@ -162,6 +163,11 @@ public final class FightService implements FightUseCase {
     /** Appelle listener pour chaque joueur qui perd un combat ou l'abandonne, sauf un défi. */
     public void onFightLost(Consumer<CharacterId> listener) {
         defeatListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** Appelle listener pour chaque joueur qui finit un combat, gagné, perdu ou abandonné, sauf un défi. */
+    public void onFightFought(Consumer<CharacterId> listener) {
+        participationListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     /**
@@ -909,6 +915,7 @@ public final class FightService implements FightUseCase {
         running.depart(id);
         fightsByCharacter.remove(characterId, running);
         fightLost(running.fight(), characterId);
+        fightFought(running.fight(), characterId);
         MapPosition savePoint = savePoints.sendBack(characterId);
         presence.find(characterId).ifPresentOrElse(player -> {
             player.connection().notify(new GameNotification.FightLeft());
@@ -1066,6 +1073,7 @@ public final class FightService implements FightUseCase {
                 fightsByCharacter.remove(new CharacterId(fighter.id()), running);
                 FightSteps.attempt("return of fighter " + fighter.id(),
                         () -> sendBack(fight, fighter, winner, nextRoom));
+                fightFought(fight, new CharacterId(fighter.id()));
             }
         }
         fight.group().ifPresent(group -> {
@@ -1082,6 +1090,13 @@ public final class FightService implements FightUseCase {
     private void fightLost(Fight fight, CharacterId id) {
         if (fight.type() != FightType.CHALLENGE) {
             defeatListeners.forEach(listener -> FightSteps.attempt("defeat of fighter " + id.value(),
+                    () -> listener.accept(id)));
+        }
+    }
+
+    private void fightFought(Fight fight, CharacterId id) {
+        if (fight.type() != FightType.CHALLENGE) {
+            participationListeners.forEach(listener -> FightSteps.attempt("fight of fighter " + id.value(),
                     () -> listener.accept(id)));
         }
     }

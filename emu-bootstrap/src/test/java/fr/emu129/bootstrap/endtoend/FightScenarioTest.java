@@ -83,6 +83,24 @@ class FightScenarioTest extends EndToEndTest {
         }
     }
 
+    /** Bonbon du Sage : 100 de sagesse pendant 30 combats, montré à part par le client (emplacement 25). */
+    @Test
+    void aCandyLastsOneFightLessAfterAFight() throws Exception {
+        Dummy dummy = Dummy.create(world, LEVEL, PRESSURE_DAMAGE, 0);
+        try (TestPlayer iop = iop("Gourmand")) {
+            iop.client().send("BAITEM 7802 MAX");
+            String added = EndToEndTest.readUntilPrefix(iop.client(), "OAKO");
+            long itemId = Long.parseLong(added.substring("OAKO".length()).split("~")[0], 16);
+            iop.client().send("OU" + itemId + '|');
+            assertThat(EndToEndTest.readUntilPrefix(iop.client(), "OAKO")).contains("~1e7a~1~19~", "32b#0#0#1e");
+            iop.attack(dummy);
+
+            iop.client().send("GA300" + PRESSURE + ';' + TestPlayer.TARGET_CELL);
+
+            assertThat(EndToEndTest.readUntilPrefix(iop.client(), "OCK")).contains("~1e7a~1~19~", "32b#0#0#1d");
+        }
+    }
+
     private TestPlayer iop(String name) throws Exception {
         return newPlayer(name, IOP).level(LEVEL).strength(STRENGTH).spell(PRESSURE, PRESSURE_GRADE);
     }

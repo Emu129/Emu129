@@ -1,6 +1,7 @@
 package fr.emu129.application.port.in.item;
 
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 
 import fr.emu129.domain.character.CharacterId;
 
@@ -18,13 +19,14 @@ public interface ManageInventoryUseCase {
      * Consomme un exemplaire d'un objet à usage unique du sac (pain, potion…) et en applique les effets, s'il sert
      * à quelque chose.
      *
-     * @param cellId cellule visée (fée d'artifice) ; vide pour un objet qu'on utilise sur soi
+     * @param targetId joueur de la même carte qui en profite à la place de l'utilisateur ; vide pour soi-même
+     * @param cellId   cellule visée (fée d'artifice) ; vide pour un objet qu'on utilise sur soi
      */
-    InventoryResult useItem(CharacterId characterId, long itemId, OptionalInt cellId);
+    InventoryResult useItem(CharacterId characterId, long itemId, OptionalLong targetId, OptionalInt cellId);
 
     /** Un objet qu'on utilise sur soi. */
     default InventoryResult useItem(CharacterId characterId, long itemId) {
-        return useItem(characterId, itemId, OptionalInt.empty());
+        return useItem(characterId, itemId, OptionalLong.empty(), OptionalInt.empty());
     }
 
     /** Le personnage vient d'arriver en jeu : ses familiers l'accueillent, ou pâtissent d'avoir été oubliés. */

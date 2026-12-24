@@ -243,12 +243,12 @@ public sealed interface GameRequest extends ClientMessage {
     }
 
     /**
-     * OU id[|cible[|cellule]] : utiliser un objet du sac, sur soi ou sur une cellule visée (fée d'artifice). La
-     * cible (un autre joueur) n'est pas encore gérée.
+     * OU id[|cible[|cellule]] : utiliser un objet du sac, sur soi, sur un autre joueur ou sur une cellule visée
+     * (fée d'artifice).
      */
-    record ItemUse(long itemId, OptionalInt cellId) implements GameRequest {
+    record ItemUse(long itemId, OptionalLong targetId, OptionalInt cellId) implements GameRequest {
         public ItemUse(long itemId) {
-            this(itemId, OptionalInt.empty());
+            this(itemId, OptionalLong.empty(), OptionalInt.empty());
         }
     }
 

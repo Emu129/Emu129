@@ -66,6 +66,8 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String CHARACTERISTIC_POINTS_GAINED = "015";
     /** « Tu as gagné %1 points de sort. » */
     static final String SPELL_POINTS_GAINED = "016";
+    /** « Tu as oublié un sort de niveau %1 et tu as regagné %2 points de sort. » */
+    static final String SPELL_LEVEL_FORGOTTEN = "0154";
     /** « Cette action n'est pas autorisée sur cette carte. » */
     static final String FORBIDDEN_ON_MAP = "113";
     /** Couleur des messages du serveur (combat, objets d'apparat…). */
@@ -172,6 +174,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     CHARACTERISTIC_POINTS_GAINED, String.valueOf(gained.points())));
             case GameNotification.SpellPointsGained gained ->
                     sink.send(new ChatResponse.InfoMessage(SPELL_POINTS_GAINED, String.valueOf(gained.points())));
+            case GameNotification.SpellLevelForgotten forgotten -> sink.send(new ChatResponse.InfoMessage(
+                    SPELL_LEVEL_FORGOTTEN, forgotten.level() + "~" + forgotten.points()));
             case GameNotification.ForbiddenOnMap forbidden ->
                     sink.send(new ChatResponse.InfoMessage(FORBIDDEN_ON_MAP, ""));
             case GameNotification.FireworkLaunched launched -> sink.send(new InGameResponse.FireworkLaunched(

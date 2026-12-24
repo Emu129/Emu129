@@ -3,16 +3,20 @@ package fr.emu129.application.service.item;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryJobCatalog;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemorySpellbookRepository;
@@ -27,6 +31,7 @@ import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -39,11 +44,13 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCapabilities;
@@ -69,6 +76,11 @@ class ConsumablesTest {
     private static final int FISH = 1769;
     private static final int HAT = 8243;
     private static final int FLAMICHE = 350;
+    private static final int SPELL_POTION = 1217;
+    private static final int JOB_POTION = 1587;
+    private static final int LUMBERJACK = 2;
+    private static final int CANDY = 8952;
+    private static final int OTHER_CANDY = 8949;
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -97,14 +109,24 @@ class ConsumablesTest {
                     consumable(FIREWORK, "Petite Fée d'Artifice Rouge", 74),
                     consumable(FISH, "Poisson-Tigre fumé ****", 49, new ItemEffect(110, 30, 30),
                             ItemEffect.fixed(124, 1)),
+                    consumable(SPELL_POTION, "Potion d'oubli : 'Flamiche'", 43, ItemEffect.fixed(616, FLAMICHE)),
+                    consumable(JOB_POTION, "Potion d'oubli de métier : Bûcheron", 44, ItemEffect.fixed(615, LUMBERJACK)),
+                    consumable(CANDY, "Shigekax Pomme", 42, ItemEffect.fixed(811, 2), ItemEffect.fixed(176, 10)),
+                    consumable(OTHER_CANDY, "Shigekax Banane", 42, ItemEffect.fixed(811, 5), ItemEffect.fixed(124, 20)),
                     new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 1000, List.of()))
             .useActions(BONTA_POTION, new UseAction.Teleport(BONTA, 211))
             .useActions(SPELL_SCROLL, new UseAction.LearnSpell(FLAMICHE))
             .useActions(GIFT, new UseAction.GiveItem(PET, 1))
+            .targetables(BREAD, FIREWORK)
+            .useActions(SPELL_POTION, new UseAction.ForgetSpellLevel(FLAMICHE))
+            .useActions(JOB_POTION, new UseAction.ForgetJob(LUMBERJACK))
             .useActions(FIREWORK, new UseAction.LaunchFirework(2900, 1));
+    private final Jobs jobs = new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence,
+            inventories, 1);
+    private final Boosts boosts = new Boosts(inventories);
     private final SavePoints savePoints = new SavePoints(characters, new MapPosition(MAP, 311));
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
-            new Consumables(presence, lives, progressions, spellbooks, inventories,
+            new Consumables(presence, lives, progressions, spellbooks, jobs, inventories,
                     new Gifts(templates, inventories, new SplittableRandom(1)), savePoints,
                     new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
@@ -112,6 +134,7 @@ class ConsumablesTest {
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter player;
+    private final PlayerCharacter other;
 
     ConsumablesTest() {
         for (int mapId : List.of(MAP, DUNGEON, BONTA)) {
@@ -121,7 +144,8 @@ class ConsumablesTest {
         maps.restrict(DUNGEON, new MapCapabilities(14));
         player = character("Gardien", MAP);
         enterGame.enterGame(player, connection, false);
-        enterGame.enterGame(character("Voisin", MAP), neighbour, false);
+        other = character("Voisin", MAP);
+        enterGame.enterGame(other, neighbour, false);
         connection.received().clear();
         neighbour.received().clear();
     }
@@ -302,7 +326,8 @@ class ConsumablesTest {
         Item firework = give(FIREWORK, 1);
 
         assertThat(use(firework)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
-        assertThat(manage.useItem(player.id(), firework.id().value(), OptionalInt.of(250)))
+        assertThat(manage.useItem(player.id(), firework.id().value(), OptionalLong.empty(),
+                OptionalInt.of(250)))
                 .isEqualTo(new InventoryResult.Done());
 
         assertThat(neighbour.received()).contains(new GameNotification.FireworkLaunched(player.id(), 250, 2900, 1));
@@ -326,5 +351,112 @@ class ConsumablesTest {
 
         assertThat(use(bread)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE));
         assertThat(quantityOf(BREAD)).isEqualTo(1);
+    }
+
+    @Test
+    void aSpellPotionTakesOneLevelAwayAndGivesItsPointsBack() {
+        spellbookRepository.save(player.id(), spellbookRepository.load(player.id()).teach(FLAMICHE, 4));
+        int before = current().progress().spellPoints();
+        Item potion = give(SPELL_POTION, 4);
+
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(spellbookRepository.load(player.id()).find(FLAMICHE).orElseThrow().level()).isEqualTo(3);
+        assertThat(current().progress().spellPoints()).as("going from 3 to 4 costs 3").isEqualTo(before + 3);
+        assertThat(connection.received()).contains(new GameNotification.SpellLevelForgotten(4, 3));
+
+        use(potion);
+        use(potion);
+        assertThat(use(potion)).as("level 1").isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+        assertThat(quantityOf(SPELL_POTION)).isEqualTo(1);
+    }
+
+    @Test
+    void aJobPotionForgetsItsJobAndStaysInTheBagOfWhoDoesNotHaveIt() {
+        Item potion = give(JOB_POTION, 1);
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+
+        jobs.learn(player.id(), LUMBERJACK);
+        assertThat(jobs.of(player.id()).find(LUMBERJACK)).isPresent();
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(jobs.of(player.id()).find(LUMBERJACK)).isEmpty();
+        assertThat(quantityOf(JOB_POTION)).isZero();
+    }
+
+    @Test
+    void aCandyGivesItsBonusForAFewFights() {
+        Item candy = give(CANDY, 3);
+
+        assertThat(use(candy)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(inventories.of(player.id()).carried(CANDY)).isEqualTo(2);
+        assertThat(prospectionBonus()).isEqualTo(10);
+        boosts.fightFought(player.id());
+        assertThat(runningCandy().orElseThrow().effects()).contains(ItemEffect.fixed(811, 1));
+        assertThat(prospectionBonus()).isEqualTo(10);
+        boosts.fightFought(player.id());
+        assertThat(runningCandy()).isEmpty();
+        assertThat(prospectionBonus()).isZero();
+        assertThat(inventories.of(player.id()).carried(CANDY)).isEqualTo(2);
+        boosts.fightFought(player.id());
+    }
+
+    @Test
+    void anotherCandyReplacesTheRunningOneWhichCannotBeTakenOff() {
+        use(give(CANDY, 1));
+        Item running = runningCandy().orElseThrow();
+        assertThat(manage.moveItem(player.id(), running.id().value(), -1))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT));
+        assertThat(manage.moveItem(player.id(), give(OTHER_CANDY, 1).id().value(), 25))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT));
+
+        use(give(OTHER_CANDY, 1));
+
+        assertThat(runningCandy().orElseThrow().template().id()).isEqualTo(OTHER_CANDY);
+        assertThat(quantityOf(CANDY)).isZero();
+        assertThat(prospectionBonus()).isZero();
+        assertThat(inventories.of(player.id()).unequipAll()).as("not a piece of equipment").isEmpty();
+    }
+
+    @Test
+    void breadCanBeGivenToAnotherPlayerOfTheMap() {
+        Item bread = give(BREAD, 2);
+        lives.setLifeLost(other.id(), 20);
+        neighbour.received().clear();
+
+        assertThat(useOn(bread, other.id().value())).isEqualTo(new InventoryResult.Done());
+
+        assertThat(presence.find(other.id()).orElseThrow().character().lifeLost()).isEqualTo(10);
+        assertThat(quantityOf(BREAD)).isEqualTo(1);
+        assertThat(neighbour.received()).contains(new GameNotification.LifeRestored(10));
+        assertThat(useOn(bread, 999_999)).as("nobody there")
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE));
+        presence.place(presence.find(other.id()).orElseThrow().inFight(true));
+        assertThat(useOn(bread, other.id().value())).as("fighting")
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE));
+        assertThat(quantityOf(BREAD)).isEqualTo(1);
+    }
+
+    @Test
+    void nobodyCanMakeAnotherPlayerForgetHisJob() {
+        jobs.learn(other.id(), LUMBERJACK);
+
+        assertThat(useOn(give(JOB_POTION, 1), other.id().value()))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE));
+
+        assertThat(jobs.of(other.id()).find(LUMBERJACK)).isPresent();
+    }
+
+    private InventoryResult useOn(Item item, long targetId) {
+        return manage.useItem(player.id(), item.id().value(), OptionalLong.of(targetId), OptionalInt.empty());
+    }
+
+    private Optional<Item> runningCandy() {
+        return inventories.of(player.id()).equippedIn(EquipmentSlot.BOOST);
+    }
+
+    private int prospectionBonus() {
+        return inventories.of(player.id()).equipmentStats().get(Stat.PROSPECTION);
     }
 }

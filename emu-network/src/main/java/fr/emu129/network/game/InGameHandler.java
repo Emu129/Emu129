@@ -313,7 +313,8 @@ final class InGameHandler {
                     useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
             case GameRequest.ItemUse use -> {
                 if (inGame) {
-                    refuseIfNeeded(useCases.manageInventory().useItem(character.id(), use.itemId(), use.cellId()));
+                    refuseIfNeeded(useCases.manageInventory().useItem(character.id(), use.itemId(), use.targetId(),
+                            use.cellId()));
                 }
             }
             case GameRequest.CharacteristicBoost boost -> boostCharacteristic(boost);

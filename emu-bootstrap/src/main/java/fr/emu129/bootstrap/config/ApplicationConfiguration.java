@@ -86,6 +86,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.EquipmentSetsService;
@@ -381,10 +382,10 @@ class ApplicationConfiguration {
 
     @Bean
     Consumables consumables(PresenceRegistry presence, Lives lives, Progressions progressions, Spellbooks spellbooks,
-                            Inventories inventories, Gifts gifts, SavePoints savePoints, TeleportService teleport,
+                            Jobs jobs, Inventories inventories, Gifts gifts, SavePoints savePoints, TeleportService teleport,
                             MapRepository maps) {
-        return new Consumables(presence, lives, progressions, spellbooks, inventories, gifts, savePoints, teleport, maps,
-                randoms.forUser(Consumables.class));
+        return new Consumables(presence, lives, progressions, spellbooks, jobs, inventories, gifts, savePoints, teleport,
+                maps, randoms.forUser(Consumables.class));
     }
 
     @Bean
@@ -398,6 +399,14 @@ class ApplicationConfiguration {
     EquipmentSetsService equipmentSetsService(EquipmentSetRepository sets, Inventories inventories,
                                               PresenceRegistry presence, CharacterQuestRepository quests) {
         return new EquipmentSetsService(sets, inventories, presence, new Wearers(quests));
+    }
+
+    /** Les bonus d'une friandise durent quelques combats. */
+    @Bean
+    Boosts boosts(Inventories inventories, FightService fights) {
+        Boosts boosts = new Boosts(inventories);
+        fights.onFightFought(boosts::fightFought);
+        return boosts;
     }
 
     /** Les familiers dévorent l'âme des monstres vaincus, et souffrent des défaites. */

@@ -71,6 +71,11 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
         return slot.isPresent();
     }
 
+    /** Friandise mangée, dont les bonus comptent encore pour quelques combats. */
+    public boolean isBoost() {
+        return slot.filter(EquipmentSlot.BOOST::equals).isPresent();
+    }
+
     /** Même modèle, mêmes effets : des exemplaires rangés dans le sac s'empilent. */
     public boolean stacksWith(ItemTemplate otherTemplate, List<ItemEffect> otherEffects) {
         return !isEquipped() && template.id() == otherTemplate.id() && effects.equals(otherEffects);

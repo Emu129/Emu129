@@ -12,9 +12,11 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryJobCatalog;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemorySpellbookRepository;
@@ -30,6 +32,7 @@ import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -82,7 +85,9 @@ class LivingItemsServiceTest {
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             spellbooks, inventories);
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
-            new Consumables(presence, lives, progressions, spellbooks, inventories,
+            new Consumables(presence, lives, progressions, spellbooks,
+                    new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence, inventories, 1),
+                    inventories,
                     new Gifts(templates, inventories, new SplittableRandom(1)),
                     new SavePoints(characters, new MapPosition(MAP, 311)),
                     new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));

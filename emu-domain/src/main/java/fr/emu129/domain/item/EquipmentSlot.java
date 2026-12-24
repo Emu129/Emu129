@@ -20,7 +20,9 @@ public enum EquipmentSlot {
     DOFUS_4(12),
     DOFUS_5(13),
     DOFUS_6(14),
-    SHIELD(15);
+    SHIELD(15),
+    /** Friandise en cours : montrée à part par le client, elle ne se met ni ne s'enlève à la main. */
+    BOOST(25);
 
     private final int position;
 

@@ -126,6 +126,9 @@ public final class Inventory {
             return new MoveResult.Refused(MoveResult.Reason.UNKNOWN_ITEM);
         }
         Item item = found.get();
+        if (item.isBoost()) {
+            return new MoveResult.Refused(MoveResult.Reason.WRONG_SLOT);
+        }
         if (target.isEmpty()) {
             return new MoveResult.Moved(item.isEquipped() ? unequip(item) : List.of());
         }
@@ -190,7 +193,7 @@ public final class Inventory {
     }
 
     private Optional<Item> firstUnmet(Wearer wearer) {
-        return items.stream().filter(Item::isEquipped)
+        return items.stream().filter(item -> item.isEquipped() && !item.isBoost())
                 .filter(worn -> worn.template().level() > wearer.level().value()
                         || !worn.template().conditions().isMetBy(subject(wearer, other -> !other.id().equals(worn.id()))))
                 .findFirst();
@@ -203,16 +206,36 @@ public final class Inventory {
         return wearer.with(equipment, owned);
     }
 
-    /** Range dans le sac tout ce qui est porté, en empilant les exemplaires identiques. */
+    /** Range dans le sac tout ce qui est porté, en empilant les exemplaires identiques ; une friandise mangée reste. */
     public List<InventoryChange> unequipAll() {
         List<InventoryChange> changes = new ArrayList<>();
         Inventory current = this;
-        for (Item worn : items.stream().filter(Item::isEquipped).toList()) {
+        for (Item worn : items.stream().filter(item -> item.isEquipped() && !item.isBoost()).toList()) {
             List<InventoryChange> step = current.unequip(worn);
             changes.addAll(step);
             current = current.after(step);
         }
         return changes;
+    }
+
+    /** Commence une friandise. Une seule compte à la fois : elle remplace celle qui était en cours. */
+    public List<InventoryChange> startBoost(ItemTemplate template, List<ItemEffect> effects) {
+        List<InventoryChange> changes = new ArrayList<>();
+        equippedIn(EquipmentSlot.BOOST).ifPresent(current -> changes.add(new InventoryChange.Deleted(current.id())));
+        changes.add(new InventoryChange.Created(new ItemDraft(template, 1, Optional.of(EquipmentSlot.BOOST), effects)));
+        return changes;
+    }
+
+    /** Un combat de moins pour la friandise en cours, qui disparaît après le dernier. */
+    public List<InventoryChange> spendBoostFight() {
+        return equippedIn(EquipmentSlot.BOOST).<List<InventoryChange>>map(boost -> {
+            int left = boost.effects().stream().filter(effect -> effect.effectId() == ItemUse.REMAINING_FIGHTS)
+                    .mapToInt(ItemEffect::min).findFirst().orElse(0) - 1;
+            return left <= 0 ? List.of(new InventoryChange.Deleted(boost.id()))
+                    : List.of(new InventoryChange.EffectsChanged(boost.id(), boost.effects().stream()
+                    .map(effect -> effect.effectId() == ItemUse.REMAINING_FIGHTS
+                            ? ItemEffect.fixed(ItemUse.REMAINING_FIGHTS, left) : effect).toList()));
+        }).orElse(List.of());
     }
 
     /**

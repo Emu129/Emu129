@@ -14,10 +14,12 @@ import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.UseAction;
 
@@ -32,6 +34,7 @@ public final class Consumables {
     private final Lives lives;
     private final Progressions progressions;
     private final Spellbooks spellbooks;
+    private final Jobs jobs;
     private final Inventories inventories;
     private final Gifts gifts;
     private final SavePoints savePoints;
@@ -40,12 +43,13 @@ public final class Consumables {
     private final RandomGenerator random;
 
     public Consumables(PresenceRegistry presence, Lives lives, Progressions progressions, Spellbooks spellbooks,
-                       Inventories inventories, Gifts gifts, SavePoints savePoints, TeleportUseCase teleport,
+                       Jobs jobs, Inventories inventories, Gifts gifts, SavePoints savePoints, TeleportUseCase teleport,
                        MapRepository maps, RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.lives = Objects.requireNonNull(lives, "lives");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
         this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
+        this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
         this.savePoints = Objects.requireNonNull(savePoints, "savePoints");
@@ -67,6 +71,7 @@ public final class Consumables {
     /**
      * Vérifie que l'objet sert à quelque chose, le consomme, joue l'attitude puis applique ce qui sert.
      *
+     * @param player  celui qui en profite : l'utilisateur, ou le joueur qu'il a visé
      * @param cell    cellule visée (fée d'artifice)
      * @param consume retire l'exemplaire utilisé, appelé seulement s'il sert
      */
@@ -102,6 +107,12 @@ public final class Consumables {
             case UseAction.LearnSpell learn ->
                     spellbooks.load(character.id()).find(learn.spellId()).isPresent() ? Verdict.USELESS
                             : Verdict.USEFUL;
+            case UseAction.ForgetSpellLevel forget ->
+                    spellbooks.load(character.id()).forgetLevel(forget.spellId()).isPresent() ? Verdict.USEFUL
+                            : Verdict.USELESS;
+            case UseAction.ForgetJob forget -> jobs.of(character.id()).find(forget.jobId()).isPresent()
+                    ? Verdict.USEFUL : Verdict.USELESS;
+            case UseAction.StartBoost boost -> Verdict.USEFUL;
             case UseAction.LaunchFirework firework -> cell.isPresent() && cell.getAsInt() >= 0 ? Verdict.USEFUL
                     : Verdict.USELESS;
             case UseAction.Ranged ranged -> ranged.max() > 0 ? Verdict.USEFUL : Verdict.USELESS;
@@ -170,10 +181,29 @@ public final class Consumables {
                 notify(id, new GameNotification.SpellsChanged(taught));
                 notify(id, new GameNotification.SpellLearned(learn.spellId()));
             }
+            case UseAction.ForgetSpellLevel forget -> forgetSpellLevel(id, forget.spellId());
+            case UseAction.ForgetJob forget -> jobs.forget(id, forget.jobId());
+            case UseAction.StartBoost boost -> {
+                Inventory inventory = inventories.of(id);
+                inventories.apply(id, inventory, inventory.startBoost(boost.template(), boost.effects()));
+            }
             case UseAction.GiveItem gift -> gifts.giveItem(id, gift.templateId(), gift.quantity(), false);
             case UseAction.LaunchFirework firework -> tellMap(player,
                     new GameNotification.FireworkLaunched(id, cell.orElseThrow(), firework.gfx(), firework.size()));
         }
+    }
+
+    /** Passer du niveau n - 1 au niveau n avait coûté n - 1 points de sorts : ils sont rendus. */
+    private void forgetSpellLevel(CharacterId id, int spellId) {
+        Spellbook before = spellbooks.load(id);
+        before.forgetLevel(spellId).ifPresent(after -> progressions.find(id).ifPresent(character -> {
+            int points = after.find(spellId).orElseThrow().level();
+            spellbooks.save(id, after);
+            progressions.save(character.gainingPoints(0, points));
+            notify(id, new GameNotification.SpellsChanged(after));
+            notify(id, new GameNotification.SpellLevelForgotten(before.find(spellId).orElseThrow().level(), points));
+            progressions.showSheet(id);
+        }));
     }
 
     private void notify(CharacterId id, GameNotification notification) {

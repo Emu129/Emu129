@@ -25,12 +25,19 @@ public record ItemUse(List<UseAction> actions, OptionalInt emote) {
 
     static final int BREAD_TYPE = 33;
     static final int BEER_TYPE = 37;
-    /** Friandises : leurs bonus de caractéristiques ne durent que quelques combats (pas encore gérés). */
+    /** Friandises : leurs bonus de caractéristiques ne durent que quelques combats. */
     static final int CANDY_TYPE = 42;
     /** Certificats de monture : leurs effets décrivent la monture, ils ne se consomment pas. */
     static final int MOUNT_CERTIFICATE_TYPE = 97;
     /** Fragments d'âme de Shushu : leurs effets s'ajoutent à l'arme, ils ne se consomment pas. */
     static final int SHUSHU_FRAGMENT_TYPE = 115;
+
+    /** Nombre de combats pendant lesquels les bonus d'une friandise comptent encore. */
+    public static final int REMAINING_FIGHTS = 811;
+
+    /** Métier, ou sort, que fait oublier une potion : montré par le client, l'action est enregistrée à part. */
+    public static final int FORGET_JOB = 615;
+    public static final int FORGET_SPELL_LEVEL = 616;
 
     static final int RESTORE_LIFE = 110;
     static final int RESTORE_ENERGY = 139;
@@ -76,8 +83,24 @@ public record ItemUse(List<UseAction> actions, OptionalInt emote) {
         List<UseAction> actions = new ArrayList<>();
         boolean lastingBonus = !WITHOUT_LASTING_BONUS.contains(template.typeId());
         effects.forEach(effect -> actionOf(effect, lastingBonus).ifPresent(actions::add));
+        if (template.typeId() == CANDY_TYPE) {
+            boostOf(template, effects).ifPresent(actions::add);
+        }
         actions.addAll(extra);
         return new ItemUse(actions, emoteOf(template.typeId()));
+    }
+
+    /** Les bonus d'une friandise ; sa durée est celle du modèle si l'exemplaire date d'avant qu'elle soit écrite. */
+    private static Optional<UseAction> boostOf(ItemTemplate template, List<ItemEffect> effects) {
+        if (effects.stream().anyMatch(effect -> effect.effectId() == REMAINING_FIGHTS)) {
+            return Optional.of(new UseAction.StartBoost(template, effects));
+        }
+        return template.effects().stream().filter(effect -> effect.effectId() == REMAINING_FIGHTS).findFirst()
+                .map(duration -> {
+                    List<ItemEffect> complete = new ArrayList<>(effects);
+                    complete.add(duration);
+                    return new UseAction.StartBoost(template, complete);
+                });
     }
 
     /** Rien à faire : l'objet ne s'utilise pas (ou pas encore). */

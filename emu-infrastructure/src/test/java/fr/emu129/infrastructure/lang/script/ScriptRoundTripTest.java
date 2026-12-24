@@ -3,6 +3,7 @@ package fr.emu129.infrastructure.lang.script;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +42,28 @@ class ScriptRoundTripTest {
         List<Statement> statements = ScriptReader.read(SAMPLE);
 
         assertThat(SwfScriptReader.read(SwfScriptWriter.write(statements))).isEqualTo(statements);
+    }
+
+    /** Dofus Retro écrit ses longs textes en morceaux : A = "Bon" + "jour" devient A = "Bonjour". */
+    @Test
+    void textsAddedTogetherAreJoined() {
+        byte[] push = "\0A\0\0Bon\0\0jour\0".getBytes(StandardCharsets.UTF_8);
+        ByteArrayOutputStream actions = new ByteArrayOutputStream();
+        actions.write(0x96);
+        actions.write(push.length);
+        actions.write(0);
+        actions.writeBytes(push);
+        actions.writeBytes(new byte[] {0x47, 0x1D, 0});
+        ByteArrayOutputStream swf = new ByteArrayOutputStream();
+        int length = 8 + 5 + 2 + actions.size() + 2;
+        swf.writeBytes(new byte[] {'F', 'W', 'S', 6, (byte) length, 0, 0, 0, 0, 0, 12, 1, 0});
+        int tag = 12 << 6 | actions.size();
+        swf.writeBytes(new byte[] {(byte) tag, (byte) (tag >> 8)});
+        swf.writeBytes(actions.toByteArray());
+        swf.writeBytes(new byte[] {0, 0});
+
+        assertThat(SwfScriptReader.read(swf.toByteArray()))
+                .containsExactly(new Statement.SetVariable("A", new StringValue("Bonjour")));
     }
 
     @Test

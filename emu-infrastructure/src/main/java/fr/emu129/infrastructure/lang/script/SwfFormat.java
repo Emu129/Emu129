@@ -15,6 +15,7 @@ final class SwfFormat {
 
     static final int ACTION_END = 0x00;
     static final int ACTION_POP = 0x17;
+    static final int ACTION_ADD = 0x47;
     static final int ACTION_GET_VARIABLE = 0x1C;
     static final int ACTION_SET_VARIABLE = 0x1D;
     static final int ACTION_CALL_FUNCTION = 0x3D;

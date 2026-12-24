@@ -40,6 +40,8 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
      * sous l'inventaire le panneau qui propose de le dissocier.
      */
     public static final int SKIN_EFFECT = LivingItem.SKIN_EFFECT;
+    private static final int HIT_REMOVES_ACTION_POINTS = 101;
+    private static final int HIT_REMOVES_MOVEMENT_POINTS = 127;
     private static final Set<Integer> ASSOCIATION_EFFECTS = Set.of(APPEARANCE_EFFECT,
             MOOD_EFFECT, SKIN_EFFECT);
 
@@ -65,6 +67,24 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
             result.add(ItemEffect.fixed(SKIN_EFFECT, 1));
         });
         return result;
+    }
+
+    /**
+     * Les effets qui comptent tant que l'objet est porté. Quelques objets (la Cape de Bou, les Bottes de Poursuite)
+     * écrivent leur malus de PA ou de PM avec l'effet d'une frappe : sur une arme c'est bien la cible qui les perd,
+     * mais sur tout autre objet c'est le porteur.
+     */
+    public List<ItemEffect> wornEffects() {
+        if (template.superType() == ItemSuperType.WEAPON) {
+            return effects;
+        }
+        return effects.stream().map(effect -> switch (effect.effectId()) {
+            case HIT_REMOVES_ACTION_POINTS ->
+                    ItemEffect.fixed(StatEffect.REMOVE_ACTION_POINTS.effectId(), effect.min());
+            case HIT_REMOVES_MOVEMENT_POINTS ->
+                    ItemEffect.fixed(StatEffect.REMOVE_MOVEMENT_POINTS.effectId(), effect.min());
+            default -> effect;
+        }).toList();
     }
 
     public boolean isEquipped() {

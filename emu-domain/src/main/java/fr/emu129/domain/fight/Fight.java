@@ -41,6 +41,8 @@ public final class Fight {
     /** États du client : celui qui porte, celui qui est porté. */
     public static final int CARRYING_STATE = 3;
     public static final int CARRIED_STATE = 8;
+    /** État du client « Enraciné » (Stabilisation) : ni déplacé de force, ni taclé, et il ne tacle pas. */
+    public static final int ROOTED_STATE = 6;
     /** État du client « Chevauchant » : le joueur combat sur sa dragodinde. */
     public static final int RIDING_STATE = 11;
     private static final int STATE_EFFECT = 950;
@@ -359,6 +361,26 @@ public final class Fight {
     private boolean enemyNear(Fighter fighter, int cellId, FightGrid grid) {
         return fighters.values().stream().anyMatch(other -> other.alive() && other.team() != fighter.team()
                 && grid.adjacent(other.cellId(), cellId));
+    }
+
+    /**
+     * Les ennemis qui peuvent tacler ce combattant : ceux qui le touchent, sauf s'il est enraciné (Stabilisation) ;
+     * un ennemi enraciné ne tacle pas non plus.
+     */
+    public List<Fighter> tacklers(long fighterId, FightGrid grid) {
+        if (states(fighterId).contains(ROOTED_STATE)) {
+            return List.of();
+        }
+        return adjacentEnemies(fighterId, grid).stream()
+                .filter(enemy -> !states(enemy.id()).contains(ROOTED_STATE)).toList();
+    }
+
+    /**
+     * Rien ne le déplace de force (poussée, attirance, échange de places, porter) : il est enraciné, ou c'est une
+     * invocation qui ne joue pas (l'Arbre du Sadida).
+     */
+    public boolean isRooted(long fighterId) {
+        return states(fighterId).contains(ROOTED_STATE) || staticSummons.contains(fighterId);
     }
 
     /** Les ennemis debout au contact de ce combattant. */

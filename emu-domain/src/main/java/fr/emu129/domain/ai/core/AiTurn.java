@@ -176,12 +176,12 @@ public final class AiTurn {
      * @return vrai s'il peut bouger ; sinon il a perdu ses PM et c'est noté
      */
     public boolean escapeContact() {
-        List<Fighter> adjacent = fight.adjacentEnemies(selfId, grid);
-        if (adjacent.isEmpty()) {
+        List<Fighter> tacklers = fight.tacklers(selfId, grid);
+        if (tacklers.isEmpty()) {
             return true;
         }
         int chance = FightFormulas.escapeChance(self().stats().agility(),
-                adjacent.stream().map(enemy -> enemy.stats().agility()).toList());
+                tacklers.stream().map(enemy -> enemy.stats().agility()).toList());
         if (random.nextInt(PERCENT) < chance) {
             return true;
         }

@@ -690,7 +690,7 @@ public final class FightService implements FightUseCase {
 
     /** Au contact d'ennemis, il faut d'abord leur échapper : sinon, plus de PM pour ce tour. */
     private boolean tackled(RunningFight running, Fighter fighter) {
-        List<Fighter> enemies = running.fight().adjacentEnemies(fighter.id(), running.grid());
+        List<Fighter> enemies = running.fight().tacklers(fighter.id(), running.grid());
         if (enemies.isEmpty()) {
             return false;
         }

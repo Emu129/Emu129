@@ -2,6 +2,7 @@ package fr.emu129.domain.job;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,11 +44,29 @@ class CharacterJobsTest {
     }
 
     @Test
-    void threeBaseJobsAtMost() {
+    void aFourthBaseJobCanBeLearned() {
         CharacterJobs jobs = new CharacterJobs(List.of(new CharacterJob(2, 30, 0, 0), new CharacterJob(24, 30, 0, 0),
                 new CharacterJob(28, 30, 0, 0)));
 
-        assertThat(jobs.refusalToLearn(FISHERMAN, JOBS)).contains(CharacterJobs.Refusal.TOO_MANY_JOBS);
+        assertThat(jobs.refusalToLearn(FISHERMAN, JOBS)).isEmpty();
+    }
+
+    @Test
+    void everyJobAndEverySpecializationCanBeLearned() {
+        Map<Integer, Job> catalog = new HashMap<>();
+        for (int id = 1; id <= 11; id++) {
+            catalog.put(id, new Job(id, "Base " + id));
+            catalog.put(100 + id, new Job(100 + id, "Specialization " + id, OptionalInt.of(id)));
+        }
+        IntFunction<Optional<Job>> jobs = id -> Optional.ofNullable(catalog.get(id));
+        CharacterJobs learned = CharacterJobs.NONE;
+        for (int offset : new int[] {0, 100}) {
+            for (int id = 1; id <= 11; id++) {
+                assertThat(learned.refusalToLearn(catalog.get(offset + id), jobs)).isEmpty();
+                learned = learned.with(new CharacterJob(offset + id, offset == 0 ? 65 : 1, 0, 0));
+            }
+        }
+        assertThat(learned.all()).hasSize(22);
     }
 
     @Test

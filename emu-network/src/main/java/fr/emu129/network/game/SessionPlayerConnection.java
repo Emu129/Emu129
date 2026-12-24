@@ -48,8 +48,6 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String JOB_LEARNED = "02";
     /** « Vous avez déjà appris ce métier. » */
     static final String JOB_ALREADY_KNOWN = "111";
-    /** « Tu connais déjà suffisamment de métiers. » */
-    static final String TOO_MANY_JOBS = "19";
     /** « Il faut être au moins niveau %1 dans tous ses métiers pour en apprendre un autre. » */
     static final String OTHER_JOBS_TOO_LOW = "18";
     /** « La magie n'a pas parfaitement fonctionné, une des caractéristiques de l'objet a baissé en puissance. » */
@@ -185,7 +183,6 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new ChatResponse.InfoMessage(JOB_LEARNED, learned.jobName()));
             case GameNotification.JobLearningRefused refused -> sink.send(switch (refused.refusal()) {
                 case ALREADY_KNOWN -> new ChatResponse.InfoMessage(JOB_ALREADY_KNOWN, "");
-                case TOO_MANY_JOBS -> new ChatResponse.InfoMessage(TOO_MANY_JOBS, "");
                 case OTHER_JOBS_TOO_LOW -> new ChatResponse.InfoMessage(OTHER_JOBS_TOO_LOW,
                         String.valueOf(CharacterJobs.LEVEL_FOR_ANOTHER_JOB));
                 case BASE_JOB_TOO_LOW -> new ChatResponse.InfoMessage(JOB_NOT_LEARNABLE, refused.jobName());

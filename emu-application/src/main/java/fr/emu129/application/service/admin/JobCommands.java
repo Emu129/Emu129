@@ -249,7 +249,6 @@ public final class JobCommands {
     private static String explain(CharacterJobs.Refusal refusal) {
         return switch (refusal) {
             case ALREADY_KNOWN -> "il l'exerce déjà.";
-            case TOO_MANY_JOBS -> "il exerce déjà trois métiers de ce genre.";
             case OTHER_JOBS_TOO_LOW -> "tous ses métiers doivent être au niveau "
                     + CharacterJobs.LEVEL_FOR_ANOTHER_JOB + " (JOB <métier> 30 pour les monter).";
             case BASE_JOB_TOO_LOW -> "son métier de base doit être au niveau "

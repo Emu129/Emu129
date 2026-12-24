@@ -74,8 +74,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   inventaire de la dragodinde, enclos de guilde, objets d'élevage, capture de dragodindes sauvages.
 - Métiers (33 du client, dont les 11 spécialisations de forgemagie) : les maîtres de métier les apprennent
   (« Apprendre le métier de … » : bûcheron, mineur, paysan, alchimiste, pêcheur, boulanger, bijoutier, cordonnier,
-  sculpteurs, forgeur de boucliers, bricoleur), avec les règles de la 1.29 : trois métiers de base et trois
-  spécialisations au plus, le niveau 30 dans tous ses métiers pour en apprendre un autre, le niveau 65 dans son
+  sculpteurs, forgeur de boucliers, bricoleur), sans limite de nombre, comme dans le Retro remastered ; il faut
+  toutefois le niveau 30 dans tous ses métiers pour en apprendre un autre, le niveau 65 dans son
   métier de base pour une spécialisation ; sinon le maître refuse. Le livre des métiers montre niveau, expérience
   (table de la 1.29, jusqu'au niveau 100) et compétences : ressources récoltables selon le niveau (quantité et durée),
   cases et chance des ateliers. Chaque niveau de métier rapporte 5 pods, et le niveau 100 1 000 de plus.

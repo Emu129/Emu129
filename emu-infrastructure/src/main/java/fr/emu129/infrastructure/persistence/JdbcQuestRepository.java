@@ -1,8 +1,12 @@
 package fr.emu129.infrastructure.persistence;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -47,10 +51,13 @@ public final class JdbcQuestRepository implements QuestRepository {
     @Override
     public List<QuestGreeting> findGreetings(int npcTemplateId) {
         return jdbc.query("""
-                        SELECT quest_id, situation, question_id FROM npc_quest_greetings
+                        SELECT quest_id, situation, question_id, step_id, breed_id, min_level, item_template_id, map_id
+                        FROM npc_quest_greetings
                         WHERE npc_template_id = ? ORDER BY position""",
                 (row, rowNumber) -> new QuestGreeting(row.getInt("quest_id"),
-                        QuestGreeting.When.valueOf(row.getString("situation")), row.getInt("question_id")),
+                        QuestGreeting.When.valueOf(row.getString("situation")), row.getInt("question_id"),
+                        new QuestGreeting.Audience(row.getInt("step_id"), row.getInt("breed_id"),
+                                row.getInt("min_level"), row.getInt("item_template_id"), row.getInt("map_id"))),
                 npcTemplateId);
     }
 
@@ -63,12 +70,14 @@ public final class JdbcQuestRepository implements QuestRepository {
     }
 
     private QuestStep step(StepRow row) {
+        Map<Integer, Set<Integer>> places = placesOf(row.id());
         List<QuestObjective> objectives = jdbc.query("""
-                        SELECT id, type, npc_template_id, item_template_id, monster_id, quantity, map_id
+                        SELECT id, type, npc_template_id, item_template_id, monster_id, quantity, breed_id
                         FROM quest_objectives WHERE step_id = ? ORDER BY position""",
                 (objective, rowNumber) -> new QuestObjective(objective.getInt("id"),
                         type(objective.getInt("type")), objective.getInt("npc_template_id"), objective.getInt("item_template_id"),
-                        objective.getInt("monster_id"), objective.getInt("quantity"), objective.getInt("map_id")),
+                        objective.getInt("monster_id"), objective.getInt("quantity"),
+                        places.getOrDefault(objective.getInt("id"), Set.of()), objective.getInt("breed_id")),
                 row.id());
         List<QuestReward.Item> items = jdbc.query("""
                         SELECT item_template_id, quantity FROM quest_step_reward_items
@@ -78,6 +87,19 @@ public final class JdbcQuestRepository implements QuestRepository {
         List<Integer> spells = jdbc.query("SELECT spell_id FROM quest_step_reward_spells WHERE step_id = ? "
                 + "ORDER BY spell_id", (spell, rowNumber) -> spell.getInt("spell_id"), row.id());
         return new QuestStep(row.id(), objectives, new QuestReward(row.experience(), row.kamas(), items, spells));
+    }
+
+    /** Cartes à découvrir de chaque objectif de l'étape. */
+    private Map<Integer, Set<Integer>> placesOf(int stepId) {
+        Map<Integer, Set<Integer>> places = new HashMap<>();
+        jdbc.query("""
+                        SELECT m.objective_id, m.map_id FROM quest_objective_maps m
+                        JOIN quest_objectives o ON o.id = m.objective_id WHERE o.step_id = ?""",
+                row -> {
+                    places.computeIfAbsent(row.getInt("objective_id"), id -> new HashSet<>())
+                            .add(row.getInt("map_id"));
+                }, stepId);
+        return places;
     }
 
     private static ObjectiveType type(int code) {

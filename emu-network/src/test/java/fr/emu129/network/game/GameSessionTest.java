@@ -241,6 +241,9 @@ class GameSessionTest {
                         if (answerId == 13) {
                             return new DialogStep.BankRequested();
                         }
+                        if (answerId == 14) {
+                            return new DialogStep.FightRequested(1002, 2);
+                        }
                         return answerId == 11 ? new DialogStep.Ended()
                                 : new DialogStep.Teleported(new TeleportResult.Teleported(NEXT_MAP, 100));
                     }
@@ -508,6 +511,12 @@ class GameSessionTest {
                     public boolean engageMonsters(CharacterId characterId) {
                         fightCalls.add("engage");
                         return false;
+                    }
+
+                    @Override
+                    public boolean fightMonster(CharacterId characterId, int monsterId, int grade) {
+                        fightCalls.add("monster " + monsterId + " grade " + grade);
+                        return true;
                     }
 
                     @Override
@@ -1106,6 +1115,9 @@ class GameSessionTest {
         assertThat(sink.sent()).endsWith("DCK-1", "DQ1;Archer|11;12");
         session.onMessage("DR1|11");
         assertThat(sink.last()).isEqualTo("DV");
+        session.onMessage("DR1|14");
+        assertThat(sink.last()).isEqualTo("DV");
+        assertThat(fightCalls).endsWith("monster 1002 grade 2");
         session.onMessage("DC-2");
         assertThat(sink.last()).isEqualTo("DCE");
         session.onMessage("DR1|12");

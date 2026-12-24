@@ -34,6 +34,10 @@ public sealed interface DialogStep {
     record BankRequested() implements DialogStep {
     }
 
+    /** Le PNJ lance ce monstre contre le joueur : le dialogue est terminé, le combat reste à engager. */
+    record FightRequested(int monsterId, int grade) implements DialogStep {
+    }
+
     /** Rien à dire : PNJ absent de la carte, muet, ou réponse qui ne correspond pas à la question. */
     record Refused(String reason) implements DialogStep {
 

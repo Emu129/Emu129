@@ -57,6 +57,11 @@ public enum ObjectiveType {
         return this == SHOW_ITEM || this == BRING_ITEM;
     }
 
+    /** Une carte, ou une carte de la zone, où arriver. */
+    public boolean asksForDiscovery() {
+        return this == DISCOVER_MAP || this == DISCOVER_AREA;
+    }
+
     /** Monstres à vaincre au combat. */
     public boolean asksForVictory() {
         return this == DEFEAT_IN_ONE_FIGHT || this == DEFEAT_MONSTER || this == ELIMINATE;

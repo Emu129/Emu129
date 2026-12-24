@@ -120,7 +120,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         if (!npc.get().template().talks() && greetingHere.isEmpty()) {
             return new DialogStep.Refused("NPC " + templateId + " has no dialog");
         }
-        int greeting = quests.map(known -> known.greetingFor(characterId, templateId))
+        int mapId = player.get().mapId();
+        int greeting = quests.map(known -> known.greetingFor(characterId, templateId, mapId))
                 .filter(OptionalInt::isPresent)
                 .map(OptionalInt::getAsInt)
                 .orElse(greetingHere.orElse(npc.get().template().greetingQuestionId()));
@@ -158,6 +159,10 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 case AnswerAction.OpenBank bank -> {
                     conversations.remove(characterId);
                     return new DialogStep.BankRequested();
+                }
+                case AnswerAction.StartFight fight -> {
+                    conversations.remove(characterId);
+                    return new DialogStep.FightRequested(fight.monsterId(), fight.grade());
                 }
                 case AnswerAction.EndDialog end -> {
                     conversations.remove(characterId);
@@ -208,6 +213,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             case AnswerAction.LearnSpell spell ->
                     quests.ifPresent(known -> known.learnSpells(characterId, List.of(spell.spellId())));
             case AnswerAction.StartQuest start -> quests.ifPresent(known -> known.start(characterId, start.questId()));
+            case AnswerAction.StartNextQuest next ->
+                    quests.ifPresent(known -> known.startNext(characterId, next.questIds()));
             case AnswerAction.CompleteObjective done ->
                     quests.ifPresent(known -> known.completeObjective(characterId, done.objectiveId()));
         }

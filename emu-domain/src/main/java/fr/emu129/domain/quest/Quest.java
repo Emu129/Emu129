@@ -8,6 +8,8 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.stream.IntStream;
 
+import fr.emu129.domain.character.Breed;
+
 /**
  * Quête : des étapes faites l'une après l'autre. Son nom, et ceux de ses étapes, sont dans le fichier lang
  * « quests » du client.
@@ -25,6 +27,11 @@ public record Quest(int id, List<QuestStep> steps) {
                 throw new IllegalArgumentException("Objective " + objective.id() + " twice in quest " + id);
             }
         }));
+    }
+
+    /** La quête telle que la voit un personnage de cette classe, sans les objectifs réservés aux autres. */
+    public Quest forBreed(Breed breed) {
+        return new Quest(id, steps.stream().map(step -> step.forBreed(breed)).toList());
     }
 
     public QuestStep firstStep() {

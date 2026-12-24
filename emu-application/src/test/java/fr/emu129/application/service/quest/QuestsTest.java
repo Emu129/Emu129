@@ -89,6 +89,7 @@ class QuestsTest {
     private static final int OTHER_MAP = 10338;
     private static final int WELCOME_NPC = 868;
     private static final int PIOU_NPC = 869;
+    private static final int TRAINER_NPC = 843;
     private static final int WHEAT = 289;
     private static final int FLAX = 421;
     private static final int FEATHER = 6897;
@@ -162,14 +163,14 @@ class QuestsTest {
         questData.save(new Quest(900, List.of(
                 new QuestStep(901, List.of(QuestObjective.discover(9011, OTHER_MAP),
                         QuestObjective.defeat(9012, TOFU, 2)), new QuestReward(0, 30, List.of(), List.of())),
-                new QuestStep(902, List.of(new QuestObjective(9021, ObjectiveType.RETURN_TO_NPC, PIOU_NPC, 0, 0, 1,
-                        0)), QuestReward.NONE))));
+                new QuestStep(902, List.of(new QuestObjective(9021, ObjectiveType.RETURN_TO_NPC, PIOU_NPC, 0, 0, 1)),
+                        QuestReward.NONE))));
         // Sans dialogue dédié : aller voir Evayée en lui rapportant du blé, puis retourner voir Piou.
         questData.save(new Quest(910, List.of(
                 new QuestStep(911, List.of(QuestObjective.talkTo(9111, WELCOME_NPC),
                         QuestObjective.bring(9112, WELCOME_NPC, WHEAT, 2)), QuestReward.NONE),
-                new QuestStep(912, List.of(new QuestObjective(9121, ObjectiveType.RETURN_TO_NPC, PIOU_NPC, 0, 0, 1,
-                        0)), new QuestReward(0, 15, List.of(), List.of())))));
+                new QuestStep(912, List.of(new QuestObjective(9121, ObjectiveType.RETURN_TO_NPC, PIOU_NPC, 0, 0, 1)),
+                        new QuestReward(0, 15, List.of(), List.of())))));
         templates.save(resource(WHEAT, "Blé"), resource(FLAX, "Fleur de Lin"), resource(FEATHER, "Plume de Piou Bleu"),
                 resource(PLUSSAIN, "Le Plussain"));
         player = characters.add(new CharacterDraft(new AccountId(1), new CharacterName("Aventurier"), Breed.IOP,
@@ -294,6 +295,89 @@ class QuestsTest {
     }
 
     @Test
+    void anObjectiveOfAnotherBreedIsNeitherShownNorAwaited() {
+        int iop = Breed.IOP.id();
+        int cra = Breed.CRA.id();
+        questData.save(new Quest(172, List.of(new QuestStep(329, List.of(
+                        new QuestObjective(701, ObjectiveType.DEFEAT_IN_ONE_FIGHT, 0, 0, TOFU, 1, Set.of(), cra),
+                        new QuestObjective(705, ObjectiveType.DEFEAT_IN_ONE_FIGHT, 0, 0, 973, 1, Set.of(), iop)),
+                        QuestReward.NONE))))
+                .greet(TRAINER_NPC, greeting(172, QuestGreeting.When.AVAILABLE, 3536, 0, cra, 0, 0, 0))
+                .greet(TRAINER_NPC, greeting(172, QuestGreeting.When.AVAILABLE, 3540, 0, iop, 0, 0, 0));
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).hasValue(3540);
+
+        quests.start(player.id(), 172);
+
+        assertThat(quests.page(player.id(), 172).orElseThrow().objectives())
+                .containsExactly(new QuestJournalPage.Objective(705, false));
+        quests.monstersDefeated(player.id(), Map.of(973, 1));
+        assertThat(quests.find(player.id(), 172).orElseThrow().finished()).isTrue();
+    }
+
+    @Test
+    void aGreetingMayDependOnTheStepTheLevelTheItemAndTheMap() {
+        questData.greet(TRAINER_NPC, greeting(900, QuestGreeting.When.ONGOING, 1, 902, 0, 0, 0, 0))
+                .greet(TRAINER_NPC, greeting(900, QuestGreeting.When.ONGOING, 2, 0, 0, 2, 0, 0))
+                .greet(TRAINER_NPC, greeting(900, QuestGreeting.When.ONGOING, 3, 0, 0, 0, FEATHER, 0))
+                .greet(TRAINER_NPC, greeting(900, QuestGreeting.When.ONGOING, 4, 0, 0, 0, 0, OTHER_MAP));
+        quests.start(player.id(), 900);
+
+        // Première étape, niveau 1, sans plume : seul l'accueil de l'autre carte convient.
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).isEmpty();
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, OTHER_MAP)).hasValue(4);
+        gifts.giveItem(player.id(), FEATHER, 1, false);
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, OTHER_MAP)).hasValue(3);
+        progressions.changeLevel(player.id(), new Level(2));
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).hasValue(2);
+        quests.mapEntered(player.id(), OTHER_MAP);
+        quests.monstersDefeated(player.id(), Map.of(TOFU, 2));
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).hasValue(1);
+    }
+
+    @Test
+    void anNpcCongratulatesOnlyTheVisitHeWasWaitingFor() {
+        questData.greet(WELCOME_NPC, new QuestGreeting(910, QuestGreeting.When.VISITED, 3674));
+        quests.start(player.id(), 910);
+
+        assertThat(quests.greetingFor(player.id(), WELCOME_NPC, MAP)).hasValue(3706);
+        questData.greet(TRAINER_NPC, new QuestGreeting(920, QuestGreeting.When.VISITED, 3674))
+                .save(new Quest(920, List.of(new QuestStep(921, List.of(QuestObjective.talkTo(9211, TRAINER_NPC),
+                        QuestObjective.talkTo(9212, PIOU_NPC)), QuestReward.NONE))));
+        quests.start(player.id(), 920);
+
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).hasValue(3674);
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).isEmpty();
+    }
+
+    @Test
+    void anyMapOfTheAreaFulfilsADiscovery() {
+        questData.save(new Quest(3, List.of(new QuestStep(3, List.of(new QuestObjective(284,
+                ObjectiveType.DISCOVER_AREA, 0, 0, 0, 1, Set.of(MAP, OTHER_MAP), 0)), QuestReward.NONE))));
+        quests.start(player.id(), 3);
+
+        quests.mapEntered(player.id(), 1);
+        assertThat(quests.find(player.id(), 3).orElseThrow().finished()).isFalse();
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(quests.find(player.id(), 3).orElseThrow().finished()).isTrue();
+    }
+
+    @Test
+    void anAnswerMayOfferTheNextQuestAndCallAMonster() {
+        npcs.saveQuestions(List.of(question(3706, 3207, 3335)));
+        npcs.saveAnswers(List.of(new NpcAnswer(3207, List.of(new AnswerAction.StartNextQuest(List.of(900, 910)))),
+                new NpcAnswer(3335, List.of(new AnswerAction.StartFight(1002, 2)))));
+
+        for (int expected : List.of(900, 910)) {
+            talk.startDialog(player.id(), actorOf(WELCOME_NPC));
+            assertThat(talk.answer(player.id(), 3706, 3207)).isEqualTo(new DialogStep.Ended());
+            assertThat(quests.ongoingQuestIds(player.id())).contains(expected);
+        }
+
+        talk.startDialog(player.id(), actorOf(WELCOME_NPC));
+        assertThat(talk.answer(player.id(), 3706, 3335)).isEqualTo(new DialogStep.FightRequested(1002, 2));
+    }
+
+    @Test
     void gameMastersStartListAndEraseQuests() {
         assertThat(console.execute(player.id(), "QUEST 184").lines()).singleElement()
                 .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
@@ -323,6 +407,12 @@ class QuestsTest {
                 .filter(item -> item.template().id() == templateId)
                 .mapToInt(Item::quantity)
                 .sum();
+    }
+
+    private static QuestGreeting greeting(int questId, QuestGreeting.When when, int questionId, int stepId,
+                                          int breedId, int minLevel, int itemTemplateId, int mapId) {
+        return new QuestGreeting(questId, when, questionId,
+                new QuestGreeting.Audience(stepId, breedId, minLevel, itemTemplateId, mapId));
     }
 
     private static NpcQuestion question(int id, Integer... answers) {

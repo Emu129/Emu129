@@ -18,6 +18,14 @@ public interface FightUseCase {
      */
     boolean engageMonsters(CharacterId characterId);
 
+    /**
+     * Un PNJ lance ce monstre contre le joueur, là où il se trouve.
+     *
+     * @param grade grade du monstre, à partir de 1
+     * @return faux si le joueur ne peut pas se battre ou si le monstre n'existe pas
+     */
+    boolean fightMonster(CharacterId characterId, int monsterId, int grade);
+
     boolean isFighting(CharacterId characterId);
 
     /**

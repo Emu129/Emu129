@@ -2,6 +2,7 @@ package fr.emu129.application.service.quest;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -15,6 +16,7 @@ import fr.emu129.application.port.in.quest.QuestJournalPage;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
 import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.service.character.Progressions;
@@ -22,6 +24,7 @@ import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.quest.ObjectiveType;
@@ -68,7 +71,7 @@ public final class Quests implements QuestJournalUseCase {
     public Optional<QuestJournalPage> page(CharacterId characterId, int questId) {
         return find(characterId, questId)
                 .filter(QuestProgress::ongoing)
-                .flatMap(current -> quests.findQuest(questId).flatMap(quest -> quest.step(current.stepId())
+                .flatMap(current -> questFor(characterId, questId).flatMap(quest -> quest.step(current.stepId())
                         .map(step -> new QuestJournalPage(questId, step.id(),
                                 step.objectives().stream()
                                         .map(objective -> new QuestJournalPage.Objective(objective.id(),
@@ -79,6 +82,14 @@ public final class Quests implements QuestJournalUseCase {
 
     public Optional<QuestProgress> find(CharacterId characterId, int questId) {
         return progress.load(characterId).stream().filter(found -> found.questId() == questId).findFirst();
+    }
+
+    /** La quête telle que la voit ce personnage : certains objectifs sont réservés à une classe. */
+    private Optional<Quest> questFor(CharacterId characterId, int questId) {
+        Optional<Quest> quest = quests.findQuest(questId);
+        return presence.find(characterId)
+                .map(player -> quest.map(found -> found.forBreed(player.character().breed())))
+                .orElse(quest);
     }
 
     /** Les quêtes qu'il a en cours, que regardent certaines conditions d'objets. */
@@ -95,13 +106,19 @@ public final class Quests implements QuestJournalUseCase {
      * @return faux si la quête n'existe pas, ou s'il l'a déjà commencée ou terminée
      */
     public boolean start(CharacterId characterId, int questId) {
-        Optional<Quest> quest = quests.findQuest(questId);
+        Optional<Quest> quest = questFor(characterId, questId);
         if (quest.isEmpty() || find(characterId, questId).isPresent()) {
             return false;
         }
         progress.save(characterId, QuestProgress.start(quest.get()));
         notify(characterId, new GameNotification.QuestStarted(questId));
         return true;
+    }
+
+    /** Commence la première de ces quêtes qu'il n'a jamais commencée. */
+    public void startNext(CharacterId characterId, List<Integer> questIds) {
+        questIds.stream().filter(questId -> find(characterId, questId).isEmpty()).findFirst()
+                .ifPresent(questId -> start(characterId, questId));
     }
 
     /**
@@ -111,6 +128,7 @@ public final class Quests implements QuestJournalUseCase {
      */
     public boolean completeObjective(CharacterId characterId, int objectiveId) {
         return quests.findQuestOfObjective(objectiveId)
+                .flatMap(quest -> questFor(characterId, quest.id()))
                 .map(quest -> complete(characterId, quest, List.of(objectiveId)))
                 .orElse(false);
     }
@@ -119,18 +137,20 @@ public final class Quests implements QuestJournalUseCase {
      * La question par laquelle ce PNJ l'accueille, d'après ses quêtes. Le PNJ prend au passage les objets que
      * l'étape en cours lui fait rapporter, s'il les a tous (accueil « objets remis »).
      *
+     * @param mapId carte où se trouve le PNJ
      * @return vide pour l'accueil habituel du PNJ
      */
-    public OptionalInt greetingFor(CharacterId characterId, int npcTemplateId) {
+    public OptionalInt greetingFor(CharacterId characterId, int npcTemplateId, int mapId) {
         List<QuestGreeting> greetings = quests.findGreetings(npcTemplateId);
-        met(characterId, npcTemplateId, greetings.stream()
+        Set<Integer> visited = met(characterId, npcTemplateId, greetings.stream()
                 .filter(greeting -> greeting.when() == QuestGreeting.When.ITEMS_BROUGHT)
                 .map(QuestGreeting::questId)
                 .collect(Collectors.toUnmodifiableSet()));
         for (QuestGreeting greeting : greetings) {
             Optional<QuestProgress> current = find(characterId, greeting.questId());
-            boolean matches = switch (greeting.when()) {
-                case AVAILABLE -> current.isEmpty() && quests.findQuest(greeting.questId()).isPresent();
+            boolean matches = concerns(greeting.audience(), characterId, current, mapId) && switch (greeting.when()) {
+                case VISITED -> visited.contains(greeting.questId());
+                case AVAILABLE -> current.isEmpty() && questFor(characterId, greeting.questId()).isPresent();
                 case ONGOING -> current.filter(QuestProgress::ongoing).isPresent();
                 case FINISHED -> current.filter(QuestProgress::finished).isPresent();
                 case ITEMS_BROUGHT -> current.filter(QuestProgress::ongoing).isPresent()
@@ -143,6 +163,21 @@ public final class Quests implements QuestJournalUseCase {
         return OptionalInt.empty();
     }
 
+    private boolean concerns(QuestGreeting.Audience audience, CharacterId characterId,
+                             Optional<QuestProgress> current, int mapId) {
+        if (audience.equals(QuestGreeting.Audience.EVERYONE)) {
+            return true;
+        }
+        Optional<PlayerCharacter> character = presence.find(characterId).map(OnlinePlayer::character);
+        return (audience.stepId() == 0 || current.filter(found -> found.stepId() == audience.stepId()).isPresent())
+                && (audience.breedId() == 0
+                || character.filter(found -> found.breed().id() == audience.breedId()).isPresent())
+                && character.filter(found -> found.level().value() >= audience.minLevel()).isPresent()
+                && (audience.itemTemplateId() == 0
+                || inventories.of(characterId).carried(audience.itemTemplateId()) > 0)
+                && (audience.mapId() == 0 || audience.mapId() == mapId);
+    }
+
     /**
      * Remet au PNJ tous les objets que l'étape en cours lui fait rapporter ou montrer : rien n'est pris s'il en
      * manque un seul. Les objets rapportés quittent l'inventaire ; les objets montrés y restent.
@@ -150,7 +185,7 @@ public final class Quests implements QuestJournalUseCase {
      * @return vrai si au moins un objectif a été rempli
      */
     public boolean bringItems(CharacterId characterId, int questId, int npcTemplateId) {
-        Optional<Quest> quest = quests.findQuest(questId);
+        Optional<Quest> quest = questFor(characterId, questId);
         Optional<QuestProgress> current = find(characterId, questId);
         if (quest.isEmpty() || current.isEmpty()) {
             return false;
@@ -181,14 +216,18 @@ public final class Quests implements QuestJournalUseCase {
      * tous.
      *
      * @param handingOver quêtes dont le PNJ prend les objets par un accueil « objets remis »
+     * @return quêtes dont un objectif vient d'être rempli
      */
-    public void met(CharacterId characterId, int npcTemplateId, Set<Integer> handingOver) {
+    public Set<Integer> met(CharacterId characterId, int npcTemplateId, Set<Integer> handingOver) {
+        Set<Integer> advanced = new HashSet<>();
         for (QuestProgress current : progress.load(characterId)) {
             if (!current.ongoing() || handingOver.contains(current.questId())) {
                 continue;
             }
-            quests.findQuest(current.questId()).ifPresent(quest -> {
-                bringItems(characterId, quest.id(), npcTemplateId);
+            questFor(characterId, current.questId()).ifPresent(quest -> {
+                if (bringItems(characterId, quest.id(), npcTemplateId)) {
+                    advanced.add(quest.id());
+                }
                 List<Integer> visits = find(characterId, quest.id())
                         .map(now -> now.pendingObjectives(quest).stream()
                                 .filter(objective -> objective.npcId() == npcTemplateId
@@ -198,17 +237,18 @@ public final class Quests implements QuestJournalUseCase {
                                 .map(QuestObjective::id)
                                 .toList())
                         .orElse(List.of());
-                if (!visits.isEmpty()) {
-                    complete(characterId, quest, visits);
+                if (!visits.isEmpty() && complete(characterId, quest, visits)) {
+                    advanced.add(quest.id());
                 }
             });
         }
+        return advanced;
     }
 
-    /** Il vient d'arriver sur cette carte : les objectifs qui demandaient de la découvrir sont remplis. */
+    /** Il vient d'arriver sur cette carte : les objectifs qui demandaient de la découvrir, ou sa zone, sont remplis. */
     public void mapEntered(CharacterId characterId, int mapId) {
         forEachOngoing(characterId, (quest, current) -> current.pendingObjectives(quest).stream()
-                .filter(objective -> objective.type() == ObjectiveType.DISCOVER_MAP && objective.mapId() == mapId)
+                .filter(objective -> objective.type().asksForDiscovery() && objective.mapIds().contains(mapId))
                 .map(QuestObjective::id)
                 .toList());
     }
@@ -242,7 +282,7 @@ public final class Quests implements QuestJournalUseCase {
     private void forEachOngoing(CharacterId characterId, ObjectivesToComplete selection) {
         for (QuestProgress current : progress.load(characterId)) {
             if (current.ongoing()) {
-                quests.findQuest(current.questId()).ifPresent(quest -> {
+                questFor(characterId, current.questId()).ifPresent(quest -> {
                     List<Integer> objectives = selection.of(quest, current);
                     if (!objectives.isEmpty()) {
                         complete(characterId, quest, objectives);

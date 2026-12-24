@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class QuestProgressTest {
 
     private final QuestStep gather = new QuestStep(1, List.of(QuestObjective.bring(11, 869, 289, 6),
-            QuestObjective.discover(12, 10337), new QuestObjective(13, ObjectiveType.RETURN_TO_NPC, 869, 0, 0, 1, 0)),
+            QuestObjective.discover(12, 10337), new QuestObjective(13, ObjectiveType.RETURN_TO_NPC, 869, 0, 0, 1)),
             new QuestReward(100, 0, List.of(), List.of()));
     private final QuestStep report = new QuestStep(2, List.of(QuestObjective.talkTo(21, 868)), QuestReward.NONE);
     private final QuestStep celebrate = new QuestStep(3, List.of(QuestObjective.talkTo(31, 870)), QuestReward.NONE);

@@ -209,7 +209,7 @@ class LivingItemsServiceTest {
         living.feed(player.id(), hat.id().value(), food(GELOHAT).id().value());
         clock.advance(Duration.ofDays(3));
 
-        new SelectCharacterService(characters, inventoryRepository, events, spellbooks, clock)
+        new SelectCharacterService(characters, inventoryRepository, inventories, events, spellbooks, Optional.empty(), clock)
                 .selectCharacter(new AccountId(1), player.id()).orElseThrow();
 
         assertThat(hatState().mood()).isEqualTo(LivingItem.Mood.LEAN);

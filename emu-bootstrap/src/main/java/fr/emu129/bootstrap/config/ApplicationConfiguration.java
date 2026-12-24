@@ -186,8 +186,9 @@ class ApplicationConfiguration {
 
     @Bean
     SelectCharacterService selectCharacterService(CharacterRepository characters, InventoryRepository inventories,
-                                                  DomainEventPublisher events, Spellbooks spellbooks, Jobs jobs) {
-        return new SelectCharacterService(characters, inventories, events, spellbooks, Optional.of(jobs));
+                                                  Inventories bonuses, DomainEventPublisher events,
+                                                  Spellbooks spellbooks, Jobs jobs) {
+        return new SelectCharacterService(characters, inventories, bonuses, events, spellbooks, Optional.of(jobs));
     }
 
     @Bean

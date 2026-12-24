@@ -96,7 +96,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
         return found;
     }
 
-    /** Panoplies, par numéro et par modèle d'objet, toutes lues au premier besoin. */
+    /** Panoplies dont cet objet fait partie. */
     @Override
     public List<ItemSet> findSetsContaining(int templateId) {
         return Optional.ofNullable(itemSets().byTemplate().get(templateId)).stream().toList();

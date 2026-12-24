@@ -1,0 +1,116 @@
+package fr.emu129.application.service.fight;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
+import java.util.random.RandomGenerator;
+
+import fr.emu129.application.port.out.CombatDataRepository;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.mount.RiderExperience;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterSheet;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.fight.Combatant;
+import fr.emu129.domain.fight.Fight;
+import fr.emu129.domain.fight.FightRewards;
+import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.challenge.FightChallenges;
+import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterLoot;
+
+/** Ce que rapporte un combat gagné contre des monstres : expérience, kamas, objets et objectifs de quête. */
+final class FightSpoils {
+
+    /** Expérience comme sur les serveurs officiels. */
+    private static final double EXPERIENCE_RATE = 1.0;
+
+    private final PresenceRegistry presence;
+    private final CombatDataRepository combatData;
+    private final Inventories inventories;
+    private final Progressions progressions;
+    private final Gifts gifts;
+    private final RiderExperience riderExperience;
+    private final RandomGenerator random;
+    /** Prévenus des monstres vaincus par chaque joueur vainqueur (objectifs de quête). */
+    private final List<BiConsumer<CharacterId, Map<Integer, Integer>>> victoryListeners =
+            new CopyOnWriteArrayList<>();
+
+    /** @param riderExperience part de l'expérience des vainqueurs que prend la dragodinde qu'ils chevauchent */
+    FightSpoils(PresenceRegistry presence, CombatDataRepository combatData, Inventories inventories,
+                Progressions progressions, Gifts gifts, RiderExperience riderExperience, RandomGenerator random) {
+        this.presence = Objects.requireNonNull(presence, "presence");
+        this.combatData = Objects.requireNonNull(combatData, "combatData");
+        this.inventories = Objects.requireNonNull(inventories, "inventories");
+        this.progressions = Objects.requireNonNull(progressions, "progressions");
+        this.gifts = Objects.requireNonNull(gifts, "gifts");
+        this.riderExperience = Objects.requireNonNull(riderExperience, "riderExperience");
+        this.random = Objects.requireNonNull(random, "random");
+    }
+
+    void onMonstersDefeated(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
+        victoryListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** Les joueurs vainqueurs (sauf ceux qui ont abandonné) se partagent expérience, kamas et objets. */
+    Map<Long, FightRewards.Reward> share(RunningFight running) {
+        Fight fight = running.fight();
+        List<Fighter> winners = fight.fighters().stream()
+                .filter(fighter -> fighter.isPlayer() && fighter.team() == FightTeam.CHALLENGERS
+                        && !fight.isSummon(fighter.id()) && !running.departed(fighter.id()))
+                .toList();
+        List<FightRewards.Defeated> defeated = new ArrayList<>();
+        Map<Integer, MonsterLoot> loot = new HashMap<>();
+        Map<Integer, Integer> defeatedSpecies = new HashMap<>();
+        for (Fighter fighter : fight.fighters()) {
+            if (fighter.combatant() instanceof Combatant.Monster monster && fighter.team() == FightTeam.DEFENDERS
+                    && !fight.isSummon(fighter.id())) {
+                int monsterId = monster.monster().id();
+                defeatedSpecies.merge(monsterId, 1, Integer::sum);
+                long experience = combatData.findMonsterGrades(monsterId).stream()
+                        .filter(grade -> grade.level() == fighter.level())
+                        .mapToLong(MonsterGradeStats::experience).findFirst().orElse(0);
+                defeated.add(new FightRewards.Defeated(monsterId, fighter.level(), experience));
+                loot.computeIfAbsent(monsterId, combatData::findMonsterLoot);
+            }
+        }
+        int bonus = running.starBonus() + running.challenges().map(FightChallenges::bonus).orElse(0);
+        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, defeated, loot, EXPERIENCE_RATE,
+                bonus, random);
+        rewards.forEach((fighterId, reward) -> FightSteps.attempt("reward of fighter " + fighterId, () -> {
+            CharacterId id = new CharacterId(fighterId);
+            int riderLevel = progressions.find(id).map(character -> character.level().value()).orElse(1);
+            progressions.gainExperience(id, riderExperience.keep(id, riderLevel, reward.experience()));
+            if (reward.kamas() > 0) {
+                gifts.giveKamas(id, reward.kamas());
+            }
+            reward.items().forEach((templateId, quantity) -> gifts.giveItem(id, templateId, quantity, false));
+        }));
+        winners.forEach(winner -> victoryListeners.forEach(listener -> FightSteps.attempt(
+                "victory of fighter " + winner.id(),
+                () -> listener.accept(new CharacterId(winner.id()), Map.copyOf(defeatedSpecies)))));
+        return rewards;
+    }
+
+    /** Ce que la fenêtre de fin de combat montre pour ce combattant. */
+    GameNotification.FightResult result(Fighter fighter, boolean winner, FightRewards.Reward reward) {
+        if (fighter.combatant() instanceof Combatant.Player player) {
+            PlayerCharacter character = presence.find(player.character().id()).map(OnlinePlayer::character)
+                    .or(() -> progressions.find(player.character().id())).orElse(player.character());
+            CharacterSheet sheet = inventories.sheetOf(character, inventories.of(character.id()));
+            return new GameNotification.FightResult(fighter, winner, sheet.experienceFloor(),
+                    sheet.character().progress().experience(), sheet.experienceCeiling(), reward);
+        }
+        return new GameNotification.FightResult(fighter, winner, 0, 0, 0, FightRewards.Reward.NONE);
+    }
+}

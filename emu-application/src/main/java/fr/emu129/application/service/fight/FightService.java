@@ -2,19 +2,14 @@ package fr.emu129.application.service.fight;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -40,14 +35,9 @@ import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.ai.MonsterAi;
 import fr.emu129.domain.ai.core.AiStep;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.CharacterSheet;
-import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.MapPosition;
-import fr.emu129.domain.character.PlayerCharacter;
-import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.fight.Buff;
-import fr.emu129.domain.fight.CombatCatalog;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightFormulas;
@@ -58,25 +48,13 @@ import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
-import fr.emu129.domain.fight.FighterStats;
-import fr.emu129.domain.fight.Gear;
-import fr.emu129.domain.fight.GearSpellModifiers;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.fight.challenge.ChallengeUpdate;
 import fr.emu129.domain.fight.challenge.FightChallenges;
-import fr.emu129.domain.item.EquipmentSlot;
-import fr.emu129.domain.item.Inventory;
-import fr.emu129.domain.item.Item;
-import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.Stat;
-import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
-import fr.emu129.domain.monster.MonsterLoot;
-import fr.emu129.domain.monster.MonsterTemplate;
-import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellLevel;
@@ -96,8 +74,6 @@ import fr.emu129.domain.world.PathStep;
  */
 public final class FightService implements FightUseCase {
 
-    private static final System.Logger LOGGER = System.getLogger(FightService.class.getName());
-
     /** Temps de placement, comme sur les serveurs officiels. */
     public static final Duration PLACEMENT_TIME = Duration.ofSeconds(45);
     /** Temps d'un tour de joueur. */
@@ -110,16 +86,10 @@ public final class FightService implements FightUseCase {
     static final Duration MONSTER_STEP_TIME = Duration.ofMillis(300);
     /** Des monstres reviennent sur la carte ce temps après leur défaite. */
     public static final Duration RESPAWN_TIME = Duration.ofSeconds(30);
-    /** Expérience comme sur les serveurs officiels. */
-    private static final double EXPERIENCE_RATE = 1.0;
-    /** Challenges tirés pour un combat contre des monstres (deux en donjon, quand les donjons existeront). */
+    /** Challenges tirés pour un combat contre des monstres. */
     static final int CHALLENGES_PER_FIGHT = 1;
     /** Cellules de placement générées par équipe, pour une carte qui n'en a pas. */
     static final int GENERATED_PLACES_PER_TEAM = 8;
-    /** Monstre dont la base n'a pas les caractéristiques du grade : de quoi combattre quand même. */
-    private static final int FALLBACK_LIFE_PER_LEVEL = 10;
-    private static final int FALLBACK_ACTION_POINTS = 6;
-    private static final int FALLBACK_MOVEMENT_POINTS = 3;
     private static final int PERCENT = 100;
     /** Tours qu'un joueur déconnecté peut manquer avant d'être compté hors de combat. */
     static final int MAX_MISSED_TURNS = 20;
@@ -128,9 +98,7 @@ public final class FightService implements FightUseCase {
     private final MapRepository maps;
     private final MapPopulations populations;
     private final CombatDataRepository combatData;
-    private final MonsterRepository monsters;
     private final Inventories inventories;
-    private final SpellbookRepository spellbooks;
     private final Lives lives;
     private final Progressions progressions;
     private final Gifts gifts;
@@ -139,23 +107,13 @@ public final class FightService implements FightUseCase {
     private final Optional<Dungeons> dungeons;
     private final Clock clock;
     private final RandomGenerator random;
+    private final FighterFactory fighterFactory;
+    private final FightSpoils spoils;
     private final MonsterAi monsterAi = new MonsterAi();
     private final AtomicInteger nextFightId = new AtomicInteger(1);
-    private final Map<CharacterId, Running> fightsByCharacter = new ConcurrentHashMap<>();
+    private final Map<CharacterId, RunningFight> fightsByCharacter = new ConcurrentHashMap<>();
     /** Défis en attente de réponse : qui défie qui. */
     private final Map<CharacterId, CharacterId> challenges = new ConcurrentHashMap<>();
-    private final RiderExperience riderExperience;
-    /** Prévenus des monstres vaincus par chaque joueur vainqueur (objectifs de quête). */
-    private final List<BiConsumer<CharacterId, Map<Integer, Integer>>> victoryListeners =
-            new CopyOnWriteArrayList<>();
-
-    public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
-                        CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
-                        SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                        SavePoints savePoints, FightScheduler scheduler, Clock clock, RandomGenerator random) {
-        this(presence, maps, populations, combatData, monsters, inventories, spellbooks, lives, progressions, gifts,
-                savePoints, scheduler, Optional.empty(), clock, random);
-    }
 
     /** @param dungeons salles de donjon, où une victoire fait passer à la suivante ; vide sans donjons */
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
@@ -177,14 +135,11 @@ public final class FightService implements FightUseCase {
                         SavePoints savePoints, FightScheduler scheduler, Optional<Dungeons> dungeons, Clock clock,
                         RandomGenerator random, RiderExperience riderExperience) {
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
-        this.riderExperience = Objects.requireNonNull(riderExperience, "riderExperience");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
         this.combatData = Objects.requireNonNull(combatData, "combatData");
-        this.monsters = Objects.requireNonNull(monsters, "monsters");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
-        this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
         this.lives = Objects.requireNonNull(lives, "lives");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
@@ -192,6 +147,8 @@ public final class FightService implements FightUseCase {
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
+        fighterFactory = new FighterFactory(combatData, monsters, inventories, spellbooks);
+        this.spoils = new FightSpoils(presence, combatData, inventories, progressions, gifts, riderExperience, random);
     }
 
     /**
@@ -199,29 +156,8 @@ public final class FightService implements FightUseCase {
      * vaincus de chaque espèce (invocations exclues).
      */
     public void onMonstersDefeated(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
-        victoryListeners.add(Objects.requireNonNull(listener, "listener"));
+        spoils.onMonstersDefeated(listener);
     }
-
-    /** Sorts des pièges et glyphes, monstres invoqués : lus dans les données de combat. */
-    private final CombatCatalog catalog = new CombatCatalog() {
-        @Override
-        public Optional<SpellLevel> spellLevel(int spellId, int level) {
-            return combatData.findSpell(spellId).flatMap(spell -> spell.level(level));
-        }
-
-        @Override
-        public Optional<Fighter> summon(int monsterId, int grade, long id, FightTeam team, int cellId) {
-            MonsterTemplate template = monsters.findMonsters(List.of(monsterId)).get(monsterId);
-            if (template == null) {
-                return Optional.empty();
-            }
-            Optional<MonsterGradeStats> stats = combatData.findMonsterGrades(monsterId).stream()
-                    .filter(found -> found.grade() == grade).findFirst();
-            int level = stats.map(MonsterGradeStats::level).orElse(1);
-            Fighter monster = monsterFighter(id, new MonsterGroup.Member(template, level), cellId);
-            return Optional.of(team == monster.team() ? monster : monster.inTeam(team));
-        }
-    };
 
     // ------------------------------------------------------------------ engagement
 
@@ -271,13 +207,13 @@ public final class FightService implements FightUseCase {
         List<Integer> challengerCells = shuffled(places.challengers());
         List<Integer> defenderCells = shuffled(places.defenders());
         List<Fighter> fighters = new ArrayList<>();
-        fighters.add(playerFighter(player, challengerCells.getFirst()));
+        fighters.add(fighterFactory.playerFighter(player, challengerCells.getFirst()));
         for (int i = 0; i < group.members().size(); i++) {
-            fighters.add(monsterFighter(-(i + 1), group.members().get(i), defenderCells.get(i)));
+            fighters.add(fighterFactory.monsterFighter(-(i + 1), group.members().get(i), defenderCells.get(i)));
         }
         Fight fight = new Fight(nextFightId.getAndIncrement(), map.id(), group, places, fighters);
-        fight.useCatalog(catalog);
-        Running running = new Running(fight, map, new FightGrid(layout), player.character().id().value(),
+        fight.useCatalog(fighterFactory);
+        RunningFight running = new RunningFight(fight, map, new FightGrid(layout), player.character().id().value(),
                 clock.instant());
         running.starBonus(populations.starBonus(group));
         synchronized (running) {
@@ -393,13 +329,14 @@ public final class FightService implements FightUseCase {
             return;
         }
         List<Fighter> fighters = List.of(
-                playerFighter(attacker, shuffled(places.challengers()).getFirst()),
-                playerFighter(target, shuffled(places.defenders()).getFirst()).inTeam(FightTeam.DEFENDERS));
+                fighterFactory.playerFighter(attacker, shuffled(places.challengers()).getFirst()),
+                fighterFactory.playerFighter(target, shuffled(places.defenders()).getFirst())
+                        .inTeam(FightTeam.DEFENDERS));
         Fight fight = new Fight(nextFightId.getAndIncrement(), map.get().id(), type, Optional.empty(), places,
                 fighters);
-        fight.useCatalog(catalog);
-        Running running = new Running(fight, map.get(), new FightGrid(layout), attacker.character().id().value(),
-                clock.instant());
+        fight.useCatalog(fighterFactory);
+        RunningFight running = new RunningFight(fight, map.get(), new FightGrid(layout),
+                attacker.character().id().value(), clock.instant());
         synchronized (running) {
             for (OnlinePlayer player : List.of(attacker, target)) {
                 fightsByCharacter.put(player.character().id(), running);
@@ -433,82 +370,6 @@ public final class FightService implements FightUseCase {
             copy.set(j, swapped);
         }
         return copy;
-    }
-
-    private Fighter playerFighter(OnlinePlayer player, int cellId) {
-        Inventory inventory = inventories.of(player.character().id());
-        CharacterSheet sheet = inventories.sheetOf(player.character(), inventory);
-        Characteristics stats = sheet.characteristics();
-        Resistances resistances = new Resistances(stats.total(Stat.NEUTRAL_RESISTANCE_PERCENT),
-                stats.total(Stat.EARTH_RESISTANCE_PERCENT), stats.total(Stat.FIRE_RESISTANCE_PERCENT),
-                stats.total(Stat.WATER_RESISTANCE_PERCENT), stats.total(Stat.AIR_RESISTANCE_PERCENT),
-                stats.total(Stat.ACTION_POINT_DODGE), stats.total(Stat.MOVEMENT_POINT_DODGE));
-        FighterStats fighterStats = new FighterStats(stats.total(Stat.STRENGTH), stats.total(Stat.INTELLIGENCE),
-                stats.total(Stat.CHANCE), stats.total(Stat.AGILITY), stats.total(Stat.DAMAGE),
-                stats.total(Stat.DAMAGE_PERCENT), stats.total(Stat.HEALS), stats.total(Stat.CRITICAL_HITS),
-                stats.total(Stat.RANGE), stats.total(Stat.NEUTRAL_RESISTANCE), stats.total(Stat.EARTH_RESISTANCE),
-                stats.total(Stat.FIRE_RESISTANCE), stats.total(Stat.WATER_RESISTANCE),
-                stats.total(Stat.AIR_RESISTANCE), stats.total(Stat.WISDOM), stats.prospection());
-        List<ItemEffect> worn = inventory.items().stream().filter(Item::isEquipped)
-                .flatMap(item -> item.effects().stream()).toList();
-        Map<Integer, SpellLevel> spells = new HashMap<>();
-        for (SpellSlot slot : spellbooks.load(player.character().id()).slots()) {
-            combatData.findSpell(slot.spellId()).flatMap(spell -> spell.level(slot.level()))
-                    .ifPresent(level -> spells.put(slot.spellId(), GearSpellModifiers.apply(level, worn)));
-        }
-        int maxLife = Math.max(1, stats.maxLife());
-        return new Fighter(player.character().id().value(), FightTeam.CHALLENGERS,
-                new Combatant.Player(sheet.character(), player.accessories(), player.mount(), weaponOf(inventory),
-                        gearOf(stats)),
-                sheet.character().level().value(),
-                cellId, Math.clamp(stats.life(), 1, maxLife), maxLife, Math.max(0, stats.actionPoints()),
-                Math.max(0, stats.movementPoints()), stats.initiative(), resistances, fighterStats, spells, false,
-                false);
-    }
-
-    /** Ce que l'équipement apporte en combat en plus des caractéristiques de la fiche. */
-    private static Gear gearOf(Characteristics stats) {
-        return new Gear(stats.total(Stat.PHYSICAL_DAMAGE), stats.total(Stat.PHYSICAL_REDUCTION),
-                stats.total(Stat.MAGIC_REDUCTION), stats.total(Stat.CRITICAL_FAILURES), stats.total(Stat.SUMMONS),
-                stats.total(Stat.DAMAGE_REFLECTION), stats.total(Stat.TRAP_DAMAGE),
-                stats.total(Stat.TRAP_DAMAGE_PERCENT),
-                new Gear.Elemental(stats.total(Stat.NEUTRAL_PVP_RESISTANCE_PERCENT),
-                        stats.total(Stat.EARTH_PVP_RESISTANCE_PERCENT), stats.total(Stat.FIRE_PVP_RESISTANCE_PERCENT),
-                        stats.total(Stat.WATER_PVP_RESISTANCE_PERCENT), stats.total(Stat.AIR_PVP_RESISTANCE_PERCENT)),
-                new Gear.Elemental(stats.total(Stat.NEUTRAL_PVP_RESISTANCE), stats.total(Stat.EARTH_PVP_RESISTANCE),
-                        stats.total(Stat.FIRE_PVP_RESISTANCE), stats.total(Stat.WATER_PVP_RESISTANCE),
-                        stats.total(Stat.AIR_PVP_RESISTANCE)));
-    }
-
-    /** L'arme portée, avec ses effets d'exemplaire (forgemagie comprise) ; vide à mains nues. */
-    private Optional<Weapon> weaponOf(Inventory inventory) {
-        return inventory.equippedIn(EquipmentSlot.WEAPON).flatMap(item -> combatData.findWeapon(item.template().id())
-                .map(stats -> new Weapon(item.template().id(), item.template().typeId(), stats, item.effects())));
-    }
-
-    private Fighter monsterFighter(long id, MonsterGroup.Member member, int cellId) {
-        Optional<MonsterGradeStats> grade = combatData.findMonsterGrades(member.monster().id()).stream()
-                .filter(stats -> stats.level() == member.level())
-                .findFirst();
-        if (grade.isEmpty()) {
-            int life = Math.max(1, member.level() * FALLBACK_LIFE_PER_LEVEL);
-            return new Fighter(id, FightTeam.DEFENDERS, new Combatant.Monster(member.monster(), 1), member.level(),
-                    cellId, life, life, FALLBACK_ACTION_POINTS, FALLBACK_MOVEMENT_POINTS, 0, Resistances.NONE,
-                    FighterStats.NONE, Map.of(), true, false);
-        }
-        MonsterGradeStats stats = grade.get();
-        int life = Math.max(1, stats.life());
-        MonsterGradeStats.MonsterCharacteristics characteristics = stats.characteristics();
-        FighterStats fighterStats = FighterStats.ofCharacteristics(characteristics.strength(),
-                characteristics.intelligence(), characteristics.chance(), characteristics.agility());
-        Map<Integer, SpellLevel> spells = new HashMap<>();
-        for (MonsterGradeStats.MonsterSpell known : stats.spells()) {
-            combatData.findSpell(known.spellId()).flatMap(spell -> spell.level(known.level()))
-                    .ifPresent(level -> spells.put(known.spellId(), level));
-        }
-        return new Fighter(id, FightTeam.DEFENDERS, new Combatant.Monster(member.monster(), stats.grade()),
-                member.level(), cellId, life, life, stats.actionPoints(), stats.movementPoints(), stats.initiative(),
-                stats.resistances(), fighterStats, spells, true, false);
     }
 
     // ------------------------------------------------------------------ placement
@@ -609,7 +470,7 @@ public final class FightService implements FightUseCase {
         return rejoined[0];
     }
 
-    private void beginFight(Running running) {
+    private void beginFight(RunningFight running) {
         Fight fight = running.fight();
         fight.start();
         removeFlags(running);
@@ -628,20 +489,20 @@ public final class FightService implements FightUseCase {
 
     // ------------------------------------------------------------------ tours
 
-    private void beginTurn(Running running) {
+    private void beginTurn(RunningFight running) {
         Fight fight = running.fight();
         Optional<Fighter> next = fight.beginNextTurn();
         if (next.isEmpty()) {
             return;
         }
         int turn = fight.turnCount();
-        if (!attempt("turn of fighter " + next.get().id(), () -> playTurn(running, next.get(), turn))) {
+        if (!FightSteps.attempt("turn of fighter " + next.get().id(), () -> playTurn(running, next.get(), turn))) {
             // Le combat ne doit pas rester figé : ce tour est écourté et la main passe au suivant.
             endTurnAfter(MONSTER_TURN_TIME, running, turn);
         }
     }
 
-    private void playTurn(Running running, Fighter fighter, int turn) {
+    private void playTurn(RunningFight running, Fighter fighter, int turn) {
         Fight fight = running.fight();
         showEndedBuffs(running);
         notifyPlayers(running, new GameNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis()));
@@ -687,7 +548,7 @@ public final class FightService implements FightUseCase {
     }
 
     /** Passe la main au bout de ce temps, si ce tour est toujours en cours. */
-    private void endTurnAfter(Duration wait, Running running, int turn) {
+    private void endTurnAfter(Duration wait, RunningFight running, int turn) {
         scheduler.schedule(wait, () -> {
             synchronized (running) {
                 if (running.active() && running.fight().turnCount() == turn) {
@@ -698,26 +559,11 @@ public final class FightService implements FightUseCase {
     }
 
     /**
-     * Joue une étape du combat ; une erreur est notée et n'empêche pas la suite.
-     *
-     * @return faux si l'étape a échoué
-     */
-    private static boolean attempt(String step, Runnable action) {
-        try {
-            action.run();
-            return true;
-        } catch (RuntimeException failure) {
-            LOGGER.log(System.Logger.Level.ERROR, "Fight step failed: " + step, failure);
-            return false;
-        }
-    }
-
-    /**
      * Le monstre joue tout son tour d'un coup ; les joueurs voient ses actions dans l'ordre.
      *
      * @return le temps à laisser avant de passer la main
      */
-    private Duration playMonster(Running running, Fighter monster) {
+    private Duration playMonster(RunningFight running, Fighter monster) {
         Fight fight = running.fight();
         Duration wait = MONSTER_TURN_TIME;
         for (AiStep action : monsterAi.play(fight, running.grid(), monster.id(), random)) {
@@ -751,16 +597,16 @@ public final class FightService implements FightUseCase {
         return wait;
     }
 
-    private void endTurn(Running running) {
+    private void endTurn(RunningFight running) {
         running.fight().current().ifPresent(fighter ->
-                attempt("end of turn of fighter " + fighter.id(), () -> closeTurn(running, fighter)));
+                FightSteps.attempt("end of turn of fighter " + fighter.id(), () -> closeTurn(running, fighter)));
         if (running.active()) {
             beginTurn(running);
         }
     }
 
     /** Fin du tour d'un combattant : challenges et effets de fin de tour, qui peuvent terminer le combat. */
-    private void closeTurn(Running running, Fighter fighter) {
+    private void closeTurn(RunningFight running, Fighter fighter) {
         Fight fight = running.fight();
         fight.finishMove(fighter.id());
         running.challenges().ifPresent(challenges -> showChallenges(running,
@@ -810,7 +656,7 @@ public final class FightService implements FightUseCase {
     }
 
     /** Au contact d'ennemis, il faut d'abord leur échapper : sinon, plus de PM pour ce tour. */
-    private boolean tackled(Running running, Fighter fighter) {
+    private boolean tackled(RunningFight running, Fighter fighter) {
         List<Fighter> enemies = running.fight().adjacentEnemies(fighter.id(), running.grid());
         if (enemies.isEmpty()) {
             return false;
@@ -881,7 +727,7 @@ public final class FightService implements FightUseCase {
      * Vol de kamas (Arnaque) : une victime joueur perd au plus ce qu'elle a ; un voleur joueur gagne ce qui a été
      * pris, ou tout le jet sur un monstre, qui n'a pas de bourse.
      */
-    private void stealKamas(Running running, List<SpellCasting.Event> events) {
+    private void stealKamas(RunningFight running, List<SpellCasting.Event> events) {
         Fight fight = running.fight();
         for (SpellCasting.Event event : events) {
             if (!(event instanceof SpellCasting.Event.KamasStolen stolen)) {
@@ -908,7 +754,7 @@ public final class FightService implements FightUseCase {
     }
 
     /** Après un sort : le combat peut être fini, ou le tour du lanceur (tombé, ou échec critique). */
-    private void afterAction(Running running, long actorId, boolean endsTurn) {
+    private void afterAction(RunningFight running, long actorId, boolean endsTurn) {
         Fight fight = running.fight();
         showEndedBuffs(running);
         Optional<FightTeam> winner = fight.winner();
@@ -926,7 +772,7 @@ public final class FightService implements FightUseCase {
     }
 
     /** Les effets partis (fin de durée, mort de leur lanceur) se retirent de l'écran des joueurs. */
-    private void showEndedBuffs(Running running) {
+    private void showEndedBuffs(RunningFight running) {
         List<Fight.EndedBuff> ended = running.fight().takeEndedBuffs();
         if (!ended.isEmpty()) {
             notifyPlayers(running, new GameNotification.BuffsEnded(ended));
@@ -990,7 +836,7 @@ public final class FightService implements FightUseCase {
     }
 
     /** Les autres joueurs encore dans le combat (et debout, une fois le combat commencé). */
-    private long otherPlayers(Running running, long fighterId) {
+    private long otherPlayers(RunningFight running, long fighterId) {
         Fight fight = running.fight();
         return fight.fighters().stream()
                 .filter(fighter -> fighter.isPlayer() && fighter.id() != fighterId && !running.departed(fighter.id()))
@@ -999,7 +845,7 @@ public final class FightService implements FightUseCase {
     }
 
     /** Pendant le placement : le joueur sort du combat sans rien perdre et revient sur la carte. */
-    private void leavePlacement(Running running, CharacterId characterId) {
+    private void leavePlacement(RunningFight running, CharacterId characterId) {
         Fight fight = running.fight();
         Optional<Fighter> fighter = fight.fighter(characterId.value());
         if (fighter.isEmpty() || !fight.withdraw(characterId.value())) {
@@ -1019,7 +865,7 @@ public final class FightService implements FightUseCase {
     }
 
     /** En plein combat : le joueur tombe, quitte le combat et retourne à son point de sauvegarde. */
-    private void abandon(Running running, CharacterId characterId) {
+    private void abandon(RunningFight running, CharacterId characterId) {
         Fight fight = running.fight();
         long id = characterId.value();
         boolean hisTurn = fight.isTurnOf(id);
@@ -1046,12 +892,12 @@ public final class FightService implements FightUseCase {
     @Override
     public boolean joinFight(CharacterId characterId, int fightId, long teamId) {
         Optional<OnlinePlayer> found = presence.find(characterId).filter(this::free);
-        Optional<Running> target = fightsByCharacter.values().stream()
+        Optional<RunningFight> target = fightsByCharacter.values().stream()
                 .filter(running -> running.fight().id() == fightId).findFirst();
         if (found.isEmpty() || target.isEmpty()) {
             return false;
         }
-        Running running = target.get();
+        RunningFight running = target.get();
         synchronized (running) {
             Fight fight = running.fight();
             OnlinePlayer player = found.get();
@@ -1063,7 +909,7 @@ public final class FightService implements FightUseCase {
             if (free.isEmpty()) {
                 return false;
             }
-            Fighter newcomer = playerFighter(player, free.getFirst());
+            Fighter newcomer = fighterFactory.playerFighter(player, free.getFirst());
             if (!fight.join(newcomer)) {
                 return false;
             }
@@ -1086,11 +932,11 @@ public final class FightService implements FightUseCase {
         if (player.isEmpty()) {
             return 0;
         }
-        List<Running> onMap = fightsByCharacter.values().stream().distinct()
+        List<RunningFight> onMap = fightsByCharacter.values().stream().distinct()
                 .filter(running -> running.fight().mapId() == player.get().mapId())
                 .toList();
         int count = 0;
-        for (Running running : onMap) {
+        for (RunningFight running : onMap) {
             synchronized (running) {
                 if (running.active()) {
                     count++;
@@ -1103,7 +949,7 @@ public final class FightService implements FightUseCase {
         return count;
     }
 
-    private GameNotification flagsOf(Running running) {
+    private GameNotification flagsOf(RunningFight running) {
         Fight fight = running.fight();
         List<GameNotification.FightFlag> flags = new ArrayList<>();
         for (FightTeam team : List.of(FightTeam.CHALLENGERS, FightTeam.DEFENDERS)) {
@@ -1115,7 +961,7 @@ public final class FightService implements FightUseCase {
         return new GameNotification.FightFlagShown(fight.id(), fight.type(), flags);
     }
 
-    private void removeFlags(Running running) {
+    private void removeFlags(RunningFight running) {
         if (running.flagsShown()) {
             running.removeFlags();
             notifyMap(running, new GameNotification.FightFlagRemoved(running.fight().id()));
@@ -1123,7 +969,7 @@ public final class FightService implements FightUseCase {
     }
 
     /** Les joueurs de la carte qui ne sont pas en combat. */
-    private void notifyMap(Running running, GameNotification notification) {
+    private void notifyMap(RunningFight running, GameNotification notification) {
         presence.playersOn(running.map().id()).stream().filter(other -> !other.fighting())
                 .forEach(other -> other.connection().notify(notification));
     }
@@ -1144,74 +990,24 @@ public final class FightService implements FightUseCase {
         return won[0];
     }
 
-    private void finishWith(Running running, FightTeam winner) {
-        attempt("results", () -> shareResults(running, winner));
+    private void finishWith(RunningFight running, FightTeam winner) {
+        FightSteps.attempt("results", () -> shareResults(running, winner));
         close(running, Optional.of(winner));
     }
 
-    private void shareResults(Running running, FightTeam winner) {
+    private void shareResults(RunningFight running, FightTeam winner) {
         Fight fight = running.fight();
         running.challenges().ifPresent(challenges -> showChallenges(running, challenges.fightEnded(fight, winner)));
         Map<Long, FightRewards.Reward> rewards = winner == FightTeam.CHALLENGERS && fight.type() == FightType.PVM
-                ? reward(running) : Map.of();
+                ? spoils.share(running) : Map.of();
         List<GameNotification.FightResult> results = fight.fighters().stream()
                 .filter(fighter -> !fight.isSummon(fighter.id()))
-                .map(fighter -> result(fighter, fighter.team() == winner,
+                .map(fighter -> spoils.result(fighter, fighter.team() == winner,
                         rewards.getOrDefault(fighter.id(), FightRewards.Reward.NONE)))
                 .toList();
         notifyPlayers(running, new GameNotification.FightEnded(
                 Duration.between(running.startedAt(), clock.instant()).toMillis(), running.starBonus(),
                 running.initiatorId(), results));
-    }
-
-    /** Les joueurs vainqueurs (sauf ceux qui ont abandonné) se partagent expérience, kamas et objets. */
-    private Map<Long, FightRewards.Reward> reward(Running running) {
-        Fight fight = running.fight();
-        List<Fighter> winners = fight.fighters().stream()
-                .filter(fighter -> fighter.isPlayer() && fighter.team() == FightTeam.CHALLENGERS
-                        && !fight.isSummon(fighter.id()) && !running.departed(fighter.id()))
-                .toList();
-        List<FightRewards.Defeated> defeated = new ArrayList<>();
-        Map<Integer, MonsterLoot> loot = new HashMap<>();
-        Map<Integer, Integer> defeatedSpecies = new HashMap<>();
-        for (Fighter fighter : fight.fighters()) {
-            if (fighter.combatant() instanceof Combatant.Monster monster && fighter.team() == FightTeam.DEFENDERS
-                    && !fight.isSummon(fighter.id())) {
-                int monsterId = monster.monster().id();
-                defeatedSpecies.merge(monsterId, 1, Integer::sum);
-                long experience = combatData.findMonsterGrades(monsterId).stream()
-                        .filter(grade -> grade.level() == fighter.level())
-                        .mapToLong(MonsterGradeStats::experience).findFirst().orElse(0);
-                defeated.add(new FightRewards.Defeated(monsterId, fighter.level(), experience));
-                loot.computeIfAbsent(monsterId, combatData::findMonsterLoot);
-            }
-        }
-        int bonus = running.starBonus() + running.challenges().map(FightChallenges::bonus).orElse(0);
-        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, defeated, loot, EXPERIENCE_RATE,
-                bonus, random);
-        rewards.forEach((fighterId, reward) -> attempt("reward of fighter " + fighterId, () -> {
-            CharacterId id = new CharacterId(fighterId);
-            int riderLevel = progressions.find(id).map(character -> character.level().value()).orElse(1);
-            progressions.gainExperience(id, riderExperience.keep(id, riderLevel, reward.experience()));
-            if (reward.kamas() > 0) {
-                gifts.giveKamas(id, reward.kamas());
-            }
-            reward.items().forEach((templateId, quantity) -> gifts.giveItem(id, templateId, quantity, false));
-        }));
-        winners.forEach(winner -> victoryListeners.forEach(listener -> attempt("victory of fighter " + winner.id(),
-                () -> listener.accept(new CharacterId(winner.id()), Map.copyOf(defeatedSpecies)))));
-        return rewards;
-    }
-
-    private GameNotification.FightResult result(Fighter fighter, boolean winner, FightRewards.Reward reward) {
-        if (fighter.combatant() instanceof Combatant.Player player) {
-            PlayerCharacter character = presence.find(player.character().id()).map(OnlinePlayer::character)
-                    .or(() -> progressions.find(player.character().id())).orElse(player.character());
-            CharacterSheet sheet = inventories.sheetOf(character, inventories.of(character.id()));
-            return new GameNotification.FightResult(fighter, winner, sheet.experienceFloor(),
-                    sheet.character().progress().experience(), sheet.experienceCeiling(), reward);
-        }
-        return new GameNotification.FightResult(fighter, winner, 0, 0, 0, FightRewards.Reward.NONE);
     }
 
     /**
@@ -1221,11 +1017,11 @@ public final class FightService implements FightUseCase {
      *
      * @param winner l'équipe gagnante ; vide si les joueurs ont fui (ils ont perdu)
      */
-    private void close(Running running, Optional<FightTeam> winner) {
+    private void close(RunningFight running, Optional<FightTeam> winner) {
         Fight fight = running.fight();
         fight.finish();
         running.deactivate();
-        attempt("flags", () -> removeFlags(running));
+        FightSteps.attempt("flags", () -> removeFlags(running));
         // Victoire dans une salle de donjon : les vainqueurs passent ensemble à la salle suivante.
         Optional<MapPosition> nextRoom = fight.type() == FightType.PVM
                 && winner.filter(team -> team == FightTeam.CHALLENGERS).isPresent()
@@ -1234,7 +1030,8 @@ public final class FightService implements FightUseCase {
         for (Fighter fighter : fight.fighters()) {
             if (fighter.isPlayer() && !fight.isSummon(fighter.id()) && !running.departed(fighter.id())) {
                 fightsByCharacter.remove(new CharacterId(fighter.id()), running);
-                attempt("return of fighter " + fighter.id(), () -> sendBack(fight, fighter, winner, nextRoom));
+                FightSteps.attempt("return of fighter " + fighter.id(),
+                        () -> sendBack(fight, fighter, winner, nextRoom));
             }
         }
         fight.group().ifPresent(group -> {
@@ -1298,7 +1095,7 @@ public final class FightService implements FightUseCase {
     // ------------------------------------------------------------------ outils
 
     /** Les joueurs voient les challenges réussis ou ratés, et les nouvelles cibles. */
-    private void showChallenges(Running running, List<ChallengeUpdate> updates) {
+    private void showChallenges(RunningFight running, List<ChallengeUpdate> updates) {
         for (ChallengeUpdate update : updates) {
             notifyPlayers(running, switch (update) {
                 case ChallengeUpdate.TargetDesignated target ->
@@ -1310,8 +1107,8 @@ public final class FightService implements FightUseCase {
         }
     }
 
-    private void withFight(CharacterId characterId, Consumer<Running> action) {
-        Running running = fightsByCharacter.get(characterId);
+    private void withFight(CharacterId characterId, Consumer<RunningFight> action) {
+        RunningFight running = fightsByCharacter.get(characterId);
         if (running == null) {
             return;
         }
@@ -1322,140 +1119,12 @@ public final class FightService implements FightUseCase {
         }
     }
 
-    private void notifyPlayers(Running running, GameNotification notification) {
+    private void notifyPlayers(RunningFight running, GameNotification notification) {
         for (Fighter fighter : running.fight().fighters()) {
             if (fighter.isPlayer() && !running.departed(fighter.id())) {
                 presence.find(new CharacterId(fighter.id()))
                         .ifPresent(player -> player.connection().notify(notification));
             }
-        }
-    }
-
-    /** Un combat en cours et ce qu'il faut garder à côté ; sert aussi de verrou. */
-    private static final class Running {
-
-        private final Fight fight;
-        private final GameMap map;
-        private final FightGrid grid;
-        private final long initiatorId;
-        private final Instant startedAt;
-        private boolean active = true;
-        /** Joueurs partis en plein combat, avec les tours qu'ils ont manqués depuis. */
-        private final Map<Long, Integer> missedTurns = new HashMap<>();
-        /** Joueurs qui ont abandonné : ils ne sont plus du combat, même s'ils y restent comme morts. */
-        private final Set<Long> departed = new HashSet<>();
-        /** Meneur et cellule des épées de chaque équipe tant que le combat est en placement ; vide sinon. */
-        private long[] flags = new long[0];
-        /** Bonus des étoiles du groupe attaqué, figé au début du combat. */
-        private int starBonus;
-        /** Challenges d'un combat contre des monstres, une fois le combat commencé. */
-        private FightChallenges challenges;
-
-        Running(Fight fight, GameMap map, FightGrid grid, long initiatorId, Instant startedAt) {
-            this.fight = fight;
-            this.map = map;
-            this.grid = grid;
-            this.initiatorId = initiatorId;
-            this.startedAt = startedAt;
-        }
-
-        Fight fight() {
-            return fight;
-        }
-
-        GameMap map() {
-            return map;
-        }
-
-        MapLayout layout() {
-            return grid.layout();
-        }
-
-        FightGrid grid() {
-            return grid;
-        }
-
-        long initiatorId() {
-            return initiatorId;
-        }
-
-        Instant startedAt() {
-            return startedAt;
-        }
-
-        boolean active() {
-            return active;
-        }
-
-        void deactivate() {
-            active = false;
-        }
-
-        int starBonus() {
-            return starBonus;
-        }
-
-        void starBonus(int bonus) {
-            starBonus = bonus;
-        }
-
-        Optional<FightChallenges> challenges() {
-            return Optional.ofNullable(challenges);
-        }
-
-        void challenges(FightChallenges drawn) {
-            challenges = drawn;
-        }
-
-
-        void disconnect(long fighterId) {
-            missedTurns.putIfAbsent(fighterId, 0);
-        }
-
-        /** Les épées des deux équipes : le meneur et la cellule de chacune, sur la carte. */
-        void plantFlags(int challengersCell, long defendersLeader, int defendersCell) {
-            flags = new long[] {initiatorId, challengersCell, defendersLeader, defendersCell};
-        }
-
-        boolean flagsShown() {
-            return flags.length > 0;
-        }
-
-        void removeFlags() {
-            flags = new long[0];
-        }
-
-        long leaderOf(FightTeam team) {
-            if (flags.length == 0) {
-                return team == FightTeam.CHALLENGERS ? initiatorId : 0;
-            }
-            return team == FightTeam.CHALLENGERS ? flags[0] : flags[2];
-        }
-
-        int flagCellOf(FightTeam team) {
-            return (int) (team == FightTeam.CHALLENGERS ? flags[1] : flags[3]);
-        }
-
-        void depart(long fighterId) {
-            departed.add(fighterId);
-        }
-
-        boolean departed(long fighterId) {
-            return departed.contains(fighterId);
-        }
-
-        /** @return il était déconnecté */
-        boolean reconnect(long fighterId) {
-            return missedTurns.remove(fighterId) != null;
-        }
-
-        boolean disconnected(long fighterId) {
-            return missedTurns.containsKey(fighterId);
-        }
-
-        /** @return les tours manqués, celui-ci compris */
-        int missTurn(long fighterId) {
-            return missedTurns.merge(fighterId, 1, Integer::sum);
         }
     }
 }

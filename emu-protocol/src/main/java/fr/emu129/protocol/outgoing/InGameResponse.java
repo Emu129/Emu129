@@ -14,7 +14,7 @@ import fr.emu129.protocol.incoming.GameRequest;
 /** Messages du jeu une fois le personnage choisi : fiche, sorts, carte, personnages visibles. */
 public sealed interface InGameResponse extends ServerMessage {
 
-    /** Rx : expérience donnée à la monture (aucune monture pour l'instant). */
+    /** Rx : part de l'expérience donnée à la monture, en pour cent. */
     record MountExperienceShare(int percent) implements InGameResponse {
         @Override
         public String encode() {

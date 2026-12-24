@@ -56,6 +56,14 @@ record TestPlayer(FakeClient client, String id, String name) implements AutoClos
         return this;
     }
 
+    /** Remet dans le sac un objet porté. */
+    TestPlayer takeOff(long itemId) throws Exception {
+        client.send("OM" + itemId + "|-1");
+        assertThat(EndToEndTest.readUntilPrefix(client, "OM")).isEqualTo("OM" + itemId + '|');
+        EndToEndTest.readUntilPrefix(client, "Ow");
+        return this;
+    }
+
     /**
      * Attaque la cible sur la carte de départ, chacun à sa place ({@link #PLAYER_CELL}, {@link #TARGET_CELL}), et
      * rend la main au premier tour du joueur.

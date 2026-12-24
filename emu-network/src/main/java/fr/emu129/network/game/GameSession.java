@@ -18,6 +18,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.transport.ConnectionSession;
 import fr.emu129.network.transport.MessageSink;
+import fr.emu129.network.transport.PacketSecrets;
 import fr.emu129.protocol.incoming.ClientMessage;
 import fr.emu129.protocol.incoming.GameMessageParser;
 import fr.emu129.protocol.incoming.GameRequest;
@@ -114,7 +115,8 @@ public final class GameSession implements ConnectionSession {
             case GameRequest.Ping ping -> sink.send(new GameResponse.Pong(ping.quick()));
             case GameRequest.Ticket ticket -> LOGGER.warn("Ticket received twice from {}", sink.remoteAddress());
             case ClientMessage.Malformed malformed ->
-                    LOGGER.warn("Malformed game message '{}': {}", malformed.raw(), malformed.reason());
+                    LOGGER.warn("Malformed game message '{}': {}", PacketSecrets.maskReceived(malformed.raw()),
+                            malformed.reason());
             default -> LOGGER.debug("Unhandled game message (next step): {}", message);
         }
     }

@@ -8,10 +8,17 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -19,6 +26,8 @@ import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.PasswordHasher;
+import fr.emu129.application.service.fight.FightService;
+import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.bootstrap.config.ServersLifecycle;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.SecretChallenge;
@@ -38,7 +47,25 @@ import fr.emu129.protocol.codec.PasswordCipher;
     "emu.plugins.enabled=start-boost",
     "emu.plugins.settings.start-boost.level=42",
 })
+@Import(EndToEndTest.PredictableFights.class)
+@Tag("e2e")
 abstract class EndToEndTest {
+
+    /** Les combats tirent avec les dés pipés du test ; tout le reste garde le vrai hasard. */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class PredictableFights {
+
+        @Bean
+        LoadedDice loadedDice() {
+            return new LoadedDice();
+        }
+
+        @Bean
+        @Primary
+        RandomSource predictableRandomSource(LoadedDice dice) {
+            return user -> user == FightService.class ? dice : new SplittableRandom();
+        }
+    }
 
     private static final String SUBSCRIPTION = "ALK31536000000";
 
@@ -71,13 +98,35 @@ abstract class EndToEndTest {
     @Autowired
     private PasswordHasher passwordHasher;
 
+    @Autowired
+    protected LoadedDice dice;
+
     /** Un second compte : un même compte ne peut avoir qu'une connexion de jeu à la fois. */
     @BeforeEach
-    void createNeighbourAccount() {
-        if (accounts.findByUsername(new Username("voisin")).isEmpty()) {
-            accounts.add(new AccountDraft(new Username("voisin"), passwordHasher.hash("voisin"), "Voisin",
-                    new SecretChallenge("Qui ?", "moi"), 0));
+    void prepareTest() {
+        dice.reset();
+        createAccount("voisin", 0);
+    }
+
+    private void createAccount(String username, int gameMasterLevel) {
+        if (accounts.findByUsername(new Username(username)).isEmpty()) {
+            accounts.add(new AccountDraft(new Username(username), passwordHasher.hash(username), capitalized(username),
+                    new SecretChallenge("Qui ?", "moi"), gameMasterLevel));
         }
+    }
+
+    private static String capitalized(String word) {
+        return word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1);
+    }
+
+    /** Un personnage neuf, en jeu, sur son propre compte de maître du jeu : aucun test ne gêne l'autre. */
+    protected TestPlayer newPlayer(String name, int breed) throws Exception {
+        String username = name.toLowerCase(Locale.ROOT);
+        createAccount(username, 1);
+        FakeClient client = joinGameServer(username);
+        String id = createCharacter(client, name + '|' + breed + "|0|-1|-1|-1");
+        enterGame(client, id, name);
+        return new TestPlayer(client, id, name);
     }
 
     protected String logIn() throws Exception {
@@ -94,10 +143,10 @@ abstract class EndToEndTest {
                 return logIn(username);
             }
             boolean admin = username.equals("admin");
-            assertThat(first).isEqualTo(admin ? "AdAdmin" : "AdVoisin");
+            assertThat(first).isEqualTo("Ad" + capitalized(username));
             assertThat(login.read()).isEqualTo("Ac0");
             assertThat(login.read()).isEqualTo("AH4007;1;110;1");
-            assertThat(login.read()).isEqualTo(admin ? "AlK1" : "AlK0");
+            assertThat(login.read()).isEqualTo(username.equals("voisin") ? "AlK0" : "AlK1");
             assertThat(login.read()).isEqualTo(admin ? "AQQuelle+est+la+réponse+?" : "AQQui+?");
             assertThat(login.read()).isEqualTo("Af1|1|0|1|1");
 

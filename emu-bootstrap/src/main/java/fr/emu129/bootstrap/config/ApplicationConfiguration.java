@@ -2,7 +2,6 @@ package fr.emu129.bootstrap.config;
 
 import java.time.Clock;
 import java.util.Optional;
-import java.util.SplittableRandom;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -116,6 +115,12 @@ import fr.emu129.domain.world.MapPopulator;
 @Configuration(proxyBeanMethods = false)
 class ApplicationConfiguration {
 
+    private final RandomSource randoms;
+
+    ApplicationConfiguration(RandomSource randoms) {
+        this.randoms = randoms;
+    }
+
     @Bean
     CharacterRules characterRules(EmuProperties properties) {
         EmuProperties.Characters characters = properties.characters();
@@ -212,7 +217,8 @@ class ApplicationConfiguration {
 
     @Bean
     SuggestCharacterNameService suggestCharacterNameService(CharacterRepository characters) {
-        return new SuggestCharacterNameService(new CharacterNameGenerator(new SplittableRandom()), characters);
+        return new SuggestCharacterNameService(
+                new CharacterNameGenerator(randoms.forUser(CharacterNameGenerator.class)), characters);
     }
 
     @Bean
@@ -249,7 +255,7 @@ class ApplicationConfiguration {
 
     @Bean
     MapPopulations mapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters) {
-        return new MapPopulations(npcs, monsters, teleporters, new MapPopulator(new SplittableRandom()));
+        return new MapPopulations(npcs, monsters, teleporters, new MapPopulator(randoms.forUser(MapPopulator.class)));
     }
 
     @Bean
@@ -289,7 +295,7 @@ class ApplicationConfiguration {
                                             TeleporterRepository teleporters, Titles titles,
                                             MountService mounts, Jobs jobs, Quests quests) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
-                new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom()), progressions,
+                new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives), Optional.of(fights),
                 Optional.of(dungeons), Optional.of(new PlayerCommands(presence, teleport)),
                 Optional.of(new CharacterCommands(progressions, spellbooks, combat, presence)),
@@ -303,7 +309,7 @@ class ApplicationConfiguration {
 
     @Bean
     Dungeons dungeons(DungeonRepository dungeons, CharacterRepository characters) {
-        return new Dungeons(dungeons, characters, new SplittableRandom());
+        return new Dungeons(dungeons, characters, randoms.forUser(Dungeons.class));
     }
 
     @Bean
@@ -314,7 +320,7 @@ class ApplicationConfiguration {
                               MountService mounts) {
         return new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
                 progressions, gifts, savePoints, scheduler, Optional.of(dungeons), Clock.systemUTC(),
-                new SplittableRandom(), mounts::shareFightExperience);
+                randoms.forUser(FightService.class), mounts::shareFightExperience);
     }
 
     @Bean
@@ -357,7 +363,7 @@ class ApplicationConfiguration {
     @Bean
     MountService mountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
                               ItemTemplateRepository itemTemplates, Inventories inventories) {
-        return new MountService(presence, mounts, catalog, itemTemplates, inventories, new SplittableRandom());
+        return new MountService(presence, mounts, catalog, itemTemplates, inventories, randoms.forUser(MountService.class));
     }
 
     @Bean
@@ -367,7 +373,7 @@ class ApplicationConfiguration {
 
     @Bean
     Gifts gifts(ItemTemplateRepository itemTemplates, Inventories inventories) {
-        return new Gifts(itemTemplates, inventories, new SplittableRandom());
+        return new Gifts(itemTemplates, inventories, randoms.forUser(Gifts.class));
     }
 
     @Bean
@@ -375,7 +381,7 @@ class ApplicationConfiguration {
                             Inventories inventories, Gifts gifts, SavePoints savePoints, TeleportService teleport,
                             MapRepository maps) {
         return new Consumables(presence, lives, progressions, spellbooks, inventories, gifts, savePoints, teleport, maps,
-                new SplittableRandom());
+                randoms.forUser(Consumables.class));
     }
 
     @Bean
@@ -407,8 +413,8 @@ class ApplicationConfiguration {
                                     BankRepository banks, Jobs jobs, EmuProperties properties,
                                     UnitOfWork unitOfWork) {
         return new ExchangeService(presence, maps, populations, itemTemplates, inventories, banks,
-                new SplittableRandom(), Optional.of(new Workshops(jobs, inventories, itemTemplates,
-                        new SplittableRandom(), properties.jobs().forgemagicRate())), unitOfWork);
+                randoms.forUser(ExchangeService.class), Optional.of(new Workshops(jobs, inventories, itemTemplates,
+                        randoms.forUser(Workshops.class), properties.jobs().forgemagicRate())), unitOfWork);
     }
 
     @Bean
@@ -436,7 +442,8 @@ class ApplicationConfiguration {
                                                             Jobs jobs, ExchangeService exchanges) {
         EmuProperties.Characters characters = properties.characters();
         return new UseInteractiveObjectService(presence, maps, objects, teleport, gifts, lives, scheduler,
-                new SplittableRandom(), new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
+                randoms.forUser(UseInteractiveObjectService.class),
+                new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
                 Optional.of(jobs), Optional.of(exchanges));
     }
 
@@ -444,6 +451,7 @@ class ApplicationConfiguration {
     @Bean
     WanderMonstersService wanderMonstersService(PresenceRegistry presence, MapRepository maps,
                                                 TeleporterRepository teleporters, MapPopulations populations) {
-        return new WanderMonstersService(presence, maps, teleporters, populations, new SplittableRandom(), 5);
+        return new WanderMonstersService(presence, maps, teleporters, populations,
+                randoms.forUser(WanderMonstersService.class), 5);
     }
 }

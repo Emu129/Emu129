@@ -31,10 +31,27 @@ jobs:
           cache: maven
 
       - name: Verify (Checkstyle, tests, ArchUnit)
-        run: ./mvnw -B verify
+        run: ./mvnw -B verify -DexcludedGroups=e2e
+
+  # Le serveur assemblé, joué par un faux client 1.29.
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: End-to-end tests
+        run: ./mvnw -B verify -Dgroups=e2e
 
   docker:
-    needs: verify
+    needs: [verify, e2e]
     runs-on: ubuntu-latest
     permissions:
       contents: read

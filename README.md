@@ -552,4 +552,24 @@ afficher dessins, noms et textes ; les noms et textes sont recopiés dans la bas
 ./mvnw -pl emu-bootstrap -am package   # produit emu-bootstrap/target/emu129.jar
 ```
 
+Tests de bout en bout seuls (serveur assemblé, faux client 1.29) : `./mvnw verify -Dgroups=e2e` ; sans eux :
+`./mvnw verify -DexcludedGroups=e2e`. La CI lance les deux à chaque PR, dans deux jobs (`verify` et `e2e`).
+
+### Ajouter un scénario de bout en bout
+
+Les scénarios sont dans `emu-bootstrap/src/test/java/fr/emu129/bootstrap/endtoend`. Chacun démarre le serveur (connexion
+et jeu) sur des bases jetables et joue avec les paquets du client ; `FightScenarioTest` sert de modèle.
+
+1. Créer une classe de test qui hérite de `EndToEndTest`.
+2. Préparer le personnage : `newPlayer("Frappeur", 8).level(60).strength(100).spell(141, 5)`, et `.wear(objet, 6)` pour
+   l'équiper. `command("…")` lance toute autre commande de maître du jeu. Chaque personnage a son compte : prendre un nom
+   (des lettres) qu'aucun autre test n'utilise.
+3. Préparer la cible : `Dummy.create(world, niveau, vie, expérience)`, un monstre qui ne joue pas et ne résiste à rien.
+4. Se battre : `attack(cible)`, `cast(sort, TestPlayer.TARGET_CELL)`, `passTurn()` puis `awaitTurn()`.
+5. Vérifier les paquets reçus, et la base avec `database("test.db")` (sauvegarde) ou `database("world.db")` (monde).
+
+En combat, chaque tirage donne le plus haut résultat : dégâts maximum, ni coup critique, ni échec, ni butin. `dice.next(1, 0)`
+choisit les prochains tirages : pour un sort, d'abord l'échec critique (0 : raté), puis le coup critique (0 : réussi).
+Si le serveur ne répond pas, l'erreur montre les vingt derniers messages échangés.
+
 Java 21 minimum pour compiler. Spring Boot 4.2, Netty 4.2, Maven 3.9.

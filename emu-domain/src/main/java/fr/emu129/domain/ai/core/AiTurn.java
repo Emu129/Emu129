@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.fight.Fight;
@@ -109,6 +110,45 @@ public final class AiTurn {
 
     public boolean canCast(SpellLevel spell, int targetCell) {
         return canCastFrom(self().cellId(), spell, targetCell);
+    }
+
+    /** Portée du sort avec ses bonus. */
+    public int reach(SpellLevel spell) {
+        int bonus = spell.range().boostable() ? self().stats().range() : 0;
+        return Math.max(spell.range().min(), spell.range().max() + bonus);
+    }
+
+    /** Où viser avec ce sort : chaque ennemi, du plus proche au plus loin, et sa propre case si la portée le permet. */
+    public List<Integer> aims(SpellLevel spell) {
+        List<Integer> cells = new ArrayList<>(enemies().stream().map(Fighter::cellId).toList());
+        if (spell.range().min() == 0) {
+            cells.add(self().cellId());
+        }
+        return cells;
+    }
+
+    /** Il a déjà lancé ce sort depuis le début du tour. */
+    public boolean alreadyCast(SpellLevel spell) {
+        return steps.stream().anyMatch(step -> step instanceof AiStep.Cast cast && cast.spellId() == spell.spellId());
+    }
+
+    /** Ce combattant porte encore un effet de ce sort. */
+    public boolean carries(Fighter fighter, SpellLevel spell) {
+        return fight.buffs(fighter.id()).stream().anyMatch(buff -> buff.spellId() == spell.spellId());
+    }
+
+    /** Une de ses attaques peut toucher un ennemi ce tour-ci, d'où il est ou en marchant. */
+    public boolean canAttackThisTurn() {
+        Set<Integer> positions = CastPositions.of(this, spells(SpellRole.ATTACK), enemies());
+        return inContact() ? positions.contains(self().cellId())
+                : movementMap().cells().stream().anyMatch(positions::contains);
+    }
+
+    /** Ce sort lui laisse de quoi frapper ensuite, ou il ne pourrait frapper personne ce tour-ci de toute façon. */
+    public boolean sparesAttack(SpellLevel spell) {
+        int left = actionPoints() - spell.actionPoints();
+        return spells(SpellRole.ATTACK).stream().anyMatch(attack -> attack.actionPoints() <= left)
+                || !canAttackThisTurn();
     }
 
     /** Lance le sort s'il le peut. */

@@ -232,4 +232,115 @@ class MonsterAiTest {
 
         assertThat(profile.choose(turn)).isEqualTo(BehaviorKind.COWARD);
     }
+
+    private static SpellLevel spell(int id, int actionPoints, int min, int max, boolean freeCell, AreaOfEffect area,
+                                    int effectId, int param1, int duration) {
+        return new SpellLevel(id, 1, 0, actionPoints, new SpellLevel.CastRange(min, max, false, false, false, freeCell),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(effectId, param1, 0, 0, duration, 0, "", area)), List.of(), Set.of(), Set.of());
+    }
+
+    private static List<Integer> spellsCast(List<AiStep> steps) {
+        return steps.stream().filter(AiStep.Cast.class::isInstance).map(step -> ((AiStep.Cast) step).spellId())
+                .toList();
+    }
+
+    private static Fighter player(long id, int cell, int life) {
+        Fighter player = target(cell);
+        return new Fighter(id, player.team(), player.combatant(), 1, cell, life, 50, 6, 3, 0, Resistances.NONE,
+                FighterStats.NONE, Map.of(), true, false);
+    }
+
+    @Test
+    void aMonsterFinishesTheWeakestEnemyRatherThanTheNearest() {
+        Fight fight = fight(fighter(-1, FightTeam.DEFENDERS, cell(10, 5), 10, 10, 0, Map.of(779, ARROW)),
+                player(TARGET, cell(10, 3), 50), player(8, cell(10, 1), 4));
+
+        new MonsterAi().play(fight, GRID, -1, new SplittableRandom(1));
+
+        // La ligne de vue passe par la première cible : il faut un sort qui l'ignore pour l'atteindre
+        assertThat(lifeOf(fight, TARGET)).isEqualTo(42);
+
+        SpellLevel lob = spell(780, 3, 1, 8, false, AreaOfEffect.SINGLE_CELL, 100, 4, 0);
+        Fight open = fight(fighter(-1, FightTeam.DEFENDERS, cell(10, 5), 10, 10, 0, Map.of(780, lob)),
+                player(TARGET, cell(10, 3), 50), player(8, cell(10, 1), 4));
+        new MonsterAi().play(open, GRID, -1, new SplittableRandom(1));
+
+        assertThat(open.fighter(8).orElseThrow().alive()).isFalse();
+    }
+
+    @Test
+    void aMonsterDoesNotBlastItsAlliesForLess() {
+        SpellLevel blast = spell(781, 6, 1, 8, false, new AreaOfEffect('C', 1), 100, 5, 0);
+        Fight fight = fight(fighter(-1, FightTeam.DEFENDERS, cell(10, 7), 10, 10, 0, Map.of(781, blast)),
+                fighter(-2, FightTeam.DEFENDERS, cell(10, 4), 20, 20, 0, Map.of()),
+                fighter(-3, FightTeam.DEFENDERS, cell(11, 3), 20, 20, 0, Map.of()), target(cell(10, 3)));
+
+        assertThat(new MonsterAi().play(fight, GRID, -1, new SplittableRandom(1))).isEmpty();
+        assertThat(lifeOf(fight, -2)).isEqualTo(20);
+    }
+
+    @Test
+    void aMonsterBoostsItselfWhileItCannotReachAnyoneAndHitsWhenItCan() {
+        SpellLevel rage = spell(782, 4, 0, 0, false, AreaOfEffect.SINGLE_CELL, 112, 10, 3);
+        Map<Integer, SpellLevel> spells = Map.of(777, BITE, 782, rage);
+        Fight far = fight(fighter(-1, FightTeam.DEFENDERS, cell(10, 9), 10, 10, 2, spells), target(cell(10, 2)));
+        assertThat(spellsCast(new MonsterAi().play(far, GRID, -1, new SplittableRandom(1)))).containsExactly(782);
+
+        Fight near = fight(fighter(-1, FightTeam.DEFENDERS, cell(10, 3), 10, 10, 2, spells), target(cell(10, 2)));
+        assertThat(spellsCast(new MonsterAi().play(near, GRID, -1, new SplittableRandom(1))))
+                .containsExactly(777, 777);
+    }
+
+    @Test
+    void aMonsterPoisonsThenHits() {
+        SpellLevel poison = spell(783, 3, 1, 5, false, AreaOfEffect.SINGLE_CELL, 97, 2, 3);
+        Fight fight = fight(fighter(-1, FightTeam.DEFENDERS, cell(10, 3), 10, 10, 2, Map.of(777, BITE, 783, poison)),
+                target(cell(10, 2)));
+
+        assertThat(spellsCast(new MonsterAi().play(fight, GRID, -1, new SplittableRandom(1))))
+                .containsExactly(783, 777);
+    }
+
+    @Test
+    void aMonsterTooFarToWalkLeapsAtThePlayer() {
+        SpellLevel leap = spell(784, 3, 1, 6, true, AreaOfEffect.SINGLE_CELL, 4, 6, 0);
+        Fight fight = fight(fighter(-1, FightTeam.DEFENDERS, cell(10, 9), 10, 10, 1, Map.of(777, BITE, 784, leap)),
+                target(cell(10, 2)));
+
+        List<AiStep> steps = new MonsterAi().play(fight, GRID, -1, new SplittableRandom(1));
+
+        assertThat(spellsCast(steps)).containsExactly(784, 777);
+        assertThat(GRID.adjacent(cellOf(fight, -1), cell(10, 2))).isTrue();
+    }
+
+    @Test
+    void anArcherStepsBackAfterShootingWithoutLeavingItsRange() {
+        SpellLevel longbow = spell(785, 3, 1, 8, false, AreaOfEffect.SINGLE_CELL, 100, 4, 0);
+        Fight fight = fight(fighter(-1, FightTeam.DEFENDERS, cell(10, 6), 10, 10, 9, Map.of(785, longbow)),
+                target(cell(10, 2)));
+
+        MonsterAi.Turn turn = new MonsterAi().playTurn(fight, GRID, -1, new SplittableRandom(1));
+
+        assertThat(turn.behavior()).isEqualTo(BehaviorKind.RANGED);
+        assertThat(lifeOf(fight, TARGET)).isEqualTo(42);
+        assertThat(GRID.distance(cellOf(fight, -1), cell(10, 2))).isEqualTo(8);
+    }
+
+    @Test
+    void behaviorsFollowTheSpellsOfTheMonster() {
+        SpellLevel summon = spell(786, 3, 1, 2, true, AreaOfEffect.SINGLE_CELL, 181, 43, 0);
+        SpellLevel rage = spell(782, 4, 0, 0, false, AreaOfEffect.SINGLE_CELL, 112, 10, 3);
+        Fight fight = fight(fighter(-1, FightTeam.DEFENDERS, cell(10, 9), 10, 10, 2, Map.of()), target(cell(10, 2)));
+        AiTurn turn = new AiTurn(fight, GRID, -1, new SplittableRandom(1));
+
+        assertThat(profile(Map.of(786, summon)).choose(turn)).isEqualTo(BehaviorKind.SUMMONER);
+        assertThat(profile(Map.of(782, rage)).choose(turn)).isEqualTo(BehaviorKind.SUPPORT);
+        assertThat(profile(Map.of(786, summon, 777, BITE)).choose(turn)).isEqualTo(BehaviorKind.MELEE);
+    }
+
+    private static BehaviorProfile profile(Map<Integer, SpellLevel> spells) {
+        return new DefaultBehaviorProfiles().profileOf(
+                fighter(-1, FightTeam.DEFENDERS, cell(10, 9), 10, 10, 2, spells));
+    }
 }

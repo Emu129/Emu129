@@ -8,12 +8,10 @@ import java.util.Optional;
 import java.util.Set;
 
 import fr.emu129.domain.ai.core.AiTurn;
+import fr.emu129.domain.ai.core.CastPositions;
 import fr.emu129.domain.ai.core.MovementMap;
 import fr.emu129.domain.ai.core.SpellRole;
-import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.Fighter;
-import fr.emu129.domain.spell.AreaOfEffect;
-import fr.emu129.domain.spell.SpellLevel;
 
 /**
  * Se rapproche d'un but par le vrai chemin de la carte : il contourne un allié ou un obstacle au lieu de rester
@@ -79,36 +77,12 @@ public final class ApproachAction implements AiAction {
 
     private Set<Integer> goals(AiTurn turn) {
         return switch (goal) {
-            case ATTACK_POSITION -> castPositions(turn, turn.spells(SpellRole.ATTACK), turn.enemies());
-            case HEAL_POSITION -> castPositions(turn, turn.spells(SpellRole.HEAL),
+            case ATTACK_POSITION -> CastPositions.of(turn, turn.spells(SpellRole.ATTACK), turn.enemies());
+            case HEAL_POSITION -> CastPositions.of(turn, turn.spells(SpellRole.HEAL),
                     HealAction.hurtAllies(turn, healBelowPercent).stream()
                             .filter(ally -> ally.id() != turn.selfId()).toList());
             case CONTACT -> contactCells(turn);
         };
-    }
-
-    /** Les cases libres (ou la sienne) d'où l'un de ces sorts part sur l'une de ces cibles. */
-    private static Set<Integer> castPositions(AiTurn turn, List<SpellLevel> spells, List<Fighter> targets) {
-        FightGrid grid = turn.grid();
-        Fighter self = turn.self();
-        Set<Integer> occupied = turn.fight().occupiedCells();
-        Set<Integer> positions = new HashSet<>();
-        for (SpellLevel spell : spells) {
-            if (spell.actionPoints() > turn.actionPoints()) {
-                continue;
-            }
-            int reach = spell.range().max() + (spell.range().boostable() ? Math.max(0, self.stats().range()) : 0);
-            for (Fighter target : targets) {
-                for (int cell : grid.area(new AreaOfEffect('C', Math.max(reach, spell.range().min())),
-                        target.cellId(), target.cellId())) {
-                    boolean free = cell == self.cellId() || !occupied.contains(cell);
-                    if (free && !positions.contains(cell) && turn.canCastFrom(cell, spell, target.cellId())) {
-                        positions.add(cell);
-                    }
-                }
-            }
-        }
-        return positions;
     }
 
     private static Set<Integer> contactCells(AiTurn turn) {

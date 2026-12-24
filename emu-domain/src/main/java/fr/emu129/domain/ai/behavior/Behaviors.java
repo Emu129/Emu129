@@ -4,9 +4,12 @@ import java.util.List;
 
 import fr.emu129.domain.ai.action.ApproachAction;
 import fr.emu129.domain.ai.action.AttackAction;
-import fr.emu129.domain.ai.action.BoostAllyAction;
+import fr.emu129.domain.ai.action.BoostAction;
+import fr.emu129.domain.ai.action.CloseInAction;
 import fr.emu129.domain.ai.action.FleeAction;
 import fr.emu129.domain.ai.action.HealAction;
+import fr.emu129.domain.ai.action.HinderAction;
+import fr.emu129.domain.ai.action.KeepDistanceAction;
 import fr.emu129.domain.ai.action.SummonAction;
 
 /** Les comportements tout faits, combinaisons d'actions. */
@@ -20,13 +23,16 @@ public final class Behaviors {
 
     public static Behavior of(BehaviorKind kind) {
         return switch (kind) {
-            case MELEE -> new Behavior(kind, List.of(new SummonAction(), new AttackAction(),
-                    ApproachAction.toAttackPosition(), ApproachAction.toContact()));
-            case RANGED -> new Behavior(kind, List.of(new SummonAction(), new AttackAction(),
-                    ApproachAction.toAttackPosition()));
+            case MELEE -> new Behavior(kind, List.of(new SummonAction(), new BoostAction(), new HinderAction(),
+                    new AttackAction(), new CloseInAction(), ApproachAction.toAttackPosition(),
+                    ApproachAction.toContact()));
+            case RANGED -> new Behavior(kind, List.of(new SummonAction(), new BoostAction(), new HinderAction(),
+                    new AttackAction(), ApproachAction.toAttackPosition(), new KeepDistanceAction()));
             case SUPPORT -> new Behavior(kind, List.of(new HealAction(HEAL_BELOW_PERCENT),
-                    ApproachAction.toHealPosition(HEAL_BELOW_PERCENT), new BoostAllyAction(), new SummonAction(),
-                    new AttackAction(), ApproachAction.toAttackPosition()));
+                    ApproachAction.toHealPosition(HEAL_BELOW_PERCENT), new BoostAction(), new SummonAction(),
+                    new HinderAction(), new AttackAction(), ApproachAction.toAttackPosition()));
+            case SUMMONER -> new Behavior(kind, List.of(new SummonAction(), new BoostAction(),
+                    new KeepDistanceAction()));
             case COWARD -> new Behavior(kind, List.of(new HealAction(HEAL_BELOW_PERCENT), new AttackAction(),
                     new FleeAction()));
             case PASSIVE -> new Behavior(kind, List.of());

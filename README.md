@@ -131,10 +131,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   appliqués : dégâts et vols de vie des cinq éléments (caractéristique de l'élément, dommages et % de dommages,
   puis résistances en % et fixes de la cible), soins (intelligence et bonus de soins), coups critiques (taux du
   sort, bonus et agilité) et échecs critiques. Les monstres jouent seuls (`fr.emu129.domain.ai`) : chacun a un
-  groupe de comportements (mêlée, distance, soutien, fuyard, passeur) et choisit à chaque tour celui qui convient
-  (soutien quand un allié passe sous la moitié de sa vie, fuite pour les Tofus blessés…). Un comportement enchaîne
-  des actions : frapper, soigner, renforcer, invoquer, s'approcher par le vrai chemin de la carte (en contournant
-  un allié qui bloque) ou fuir (en échappant d'abord au tacle). Le combat se termine quand une
+  groupe de comportements (mêlée, distance, soutien, invocateur, fuyard, passeur) et choisit à chaque tour celui qui
+  convient (soutien quand un allié passe sous la moitié de sa vie, fuite pour les Tofus et les Pissenlits blessés…).
+  Un comportement enchaîne des actions : frapper là où les dommages attendus rapportent le plus (ennemi affaibli ou
+  à achever, sans blesser ses alliés), soigner, renforcer, affaiblir (poison, malus, PA et PM), invoquer, bondir,
+  garder ses distances, s'approcher par le vrai chemin de la carte (en contournant un allié qui bloque) ou fuir (en
+  échappant d'abord au tacle). Le combat se termine quand une
   équipe est hors de combat, par la fuite (le groupe revient sur la carte) ou avec la commande `WIN`. Une
   victoire rapporte de l'expérience (celle des monstres, bonus de groupe, sagesse, partage selon le niveau ;
   les niveaux passés sont montés), des kamas (selon la prospection) et des objets (table `monster_drops`, 2 970 objets possibles sur 788 monstres :

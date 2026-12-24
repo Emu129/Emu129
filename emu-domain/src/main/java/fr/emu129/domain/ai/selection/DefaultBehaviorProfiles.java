@@ -1,6 +1,8 @@
 package fr.emu129.domain.ai.selection;
 
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -15,7 +17,9 @@ import fr.emu129.domain.spell.SpellLevel;
  * Les groupes de comportements par défaut : ceux donnés à certains monstres, sinon déduits de leurs sorts.
  * <ul>
  *     <li>des sorts de soin : soutien dès qu'un allié est sous la moitié de sa vie ;</li>
- *     <li>que des attaques à distance (portée minimale de 2 ou plus) : distance, sinon mêlée.</li>
+ *     <li>ni attaque ni affaiblissement, mais des invocations : invocateur ;</li>
+ *     <li>ni attaque ni affaiblissement, mais des soins ou des bonus : soutien ;</li>
+ *     <li>que des attaques qui portent loin (ou pas au contact) : distance, sinon mêlée.</li>
  * </ul>
  */
 public final class DefaultBehaviorProfiles implements BehaviorProfiles {
@@ -23,17 +27,14 @@ public final class DefaultBehaviorProfiles implements BehaviorProfiles {
     /** Sous cette part de sa vie, un monstre fuyard s'enfuit. */
     public static final int FLEE_BELOW_PERCENT = 50;
 
+    /** À partir de cette portée, une attaque se lance de loin. */
+    public static final int RANGED_REACH = 8;
     private static final BehaviorProfile HIT_AND_RUN = BehaviorProfile.always(BehaviorKind.MELEE)
             .first(Conditions.lifeBelow(FLEE_BELOW_PERCENT), BehaviorKind.COWARD);
     private static final BehaviorProfile PASSIVE = BehaviorProfile.always(BehaviorKind.PASSIVE);
 
     /** Monstres au comportement connu, par numéro de monstre. */
-    private static final Map<Integer, BehaviorProfile> KNOWN = Map.of(
-            43, HIT_AND_RUN, // Tofu
-            98, HIT_AND_RUN, // Tofu
-            111, HIT_AND_RUN, // Tofu Maléfique
-            252, PASSIVE // Coffre au trésor
-    );
+    private static final Map<Integer, BehaviorProfile> KNOWN = known();
 
     private final Map<Integer, BehaviorProfile> known;
 
@@ -54,13 +55,45 @@ public final class DefaultBehaviorProfiles implements BehaviorProfiles {
         return inferred(fighter.spells().values());
     }
 
+    private static Map<Integer, BehaviorProfile> known() {
+        Map<Integer, BehaviorProfile> profiles = new HashMap<>();
+        profiles.put(252, PASSIVE); // Coffre au trésor
+        // Les tofus, d'Incarnam au Tofulailler
+        List.of(43, 98, 111, 794, 796, 801, 805, 806, 807, 841, 868, 970, 2788)
+                .forEach(tofu -> profiles.put(tofu, HIT_AND_RUN));
+        // Les pissenlits, archimonstre compris
+        List.of(79, 979, 2348).forEach(dandelion -> profiles.put(dandelion, HIT_AND_RUN));
+        return Map.copyOf(profiles);
+    }
+
     static BehaviorProfile inferred(Collection<SpellLevel> spells) {
-        boolean rangedOnly = spells.stream().anyMatch(SpellRole.ATTACK::matches)
-                && spells.stream().filter(SpellRole.ATTACK::matches).allMatch(spell -> spell.range().min() >= 2);
-        BehaviorProfile profile = BehaviorProfile.always(rangedOnly ? BehaviorKind.RANGED : BehaviorKind.MELEE);
-        if (spells.stream().anyMatch(SpellRole.HEAL::matches)) {
+        BehaviorProfile profile = BehaviorProfile.always(fallback(spells));
+        if (has(spells, SpellRole.HEAL)) {
             profile = profile.first(Conditions.allyLifeBelow(Behaviors.HEAL_BELOW_PERCENT), BehaviorKind.SUPPORT);
         }
         return profile;
+    }
+
+    private static BehaviorKind fallback(Collection<SpellLevel> spells) {
+        if (!has(spells, SpellRole.ATTACK)) {
+            if (has(spells, SpellRole.HINDER)) {
+                return BehaviorKind.MELEE;
+            }
+            if (has(spells, SpellRole.SUMMON)) {
+                return BehaviorKind.SUMMONER;
+            }
+            return has(spells, SpellRole.HEAL) || has(spells, SpellRole.BOOST) ? BehaviorKind.SUPPORT
+                    : BehaviorKind.MELEE;
+        }
+        return spells.stream().filter(SpellRole.ATTACK::matches).allMatch(DefaultBehaviorProfiles::fromAfar)
+                ? BehaviorKind.RANGED : BehaviorKind.MELEE;
+    }
+
+    private static boolean has(Collection<SpellLevel> spells, SpellRole role) {
+        return spells.stream().anyMatch(role::matches);
+    }
+
+    private static boolean fromAfar(SpellLevel spell) {
+        return spell.range().min() >= 2 || spell.range().max() >= RANGED_REACH;
     }
 }

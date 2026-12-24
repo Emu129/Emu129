@@ -96,6 +96,8 @@ import fr.emu129.domain.world.PathStep;
  */
 public final class FightService implements FightUseCase {
 
+    private static final System.Logger LOGGER = System.getLogger(FightService.class.getName());
+
     /** Temps de placement, comme sur les serveurs officiels. */
     public static final Duration PLACEMENT_TIME = Duration.ofSeconds(45);
     /** Temps d'un tour de joueur. */
@@ -622,12 +624,19 @@ public final class FightService implements FightUseCase {
         if (next.isEmpty()) {
             return;
         }
-        Fighter fighter = next.get();
+        int turn = fight.turnCount();
+        if (!attempt("turn of fighter " + next.get().id(), () -> playTurn(running, next.get(), turn))) {
+            // Le combat ne doit pas rester figé : ce tour est écourté et la main passe au suivant.
+            endTurnAfter(MONSTER_TURN_TIME, running, turn);
+        }
+    }
+
+    private void playTurn(Running running, Fighter fighter, int turn) {
+        Fight fight = running.fight();
         showEndedBuffs(running);
         notifyPlayers(running, new GameNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis()));
         running.challenges().ifPresent(challenges -> showChallenges(running,
                 challenges.turnStarted(fight, fighter.id())));
-        int turn = fight.turnCount();
         List<Mark> expired = fight.takeExpiredMarks();
         if (!expired.isEmpty()) {
             notifyPlayers(running, new GameNotification.MarksRemoved(expired));
@@ -664,13 +673,33 @@ public final class FightService implements FightUseCase {
                 return;
             }
         }
+        endTurnAfter(wait, running, turn);
+    }
+
+    /** Passe la main au bout de ce temps, si ce tour est toujours en cours. */
+    private void endTurnAfter(Duration wait, Running running, int turn) {
         scheduler.schedule(wait, () -> {
             synchronized (running) {
-                if (running.active() && fight.turnCount() == turn) {
+                if (running.active() && running.fight().turnCount() == turn) {
                     endTurn(running);
                 }
             }
         });
+    }
+
+    /**
+     * Joue une étape du combat ; une erreur est notée et n'empêche pas la suite.
+     *
+     * @return faux si l'étape a échoué
+     */
+    private static boolean attempt(String step, Runnable action) {
+        try {
+            action.run();
+            return true;
+        } catch (RuntimeException failure) {
+            LOGGER.log(System.Logger.Level.ERROR, "Fight step failed: " + step, failure);
+            return false;
+        }
     }
 
     /**
@@ -713,28 +742,32 @@ public final class FightService implements FightUseCase {
     }
 
     private void endTurn(Running running) {
-        Fight fight = running.fight();
-        Optional<Fighter> current = fight.current();
-        if (current.isPresent()) {
-            Fighter fighter = current.get();
-            fight.finishMove(fighter.id());
-            running.challenges().ifPresent(challenges -> showChallenges(running,
-                    challenges.turnEnded(fight, running.grid(), fighter.id())));
-            List<SpellCasting.Event> lasting = SpellCasting.endTurn(fight, fighter.id());
-            if (!lasting.isEmpty()) {
-                notifyPlayers(running, new GameNotification.LastingEffectsTriggered(fighter.id(), lasting));
-                running.challenges().ifPresent(challenges -> showChallenges(running,
-                        challenges.effectsApplied(fight, fighter.id(), lasting)));
-                showEndedBuffs(running);
-                Optional<FightTeam> winner = fight.winner();
-                if (winner.isPresent()) {
-                    finishWith(running, winner.get());
-                    return;
-                }
-            }
-            notifyPlayers(running, new GameNotification.TurnEnded(fighter.id(), fight.fighters()));
+        running.fight().current().ifPresent(fighter ->
+                attempt("end of turn of fighter " + fighter.id(), () -> closeTurn(running, fighter)));
+        if (running.active()) {
+            beginTurn(running);
         }
-        beginTurn(running);
+    }
+
+    /** Fin du tour d'un combattant : challenges et effets de fin de tour, qui peuvent terminer le combat. */
+    private void closeTurn(Running running, Fighter fighter) {
+        Fight fight = running.fight();
+        fight.finishMove(fighter.id());
+        running.challenges().ifPresent(challenges -> showChallenges(running,
+                challenges.turnEnded(fight, running.grid(), fighter.id())));
+        List<SpellCasting.Event> lasting = SpellCasting.endTurn(fight, fighter.id());
+        if (!lasting.isEmpty()) {
+            notifyPlayers(running, new GameNotification.LastingEffectsTriggered(fighter.id(), lasting));
+            running.challenges().ifPresent(challenges -> showChallenges(running,
+                    challenges.effectsApplied(fight, fighter.id(), lasting)));
+            showEndedBuffs(running);
+            Optional<FightTeam> winner = fight.winner();
+            if (winner.isPresent()) {
+                finishWith(running, winner.get());
+                return;
+            }
+        }
+        notifyPlayers(running, new GameNotification.TurnEnded(fighter.id(), fight.fighters()));
     }
 
     @Override
@@ -1102,6 +1135,11 @@ public final class FightService implements FightUseCase {
     }
 
     private void finishWith(Running running, FightTeam winner) {
+        attempt("results", () -> shareResults(running, winner));
+        close(running, Optional.of(winner));
+    }
+
+    private void shareResults(Running running, FightTeam winner) {
         Fight fight = running.fight();
         running.challenges().ifPresent(challenges -> showChallenges(running, challenges.fightEnded(fight, winner)));
         Map<Long, FightRewards.Reward> rewards = winner == FightTeam.CHALLENGERS && fight.type() == FightType.PVM
@@ -1114,7 +1152,6 @@ public final class FightService implements FightUseCase {
         notifyPlayers(running, new GameNotification.FightEnded(
                 Duration.between(running.startedAt(), clock.instant()).toMillis(), running.starBonus(),
                 running.initiatorId(), results));
-        close(running, Optional.of(winner));
     }
 
     /** Les joueurs vainqueurs (sauf ceux qui ont abandonné) se partagent expérience, kamas et objets. */
@@ -1142,7 +1179,7 @@ public final class FightService implements FightUseCase {
         int bonus = running.starBonus() + running.challenges().map(FightChallenges::bonus).orElse(0);
         Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, defeated, loot, EXPERIENCE_RATE,
                 bonus, random);
-        rewards.forEach((fighterId, reward) -> {
+        rewards.forEach((fighterId, reward) -> attempt("reward of fighter " + fighterId, () -> {
             CharacterId id = new CharacterId(fighterId);
             int riderLevel = progressions.find(id).map(character -> character.level().value()).orElse(1);
             progressions.gainExperience(id, riderExperience.keep(id, riderLevel, reward.experience()));
@@ -1150,9 +1187,9 @@ public final class FightService implements FightUseCase {
                 gifts.giveKamas(id, reward.kamas());
             }
             reward.items().forEach((templateId, quantity) -> gifts.giveItem(id, templateId, quantity, false));
-        });
-        winners.forEach(winner -> victoryListeners.forEach(listener ->
-                listener.accept(new CharacterId(winner.id()), Map.copyOf(defeatedSpecies))));
+        }));
+        winners.forEach(winner -> victoryListeners.forEach(listener -> attempt("victory of fighter " + winner.id(),
+                () -> listener.accept(new CharacterId(winner.id()), Map.copyOf(defeatedSpecies)))));
         return rewards;
     }
 
@@ -1168,10 +1205,6 @@ public final class FightService implements FightUseCase {
     }
 
     /**
-     * Le combat s'arrête : les joueurs reviennent sur la carte, là où ils se tenaient au début ; le groupe y
-     * revient aussi s'il n'a pas été vaincu.
-     */
-    /**
      * Fin du combat : chacun retrouve la carte. Un perdant d'un combat contre des monstres ou d'une agression revient
      * à son point de sauvegarde ; après un défi, chacun garde la vie qu'il avait avant. Les vainqueurs d'une salle de
      * donjon passent dans la salle suivante.
@@ -1182,7 +1215,7 @@ public final class FightService implements FightUseCase {
         Fight fight = running.fight();
         fight.finish();
         running.deactivate();
-        removeFlags(running);
+        attempt("flags", () -> removeFlags(running));
         // Victoire dans une salle de donjon : les vainqueurs passent ensemble à la salle suivante.
         Optional<MapPosition> nextRoom = fight.type() == FightType.PVM
                 && winner.filter(team -> team == FightTeam.CHALLENGERS).isPresent()
@@ -1190,20 +1223,8 @@ public final class FightService implements FightUseCase {
                 : Optional.empty();
         for (Fighter fighter : fight.fighters()) {
             if (fighter.isPlayer() && !fight.isSummon(fighter.id()) && !running.departed(fighter.id())) {
-                CharacterId id = new CharacterId(fighter.id());
-                fightsByCharacter.remove(id, running);
-                boolean lost = winner.map(team -> team != fighter.team()).orElse(true);
-                boolean keepsLife = fight.type() != FightType.CHALLENGE;
-                if (lost && keepsLife) {
-                    // Défaite (ou fuite) : retour au point de sauvegarde, avec ce qui lui reste de vie.
-                    MapPosition savePoint = savePoints.sendBack(id);
-                    presence.find(id).ifPresentOrElse(
-                            player -> rejoinMap(player, fighter, Optional.of(savePoint), true),
-                            () -> keepLife(id, fighter));
-                } else {
-                    nextRoom.ifPresent(room -> dungeons.orElseThrow().enter(id, room));
-                    presence.find(id).ifPresent(player -> rejoinMap(player, fighter, nextRoom, keepsLife));
-                }
+                fightsByCharacter.remove(new CharacterId(fighter.id()), running);
+                attempt("return of fighter " + fighter.id(), () -> sendBack(fight, fighter, winner, nextRoom));
             }
         }
         fight.group().ifPresent(group -> {
@@ -1214,6 +1235,22 @@ public final class FightService implements FightUseCase {
                         .ifPresent(respawned -> showGroup(running.map(), respawned)));
             }
         });
+    }
+
+    private void sendBack(Fight fight, Fighter fighter, Optional<FightTeam> winner, Optional<MapPosition> nextRoom) {
+        CharacterId id = new CharacterId(fighter.id());
+        boolean lost = winner.map(team -> team != fighter.team()).orElse(true);
+        boolean keepsLife = fight.type() != FightType.CHALLENGE;
+        if (lost && keepsLife) {
+            // Défaite (ou fuite) : retour au point de sauvegarde, avec ce qui lui reste de vie.
+            MapPosition savePoint = savePoints.sendBack(id);
+            presence.find(id).ifPresentOrElse(
+                    player -> rejoinMap(player, fighter, Optional.of(savePoint), true),
+                    () -> keepLife(id, fighter));
+        } else {
+            nextRoom.ifPresent(room -> dungeons.orElseThrow().enter(id, room));
+            presence.find(id).ifPresent(player -> rejoinMap(player, fighter, nextRoom, keepsLife));
+        }
     }
 
     private void showGroup(GameMap map, MonsterGroup group) {

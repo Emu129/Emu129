@@ -471,11 +471,21 @@ final class InGameHandler {
     void leave() {
         if (inGame) {
             inGame = false;
-            useCases.fight().disconnect(character.id());
-            useCases.exchange().leave(character.id());
-            mounts.leavePark();
-            useCases.party().leave(character.id());
-            useCases.leaveGame().leaveGame(character.id());
+            attempt("fight", () -> useCases.fight().disconnect(character.id()));
+            attempt("exchange", () -> useCases.exchange().leave(character.id()));
+            attempt("mount park", mounts::leavePark);
+            attempt("dialog", () -> useCases.talkToNpc().leaveDialog(character.id()));
+            attempt("party", () -> useCases.party().leave(character.id()));
+            attempt("map", () -> useCases.leaveGame().leaveGame(character.id()));
+        }
+    }
+
+    /** Une étape du départ : son échec est noté, mais ne laisse pas le personnage en jeu. */
+    private void attempt(String step, Runnable action) {
+        try {
+            action.run();
+        } catch (RuntimeException failure) {
+            LOGGER.error("{} failed to leave: {}", character.name().value(), step, failure);
         }
     }
 

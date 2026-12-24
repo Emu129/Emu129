@@ -148,6 +148,7 @@ class GameSessionTest {
     private BankOpening bankOpening = new BankOpening.TooExpensive(3);
     private final List<String> progression = new ArrayList<>();
     private final List<String> fightCalls = new ArrayList<>();
+    private boolean fightLeaveFails;
     private final List<String> partyCalls = new ArrayList<>();
     private final List<String> objectCalls = new ArrayList<>();
     private final FakeMountUseCase mounts = new FakeMountUseCase();
@@ -581,6 +582,9 @@ class GameSessionTest {
                     @Override
                     public void disconnect(CharacterId characterId) {
                         fightCalls.add("disconnect");
+                        if (fightLeaveFails) {
+                            throw new IllegalStateException("Simulated failure");
+                        }
                     }
 
                     @Override
@@ -1075,8 +1079,11 @@ class GameSessionTest {
         session.onMessage("BM*|!admin|");
         assertThat(sink.sent()).endsWith("BAT2Console ouverte.", "cs<font color='#00a0c0'>Bonne partie.</font>");
 
+        // Une étape du départ qui échoue ne laisse pas le personnage sur la carte.
+        fightLeaveFails = true;
         session.onDisconnected();
         assertThat(left).containsExactly(CRA.id());
+        assertThat(fightCalls).endsWith("disconnect");
     }
 
     @Test

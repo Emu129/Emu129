@@ -19,6 +19,7 @@ import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
+import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
 import fr.emu129.application.port.in.mount.MountUseCase;
@@ -57,7 +58,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            MountUseCase mounts,
                            ChatCommandUseCase chatCommands,
                            QuestJournalUseCase quests,
-                           ChooseTitleUseCase titles) {
+                           ChooseTitleUseCase titles,
+                           ManageEquipmentSetsUseCase equipmentSets) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -87,5 +89,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(chatCommands, "chatCommands");
         Objects.requireNonNull(quests, "quests");
         Objects.requireNonNull(titles, "titles");
+        Objects.requireNonNull(equipmentSets, "equipmentSets");
     }
 }

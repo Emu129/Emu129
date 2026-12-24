@@ -18,6 +18,7 @@ import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.DungeonRepository;
 import fr.emu129.application.port.out.EncyclopediaSource;
 import fr.emu129.application.port.out.EncyclopediaTexts;
+import fr.emu129.application.port.out.EquipmentSetRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameTicketStore;
@@ -87,10 +88,12 @@ import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.item.EquipmentSetsService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.LivingItemsService;
 import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.item.PetCare;
+import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.TalkToNpcService;
@@ -389,6 +392,12 @@ class ApplicationConfiguration {
                                                   ItemTemplateRepository itemTemplates, Consumables consumables,
                                                   CharacterQuestRepository quests, PetCare pets) {
         return new ManageInventoryService(presence, inventories, itemTemplates, consumables, quests, pets);
+    }
+
+    @Bean
+    EquipmentSetsService equipmentSetsService(EquipmentSetRepository sets, Inventories inventories,
+                                              PresenceRegistry presence, CharacterQuestRepository quests) {
+        return new EquipmentSetsService(sets, inventories, presence, new Wearers(quests));
     }
 
     /** Les familiers dévorent l'âme des monstres vaincus, et souffrent des défaites. */

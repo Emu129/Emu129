@@ -11,7 +11,9 @@ import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.out.MountNotice;
+import fr.emu129.domain.item.EquipmentSet;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountId;
@@ -142,6 +144,7 @@ class GameSessionTest {
     private final List<CharacterId> left = new ArrayList<>();
     private final List<String> livingItemRequests = new ArrayList<>();
     private int wornTitle;
+    private Optional<EquipmentSet> equipmentSet = Optional.empty();
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
@@ -674,6 +677,34 @@ class GameSessionTest {
                         wornTitle = titleId.orElse(0);
                         return true;
                     }
+                }, new ManageEquipmentSetsUseCase() {
+                    @Override
+                    public List<EquipmentSet> sets(CharacterId characterId) {
+                        return equipmentSet.stream().toList();
+                    }
+
+                    @Override
+                    public boolean edit(CharacterId characterId, int number, int icon, String name) {
+                        equipmentSet = Optional.of(new EquipmentSet(number, icon, name, List.of(
+                                new EquipmentSet.Piece(EquipmentSlot.HAT, new ItemId(26), 8243,
+                                        List.of(ItemEffect.fixed(125, 20))))));
+                        return true;
+                    }
+
+                    @Override
+                    public boolean saveWorn(CharacterId characterId, int number) {
+                        return false;
+                    }
+
+                    @Override
+                    public void delete(CharacterId characterId, int number) {
+                        equipmentSet = Optional.empty();
+                    }
+
+                    @Override
+                    public Result equip(CharacterId characterId, int number) {
+                        return new Result.Equipped(List.of(8243, 39));
+                    }
                 }), connections);
     }
 
@@ -838,6 +869,27 @@ class GameSessionTest {
 
         session.onMessage("nt0");
         assertThat(sink.sent()).last().isEqualTo("nT0|1:1*Bou,3:3*");
+    }
+
+    @Test
+    void quickEquipmentShowsEverySlotThenEditsEquipsAndDeletesASet() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+
+        session.onMessage("xG");
+        assertThat(sink.sent()).endsWith("xC22|0", "xC23|0").contains("xC0|0");
+
+        session.onMessage("xE4|12|Sagesse, PP");
+        assertThat(sink.sent()).last().isEqualTo("xC4|12|Sagesse, PP|1a~2033~1~6~7d#14#0#0#0d0+20;");
+
+        session.onMessage("xL4");
+        assertThat(sink.sent()).last().isEqualTo("xL4|8243,39");
+
+        session.onMessage("xD4");
+        assertThat(sink.sent()).last().isEqualTo("xC4|0");
     }
 
     @Test

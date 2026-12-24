@@ -252,10 +252,12 @@ final class InGameMapper {
 
     static ItemView toItem(Item item) {
         return new ItemView(item.id().value(), item.template().id(), item.quantity(), positionOf(item.slot()),
-                item.effects().stream()
-                        .filter(effect -> !effect.isHidden())
-                        .map(InGameMapper::toEffect)
-                        .toList());
+                toEffects(item.effects()));
+    }
+
+    /** Les effets d'un objet possédé, sans ceux que le client ne doit pas voir. */
+    static List<ItemView.Effect> toEffects(List<ItemEffect> effects) {
+        return effects.stream().filter(effect -> !effect.isHidden()).map(InGameMapper::toEffect).toList();
     }
 
     static InGameResponse.ShopItems.ShopItem toShopItem(ItemTemplate template) {

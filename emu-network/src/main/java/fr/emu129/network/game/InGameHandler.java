@@ -109,6 +109,7 @@ final class InGameHandler {
     /** Rechargé quand un maître du jeu le renomme. */
     private volatile PlayerCharacter character;
     private final MountHandler mounts;
+    private final EquipmentSetHandler equipmentSets;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -123,6 +124,7 @@ final class InGameHandler {
         this.selected = Objects.requireNonNull(selected, "selected");
         this.character = selected.character();
         this.mounts = new MountHandler(sink, useCases.mounts(), character.id());
+        this.equipmentSets = new EquipmentSetHandler(sink, useCases.equipmentSets(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -221,6 +223,11 @@ final class InGameHandler {
                     sendTitles();
                 }
             }
+            case GameRequest.EquipmentSetList list -> equipmentSets.sendAll();
+            case GameRequest.EquipmentSetEdition edition -> equipmentSets.edit(edition);
+            case GameRequest.EquipmentSetSave save -> equipmentSets.saveWorn(save.number());
+            case GameRequest.EquipmentSetDeletion deletion -> equipmentSets.delete(deletion.number());
+            case GameRequest.EquipmentSetEquip equip -> equipmentSets.equip(equip.number());
             case GameRequest.QuestList list -> sink.send(new InGameResponse.QuestList(
                     useCases.quests().journal(character.id()).stream()
                             .map(entry -> new InGameResponse.QuestList.QuestEntry(entry.questId(), entry.finished()))

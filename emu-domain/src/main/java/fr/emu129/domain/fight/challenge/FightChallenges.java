@@ -25,6 +25,7 @@ import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.SpellCasting.EffectKind;
 import fr.emu129.domain.fight.SpellCasting.Event;
 import fr.emu129.domain.fight.Statistic;
+import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 
@@ -42,6 +43,11 @@ import fr.emu129.domain.spell.SpellLevel;
  */
 public final class FightChallenges {
 
+    /** Écart de niveau à partir duquel le joueur le plus faible est une mule. */
+    private static final int MULE_LEVEL_GAP = 10;
+    /** Tours laissés pour achever un allié contaminé. */
+    private static final int CONTAMINATION_TURNS = 3;
+
     private final Map<ChallengeType, Tracked> tracked = new EnumMap<>(ChallengeType.class);
     private final RandomGenerator random;
 
@@ -52,6 +58,8 @@ public final class FightChallenges {
     private final Map<Long, Long> attackerOf = new HashMap<>();
     private final Map<Long, Integer> kills = new HashMap<>();
     private final Set<Long> attacked = new HashSet<>();
+    /** Tours commencés par chaque allié depuis qu'il a perdu de la vie. */
+    private final Map<Long, Integer> contaminated = new HashMap<>();
     private Element element;
     private Long focused;
 
@@ -78,12 +86,15 @@ public final class FightChallenges {
         Objects.requireNonNull(fight, "fight");
         Objects.requireNonNull(random, "random");
         List<Fighter> allies = allies(fight);
-        int enemies = enemies(fight).size();
         boolean bothSexes = allies.stream().map(FightChallenges::gender).flatMap(Optional::stream)
                 .distinct().count() > 1;
+        Set<Integer> knownSpells = new HashSet<>();
+        allies.forEach(ally -> knownSpells.addAll(ally.spells().keySet()));
+        ChallengeType.Teams teams = new ChallengeType.Teams(allies.size(), enemies(fight).size(), bothSexes,
+                hasMule(allies), knownSpells);
         List<ChallengeType> candidates = new ArrayList<>();
         for (ChallengeType type : ChallengeType.values()) {
-            if (type.fits(allies.size(), enemies, bothSexes)) {
+            if (type.fits(teams)) {
                 candidates.add(type);
             }
         }
@@ -146,7 +157,16 @@ public final class FightChallenges {
         if (isAlly(fight, fighter.get()) && running(ChallengeType.UNPREDICTABLE)) {
             designate(fight, ChallengeType.UNPREDICTABLE, updates);
         }
+        countContaminatedTurn(fighterId, updates);
         return updates;
+    }
+
+    /** Un allié qui a perdu de la vie doit tomber avant d'avoir joué trois tours de plus. */
+    private void countContaminatedTurn(long fighterId, List<ChallengeUpdate> updates) {
+        Integer turns = contaminated.computeIfPresent(fighterId, (id, played) -> played + 1);
+        if (turns != null && turns > CONTAMINATION_TURNS) {
+            fail(ChallengeType.CONTAMINATION, updates);
+        }
     }
 
     /** Le tour de ce combattant se termine normalement (temps écoulé ou tour passé), déplacement achevé. */
@@ -191,6 +211,12 @@ public final class FightChallenges {
         if (killsThisTurn == 1) {
             fail(ChallengeType.TWO_FOR_ONE, updates);
         }
+        for (ChallengeType type : ChallengeType.values()) {
+            if (type.requiredSpell().isPresent()
+                    && fight.couldHaveCast(fighterId, type.requiredSpell().getAsInt())) {
+                fail(type, updates);
+            }
+        }
         return updates;
     }
 
@@ -214,6 +240,7 @@ public final class FightChallenges {
         int spellId = level.spellId();
         boolean byCharacter = casterId == owner;
         if (byCharacter) {
+            fail(spellId == Weapon.SPELL_ID ? ChallengeType.MYSTIC : ChallengeType.BARBARIAN, updates);
             if (!spellsOfFight.computeIfAbsent(owner, id -> new HashSet<>()).add(spellId)) {
                 fail(ChallengeType.THRIFTY, updates);
             }
@@ -314,6 +341,7 @@ public final class FightChallenges {
             if (event instanceof Event.LifeChanged changed && changed.delta() < 0
                     && fight.fighter(changed.fighterId()).map(hurt -> isAlly(fight, hurt)).orElse(false)) {
                 fail(ChallengeType.UNTOUCHABLE, updates);
+                contaminated.putIfAbsent(changed.fighterId(), 0);
             }
             if (event instanceof Event.Died died) {
                 fight.fighter(died.fighterId()).ifPresent(dead -> died(fight, dead, actorId, updates));
@@ -324,6 +352,7 @@ public final class FightChallenges {
 
     private void died(Fight fight, Fighter dead, long actorId, List<ChallengeUpdate> updates) {
         if (isAlly(fight, dead)) {
+            contaminated.remove(dead.id());
             fail(ChallengeType.SURVIVOR, updates);
             fail(ChallengeType.PROTECT_YOUR_MULES, updates);
             return;
@@ -394,6 +423,7 @@ public final class FightChallenges {
         int lowest = allies(fight).stream().mapToInt(Fighter::level).min().orElse(0);
         if (killerFighter.get().level() > lowest) {
             fail(ChallengeType.LITTLE_ONES_FIRST, updates);
+            fail(ChallengeType.MULES_FIRST, updates);
         }
         kills.merge(killer, 1, Integer::sum);
         if (killer == ownerOf(fight, turnFighter) && ++killsThisTurn > 2) {
@@ -491,6 +521,12 @@ public final class FightChallenges {
 
     private static List<Fighter> enemies(Fight fight) {
         return fight.fighters().stream().filter(fighter -> isEnemy(fight, fighter)).toList();
+    }
+
+    /** Le joueur le plus faible a plus de dix niveaux de moins que le suivant. */
+    private static boolean hasMule(List<Fighter> allies) {
+        List<Integer> levels = allies.stream().map(Fighter::level).distinct().sorted().toList();
+        return levels.size() > 1 && levels.get(1) - levels.getFirst() > MULE_LEVEL_GAP;
     }
 
     private static Optional<Gender> gender(Fighter fighter) {

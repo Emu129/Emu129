@@ -31,6 +31,7 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.SpellCasting.Event;
+import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -257,6 +258,158 @@ class FightChallengesTest {
         assertThat(challenges.turnStarted(fight, -2)).isEmpty();
         assertThat(challenges.turnStarted(fight, -1))
                 .containsExactly(new ChallengeUpdate.Failed(ChallengeType.BLITZKRIEG));
+    }
+
+    // ------------------------------------------------------------------ sorts demandés, armes, contamination, mules
+
+    /** Cawotte : 3 PA, cinq tours de relance. */
+    private static final SpellLevel CARROT = new SpellLevel(367, 1, 1, 3,
+            new SpellLevel.CastRange(0, 8, false, false, false, false), 0, 0, false,
+            new SpellLevel.CastLimits(0, 0, 5), List.of(effect(185)), List.of(), Set.of(), Set.of());
+
+    private static Fighter knowing(Fighter fighter, SpellLevel spell) {
+        return new Fighter(fighter.id(), fighter.team(), fighter.combatant(), fighter.level(), fighter.cellId(),
+                fighter.life(), fighter.maxLife(), fighter.actionPoints(), fighter.movementPoints(),
+                fighter.initiative(), fighter.resistances(), fighter.stats(), Map.of(spell.spellId(), spell),
+                fighter.ready(), fighter.dead());
+    }
+
+    private static Set<ChallengeType> drawable(Fighter... fighters) {
+        Set<ChallengeType> drawn = EnumSet.noneOf(ChallengeType.class);
+        for (int seed = 0; seed < 600; seed++) {
+            FightChallenges.draw(started(fighters), 2, new SplittableRandom(seed)).challenges()
+                    .forEach(challenge -> drawn.add(challenge.type()));
+        }
+        return drawn;
+    }
+
+    @Test
+    void everyChallengeOfTheClientIsTracked() {
+        assertThat(ChallengeType.values()).hasSize(46);
+        assertThat(ChallengeType.values()).extracting(ChallengeType::id).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void aSpellChallengeIsOnlyDrawnWhenSomeoneKnowsTheSpell() {
+        Fighter player = player(PLAYER, Gender.MALE, 10, 200);
+
+        assertThat(drawable(player, monster(-1, 2, 260))).doesNotContain(ChallengeType.GARDENER,
+                ChallengeType.GRAVEDIGGER, ChallengeType.CASINO_ROYAL, ChallengeType.ARACHNOPHILE);
+        assertThat(drawable(knowing(player, CARROT), monster(-1, 2, 260))).contains(ChallengeType.GARDENER)
+                .doesNotContain(ChallengeType.GRAVEDIGGER);
+    }
+
+    @Test
+    void theMulesChallengeNeedsAPlayerFarBelowTheOthers() {
+        Fighter strong = player(PLAYER, Gender.MALE, 50, 200);
+
+        assertThat(drawable(strong, player(FRIEND, Gender.MALE, 40, 202), monster(-1, 2, 260)))
+                .contains(ChallengeType.CONTAMINATION).doesNotContain(ChallengeType.MULES_FIRST);
+        assertThat(drawable(strong, player(FRIEND, Gender.MALE, 39, 202), monster(-1, 2, 260)))
+                .contains(ChallengeType.MULES_FIRST);
+        assertThat(drawable(strong, monster(-1, 2, 260)))
+                .doesNotContain(ChallengeType.MULES_FIRST, ChallengeType.CONTAMINATION);
+    }
+
+    @Test
+    void gardenerPlantsACarrotWheneverItCan() {
+        Fight fight = started(knowing(player(PLAYER, Gender.MALE, 10, 200), CARROT), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.GARDENER);
+
+        challenges.turnStarted(fight, PLAYER);
+        fight.recordCast(PLAYER, CARROT, 201);
+        assertThat(challenges.turnEnded(fight, GRID, PLAYER)).isEmpty();
+        fight.beginNextTurn();
+        fight.beginNextTurn();
+        challenges.turnStarted(fight, PLAYER);
+        assertThat(challenges.turnEnded(fight, GRID, PLAYER)).as("still cooling down").isEmpty();
+    }
+
+    @Test
+    void gardenerFailsWhenTheCarrotWasAvailable() {
+        Fight fight = started(knowing(player(PLAYER, Gender.MALE, 10, 200), CARROT), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.GARDENER);
+
+        challenges.turnStarted(fight, PLAYER);
+
+        assertThat(challenges.turnEnded(fight, GRID, PLAYER))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.GARDENER));
+    }
+
+    @Test
+    void whoDoesNotKnowTheSpellCannotFailTheChallenge() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.GARDENER);
+
+        challenges.turnStarted(fight, PLAYER);
+
+        assertThat(challenges.turnEnded(fight, GRID, PLAYER)).isEmpty();
+    }
+
+    @Test
+    void barbarianOnlyStrikesAndMysticOnlyCasts() {
+        SpellLevel closeCombat = level(Weapon.SPELL_ID, effect(97));
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+
+        assertThat(track(fight, ChallengeType.BARBARIAN, ChallengeType.MYSTIC).spellCast(fight, PLAYER,
+                closeCombat, SpellCasting.Kind.NORMAL, hit(fight, -1)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.MYSTIC));
+        assertThat(track(fight, ChallengeType.BARBARIAN, ChallengeType.MYSTIC).spellCast(fight, PLAYER,
+                PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -1)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.BARBARIAN));
+    }
+
+    @Test
+    void aContaminatedAllyMustFallWithinThreeTurns() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), player(FRIEND, Gender.MALE, 10, 202),
+                monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.CONTAMINATION);
+
+        challenges.effectsApplied(fight, -1, hit(fight, FRIEND));
+        for (int turn = 0; turn < 3; turn++) {
+            assertThat(challenges.turnStarted(fight, FRIEND)).isEmpty();
+            assertThat(challenges.turnStarted(fight, PLAYER)).isEmpty();
+        }
+
+        assertThat(challenges.turnStarted(fight, FRIEND))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.CONTAMINATION));
+    }
+
+    @Test
+    void contaminationIsLiftedWhenTheAllyFalls() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), player(FRIEND, Gender.MALE, 10, 202),
+                monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.CONTAMINATION);
+
+        challenges.effectsApplied(fight, -1, hit(fight, FRIEND));
+        challenges.effectsApplied(fight, PLAYER, kill(fight, FRIEND));
+        for (int turn = 0; turn < 5; turn++) {
+            assertThat(challenges.turnStarted(fight, FRIEND)).isEmpty();
+        }
+        assertThat(challenges.fightEnded(fight, FightTeam.CHALLENGERS))
+                .containsExactly(new ChallengeUpdate.Succeeded(ChallengeType.CONTAMINATION));
+    }
+
+    @Test
+    void onlyTheMuleFinishesTheMonsters() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 50, 200), player(FRIEND, Gender.MALE, 10, 202),
+                monster(-1, 2, 260), monster(-2, 4, 262));
+        FightChallenges challenges = track(fight, ChallengeType.MULES_FIRST);
+
+        assertThat(challenges.spellCast(fight, FRIEND, PRESSURE, SpellCasting.Kind.NORMAL, kill(fight, -1)))
+                .isEmpty();
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, kill(fight, -2)))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.MULES_FIRST));
+    }
+
+    @Test
+    void theDevelopersCheatOnlyAsksForVictory() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.DEVELOPERS_CHEAT);
+
+        assertThat(challenges.fightEnded(fight, FightTeam.CHALLENGERS))
+                .containsExactly(new ChallengeUpdate.Succeeded(ChallengeType.DEVELOPERS_CHEAT));
+        assertThat(challenges.bonus()).isEqualTo(1);
     }
 
     // ------------------------------------------------------------------ actions

@@ -28,6 +28,7 @@ import fr.emu129.domain.account.Username;
 import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
@@ -228,5 +229,52 @@ class JdbcInventoryRepositoryTest {
         assertThat(banks.load(owner.accountId()).items().items()).extracting(Item::id).containsExactly(storedBread.id());
         assertThat(banks.load(other).items().items()).singleElement().extracting(Item::quantity).isEqualTo(2);
         assertThat(banks.load(other).kamas()).isEqualTo(Kamas.ZERO);
+    }
+
+    @Test
+    void aRunningCandyIsKept() {
+        ItemTemplate bread = templates.findById(BREAD).orElseThrow();
+        List<ItemEffect> effects = List.of(ItemEffect.fixed(811, 30));
+
+        inventories.add(owner.id(), new ItemDraft(bread, 1, Optional.of(EquipmentSlot.BOOST), effects));
+
+        assertThat(inventories.load(owner.id()).equippedIn(EquipmentSlot.BOOST).orElseThrow().effects())
+                .isEqualTo(effects);
+    }
+
+    /** Recopier la table des objets ne doit faire perdre ni objet, ni effet, ni reprendre un ancien identifiant. */
+    @Test
+    void allowingCandiesKeepsEveryItemOfOlderSaves() {
+        DataSource dataSource = sqlite(saveDirectory.resolve("old.db"));
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").target("15").load().migrate();
+        JdbcTemplate old = new JdbcTemplate(dataSource);
+        old.update("INSERT INTO accounts (id, username, password_hash, nickname) VALUES (1, 'old', 'hash', 'Old')");
+        old.update("INSERT INTO characters (id, account_id, name, breed, gender, level, map_id, cell_id) "
+                + "VALUES (4, 1, 'Ancien', 8, 0, 1, 7411, 311)");
+        old.update("INSERT INTO character_items (id, character_id, template_id, quantity, position) "
+                + "VALUES (7, 4, ?, 1, 6), (9, 4, ?, 12, NULL), (15, 4, ?, 1, NULL)", HAT, BREAD, BREAD);
+        old.update("INSERT INTO character_item_effects (item_id, position, effect_id, min_value, max_value) "
+                + "VALUES (7, 0, 125, 15, 15), (7, 1, 118, 3, 3)");
+        old.update("DELETE FROM character_items WHERE id = 15");
+        SQLiteDataSource unchecked = new SQLiteDataSource();
+        unchecked.setUrl("jdbc:sqlite:" + saveDirectory.resolve("old.db"));
+        JdbcTemplate byHand = new JdbcTemplate(unchecked);
+        byHand.update("INSERT INTO character_items (id, character_id, template_id, quantity) VALUES (12, 99, ?, 1)", HAT);
+        byHand.update("INSERT INTO character_item_effects (item_id, position, effect_id, min_value, max_value) "
+                + "VALUES (12, 0, 125, 1, 1), (13, 0, 125, 1, 1)");
+
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+
+        JdbcInventoryRepository migrated = new JdbcInventoryRepository(JdbcClient.create(dataSource), templates);
+        CharacterId id = new CharacterId(4);
+        assertThat(migrated.load(id).items()).extracting(item -> item.id().value(), Item::quantity, Item::slot,
+                Item::effects).containsExactlyInAnyOrder(
+                tuple(7L, 1, Optional.of(EquipmentSlot.HAT),
+                        List.of(ItemEffect.fixed(125, 15), ItemEffect.fixed(118, 3))),
+                tuple(9L, 12, Optional.empty(), List.of()));
+        assertThat(migrated.add(id, new ItemDraft(templates.findById(BREAD).orElseThrow(), 1, Optional.empty(),
+                List.of(ItemEffect.fixed(110, 5)))).id().value()).isEqualTo(16);
+        old.update("DELETE FROM character_items WHERE id = 7");
+        assertThat(old.queryForList("SELECT item_id FROM character_item_effects", Long.class)).containsExactly(16L);
     }
 }

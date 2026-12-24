@@ -248,7 +248,10 @@ public final class GameMessageParser {
         OptionalInt cell = fields.length > 2
                 ? Numbers.parseInt(fields[2]).map(OptionalInt::of).orElseGet(OptionalInt::empty)
                 : OptionalInt.empty();
-        return new GameRequest.ItemUse(id.get(), cell);
+        OptionalLong target = fields.length > 1
+                ? Numbers.parseLong(fields[1]).map(OptionalLong::of).orElseGet(OptionalLong::empty)
+                : OptionalLong.empty();
+        return new GameRequest.ItemUse(id.get(), target, cell);
     }
 
     /** ER type|cible, parfois suivi d'une cellule. */

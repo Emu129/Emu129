@@ -12,11 +12,13 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryEquipmentSetRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryJobCatalog;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
@@ -43,6 +45,7 @@ import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -134,7 +137,9 @@ class InventoryServicesTest {
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.of(new ForgeCommands(inventories, progressions)));
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
-            new Consumables(presence, lives, progressions, spellbooks, inventories,
+            new Consumables(presence, lives, progressions, spellbooks,
+                    new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence, inventories, 1),
+                    inventories,
                     new Gifts(templates, inventories, new SplittableRandom(1)),
                     new SavePoints(characters, new MapPosition(MAP, 311)),
                     new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
@@ -172,7 +177,7 @@ class InventoryServicesTest {
         manage.moveItem(admin.id(), hat, EquipmentSlot.HAT.position());
         neighbour.received().clear();
 
-        assertThat(manage.useItem(admin.id(), crow, OptionalInt.empty())).isEqualTo(new InventoryResult.Done());
+        assertThat(manage.useItem(admin.id(), crow)).isEqualTo(new InventoryResult.Done());
 
         assertThat(items()).singleElement().satisfies(item -> {
             assertThat(item.id().value()).isEqualTo(hat);
@@ -266,7 +271,7 @@ class InventoryServicesTest {
         console.execute(admin.id(), "ITEM 10958");
         long crow = items().getFirst().id().value();
 
-        assertThat(manage.useItem(admin.id(), crow, OptionalInt.empty()))
+        assertThat(manage.useItem(admin.id(), crow))
                 .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
         assertThat(items()).singleElement().extracting(Item::quantity).isEqualTo(1);
         assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.Information.class);

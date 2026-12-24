@@ -1,5 +1,6 @@
 package fr.emu129.domain.item;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
 
@@ -79,6 +80,32 @@ public sealed interface UseAction {
             if (spellId <= 0) {
                 throw new IllegalArgumentException("Invalid spell " + spellId);
             }
+        }
+    }
+
+    /** Fait oublier un niveau d'un sort et rend les points de sorts qu'il avait coûtés (potions d'oubli). */
+    record ForgetSpellLevel(int spellId) implements UseAction {
+        public ForgetSpellLevel {
+            if (spellId <= 0) {
+                throw new IllegalArgumentException("Invalid spell " + spellId);
+            }
+        }
+    }
+
+    /** Fait oublier un métier (potions d'oubli de métier). */
+    record ForgetJob(int jobId) implements UseAction {
+        public ForgetJob {
+            if (jobId <= 0) {
+                throw new IllegalArgumentException("Invalid job " + jobId);
+            }
+        }
+    }
+
+    /** Donne des bonus pour quelques combats (friandises), écrits dans les effets de l'objet. */
+    record StartBoost(ItemTemplate template, List<ItemEffect> effects) implements UseAction {
+        public StartBoost {
+            Objects.requireNonNull(template, "template");
+            effects = List.copyOf(effects);
         }
     }
 

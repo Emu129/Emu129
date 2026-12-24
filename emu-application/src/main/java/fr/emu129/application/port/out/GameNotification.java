@@ -277,6 +277,15 @@ public sealed interface GameNotification {
     record SpellPointsGained(int points) implements GameNotification {
     }
 
+    /**
+     * Le joueur a oublié un niveau d'un sort (potion d'oubli).
+     *
+     * @param level  niveau qu'avait le sort
+     * @param points points de sorts rendus
+     */
+    record SpellLevelForgotten(int level, int points) implements GameNotification {
+    }
+
     /** L'action est interdite sur la carte où se trouve le joueur (potion de rappel en donjon…). */
     record ForbiddenOnMap() implements GameNotification {
     }

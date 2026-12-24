@@ -677,6 +677,12 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findUseActions(7521)).containsExactly(new UseAction.GiveItem(7518, 1));
         assertThat(templates.findUseActions(2240)).containsExactly(new UseAction.LaunchFirework(2900, 1));
         assertThat(templates.findUseActions(468)).isEmpty();
+        assertThat(templates.findUseActions(1091)).containsExactly(new UseAction.ForgetSpellLevel(102));
+        assertThat(templates.findUseActions(1587)).containsExactly(new UseAction.ForgetJob(2));
+        assertThat(templates.findById(7802).orElseThrow().effects())
+                .containsExactly(ItemEffect.fixed(124, 100), ItemEffect.fixed(811, 30));
+        assertThat(templates.isTargetable(468)).isTrue();
+        assertThat(templates.isTargetable(1587)).isFalse();
     }
 
     @Test

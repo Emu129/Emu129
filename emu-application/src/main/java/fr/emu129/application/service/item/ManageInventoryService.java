@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
@@ -23,6 +24,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.LivingItems;
+import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.Wearer;
 
@@ -75,7 +77,7 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
         }
         Optional<EquipmentSlot> target = EquipmentSlot.fromPosition(position);
-        if (target.isEmpty() && position != BACKPACK) {
+        if (target.isEmpty() && position != BACKPACK || target.equals(Optional.of(EquipmentSlot.BOOST))) {
             return new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT);
         }
         Inventory inventory = inventories.of(characterId);
@@ -138,7 +140,8 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
     }
 
     @Override
-    public InventoryResult useItem(CharacterId characterId, long itemId, OptionalInt cellId) {
+    public InventoryResult useItem(CharacterId characterId, long itemId, OptionalLong targetId,
+                                   OptionalInt cellId) {
         Optional<OnlinePlayer> player = presence.find(characterId);
         if (player.isEmpty()) {
             return new InventoryResult.Refused(InventoryResult.Reason.NOT_IN_GAME);
@@ -160,12 +163,34 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         if (!inventory.meetsConditions(template, wearers.of(player.get()))) {
             return new InventoryResult.Refused(InventoryResult.Reason.CONDITIONS_NOT_MET);
         }
-        Consumables.Outcome outcome = consumables.use(player.get(), use, cellId, () -> inventories.apply(characterId,
+        Optional<OnlinePlayer> beneficiary = beneficiary(player.get(), template, use, targetId);
+        if (beneficiary.isEmpty()) {
+            return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);
+        }
+        Consumables.Outcome outcome = consumables.use(beneficiary.get(), use, cellId, () -> inventories.apply(characterId,
                 inventory, inventory.remove(item.get().id(), 1).orElseThrow()));
         return switch (outcome) {
             case USED -> new InventoryResult.Done();
             case USELESS -> new InventoryResult.Refused(InventoryResult.Reason.USELESS);
             case FORBIDDEN_ON_MAP -> new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP);
         };
+    }
+
+    /**
+     * Celui qui profite de l'objet : l'utilisateur, ou le joueur visé. Il doit être sur la même carte, hors combat, et
+     * l'objet doit pouvoir viser quelqu'un : sans cela, on ferait oublier son métier à un autre. Une fée d'artifice
+     * vise une cellule, même si un joueur s'y trouve.
+     */
+    private Optional<OnlinePlayer> beneficiary(OnlinePlayer user, ItemTemplate template, ItemUse use,
+                                               OptionalLong targetId) {
+        if (targetId.isEmpty() || targetId.getAsLong() == user.character().id().value()
+                || use.actions().stream().anyMatch(UseAction.LaunchFirework.class::isInstance)) {
+            return Optional.of(user);
+        }
+        if (targetId.getAsLong() <= 0 || !templates.isTargetable(template.id())) {
+            return Optional.empty();
+        }
+        return presence.find(new CharacterId(targetId.getAsLong()))
+                .filter(target -> target.mapId() == user.mapId() && !target.fighting());
     }
 }

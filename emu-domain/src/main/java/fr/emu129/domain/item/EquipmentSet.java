@@ -67,7 +67,7 @@ public record EquipmentSet(int number, int icon, String name, List<Piece> pieces
     }
 
     private static List<Piece> wornPieces(Inventory inventory) {
-        return inventory.items().stream().filter(Item::isEquipped)
+        return inventory.items().stream().filter(item -> item.isEquipped() && !item.isBoost())
                 .map(item -> new Piece(item.slot().orElseThrow(), item.id(), item.template().id(), item.effects()))
                 .sorted(Comparator.comparing(Piece::slot))
                 .toList();
@@ -83,7 +83,7 @@ public record EquipmentSet(int number, int icon, String name, List<Piece> pieces
     public List<InventoryChange> fit(Inventory inventory, Wearer wearer) {
         List<InventoryChange> changes = new ArrayList<>();
         Inventory current = inventory;
-        for (Item worn : inventory.items().stream().filter(Item::isEquipped).toList()) {
+        for (Item worn : inventory.items().stream().filter(item -> item.isEquipped() && !item.isBoost()).toList()) {
             if (pieces.stream().noneMatch(piece -> worn.slot().equals(Optional.of(piece.slot())) && piece.is(worn))) {
                 List<InventoryChange> step = moved(current.move(worn.id(), Optional.empty(), wearer)).orElseThrow();
                 changes.addAll(step);

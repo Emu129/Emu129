@@ -3,6 +3,7 @@ package fr.emu129.application.service.fight;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -42,6 +43,7 @@ import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
@@ -629,6 +631,8 @@ class FightServiceTest {
 
     @Test
     void fleeingAChallengeHandsTheVictoryToTheOtherAndKeepsLifeAndPlace() {
+        List<CharacterId> fought = new ArrayList<>();
+        fights.onFightFought(fought::add);
         fights.challenge(player.id(), witness.id());
         fights.answerChallenge(witness.id(), player.id(), true);
         fights.setReady(player.id(), true);
@@ -643,6 +647,7 @@ class FightServiceTest {
                         Tuple.tuple(witness.id().value(), true));
         assertThat(fights.isFighting(player.id())).isFalse();
         assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(fought).as("a challenge does not count").isEmpty();
         assertThat(characters.findById(player.id()).orElseThrow().position())
                 .isEqualTo(new MapPosition(ASTRUB, 100));
         assertThat(characters.findById(player.id()).orElseThrow().lifeLost()).isZero();
@@ -734,6 +739,8 @@ class FightServiceTest {
 
     @Test
     void abandoningAStartedFightSendsOnlyThatPlayerBackAndCostsHimTheRewards() {
+        List<CharacterId> fought = new ArrayList<>();
+        fights.onFightFought(fought::add);
         int fightId = startWithTwoPlaces();
         fights.joinFight(witness.id(), fightId, player.id().value());
         fights.setReady(player.id(), true);
@@ -748,6 +755,7 @@ class FightServiceTest {
 
         witnessConnection.received().clear();
         fights.winFight(player.id());
+        assertThat(fought).as("once each").containsExactly(witness.id(), player.id());
         assertThat(received(witnessConnection, GameNotification.FightEnded.class)).isEmpty();
         GameNotification.FightEnded ended = received(connection, GameNotification.FightEnded.class).getFirst();
         assertThat(ended.results()).filteredOn(result -> result.fighter().id() == witness.id().value())

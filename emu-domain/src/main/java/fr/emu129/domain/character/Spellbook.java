@@ -109,6 +109,11 @@ public final class Spellbook {
         return new Spellbook(result);
     }
 
+    /** Fait perdre un niveau à un sort connu ; vide s'il est inconnu ou déjà au niveau 1. */
+    public Optional<Spellbook> forgetLevel(int spellId) {
+        return find(spellId).filter(slot -> slot.level() > 1).map(slot -> teach(spellId, slot.level() - 1));
+    }
+
     /**
      * Range un sort connu dans une case de la barre ; le sort qui l'occupait en sort.
      *

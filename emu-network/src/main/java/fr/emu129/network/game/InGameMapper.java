@@ -32,6 +32,7 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Keyring;
+import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.Stat;
@@ -212,14 +213,16 @@ final class InGameMapper {
     }
 
     /**
-     * Un effet d'objet possédé. Le client lit la valeur des effets d'Obvijevan et les clefs d'un trousseau dans le
+     * Un effet d'objet possédé. Le client lit la valeur des effets d'Obvijevan les clefs d'un trousseau, les
+     * combats restants d'une friandise, le métier ou le sort d'une potion d'oubli dans le
      * troisième paramètre, et la date du dernier repas en trois paramètres : année, mois (à partir de 0) × 100 + jour,
      * heure × 100 + minute.
      */
     static ItemView.Effect toEffect(ItemEffect effect) {
         return switch (effect.effectId()) {
             case LivingItem.TEMPLATE_EFFECT, LivingItem.MOOD_EFFECT, LivingItem.SKIN_EFFECT,
-                 LivingItem.ITEM_TYPE_EFFECT, LivingItem.EXPERIENCE_EFFECT, Keyring.KEY_EFFECT ->
+                 LivingItem.ITEM_TYPE_EFFECT, LivingItem.EXPERIENCE_EFFECT, Keyring.KEY_EFFECT,
+                 ItemUse.REMAINING_FIGHTS, ItemUse.FORGET_JOB, ItemUse.FORGET_SPELL_LEVEL ->
                     ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
             case Pets.LIFE_EFFECT, Pets.LAST_FOOD_EFFECT ->
                     ItemView.Effect.raw(effect.effectId(), effect.min(), 0, effect.min());

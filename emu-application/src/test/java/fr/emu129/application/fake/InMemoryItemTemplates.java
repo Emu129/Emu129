@@ -21,6 +21,7 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     private final Map<Integer, ItemSet> sets = new TreeMap<>();
     private final Map<Integer, List<UseAction>> useActions = new HashMap<>();
     private final Set<Integer> cosmetics = new HashSet<>();
+    private final Set<Integer> targetables = new HashSet<>();
 
     public InMemoryItemTemplates save(ItemTemplate... added) {
         for (ItemTemplate template : added) {
@@ -53,6 +54,19 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
             cosmetics.add(id);
         }
         return this;
+    }
+
+    /** Pour préparer un test : ces modèles s'utilisent aussi sur un autre joueur. */
+    public InMemoryItemTemplates targetables(int... templateIds) {
+        for (int id : templateIds) {
+            targetables.add(id);
+        }
+        return this;
+    }
+
+    @Override
+    public boolean isTargetable(int templateId) {
+        return targetables.contains(templateId);
     }
 
     @Override

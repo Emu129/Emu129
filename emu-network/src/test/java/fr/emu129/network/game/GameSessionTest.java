@@ -143,6 +143,7 @@ class GameSessionTest {
     private final List<SpeakCommand> spoken = new ArrayList<>();
     private final List<CharacterId> left = new ArrayList<>();
     private final List<String> livingItemRequests = new ArrayList<>();
+    private final List<String> itemTargets = new ArrayList<>();
     private int wornTitle;
     private Optional<EquipmentSet> equipmentSet = Optional.empty();
     private PlayerConnection connection;
@@ -361,7 +362,9 @@ class GameSessionTest {
                     }
 
                     @Override
-                    public InventoryResult useItem(CharacterId characterId, long itemId, OptionalInt cellId) {
+                    public InventoryResult useItem(CharacterId characterId, long itemId, OptionalLong targetId,
+                                                   OptionalInt cellId) {
+                        targetId.ifPresent(target -> itemTargets.add(itemId + " on " + target));
                         if (itemId == 66 && cellId.isPresent()) {
                             connection.notify(new GameNotification.FireworkLaunched(characterId, cellId.getAsInt(),
                                     2900, 2));
@@ -1277,6 +1280,8 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("OCKc~2033~1~6~3ca#0#0#2412,3cc#0#0#3");
         session.onMessage("OU77|");
         assertThat(sink.last()).isEqualTo("Im01;10");
+        session.onMessage("OU77|42");
+        assertThat(itemTargets).containsExactly("77 on 42");
         session.onMessage("OU12");
         assertThat(sink.last()).isEqualTo("OAE");
         // Fée d'artifice : le client vise une cellule, sans cible
@@ -1295,6 +1300,8 @@ class GameSessionTest {
                 OptionalInt.empty())));
         assertThat(sink.sent()).endsWith("OAKOd~2033~2~~", "OQ13|1", "OR13", "Im021;2~8243", "Im045;150",
                 "Ow10|1000", "Oa4|28,2033,,,");
+        connection.notify(new GameNotification.SpellLevelForgotten(4, 3));
+        assertThat(sink.last()).isEqualTo("Im0154;4~3");
     }
 
     @Test

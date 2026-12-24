@@ -123,8 +123,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   servirait à rien reste dans le sac : pain à vie pleine, sort déjà connu, potion de rappel sur la carte de
   sauvegarde, potion d'énergie (l'énergie ne baisse pas encore). Là où le client interdit la téléportation
   (capacités de la carte, donjons…), rappel et potions de cité sont refusés (« Cette action n'est pas autorisée
-  sur cette carte »). Rien ne s'utilise en combat. Pas encore : friandises (bonus de quelques combats),
-  potions d'oubli, de métier, de village alignée, objets d'élevage, utilisation sur un autre joueur.
+  sur cette carte »). Rien ne s'utilise en combat. Les friandises à bonus (Shigekax, Bonbon du Sage…) comptent
+  pendant 5, 20 ou 30 combats, défis exclus, gagnés ou perdus ; une seule à la fois, la nouvelle remplace l'autre.
+  Les potions d'oubli de sort enlèvent un niveau au sort et rendent ses points, celles de métier font oublier le
+  métier. Pains, bières, potions de soin, poissons et viandes s'utilisent aussi sur un autre joueur de la carte
+  (« Cibler »). Pas encore : potions de village aligné (il faut l'alignement), objets d'élevage.
 - Données de combat : tous les sorts du client niveau par niveau (PA, portée, taux de
   coups critiques et d'échecs, limites de lancer, effets normaux et critiques avec leur zone, états requis ou
   interdits) et chaque grade de monstre (vie, PA, PM, initiative, expérience, caractéristiques, résistances,

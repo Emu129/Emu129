@@ -46,6 +46,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
     private final Map<Integer, ItemTemplate> cache = new ConcurrentHashMap<>();
     /** Objets d'apparat, lus au premier besoin. */
     private volatile Set<Integer> cosmetics;
+    private volatile Set<Integer> targetables;
     private volatile ItemSets itemSets;
     private volatile Map<Integer, PetDiet> petDiets;
 
@@ -118,6 +119,16 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
     }
 
     @Override
+    public boolean isTargetable(int templateId) {
+        Set<Integer> loaded = targetables;
+        if (loaded == null) {
+            loaded = Set.copyOf(jdbc.queryForList("SELECT template_id FROM item_targetables", Integer.class));
+            targetables = loaded;
+        }
+        return loaded.contains(templateId);
+    }
+
+    @Override
     public List<UseAction> findUseActions(int templateId) {
         return jdbc.query("SELECT action, first_value, second_value FROM item_use_actions WHERE template_id = ? "
                         + "ORDER BY position",
@@ -132,6 +143,8 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
             return Optional.of(switch (action) {
                 case "TELEPORT" -> new UseAction.Teleport(first, second);
                 case "LEARN_SPELL" -> new UseAction.LearnSpell(first);
+                case "FORGET_SPELL" -> new UseAction.ForgetSpellLevel(first);
+                case "FORGET_JOB" -> new UseAction.ForgetJob(first);
                 case "GIVE_ITEM" -> new UseAction.GiveItem(first, second);
                 case "FIREWORK" -> new UseAction.LaunchFirework(first, second);
                 default -> throw new IllegalArgumentException("unknown action " + action);

@@ -32,4 +32,7 @@ public interface ItemTemplateRepository {
 
     /** Objet d'apparat : il s'utilise pour donner son apparence à l'objet porté au même emplacement. */
     boolean isCosmetic(int templateId);
+
+    /** Le client propose de l'utiliser sur un autre joueur (« Cibler ») : pains, potions de soin, poissons… */
+    boolean isTargetable(int templateId);
 }

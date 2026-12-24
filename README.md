@@ -137,7 +137,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   un allié qui bloque) ou fuir (en échappant d'abord au tacle). Le combat se termine quand une
   équipe est hors de combat, par la fuite (le groupe revient sur la carte) ou avec la commande `WIN`. Une
   victoire rapporte de l'expérience (celle des monstres, bonus de groupe, sagesse, partage selon le niveau ;
-  les niveaux passés sont montés), des kamas (selon la prospection) et des objets (table `monster_drops`, 2 780 objets possibles sur 725 monstres :
+  les niveaux passés sont montés), des kamas (selon la prospection) et des objets (table `monster_drops`, 2 970 objets possibles sur 788 monstres :
   chance selon la prospection de l'équipe, seuil de prospection, maximum par combat). Trente secondes après
   une défaite, un nouveau groupe apparaît sur la carte (le même pour un groupe fixe ; jamais pour un groupe
   posé par un maître du jeu). Étoiles : un groupe gagne une étoile (+20 %) par heure passée sur la carte sans être

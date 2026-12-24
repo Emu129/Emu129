@@ -26,6 +26,18 @@ import fr.emu129.domain.spell.SpellLevel;
 public final class SpellCasting {
 
     private static final int PERCENT = 100;
+    private static final int ELEMENTAL_ARMOR = 265;
+    /** Les armures de Féca et l'élément dont chacune protège ; le client ne le dit que dans leur description. */
+    private static final Map<Integer, Set<Element>> ARMOR_ELEMENTS = Map.of(
+            1, Set.of(Element.FIRE),
+            6, Set.of(Element.EARTH, Element.NEUTRAL),
+            14, Set.of(Element.AIR),
+            18, Set.of(Element.WATER));
+    /** Poison Paralysant du Sadida et de son Dopeul : les poisons de PA des monstres, eux, sont fixes. */
+    private static final Set<Integer> PARALYSING_POISONS = Set.of(200, 2143);
+    /** Châtiment Vitalesque : le client y note l'effet « PDV rendus », sa description dit « augmente la vitalité ». */
+    private static final int LIFE_GIVEN_BACK = 108;
+    private static final int VITALITY_GAINED = 125;
 
     private SpellCasting() {
     }
@@ -96,13 +108,39 @@ public final class SpellCasting {
         boolean critical = criticalRate > 0 && random.nextInt(criticalRate) == 0;
         List<SpellEffect> effects = critical && !level.criticalEffects().isEmpty()
                 ? level.criticalEffects() : level.effects();
-        for (SpellEffect effect : effects) {
-            if (effect.chance() > 0 && random.nextInt(PERCENT) >= effect.chance()) {
-                continue;
-            }
+        for (SpellEffect effect : drawn(effects, random)) {
             apply(fight, grid, caster, level.spellId(), effect, targetCell, random, events);
         }
         return new Outcome.Cast(level, targetCell, critical ? Kind.CRITICAL_HIT : Kind.NORMAL, events, false);
+    }
+
+    /**
+     * Les effets d'un lancer. Ceux qui ont une chance de partir s'excluent : un seul est tiré, selon leurs chances
+     * (Bluff frappe à l'eau ou à l'air, un sort de Xélor rend 1 PA 10 % du temps et rien les 90 autres). Seul de son
+     * espèce, un tel effet part ou non.
+     */
+    static List<SpellEffect> drawn(List<SpellEffect> effects, RandomGenerator random) {
+        List<SpellEffect> uncertain = effects.stream().filter(effect -> effect.chance() > 0).toList();
+        if (uncertain.isEmpty()) {
+            return effects;
+        }
+        int total = uncertain.stream().mapToInt(SpellEffect::chance).sum();
+        int left = random.nextInt(uncertain.size() == 1 ? PERCENT : total);
+        SpellEffect chosen = null;
+        for (SpellEffect effect : uncertain) {
+            if (left >= 0 && left < effect.chance()) {
+                chosen = effect;
+            }
+            left -= effect.chance();
+        }
+        List<SpellEffect> drawn = new ArrayList<>();
+        for (SpellEffect effect : effects) {
+            // le même objet : deux effets identiques ne partent pas ensemble
+            if (effect.chance() <= 0 || effect == chosen) {
+                drawn.add(effect);
+            }
+        }
+        return List.copyOf(drawn);
     }
 
     /** Le n du « 1 chance sur n » d'échec critique : chaque bonus d'échecs critiques le rapproche de 1. */
@@ -164,6 +202,12 @@ public final class SpellCasting {
             }
             return;
         }
+        if (kind instanceof EffectKind.BoostSpell) {
+            // Colère de Iop : le bonus va à celui qui lance le sort, pas à ceux qu'il frappe
+            addBuff(fight, caster, new Buff(caster.id(), spellId, effect, turns(fight, caster, effect),
+                    new Buff.Effect.SpellBoost(effect.param1(), effect.param3())), events);
+            return;
+        }
         List<Fighter> targets = targets(fight, grid, caster, effect, targetCell);
         for (Fighter target : targets) {
             Fighter current = fight.fighter(target.id()).orElse(target);
@@ -205,7 +249,7 @@ public final class SpellCasting {
             if (dodges(fight, grid, caster, hit, random, events)) {
                 return;
             }
-            target = redirected(fight, caster, hit, spellId);
+            target = redirected(fight, caster, hit, spellId, random);
         }
         int roll = roll(fight, caster.id(), effect, random);
         if (kind instanceof EffectKind.Damage || kind instanceof EffectKind.LifeSteal) {
@@ -270,8 +314,7 @@ public final class SpellCasting {
             case EffectKind.StealPoints steal -> removePoints(fight, caster, target, spellId, effect, steal.actionPoints(),
                     true, roll, true, random, events);
             case EffectKind.Armor armor -> addBuff(fight, target, new Buff(caster.id(), spellId,
-                    effect, turns(fight, target, effect), new Buff.Effect.Armor(
-                    roll * (PERCENT + Math.max(0, caster.stats().intelligence())) / PERCENT)), events);
+                    effect, turns(fight, target, effect), armor(spellId, effect, roll, caster, target)), events);
             case EffectKind.Reflect reflect -> addBuff(fight, target, new Buff(caster.id(), spellId,
                     effect, turns(fight, target, effect), new Buff.Effect.Reflect(
                     roll * (PERCENT + Math.max(0, caster.stats().wisdom())) / PERCENT)), events);
@@ -312,12 +355,14 @@ public final class SpellCasting {
             case EffectKind.WeaponMastery mastery -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
                     turns(fight, target, effect), new Buff.Effect.WeaponMastery(effect.param1(), effect.param2())),
                     events);
-            case EffectKind.BoostSpell boost -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
-                    turns(fight, target, effect), new Buff.Effect.SpellBoost(effect.param1(), effect.param3())), events);
+            case EffectKind.BoostSpell boost -> {
+                // le lanceur seul, avant la boucle des cibles
+            }
             case EffectKind.DodgeHits dodge -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
                     turns(fight, target, effect), new Buff.Effect.Dodge(effect.param1(), effect.param2())), events);
             case EffectKind.ReflectSpells reflect -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
-                    turns(fight, target, effect), new Buff.Effect.SpellReflection(effect.param2())), events);
+                    turns(fight, target, effect), new Buff.Effect.SpellReflection(effect.param2(),
+                    effect.param3() > 0 ? effect.param3() : PERCENT)), events);
             case EffectKind.Sacrifice sacrifice -> {
                 if (target.id() != caster.id()) {
                     addBuff(fight, target, new Buff(caster.id(), spellId, effect, turns(fight, target, effect),
@@ -329,8 +374,8 @@ public final class SpellCasting {
             case EffectKind.StealStatistic steal -> stealStatistic(fight, caster, target, spellId, effect, steal, roll,
                     events);
             case EffectKind.ActionPointPoison poison -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
-                    turns(fight, target, effect), new Buff.Effect.ActionPointPoison(Math.max(1, effect.param1()),
-                    effect.param2())), events);
+                    turns(fight, target, effect), actionPointPoison(caster, spellId, effect)),
+                    events);
             case EffectKind.Gamble gamble -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
                     turns(fight, target, effect), new Buff.Effect.Gamble(effect.param3(), effect.param1(),
                     effect.param2())), events);
@@ -350,7 +395,7 @@ public final class SpellCasting {
                 summon(fight, grid, caster, effect, cell, true, events);
             }
             case EffectKind.Carry carry -> {
-                if (target.id() != caster.id() && fight.carry(caster.id(), target.id())) {
+                if (target.id() != caster.id() && !fight.isRooted(target.id()) && fight.carry(caster.id(), target.id())) {
                     events.add(new Event.Carried(caster.id(), target.id()));
                 }
             }
@@ -407,7 +452,7 @@ public final class SpellCasting {
     private static void push(Fight fight, FightGrid grid, Fighter caster, Fighter target, int targetCell, int cells,
                              RandomGenerator random, List<Event> events) {
         int origin = target.cellId() == targetCell ? caster.cellId() : targetCell;
-        if (origin == target.cellId()) {
+        if (origin == target.cellId() || fight.isRooted(target.id())) {
             return;
         }
         int[] step = step(grid, origin, target.cellId());
@@ -422,14 +467,14 @@ public final class SpellCasting {
     /** Attirance : la cible avance de {@code cells} cases vers le lanceur, jusqu'au premier obstacle. */
     private static void pull(Fight fight, FightGrid grid, Fighter caster, Fighter target, int cells,
                              List<Event> events) {
-        if (caster.id() != target.id() && caster.cellId() != target.cellId()) {
+        if (caster.id() != target.id() && caster.cellId() != target.cellId() && !fight.isRooted(target.id())) {
             slide(fight, grid, target, step(grid, target.cellId(), caster.cellId()), cells, events);
         }
     }
 
     /** Le lanceur et la cible échangent leurs places. */
     private static void swap(Fight fight, Fighter caster, Fighter target, List<Event> events) {
-        if (caster.id() == target.id()) {
+        if (caster.id() == target.id() || fight.isRooted(target.id())) {
             return;
         }
         int casterCell = caster.cellId();
@@ -452,7 +497,7 @@ public final class SpellCasting {
         int[] step = step(grid, caster.cellId(), targetCell);
         Optional<Fighter> pushed = grid.cellAt(grid.x(caster.cellId()) + step[0], grid.y(caster.cellId()) + step[1])
                 .flatMap(fight::fighterAt);
-        if (pushed.isEmpty()) {
+        if (pushed.isEmpty() || fight.isRooted(pushed.get().id())) {
             return;
         }
         int moved = slide(fight, grid, pushed.get(), step, distance, events);
@@ -591,7 +636,7 @@ public final class SpellCasting {
         fight.removeMark(mark);
         Fighter caster = fight.fighter(mark.casterId()).orElse(fighter.get());
         List<Event> events = new ArrayList<>();
-        for (SpellEffect effect : mark.spell().effects()) {
+        for (SpellEffect effect : drawn(mark.spell().effects(), random)) {
             applyFrom(fight, grid, trapper(fight, caster), mark.cellId(), mark.spell().spellId(), effect,
                     mark.cellId(), random, events, true);
         }
@@ -626,7 +671,7 @@ public final class SpellCasting {
                                   SpellEffect effect, int targetCell, RandomGenerator random, List<Event> events,
                                   boolean asGiven) {
         Optional<EffectKind> kind = EffectKind.of(effect.effectId());
-        if (kind.isEmpty() || effect.chance() > 0 && random.nextInt(PERCENT) >= effect.chance()) {
+        if (kind.isEmpty()) {
             return;
         }
         for (int cell : grid.area(effect.area(), originCell, targetCell)) {
@@ -662,12 +707,13 @@ public final class SpellCasting {
      * Qui encaisse vraiment un sort qui blesse : le lanceur lui-même si la cible renvoie les sorts de ce niveau,
      * celui qui se sacrifie pour elle s'il y en a un.
      */
-    private static Fighter redirected(Fight fight, Fighter caster, Fighter target, int spellId) {
+    private static Fighter redirected(Fight fight, Fighter caster, Fighter target, int spellId,
+                                      RandomGenerator random) {
         int grade = caster.spell(spellId).map(SpellLevel::grade).orElse(1);
         // le renvoi de sort ne renvoie pas les coups d'arme
         boolean reflected = spellId != Weapon.SPELL_ID && fight.buffs(target.id()).stream().map(Buff::effect)
                 .anyMatch(found -> found instanceof Buff.Effect.SpellReflection reflection
-                        && grade <= reflection.maxGrade());
+                        && grade <= reflection.maxGrade() && random.nextInt(PERCENT) < reflection.percent());
         if (reflected) {
             return caster;
         }
@@ -700,6 +746,25 @@ public final class SpellCasting {
         }
         fight.throwCarried(caster.id(), targetCell);
         events.add(new Event.Thrown(caster.id(), carried.get(), targetCell));
+    }
+
+    /** Poison Paralysant : des dommages de feu, que l'intelligence et les % de dommages du lanceur augmentent. */
+    private static Buff.Effect.ActionPointPoison actionPointPoison(Fighter caster, int spellId, SpellEffect effect) {
+        int percent = PARALYSING_POISONS.contains(spellId)
+                ? Math.max(0, caster.stats().intelligence()) + Math.max(0, caster.stats().damagePercent()) : 0;
+        return new Buff.Effect.ActionPointPoison(Math.max(1, effect.param1()), effect.param2(), percent);
+    }
+
+    /**
+     * Armure (265) : elle suit les caractéristiques de son lanceur, et celles des Fécas ne protègent que de leur
+     * élément. Réduction des dommages (105) : tous les éléments, d'après les caractéristiques de celui qui la porte.
+     */
+    private static Buff.Effect.Armor armor(int spellId, SpellEffect effect, int value, Fighter caster, Fighter target) {
+        if (effect.effectId() == ELEMENTAL_ARMOR) {
+            return new Buff.Effect.Armor(value, ARMOR_ELEMENTS.getOrDefault(spellId, Buff.Effect.Armor.EVERY_ELEMENT),
+                    caster.stats());
+        }
+        return new Buff.Effect.Armor(value, Buff.Effect.Armor.EVERY_ELEMENT, target.stats());
     }
 
     private static void poison(Fight fight, Fighter caster, Fighter target, int spellId, SpellEffect effect,
@@ -808,7 +873,7 @@ public final class SpellCasting {
                 }
             }
         }
-        int armor = total(fight, current.id(), Buff.Effect.Armor.class, Buff.Effect.Armor::amount);
+        int armor = total(fight, current.id(), Buff.Effect.Armor.class, found -> found.against(element));
         if (armor > 0 && dealt > 0) {
             int reduced = Math.min(armor, dealt);
             dealt -= reduced;
@@ -862,20 +927,23 @@ public final class SpellCasting {
             return;
         }
         for (Buff buff : fight.buffs(targetId)) {
-            if (!(buff.effect() instanceof Buff.Effect.Punishment punishment)
-                    || !(EffectKind.modifier(punishment.statEffectId()) instanceof EffectKind.Modify modify)) {
+            if (!(buff.effect() instanceof Buff.Effect.Punishment punishment)) {
+                continue;
+            }
+            int bonusId = punishment.statEffectId() == LIFE_GIVEN_BACK ? VITALITY_GAINED : punishment.statEffectId();
+            if (!(EffectKind.modifier(bonusId) instanceof EffectKind.Modify modify)) {
                 continue;
             }
             int gained = fight.buffs(targetId).stream()
                     .filter(found -> found.spellId() == buff.spellId() && found.casterId() == targetId
-                            && found.effectId() == punishment.statEffectId())
+                            && found.effectId() == bonusId)
                     .map(Buff::effect).filter(Buff.Effect.Modifier.class::isInstance)
                     .mapToInt(found -> Math.abs(((Buff.Effect.Modifier) found).amount())).sum();
             int gain = Math.min(lost, punishment.max() - gained);
             if (gain <= 0) {
                 continue;
             }
-            SpellEffect bonus = new SpellEffect(punishment.statEffectId(), gain, 0, 0, punishment.turns(), 0, "",
+            SpellEffect bonus = new SpellEffect(bonusId, gain, 0, 0, punishment.turns(), 0, "",
                     buff.source().area());
             addBuff(fight, target.get(), new Buff(targetId, buff.spellId(), bonus,
                     turns(fight, target.get(), bonus), new Buff.Effect.Modifier(modify.statistic(),
@@ -918,7 +986,7 @@ public final class SpellCasting {
         for (Mark glyph : standing.map(found -> fight.glyphsAt(found.cellId())).orElse(List.of())) {
             Fighter caster = fight.fighter(glyph.casterId()).orElse(standing.get());
             int cell = fight.fighter(fighterId).orElseThrow().cellId();
-            for (SpellEffect effect : glyph.spell().effects()) {
+            for (SpellEffect effect : drawn(glyph.spell().effects(), random)) {
                 if (fight.fighter(fighterId).map(Fighter::alive).orElse(false)) {
                     applyFrom(fight, grid, caster, cell, glyph.spell().spellId(), effect, cell, random, events);
                 }
@@ -956,7 +1024,7 @@ public final class SpellCasting {
             return;
         }
         int cell = carrier.cellId();
-        for (SpellEffect effect : spell.get().effects()) {
+        for (SpellEffect effect : drawn(spell.get().effects(), random)) {
             Optional<Fighter> caster = fight.fighter(carrier.id()).filter(Fighter::alive);
             if (caster.isPresent()) {
                 applyFrom(fight, grid, caster.get(), cell, triggered.spellId(), effect, cell, random, events);
@@ -978,9 +1046,11 @@ public final class SpellCasting {
             if (carrier.isEmpty() || !(buff.effect() instanceof Buff.Effect.ActionPointPoison poison)) {
                 continue;
             }
-            int lost = used / poison.actionPoints() * poison.life();
-            int reduced = Math.min(Math.max(0, lost), total(fight, fighterId, Buff.Effect.Armor.class,
-                    Buff.Effect.Armor::amount) + Math.max(0, fight.bonus(fighterId, Statistic.PHYSICAL_REDUCTION)));
+            int lost = used / poison.actionPoints() * poison.life() * (PERCENT + poison.percent()) / PERCENT;
+            int armor = total(fight, fighterId, Buff.Effect.Armor.class,
+                    found -> found.coversEverything() ? found.against(Element.FIRE) : 0);
+            int reduced = Math.min(Math.max(0, lost),
+                    armor + Math.max(0, fight.bonus(fighterId, Statistic.PHYSICAL_REDUCTION)));
             if (reduced > 0) {
                 events.add(new Event.DamageReduced(fighterId, reduced));
             }

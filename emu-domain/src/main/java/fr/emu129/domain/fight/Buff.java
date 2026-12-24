@@ -2,6 +2,7 @@ package fr.emu129.domain.fight;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import fr.emu129.domain.spell.SpellEffect;
 
@@ -62,8 +63,39 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
             }
         }
 
-        /** Chaque coup reçu est réduit de {@code amount}. */
-        record Armor(int amount) implements Effect {
+        /**
+         * Chaque coup reçu est réduit de {@code value}, augmentée d'autant de pour cent que la moitié de
+         * l'intelligence plus la moitié de la caractéristique de l'élément du coup.
+         *
+         * @param elements les éléments dont elle protège
+         * @param stats    caractéristiques de celui dont elle dépend, au moment du sort
+         */
+        record Armor(int value, Set<Element> elements, FighterStats stats) implements Effect {
+
+            public static final Set<Element> EVERY_ELEMENT = Set.of(Element.values());
+
+            public Armor {
+                elements = Set.copyOf(elements);
+                Objects.requireNonNull(stats, "stats");
+            }
+
+            /** Ce qu'elle retire à un coup de cet élément. */
+            public int against(Element element) {
+                if (!elements.contains(element)) {
+                    return 0;
+                }
+                int percent = Math.max(0, stats.intelligence()) / 2 + Math.max(0, element.boost(stats)) / 2;
+                return value * (100 + percent) / 100;
+            }
+
+            public boolean coversEverything() {
+                return elements.containsAll(EVERY_ELEMENT);
+            }
+
+            /** La réduction que le client affiche : celle du premier élément dont elle protège. */
+            public int shown() {
+                return elements.stream().sorted().findFirst().map(this::against).orElse(0);
+            }
         }
 
         /** Renvoie jusqu'à {@code amount} des dommages reçus d'un sort à celui qui l'a lancé. */
@@ -94,8 +126,8 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record Dodge(int percent, int cells) implements Effect {
         }
 
-        /** Renvoie à leur lanceur les sorts de niveau {@code maxGrade} au plus. */
-        record SpellReflection(int maxGrade) implements Effect {
+        /** Renvoie à leur lanceur les sorts de niveau {@code maxGrade} au plus, {@code percent} % du temps. */
+        record SpellReflection(int maxGrade, int percent) implements Effect {
         }
 
         /** Sacrifice : celui qui a posé l'effet encaisse à sa place les dommages des sorts. */
@@ -106,8 +138,11 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record Erosion(int percent) implements Effect {
         }
 
-        /** Poison de PA : chaque fois que le porteur dépense {@code actionPoints} PA, il perd {@code life} PDV. */
-        record ActionPointPoison(int actionPoints, int life) implements Effect {
+        /**
+         * Poison de PA : chaque fois que le porteur dépense {@code actionPoints} PA, il perd {@code life} PDV,
+         * augmentés de {@code percent} %.
+         */
+        record ActionPointPoison(int actionPoints, int life, int percent) implements Effect {
         }
 
         /**

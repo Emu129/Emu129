@@ -432,6 +432,8 @@ tout fichier modifié. Il n'y a donc rien à générer ni à committer en plus.
 - `lang/versions_fr.txt` (celui d'Ankama) ne sert plus qu'à l'ordre des fichiers ; ses numéros sont ignorés.
   Un nouveau fichier `lang/text/<nom>_fr.txt` est annoncé après les autres.
 - `${server.name}` et `${server.website}` y sont remplacés par le nom et le site du serveur (`emu.server`).
+- `tools/RetroLangToText.java` télécharge les lang de Dofus Retro et les convertit dans ce format, dans un dossier
+  hors du dépôt, pour en reprendre les textes voulus (la commande est en tête du fichier).
 - Une erreur de syntaxe fait échouer le build (test `LangTextFilesTest`) avec le fichier, la ligne et la
   colonne.
 

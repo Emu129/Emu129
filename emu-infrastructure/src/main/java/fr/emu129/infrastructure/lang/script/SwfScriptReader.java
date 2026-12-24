@@ -1,5 +1,6 @@
 package fr.emu129.infrastructure.lang.script;
 
+import static fr.emu129.infrastructure.lang.script.SwfFormat.ACTION_ADD;
 import static fr.emu129.infrastructure.lang.script.SwfFormat.ACTION_CALL_FUNCTION;
 import static fr.emu129.infrastructure.lang.script.SwfFormat.ACTION_CALL_METHOD;
 import static fr.emu129.infrastructure.lang.script.SwfFormat.ACTION_CONSTANT_POOL;
@@ -192,6 +193,15 @@ public final class SwfScriptReader {
         private void action(int code) {
             switch (code) {
                 case ACTION_POP -> statement(new Evaluate(pop()));
+                case ACTION_ADD -> {
+                    // Dofus Retro coupe ses longs textes en morceaux ajoutés les uns aux autres : on les recolle.
+                    Expression right = pop();
+                    Expression left = pop();
+                    if (!(left instanceof StringValue start && right instanceof StringValue rest)) {
+                        throw new IllegalArgumentException("Only texts can be added, found " + left + " + " + right);
+                    }
+                    stack.push(new StringValue(start.value() + rest.value()));
+                }
                 case ACTION_GET_VARIABLE -> stack.push(new Variable(name(pop())));
                 case ACTION_SET_VARIABLE -> {
                     Expression value = pop();

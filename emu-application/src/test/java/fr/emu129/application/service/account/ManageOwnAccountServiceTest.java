@@ -1,5 +1,7 @@
 package fr.emu129.application.service.account;
 
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -7,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.InMemoryAccountRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryRememberedLoginStore;
 import fr.emu129.application.fake.PlainPasswordHasher;
 import fr.emu129.application.port.in.account.AccountOverview;
 import fr.emu129.application.port.in.account.AccountUpdateResult;
@@ -29,8 +32,10 @@ class ManageOwnAccountServiceTest {
 
     private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final InMemoryRememberedLoginStore rememberedLogins = new InMemoryRememberedLoginStore();
     private final PlainPasswordHasher hasher = new PlainPasswordHasher();
-    private final ManageOwnAccountService service = new ManageOwnAccountService(accounts, characters, hasher);
+    private final ManageOwnAccountService service =
+            new ManageOwnAccountService(accounts, characters, hasher, rememberedLogins);
 
     private Account player;
 
@@ -57,8 +62,10 @@ class ManageOwnAccountServiceTest {
                 .isInstanceOf(AccountUpdateResult.WrongPassword.class);
         assertThat(service.changePassword(player.id(), "ancien", "abc"))
                 .isInstanceOf(AccountUpdateResult.InvalidPassword.class);
+        rememberedLogins.add(player.id(), "hash", Instant.MAX);
         assertThat(service.changePassword(player.id(), "ancien", "nouveau"))
                 .isInstanceOf(AccountUpdateResult.Updated.class);
+        assertThat(rememberedLogins.isEmpty()).isTrue();
         assertThat(hasher.matches("nouveau", accounts.findById(player.id()).orElseThrow().passwordHash())).isTrue();
     }
 

@@ -34,6 +34,7 @@ import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.QuestRepository;
+import fr.emu129.application.port.out.RememberedLoginStore;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.CharacterJobRepository;
@@ -50,6 +51,7 @@ import fr.emu129.application.service.account.LoginTokenService;
 import fr.emu129.application.service.account.ManageOwnAccountService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
+import fr.emu129.application.service.account.RememberedLoginService;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.chat.ChatCommandService;
@@ -148,8 +150,8 @@ class ApplicationConfiguration {
 
     @Bean
     ManageOwnAccountService manageOwnAccountService(AccountRepository accounts, CharacterRepository characters,
-                                                    PasswordHasher hasher) {
-        return new ManageOwnAccountService(accounts, characters, hasher);
+                                                    PasswordHasher hasher, RememberedLoginStore rememberedLogins) {
+        return new ManageOwnAccountService(accounts, characters, hasher, rememberedLogins);
     }
 
     @Bean
@@ -159,8 +161,9 @@ class ApplicationConfiguration {
 
     @Bean
     AdministerAccountsService administerAccountsService(AccountRepository accounts, CharacterRepository characters,
-                                                        PasswordHasher hasher, AccountDisconnector disconnector) {
-        return new AdministerAccountsService(accounts, characters, hasher, disconnector);
+                                                        PasswordHasher hasher, AccountDisconnector disconnector,
+                                                        RememberedLoginStore rememberedLogins) {
+        return new AdministerAccountsService(accounts, characters, hasher, disconnector, rememberedLogins);
     }
 
     @Bean
@@ -172,6 +175,12 @@ class ApplicationConfiguration {
     LoginTokenService loginTokenService(LoginTokenStore tokens, AccountRepository accounts,
                                         DomainEventPublisher events) {
         return new LoginTokenService(tokens, accounts, events);
+    }
+
+    @Bean
+    RememberedLoginService rememberedLoginService(LoginTokenService loginTokens, RememberedLoginStore logins,
+                                                  AccountRepository accounts) {
+        return new RememberedLoginService(loginTokens, logins, accounts, Clock.systemUTC());
     }
 
     @Bean

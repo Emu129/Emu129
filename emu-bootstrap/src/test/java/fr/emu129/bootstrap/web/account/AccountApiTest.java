@@ -134,4 +134,32 @@ class AccountApiTest {
         // chaque appel donne un nouveau jeton
         assertThat(send(player, "POST", "/api/session/play-token", null).body()).isNotEqualTo(first.body());
     }
+
+    @Test
+    void theUplauncherStaysLoggedInWithItsKey() throws Exception {
+        HttpClient admin = browser();
+        send(admin, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        String playToken = send(admin, "POST", "/api/session/play-token", null).body();
+
+        assertThat(send(browser(), "POST", "/api/launcher/login", "{\"username\":\"admin\",\"token\":\"~no\"}")
+                .statusCode()).isEqualTo(401);
+        HttpResponse<String> login = send(browser(), "POST", "/api/launcher/login", playToken);
+        assertThat(login.statusCode()).isEqualTo(200);
+        String key = login.body().replaceAll("^.*\"key\":\"([^\"]+)\".*$", "$1");
+
+        HttpResponse<String> access = sendWithKey("POST", "/api/launcher/play-token", key);
+        assertThat(access.statusCode()).isEqualTo(200);
+        assertThat(access.body()).contains("\"username\":\"admin\"")
+                .containsPattern("\"token\":\"~[a-z0-9]{24}\"");
+        assertThat(send(browser(), "POST", "/api/launcher/play-token", null).statusCode()).isEqualTo(401);
+
+        assertThat(sendWithKey("DELETE", "/api/launcher/login", key).statusCode()).isEqualTo(204);
+        assertThat(sendWithKey("POST", "/api/launcher/play-token", key).statusCode()).isEqualTo(401);
+    }
+
+    private HttpResponse<String> sendWithKey(String method, String path, String key) throws Exception {
+        return browser().send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Authorization", "Bearer " + key)
+                .method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+    }
 }

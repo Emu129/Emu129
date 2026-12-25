@@ -13,6 +13,7 @@ import fr.emu129.application.port.out.AccountDisconnector;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.PasswordHasher;
+import fr.emu129.application.port.out.RememberedLoginStore;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.AccountId;
@@ -28,13 +29,16 @@ public final class AdministerAccountsService implements AdministerAccountsUseCas
     private final CharacterRepository characters;
     private final PasswordHasher passwordHasher;
     private final AccountDisconnector disconnector;
+    private final RememberedLoginStore rememberedLogins;
 
     public AdministerAccountsService(AccountRepository accounts, CharacterRepository characters,
-                                     PasswordHasher passwordHasher, AccountDisconnector disconnector) {
+                                     PasswordHasher passwordHasher, AccountDisconnector disconnector,
+                                     RememberedLoginStore rememberedLogins) {
         this.accounts = Objects.requireNonNull(accounts, "accounts");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.passwordHasher = Objects.requireNonNull(passwordHasher, "passwordHasher");
         this.disconnector = Objects.requireNonNull(disconnector, "disconnector");
+        this.rememberedLogins = Objects.requireNonNull(rememberedLogins, "rememberedLogins");
     }
 
     @Override
@@ -82,6 +86,7 @@ public final class AdministerAccountsService implements AdministerAccountsUseCas
             return new AccountUpdateResult.InvalidPassword();
         }
         accounts.updatePasswordHash(target, passwordHasher.hash(newPassword));
+        rememberedLogins.removeAll(target);
         return new AccountUpdateResult.Updated();
     }
 
@@ -95,6 +100,7 @@ public final class AdministerAccountsService implements AdministerAccountsUseCas
         }
         accounts.updateBanned(target, banned);
         if (banned) {
+            rememberedLogins.removeAll(target);
             disconnector.disconnect(target);
         }
         return new AccountUpdateResult.Updated();

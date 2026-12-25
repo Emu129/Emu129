@@ -1,5 +1,7 @@
 package fr.emu129.application.service.account;
 
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.InMemoryAccountRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryRememberedLoginStore;
 import fr.emu129.application.fake.PlainPasswordHasher;
 import fr.emu129.application.port.in.account.AccountSummary;
 import fr.emu129.application.port.in.account.AccountUpdateResult;
@@ -32,10 +35,11 @@ class AdministerAccountsServiceTest {
 
     private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final InMemoryRememberedLoginStore rememberedLogins = new InMemoryRememberedLoginStore();
     private final PlainPasswordHasher hasher = new PlainPasswordHasher();
     private final List<AccountId> disconnected = new ArrayList<>();
     private final AdministerAccountsService service =
-            new AdministerAccountsService(accounts, characters, hasher, disconnected::add);
+            new AdministerAccountsService(accounts, characters, hasher, disconnected::add, rememberedLogins);
 
     private Account admin;
 
@@ -86,7 +90,9 @@ class AdministerAccountsServiceTest {
     void banningDisconnectsTheAccountButNeverOneself() {
         Account bob = created("bob");
 
+        rememberedLogins.add(bob.id(), "hash", Instant.MAX);
         assertThat(service.setBanned(admin.id(), bob.id(), true)).isInstanceOf(AccountUpdateResult.Updated.class);
+        assertThat(rememberedLogins.isEmpty()).isTrue();
         assertThat(accounts.findById(bob.id()).orElseThrow().banned()).isTrue();
         assertThat(disconnected).containsExactly(bob.id());
 
@@ -115,7 +121,9 @@ class AdministerAccountsServiceTest {
     void resetsAPassword() {
         Account bob = created("bob");
 
+        rememberedLogins.add(bob.id(), "hash", Instant.MAX);
         assertThat(service.resetPassword(bob.id(), "nouveau")).isInstanceOf(AccountUpdateResult.Updated.class);
+        assertThat(rememberedLogins.isEmpty()).isTrue();
         assertThat(hasher.matches("nouveau", accounts.findById(bob.id()).orElseThrow().passwordHash())).isTrue();
         assertThat(service.resetPassword(bob.id(), "")).isInstanceOf(AccountUpdateResult.InvalidPassword.class);
     }

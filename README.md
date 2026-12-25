@@ -322,6 +322,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   ne vaut que pour ce compte, expire au bout de `emu.network.login-token-time-to-live` (5 minutes) et ne sert qu'une
   fois ; il reste valable le temps de la reconnexion automatique qui suit « Tu viens de déconnecter un personnage
   utilisant déjà ce compte ». Un compte banni est refusé. Le client de bureau garde le login classique.
+- « Rester connecté » dans l'[Uplauncher](https://github.com/Emu129/Emu129-Uplauncher) : `POST /api/launcher/login`
+  échange un jeton de jeu contre une clé, que l'Uplauncher envoie ensuite dans `Authorization: Bearer` pour obtenir un
+  jeton à chaque partie (`POST /api/launcher/play-token`). La base ne garde que son empreinte, dans `remembered_logins` :
+  la connexion survit au redémarrage du serveur. Elle s'arrête après 90 jours sans jouer, avec
+  `DELETE /api/launcher/login`, un changement de mot de passe ou un bannissement.
 - Connexion au site par Authelia (OpenID Connect), désactivée par défaut : la page **Mon compte** propose alors un
   bouton « Se connecter avec Authelia ». Le joueur s'identifie chez Authelia et revient connecté au site, sur le compte
   du jeu qui porte son nom d'utilisateur (`preferred_username`, sans tenir compte des majuscules) ; la page `/play` le

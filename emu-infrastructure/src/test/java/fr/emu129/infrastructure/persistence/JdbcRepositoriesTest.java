@@ -49,6 +49,7 @@ class JdbcRepositoriesTest {
     private JdbcCharacterRepository characters;
     private JdbcContactRepository contacts;
     private JdbcSpellbookRepository spellbooks;
+    private JdbcRememberedLoginStore rememberedLogins;
 
     @BeforeEach
     void migrateDatabase() {
@@ -62,6 +63,7 @@ class JdbcRepositoriesTest {
         characters = new JdbcCharacterRepository(jdbc);
         contacts = new JdbcContactRepository(jdbc);
         spellbooks = new JdbcSpellbookRepository(jdbc);
+        rememberedLogins = new JdbcRememberedLoginStore(jdbc);
     }
 
     private Account anAccount() {
@@ -81,6 +83,28 @@ class JdbcRepositoriesTest {
         assertThat(accounts.count()).isEqualTo(1);
         assertThat(accounts.findByUsername(new Username("ADMIN"))).contains(created);
         assertThat(accounts.findById(created.id())).contains(created);
+    }
+
+    @Test
+    void keepsRememberedLoginsUntilTheyExpireOrAreRemoved() {
+        Account account = anAccount();
+        Instant now = Instant.parse("2026-12-25T12:00:00Z");
+        rememberedLogins.add(account.id(), "first", now.plusSeconds(60));
+        rememberedLogins.add(account.id(), "second", now.plusSeconds(60));
+        assertThat(rememberedLogins.find("first", now)).contains(account.id());
+        assertThat(rememberedLogins.find("unknown", now)).isEmpty();
+
+        rememberedLogins.extend("first", now.plusSeconds(120));
+        rememberedLogins.removeExpired(now.plusSeconds(60));
+        assertThat(rememberedLogins.find("first", now.plusSeconds(60))).contains(account.id());
+        assertThat(rememberedLogins.find("second", now)).isEmpty();
+        assertThat(rememberedLogins.find("first", now.plusSeconds(120))).isEmpty();
+
+        rememberedLogins.remove("first");
+        assertThat(rememberedLogins.find("first", now)).isEmpty();
+        rememberedLogins.add(account.id(), "third", now.plusSeconds(60));
+        rememberedLogins.removeAll(account.id());
+        assertThat(rememberedLogins.find("third", now)).isEmpty();
     }
 
     @Test

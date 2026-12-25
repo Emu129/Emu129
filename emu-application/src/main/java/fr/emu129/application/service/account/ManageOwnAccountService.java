@@ -10,6 +10,7 @@ import fr.emu129.application.port.in.account.ManageOwnAccountUseCase;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.PasswordHasher;
+import fr.emu129.application.port.out.RememberedLoginStore;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.SecretChallenge;
@@ -19,12 +20,14 @@ public final class ManageOwnAccountService implements ManageOwnAccountUseCase {
     private final AccountRepository accounts;
     private final CharacterRepository characters;
     private final PasswordHasher passwordHasher;
+    private final RememberedLoginStore rememberedLogins;
 
     public ManageOwnAccountService(AccountRepository accounts, CharacterRepository characters,
-                                   PasswordHasher passwordHasher) {
+                                   PasswordHasher passwordHasher, RememberedLoginStore rememberedLogins) {
         this.accounts = Objects.requireNonNull(accounts, "accounts");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.passwordHasher = Objects.requireNonNull(passwordHasher, "passwordHasher");
+        this.rememberedLogins = Objects.requireNonNull(rememberedLogins, "rememberedLogins");
     }
 
     @Override
@@ -49,6 +52,7 @@ public final class ManageOwnAccountService implements ManageOwnAccountUseCase {
             return new AccountUpdateResult.InvalidPassword();
         }
         accounts.updatePasswordHash(accountId, passwordHasher.hash(newPassword));
+        rememberedLogins.removeAll(accountId);
         return new AccountUpdateResult.Updated();
     }
 

@@ -119,7 +119,8 @@ public final class CharacterCommands {
         if (arguments.size() > next + 1) {
             return error(usage);
         }
-        Optional<Spell> spell = combat.findSpell(spellId.get());
+        // Le sort 0 est le coup de poing : il existe dans les données mais ne s'apprend pas.
+        Optional<Spell> spell = spellId.get() > 0 ? combat.findSpell(spellId.get()) : Optional.empty();
         if (spell.isEmpty()) {
             return error("Aucun sort numéro " + spellId.get() + ".");
         }

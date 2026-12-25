@@ -146,4 +146,12 @@ class GameMessageParserTest {
         assertThat(parser.parse("EL")).isEqualTo(new GameRequest.CraftReplay());
         assertThat(parser.parse("EMRx")).isInstanceOf(ClientMessage.Malformed.class);
     }
+
+    @Test
+    void refusesIdsThatNameNoPlayerAndEmptyActionEnds() {
+        for (String raw : List.of("PV0", "PV-1", "GA9000", "GA900-1", "GA901-5", "GA902-5", "GA9060",
+                "GK", "GK|", "GK||", "GK|||", "GK1|", "GKK", "GKE", "GKE|", "GKE1|")) {
+            assertThat(parser.parse(raw)).as(raw).isInstanceOf(ClientMessage.Malformed.class);
+        }
+    }
 }

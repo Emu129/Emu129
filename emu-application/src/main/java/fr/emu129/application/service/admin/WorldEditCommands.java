@@ -170,7 +170,7 @@ public final class WorldEditCommands {
     private ConsoleReply removeExit(OnlinePlayer admin, List<String> arguments) {
         Optional<Integer> cellId = arguments.size() == 2 ? number(arguments.get(1))
                 : Optional.of(admin.cellId()).filter(c -> arguments.size() == 1);
-        if (cellId.isEmpty()) {
+        if (cellId.isEmpty() || cellId.get() < 0) {
             return error(EXIT_USAGE);
         }
         MapPosition location = new MapPosition(admin.mapId(), cellId.get());

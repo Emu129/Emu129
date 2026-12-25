@@ -113,11 +113,9 @@ class MonsterTacticsTest {
         Map<Integer, SpellLevel> spells = new HashMap<>();
         grade.spells().forEach(known -> combat.findSpell(known.spellId())
                 .flatMap(spell -> spell.level(known.level())).ifPresent(level -> spells.put(known.spellId(), level)));
-        MonsterGradeStats.MonsterCharacteristics stats = grade.characteristics();
         int life = Math.max(1, grade.life());
         return new Fighter(id, FightTeam.DEFENDERS, new Combatant.Monster(template, grade.grade()), grade.level(),
                 cell, life, life, grade.actionPoints(), grade.movementPoints(), grade.initiative(),
-                grade.resistances(), FighterStats.ofCharacteristics(stats.strength(), stats.intelligence(),
-                stats.chance(), stats.agility()), spells, true, false);
+                grade.resistances(), FighterStats.ofMonster(grade.characteristics()), spells, true, false);
     }
 }

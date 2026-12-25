@@ -109,7 +109,8 @@ public final class CombatCommands {
         Resistances r = grade.resistances();
         lines.add(ConsoleLine.success(name + " (" + monsterId.get() + ") " + summary(grade)));
         lines.add(ConsoleLine.info("Force " + c.strength() + ", sagesse " + c.wisdom() + ", intelligence "
-                + c.intelligence() + ", chance " + c.chance() + ", agilité " + c.agility()));
+                + c.intelligence() + ", chance " + c.chance() + ", agilité " + c.agility()
+                + " ; dommages +" + c.damage() + " et +" + c.damagePercent() + " %, soins +" + c.heals()));
         lines.add(ConsoleLine.info("Résistances : neutre " + r.neutral() + " %, terre " + r.earth() + " %, feu "
                 + r.fire() + " %, eau " + r.water() + " %, air " + r.air() + " % ; esquive PA " + r.dodgeActionPoints()
                 + ", PM " + r.dodgeMovementPoints()));

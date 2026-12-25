@@ -20,6 +20,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSelected;
 import fr.emu129.domain.character.Characteristics;
+import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Keyring;
@@ -63,7 +64,8 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
     public Optional<SelectedCharacter> selectCharacter(AccountId accountId, CharacterId characterId) {
         return characters.findById(characterId)
                 .filter(character -> character.belongsTo(accountId))
-                .map(character -> {
+                .map(saved -> {
+                    PlayerCharacter character = Lives.rested(characters, saved, clock.instant());
                     events.publish(new CharacterSelected(character));
                     Inventory inventory = upToDate(character.id(), inventories.load(character.id()));
                     Stats bonus = bonuses.bonusOf(character.id(), inventory);

@@ -115,7 +115,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   dans la barre.
 - Points de vie : la vie actuelle est gardée entre deux connexions et suit la vie maximale (niveau, vitalité,
   équipement). Hors combat, elle remonte d'un point toutes les deux secondes, toutes les secondes assis (attitude
-  « s'asseoir »).
+  « s'asseoir »). Elle remonte aussi hors du jeu, au rythme debout, depuis la déconnexion (ou depuis la fin du
+  combat pour qui s'est déconnecté en plein combat).
 - Consommables : pains, bières, potions de soin, poissons et viandes rendent de la vie (on mange le pain et on
   boit la bière, attitudes 17 et 18 vues par toute la carte) ; parchemins de caractéristique (points de base
   définitifs), d'expérience, de points de sorts et de sorts ; bourses de kamas ; cadeaux ; potion de rappel

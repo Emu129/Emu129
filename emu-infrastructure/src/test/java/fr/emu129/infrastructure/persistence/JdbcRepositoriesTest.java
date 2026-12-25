@@ -3,7 +3,9 @@ package fr.emu129.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
@@ -154,6 +156,19 @@ class JdbcRepositoriesTest {
         characters.updateSavePoint(created.id(), new MapPosition(7411, 268));
 
         assertThat(characters.findSavePoint(created.id())).contains(new MapPosition(7411, 268));
+    }
+
+    @Test
+    void storesWhenTheRestOutOfTheGameBegan() {
+        PlayerCharacter created = characters.add(aCharacter(anAccount(), "Dormeur"));
+        assertThat(characters.findRestStart(created.id())).isEmpty();
+
+        Instant since = Instant.parse("2026-12-25T10:00:00.250Z");
+        characters.updateRestStart(created.id(), Optional.of(since));
+        assertThat(characters.findRestStart(created.id())).contains(since);
+
+        characters.updateRestStart(created.id(), Optional.empty());
+        assertThat(characters.findRestStart(created.id())).isEmpty();
     }
 
     @Test

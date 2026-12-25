@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 
@@ -160,6 +161,49 @@ class LifeAndCombatDataTest {
         assertThat(connection.received()).contains(new GameNotification.LifeRegenerationChanged(2000));
         clock.advance(Duration.ofMinutes(10));
         assertThat(life()).isEqualTo(MAX_LIFE);
+    }
+
+    @Test
+    void lifeComesBackOutOfTheGameAtTheStandingRate() {
+        console("LIFE 20");
+        leaveGame.leaveGame(admin.id());
+        clock.advance(Duration.ofSeconds(21));
+
+        PlayerCharacter back = select().selectCharacter(new AccountId(1), admin.id()).orElseThrow().character();
+
+        assertThat(back.lifeLost()).isEqualTo(MAX_LIFE - 30);
+        assertThat(characters.findById(admin.id())).hasValueSatisfying(saved ->
+                assertThat(saved.lifeLost()).isEqualTo(MAX_LIFE - 30));
+        // Le repos est fini : une seconde sélection ne compte pas le même temps deux fois.
+        clock.advance(Duration.ofSeconds(10));
+        assertThat(select().selectCharacter(new AccountId(1), admin.id()).orElseThrow().character().lifeLost())
+                .isEqualTo(MAX_LIFE - 30);
+    }
+
+    @Test
+    void lifeOutOfTheGameStopsAtTheMaximum() {
+        console("LIFE 20");
+        leaveGame.leaveGame(admin.id());
+        clock.advance(Duration.ofDays(3));
+
+        assertThat(select().selectCharacter(new AccountId(1), admin.id()).orElseThrow().character().lifeLost())
+                .isZero();
+    }
+
+    @Test
+    void aPlayerWhoLeftDuringAFightDoesNotRest() {
+        console("LIFE 20");
+        presence.place(presence.find(admin.id()).orElseThrow().inFight(true));
+        leaveGame.leaveGame(admin.id());
+        clock.advance(Duration.ofMinutes(5));
+
+        assertThat(select().selectCharacter(new AccountId(1), admin.id()).orElseThrow().character().lifeLost())
+                .isEqualTo(MAX_LIFE - 20);
+    }
+
+    private SelectCharacterService select() {
+        return new SelectCharacterService(characters, inventoryRepository, inventories, events, spellbooks,
+                Optional.empty(), clock);
     }
 
     @Test

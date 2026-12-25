@@ -90,14 +90,41 @@ public final class Lives {
             regenerations.computeIfPresent(id, (key, regeneration) -> regeneration.restartedAt(clock.instant()));
             changeLifeLost(settled, lifeLost);
         } else {
+            // Hors du jeu (fin d'un combat quitté, commande d'un maître du jeu) : son repos part de maintenant.
             characters.updateLifeLost(id, lifeLost);
+            characters.updateRestStart(id, Optional.of(clock.instant()));
         }
     }
 
-    /** À la déconnexion : la vie regagnée jusque-là est enregistrée. */
+    /**
+     * À la déconnexion : la vie regagnée jusque-là est enregistrée, et son repos hors du jeu commence. Parti en plein
+     * combat, il ne se repose pas : son repos commencera à la fin du combat.
+     */
     public void forget(CharacterId id) {
-        presence.find(id).ifPresent(this::settle);
+        presence.find(id).ifPresent(player -> {
+            OnlinePlayer settled = settle(player);
+            characters.updateRestStart(id, settled.fighting() ? Optional.empty() : Optional.of(clock.instant()));
+        });
         regenerations.remove(id);
+    }
+
+    /**
+     * Le personnage qui revient en jeu, avec la vie regagnée pendant son repos hors du jeu, au rythme d'un joueur
+     * debout ; le repos est terminé.
+     */
+    static PlayerCharacter rested(CharacterRepository characters, PlayerCharacter character, Instant now) {
+        Optional<Instant> since = characters.findRestStart(character.id());
+        if (since.isEmpty()) {
+            return character;
+        }
+        characters.updateRestStart(character.id(), Optional.empty());
+        long ticks = Duration.between(since.get(), now).toMillis() / STANDING_REGENERATION_MILLIS;
+        int gained = (int) Math.clamp(ticks, 0, character.lifeLost());
+        if (gained == 0) {
+            return character;
+        }
+        characters.updateLifeLost(character.id(), character.lifeLost() - gained);
+        return character.withLifeLost(character.lifeLost() - gained);
     }
 
     private OnlinePlayer settle(OnlinePlayer player) {

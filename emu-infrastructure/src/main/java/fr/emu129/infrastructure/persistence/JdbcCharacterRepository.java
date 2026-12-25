@@ -2,6 +2,7 @@ package fr.emu129.infrastructure.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -144,6 +145,21 @@ public final class JdbcCharacterRepository implements CharacterRepository {
     @Override
     public void updateLifeLost(CharacterId id, int lifeLost) {
         jdbc.sql("UPDATE characters SET life_lost = ? WHERE id = ?").params(lifeLost, id.value()).update();
+    }
+
+    @Override
+    public Optional<Instant> findRestStart(CharacterId id) {
+        return jdbc.sql("SELECT rest_since FROM characters WHERE id = ? AND rest_since IS NOT NULL")
+                .param(id.value())
+                .query((row, index) -> Instant.ofEpochMilli(row.getLong("rest_since")))
+                .optional();
+    }
+
+    @Override
+    public void updateRestStart(CharacterId id, Optional<Instant> since) {
+        jdbc.sql("UPDATE characters SET rest_since = ? WHERE id = ?")
+                .params(since.map(Instant::toEpochMilli).orElse(null), id.value())
+                .update();
     }
 
     @Override

@@ -414,8 +414,10 @@ final class InGameHandler {
                 }
             }
             case GameRequest.ExchangeRequest.PLAYER_TRADE -> {
-                ExchangeUseCase.TradeRequest outcome = useCases.exchange().requestTrade(character.id(),
-                        request.targetId());
+                // Un identifiant nul ou négatif ne désigne aucun joueur (les PNJ ont des identifiants négatifs).
+                ExchangeUseCase.TradeRequest outcome = request.targetId() <= 0
+                        ? ExchangeUseCase.TradeRequest.UNKNOWN_TARGET
+                        : useCases.exchange().requestTrade(character.id(), request.targetId());
                 if (outcome != ExchangeUseCase.TradeRequest.SENT) {
                     sink.send(new InGameResponse.ExchangeRequestRefused(
                             outcome == ExchangeUseCase.TradeRequest.BUSY ? EXCHANGE_BUSY : EXCHANGE_IMPOSSIBLE));

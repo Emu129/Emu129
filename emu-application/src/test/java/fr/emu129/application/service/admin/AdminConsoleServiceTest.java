@@ -291,6 +291,13 @@ class AdminConsoleServiceTest {
         assertThat(spellbookRepository.load(player.id()).find(999)).hasValue(new SpellSlot(999, 2, 1));
         assertThat(console.execute(admin.id(), "LEARNSPELL 999 3").lines()).singleElement()
                 .extracting(ConsoleLine::text).isEqualTo("Test (999) a les niveaux 1 à 2.");
+
+        // Le coup de poing (sort 0) existe dans les données mais ne tient pas dans un livre de sorts.
+        combatData.save(new Spell(0, "Punch", List.of(new SpellLevel(0, 1, 1, 4,
+                new SpellLevel.CastRange(0, 6, false, false, false, false), 0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(), List.of(), Set.of(), Set.of()))));
+        assertThat(console.execute(admin.id(), "LEARNSPELL 0").lines()).singleElement()
+                .extracting(ConsoleLine::text).isEqualTo("Aucun sort numéro 0.");
     }
 
     @Test
@@ -346,6 +353,8 @@ class AdminConsoleServiceTest {
         assertThat(console.execute(admin.id(), "TRIGGER").lines()).extracting(ConsoleLine::text)
                 .containsExactly("Cellule 100 vers la carte " + OTHER_MAP + ", cellule 201");
 
+        assertThat(console.execute(admin.id(), "TRIGGER DEL -1").lines()).singleElement()
+                .extracting(ConsoleLine::text).asString().startsWith("Usage : TRIGGER");
         console.execute(admin.id(), "TRIGGER DEL");
         assertThat(teleporters.findAt(new MapPosition(START_MAP, 100))).isEmpty();
     }

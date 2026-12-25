@@ -142,8 +142,9 @@ public final class GameMessageParser {
             case "PR" -> new GameRequest.PartyRefuse();
             case "PV" -> body.isBlank() ? new GameRequest.PartyLeave(OptionalLong.empty())
                     : Numbers.parseLong(body.trim())
+                            .filter(id -> id > 0)
                             .<ClientMessage>map(id -> new GameRequest.PartyLeave(OptionalLong.of(id)))
-                            .orElseGet(() -> new ClientMessage.Malformed(raw, "member id is not a number"));
+                            .orElseGet(() -> new ClientMessage.Malformed(raw, "member id is not a positive number"));
             default -> new ClientMessage.Unknown(raw);
         };
     }
@@ -433,9 +434,9 @@ public final class GameMessageParser {
 
     /** GA900, GA901, GA902 ou GA906 suivi de l'identifiant de l'autre joueur : défi, réponse, agression. */
     private static ClientMessage parsePlayerAction(String raw, String body) {
-        Optional<Integer> other = Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH));
+        Optional<Integer> other = Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH)).filter(id -> id > 0);
         if (other.isEmpty()) {
-            return new ClientMessage.Malformed(raw, "player id must be a number");
+            return new ClientMessage.Malformed(raw, "player id must be a positive number");
         }
         return switch (body.substring(0, ACTION_TYPE_LENGTH)) {
             case CHALLENGE_ACTION -> new GameRequest.Challenge(other.get());
@@ -494,7 +495,7 @@ public final class GameMessageParser {
         if (body.isEmpty()) {
             return new ClientMessage.Malformed(raw, "missing action end");
         }
-        String[] fields = body.substring(1).split("\\|");
+        String[] fields = body.substring(1).split("\\|", -1);
         Optional<Integer> actionId = Numbers.parseInt(fields[0]);
         if (actionId.isEmpty()) {
             return new ClientMessage.Malformed(raw, "action id is not a number");

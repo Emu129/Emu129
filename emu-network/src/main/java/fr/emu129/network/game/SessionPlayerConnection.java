@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import fr.emu129.application.port.out.AuctionEvent;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.character.Characteristic;
@@ -24,12 +25,15 @@ import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.outgoing.ActorView;
+import fr.emu129.protocol.outgoing.AuctionResponse;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.InGameResponse;
 
 /** Envoie au client d'un joueur ce qui se passe autour de lui. */
 final class SessionPlayerConnection implements PlayerConnection {
 
+    /** « Votre compte en banque a été crédité de %1 kamas suite à la vente de '%3'. » */
+    private static final String AUCTION_SOLD_MESSAGE_ID = "065";
     /** « Tu as obtenu %1 × %2 » (quantité~modèle). */
     static final String ITEMS_RECEIVED = "021";
     /** « Tu as gagné %1 kamas ». */
@@ -226,6 +230,7 @@ final class SessionPlayerConnection implements PlayerConnection {
                     petMessage(reacted.reaction()), ""));
             case GameNotification.PetResurrectionOpened opened ->
                     sink.send(new InGameResponse.PetResurrectionOpened(opened.npcActorId()));
+            case GameNotification.AuctionChanged changed -> auctionChanged(changed.event());
             case GameNotification.TradeOpened opened -> sink.send(new InGameResponse.TradeOpened());
             case GameNotification.TradeItemChanged changed -> sink.send(new InGameResponse.TradeItemChanged(
                     changed.own(), InGameMapper.toItem(changed.item()), changed.quantity()));
@@ -631,5 +636,23 @@ final class SessionPlayerConnection implements PlayerConnection {
             case FORGOTTEN_WHILE_LEAN -> "152";
             case DIED -> "154";
         };
+    }
+
+    private void auctionChanged(AuctionEvent event) {
+        sink.send(switch (event) {
+            case AuctionEvent.TemplateAppeared appeared ->
+                    new AuctionResponse.TemplateChanged(true, appeared.templateId());
+            case AuctionEvent.TemplateDisappeared disappeared ->
+                    new AuctionResponse.TemplateChanged(false, disappeared.templateId());
+            case AuctionEvent.LineChanged changed -> new AuctionResponse.LineChanged(changed.line().template().id(),
+                    InGameMapper.toLineView(changed.line()));
+            case AuctionEvent.LineRemoved removed -> new AuctionResponse.LineRemoved(removed.lineId());
+            case AuctionEvent.ListingRemoved removed -> new AuctionResponse.ListingRemoved(removed.listingId());
+            case AuctionEvent.ListingEnded ended -> switch (ended.notice().kind()) {
+                case SOLD -> new ChatResponse.InfoMessage(AUCTION_SOLD_MESSAGE_ID,
+                        AuctionHandler.saleParameters(ended.notice()));
+                case EXPIRED -> new ChatResponse.InfoMessage(AuctionHandler.EXPIRED_MESSAGE_ID, "");
+            };
+        });
     }
 }

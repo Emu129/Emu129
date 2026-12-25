@@ -281,6 +281,9 @@ public sealed interface GameRequest extends ClientMessage {
 
         public static final int NPC_SHOP = 0;
         public static final int PLAYER_TRADE = 1;
+        /** « Vendre » puis « Acheter », dans le menu du vendeur d'un hôtel de vente. */
+        public static final int AUCTION_SELL = 10;
+        public static final int AUCTION_BUY = 11;
         /** « Ressusciter un familier », dans le menu d'un PNJ. */
         public static final int PET_RESURRECTION = 17;
     }
@@ -307,6 +310,37 @@ public sealed interface GameRequest extends ClientMessage {
 
     /** EMO+objet|quantité ou EMO-objet|quantité : poser ou reprendre des exemplaires sur la table d'échange. */
     record ExchangeItemMove(boolean added, long itemId, int quantity) implements GameRequest {
+    }
+
+    /**
+     * EMO+ objet|quantité|prix : mise en vente. La quantité est le numéro de la taille du lot (1 à 3) dans un hôtel
+     * de vente.
+     */
+    record PricedItemOffer(long itemId, int quantity, long price) implements GameRequest {
+    }
+
+    /** Fenêtre d'achat des hôtels de vente. */
+    sealed interface AuctionRequest extends GameRequest {
+
+        /** EHT type : les modèles en vente de ce type. */
+        record BrowseType(int itemTypeId) implements AuctionRequest {
+        }
+
+        /** EHl modèle : ce qui est en vente de ce modèle. */
+        record BrowseTemplate(int templateId) implements AuctionRequest {
+        }
+
+        /** EHP modèle : son prix moyen dans cet hôtel. */
+        record AveragePrice(int templateId) implements AuctionRequest {
+        }
+
+        /** EHS type|modèle : recherche par nom, que le client a déjà traduite en modèle. */
+        record Search(int itemTypeId, int templateId) implements AuctionRequest {
+        }
+
+        /** EHB ligne|taille du lot|prix : acheter le lot affiché à ce prix. */
+        record Purchase(int lineId, int lotRank, long price) implements AuctionRequest {
+        }
     }
 
     /** EMG montant : kamas posés sur la table d'échange (le total). */

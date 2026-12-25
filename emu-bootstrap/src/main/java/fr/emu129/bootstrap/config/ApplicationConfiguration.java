@@ -8,6 +8,8 @@ import org.springframework.context.annotation.Configuration;
 
 import fr.emu129.application.port.out.AccountDisconnector;
 import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.AuctionHouseRepository;
+import fr.emu129.application.port.out.AuctionRepository;
 import fr.emu129.application.port.out.BankRepository;
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CharacterRepository;
@@ -77,6 +79,7 @@ import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.Titles;
+import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
@@ -449,6 +452,14 @@ class ApplicationConfiguration {
         return new ExchangeService(presence, maps, populations, itemTemplates, inventories, banks,
                 randoms.forUser(ExchangeService.class), Optional.of(new Workshops(jobs, inventories, itemTemplates,
                         randoms.forUser(Workshops.class), properties.jobs().forgemagicRate())), unitOfWork);
+    }
+
+    @Bean
+    AuctionService auctionService(ExchangeService exchanges, PresenceRegistry presence, AuctionHouseRepository houses,
+                                  AuctionRepository auctions, ItemTemplateRepository itemTemplates,
+                                  Inventories inventories) {
+        return new AuctionService(exchanges, presence, houses, auctions, itemTemplates, inventories,
+                Clock.systemUTC());
     }
 
     @Bean

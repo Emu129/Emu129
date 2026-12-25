@@ -148,6 +148,23 @@ class GameMessageParserTest {
     }
 
     @Test
+    void parsesAuctionMessages() {
+        assertThat(parser.parse("ER10|-3")).isEqualTo(new GameRequest.ExchangeRequest(10, -3));
+        assertThat(parser.parse("EMO+12|2|1500")).isEqualTo(new GameRequest.PricedItemOffer(12, 2, 1500));
+        assertThat(parser.parse("EMO+12|2|x")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("EMO-12|1")).isEqualTo(new GameRequest.ExchangeItemMove(false, 12, 1));
+        assertThat(parser.parse("EHT33")).isEqualTo(new GameRequest.AuctionRequest.BrowseType(33));
+        assertThat(parser.parse("EHl468")).isEqualTo(new GameRequest.AuctionRequest.BrowseTemplate(468));
+        assertThat(parser.parse("EHP468")).isEqualTo(new GameRequest.AuctionRequest.AveragePrice(468));
+        assertThat(parser.parse("EHS33|468")).isEqualTo(new GameRequest.AuctionRequest.Search(33, 468));
+        assertThat(parser.parse("EHB4|2|1500")).isEqualTo(new GameRequest.AuctionRequest.Purchase(4, 2, 1500));
+        assertThat(parser.parse("EHB4|2")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("EHS33")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("EHT")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("EH")).isInstanceOf(ClientMessage.Unknown.class);
+    }
+
+    @Test
     void parsesWorkshopMessages() {
         assertThat(parser.parse("EMO+12|2")).isEqualTo(new GameRequest.ExchangeItemMove(true, 12, 2));
         assertThat(parser.parse("EK")).isEqualTo(new GameRequest.ExchangeReady());

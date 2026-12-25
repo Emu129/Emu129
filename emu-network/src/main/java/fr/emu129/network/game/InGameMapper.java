@@ -4,16 +4,21 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.domain.auction.AuctionLine;
+import fr.emu129.domain.auction.AuctionListing;
+import fr.emu129.domain.auction.LotSize;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Characteristics;
@@ -50,6 +55,7 @@ import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
 import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.outgoing.ActorView;
+import fr.emu129.protocol.outgoing.AuctionResponse;
 import fr.emu129.protocol.outgoing.CharacteristicsSheet;
 import fr.emu129.protocol.outgoing.FighterStats;
 import fr.emu129.protocol.outgoing.InGameResponse;
@@ -256,6 +262,18 @@ final class InGameMapper {
     static ItemView toItem(Item item) {
         return new ItemView(item.id().value(), item.template().id(), item.quantity(), positionOf(item.slot()),
                 toEffects(item.effects()));
+    }
+
+    /** Les exemplaires d'un lot en vente, numérotés comme lui. */
+    static ItemView toItem(AuctionListing listing) {
+        return new ItemView(listing.id(), listing.template().id(), listing.lot().quantity(), -1,
+                toEffects(listing.effects()));
+    }
+
+    static AuctionResponse.LineView toLineView(AuctionLine line) {
+        return new AuctionResponse.LineView(line.id(), toEffects(line.effects()), Arrays.stream(LotSize.values())
+                .map(lot -> line.priceOf(lot).map(OptionalLong::of).orElse(OptionalLong.empty()))
+                .toList());
     }
 
     /** Les effets d'un objet possédé, sans ceux que le client ne doit pas voir. */

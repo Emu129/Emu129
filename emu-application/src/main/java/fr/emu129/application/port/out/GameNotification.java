@@ -821,6 +821,13 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Hôtels de vente : voir {@link AuctionEvent}. */
+    record AuctionChanged(AuctionEvent event) implements GameNotification {
+        public AuctionChanged {
+            Objects.requireNonNull(event, "event");
+        }
+    }
+
     /** Le familier du joueur réagit : content, affamé, oublié, mort… */
     record PetReacted(Pets.Reaction reaction) implements GameNotification {
         public PetReacted {

@@ -33,6 +33,7 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Pets;
@@ -106,7 +107,8 @@ public final class ExchangeService implements ExchangeUseCase {
         return new ShopOpening.Opened(npcActorId, offered);
     }
 
-    private Optional<Npc> npcNear(OnlinePlayer player, int npcActorId) {
+    /** Le PNJ que le joueur a devant lui, sur sa carte. */
+    Optional<Npc> npcNear(OnlinePlayer player, int npcActorId) {
         return maps.findById(player.mapId())
                 .map(populations::of)
                 .flatMap(population -> population.npcs().stream()
@@ -200,7 +202,7 @@ public final class ExchangeService implements ExchangeUseCase {
         int moved = Math.min(quantity, item.get().quantity());
         inventories.apply(characterId, inventory, inventory.remove(item.get().id(), moved).orElseThrow());
         Inventory stored = banks.load(banking.account()).items();
-        applyToBank(characterId, banking.account(), stored,
+        applyToBank(banking.account(), stored,
                 stored.add(item.get().template(), moved, item.get().effects()));
     }
 
@@ -212,7 +214,7 @@ public final class ExchangeService implements ExchangeUseCase {
             return;
         }
         int moved = Math.min(quantity, item.get().quantity());
-        applyToBank(characterId, banking.account(), stored, stored.remove(item.get().id(), moved).orElseThrow());
+        applyToBank(banking.account(), stored, stored.remove(item.get().id(), moved).orElseThrow());
         Inventory inventory = inventories.of(characterId);
         inventories.apply(characterId, inventory,
                 inventory.add(item.get().template(), moved, item.get().effects()));
@@ -240,10 +242,23 @@ public final class ExchangeService implements ExchangeUseCase {
         notify(characterId, new GameNotification.BankKamasChanged(after.amount()));
     }
 
-    /** Sauvegarde les changements du coffre et montre au joueur chaque objet dans son nouvel état. */
-    private void applyToBank(CharacterId viewer, AccountId account, Inventory before, List<InventoryChange> changes) {
+    /** Verse des kamas dans le coffre d'un compte, qu'il soit en jeu ou non. */
+    void creditBank(AccountId account, long amount) {
+        Kamas after = banks.load(account).kamas().plus(amount);
+        banks.updateKamas(account, after);
+        notifyBankViewers(account, new GameNotification.BankKamasChanged(after.amount()));
+    }
+
+    /** Range des objets dans le coffre d'un compte, qu'il soit en jeu ou non. */
+    void storeInBank(AccountId account, ItemTemplate template, int quantity, List<ItemEffect> effects) {
+        Inventory stored = banks.load(account).items();
+        applyToBank(account, stored, stored.add(template, quantity, effects));
+    }
+
+    /** Sauvegarde les changements du coffre et montre chaque objet dans son nouvel état à qui l'a ouvert. */
+    private void applyToBank(AccountId account, Inventory before, List<InventoryChange> changes) {
         for (InventoryChange change : changes) {
-            notify(viewer, switch (change) {
+            notifyBankViewers(account, switch (change) {
                 case InventoryChange.Created created ->
                         new GameNotification.BankItemChanged(banks.add(account, created.draft()));
                 case InventoryChange.QuantityChanged changed -> {
@@ -261,6 +276,39 @@ public final class ExchangeService implements ExchangeUseCase {
                         throw new IllegalStateException("Items do not change in a bank");
             });
         }
+    }
+
+    private void notifyBankViewers(AccountId account, GameNotification notification) {
+        activities.forEach((characterId, activity) -> {
+            if (activity instanceof Banking banking && banking.account().equals(account)) {
+                notify(characterId, notification);
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ hôtels de vente (voir AuctionService)
+
+    boolean isBusy(CharacterId characterId) {
+        return activities.containsKey(characterId);
+    }
+
+    void begin(CharacterId characterId, AuctionVisit visit) {
+        activities.put(characterId, visit);
+    }
+
+    Optional<AuctionVisit> auctionVisitOf(CharacterId characterId) {
+        return activities.get(characterId) instanceof AuctionVisit visit ? Optional.of(visit) : Optional.empty();
+    }
+
+    /** Les joueurs qui consultent un hôtel de vente. */
+    Map<CharacterId, AuctionVisit> auctionVisits() {
+        Map<CharacterId, AuctionVisit> visits = new HashMap<>();
+        activities.forEach((characterId, activity) -> {
+            if (activity instanceof AuctionVisit visit) {
+                visits.put(characterId, visit);
+            }
+        });
+        return visits;
     }
 
     // ------------------------------------------------------------------ résurrection des familiers
@@ -650,7 +698,7 @@ public final class ExchangeService implements ExchangeUseCase {
      * Enregistre tout ou rien. Les kamas des joueurs en jeu sont aussi gardés en mémoire : en cas d'erreur, ils
      * reviennent à ce que dit la sauvegarde.
      */
-    private void atomically(List<CharacterId> involved, Runnable action) {
+    void atomically(List<CharacterId> involved, Runnable action) {
         Map<CharacterId, Kamas> before = new HashMap<>();
         involved.forEach(id -> inventories.kamasOf(id).ifPresent(kamas -> before.put(id, kamas)));
         try {
@@ -697,7 +745,7 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Ce qu'un joueur est en train de faire. */
-    private sealed interface Activity permits Shopping, Trade, Banking, Workshop, PetResurrection {
+    sealed interface Activity permits Shopping, Trade, Banking, Workshop, PetResurrection, AuctionVisit {
     }
 
     /** Table où un PNJ ramène un familier à la vie : ce que le joueur y a posé. */

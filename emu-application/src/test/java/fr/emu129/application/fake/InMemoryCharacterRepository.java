@@ -1,5 +1,6 @@
 package fr.emu129.application.fake;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -59,6 +60,7 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
 
     /** Les positions sauvegardées, par personnage, pour les tests de déplacement. */
     private final Map<CharacterId, MapPosition> savedPositions = new HashMap<>();
+    private final Map<CharacterId, Instant> restStarts = new HashMap<>();
 
     @Override
     public void updatePosition(CharacterId id, MapPosition position) {
@@ -88,6 +90,16 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     @Override
     public void updateLifeLost(CharacterId id, int lifeLost) {
         characters.replaceAll(character -> character.id().equals(id) ? character.withLifeLost(lifeLost) : character);
+    }
+
+    @Override
+    public Optional<Instant> findRestStart(CharacterId id) {
+        return Optional.ofNullable(restStarts.get(id));
+    }
+
+    @Override
+    public void updateRestStart(CharacterId id, Optional<Instant> since) {
+        since.ifPresentOrElse(start -> restStarts.put(id, start), () -> restStarts.remove(id));
     }
 
     public Optional<MapPosition> savedPosition(CharacterId id) {

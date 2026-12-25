@@ -1,5 +1,6 @@
 package fr.emu129.application.port.out;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -43,6 +44,15 @@ public interface CharacterRepository {
 
     /** Enregistre les points de vie qui manquent au personnage pour être en pleine santé. */
     void updateLifeLost(CharacterId id, int lifeLost);
+
+    /**
+     * Depuis quand il se repose hors du jeu : sa vie remonte pendant ce temps. Vide s'il est en jeu, s'il a quitté le
+     * jeu en plein combat ou s'il ne s'est jamais déconnecté.
+     */
+    Optional<Instant> findRestStart(CharacterId id);
+
+    /** Enregistre le début de son repos hors du jeu, ou l'efface (vide). */
+    void updateRestStart(CharacterId id, Optional<Instant> since);
 
     /** Le zaap où il s'est sauvegardé ; vide s'il ne l'a jamais fait. */
     Optional<MapPosition> findSavePoint(CharacterId id);

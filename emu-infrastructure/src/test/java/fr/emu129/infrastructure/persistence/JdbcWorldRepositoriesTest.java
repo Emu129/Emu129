@@ -238,6 +238,20 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void zaapisLeadToEveryMapOfTheirCity() {
+        JdbcZaapiRepository zaapis = new JdbcZaapiRepository(jdbc);
+        int bakersOfBonta = 2221;
+        int bankOfBrakmar = 5332;
+
+        assertThat(zaapis.findInCityOf(bakersOfBonta)).hasSize(38).contains(
+                zaapis.findOnMap(bakersOfBonta).orElseThrow());
+        assertThat(zaapis.findInCityOf(bankOfBrakmar)).hasSize(37)
+                .doesNotContainAnyElementsOf(zaapis.findInCityOf(bakersOfBonta));
+        assertThat(zaapis.findOnMap(ASTRUB_START)).isEmpty();
+        assertThat(zaapis.findInCityOf(ASTRUB_START)).isEmpty();
+    }
+
+    @Test
     void readsNpcsWithNamesAccessoriesAndDialogs() {
         JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
         NpcTemplate hersa = npcs.findTemplates(Set.of(192)).get(192);

@@ -63,6 +63,7 @@ import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
+import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.account.Account;
@@ -749,7 +750,18 @@ class GameSessionTest {
                     public boolean remove(CharacterId characterId, int position) {
                         return itemShortcuts.remove(position) != null;
                     }
-                }, new FakeAuctions(), merchants), connections);
+                }, new FakeAuctions(), merchants, new UseZaapiUseCase() {
+                    @Override
+                    public Optional<ZaapiMenu> open(CharacterId characterId) {
+                        return Optional.of(new ZaapiMenu(7411, List.of(7411, 7412), 20));
+                    }
+
+                    @Override
+                    public Optional<TeleportResult.Teleported> travel(CharacterId characterId, int mapId) {
+                        return mapId == 7412 ? Optional.of(new TeleportResult.Teleported(NEXT_MAP, 300))
+                                : Optional.empty();
+                    }
+                }), connections);
     }
 
     @Test
@@ -776,6 +788,23 @@ class GameSessionTest {
 
         RecordingSink login = new RecordingSink();
         assertThat(connections.disconnectOthers(ADMIN.id(), login)).isFalse();
+    }
+
+    @Test
+    void zaapisOfTheCity() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        session.onMessage("GA500228;157");
+        assertThat(sink.sent()).endsWith("Wc7411|7411;20|7412;20");
+        session.onMessage("Wv");
+        assertThat(sink.sent()).endsWith("Wv");
+        session.onMessage("Wu1");
+        assertThat(sink.sent()).endsWith("WuE");
+        session.onMessage("Wu7412");
+        assertThat(sink.sent()).endsWith("Wv", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
     }
 
     @Test

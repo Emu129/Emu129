@@ -166,6 +166,14 @@ public sealed interface GameRequest extends ClientMessage {
     record ZaapTravel(int mapId) implements GameRequest {
     }
 
+    /** Wu : voyager vers le zaapi de cette carte. */
+    record ZaapiTravel(int mapId) implements GameRequest {
+    }
+
+    /** Wv : fermer la liste des zaapis. */
+    record ZaapiClose() implements GameRequest {
+    }
+
     /** WV : fermer la liste des zaaps. */
     record ZaapClose() implements GameRequest {
     }

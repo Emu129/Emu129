@@ -33,6 +33,7 @@ import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
+import fr.emu129.application.port.in.world.UseZaapiUseCase;
 
 /** Cas d'usage dont le serveur de jeu a besoin. */
 public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
@@ -65,7 +66,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            ManageEquipmentSetsUseCase equipmentSets,
                            ManageItemShortcutsUseCase itemShortcuts,
                            AuctionUseCase auctions,
-                           MerchantUseCase merchants) {
+                           MerchantUseCase merchants,
+                           UseZaapiUseCase useZaapi) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -99,5 +101,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(itemShortcuts, "itemShortcuts");
         Objects.requireNonNull(auctions, "auctions");
         Objects.requireNonNull(merchants, "merchants");
+        Objects.requireNonNull(useZaapi, "useZaapi");
     }
 }

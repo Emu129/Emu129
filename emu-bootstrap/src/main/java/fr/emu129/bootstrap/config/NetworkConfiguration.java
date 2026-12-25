@@ -31,6 +31,7 @@ import fr.emu129.application.port.in.quest.QuestJournalUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
+import fr.emu129.application.port.in.item.ManageItemShortcutsUseCase;
 import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
 import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
@@ -71,14 +72,15 @@ class NetworkConfiguration {
                           ExchangeUseCase exchange, ProgressCharacterUseCase progressCharacter,
                           FightUseCase fight, PartyUseCase party, MountUseCase mounts,
                           ChatCommandUseCase chatCommands, QuestJournalUseCase quests,
-                          ChooseTitleUseCase titles, ManageEquipmentSetsUseCase equipmentSets) {
+                          ChooseTitleUseCase titles, ManageEquipmentSetsUseCase equipmentSets,
+                          ManageItemShortcutsUseCase itemShortcuts) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, move,
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
                 livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
-                equipmentSets);
+                equipmentSets, itemShortcuts);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

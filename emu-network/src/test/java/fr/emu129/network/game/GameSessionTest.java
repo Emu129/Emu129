@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.OptionalInt;
+import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 
@@ -49,6 +50,7 @@ import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.character.ChooseTitleUseCase;
+import fr.emu129.application.port.in.item.ManageItemShortcutsUseCase;
 import fr.emu129.application.port.in.quest.QuestJournalEntry;
 import fr.emu129.application.port.in.quest.QuestJournalPage;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
@@ -103,6 +105,7 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.ItemShortcut;
 import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
@@ -146,6 +149,7 @@ class GameSessionTest {
     private final List<String> itemTargets = new ArrayList<>();
     private int wornTitle;
     private Optional<EquipmentSet> equipmentSet = Optional.empty();
+    private final Map<Integer, ItemShortcut> itemShortcuts = new TreeMap<>();
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
@@ -717,6 +721,32 @@ class GameSessionTest {
                     public Result equip(CharacterId characterId, int number) {
                         return new Result.Equipped(List.of(8243, 39));
                     }
+                }, new ManageItemShortcutsUseCase() {
+                    @Override
+                    public List<ItemShortcut> shortcuts(CharacterId characterId) {
+                        return List.copyOf(itemShortcuts.values());
+                    }
+
+                    @Override
+                    public boolean add(CharacterId characterId, int position, long itemId) {
+                        if (itemId != 26) {
+                            return false;
+                        }
+                        itemShortcuts.put(position, new ItemShortcut(position, 8243,
+                                List.of(ItemEffect.fixed(125, 20))));
+                        return true;
+                    }
+
+                    @Override
+                    public boolean move(CharacterId characterId, int from, int to) {
+                        itemShortcuts.put(to, itemShortcuts.remove(from).at(to));
+                        return true;
+                    }
+
+                    @Override
+                    public boolean remove(CharacterId characterId, int position) {
+                        return itemShortcuts.remove(position) != null;
+                    }
                 }), connections);
     }
 
@@ -902,6 +932,30 @@ class GameSessionTest {
 
         session.onMessage("xD4");
         assertThat(sink.sent()).last().isEqualTo("xC4|0");
+    }
+
+    @Test
+    void theItemBarIsSentOnEntryThenFollowsEachGesture() {
+        itemShortcuts.put(1, new ItemShortcut(1, 468, List.of()));
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        assertThat(sink.sent()).contains("OrA1;468;0;");
+
+        session.onMessage("OrA3;26");
+        assertThat(sink.sent()).last().isEqualTo("OrA3;8243;0;7d#14#0#0#0d0+20");
+
+        session.onMessage("OrM3;14");
+        assertThat(sink.sent()).endsWith("OrR3", "OrA14;8243;0;7d#14#0#0#0d0+20");
+
+        session.onMessage("OrR14");
+        assertThat(sink.sent()).last().isEqualTo("OrR14");
+
+        int sent = sink.sent().size();
+        session.onMessage("OrR14");
+        session.onMessage("OrA3;27");
+        assertThat(sink.sent()).as("nothing changed").hasSize(sent);
     }
 
     @Test

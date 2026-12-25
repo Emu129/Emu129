@@ -73,7 +73,8 @@ class SpellbookTest {
         Spellbook book = new Spellbook(List.of(new SpellSlot(141, 1, 1), new SpellSlot(142, 1, 2)));
         assertThat(book.moveTo(141, 2).orElseThrow().slots()).containsExactly(new SpellSlot(141, 1, 2),
                 new SpellSlot(142, 1, SpellSlot.NOT_IN_BAR));
-        assertThat(book.moveTo(141, 25)).isEmpty();
+        assertThat(book.moveTo(141, 28)).as("last cell of the second tab").isPresent();
+        assertThat(book.moveTo(141, 29)).isEmpty();
         assertThat(book.moveTo(777, 3)).isEmpty();
         assertThat(book.byPosition()).extracting(SpellSlot::spellId).containsExactly(141, 142);
     }

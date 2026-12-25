@@ -222,6 +222,18 @@ public sealed interface GameRequest extends ClientMessage {
     record EquipmentSetEquip(int number) implements GameRequest {
     }
 
+    /** OrA&lt;case&gt;;&lt;objet&gt; : mettre un objet dans la barre (Dofus Retro). */
+    record ItemShortcutAddition(int position, long itemId) implements GameRequest {
+    }
+
+    /** OrM&lt;case&gt;;&lt;nouvelle case&gt; : déplacer un raccourci d'objet. */
+    record ItemShortcutMove(int from, int to) implements GameRequest {
+    }
+
+    /** OrR&lt;case&gt; : enlever un raccourci d'objet de la barre. */
+    record ItemShortcutRemoval(int position) implements GameRequest {
+    }
+
     /** eU : jouer une attitude (s'asseoir, saluer…). */
     record EmoteUse(int emoteId) implements GameRequest {
     }

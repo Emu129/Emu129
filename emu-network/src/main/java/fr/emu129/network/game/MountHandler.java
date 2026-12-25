@@ -45,6 +45,11 @@ final class MountHandler {
         mounts.parkHere(characterId).ifPresent(park -> sink.send(new MountResponse.ParkShown(park.size())));
     }
 
+    /** Le personnage est sur la carte d'un enclos public. */
+    boolean inPark() {
+        return mounts.parkHere(characterId).isPresent();
+    }
+
     /** Compétence « Accéder » de la barrière d'un enclos. */
     void openPark() {
         switch (mounts.openPark(characterId)) {

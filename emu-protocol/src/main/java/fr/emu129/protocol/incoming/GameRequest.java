@@ -281,6 +281,10 @@ public sealed interface GameRequest extends ClientMessage {
 
         public static final int NPC_SHOP = 0;
         public static final int PLAYER_TRADE = 1;
+        /** « Acheter » à l'étal d'un marchand. */
+        public static final int MERCHANT = 4;
+        /** « Organiser mon magasin » : sans cible. */
+        public static final int OWN_SHOP = 6;
         /** « Vendre » puis « Acheter », dans le menu du vendeur d'un hôtel de vente. */
         public static final int AUCTION_SELL = 10;
         public static final int AUCTION_BUY = 11;
@@ -300,8 +304,8 @@ public sealed interface GameRequest extends ClientMessage {
     record ExchangeLeave() implements GameRequest {
     }
 
-    /** EB modèle|quantité : acheter à l'étal ouvert. */
-    record ShopBuy(int templateId, int quantity) implements GameRequest {
+    /** EB objet|quantité : acheter à l'étal ouvert ; un modèle chez un PNJ, un objet du magasin d'un marchand. */
+    record ShopBuy(int itemId, int quantity) implements GameRequest {
     }
 
     /** ES objet|quantité : revendre à l'étal ouvert. */
@@ -314,9 +318,17 @@ public sealed interface GameRequest extends ClientMessage {
 
     /**
      * EMO+ objet|quantité|prix : mise en vente. La quantité est le numéro de la taille du lot (1 à 3) dans un hôtel
-     * de vente.
+     * de vente ; dans son magasin, 0 change le prix d'un objet qui y est déjà.
      */
     record PricedItemOffer(long itemId, int quantity, long price) implements GameRequest {
+    }
+
+    /** Eq : ce que coûterait le mode marchand. */
+    record MerchantQuote() implements GameRequest {
+    }
+
+    /** EQ : passer en mode marchand, une fois la taxe acceptée. */
+    record MerchantStart() implements GameRequest {
     }
 
     /** Fenêtre d'achat des hôtels de vente. */

@@ -230,6 +230,9 @@ final class SessionPlayerConnection implements PlayerConnection {
                     petMessage(reacted.reaction()), ""));
             case GameNotification.PetResurrectionOpened opened ->
                     sink.send(new InGameResponse.PetResurrectionOpened(opened.npcActorId()));
+            case GameNotification.MerchantAppeared appeared ->
+                    sink.send(new InGameResponse.ActorsAdded(List.of(InGameMapper.toMerchant(appeared.merchant()))));
+            case GameNotification.MerchantShopChanged changed -> sink.send(InGameMapper.toShopContent(changed.shop()));
             case GameNotification.AuctionChanged changed -> auctionChanged(changed.event());
             case GameNotification.TradeOpened opened -> sink.send(new InGameResponse.TradeOpened());
             case GameNotification.TradeItemChanged changed -> sink.send(new InGameResponse.TradeItemChanged(

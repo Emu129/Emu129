@@ -67,6 +67,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   contre une taxe jamais rendue ; l'acheteur voit le lot le moins cher de chaque taille, le prix moyen des ventes des
   30 derniers jours et les changements en direct. Les kamas vont à la banque du vendeur, prévenu tout de suite ou à
   sa prochaine connexion ; un lot invendu à temps retourne à sa banque.
+- Mode marchand : « Organiser mon magasin » garnit un étal de 20 objets au plus, chacun à son prix. « Passer en mode
+  marchand » coûte un millième de la valeur du magasin (au moins un kama), déconnecte le joueur et laisse son
+  personnage vendre à sa place, à cinq marchands par carte au plus. Les autres joueurs lui achètent au détail ; il
+  disparaît quand tout est vendu ou quand son joueur revient, et celui-ci reçoit alors les kamas des ventes.
 - Dragodindes : les 71 races du client, chacune avec son certificat. Aux enclos publics (Bonta, Brâkmar et le
   village d'Amakna, 12 cartes), la barrière (« Accéder ») ouvre l'étable : chacun y voit ses dragodindes, y dépose un
   certificat (un certificat vierge, par exemple donné avec `ITEM 7808`, donne une dragodinde neuve de niveau 1),
@@ -399,7 +403,7 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- mode marchand, alignement et grades, guildes.
+- alignement et grades, guildes.
 
 ## Lancer
 

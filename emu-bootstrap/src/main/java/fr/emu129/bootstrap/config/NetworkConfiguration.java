@@ -21,6 +21,7 @@ import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
 import fr.emu129.application.port.in.exchange.AuctionUseCase;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
+import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
@@ -74,14 +75,15 @@ class NetworkConfiguration {
                           FightUseCase fight, PartyUseCase party, MountUseCase mounts,
                           ChatCommandUseCase chatCommands, QuestJournalUseCase quests,
                           ChooseTitleUseCase titles, ManageEquipmentSetsUseCase equipmentSets,
-                          ManageItemShortcutsUseCase itemShortcuts, AuctionUseCase auctions) {
+                          ManageItemShortcutsUseCase itemShortcuts, AuctionUseCase auctions,
+                          MerchantUseCase merchants) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, move,
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
                 livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
-                equipmentSets, itemShortcuts, auctions);
+                equipmentSets, itemShortcuts, auctions, merchants);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

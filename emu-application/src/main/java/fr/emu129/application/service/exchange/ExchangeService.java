@@ -286,29 +286,29 @@ public final class ExchangeService implements ExchangeUseCase {
         });
     }
 
-    // ------------------------------------------------------------------ hôtels de vente (voir AuctionService)
+    // ------------------------------------------------- hôtels de vente et marchands (AuctionService, MerchantService)
 
     boolean isBusy(CharacterId characterId) {
         return activities.containsKey(characterId);
     }
 
-    void begin(CharacterId characterId, AuctionVisit visit) {
-        activities.put(characterId, visit);
+    void begin(CharacterId characterId, Activity activity) {
+        activities.put(characterId, activity);
     }
 
-    Optional<AuctionVisit> auctionVisitOf(CharacterId characterId) {
-        return activities.get(characterId) instanceof AuctionVisit visit ? Optional.of(visit) : Optional.empty();
+    <A extends Activity> Optional<A> activityOf(CharacterId characterId, Class<A> kind) {
+        return Optional.ofNullable(activities.get(characterId)).filter(kind::isInstance).map(kind::cast);
     }
 
-    /** Les joueurs qui consultent un hôtel de vente. */
-    Map<CharacterId, AuctionVisit> auctionVisits() {
-        Map<CharacterId, AuctionVisit> visits = new HashMap<>();
+    /** Les joueurs occupés à cette activité. */
+    <A extends Activity> Map<CharacterId, A> occupiedWith(Class<A> kind) {
+        Map<CharacterId, A> occupied = new HashMap<>();
         activities.forEach((characterId, activity) -> {
-            if (activity instanceof AuctionVisit visit) {
-                visits.put(characterId, visit);
+            if (kind.isInstance(activity)) {
+                occupied.put(characterId, kind.cast(activity));
             }
         });
-        return visits;
+        return occupied;
     }
 
     // ------------------------------------------------------------------ résurrection des familiers
@@ -745,7 +745,8 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Ce qu'un joueur est en train de faire. */
-    sealed interface Activity permits Shopping, Trade, Banking, Workshop, PetResurrection, AuctionVisit {
+    sealed interface Activity permits Shopping, Trade, Banking, Workshop, PetResurrection, AuctionVisit, ShopKeeping,
+            MerchantVisit {
     }
 
     /** Table où un PNJ ramène un familier à la vie : ce que le joueur y a posé. */

@@ -149,6 +149,10 @@ class GameMessageParserTest {
 
     @Test
     void parsesAuctionMessages() {
+        assertThat(parser.parse("ER4|12|311")).isEqualTo(new GameRequest.ExchangeRequest(4, 12));
+        assertThat(parser.parse("ER6|")).isEqualTo(new GameRequest.ExchangeRequest(6, 0));
+        assertThat(parser.parse("Eq")).isEqualTo(new GameRequest.MerchantQuote());
+        assertThat(parser.parse("EQ")).isEqualTo(new GameRequest.MerchantStart());
         assertThat(parser.parse("ER10|-3")).isEqualTo(new GameRequest.ExchangeRequest(10, -3));
         assertThat(parser.parse("EMO+12|2|1500")).isEqualTo(new GameRequest.PricedItemOffer(12, 2, 1500));
         assertThat(parser.parse("EMO+12|2|x")).isInstanceOf(ClientMessage.Malformed.class);

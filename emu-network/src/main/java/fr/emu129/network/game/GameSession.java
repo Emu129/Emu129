@@ -125,7 +125,7 @@ public final class GameSession implements ConnectionSession {
         sink.send(new GameResponse.CharacterList(settings.subscriptionMillis(), settings.serverId(),
                 useCases.listCharacters().listCharacters(account.id()).stream()
                         .map(overview -> CharacterSummaryMapper.toSummary(overview.character(),
-                                overview.accessories()))
+                                overview.accessories(), overview.merchant()))
                         .toList()));
     }
 

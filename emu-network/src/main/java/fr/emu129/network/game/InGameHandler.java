@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import java.time.ZonedDateTime;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -41,6 +42,7 @@ import fr.emu129.domain.world.MovementPath;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.incoming.GameRequest;
+import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.GameResponse;
 import fr.emu129.application.port.out.GameNotification;
@@ -113,6 +115,7 @@ final class InGameHandler {
     private final EquipmentSetHandler equipmentSets;
     private final ItemShortcutHandler itemShortcuts;
     private final AuctionHandler auctions;
+    private final MerchantHandler merchants;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -130,6 +133,7 @@ final class InGameHandler {
         this.equipmentSets = new EquipmentSetHandler(sink, useCases.equipmentSets(), character.id());
         this.itemShortcuts = new ItemShortcutHandler(sink, useCases.itemShortcuts(), character.id());
         this.auctions = new AuctionHandler(sink, useCases.auctions(), character.id(), Clock.systemUTC());
+        this.merchants = new MerchantHandler(sink, useCases.merchants(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -346,17 +350,26 @@ final class InGameHandler {
                 }
             }
             case GameRequest.ShopBuy buy -> sink.send(new InGameResponse.ShopBought(
-                    useCases.exchange().buy(character.id(), buy.templateId(), buy.quantity())));
+                    useCases.merchants().isVisiting(character.id())
+                            ? useCases.merchants().buy(character.id(), buy.itemId(), buy.quantity())
+                            : useCases.exchange().buy(character.id(), buy.itemId(), buy.quantity())));
             case GameRequest.ShopSell sell -> sink.send(new InGameResponse.ShopSold(
                     useCases.exchange().sell(character.id(), sell.itemId(), sell.quantity())));
             case GameRequest.ExchangeItemMove move -> {
                 if (move.added()) {
                     useCases.exchange().offerItem(character.id(), move.itemId(), move.quantity());
-                } else if (!auctions.withdraw(move.itemId())) {
+                } else if (!auctions.withdraw(move.itemId())
+                        && !merchants.withdraw(move.itemId(), move.quantity())) {
                     useCases.exchange().withdrawItem(character.id(), move.itemId(), move.quantity());
                 }
             }
-            case GameRequest.PricedItemOffer offer -> auctions.sell(offer);
+            case GameRequest.PricedItemOffer offer -> {
+                // Une seule des deux fenêtres peut être ouverte ; l'autre ignore la demande.
+                auctions.sell(offer);
+                merchants.offer(offer);
+            }
+            case GameRequest.MerchantQuote quote -> merchants.quote(mounts.inPark());
+            case GameRequest.MerchantStart start -> becomeMerchant();
             case GameRequest.AuctionRequest auction -> auctions.handle(auction);
             case GameRequest.ExchangeKamas kamas -> useCases.exchange().offerKamas(character.id(), kamas.amount());
             case GameRequest.CraftRepeat repeat -> useCases.exchange().repeatCraft(character.id(), repeat.times());
@@ -403,8 +416,8 @@ final class InGameHandler {
     }
 
     /**
-     * ER0 ouvre l'étal d'un PNJ, ER1 propose un échange à un joueur, ER10 et ER11 ouvrent un hôtel de vente ; les
-     * autres commerces viendront plus tard.
+     * ER0 ouvre l'étal d'un PNJ, ER1 propose un échange à un joueur, ER4 ouvre l'étal d'un marchand, ER6 son
+     * propre magasin, ER10 et ER11 un hôtel de vente ; les autres commerces viendront plus tard.
      */
     private void requestExchange(GameRequest.ExchangeRequest request) {
         if (!inGame) {
@@ -441,6 +454,16 @@ final class InGameHandler {
                 boolean selling = request.type() == GameRequest.ExchangeRequest.AUCTION_SELL;
                 if (!auctions.open((int) request.targetId(), selling)) {
                     sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                }
+            }
+            case GameRequest.ExchangeRequest.MERCHANT -> {
+                if (!merchants.visit(request.targetId())) {
+                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                }
+            }
+            case GameRequest.ExchangeRequest.OWN_SHOP -> {
+                if (!merchants.organize()) {
+                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_BUSY));
                 }
             }
             case GameRequest.ExchangeRequest.PET_RESURRECTION -> {
@@ -528,6 +551,16 @@ final class InGameHandler {
         }
     }
 
+    /** Le personnage quitte le jeu, puis son étal apparaît là où il était. */
+    private void becomeMerchant() {
+        if (inGame && merchants.start(mounts.inPark())) {
+            LOGGER.info("{} becomes a merchant", character.name().value());
+            leave();
+            useCases.merchants().showStand(character.id());
+            sink.close();
+        }
+    }
+
     /** Une étape du départ : son échec est noté, mais ne laisse pas le personnage en jeu. */
     private void attempt(String step, Runnable action) {
         try {
@@ -547,6 +580,7 @@ final class InGameHandler {
             return;
         }
         connection = new SessionPlayerConnection(sink, this::reload);
+        useCases.merchants().closeStand(character.id());
         EnterGameResult result = useCases.enterGame().enterGame(character, connection, account.isGameMaster());
         switch (result) {
             case EnterGameResult.Entered entered -> {
@@ -563,6 +597,7 @@ final class InGameHandler {
                 }
                 useCases.manageInventory().welcomeByPets(character.id());
                 auctions.tellNotices();
+                useCases.merchants().collectEarnings(character.id());
             }
             case EnterGameResult.MapNotFound missing -> {
                 LOGGER.error("Map {} of {} does not exist: is the world imported?", missing.mapId(),
@@ -600,8 +635,10 @@ final class InGameHandler {
             sink.send(new InGameResponse.MapLoaded());
             return;
         }
-        sink.send(new InGameResponse.ActorsAdded(
-                InGameMapper.toActors(useCases.describeMap().describeMapOf(character.id()))));
+        List<ActorView> actors = new ArrayList<>(
+                InGameMapper.toActors(useCases.describeMap().describeMapOf(character.id())));
+        actors.addAll(merchants.merchantsAround());
+        sink.send(new InGameResponse.ActorsAdded(actors));
         describeObjects();
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));

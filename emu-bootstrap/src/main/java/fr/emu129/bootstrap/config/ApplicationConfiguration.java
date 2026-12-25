@@ -30,6 +30,7 @@ import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemShortcutRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.application.port.out.MountRepository;
@@ -80,6 +81,7 @@ import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.exchange.AuctionService;
+import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
@@ -194,8 +196,9 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    ListCharactersService listCharactersService(CharacterRepository characters, InventoryRepository inventories) {
-        return new ListCharactersService(characters, inventories);
+    ListCharactersService listCharactersService(CharacterRepository characters, InventoryRepository inventories,
+                                                MerchantRepository merchants) {
+        return new ListCharactersService(characters, inventories, merchants);
     }
 
     @Bean
@@ -460,6 +463,14 @@ class ApplicationConfiguration {
                                   Inventories inventories) {
         return new AuctionService(exchanges, presence, houses, auctions, itemTemplates, inventories,
                 Clock.systemUTC());
+    }
+
+    @Bean
+    MerchantService merchantService(ExchangeService exchanges, PresenceRegistry presence,
+                                    MerchantRepository merchants, CharacterRepository characters,
+                                    Inventories inventories, MapRepository maps, MapPopulations populations) {
+        return new MerchantService(exchanges, presence, merchants, characters, inventories, maps, populations,
+                randoms.forUser(MerchantService.class));
     }
 
     @Bean

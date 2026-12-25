@@ -460,6 +460,9 @@ public final class FightService implements FightUseCase {
                 if (!buffs.isEmpty()) {
                     player.connection().notify(new GameNotification.BuffsShown(buffs));
                 }
+                if (!fight.marks().isEmpty()) {
+                    player.connection().notify(new GameNotification.MarksShown(fight.marks()));
+                }
                 fight.current().ifPresent(current -> player.connection().notify(
                         new GameNotification.TurnStarted(current.id(), (int) TURN_TIME.toMillis())));
             }

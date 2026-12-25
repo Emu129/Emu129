@@ -79,6 +79,11 @@ final class SessionPlayerConnection implements PlayerConnection {
     /** Canaux coupés par le joueur (cC-) : leurs messages ne lui sont pas transmis. */
     private final Set<Character> mutedChannels = ConcurrentHashMap.newKeySet();
 
+    /** Camp du joueur dans son combat en cours : il décide des pièges qu'il voit. */
+    private volatile FightTeam fightTeam;
+    /** Cellules centrales des pièges affichés chez ce joueur. */
+    private final Set<Integer> shownTraps = ConcurrentHashMap.newKeySet();
+
     /** Renvoie au client tout ce qu'il reçoit à la sélection du personnage. */
     private final Runnable reload;
 
@@ -245,6 +250,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.StorageKamas(changed.kamas()));
             case GameNotification.MountChanged changed -> sink.send(MountMapper.toMessage(changed.notice()));
             case GameNotification.FightJoined joined -> {
+                fightTeam = joined.team();
+                shownTraps.clear();
                 sink.send(new InGameResponse.FightJoined(joined.placementMillis(), joined.type().code()));
                 sink.send(new InGameResponse.FightPlaces(joined.places().challengers(), joined.places().defenders(),
                         joined.team().id()));
@@ -281,6 +288,7 @@ final class SessionPlayerConnection implements PlayerConnection {
                 triggered.trap().events().forEach(event -> showEvent(mark.casterId(), event));
             }
             case GameNotification.MarksRemoved removed -> removed.marks().forEach(mark -> showMark(mark, false));
+            case GameNotification.MarksShown shown -> shown.marks().forEach(mark -> showMark(mark, true));
             case GameNotification.BuffsEnded ended -> ended.buffs().forEach(this::endBuff);
             case GameNotification.BuffsShown shown -> shown.buffs().forEach((fighterId, buffs) ->
                     buffs.forEach(buff -> showBuff(fighterId, buff, false)));
@@ -447,6 +455,11 @@ final class SessionPlayerConnection implements PlayerConnection {
                 // les kamas passent d'un inventaire à l'autre : le joueur reçoit sa fiche à jour
             }
             case SpellCasting.Event.MarkPlaced placed -> showMark(placed.mark(), true);
+            case SpellCasting.Event.MarkRevealed revealed -> {
+                if (revealed.mark().team() != fightTeam) {
+                    revealMark(revealed.mark());
+                }
+            }
             case SpellCasting.Event.Revealed revealed ->
                     sink.send(new InGameResponse.Invisibility(source, revealed.fighterId(), 0));
             case SpellCasting.Event.Carried carried ->
@@ -557,10 +570,23 @@ final class SessionPlayerConnection implements PlayerConnection {
         }
     }
 
-    /** Les joueurs ne voient pas les pièges des monstres. */
+    /**
+     * Un glyphe se montre à tous. Un piège ne se montre qu'au camp de son poseur, et à ceux d'en face qui l'ont
+     * découvert (Repérage, Perception) ; il ne disparaît que de l'écran de ceux qui le voyaient.
+     */
     private void showMark(Mark mark, boolean added) {
-        if (!(mark.trap() && mark.team() == FightTeam.DEFENDERS)) {
+        if (!mark.trap()) {
             sink.send(new InGameResponse.ZoneMarked(added, mark.cellId(), mark.size(), mark.color()));
+        } else if (added && mark.team() == fightTeam) {
+            revealMark(mark);
+        } else if (!added && shownTraps.remove(mark.cellId())) {
+            sink.send(new InGameResponse.ZoneMarked(false, mark.cellId(), mark.size(), mark.color()));
+        }
+    }
+
+    private void revealMark(Mark mark) {
+        if (shownTraps.add(mark.cellId())) {
+            sink.send(new InGameResponse.ZoneMarked(true, mark.cellId(), mark.size(), mark.color()));
         }
     }
 

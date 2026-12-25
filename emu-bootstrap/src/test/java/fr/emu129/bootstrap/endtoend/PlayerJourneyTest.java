@@ -145,8 +145,9 @@ class PlayerJourneyTest extends EndToEndTest {
         world.update("INSERT INTO item_templates (id, type_id, name, level, weight, price) "
                 + "VALUES (990003, 9903, 'Eau de barre', 1, 1, 10)");
 
+        createAccount("barre", 1);
         String id;
-        try (FakeClient client = joinGameServer()) {
+        try (FakeClient client = joinGameServer("barre")) {
             id = createCharacter(client, "barre|8|0|-1|-1|-1");
             enterGame(client, id, "Barre");
             client.send("BAITEM 990003");
@@ -156,7 +157,7 @@ class PlayerJourneyTest extends EndToEndTest {
             client.send("OrA5;" + itemId);
             assertThat(readUntilPrefix(client, "Or")).isEqualTo("OrA5;990003;0;");
         }
-        try (FakeClient client = joinGameServer()) {
+        try (FakeClient client = joinGameServer("barre")) {
             client.send("AS" + id);
             assertThat(readUntilPrefix(client, "Or")).isEqualTo("OrA5;990003;0;");
         }

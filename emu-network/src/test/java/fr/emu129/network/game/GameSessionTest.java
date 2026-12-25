@@ -778,7 +778,7 @@ class GameSessionTest {
                     public void approachPhoenix(CharacterId characterId) {
                         // Bien vivant.
                     }
-                }), connections);
+                }, new NoJointCrafts()), connections);
     }
 
     @Test

@@ -254,6 +254,8 @@ final class InGameMapper {
                  LivingItem.ITEM_TYPE_EFFECT, LivingItem.EXPERIENCE_EFFECT, Keyring.KEY_EFFECT,
                  ItemUse.REMAINING_FIGHTS, ItemUse.FORGET_JOB, ItemUse.FORGET_SPELL_LEVEL ->
                     ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
+            case ItemEffect.CRAFTED_BY, ItemEffect.MODIFIED_BY ->
+                    ItemView.Effect.named(effect.effectId(), effect.text());
             case Pets.LIFE_EFFECT, Pets.LAST_FOOD_EFFECT ->
                     ItemView.Effect.raw(effect.effectId(), effect.min(), 0, effect.min());
             // obèse si le deuxième paramètre dépasse 6, maigrichon si c'est le troisième

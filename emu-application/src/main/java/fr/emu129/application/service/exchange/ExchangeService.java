@@ -438,7 +438,8 @@ public final class ExchangeService implements ExchangeUseCase {
         workshop.last = ingredients;
         AtomicReference<Workshops.Outcome> crafting = new AtomicReference<>();
         atomically(List.of(characterId), () -> crafting.set(
-                workshops.orElseThrow().craft(characterId, workshop.skillId, ingredients)));
+                workshops.orElseThrow().craft(Workshops.Order.alone(
+                        presence.find(characterId).orElseThrow().character(), workshop.skillId, ingredients))));
         Workshops.Outcome outcome = crafting.get();
         switch (outcome) {
             case Workshops.Outcome.Crafted crafted -> {
@@ -632,10 +633,11 @@ public final class ExchangeService implements ExchangeUseCase {
     public synchronized void leave(CharacterId characterId) {
         Activity activity = activities.remove(characterId);
         notify(characterId, new GameNotification.ExchangeClosed(false));
-        if (activity instanceof Trade trade) {
-            CharacterId partner = trade.partnerOf(characterId);
-            activities.remove(partner);
-            notify(partner, new GameNotification.ExchangeClosed(false));
+        if (activity != null) {
+            activity.partner(characterId).ifPresent(partner -> {
+                activities.remove(partner);
+                notify(partner, new GameNotification.ExchangeClosed(false));
+            });
         }
     }
 
@@ -712,7 +714,7 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Retire du sac ce qui est donné ; renvoie les exemplaires donnés, avec leurs effets. */
-    private List<Item> handOver(CharacterId giver, Inventory inventory, TradeOffer offer) {
+    List<Item> handOver(CharacterId giver, Inventory inventory, TradeOffer offer) {
         List<Item> given = new ArrayList<>();
         List<InventoryChange> changes = new ArrayList<>();
         offer.items().forEach((id, quantity) -> {
@@ -725,7 +727,7 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Range les objets reçus un par un : deux objets peuvent rejoindre la même pile. */
-    private void receive(CharacterId receiver, List<Item> items) {
+    void receive(CharacterId receiver, List<Item> items) {
         for (Item item : items) {
             Inventory inventory = inventories.of(receiver);
             inventories.apply(receiver, inventory, inventory.add(item.template(), item.quantity(), item.effects()));
@@ -747,7 +749,12 @@ public final class ExchangeService implements ExchangeUseCase {
 
     /** Ce qu'un joueur est en train de faire. */
     sealed interface Activity permits Shopping, Trade, Banking, Workshop, PetResurrection, AuctionVisit, ShopKeeping,
-            MerchantVisit {
+            MerchantVisit, JointCraft {
+
+        /** L'autre joueur, dont l'activité se ferme avec celle-ci. */
+        default Optional<CharacterId> partner(CharacterId side) {
+            return Optional.empty();
+        }
     }
 
     /** Table où un PNJ ramène un familier à la vie : ce que le joueur y a posé. */
@@ -793,6 +800,11 @@ public final class ExchangeService implements ExchangeUseCase {
         private Trade(CharacterId initiator, CharacterId target) {
             this.initiator = initiator;
             this.target = target;
+        }
+
+        @Override
+        public Optional<CharacterId> partner(CharacterId side) {
+            return Optional.of(partnerOf(side));
         }
 
         private CharacterId partnerOf(CharacterId side) {

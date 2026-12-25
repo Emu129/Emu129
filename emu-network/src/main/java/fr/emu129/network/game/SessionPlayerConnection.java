@@ -254,6 +254,8 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.MerchantAppeared appeared ->
                     sink.send(new InGameResponse.ActorsAdded(List.of(InGameMapper.toMerchant(appeared.merchant()))));
             case GameNotification.MerchantShopChanged changed -> sink.send(InGameMapper.toShopContent(changed.shop()));
+            case GameNotification.JointCraftChanged changed ->
+                    JointCraftHandler.toMessages(changed.event()).forEach(sink::send);
             case GameNotification.AuctionChanged changed -> auctionChanged(changed.event());
             case GameNotification.TradeOpened opened -> sink.send(new InGameResponse.TradeOpened());
             case GameNotification.TradeItemChanged changed -> sink.send(new InGameResponse.TradeItemChanged(

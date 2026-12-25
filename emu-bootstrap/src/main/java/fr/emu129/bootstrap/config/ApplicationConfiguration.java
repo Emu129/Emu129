@@ -87,6 +87,7 @@ import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.exchange.AuctionService;
+import fr.emu129.application.service.exchange.JointCraftService;
 import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.Workshops;
@@ -477,11 +478,23 @@ class ApplicationConfiguration {
     @Bean
     ExchangeService exchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                     ItemTemplateRepository itemTemplates, Inventories inventories,
-                                    BankRepository banks, Jobs jobs, EmuProperties properties,
-                                    UnitOfWork unitOfWork) {
+                                    BankRepository banks, Workshops workshops, UnitOfWork unitOfWork) {
         return new ExchangeService(presence, maps, populations, itemTemplates, inventories, banks,
-                randoms.forUser(ExchangeService.class), Optional.of(new Workshops(jobs, inventories, itemTemplates,
-                        randoms.forUser(Workshops.class), properties.jobs().forgemagicRate())), unitOfWork);
+                randoms.forUser(ExchangeService.class), Optional.of(workshops), unitOfWork);
+    }
+
+    @Bean
+    Workshops workshops(Jobs jobs, Inventories inventories, ItemTemplateRepository itemTemplates,
+                        EmuProperties properties) {
+        return new Workshops(jobs, inventories, itemTemplates, randoms.forUser(Workshops.class),
+                properties.jobs().forgemagicRate());
+    }
+
+    @Bean
+    JointCraftService jointCraftService(ExchangeService exchanges, PresenceRegistry presence, Inventories inventories,
+                                        Jobs jobs, Workshops workshops, MapRepository maps,
+                                        InteractiveObjectRepository objects) {
+        return new JointCraftService(exchanges, presence, inventories, jobs, workshops, maps, objects);
     }
 
     @Bean

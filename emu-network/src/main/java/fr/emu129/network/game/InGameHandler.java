@@ -120,6 +120,7 @@ final class InGameHandler {
     private final AuctionHandler auctions;
     private final MerchantHandler merchants;
     private final AfterlifeHandler afterlife;
+    private final JointCraftHandler jointCrafts;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -139,6 +140,7 @@ final class InGameHandler {
         this.auctions = new AuctionHandler(sink, useCases.auctions(), character.id(), Clock.systemUTC());
         this.merchants = new MerchantHandler(sink, useCases.merchants(), character.id());
         this.afterlife = new AfterlifeHandler(sink, useCases.afterlife(), character.id());
+        this.jointCrafts = new JointCraftHandler(sink, useCases.jointCrafts(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -356,8 +358,23 @@ final class InGameHandler {
                 }
             }
             case GameRequest.ExchangeRequest exchange -> requestExchange(exchange);
-            case GameRequest.ExchangeAccept accept -> useCases.exchange().acceptTrade(character.id());
-            case GameRequest.ExchangeReady ready -> useCases.exchange().toggleReady(character.id());
+            case GameRequest.ExchangeAccept accept -> {
+                if (!jointCrafts.accept()) {
+                    useCases.exchange().acceptTrade(character.id());
+                }
+            }
+            case GameRequest.ExchangeReady ready -> {
+                if (!jointCrafts.toggleReady()) {
+                    useCases.exchange().toggleReady(character.id());
+                }
+            }
+            case GameRequest.CraftPaymentItem item -> jointCrafts.pay(item);
+            case GameRequest.CraftPaymentKamas kamas -> jointCrafts.pay(kamas);
+            case GameRequest.CraftPublicMode mode -> {
+                if (inGame) {
+                    jointCrafts.setPublic(mode.enabled());
+                }
+            }
             case GameRequest.ExchangeLeave leaveExchange -> {
                 mounts.leavePark();
                 useCases.exchange().leave(character.id());
@@ -374,7 +391,9 @@ final class InGameHandler {
             case GameRequest.ShopSell sell -> sink.send(new InGameResponse.ShopSold(
                     useCases.exchange().sell(character.id(), sell.itemId(), sell.quantity())));
             case GameRequest.ExchangeItemMove move -> {
-                if (move.added()) {
+                if (jointCrafts.move(move)) {
+                    LOGGER.trace("Joint craft changed");
+                } else if (move.added()) {
                     useCases.exchange().offerItem(character.id(), move.itemId(), move.quantity());
                 } else if (!auctions.withdraw(move.itemId())
                         && !merchants.withdraw(move.itemId(), move.quantity())) {
@@ -435,7 +454,8 @@ final class InGameHandler {
 
     /**
      * ER0 ouvre l'étal d'un PNJ, ER1 propose un échange à un joueur, ER4 ouvre l'étal d'un marchand, ER6 son
-     * propre magasin, ER10 et ER11 un hôtel de vente ; les autres commerces viendront plus tard.
+     * propre magasin, ER10 et ER11 un hôtel de vente, ER12 et ER13 un atelier à
+     * deux ; les autres commerces viendront plus tard.
      */
     private void requestExchange(GameRequest.ExchangeRequest request) {
         if (!inGame) {
@@ -484,6 +504,8 @@ final class InGameHandler {
                     sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_BUSY));
                 }
             }
+            case GameRequest.ExchangeRequest.CRAFT_FOR_CLIENT, GameRequest.ExchangeRequest.ASK_CRAFTER ->
+                    jointCrafts.request(request);
             case GameRequest.ExchangeRequest.PET_RESURRECTION -> {
                 if (!useCases.exchange().openPetResurrection(character.id(), (int) request.targetId())) {
                     sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
@@ -562,6 +584,7 @@ final class InGameHandler {
             inGame = false;
             attempt("fight", () -> useCases.fight().disconnect(character.id()));
             attempt("exchange", () -> useCases.exchange().leave(character.id()));
+            attempt("public workshop", () -> jointCrafts.setPublic(false));
             attempt("mount park", mounts::leavePark);
             attempt("dialog", () -> useCases.talkToNpc().leaveDialog(character.id()));
             attempt("party", () -> useCases.party().leave(character.id()));
@@ -658,6 +681,7 @@ final class InGameHandler {
         actors.addAll(merchants.merchantsAround());
         sink.send(new InGameResponse.ActorsAdded(actors));
         afterlife.describe();
+        jointCrafts.describe();
         describeObjects();
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));
@@ -945,6 +969,7 @@ final class InGameHandler {
             case MovementResult.Arrived arrived -> {
                 sink.send(new InGameResponse.Acknowledged());
                 afterlife.arrived();
+                jointCrafts.arrived();
                 if (useCases.fight().engageMonsters(character.id())) {
                     LOGGER.info("{} attacked a monster group", character.name().value());
                 } else if (pending != null) {

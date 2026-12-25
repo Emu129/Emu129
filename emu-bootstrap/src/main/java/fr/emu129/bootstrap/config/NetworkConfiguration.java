@@ -22,6 +22,7 @@ import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
 import fr.emu129.application.port.in.exchange.AuctionUseCase;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
+import fr.emu129.application.port.in.exchange.JointCraftUseCase;
 import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
@@ -79,14 +80,15 @@ class NetworkConfiguration {
                           ChooseTitleUseCase titles, ManageEquipmentSetsUseCase equipmentSets,
                           ManageItemShortcutsUseCase itemShortcuts, AuctionUseCase auctions,
                           MerchantUseCase merchants, UseZaapiUseCase useZaapi,
-                          AfterlifeUseCase afterlife) {
+                          AfterlifeUseCase afterlife, JointCraftUseCase jointCrafts) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, move,
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
                 livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
-                equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife);
+                equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
+                jointCrafts);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

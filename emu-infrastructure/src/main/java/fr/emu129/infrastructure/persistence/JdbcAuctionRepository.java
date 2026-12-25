@@ -75,14 +75,14 @@ public final class JdbcAuctionRepository implements AuctionRepository {
         }
         Map<Long, List<ItemEffect>> effects = new HashMap<>();
         jdbc.sql("""
-                        SELECT listing_id, effect_id, min_value, max_value FROM auction_listing_effects
+                        SELECT listing_id, effect_id, min_value, max_value, text_value
+                        FROM auction_listing_effects
                         WHERE listing_id IN (SELECT id FROM auction_listings WHERE\s""" + condition + ")"
                         + " ORDER BY listing_id, position")
                 .params(parameters)
                 .query((RowCallbackHandler) row -> effects.computeIfAbsent(row.getLong("listing_id"),
                                 id -> new ArrayList<>())
-                        .add(new ItemEffect(row.getInt("effect_id"), row.getInt("min_value"),
-                                row.getInt("max_value"))));
+                        .add(EffectRows.read(row)));
         Map<Integer, ItemTemplate> known = templates.findByIds(
                 stored.stream().map(StoredListing::templateId).distinct().toList());
         List<AuctionListing> listings = new ArrayList<>(stored.size());
@@ -129,9 +129,9 @@ public final class JdbcAuctionRepository implements AuctionRepository {
             ItemEffect effect = effects.get(position);
             jdbc.sql("""
                             INSERT INTO auction_listing_effects
-                                (listing_id, position, effect_id, min_value, max_value)
-                            VALUES (?, ?, ?, ?, ?)""")
-                    .params(id, position, effect.effectId(), effect.min(), effect.max())
+                                (listing_id, position, effect_id, min_value, max_value, text_value)
+                            VALUES (?, ?, ?, ?, ?, ?)""")
+                    .params(id, position, effect.effectId(), effect.min(), effect.max(), effect.text())
                     .update();
         }
         return listing.withId(id);

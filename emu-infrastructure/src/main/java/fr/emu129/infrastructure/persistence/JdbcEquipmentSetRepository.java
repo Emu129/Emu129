@@ -29,14 +29,14 @@ public final class JdbcEquipmentSetRepository implements EquipmentSetRepository 
     public List<EquipmentSet> load(CharacterId owner) {
         Map<PieceKey, List<ItemEffect>> effects = new HashMap<>();
         jdbc.sql("""
-                        SELECT set_number, position, effect_id, min_value, max_value FROM equipment_set_effects
+                        SELECT set_number, position, effect_id, min_value, max_value, text_value
+                        FROM equipment_set_effects
                         WHERE character_id = ? ORDER BY set_number, position, effect_number""")
                 .param(owner.value())
                 .query((RowCallbackHandler) row -> effects.computeIfAbsent(
                                 new PieceKey(row.getInt("set_number"), row.getInt("position")),
                                 key -> new ArrayList<>())
-                        .add(new ItemEffect(row.getInt("effect_id"), row.getInt("min_value"),
-                                row.getInt("max_value"))));
+                        .add(EffectRows.read(row)));
         Map<Integer, List<EquipmentSet.Piece>> pieces = new HashMap<>();
         jdbc.sql("""
                         SELECT set_number, position, item_id, template_id FROM equipment_set_pieces
@@ -73,10 +73,10 @@ public final class JdbcEquipmentSetRepository implements EquipmentSetRepository 
                 ItemEffect effect = piece.effects().get(number);
                 jdbc.sql("""
                                 INSERT INTO equipment_set_effects (character_id, set_number, position, effect_number,
-                                                                   effect_id, min_value, max_value)
-                                VALUES (?, ?, ?, ?, ?, ?, ?)""")
+                                                                   effect_id, min_value, max_value, text_value)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""")
                         .params(owner.value(), set.number(), position, number, effect.effectId(), effect.min(),
-                                effect.max())
+                                effect.max(), effect.text())
                         .update();
             }
         }

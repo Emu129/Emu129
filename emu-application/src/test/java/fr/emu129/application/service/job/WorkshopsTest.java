@@ -50,6 +50,7 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.Crafting;
 import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
@@ -86,6 +87,8 @@ class WorkshopsTest {
             new ItemTemplate(InMemoryJobCatalog.SMITHMAGUS_HAMMER, "Marteau du forgemage", 7, ItemSuperType.WEAPON, 1,
                     10, 50, List.of()),
             DAGGER,
+            new ItemTemplate(Crafting.SIGNATURE_RUNE, "Rune de signature", 78, ItemSuperType.RESOURCE, 1, 1, 10,
+                    List.of()),
             new ItemTemplate(InMemoryJobCatalog.FO.templateId(), "Rune Fo", 78, ItemSuperType.RESOURCE, 10, 1, 10,
                     List.of()),
             new ItemTemplate(InMemoryJobCatalog.SPARK.templateId(), "Potion d'Etincelle", 26,
@@ -100,7 +103,7 @@ class WorkshopsTest {
 
         @Override
         public int nextInt(int bound) {
-            return roll;
+            return Math.min(roll, bound - 1);
         }
     };
     private final ExchangeService exchanges = new ExchangeService(presence, maps,
@@ -289,5 +292,58 @@ class WorkshopsTest {
         assertThat(quantityOf(InMemoryJobCatalog.SPARK.templateId())).isZero();
         assertThat(inventories.of(player.id()).items()).filteredOn(item -> item.template().equals(DAGGER))
                 .singleElement().satisfies(kept -> assertThat(kept.effects()).contains(new ItemEffect(100, 4, 10)));
+    }
+
+    @Test
+    void aSignatureRuneWritesTheNameOfTheCrafterOnTheItem() {
+        Item ash = give(ASH_WOOD, 4);
+        Item runes = give(Crafting.SIGNATURE_RUNE, 1);
+        openSaw();
+        exchanges.offerItem(player.id(), ash.id().value(), 2);
+        exchanges.offerItem(player.id(), runes.id().value(), 1);
+        exchanges.toggleReady(player.id());
+
+        assertThat(quantityOf(Crafting.SIGNATURE_RUNE)).isZero();
+        assertThat(inventories.of(player.id()).items()).filteredOn(item -> item.template().id() == PLANK)
+                .singleElement().satisfies(plank -> assertThat(plank.effects())
+                        .containsExactly(ItemEffect.signature(ItemEffect.CRAFTED_BY, "Scieur")));
+
+        exchanges.offerItem(player.id(), ash.id().value(), 2);
+        exchanges.toggleReady(player.id());
+        assertThat(inventories.of(player.id()).items()).as("a signed item is not like the others")
+                .filteredOn(item -> item.template().id() == PLANK).hasSize(2);
+    }
+
+    @Test
+    void aSignedForgemagicReplacesThePreviousSignatureOnlyWhenItSucceeds() {
+        openForge();
+        jobRepository.save(player.id(), CharacterJob.learned(InMemoryJobCatalog.DAGGER_SMITHMAGUS)
+                .atLevel(10, jobs.catalog().experience()));
+        exchanges.leave(player.id());
+        exchanges.openWorkshop(player.id(), InMemoryJobCatalog.REFORGE_DAGGER);
+        give(InMemoryJobCatalog.FO.templateId(), 2);
+        give(Crafting.SIGNATURE_RUNE, 2);
+
+        roll = 99;
+        passSignedRune();
+        assertThat(dagger().effects()).noneMatch(effect -> effect.effectId() == ItemEffect.MODIFIED_BY);
+        roll = 0;
+        passSignedRune();
+        assertThat(dagger().effects()).contains(ItemEffect.signature(ItemEffect.MODIFIED_BY, "Scieur"));
+        assertThat(quantityOf(Crafting.SIGNATURE_RUNE)).isZero();
+    }
+
+    private Item dagger() {
+        return inventories.of(player.id()).items().stream().filter(item -> item.template().equals(DAGGER))
+                .findFirst().orElseThrow();
+    }
+
+    private void passSignedRune() {
+        exchanges.offerItem(player.id(), dagger().id().value(), 1);
+        inventories.of(player.id()).items().stream()
+                .filter(item -> item.template().id() == Crafting.SIGNATURE_RUNE
+                        || item.template().id() == InMemoryJobCatalog.FO.templateId())
+                .forEach(rune -> exchanges.offerItem(player.id(), rune.id().value(), 1));
+        exchanges.toggleReady(player.id());
     }
 }

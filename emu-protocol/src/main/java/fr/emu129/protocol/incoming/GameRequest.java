@@ -289,7 +289,7 @@ public sealed interface GameRequest extends ClientMessage {
     }
 
     /** ER type|cible : ouvrir l'étal d'un PNJ (0) ou proposer un échange à un joueur (1). */
-    record ExchangeRequest(int type, long targetId) implements GameRequest {
+    record ExchangeRequest(int type, long targetId, int skillId) implements GameRequest {
 
         public static final int NPC_SHOP = 0;
         public static final int PLAYER_TRADE = 1;
@@ -300,8 +300,27 @@ public sealed interface GameRequest extends ClientMessage {
         /** « Vendre » puis « Acheter », dans le menu du vendeur d'un hôtel de vente. */
         public static final int AUCTION_SELL = 10;
         public static final int AUCTION_BUY = 11;
+        /** « Inviter à » puis « Demander à » fabriquer, dans le menu d'un joueur : la compétence suit la cible. */
+        public static final int CRAFT_FOR_CLIENT = 12;
+        public static final int ASK_CRAFTER = 13;
         /** « Ressusciter un familier », dans le menu d'un PNJ. */
         public static final int PET_RESURRECTION = 17;
+
+        public ExchangeRequest(int type, long targetId) {
+            this(type, targetId, 0);
+        }
+    }
+
+    /** EP barre O+objet|quantité ou O-objet|quantité : paiement d'un artisan, dû ou seulement en cas de réussite. */
+    record CraftPaymentItem(boolean onSuccess, boolean added, long itemId, int quantity) implements GameRequest {
+    }
+
+    /** EP barre G montant : kamas du paiement en tout. */
+    record CraftPaymentKamas(boolean onSuccess, long amount) implements GameRequest {
+    }
+
+    /** EW+ ou EW- : mode public de l'artisan. */
+    record CraftPublicMode(boolean enabled) implements GameRequest {
     }
 
     /** EA : accepter l'échange proposé. */

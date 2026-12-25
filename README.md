@@ -105,7 +105,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   réussit toujours, sinon 50 % avant le niveau 10, puis 54 % et 5 % de plus par dizaine. Réussie, elle donne l'objet
   (effets tirés au hasard) et de l'expérience de métier selon le nombre d'ingrédients (table d'iCore : plus rien
   quand la recette est trop simple pour le niveau). On peut refaire la recette plusieurs fois d'affilée et reposer
-  les ingrédients de la dernière. Pas encore : signature (rune de signature et « Fabriqué par »).
+  les ingrédients de la dernière. Une rune de signature posée avec les ingrédients inscrit « Fabriqué par » et le nom de
+  l'artisan sur l'objet.
+- Travail à deux : un artisan, outil en main à quelques pas de son atelier, peut inviter un joueur (« Inviter à… » dans
+  son menu) ; en mode public (livre des métiers), les autres peuvent le solliciter (« Demander à… »). Chacun pose des
+  ingrédients, dans les cases de l'artisan. Le client reçoit l'objet et paie en objets ou en kamas, dans tous les cas
+  ou seulement en cas de réussite. Vaut aussi pour la forgemagie. Pas encore : liste des artisans, conditions affichées.
 - Forgemagie (15 ateliers, 48 runes, 12 potions) : l'atelier de forgemagie améliore un objet de son type avec une
   rune ou une potion, une de chaque par tentative. Chaque point d'effet a un poids (celui de la plus petite rune de
   l'effet : 1 pour la force, 1/3 pour la vitalité, 100 pour un PA…). La chance de réussite d'une rune est celle
@@ -116,8 +121,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   rune, c'est lui qui paie. Une rune réduit d'abord le malus contraire. Les potions changent les dégâts neutres
   d'une arme en dégâts de leur élément (50, 65 ou 85 % des dégâts selon la potion), avec une chance qui monte avec
   le niveau de métier. Chaque tentative consomme la rune ou la potion et rapporte 10 d'expérience de forgemage.
-  `emu.jobs.forgemagic-rate` multiplie les chances des runes (1 par défaut). Pas encore : rune de signature
-  (« Modifié par »).
+  `emu.jobs.forgemagic-rate` multiplie les chances des runes (1 par défaut). Une rune de signature
+  inscrit « Modifié par » si la tentative réussit.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent

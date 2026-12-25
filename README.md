@@ -62,6 +62,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   personnages. Chaque consultation coûte un kama par objet différent rangé dans le coffre (le banquier annonce le
   prix) ; sans cette somme, le coffre reste fermé. On y dépose et on en retire des objets du sac (pas ceux
   portés), qui s'empilent comme dans le sac et gardent leurs effets, et des kamas.
+- Hôtels de vente : les 56 vendeurs d'Astrub, de Bonta, de Brâkmar, de Pandala… tiennent chacun le marché de leur
+  carte (types d'objets, niveau maximal, taxe, ventes par compte et durée dans la base monde). On vend des lots de 1, 10 ou 100
+  contre une taxe jamais rendue ; l'acheteur voit le lot le moins cher de chaque taille, le prix moyen des ventes des
+  30 derniers jours et les changements en direct. Les kamas vont à la banque du vendeur, prévenu tout de suite ou à
+  sa prochaine connexion ; un lot invendu à temps retourne à sa banque.
 - Dragodindes : les 71 races du client, chacune avec son certificat. Aux enclos publics (Bonta, Brâkmar et le
   village d'Amakna, 12 cartes), la barrière (« Accéder ») ouvre l'étable : chacun y voit ses dragodindes, y dépose un
   certificat (un certificat vierge, par exemple donné avec `ITEM 7808`, donne une dragodinde neuve de niveau 1),
@@ -394,7 +399,7 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- mode marchand et hôtels de vente, alignement et grades, guildes.
+- mode marchand, alignement et grades, guildes.
 
 ## Lancer
 

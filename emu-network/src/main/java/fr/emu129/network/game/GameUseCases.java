@@ -12,6 +12,7 @@ import fr.emu129.application.port.in.character.ListCharactersUseCase;
 import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
 import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
+import fr.emu129.application.port.in.exchange.AuctionUseCase;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
@@ -61,7 +62,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            QuestJournalUseCase quests,
                            ChooseTitleUseCase titles,
                            ManageEquipmentSetsUseCase equipmentSets,
-                           ManageItemShortcutsUseCase itemShortcuts) {
+                           ManageItemShortcutsUseCase itemShortcuts,
+                           AuctionUseCase auctions) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -93,5 +95,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(titles, "titles");
         Objects.requireNonNull(equipmentSets, "equipmentSets");
         Objects.requireNonNull(itemShortcuts, "itemShortcuts");
+        Objects.requireNonNull(auctions, "auctions");
     }
 }

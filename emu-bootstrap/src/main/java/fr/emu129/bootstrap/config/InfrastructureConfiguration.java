@@ -12,6 +12,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.emu129.application.port.out.LoginScreenRepository;
 import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
+import fr.emu129.infrastructure.persistence.JdbcAuctionHouseRepository;
+import fr.emu129.infrastructure.persistence.JdbcAuctionRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
 import fr.emu129.infrastructure.schedule.ExecutorFightScheduler;
 import fr.emu129.infrastructure.client.RssLoginNewsFeed;
@@ -245,6 +247,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcBankRepository bankRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
         return new JdbcBankRepository(jdbc, templates);
+    }
+
+    @Bean
+    JdbcAuctionHouseRepository auctionHouseRepository(WorldDatabase world) {
+        return new JdbcAuctionHouseRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcAuctionRepository auctionRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+        return new JdbcAuctionRepository(jdbc, templates);
     }
 
     @Bean

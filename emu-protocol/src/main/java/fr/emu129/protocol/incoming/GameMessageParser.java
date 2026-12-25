@@ -137,6 +137,7 @@ public final class GameMessageParser {
             case "EL" -> new GameRequest.CraftReplay();
             case "EB" -> parseShopBuy(raw, body);
             case "ES" -> parseShopSell(raw, body);
+            case "EH" -> AuctionMessageParser.parse(raw, body);
             case "EM" -> parseExchangeMove(raw, body);
             case "PI" -> contactName(raw, body, GameRequest.PartyInvite::new);
             case "PA" -> new GameRequest.PartyAccept();
@@ -339,6 +340,12 @@ public final class GameMessageParser {
         }
         Optional<Long> item = Numbers.parseLong(fields[0]);
         Optional<Integer> quantity = Numbers.parseInt(fields[1]);
+        if (body.charAt(1) == '+' && fields.length > 2) {
+            Optional<Long> price = Numbers.parseLong(fields[2]);
+            return item.isPresent() && quantity.isPresent() && price.isPresent()
+                    ? new GameRequest.PricedItemOffer(item.get(), quantity.get(), price.get())
+                    : new ClientMessage.Malformed(raw, "item, quantity and price must be numbers");
+        }
         return item.isPresent() && quantity.isPresent()
                 ? new GameRequest.ExchangeItemMove(body.charAt(1) == '+', item.get(), quantity.get())
                 : new ClientMessage.Malformed(raw, "item and quantity must be numbers");

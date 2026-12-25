@@ -747,7 +747,7 @@ class GameSessionTest {
                     public boolean remove(CharacterId characterId, int position) {
                         return itemShortcuts.remove(position) != null;
                     }
-                }), connections);
+                }, new FakeAuctions()), connections);
     }
 
     @Test

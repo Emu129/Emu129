@@ -1,6 +1,7 @@
 package fr.emu129.network.game;
 
 import java.time.ZonedDateTime;
+import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -111,6 +112,7 @@ final class InGameHandler {
     private final MountHandler mounts;
     private final EquipmentSetHandler equipmentSets;
     private final ItemShortcutHandler itemShortcuts;
+    private final AuctionHandler auctions;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -127,6 +129,7 @@ final class InGameHandler {
         this.mounts = new MountHandler(sink, useCases.mounts(), character.id());
         this.equipmentSets = new EquipmentSetHandler(sink, useCases.equipmentSets(), character.id());
         this.itemShortcuts = new ItemShortcutHandler(sink, useCases.itemShortcuts(), character.id());
+        this.auctions = new AuctionHandler(sink, useCases.auctions(), character.id(), Clock.systemUTC());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -349,10 +352,12 @@ final class InGameHandler {
             case GameRequest.ExchangeItemMove move -> {
                 if (move.added()) {
                     useCases.exchange().offerItem(character.id(), move.itemId(), move.quantity());
-                } else {
+                } else if (!auctions.withdraw(move.itemId())) {
                     useCases.exchange().withdrawItem(character.id(), move.itemId(), move.quantity());
                 }
             }
+            case GameRequest.PricedItemOffer offer -> auctions.sell(offer);
+            case GameRequest.AuctionRequest auction -> auctions.handle(auction);
             case GameRequest.ExchangeKamas kamas -> useCases.exchange().offerKamas(character.id(), kamas.amount());
             case GameRequest.CraftRepeat repeat -> useCases.exchange().repeatCraft(character.id(), repeat.times());
             case GameRequest.CraftRepeatStop stop -> {
@@ -397,7 +402,10 @@ final class InGameHandler {
         }
     }
 
-    /** ER0 ouvre l'étal d'un PNJ, ER1 propose un échange à un joueur ; les autres commerces viendront plus tard. */
+    /**
+     * ER0 ouvre l'étal d'un PNJ, ER1 propose un échange à un joueur, ER10 et ER11 ouvrent un hôtel de vente ; les
+     * autres commerces viendront plus tard.
+     */
     private void requestExchange(GameRequest.ExchangeRequest request) {
         if (!inGame) {
             return;
@@ -427,6 +435,12 @@ final class InGameHandler {
                 if (outcome != ExchangeUseCase.TradeRequest.SENT) {
                     sink.send(new InGameResponse.ExchangeRequestRefused(
                             outcome == ExchangeUseCase.TradeRequest.BUSY ? EXCHANGE_BUSY : EXCHANGE_IMPOSSIBLE));
+                }
+            }
+            case GameRequest.ExchangeRequest.AUCTION_SELL, GameRequest.ExchangeRequest.AUCTION_BUY -> {
+                boolean selling = request.type() == GameRequest.ExchangeRequest.AUCTION_SELL;
+                if (!auctions.open((int) request.targetId(), selling)) {
+                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                 }
             }
             case GameRequest.ExchangeRequest.PET_RESURRECTION -> {
@@ -548,6 +562,7 @@ final class InGameHandler {
                     LOGGER.info("{} rejoined a fight", character.name().value());
                 }
                 useCases.manageInventory().welcomeByPets(character.id());
+                auctions.tellNotices();
             }
             case EnterGameResult.MapNotFound missing -> {
                 LOGGER.error("Map {} of {} does not exist: is the world imported?", missing.mapId(),

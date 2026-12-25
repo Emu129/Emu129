@@ -43,6 +43,37 @@ class ServerMessageEncodingTest {
     }
 
     @Test
+    void encodesAuctionHouses() {
+        assertThat(new AuctionResponse.Opened(true, List.of(1, 10, 100), List.of(42, 33), 1, 1000, 20, -2, 320).encode())
+                .isEqualTo("ECK10|1,10,100;33,42;1;1000;20;-2;320");
+        assertThat(new AuctionResponse.Opened(false, List.of(1), List.of(), 1, 50, 5, -2, 72).encode())
+                .isEqualTo("ECK11|1;;1;50;5;-2;72");
+        ItemView hat = new ItemView(7, 2411, 1, -1, List.of(new ItemView.Effect(125, 7, 7)));
+        AuctionResponse.ListingView listing = new AuctionResponse.ListingView(hat, 1500, 71);
+        assertThat(new AuctionResponse.Listings(List.of()).encode()).isEqualTo("EL");
+        assertThat(new AuctionResponse.Listings(List.of(listing, listing)).encode())
+                .isEqualTo("EL7;1;2411;7d#7#0#0#0d0+7;1500;71|7;1;2411;7d#7#0#0#0d0+7;1500;71");
+        assertThat(new AuctionResponse.ListingAdded(listing).encode())
+                .isEqualTo("EmK+7|1|2411|7d#7#0#0#0d0+7|1500|71");
+        assertThat(new AuctionResponse.ListingRemoved(7).encode()).isEqualTo("EmK-7");
+        assertThat(new AuctionResponse.TemplateList(33, List.of(468, 469)).encode()).isEqualTo("EHL33|468;469");
+        assertThat(new AuctionResponse.TemplateList(33, List.of()).encode()).isEqualTo("EHL33|");
+        assertThat(new AuctionResponse.TemplateChanged(true, 468).encode()).isEqualTo("EHM+468");
+        assertThat(new AuctionResponse.TemplateChanged(false, 468).encode()).isEqualTo("EHM-468");
+        AuctionResponse.LineView line = new AuctionResponse.LineView(4, List.of(new ItemView.Effect(125, 7, 7)),
+                List.of(OptionalLong.of(9), OptionalLong.empty(), OptionalLong.of(800)));
+        assertThat(new AuctionResponse.LineList(2411, List.of()).encode()).isEqualTo("EHl2411");
+        assertThat(new AuctionResponse.LineList(2411, List.of(line)).encode())
+                .isEqualTo("EHl2411|4;7d#7#0#0#0d0+7;9;;800");
+        assertThat(new AuctionResponse.LineChanged(2411, line).encode())
+                .isEqualTo("EHm+4|2411|7d#7#0#0#0d0+7|9||800");
+        assertThat(new AuctionResponse.LineRemoved(4).encode()).isEqualTo("EHm-4");
+        assertThat(new AuctionResponse.AveragePrice(2411, 95).encode()).isEqualTo("EHP2411|95");
+        assertThat(new AuctionResponse.SearchResult(true).encode()).isEqualTo("EHSK");
+        assertThat(new AuctionResponse.SearchResult(false).encode()).isEqualTo("EHSE");
+    }
+
+    @Test
     void encodesTheQuestJournal() {
         assertThat(new InGameResponse.QuestList(List.of()).encode()).isEqualTo("QL|");
         assertThat(new InGameResponse.QuestList(List.of(new InGameResponse.QuestList.QuestEntry(183, true),

@@ -292,6 +292,9 @@ public final class SpellCasting {
                     events.add(new Event.KamasStolen(caster.id(), target.id(), roll));
                 }
             }
+            case EffectKind.CasterLifeDamage damage when lasting -> addBuff(fight, target, new Buff(caster.id(),
+                    spellId, effect, turns(fight, target, effect), new Buff.Effect.CasterLifePoison(damage.element())),
+                    events);
             case EffectKind.CasterLifeDamage damage -> {
                 int dealt = FightFormulas.afterResistances(caster.life() * roll / PERCENT, damage.element(),
                         target);
@@ -998,6 +1001,16 @@ public final class SpellCasting {
             }
             if (buff.effect() instanceof Buff.Effect.TriggeredSpell triggered) {
                 castOnStart(fight, grid, carrier.get(), triggered, random, events);
+                continue;
+            }
+            if (buff.effect() instanceof Buff.Effect.CasterLifePoison poison) {
+                // la vie du lanceur à cet instant : un lanceur tombé n'a plus rien à faire payer
+                int casterLife = fight.fighter(buff.casterId()).filter(Fighter::alive).map(Fighter::life).orElse(0);
+                int dealt = FightFormulas.afterResistances(casterLife * roll(buff.source(), random) / PERCENT,
+                        poison.element(), carrier.get());
+                if (dealt > 0) {
+                    loseLife(fight, carrier.get(), dealt, Optional.of(poison.element()), events);
+                }
                 continue;
             }
             if (buff.effect() instanceof Buff.Effect.Poison poison) {

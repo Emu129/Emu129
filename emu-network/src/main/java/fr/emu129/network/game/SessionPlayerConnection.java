@@ -485,6 +485,9 @@ final class SessionPlayerConnection implements PlayerConnection {
             case Buff.Effect.Poison poison -> {
                 // le jet se fait à chaque tour : les paramètres du sort suffisent
             }
+            case Buff.Effect.CasterLifePoison poison -> {
+                // le pourcentage est dans les paramètres du sort
+            }
             case Buff.Effect.Invisible invisible -> sink.send(new InGameResponse.Invisibility(buff.casterId(),
                     targetId, buff.remainingTurns()));
             case Buff.Effect.DamageMultiplier multiplier -> param1 = String.valueOf(multiplier.factor());

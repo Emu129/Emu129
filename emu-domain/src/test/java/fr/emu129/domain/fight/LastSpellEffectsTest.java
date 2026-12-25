@@ -128,6 +128,29 @@ class LastSpellEffectsTest {
     }
 
     @Test
+    void aLastingShareOfTheCasterLifeHitsAtEachTurnOfItsCarrier() {
+        spell(1, effect(87, 10, 0, 0, 2));
+        Fight fight = started();
+
+        assertThat(cast(fight, 1, MONSTER_CELL).events()).singleElement()
+                .isInstanceOf(SpellCasting.Event.BuffAdded.class);
+        assertThat(fighter(fight, MONSTER).life()).as("nothing at once").isEqualTo(100);
+
+        fight.beginNextTurn();
+        assertThat(SpellCasting.startTurn(fight, GRID, MONSTER, new SplittableRandom(1)))
+                .containsExactly(new SpellCasting.Event.LifeChanged(MONSTER, -5, Optional.of(Element.AIR)));
+        fight.beginNextTurn();
+        fight.damage(PLAYER, 30);
+        fight.beginNextTurn();
+        assertThat(SpellCasting.startTurn(fight, GRID, MONSTER, new SplittableRandom(1)))
+                .as("a tenth of the life the caster has left")
+                .containsExactly(new SpellCasting.Event.LifeChanged(MONSTER, -2, Optional.of(Element.AIR)));
+        fight.beginNextTurn();
+        fight.beginNextTurn();
+        assertThat(SpellCasting.startTurn(fight, GRID, MONSTER, new SplittableRandom(1))).as("worn off").isEmpty();
+    }
+
+    @Test
     void punishmentPeaksAtHalfLife() {
         assertThat(SpellCasting.punishmentDamage(50, 100, 100)).isEqualTo(100);
         assertThat(SpellCasting.punishmentDamage(100, 100, 100)).isZero();

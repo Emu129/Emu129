@@ -139,6 +139,16 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         }
 
         /**
+         * Poison en pourcentage de la vie du lanceur (Peste Noire, Graphiose, Contrecoup) : au début de chacun de
+         * ses tours, le porteur perd ce pourcentage de la vie qu'a alors le lanceur.
+         */
+        record CasterLifePoison(Element element) implements Effect {
+            public CasterLifePoison {
+                Objects.requireNonNull(element, "element");
+            }
+        }
+
+        /**
          * Poison de PA : chaque fois que le porteur dépense {@code actionPoints} PA, il perd {@code life} PDV,
          * augmentés de {@code percent} %.
          */

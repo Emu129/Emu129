@@ -175,8 +175,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   Chance d'Ecaflip, Brokle et Poisse, Châtiment, désenvoûtement. Déplacements : poussée (avec dégâts contre un
   obstacle), attirance, téléportation, échange de places, porter et jeter. Invocations (une à la fois plus les bonus
   d'invocations, statiques en plus, jouées par l'IA juste après leur lanceur et qui tombent avec lui), doubles,
-  pièges et glyphes. Aussi : dommages selon la vie qui manque au lanceur ou selon sa vie (Combustion spontanée,
-  Punition), Laisse spirituelle (relève le dernier allié tombé), Peur, Raulebaque, Soin sylvestre, Mot Lotof et vol
+  pièges et glyphes. Un piège ne se voit que du camp de son poseur ; Repérage et Perception montrent au camp du
+  lanceur les pièges adverses de leur zone. Aussi : dommages selon la vie qui manque au lanceur ou selon sa vie
+  (Combustion spontanée, Punition ; quand l'effet dure, comme Peste Noire ou le contrecoup de Contrecoup et de
+  Furie, il frappe au début de chaque tour du porteur), Laisse spirituelle (relève le dernier allié tombé), Peur, Raulebaque, Soin sylvestre, Mot Lotof et vol
   de kamas (Arnaque). Aucun effet de sort du client n'est ignoré en silence : ceux qui n'ont pas de sens en combat
   (couleur, « pas d'effet », capture d'âme, sorts inachevés du client) sont listés comme tels.
 - Équipement en combat : en plus des caractéristiques, les réductions de dommages physiques et magiques (184,
@@ -387,7 +389,6 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- quêtes ;
 - mode marchand et hôtels de vente, alignement et grades, guildes.
 
 ## Lancer

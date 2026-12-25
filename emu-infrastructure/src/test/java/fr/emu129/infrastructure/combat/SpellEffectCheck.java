@@ -173,8 +173,7 @@ final class SpellEffectCheck {
             }
             case 81, 108 -> heal();
             case 143 -> targets.forEach(id -> compare("vie de " + name(id), roll, lifeChange(id)));
-            case 89 -> targets.forEach(id -> compare("vie de " + name(id),
-                    -resisted(before(SpellScene.CASTER).life() * roll / PERCENT, Element.NEUTRAL, id), lifeChange(id)));
+            case 89 -> casterLifeDamage();
             case 90 -> giveLife();
             case 109 -> compare("vie du lanceur", -dealt(Element.NEUTRAL, SpellScene.CASTER),
                     lifeChange(SpellScene.CASTER));
@@ -244,6 +243,17 @@ final class SpellEffectCheck {
             return;
         }
         everyTurn(id -> -dealt(element, id));
+    }
+
+    /** Un pourcentage de la vie du lanceur : tout de suite, ou à chaque tour de la cible si l'effet dure. */
+    private void casterLifeDamage() {
+        LongFunction<Integer> lost = id -> -resisted(before(SpellScene.CASTER).life() * roll / PERCENT,
+                Element.NEUTRAL, id);
+        if (effect.duration() == 0) {
+            targets.forEach(id -> compare("vie de " + name(id), lost.apply(id), lifeChange(id)));
+        } else {
+            everyTurn(lost);
+        }
     }
 
     private void heal() {

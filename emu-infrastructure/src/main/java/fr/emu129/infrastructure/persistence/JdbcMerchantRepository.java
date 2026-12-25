@@ -48,14 +48,13 @@ public final class JdbcMerchantRepository implements MerchantRepository {
     public Shop shopOf(CharacterId owner) {
         Map<Long, List<ItemEffect>> effects = new HashMap<>();
         jdbc.sql("""
-                        SELECT e.item_id, e.effect_id, e.min_value, e.max_value
+                        SELECT e.item_id, e.effect_id, e.min_value, e.max_value, e.text_value
                         FROM shop_item_effects e JOIN shop_items i ON i.id = e.item_id
                         WHERE i.character_id = ? ORDER BY e.item_id, e.position""")
                 .param(owner.value())
                 .query((RowCallbackHandler) row -> effects.computeIfAbsent(row.getLong("item_id"),
                                 id -> new ArrayList<>())
-                        .add(new ItemEffect(row.getInt("effect_id"), row.getInt("min_value"),
-                                row.getInt("max_value"))));
+                        .add(EffectRows.read(row)));
         List<StoredItem> stored = jdbc.sql("""
                         SELECT id, template_id, quantity, unit_price FROM shop_items
                         WHERE character_id = ? ORDER BY id""")
@@ -91,9 +90,9 @@ public final class JdbcMerchantRepository implements MerchantRepository {
         for (int position = 0; position < effects.size(); position++) {
             ItemEffect effect = effects.get(position);
             jdbc.sql("""
-                            INSERT INTO shop_item_effects (item_id, position, effect_id, min_value, max_value)
-                            VALUES (?, ?, ?, ?, ?)""")
-                    .params(id, position, effect.effectId(), effect.min(), effect.max())
+                            INSERT INTO shop_item_effects (item_id, position, effect_id, min_value, max_value, text_value)
+                            VALUES (?, ?, ?, ?, ?, ?)""")
+                    .params(id, position, effect.effectId(), effect.min(), effect.max(), effect.text())
                     .update();
         }
         return new ShopItem(draft.withId(new ItemId(id)), unitPrice);

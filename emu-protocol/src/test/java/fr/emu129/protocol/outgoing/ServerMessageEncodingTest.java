@@ -18,6 +18,29 @@ class ServerMessageEncodingTest {
             ItemView.Accessories.NONE);
 
     @Test
+    void encodesJointCrafts() {
+        ItemView signed = new ItemView(7, 459, 1, -1, List.of(ItemView.Effect.named(988, "Scieur")));
+        String effects = "3dc#0#0#0#Scieur";
+        assertThat(new JointCraftResponse.PublicMode(true).encode()).isEqualTo("EW+");
+        assertThat(new JointCraftResponse.CrafterSkills(9, List.of(1, 113)).encode()).isEqualTo("EW+9|1;113");
+        assertThat(new JointCraftResponse.CrafterSkills(9, List.of()).encode()).isEqualTo("EW-9");
+        assertThat(new JointCraftResponse.Requested(1, 2, JointCraftResponse.Role.CLIENT).encode())
+                .isEqualTo("ERK1|2|13");
+        assertThat(new JointCraftResponse.Opened(JointCraftResponse.Role.CRAFTER, 9, 101).encode())
+                .isEqualTo("ECK12|9;101");
+        assertThat(new JointCraftResponse.PaymentItem(1, true, signed, 2).encode()).isEqualTo("Ep1;O+7|2");
+        assertThat(new JointCraftResponse.PaymentItem(2, false, signed, 2).encode())
+                .isEqualTo("Ep2;O+7|2|459|" + effects);
+        assertThat(new JointCraftResponse.PaymentItem(2, false, signed, 0).encode()).isEqualTo("Ep2;O-7");
+        assertThat(new JointCraftResponse.PaymentKamas(1, 50).encode()).isEqualTo("Ep1;G50");
+        assertThat(new JointCraftResponse.Result(signed).encode()).isEqualTo("ErKO+7|1|459|" + effects);
+        assertThat(new JointCraftResponse.Succeeded(signed, "Client", JointCraftResponse.Role.CRAFTER).encode())
+                .isEqualTo("EcK;459;TClient;" + effects);
+        assertThat(new JointCraftResponse.Succeeded(signed, "Scieur", JointCraftResponse.Role.CLIENT).encode())
+                .isEqualTo("EcK;459;BScieur;" + effects);
+    }
+
+    @Test
     void encodesInteractiveObjects() {
         assertThat(new InGameResponse.InteractiveObjectUsed(0, 9, 268, 1500, 4).encode())
                 .isEqualTo("GA0;501;9;268,1500,4");

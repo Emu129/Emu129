@@ -48,14 +48,13 @@ public final class JdbcBankRepository implements BankRepository {
                 .orElse(0L);
         Map<Long, List<ItemEffect>> effects = new HashMap<>();
         jdbc.sql("""
-                        SELECT e.item_id, e.effect_id, e.min_value, e.max_value
+                        SELECT e.item_id, e.effect_id, e.min_value, e.max_value, e.text_value
                         FROM bank_item_effects e JOIN bank_items i ON i.id = e.item_id
                         WHERE i.account_id = ? ORDER BY e.item_id, e.position""")
                 .param(owner.value())
                 .query((RowCallbackHandler) row -> effects.computeIfAbsent(row.getLong("item_id"),
                                 id -> new ArrayList<>())
-                        .add(new ItemEffect(row.getInt("effect_id"), row.getInt("min_value"),
-                                row.getInt("max_value"))));
+                        .add(EffectRows.read(row)));
         List<StoredItem> stored = jdbc.sql("""
                         SELECT id, template_id, quantity FROM bank_items
                         WHERE account_id = ? ORDER BY id""")
@@ -91,9 +90,9 @@ public final class JdbcBankRepository implements BankRepository {
         for (int position = 0; position < effects.size(); position++) {
             ItemEffect effect = effects.get(position);
             jdbc.sql("""
-                            INSERT INTO bank_item_effects (item_id, position, effect_id, min_value, max_value)
-                            VALUES (?, ?, ?, ?, ?)""")
-                    .params(id, position, effect.effectId(), effect.min(), effect.max())
+                            INSERT INTO bank_item_effects (item_id, position, effect_id, min_value, max_value, text_value)
+                            VALUES (?, ?, ?, ?, ?, ?)""")
+                    .params(id, position, effect.effectId(), effect.min(), effect.max(), effect.text())
                     .update();
         }
         return new Item(new ItemId(id), draft.template(), draft.quantity(), Optional.empty(), effects);

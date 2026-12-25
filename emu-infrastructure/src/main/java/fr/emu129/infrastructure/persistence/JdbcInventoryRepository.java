@@ -42,14 +42,13 @@ public final class JdbcInventoryRepository implements InventoryRepository {
     public Inventory load(CharacterId owner) {
         Map<Long, List<ItemEffect>> effects = new HashMap<>();
         jdbc.sql("""
-                        SELECT e.item_id, e.effect_id, e.min_value, e.max_value
+                        SELECT e.item_id, e.effect_id, e.min_value, e.max_value, e.text_value
                         FROM character_item_effects e JOIN character_items i ON i.id = e.item_id
                         WHERE i.character_id = ? ORDER BY e.item_id, e.position""")
                 .param(owner.value())
                 .query((RowCallbackHandler) row -> effects.computeIfAbsent(row.getLong("item_id"),
                                 id -> new ArrayList<>())
-                        .add(new ItemEffect(row.getInt("effect_id"), row.getInt("min_value"),
-                                row.getInt("max_value"))));
+                        .add(EffectRows.read(row)));
         List<StoredItem> stored = jdbc.sql("""
                         SELECT id, template_id, quantity, position FROM character_items
                         WHERE character_id = ? ORDER BY id""")
@@ -98,9 +97,9 @@ public final class JdbcInventoryRepository implements InventoryRepository {
         for (int position = 0; position < effects.size(); position++) {
             ItemEffect effect = effects.get(position);
             jdbc.sql("""
-                            INSERT INTO character_item_effects (item_id, position, effect_id, min_value, max_value)
-                            VALUES (?, ?, ?, ?, ?)""")
-                    .params(itemId, position, effect.effectId(), effect.min(), effect.max())
+                            INSERT INTO character_item_effects (item_id, position, effect_id, min_value, max_value, text_value)
+                            VALUES (?, ?, ?, ?, ?, ?)""")
+                    .params(itemId, position, effect.effectId(), effect.min(), effect.max(), effect.text())
                     .update();
         }
     }

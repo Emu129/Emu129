@@ -868,6 +868,13 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Travail à deux dans un atelier : voir {@link JointCraftEvent}. */
+    record JointCraftChanged(JointCraftEvent event) implements GameNotification {
+        public JointCraftChanged {
+            Objects.requireNonNull(event, "event");
+        }
+    }
+
     /** Le familier du joueur réagit : content, affamé, oublié, mort… */
     record PetReacted(Pets.Reaction reaction) implements GameNotification {
         public PetReacted {

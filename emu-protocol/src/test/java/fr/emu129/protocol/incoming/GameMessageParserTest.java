@@ -155,6 +155,14 @@ class GameMessageParserTest {
         assertThat(parser.parse("ER6|")).isEqualTo(new GameRequest.ExchangeRequest(6, 0));
         assertThat(parser.parse("Eq")).isEqualTo(new GameRequest.MerchantQuote());
         assertThat(parser.parse("EQ")).isEqualTo(new GameRequest.MerchantStart());
+        assertThat(parser.parse("ER13|12|101")).isEqualTo(new GameRequest.ExchangeRequest(13, 12, 101));
+        assertThat(parser.parse("EP1O+12|2")).isEqualTo(new GameRequest.CraftPaymentItem(false, true, 12, 2));
+        assertThat(parser.parse("EP2O-12|2")).isEqualTo(new GameRequest.CraftPaymentItem(true, false, 12, 2));
+        assertThat(parser.parse("EP2G500")).isEqualTo(new GameRequest.CraftPaymentKamas(true, 500));
+        assertThat(parser.parse("EP3G500")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("EP1")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("EW+")).isEqualTo(new GameRequest.CraftPublicMode(true));
+        assertThat(parser.parse("EW")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("ER10|-3")).isEqualTo(new GameRequest.ExchangeRequest(10, -3));
         assertThat(parser.parse("EMO+12|2|1500")).isEqualTo(new GameRequest.PricedItemOffer(12, 2, 1500));
         assertThat(parser.parse("EMO+12|2|x")).isInstanceOf(ClientMessage.Malformed.class);

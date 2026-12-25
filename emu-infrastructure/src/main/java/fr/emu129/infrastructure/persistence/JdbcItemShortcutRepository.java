@@ -27,13 +27,13 @@ public final class JdbcItemShortcutRepository implements ItemShortcutRepository 
     public List<ItemShortcut> load(CharacterId owner) {
         Map<Integer, List<ItemEffect>> effects = new HashMap<>();
         jdbc.sql("""
-                        SELECT position, effect_id, min_value, max_value FROM item_shortcut_effects
+                        SELECT position, effect_id, min_value, max_value, text_value
+                        FROM item_shortcut_effects
                         WHERE character_id = ? ORDER BY position, effect_number""")
                 .param(owner.value())
                 .query((RowCallbackHandler) row -> effects
                         .computeIfAbsent(row.getInt("position"), key -> new ArrayList<>())
-                        .add(new ItemEffect(row.getInt("effect_id"), row.getInt("min_value"),
-                                row.getInt("max_value"))));
+                        .add(EffectRows.read(row)));
         return jdbc.sql("SELECT position, template_id FROM item_shortcuts WHERE character_id = ? ORDER BY position")
                 .param(owner.value())
                 .query((row, rowNumber) -> new ItemShortcut(row.getInt("position"), row.getInt("template_id"),
@@ -51,9 +51,10 @@ public final class JdbcItemShortcutRepository implements ItemShortcutRepository 
             ItemEffect effect = shortcut.effects().get(number);
             jdbc.sql("""
                             INSERT INTO item_shortcut_effects (character_id, position, effect_number, effect_id,
-                                                               min_value, max_value)
-                            VALUES (?, ?, ?, ?, ?, ?)""")
-                    .params(owner.value(), shortcut.position(), number, effect.effectId(), effect.min(), effect.max())
+                                                               min_value, max_value, text_value)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)""")
+                    .params(owner.value(), shortcut.position(), number, effect.effectId(), effect.min(), effect.max(),
+                            effect.text())
                     .update();
         }
     }

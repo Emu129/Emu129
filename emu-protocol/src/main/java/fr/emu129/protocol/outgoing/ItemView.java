@@ -1,6 +1,7 @@
 package fr.emu129.protocol.outgoing;
 
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Un objet tel que le client 1.29.1 le décrit : id~modèle~quantité~position~effets, en hexadécimal.
@@ -38,27 +39,39 @@ public record ItemView(long id, int templateId, int quantity, int position, List
      * Un effet : valeur fixe (min = max) ou fourchette, avec son jet de dés « XdY+Z » affiché par le client. Un effet
      * brut donne tels quels ses trois paramètres (objet vivant, date…), sans jet de dés.
      */
-    public record Effect(int effectId, int min, int max, int third, boolean raw) {
+    public record Effect(int effectId, int min, int max, int third, boolean raw, String text) {
+
+        public Effect {
+            Objects.requireNonNull(text, "text");
+        }
 
         public Effect(int effectId, int min, int max) {
-            this(effectId, min, max, 0, false);
+            this(effectId, min, max, 0, false, "");
         }
 
         /** Effet dont le client lit les trois paramètres : effets d'Obvijevan (le troisième), dates (les trois). */
         public static Effect raw(int effectId, int first, int second, int third) {
-            return new Effect(effectId, first, second, third, true);
+            return new Effect(effectId, first, second, third, true, "");
         }
 
-        void appendTo(StringBuilder text) {
+        /** Effet dont le client lit le quatrième paramètre, un nom (« Fabriqué par : … »). */
+        public static Effect named(int effectId, String name) {
+            return new Effect(effectId, 0, 0, 0, true, name);
+        }
+
+        void appendTo(StringBuilder packet) {
             if (raw) {
-                text.append(Integer.toHexString(effectId)).append('#')
+                packet.append(Integer.toHexString(effectId)).append('#')
                         .append(Integer.toHexString(min)).append('#')
                         .append(Integer.toHexString(max)).append('#')
                         .append(Integer.toHexString(third));
+                if (!text.isEmpty()) {
+                    packet.append('#').append(text);
+                }
                 return;
             }
             boolean fixed = min == max;
-            text.append(Integer.toHexString(effectId)).append('#')
+            packet.append(Integer.toHexString(effectId)).append('#')
                     .append(Integer.toHexString(min)).append('#')
                     .append(fixed ? "0" : Integer.toHexString(max)).append("#0#")
                     .append(fixed ? "0d0+" + min : "1d" + (max - min + 1) + "+" + (min - 1));

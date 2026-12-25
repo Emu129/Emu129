@@ -26,6 +26,8 @@ public final class MapLayout {
 
     /** Distances à l'écran (une ligne vaut 1 en x, 1 en y) : voisin est-ouest 1, diagonale 1,12. */
     private static final double MAX_NEIGHBOUR_DISTANCE = 1.2;
+    /** Trois cellules en diagonale. */
+    private static final double MAX_CLOSE_DISTANCE = 3.5;
 
     private final int width;
     private final List<MapCell> cells;
@@ -111,6 +113,12 @@ public final class MapLayout {
     public boolean areNeighbours(int first, int second) {
         return cell(first).isPresent() && cell(second).isPresent() && first != second
                 && distance(first, second) <= MAX_NEIGHBOUR_DISTANCE;
+    }
+
+    /** Vrai si les deux cellules sont à quelques pas l'une de l'autre : assez près pour travailler à un atelier. */
+    public boolean areClose(int first, int second) {
+        return cell(first).isPresent() && cell(second).isPresent()
+                && distance(first, second) <= MAX_CLOSE_DISTANCE;
     }
 
     /** Distance à l'écran : une ligne sur deux est décalée d'une demi-cellule. */

@@ -3,6 +3,9 @@ package fr.emu129.domain.job;
 /** Règles des ateliers selon le niveau de métier (valeurs d'iCore 0.2.7). */
 public final class Crafting {
 
+    /** Rune de signature : posée avec les ingrédients, elle inscrit le nom de l'artisan sur l'objet. */
+    public static final int SIGNATURE_RUNE = 7508;
+
     private Crafting() {
     }
 

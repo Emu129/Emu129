@@ -1,12 +1,19 @@
 package fr.emu129.domain.item;
 
+import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 /**
  * Un effet d'objet du client 1.29.1. Sur un modèle, c'est une fourchette ; sur un objet possédé, un effet
  * de caractéristique a été tiré (min = max), les autres (dégâts d'une arme…) gardent leur fourchette.
+ *
+ * @param text nom que porte l'effet (celui de l'artisan qui a signé) ; vide pour les autres
  */
-public record ItemEffect(int effectId, int min, int max) {
+public record ItemEffect(int effectId, int min, int max, String text) {
+
+    /** « Fabriqué par : … » et « Modifié par : … » : l'artisan qui a posé une rune de signature. */
+    public static final int CRAFTED_BY = 988;
+    public static final int MODIFIED_BY = 985;
 
     /**
      * Effet caché, propre au serveur : le puits de forgemagie (reliquat) d'un objet, en points de poids. Le client
@@ -24,6 +31,16 @@ public record ItemEffect(int effectId, int min, int max) {
         if (effectId <= 0 || min > max) {
             throw new IllegalArgumentException("Invalid effect " + effectId + ": " + min + ".." + max);
         }
+        Objects.requireNonNull(text, "text");
+    }
+
+    public ItemEffect(int effectId, int min, int max) {
+        this(effectId, min, max, "");
+    }
+
+    /** @param effectId {@link #CRAFTED_BY} ou {@link #MODIFIED_BY} */
+    public static ItemEffect signature(int effectId, String artisan) {
+        return new ItemEffect(effectId, 0, 0, artisan);
     }
 
     public static ItemEffect fixed(int effectId, int value) {

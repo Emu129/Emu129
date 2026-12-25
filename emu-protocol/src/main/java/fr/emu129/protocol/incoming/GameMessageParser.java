@@ -146,6 +146,9 @@ public final class GameMessageParser {
             case "EQ" -> new GameRequest.MerchantStart();
             case "EH" -> AuctionMessageParser.parse(raw, body);
             case "EM" -> parseExchangeMove(raw, body);
+            case "EP" -> parseCraftPayment(raw, body);
+            case "EW" -> body.equals("+") || body.equals("-") ? new GameRequest.CraftPublicMode(body.equals("+"))
+                    : new ClientMessage.Malformed(raw, "expected + or -");
             case "PI" -> contactName(raw, body, GameRequest.PartyInvite::new);
             case "PA" -> new GameRequest.PartyAccept();
             case "PR" -> new GameRequest.PartyRefuse();
@@ -284,7 +287,7 @@ public final class GameMessageParser {
         return new GameRequest.ItemUse(id.get(), target, cell);
     }
 
-    /** ER type|cible, parfois suivi d'une cellule. */
+    /** ER type|cible, parfois suivi d'une cellule, ou de la compétence d'un atelier. */
     private static ClientMessage parseExchangeRequest(String raw, String body) {
         String[] fields = body.split("\\|");
         if (fields[0].equals(String.valueOf(GameRequest.ExchangeRequest.OWN_SHOP))) {
@@ -295,8 +298,11 @@ public final class GameMessageParser {
         }
         Optional<Integer> type = Numbers.parseInt(fields[0]);
         Optional<Long> target = Numbers.parseLong(fields[1]);
+        boolean jointCraft = type.filter(value -> value == GameRequest.ExchangeRequest.CRAFT_FOR_CLIENT
+                || value == GameRequest.ExchangeRequest.ASK_CRAFTER).isPresent();
+        int skill = jointCraft && fields.length > 2 ? Numbers.parseInt(fields[2]).orElse(0) : 0;
         return type.isPresent() && target.isPresent()
-                ? new GameRequest.ExchangeRequest(type.get(), target.get())
+                ? new GameRequest.ExchangeRequest(type.get(), target.get(), skill)
                 : new ClientMessage.Malformed(raw, "type and target must be numbers");
     }
 
@@ -327,6 +333,19 @@ public final class GameMessageParser {
     }
 
     /** EMO+objet|quantité, EMO-objet|quantité, EMG montant, EMR nombre ou EMr. */
+    private static ClientMessage parseCraftPayment(String raw, String body) {
+        if (!body.startsWith("1") && !body.startsWith("2")) {
+            return new ClientMessage.Malformed(raw, "unknown payment");
+        }
+        boolean onSuccess = body.startsWith("2");
+        return switch (parseExchangeMove(raw, body.substring(1))) {
+            case GameRequest.ExchangeItemMove move ->
+                    new GameRequest.CraftPaymentItem(onSuccess, move.added(), move.itemId(), move.quantity());
+            case GameRequest.ExchangeKamas kamas -> new GameRequest.CraftPaymentKamas(onSuccess, kamas.amount());
+            default -> new ClientMessage.Malformed(raw, "expected an item or kamas");
+        };
+    }
+
     private static ClientMessage parseExchangeMove(String raw, String body) {
         if (body.startsWith("R")) {
             return Numbers.parseInt(body.substring(1))

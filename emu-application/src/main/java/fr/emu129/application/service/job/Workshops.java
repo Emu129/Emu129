@@ -13,6 +13,7 @@ import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
@@ -21,7 +22,6 @@ import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.Crafting;
-import fr.emu129.domain.job.ForgePotion;
 import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.job.JobSkill;
@@ -29,7 +29,8 @@ import fr.emu129.domain.job.JobSkill;
 /**
  * Les ateliers, comme en 1.29 : on y travaille dans un métier qu'on exerce, son outil en main, avec autant de
  * cases que son niveau le permet. Les ingrédients posés sont toujours consommés, même quand la recette n'existe
- * pas ou échoue ; une recette réussie donne l'objet et de l'expérience de métier.
+ * pas ou échoue ; une recette réussie donne l'objet et de l'expérience de métier. Une rune de signature ajoute à
+ * l'objet le nom de l'artisan.
  *
  * <p>Les ateliers de forgemagie améliorent un objet de leur type avec une rune ou une potion ({@link Forgemagic}) :
  * la rune ou la potion est consommée à chaque tentative, qui rapporte de l'expérience de forgemage.
@@ -101,8 +102,12 @@ public final class Workshops {
         record Forged(Item item, ItemId replaced, Forgemagic.Outcome outcome, boolean lostPower) implements Outcome {
         }
 
-        /** Ces ingrédients ne donnent rien dans cet atelier : ils sont perdus. */
-        record NoRecipe() implements Outcome {
+        /**
+         * Ces ingrédients ne donnent rien dans cet atelier.
+         *
+         * @param consumed vrai s'ils sont perdus ; un atelier de forgemagie les rend
+         */
+        record NoRecipe(boolean consumed) implements Outcome {
         }
 
         /** Il n'a plus (assez de) ces ingrédients, ou en pose trop : rien n'est consommé. */
@@ -111,105 +116,163 @@ public final class Workshops {
     }
 
     /**
-     * Tente une recette avec ces ingrédients du sac.
+     * Ce qu'il y a à fabriquer ou à améliorer.
      *
-     * @param ingredients quantité posée de chaque objet du sac
+     * @param crafter     artisan, qui gagne l'expérience et dont le nom peut signer l'objet
+     * @param ingredients quantité posée de chaque objet, par propriétaire : l'artisan, et son client s'il en a un
+     * @param receiver    qui reçoit l'objet
      */
-    public Outcome craft(CharacterId characterId, int skillId, Map<ItemId, Integer> ingredients) {
-        if (!(access(characterId, skillId) instanceof WorkshopOpening.Opened granted) || ingredients.isEmpty()
-                || ingredients.size() > granted.slots()) {
+    public record Order(PlayerCharacter crafter, int skillId, Map<CharacterId, Map<ItemId, Integer>> ingredients,
+                        CharacterId receiver) {
+        public Order {
+            Objects.requireNonNull(crafter, "crafter");
+            Objects.requireNonNull(receiver, "receiver");
+            ingredients = Map.copyOf(ingredients);
+        }
+
+        /** L'artisan travaille seul, pour lui. */
+        public static Order alone(PlayerCharacter crafter, int skillId, Map<ItemId, Integer> ingredients) {
+            return new Order(crafter, skillId, Map.of(crafter.id(), ingredients), crafter.id());
+        }
+    }
+
+    /** Un objet posé dans l'atelier. */
+    private record Placed(CharacterId owner, Item item, int quantity) {
+
+        private boolean isSignature() {
+            return item.template().id() == Crafting.SIGNATURE_RUNE;
+        }
+    }
+
+    /** Tente une recette ou une forgemagie. */
+    public Outcome craft(Order order) {
+        CharacterId crafter = order.crafter().id();
+        List<Placed> placed = placedOf(order);
+        long kinds = placed.stream().map(found -> found.item().template().id()).distinct().count();
+        if (placed.isEmpty() || !(access(crafter, order.skillId()) instanceof WorkshopOpening.Opened granted)
+                || kinds > granted.slots()) {
             return new Outcome.MissingIngredients();
         }
-        OptionalInt forgedType = jobs.catalog().forgedItemType(skillId);
-        if (forgedType.isPresent()) {
-            return forge(characterId, skillId, forgedType.getAsInt(), ingredients);
-        }
-        Inventory inventory = inventories.of(characterId);
-        Map<Integer, Integer> byTemplate = new HashMap<>();
-        List<InventoryChange> consumed = new ArrayList<>();
-        for (Map.Entry<ItemId, Integer> ingredient : ingredients.entrySet()) {
-            Optional<Item> item = inventory.find(ingredient.getKey()).filter(found -> !found.isEquipped());
-            if (item.isEmpty() || ingredient.getValue() <= 0 || item.get().quantity() < ingredient.getValue()) {
-                return new Outcome.MissingIngredients();
-            }
-            byTemplate.merge(item.get().template().id(), ingredient.getValue(), Integer::sum);
-            consumed.addAll(inventory.remove(ingredient.getKey(), ingredient.getValue()).orElseThrow());
-        }
-        inventories.apply(characterId, inventory, consumed);
+        JobSkill skill = jobs.catalog().skill(order.skillId()).orElseThrow();
+        int level = jobs.of(crafter).find(skill.jobId()).orElseThrow().level();
+        OptionalInt forgedType = jobs.catalog().forgedItemType(order.skillId());
+        return forgedType.isPresent() ? forge(order, skill, level, forgedType.getAsInt(), placed)
+                : make(order, skill, level, placed);
+    }
 
-        JobSkill skill = jobs.catalog().skill(skillId).orElseThrow();
-        int level = jobs.of(characterId).find(skill.jobId()).orElseThrow().level();
-        OptionalInt recipe = jobs.catalog().recipe(skillId, byTemplate);
+    /** Les objets posés ; vide si l'un d'eux n'est plus dans le sac de son propriétaire, ou plus en assez grand nombre. */
+    private List<Placed> placedOf(Order order) {
+        List<Placed> placed = new ArrayList<>();
+        for (Map.Entry<CharacterId, Map<ItemId, Integer>> side : order.ingredients().entrySet()) {
+            Inventory inventory = inventories.of(side.getKey());
+            for (Map.Entry<ItemId, Integer> ingredient : side.getValue().entrySet()) {
+                int quantity = ingredient.getValue();
+                Optional<Item> item = inventory.find(ingredient.getKey())
+                        .filter(found -> !found.isEquipped() && quantity > 0 && found.quantity() >= quantity);
+                if (item.isEmpty()) {
+                    return List.of();
+                }
+                placed.add(new Placed(side.getKey(), item.get(), quantity));
+            }
+        }
+        return placed;
+    }
+
+    private void consume(List<Placed> placed) {
+        placed.stream().map(Placed::owner).distinct().forEach(owner -> {
+            Inventory inventory = inventories.of(owner);
+            List<InventoryChange> consumed = new ArrayList<>();
+            placed.stream().filter(found -> found.owner().equals(owner)).forEach(found ->
+                    consumed.addAll(inventory.remove(found.item().id(), found.quantity()).orElseThrow()));
+            inventories.apply(owner, inventory, consumed);
+        });
+    }
+
+    /** Range l'objet dans le sac ; renvoie la pile où il se trouve. */
+    private Item handOver(CharacterId receiver, ItemTemplate template, List<ItemEffect> effects) {
+        Inventory before = inventories.of(receiver);
+        return inventories.apply(receiver, before, before.add(template, 1, effects)).items().stream()
+                .filter(stack -> stack.stacksWith(template, effects))
+                .findFirst()
+                .orElseThrow();
+    }
+
+    /** Une recette ; la rune de signature n'en fait pas partie. */
+    private Outcome make(Order order, JobSkill skill, int level, List<Placed> placed) {
+        Map<Integer, Integer> byTemplate = new HashMap<>();
+        placed.stream().filter(found -> !found.isSignature())
+                .forEach(found -> byTemplate.merge(found.item().template().id(), found.quantity(), Integer::sum));
+        consume(placed);
+        OptionalInt recipe = jobs.catalog().recipe(order.skillId(), byTemplate);
         Optional<ItemTemplate> template = recipe.isPresent() ? templates.findById(recipe.getAsInt())
                 : Optional.empty();
         if (template.isEmpty()) {
-            return new Outcome.NoRecipe();
+            return new Outcome.NoRecipe(true);
         }
-        if (random.nextInt(100) >= Crafting.successChance(level, ingredients.size())) {
+        if (random.nextInt(100) >= Crafting.successChance(level, byTemplate.size())) {
             return new Outcome.Failed(template.get().id());
         }
         List<ItemEffect> effects = template.get().roll(random);
-        Inventory before = inventories.of(characterId);
-        Inventory after = inventories.apply(characterId, before, before.add(template.get(), 1, effects));
-        Item stack = after.items().stream()
-                .filter(item -> item.stacksWith(template.get(), effects))
-                .findFirst()
-                .orElseThrow();
-        jobs.gainExperience(characterId, skill.jobId(), Crafting.experience(level, ingredients.size()));
+        if (placed.stream().anyMatch(Placed::isSignature)) {
+            effects = signed(effects, ItemEffect.CRAFTED_BY, order.crafter());
+        }
+        Item stack = handOver(order.receiver(), template.get(), effects);
+        jobs.gainExperience(order.crafter().id(), skill.jobId(), Crafting.experience(level, byTemplate.size()));
         return new Outcome.Crafted(stack);
     }
 
+    /** Le nom de l'artisan, à la place d'une signature du même genre. */
+    private static List<ItemEffect> signed(List<ItemEffect> effects, int signatureEffectId, PlayerCharacter crafter) {
+        List<ItemEffect> signed = new ArrayList<>(effects.stream()
+                .filter(effect -> effect.effectId() != signatureEffectId).toList());
+        signed.add(ItemEffect.signature(signatureEffectId, crafter.name().value()));
+        return signed;
+    }
+
     /**
-     * Forgemagie : un objet du type de l'atelier et une rune ou une potion, un exemplaire de chaque. Une
-     * combinaison qui ne convient pas ne consomme rien.
+     * Forgemagie : un objet du type de l'atelier et une rune ou une potion, un exemplaire de chaque, avec une rune de
+     * signature si l'artisan veut signer une réussite. Une combinaison qui ne convient pas ne consomme rien.
      */
-    private Outcome forge(CharacterId characterId, int skillId, int itemType, Map<ItemId, Integer> ingredients) {
-        Inventory inventory = inventories.of(characterId);
-        List<Item> placed = new ArrayList<>();
-        for (Map.Entry<ItemId, Integer> ingredient : ingredients.entrySet()) {
-            Optional<Item> item = inventory.find(ingredient.getKey()).filter(found -> !found.isEquipped());
-            if (item.isEmpty() || ingredient.getValue() != 1) {
-                return new Outcome.MissingIngredients();
-            }
-            placed.add(item.get());
-        }
-        Optional<Item> target = placed.stream().filter(item -> item.template().typeId() == itemType).findFirst();
-        Optional<Item> magic = placed.stream().filter(item -> target.isEmpty() || !item.equals(target.get()))
+    private Outcome forge(Order order, JobSkill skill, int level, int itemType, List<Placed> placed) {
+        Optional<Placed> target = placed.stream().filter(found -> found.item().template().typeId() == itemType)
                 .findFirst();
-        if (placed.size() != 2 || target.isEmpty() || magic.isEmpty()) {
-            return new Outcome.NoRecipe();
+        List<Placed> magic = placed.stream()
+                .filter(found -> !found.isSignature() && !target.equals(Optional.of(found))).toList();
+        if (placed.stream().anyMatch(found -> found.quantity() != 1)) {
+            return new Outcome.MissingIngredients();
         }
-        JobSkill skill = jobs.catalog().skill(skillId).orElseThrow();
-        int level = jobs.of(characterId).find(skill.jobId()).orElseThrow().level();
-        Item item = target.get();
-        int magicTemplate = magic.get().template().id();
+        if (target.isEmpty() || magic.size() != 1) {
+            return new Outcome.NoRecipe(false);
+        }
+        Item item = target.get().item();
+        Optional<Forgemagic.Result> forged = applyMagic(item, magic.getFirst().item().template().id(), level);
+        if (forged.isEmpty()) {
+            return new Outcome.NoRecipe(false);
+        }
+        Forgemagic.Result result = forged.get();
+        boolean signature = placed.stream().anyMatch(Placed::isSignature)
+                && result.outcome() != Forgemagic.Outcome.FAILURE;
+        List<ItemEffect> effects = signature ? signed(result.effects(), ItemEffect.MODIFIED_BY, order.crafter())
+                : result.effects();
+        consume(placed);
+        Item changed = handOver(order.receiver(), item.template(), effects);
+        jobs.gainExperience(order.crafter().id(), skill.jobId(), FORGE_EXPERIENCE);
+        return new Outcome.Forged(changed, item.id(), result.outcome(), result.lostPower());
+    }
+
+    /** Passe la rune ou la potion ; vide si ce n'en est pas une, ou si elle ne convient pas à l'objet. */
+    private Optional<Forgemagic.Result> applyMagic(Item item, int magicTemplate, int level) {
         Optional<ForgeRune> rune = jobs.catalog().rune(magicTemplate);
-        Optional<ForgePotion> potion = jobs.catalog().potion(magicTemplate);
-        Forgemagic.Result result;
         if (rune.isPresent()) {
-            result = forgemagic().applyRune(item.template(), item.effects(), rune.get(), random);
-        } else if (potion.isPresent()) {
-            Optional<List<ItemEffect>> changed = Forgemagic.withPotion(item.effects(), potion.get());
-            if (changed.isEmpty()) {
-                return new Outcome.NoRecipe();
-            }
-            boolean success = random.nextInt(100)
-                    < Forgemagic.potionChance(level, item.template().level(), potion.get());
-            result = success ? new Forgemagic.Result(Forgemagic.Outcome.CRITICAL_SUCCESS, changed.get(), false)
-                    : new Forgemagic.Result(Forgemagic.Outcome.FAILURE, item.effects(), false);
-        } else {
-            return new Outcome.NoRecipe();
+            return Optional.of(forgemagic().applyRune(item.template(), item.effects(), rune.get(), random));
         }
-        List<InventoryChange> consumed = new ArrayList<>(inventory.remove(magic.get().id(), 1).orElseThrow());
-        consumed.addAll(inventory.remove(item.id(), 1).orElseThrow());
-        Inventory before = inventories.apply(characterId, inventory, consumed);
-        Inventory after = inventories.apply(characterId, before, before.add(item.template(), 1, result.effects()));
-        Item forged = after.items().stream()
-                .filter(stack -> stack.stacksWith(item.template(), result.effects()))
-                .findFirst()
-                .orElseThrow();
-        jobs.gainExperience(characterId, skill.jobId(), FORGE_EXPERIENCE);
-        return new Outcome.Forged(forged, item.id(), result.outcome(), result.lostPower());
+        return jobs.catalog().potion(magicTemplate).flatMap(potion ->
+                Forgemagic.withPotion(item.effects(), potion).map(changed -> {
+                    boolean success = random.nextInt(100)
+                            < Forgemagic.potionChance(level, item.template().level(), potion);
+                    return success ? new Forgemagic.Result(Forgemagic.Outcome.CRITICAL_SUCCESS, changed, false)
+                            : new Forgemagic.Result(Forgemagic.Outcome.FAILURE, item.effects(), false);
+                }));
     }
 
     private Forgemagic forgemagic() {

@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.monster.MonsterGradeStats.MonsterCharacteristics;
 import fr.emu129.domain.monster.Resistances;
 
 class FightFormulasTest {
@@ -17,6 +18,15 @@ class FightFormulasTest {
         assertThat(FightFormulas.damage(10, Element.EARTH, STRONG)).isEqualTo(10 * 220 / 100 + 5);
         assertThat(FightFormulas.damage(10, Element.FIRE, STRONG)).isEqualTo(10 * 170 / 100 + 5);
         assertThat(FightFormulas.damage(10, Element.WATER, FighterStats.NONE)).isEqualTo(10);
+    }
+
+    @Test
+    void monstersHitWithTheirOwnFixedBonuses() {
+        FighterStats royalTofu = FighterStats.ofMonster(new MonsterCharacteristics(0, 200, 0, 0, 100, 30, 50, 4));
+
+        assertThat(FightFormulas.damage(10, Element.AIR, royalTofu)).isEqualTo(10 * 250 / 100 + 30);
+        assertThat(FightFormulas.heal(10, royalTofu)).isEqualTo(FightFormulas.heal(10, FighterStats.NONE) + 4);
+        assertThat(royalTofu.wisdom()).as("experience is for players").isZero();
     }
 
     @Test

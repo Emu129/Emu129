@@ -573,7 +573,7 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findById(6031).orElseThrow().effects()).containsExactly(
                 new ItemEffect(812, 10, 10), new ItemEffect(97, 7, 10), new ItemEffect(157, 5, 5),
                 new ItemEffect(125, 10, 10), new ItemEffect(119, 5, 5));
-        assertThat(templates.findById(3117).orElseThrow().effects()).contains(new ItemEffect(119, 125, 125));
+        assertThat(templates.findById(3117).orElseThrow().effects()).contains(new ItemEffect(119, 110, 110));
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM item_template_effects e
                 JOIN item_templates t ON t.id = e.template_id
@@ -955,5 +955,54 @@ class JdbcWorldRepositoriesTest {
                 .extracting(MonsterGradeStats::level, MonsterGradeStats::life, MonsterGradeStats::experience)
                 .containsExactly(tuple(40, 390, 8500), tuple(42, 410, 9000), tuple(44, 430, 9500),
                         tuple(46, 450, 10000), tuple(48, 470, 10500));
+    }
+
+    @Test
+    void placedMonstersHaveTheirOwnCharacteristics() {
+        // La valeur passe-partout de l'ancien dump ; restent ceux que StarLoco n'a pas remplis non plus.
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(DISTINCT monster_id) FROM monster_grades
+                WHERE grade = 1 AND strength = 80 AND wisdom = 0 AND intelligence = 80 AND chance = 80 AND agility = 0
+                AND (monster_id IN (SELECT monster_id FROM map_monster_candidates)
+                     OR monster_id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class))
+                .isLessThan(30);
+        assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(31))
+                .extracting(MonsterGradeStats::characteristics)
+                .containsOnly(new MonsterGradeStats.MonsterCharacteristics(10, 0, 0, 0, 0));
+        MonsterGradeStats gobball = new JdbcCombatDataRepository(jdbc).findMonsterGrades(101).getLast();
+        assertThat(gobball.life()).isEqualTo(120);
+        assertThat(gobball.characteristics())
+                .isEqualTo(new MonsterGradeStats.MonsterCharacteristics(140, 30, 0, 0, 35, 5, 0, 0));
+    }
+
+    /** Ils avaient 10 points de vie et aucun sort. */
+    @Test
+    void theZothsOfTheVillageCanFight() {
+        for (int zoth : List.of(1099, 1100, 1101, 1102, 1103, 1104, 1106, 1107)) {
+            assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(zoth)).as("zoth %d", zoth).isNotEmpty()
+                    .allSatisfy(grade -> {
+                        assertThat(grade.life()).isGreaterThan(1000);
+                        assertThat(grade.spells()).isNotEmpty();
+                    });
+        }
+    }
+
+    @Test
+    void eachDofusDropsAtItsOwnRate() {
+        String query = "SELECT percent FROM monster_drops WHERE monster_id = ? AND item_template_id = ?";
+        assertThat(jdbc.queryForObject(query, Double.class, 113, 739)).as("Turquoise").isEqualTo(0.02);
+        assertThat(jdbc.queryForObject(query, Double.class, 107, 737)).as("Emeraude").isEqualTo(0.02);
+        assertThat(jdbc.queryForObject(query, Double.class, 121, 694)).as("Pourpre").isEqualTo(0.02);
+        assertThat(jdbc.queryForObject(query, Double.class, 854, 6980)).as("Vulbis").isEqualTo(0.005);
+    }
+
+    @Test
+    void equipmentHasItsOfficialBonuses() {
+        String query = "SELECT effect_id || ':' || min_value || '-' || max_value FROM item_template_effects "
+                + "WHERE template_id = ?";
+        assertThat(jdbc.queryForList(query, String.class, 3715)).as("Dague de Fobep").contains("125:110-110");
+        assertThat(jdbc.queryForList(query, String.class, 8963)).as("Patte d'Ecaflip").contains("118:41-70");
+        assertThat(jdbc.queryForList(query, String.class, 8088)).as("Baguette Gyver").contains("100:26-33");
+        assertThat(jdbc.queryForList(query, String.class, 8325)).as("Coiffe du Mominotor").hasSize(7);
     }
 }

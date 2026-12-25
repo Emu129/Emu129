@@ -1,5 +1,7 @@
 package fr.emu129.domain.fight;
 
+import fr.emu129.domain.monster.MonsterGradeStats;
+
 /**
  * Ce qui compte pour lancer un sort et encaisser : caractéristiques, bonus et réductions fixes, équipement
  * compris.
@@ -19,8 +21,14 @@ public record FighterStats(int strength, int intelligence, int chance, int agili
 
     public static final FighterStats NONE = new FighterStats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    /** Un monstre : ses caractéristiques seules. */
+    /** Des caractéristiques seules, sans aucun bonus. */
     public static FighterStats ofCharacteristics(int strength, int intelligence, int chance, int agility) {
         return new FighterStats(strength, intelligence, chance, agility, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+
+    /** Un monstre : ses caractéristiques, ses dommages et ses soins fixes. */
+    public static FighterStats ofMonster(MonsterGradeStats.MonsterCharacteristics monster) {
+        return new FighterStats(monster.strength(), monster.intelligence(), monster.chance(), monster.agility(),
+                monster.damage(), monster.damagePercent(), monster.heals(), 0, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 }

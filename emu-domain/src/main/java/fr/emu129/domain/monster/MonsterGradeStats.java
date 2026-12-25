@@ -23,8 +23,20 @@ public record MonsterGradeStats(int monsterId, int grade, int level, int life, i
         }
     }
 
-    /** Caractéristiques d'un grade : les monstres n'ont pas de vitalité, leur vie est donnée telle quelle. */
-    public record MonsterCharacteristics(int strength, int wisdom, int intelligence, int chance, int agility) {
+    /**
+     * Caractéristiques d'un grade : les monstres n'ont pas de vitalité, leur vie est donnée telle quelle.
+     *
+     * @param damage        dommages fixes ajoutés à chaque jet de dégâts
+     * @param damagePercent pourcentage de dommages, ajouté à celui de la caractéristique
+     * @param heals         soins fixes ajoutés à chaque jet de soin
+     */
+    public record MonsterCharacteristics(int strength, int wisdom, int intelligence, int chance, int agility,
+                                         int damage, int damagePercent, int heals) {
+
+        /** Sans bonus fixe. */
+        public MonsterCharacteristics(int strength, int wisdom, int intelligence, int chance, int agility) {
+            this(strength, wisdom, intelligence, chance, agility, 0, 0, 0);
+        }
     }
 
     /** Un sort du monstre et le niveau auquel il le lance. */

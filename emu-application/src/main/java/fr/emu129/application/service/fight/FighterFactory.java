@@ -140,9 +140,7 @@ final class FighterFactory implements CombatCatalog {
         }
         MonsterGradeStats stats = grade.get();
         int life = Math.max(1, stats.life());
-        MonsterGradeStats.MonsterCharacteristics characteristics = stats.characteristics();
-        FighterStats fighterStats = FighterStats.ofCharacteristics(characteristics.strength(),
-                characteristics.intelligence(), characteristics.chance(), characteristics.agility());
+        FighterStats fighterStats = FighterStats.ofMonster(stats.characteristics());
         Map<Integer, SpellLevel> spells = new HashMap<>();
         for (MonsterGradeStats.MonsterSpell known : stats.spells()) {
             combatData.findSpell(known.spellId()).flatMap(spell -> spell.level(known.level()))

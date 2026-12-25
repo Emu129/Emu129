@@ -653,6 +653,13 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Retour en plein combat : les glyphes et les pièges déjà au sol ; chacun n'en voit que ce que son camp voit. */
+    record MarksShown(List<Mark> marks) implements GameNotification {
+        public MarksShown {
+            marks = List.copyOf(marks);
+        }
+    }
+
     /** Des glyphes arrivés au bout de leur durée s'en vont. */
     record MarksRemoved(List<Mark> marks) implements GameNotification {
         public MarksRemoved {

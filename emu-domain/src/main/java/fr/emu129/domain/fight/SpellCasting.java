@@ -208,6 +208,9 @@ public final class SpellCasting {
                     new Buff.Effect.SpellBoost(effect.param1(), effect.param3())), events);
             return;
         }
+        if (kind instanceof EffectKind.Reveal) {
+            revealTraps(fight, grid, caster, effect, targetCell, events);
+        }
         List<Fighter> targets = targets(fight, grid, caster, effect, targetCell);
         for (Fighter target : targets) {
             Fighter current = fight.fighter(target.id()).orElse(target);
@@ -602,6 +605,16 @@ public final class SpellCasting {
                     fight.addSummon(summoned, caster.id(), playing);
                     events.add(new Event.Summoned(caster.id(), summoned, fight.order()));
                 });
+    }
+
+    /** Repérage, Perception : les pièges adverses qui touchent la zone de l'effet se montrent au camp du lanceur. */
+    private static void revealTraps(Fight fight, FightGrid grid, Fighter caster, SpellEffect effect, int targetCell,
+                                    List<Event> events) {
+        Set<Integer> area = Set.copyOf(grid.area(effect.area(), caster.cellId(), targetCell));
+        fight.marks().stream()
+                .filter(mark -> mark.trap() && mark.team() != caster.team())
+                .filter(mark -> mark.cells().stream().anyMatch(area::contains))
+                .forEach(mark -> events.add(new Event.MarkRevealed(mark)));
     }
 
     /** Piège ou glyphe : le sort param1 au niveau param2, couleur param3, sur la zone de l'effet. */
@@ -1206,6 +1219,13 @@ public final class SpellCasting {
         /** Un piège ou un glyphe est posé. */
         record MarkPlaced(Mark mark) implements Event {
             public MarkPlaced {
+                Objects.requireNonNull(mark, "mark");
+            }
+        }
+
+        /** Un piège adverse est découvert : le camp d'en face le voit désormais aussi. */
+        record MarkRevealed(Mark mark) implements Event {
+            public MarkRevealed {
                 Objects.requireNonNull(mark, "mark");
             }
         }

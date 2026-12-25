@@ -154,4 +154,19 @@ class SummonsAndMarksTest {
         assertThat(fight.marks()).isEmpty();
         assertThat(SpellCasting.enterCell(fight, GRID, -1, new SplittableRandom(1))).isEmpty();
     }
+
+    @Test
+    void aRevealingSpellDiscoversTheEnemyTrapsOfItsArea() {
+        spell(1, new SpellEffect(202, 0, 0, 0, 0, 0, "", new AreaOfEffect('C', 3)));
+        Fight fight = started();
+        Mark near = new Mark(-1, FightTeam.DEFENDERS, PLAYER_CELL + WIDTH, Set.of(PLAYER_CELL + WIDTH), 0, 7, BURN,
+                true, 1);
+        Mark far = new Mark(-1, FightTeam.DEFENDERS, MONSTER_CELL + 4 * WIDTH, Set.of(MONSTER_CELL + 4 * WIDTH), 0, 7,
+                BURN, true, 1);
+        Mark own = new Mark(PLAYER, FightTeam.CHALLENGERS, PLAYER_CELL - WIDTH, Set.of(PLAYER_CELL - WIDTH), 0, 7,
+                BURN, true, 1);
+        List.of(near, far, own).forEach(fight::addMark);
+
+        assertThat(cast(fight, 1, PLAYER_CELL).events()).containsExactly(new SpellCasting.Event.MarkRevealed(near));
+    }
 }

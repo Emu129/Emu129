@@ -44,6 +44,8 @@ import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.job.JobSkill;
+import fr.emu129.domain.merchant.Shop;
+import fr.emu129.domain.merchant.ShopItem;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.mount.MountLook;
@@ -60,6 +62,8 @@ import fr.emu129.protocol.outgoing.CharacteristicsSheet;
 import fr.emu129.protocol.outgoing.FighterStats;
 import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.ItemView;
+import fr.emu129.protocol.outgoing.MerchantResponse;
+import fr.emu129.protocol.outgoing.MerchantView;
 import fr.emu129.protocol.outgoing.MonsterFighterView;
 import fr.emu129.protocol.outgoing.MonsterGroupView;
 import fr.emu129.protocol.outgoing.NpcView;
@@ -117,6 +121,22 @@ final class InGameMapper {
                 toAccessories(actor.accessories()), actor.mount().map(MountLook::modelId).orElse(0),
                 actor.title().map(InGameMapper::toTitle).orElse(""),
                 actor.mount().map(MountLook::chameleon).orElse(false));
+    }
+
+    static MerchantView toMerchant(MapActor actor) {
+        PlayerCharacter character = actor.character();
+        return new MerchantView(actor.cellId(), actor.orientation().id(), character.id().value(),
+                character.name().value(), character.skin(), DEFAULT_SCALE, rgb(character.colors().primary()),
+                rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
+                toAccessories(actor.accessories()));
+    }
+
+    static MerchantResponse.ShopContent toShopContent(Shop shop) {
+        return new MerchantResponse.ShopContent(shop.items().stream().map(InGameMapper::toShopItem).toList());
+    }
+
+    static MerchantResponse.ShopItemView toShopItem(ShopItem item) {
+        return new MerchantResponse.ShopItemView(toItem(item.item()), item.unitPrice());
     }
 
     /** « numéro » ou « numéro*paramètre », comme le lit le client dans GM. */

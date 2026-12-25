@@ -38,6 +38,7 @@ import fr.emu129.domain.item.WornItemSet;
 import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.merchant.Shop;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.InteractiveObjectFrame;
@@ -818,6 +819,20 @@ public sealed interface GameNotification {
     record MountChanged(MountNotice notice) implements GameNotification {
         public MountChanged {
             Objects.requireNonNull(notice, "notice");
+        }
+    }
+
+    /** Un joueur de la carte est passé en mode marchand. */
+    record MerchantAppeared(MapActor merchant) implements GameNotification {
+        public MerchantAppeared {
+            Objects.requireNonNull(merchant, "merchant");
+        }
+    }
+
+    /** Ce qu'il reste à l'étal que le joueur consulte. */
+    record MerchantShopChanged(Shop shop) implements GameNotification {
+        public MerchantShopChanged {
+            Objects.requireNonNull(shop, "shop");
         }
     }
 

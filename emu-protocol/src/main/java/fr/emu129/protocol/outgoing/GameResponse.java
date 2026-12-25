@@ -65,7 +65,7 @@ public sealed interface GameResponse extends ServerMessage {
                         .append(';').append(character.skin())
                         .append(';').append(character.colors(";"))
                         .append(';').append(character.accessories().encode())
-                        .append(';').append(0)
+                        .append(';').append(character.merchant() ? 1 : 0)
                         .append(';').append(serverId)
                         .append(";;;");
             }

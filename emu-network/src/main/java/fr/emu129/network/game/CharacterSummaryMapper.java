@@ -14,6 +14,11 @@ final class CharacterSummaryMapper {
     }
 
     static CharacterSummary toSummary(PlayerCharacter character, Accessories accessories) {
+        return toSummary(character, accessories, false);
+    }
+
+    /** @param merchant laissé en mode marchand */
+    static CharacterSummary toSummary(PlayerCharacter character, Accessories accessories, boolean merchant) {
         return new CharacterSummary(
                 character.id().value(),
                 character.name().value(),
@@ -24,7 +29,8 @@ final class CharacterSummaryMapper {
                 rgb(character.colors().primary()),
                 rgb(character.colors().secondary()),
                 rgb(character.colors().tertiary()),
-                InGameMapper.toAccessories(accessories));
+                InGameMapper.toAccessories(accessories),
+                merchant);
     }
 
     private static int rgb(Color color) {

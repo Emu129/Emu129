@@ -8,6 +8,7 @@ import fr.emu129.application.port.in.character.CountCharactersUseCase;
 import fr.emu129.application.port.in.character.ListCharactersUseCase;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.InventoryRepository;
+import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.domain.account.AccountId;
 
 /** Lecture seule des personnages d'un compte. */
@@ -15,17 +16,21 @@ public final class ListCharactersService implements ListCharactersUseCase, Count
 
     private final CharacterRepository characters;
     private final InventoryRepository inventories;
+    private final MerchantRepository merchants;
 
-    public ListCharactersService(CharacterRepository characters, InventoryRepository inventories) {
+    public ListCharactersService(CharacterRepository characters, InventoryRepository inventories,
+                                 MerchantRepository merchants) {
         this.characters = Objects.requireNonNull(characters, "characters");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
+        this.merchants = Objects.requireNonNull(merchants, "merchants");
     }
 
     @Override
     public List<CharacterOverview> listCharacters(AccountId accountId) {
         return characters.findByAccount(accountId).stream()
                 .map(character -> new CharacterOverview(character,
-                        inventories.load(character.id()).accessories()))
+                        inventories.load(character.id()).accessories(),
+                        merchants.standOf(character.id()).isPresent()))
                 .toList();
     }
 

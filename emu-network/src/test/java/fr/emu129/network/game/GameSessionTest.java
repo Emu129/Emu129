@@ -12,6 +12,7 @@ import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.domain.item.EquipmentSet;
@@ -150,6 +151,7 @@ class GameSessionTest {
     private int wornTitle;
     private Optional<EquipmentSet> equipmentSet = Optional.empty();
     private final Map<Integer, ItemShortcut> itemShortcuts = new TreeMap<>();
+    private final FakeMerchants merchants = new FakeMerchants();
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
@@ -747,7 +749,7 @@ class GameSessionTest {
                     public boolean remove(CharacterId characterId, int position) {
                         return itemShortcuts.remove(position) != null;
                     }
-                }, new FakeAuctions()), connections);
+                }, new FakeAuctions(), merchants), connections);
     }
 
     @Test
@@ -774,6 +776,23 @@ class GameSessionTest {
 
         RecordingSink login = new RecordingSink();
         assertThat(connections.disconnectOthers(ADMIN.id(), login)).isFalse();
+    }
+
+    @Test
+    void aMerchantLeavesTheGameThenShowsHisStand() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        session.onMessage("EQ");
+        assertThat(sink.isClosed()).as("merchant mode refused").isFalse();
+
+        merchants.stand = new MerchantUseCase.StandOutcome.Accepted(2_000, 2);
+        session.onMessage("EQ");
+        assertThat(left).containsExactly(CRA.id());
+        assertThat(merchants.shown).isTrue();
+        assertThat(sink.isClosed()).isTrue();
     }
 
     @Test

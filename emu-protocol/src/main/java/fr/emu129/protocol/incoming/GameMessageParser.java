@@ -137,6 +137,8 @@ public final class GameMessageParser {
             case "EL" -> new GameRequest.CraftReplay();
             case "EB" -> parseShopBuy(raw, body);
             case "ES" -> parseShopSell(raw, body);
+            case "Eq" -> new GameRequest.MerchantQuote();
+            case "EQ" -> new GameRequest.MerchantStart();
             case "EH" -> AuctionMessageParser.parse(raw, body);
             case "EM" -> parseExchangeMove(raw, body);
             case "PI" -> contactName(raw, body, GameRequest.PartyInvite::new);
@@ -280,6 +282,9 @@ public final class GameMessageParser {
     /** ER type|cible, parfois suivi d'une cellule. */
     private static ClientMessage parseExchangeRequest(String raw, String body) {
         String[] fields = body.split("\\|");
+        if (fields[0].equals(String.valueOf(GameRequest.ExchangeRequest.OWN_SHOP))) {
+            return new GameRequest.ExchangeRequest(GameRequest.ExchangeRequest.OWN_SHOP, 0);
+        }
         if (fields.length < 2) {
             return new ClientMessage.Malformed(raw, "expected type|target");
         }

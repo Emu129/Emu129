@@ -78,7 +78,7 @@ public final class AuctionService implements AuctionUseCase {
             if (player.isEmpty()) {
                 return new AuctionOpening.Refused("not in game");
             }
-            boolean switched = exchanges.auctionVisitOf(characterId).isPresent();
+            boolean switched = exchanges.activityOf(characterId, AuctionVisit.class).isPresent();
             if (!switched && exchanges.isBusy(characterId)) {
                 return new AuctionOpening.Refused("already trading");
             }
@@ -287,7 +287,7 @@ public final class AuctionService implements AuctionUseCase {
     private void tellSeller(AuctionListing listing, AuctionNotice notice) {
         for (OnlinePlayer seller : playersOf(listing.seller())) {
             send(seller, new AuctionEvent.ListingEnded(notice));
-            exchanges.auctionVisitOf(seller.character().id())
+            exchanges.activityOf(seller.character().id(), AuctionVisit.class)
                     .filter(visit -> visit.selling() && visit.house().mapId() == listing.houseMapId())
                     .ifPresent(visit -> send(seller, new AuctionEvent.ListingRemoved(listing.id())));
         }
@@ -329,7 +329,7 @@ public final class AuctionService implements AuctionUseCase {
     }
 
     private void tellBuyers(int houseMapId, Predicate<AuctionVisit> interested, AuctionEvent event) {
-        exchanges.auctionVisits().forEach((characterId, visit) -> {
+        exchanges.occupiedWith(AuctionVisit.class).forEach((characterId, visit) -> {
             if (!visit.selling() && visit.house().mapId() == houseMapId && interested.test(visit)) {
                 presence.find(characterId).ifPresent(player -> send(player, event));
             }
@@ -365,7 +365,7 @@ public final class AuctionService implements AuctionUseCase {
 
     /** La visite en cours, si elle convient et si le joueur est toujours sur la carte de l'hôtel. */
     private Optional<AuctionVisit> visitOf(CharacterId characterId, Predicate<AuctionVisit> expected) {
-        return exchanges.auctionVisitOf(characterId)
+        return exchanges.activityOf(characterId, AuctionVisit.class)
                 .filter(expected)
                 .filter(visit -> presence.find(characterId)
                         .filter(player -> player.mapId() == visit.house().mapId())

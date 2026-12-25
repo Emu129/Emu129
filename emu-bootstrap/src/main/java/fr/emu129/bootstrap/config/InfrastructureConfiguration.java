@@ -14,6 +14,7 @@ import fr.emu129.application.port.out.LoginScreenRepository;
 import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
 import fr.emu129.infrastructure.persistence.JdbcAuctionHouseRepository;
 import fr.emu129.infrastructure.persistence.JdbcAuctionRepository;
+import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
 import fr.emu129.infrastructure.schedule.ExecutorFightScheduler;
 import fr.emu129.infrastructure.client.RssLoginNewsFeed;
@@ -257,6 +258,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcAuctionRepository auctionRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
         return new JdbcAuctionRepository(jdbc, templates);
+    }
+
+    @Bean
+    JdbcMerchantRepository merchantRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+        return new JdbcMerchantRepository(jdbc, templates, Clock.systemUTC());
     }
 
     @Bean

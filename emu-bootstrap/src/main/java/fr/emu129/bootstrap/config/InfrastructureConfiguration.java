@@ -39,6 +39,7 @@ import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterJobRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterQuestRepository;
+import fr.emu129.infrastructure.persistence.JdbcItemShortcutRepository;
 import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcJobCatalog;
 import fr.emu129.infrastructure.persistence.JdbcMountCatalog;
@@ -101,6 +102,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcEquipmentSetRepository equipmentSetRepository(JdbcClient jdbc) {
         return new JdbcEquipmentSetRepository(jdbc);
+    }
+
+    @Bean
+    JdbcItemShortcutRepository itemShortcutRepository(JdbcClient jdbc) {
+        return new JdbcItemShortcutRepository(jdbc);
     }
 
     @Bean

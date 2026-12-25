@@ -128,6 +128,16 @@ class GameMessageParserTest {
     }
 
     @Test
+    void parsesItemBarGestures() {
+        assertThat(parser.parse("OrA3;12")).isEqualTo(new GameRequest.ItemShortcutAddition(3, 12));
+        assertThat(parser.parse("OrM3;14")).isEqualTo(new GameRequest.ItemShortcutMove(3, 14));
+        assertThat(parser.parse("OrR14")).isEqualTo(new GameRequest.ItemShortcutRemoval(14));
+        for (String malformed : List.of("Or", "OrA3", "OrA;12", "OrA3;x", "OrM3;", "OrR", "OrQ3;1")) {
+            assertThat(parser.parse(malformed)).as(malformed).isInstanceOf(ClientMessage.Malformed.class);
+        }
+    }
+
+    @Test
     void parsesLivingItemActions() {
         assertThat(parser.parse("Ox12|6")).isEqualTo(new GameRequest.LivingItemDissociation(12));
         assertThat(parser.parse("Of12|6|40")).isEqualTo(new GameRequest.LivingItemFeeding(12, 40));

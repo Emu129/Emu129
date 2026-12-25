@@ -1153,6 +1153,31 @@ public sealed interface InGameResponse extends ServerMessage {
     }
 
     /**
+     * OrA&lt;case&gt;;&lt;modèle&gt;;0;&lt;effets&gt; : une case de la barre d'objets (Dofus Retro). Le 0 est le type du
+     * raccourci, un objet.
+     */
+    record ItemShortcutContent(int position, int templateId, List<ItemView.Effect> effects)
+            implements InGameResponse {
+
+        public ItemShortcutContent {
+            effects = List.copyOf(effects);
+        }
+
+        @Override
+        public String encode() {
+            return "OrA" + position + ';' + templateId + ";0;" + ItemView.encodeEffects(effects);
+        }
+    }
+
+    /** OrR&lt;case&gt; : cette case de la barre d'objets est vide. */
+    record ItemShortcutRemoved(int position) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "OrR" + position;
+        }
+    }
+
+    /**
      * QL|quête;terminée;ordre|… : les quêtes du journal (le client saute le caractère qui suit QL). L'ordre trie la
      * liste du journal.
      */

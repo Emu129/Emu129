@@ -121,6 +121,7 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "spell id is not a number"));
             case "SM" -> parseSpellMove(raw, body);
             case "OM" -> parseItemMove(raw, body);
+            case "Or" -> parseItemShortcut(raw, body);
             case "Od" -> parseItemDestruction(raw, body);
             case "OU" -> parseItemUse(raw, body);
             case "Ox" -> parseLivingItem(raw, body, 2, fields -> new GameRequest.LivingItemDissociation(fields[0]));
@@ -203,6 +204,26 @@ public final class GameMessageParser {
         return spellId.isPresent() && position.isPresent()
                 ? new GameRequest.SpellMove(spellId.get(), position.get())
                 : new ClientMessage.Malformed(raw, "expected spell|position");
+    }
+
+    /** OrA case;objet, OrM case;nouvelle case ou OrR case. */
+    private static ClientMessage parseItemShortcut(String raw, String body) {
+        String[] fields = body.isEmpty() ? new String[0] : body.substring(1).split(";", -1);
+        Optional<Integer> position = fields.length > 0 ? Numbers.parseInt(fields[0]) : Optional.empty();
+        if (position.isPresent() && fields.length == 1 && body.charAt(0) == 'R') {
+            return new GameRequest.ItemShortcutRemoval(position.get());
+        }
+        if (position.isPresent() && fields.length == 2 && body.charAt(0) == 'A') {
+            return Numbers.parseLong(fields[1])
+                    .<ClientMessage>map(itemId -> new GameRequest.ItemShortcutAddition(position.get(), itemId))
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "item id is not a number"));
+        }
+        if (position.isPresent() && fields.length == 2 && body.charAt(0) == 'M') {
+            return Numbers.parseInt(fields[1])
+                    .<ClientMessage>map(to -> new GameRequest.ItemShortcutMove(position.get(), to))
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "new position is not a number"));
+        }
+        return new ClientMessage.Malformed(raw, "expected Aposition;item, Mposition;position or Rposition");
     }
 
     /** Od id|quantité. */

@@ -110,6 +110,7 @@ final class InGameHandler {
     private volatile PlayerCharacter character;
     private final MountHandler mounts;
     private final EquipmentSetHandler equipmentSets;
+    private final ItemShortcutHandler itemShortcuts;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -125,6 +126,7 @@ final class InGameHandler {
         this.character = selected.character();
         this.mounts = new MountHandler(sink, useCases.mounts(), character.id());
         this.equipmentSets = new EquipmentSetHandler(sink, useCases.equipmentSets(), character.id());
+        this.itemShortcuts = new ItemShortcutHandler(sink, useCases.itemShortcuts(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -147,6 +149,7 @@ final class InGameHandler {
     private void sendCharacterState(SelectedCharacter state) {
         Characteristics characteristics = state.characteristics();
         sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(state.spellbook())));
+        itemShortcuts.sendAll();
         sink.send(new InGameResponse.EmoteList(Emotes.STARTING.mask(), 0));
         sink.send(new InGameResponse.Restrictions(NO_RESTRICTIONS));
         sink.send(new InGameResponse.Pods(state.inventory().usedPods(), characteristics.maxPods()));
@@ -228,6 +231,9 @@ final class InGameHandler {
             case GameRequest.EquipmentSetSave save -> equipmentSets.saveWorn(save.number());
             case GameRequest.EquipmentSetDeletion deletion -> equipmentSets.delete(deletion.number());
             case GameRequest.EquipmentSetEquip equip -> equipmentSets.equip(equip.number());
+            case GameRequest.ItemShortcutAddition addition -> itemShortcuts.add(addition);
+            case GameRequest.ItemShortcutMove move -> itemShortcuts.move(move);
+            case GameRequest.ItemShortcutRemoval removal -> itemShortcuts.remove(removal.position());
             case GameRequest.QuestList list -> sink.send(new InGameResponse.QuestList(
                     useCases.quests().journal(character.id()).stream()
                             .map(entry -> new InGameResponse.QuestList.QuestEntry(entry.questId(), entry.finished()))

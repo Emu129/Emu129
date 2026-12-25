@@ -13,8 +13,8 @@ import java.util.stream.Collectors;
 public final class Spellbook {
 
     public static final Spellbook EMPTY = new Spellbook(List.of());
-    /** Cases de la barre de sorts, numérotées de 1 à BAR_SIZE. */
-    public static final int BAR_SIZE = 24;
+    /** Cases de la barre de sorts, numérotées de 1 à BAR_SIZE : 14 dans l'onglet S1 du client, 14 dans l'onglet S2. */
+    public static final int BAR_SIZE = 28;
 
     private final List<SpellSlot> slots;
 

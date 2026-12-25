@@ -16,6 +16,7 @@ import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryEquipmentSetRepository;
+import fr.emu129.application.fake.InMemoryItemShortcutRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryJobCatalog;
@@ -60,6 +61,7 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemShortcut;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
@@ -145,6 +147,8 @@ class InventoryServicesTest {
                     new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
     private final EquipmentSetsService equipmentSets = new EquipmentSetsService(new InMemoryEquipmentSetRepository(),
             inventories, presence, new Wearers(CharacterQuestRepository.NONE));
+    private final ItemShortcutsService shortcuts = new ItemShortcutsService(new InMemoryItemShortcutRepository(),
+            inventories);
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;
@@ -198,6 +202,39 @@ class InventoryServicesTest {
             assertThat(item.id().value()).isEqualTo(hat);
             assertThat(item.appearance()).isEmpty();
         }).anySatisfy(item -> assertThat(item.template().id()).isEqualTo(CROW_HAT));
+    }
+
+    @Test
+    void aShortcutKeepsPointingAtItsItemWhateverHappensToIt() {
+        console.execute(admin.id(), "ITEM 8243 MAX");
+        Item hat = items().getFirst();
+
+        assertThat(shortcuts.add(admin.id(), 3, hat.id().value())).isTrue();
+        manage.destroyItem(admin.id(), hat.id().value(), 1);
+
+        assertThat(shortcuts.shortcuts(admin.id())).containsExactly(new ItemShortcut(3, HAT, hat.effects()));
+        assertThat(shortcuts.add(admin.id(), 4, hat.id().value())).as("no longer owned").isFalse();
+        assertThat(shortcuts.remove(admin.id(), 3)).isTrue();
+        assertThat(shortcuts.remove(admin.id(), 3)).as("already empty").isFalse();
+        assertThat(shortcuts.shortcuts(admin.id())).isEmpty();
+    }
+
+    @Test
+    void movingAShortcutSwapsItWithTheOneInTheWay() {
+        console.execute(admin.id(), "ITEM 8243 MAX");
+        console.execute(admin.id(), "ITEM " + SET_CAPE);
+        shortcuts.add(admin.id(), 1, items().getFirst().id().value());
+        shortcuts.add(admin.id(), 2, items().getLast().id().value());
+
+        assertThat(shortcuts.move(admin.id(), 1, 2)).isTrue();
+        assertThat(shortcuts.shortcuts(admin.id())).extracting(ItemShortcut::templateId)
+                .containsExactly(SET_CAPE, HAT);
+
+        assertThat(shortcuts.move(admin.id(), 1, 28)).isTrue();
+        assertThat(shortcuts.shortcuts(admin.id())).extracting(ItemShortcut::position).containsExactly(2, 28);
+        assertThat(shortcuts.move(admin.id(), 1, 5)).as("empty cell").isFalse();
+        assertThat(shortcuts.move(admin.id(), 2, 29)).as("no such cell").isFalse();
+        assertThat(shortcuts.add(admin.id(), 0, items().getFirst().id().value())).as("no such cell").isFalse();
     }
 
     @Test

@@ -25,6 +25,7 @@ import fr.emu129.application.port.out.GameTicketStore;
 import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
+import fr.emu129.application.port.out.ItemShortcutRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
@@ -93,6 +94,7 @@ import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.EquipmentSetsService;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.item.ItemShortcutsService;
 import fr.emu129.application.service.item.LivingItemsService;
 import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.item.PetCare;
@@ -408,6 +410,11 @@ class ApplicationConfiguration {
     EquipmentSetsService equipmentSetsService(EquipmentSetRepository sets, Inventories inventories,
                                               PresenceRegistry presence, CharacterQuestRepository quests) {
         return new EquipmentSetsService(sets, inventories, presence, new Wearers(quests));
+    }
+
+    @Bean
+    ItemShortcutsService itemShortcutsService(ItemShortcutRepository shortcuts, Inventories inventories) {
+        return new ItemShortcutsService(shortcuts, inventories);
     }
 
     /** Les bonus d'une friandise durent quelques combats. */

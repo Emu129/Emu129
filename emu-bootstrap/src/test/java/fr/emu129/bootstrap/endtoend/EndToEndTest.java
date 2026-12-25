@@ -108,7 +108,7 @@ abstract class EndToEndTest {
         createAccount("voisin", 0);
     }
 
-    private void createAccount(String username, int gameMasterLevel) {
+    protected void createAccount(String username, int gameMasterLevel) {
         if (accounts.findByUsername(new Username(username)).isEmpty()) {
             accounts.add(new AccountDraft(new Username(username), passwordHasher.hash(username), capitalized(username),
                     new SecretChallenge("Qui ?", "moi"), gameMasterLevel));

@@ -25,6 +25,7 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
@@ -35,9 +36,11 @@ import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
@@ -126,7 +129,7 @@ class ConsumablesTest {
     private final Boosts boosts = new Boosts(inventories);
     private final SavePoints savePoints = new SavePoints(characters, new MapPosition(MAP, 311));
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
-            new Consumables(presence, lives, progressions, spellbooks, jobs, inventories,
+            new Consumables(presence, lives, new Energies(characters, presence), progressions, spellbooks, jobs, inventories,
                     new Gifts(templates, inventories, new SplittableRandom(1)), savePoints,
                     new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
@@ -222,6 +225,26 @@ class ConsumablesTest {
 
         assertThat(use(potion)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
         assertThat(quantityOf(ENERGY_POTION)).isEqualTo(1);
+    }
+
+    @Test
+    void energyPotionGivesBackLostEnergyToTheLiving() {
+        Item potion = give(ENERGY_POTION, 2);
+        CharacterId owner = energyLeft(Energy.of(5_000));
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Done());
+        int points = characters.findById(owner).orElseThrow().energy().points();
+        assertThat(points).isBetween(5_101, 5_200);
+        assertThat(connection.received()).contains(new GameNotification.EnergyRestored(points - 5_000));
+
+        energyLeft(Energy.of(0));
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+        assertThat(quantityOf(ENERGY_POTION)).isEqualTo(1);
+    }
+
+    private CharacterId energyLeft(Energy energy) {
+        CharacterId owner = characters.all().getFirst().id();
+        new Energies(characters, presence).change(owner, energy);
+        return owner;
     }
 
     @Test

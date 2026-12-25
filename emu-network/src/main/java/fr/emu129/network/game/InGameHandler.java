@@ -59,7 +59,8 @@ final class InGameHandler {
     /** Canaux actifs par défaut, comme sur les serveurs officiels de l'époque. */
     static final String DEFAULT_CHANNELS = "*#%!pi$:?^";
     static final String GAME_MASTER_CHANNELS = "@¤";
-    static final String NO_RESTRICTIONS = "6bk";
+    /** « Vous avez récupéré %1 points d'énergie en vous reposant. » */
+    static final String RESTED_MESSAGE_ID = "092";
     static final int LIFE_REGENERATION_MILLIS = 2000;
     static final String WELCOME_MESSAGE_ID = "189";
     static final String CURRENT_ADDRESS_MESSAGE_ID = "0153";
@@ -118,6 +119,7 @@ final class InGameHandler {
     private final ItemShortcutHandler itemShortcuts;
     private final AuctionHandler auctions;
     private final MerchantHandler merchants;
+    private final AfterlifeHandler afterlife;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -136,6 +138,7 @@ final class InGameHandler {
         this.itemShortcuts = new ItemShortcutHandler(sink, useCases.itemShortcuts(), character.id());
         this.auctions = new AuctionHandler(sink, useCases.auctions(), character.id(), Clock.systemUTC());
         this.merchants = new MerchantHandler(sink, useCases.merchants(), character.id());
+        this.afterlife = new AfterlifeHandler(sink, useCases.afterlife(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -151,6 +154,9 @@ final class InGameHandler {
         if (!settings.welcomeMessage().isBlank()) {
             sink.send(new ChatResponse.ServerNotice(settings.welcomeMessage(), settings.welcomeColor()));
         }
+        if (selected.restedEnergy() > 0) {
+            sink.send(new ChatResponse.InfoMessage(RESTED_MESSAGE_ID, String.valueOf(selected.restedEnergy())));
+        }
         sink.send(new InGameResponse.LifeRegeneration(LIFE_REGENERATION_MILLIS));
     }
 
@@ -160,7 +166,7 @@ final class InGameHandler {
         sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(state.spellbook())));
         itemShortcuts.sendAll();
         sink.send(new InGameResponse.EmoteList(Emotes.STARTING.mask(), 0));
-        sink.send(new InGameResponse.Restrictions(NO_RESTRICTIONS));
+        sink.send(AfterlifeMapper.toRestrictions(state.character().energy().state()));
         sink.send(new InGameResponse.Pods(state.inventory().usedPods(), characteristics.maxPods()));
         state.inventory().wornItemSets().forEach(worn ->
                 sink.send(InGameMapper.toItemSet(GameNotification.ItemSetChanged.of(worn))));
@@ -199,6 +205,9 @@ final class InGameHandler {
 
     /** @return false si le message ne concerne pas le jeu */
     boolean handle(GameRequest request) {
+        if (inGame && afterlife.refuses(request)) {
+            return true;
+        }
         switch (request) {
             case GameRequest.GameContextCreation creation -> createContext(creation.type());
             case GameRequest.MapInformation information -> describeMap();
@@ -221,6 +230,11 @@ final class InGameHandler {
             case GameRequest.TurnPass pass -> useCases.fight().passTurn(character.id());
             case GameRequest.TurnAcknowledged acknowledged -> LOGGER.trace("Turn end shown");
             case GameRequest.FightLeave flee -> useCases.fight().flee(character.id());
+            case GameRequest.SoulRelease release -> {
+                if (inGame) {
+                    afterlife.release().ifPresent(this::sendMapChange);
+                }
+            }
             case GameRequest.ServerTimeRequest time -> sendServerTime();
             case GameRequest.DialogStart start -> startDialog(start.npcActorId());
             case GameRequest.DialogAnswer answer -> showDialogStep(
@@ -643,6 +657,7 @@ final class InGameHandler {
                 InGameMapper.toActors(useCases.describeMap().describeMapOf(character.id())));
         actors.addAll(merchants.merchantsAround());
         sink.send(new InGameResponse.ActorsAdded(actors));
+        afterlife.describe();
         describeObjects();
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));
@@ -929,6 +944,7 @@ final class InGameHandler {
         switch (result) {
             case MovementResult.Arrived arrived -> {
                 sink.send(new InGameResponse.Acknowledged());
+                afterlife.arrived();
                 if (useCases.fight().engageMonsters(character.id())) {
                     LOGGER.info("{} attacked a monster group", character.name().value());
                 } else if (pending != null) {

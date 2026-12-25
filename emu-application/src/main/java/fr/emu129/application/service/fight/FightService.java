@@ -25,9 +25,9 @@ import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.SpellbookRepository;
+import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
-import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
@@ -108,7 +108,7 @@ public final class FightService implements FightUseCase {
     private final Lives lives;
     private final Progressions progressions;
     private final Gifts gifts;
-    private final SavePoints savePoints;
+    private final Defeats defeats;
     private final FightScheduler scheduler;
     private final Optional<Dungeons> dungeons;
     private final Clock clock;
@@ -127,10 +127,10 @@ public final class FightService implements FightUseCase {
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                         CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
                         SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                        SavePoints savePoints, FightScheduler scheduler, Optional<Dungeons> dungeons, Clock clock,
+                        Defeats defeats, FightScheduler scheduler, Optional<Dungeons> dungeons, Clock clock,
                         RandomGenerator random) {
         this(presence, maps, populations, combatData, monsters, inventories, spellbooks, lives, progressions, gifts,
-                savePoints, scheduler, dungeons, clock, random, RiderExperience.NONE);
+                defeats, scheduler, dungeons, clock, random, RiderExperience.NONE);
     }
 
     /**
@@ -140,7 +140,7 @@ public final class FightService implements FightUseCase {
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                         CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
                         SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                        SavePoints savePoints, FightScheduler scheduler, Optional<Dungeons> dungeons, Clock clock,
+                        Defeats defeats, FightScheduler scheduler, Optional<Dungeons> dungeons, Clock clock,
                         RandomGenerator random, RiderExperience riderExperience) {
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -152,7 +152,7 @@ public final class FightService implements FightUseCase {
         this.lives = Objects.requireNonNull(lives, "lives");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
-        this.savePoints = Objects.requireNonNull(savePoints, "savePoints");
+        this.defeats = Objects.requireNonNull(defeats, "defeats");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
@@ -184,7 +184,7 @@ public final class FightService implements FightUseCase {
     public boolean engageMonsters(CharacterId characterId) {
         Optional<OnlinePlayer> found = presence.find(characterId);
         if (found.isEmpty() || found.get().fighting() || found.get().movement().isPresent()
-                || fightsByCharacter.containsKey(characterId)) {
+                || !found.get().character().energy().isAlive() || fightsByCharacter.containsKey(characterId)) {
             return false;
         }
         OnlinePlayer player = found.get();
@@ -350,7 +350,7 @@ public final class FightService implements FightUseCase {
     }
 
     private boolean free(OnlinePlayer player) {
-        return !player.fighting() && player.movement().isEmpty()
+        return !player.fighting() && player.movement().isEmpty() && player.character().energy().isAlive()
                 && !fightsByCharacter.containsKey(player.character().id());
     }
 
@@ -919,10 +919,11 @@ public final class FightService implements FightUseCase {
         fightsByCharacter.remove(characterId, running);
         fightLost(running.fight(), characterId);
         fightFought(running.fight(), characterId);
-        MapPosition savePoint = savePoints.sendBack(characterId);
+        MapPosition sentTo = fight.type() == FightType.CHALLENGE ? defeats.sendBack(characterId)
+                : defeats.suffer(characterId);
         presence.find(characterId).ifPresentOrElse(player -> {
             player.connection().notify(new GameNotification.FightLeft());
-            rejoinMap(player, fighter, Optional.of(savePoint), true);
+            rejoinMap(player, fighter, Optional.of(sentTo), true);
         }, () -> keepLife(characterId, fighter));
         if (hisTurn) {
             afterAction(running, id, false);
@@ -1109,11 +1110,11 @@ public final class FightService implements FightUseCase {
         boolean lost = winner.map(team -> team != fighter.team()).orElse(true);
         boolean keepsLife = fight.type() != FightType.CHALLENGE;
         if (lost && keepsLife) {
-            // Défaite (ou fuite) : retour au point de sauvegarde, avec ce qui lui reste de vie.
+            // Défaite (ou fuite) : de l'énergie perdue, puis le point de sauvegarde ou la tombe.
             fightLost(fight, id);
-            MapPosition savePoint = savePoints.sendBack(id);
+            MapPosition sentTo = defeats.suffer(id);
             presence.find(id).ifPresentOrElse(
-                    player -> rejoinMap(player, fighter, Optional.of(savePoint), true),
+                    player -> rejoinMap(player, fighter, Optional.of(sentTo), true),
                     () -> keepLife(id, fighter));
         } else {
             nextRoom.ifPresent(room -> dungeons.orElseThrow().enter(id, room));

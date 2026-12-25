@@ -186,6 +186,9 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("LIFE", "LIFE <points|MAX> [personnage]",
                 "fixer la vie actuelle d'un personnage (toi par défaut), pour essayer la régénération ou le pain",
                 combatCommands::life), "VIE");
+        register(new Command("ENERGY", "ENERGY <points|MAX> [personnage]",
+                "fixer l'énergie d'un personnage (toi par défaut) ; à 0 il meurt, au-dessus il revient à la vie",
+                combatCommands::energy), "ENERGIE");
         register(new Command("SPELL", "SPELL <sort> [niveau]",
                 "coût, portée, taux et effets d'un niveau de sort (1 par défaut), ex. SPELL 141 6",
                 combatCommands::spell), "SORT");

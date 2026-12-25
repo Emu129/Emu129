@@ -13,14 +13,17 @@ import fr.emu129.domain.job.JobProgress;
 /**
  * Le personnage choisi, avec ses objets, ses caractéristiques équipement compris, ses sorts, son livre des
  * métiers et le métier qu'il exerce (celui de l'outil qu'il porte).
+ *
+ * @param restedEnergy énergie regagnée depuis sa déconnexion
  */
 public record SelectedCharacter(PlayerCharacter character, Inventory inventory, Characteristics characteristics,
-                                Spellbook spellbook, List<JobProgress> jobs, OptionalInt currentJob) {
+                                Spellbook spellbook, List<JobProgress> jobs, OptionalInt currentJob,
+                                int restedEnergy) {
 
     /** Sans outil de métier en main. */
     public SelectedCharacter(PlayerCharacter character, Inventory inventory, Characteristics characteristics,
                              Spellbook spellbook, List<JobProgress> jobs) {
-        this(character, inventory, characteristics, spellbook, jobs, OptionalInt.empty());
+        this(character, inventory, characteristics, spellbook, jobs, OptionalInt.empty(), 0);
     }
 
     /** Sans métier. */

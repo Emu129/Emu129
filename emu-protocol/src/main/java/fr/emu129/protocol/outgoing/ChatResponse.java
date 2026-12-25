@@ -54,6 +54,14 @@ public sealed interface ChatResponse extends ServerMessage {
         }
     }
 
+    /** M1 numéro|paramètres|fenêtre : message du serveur dans une fenêtre (12 propose de libérer son âme). */
+    record ServerDialog(int messageId, String parameters) implements ChatResponse {
+        @Override
+        public String encode() {
+            return "M1" + messageId + '|' + parameters + '|';
+        }
+    }
+
     /** cs : message du serveur affiché en couleur (RGB hexadécimal, sans #). */
     record ServerNotice(String text, String color) implements ChatResponse {
         @Override

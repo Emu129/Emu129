@@ -86,6 +86,7 @@ import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.PhoenixStatue;
 import fr.emu129.domain.world.Skill;
 import fr.emu129.domain.world.Teleporter;
 
@@ -235,6 +236,24 @@ class JdbcWorldRepositoriesTest {
         assertThat(fromStart).isNotEmpty();
         assertThat(exits.findAt(fromStart.getFirst().location())).contains(fromStart.getFirst());
         assertThat(new JdbcZaapRepository(jdbc).count()).isEqualTo(33);
+    }
+
+    @Test
+    void phoenixStatuesStandOnTheirMaps() {
+        List<PhoenixStatue> statues = new JdbcPhoenixStatueRepository(jdbc).findAll();
+        assertThat(statues).hasSize(25);
+        assertThat(statues.stream().filter(statue -> statue.arrival().isPresent())).hasSize(17)
+                .allMatch(statue -> statue.arrival().orElseThrow().mapId() == statue.position().mapId());
+    }
+
+    @Test
+    void housesAndTavernsAreComfortable() {
+        JdbcRestPlaceRepository places = new JdbcRestPlaceRepository(jdbc);
+        int insideOfAHouse = jdbc.queryForObject("SELECT MIN(inside_map_id) FROM house_doors", Integer.class);
+        int pinchautTavern = 5867;
+        assertThat(places.isComfortable(insideOfAHouse)).isTrue();
+        assertThat(places.isComfortable(pinchautTavern)).isTrue();
+        assertThat(places.isComfortable(ASTRUB_START)).isFalse();
     }
 
     @Test

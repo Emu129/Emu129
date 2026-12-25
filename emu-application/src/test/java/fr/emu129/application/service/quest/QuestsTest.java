@@ -38,6 +38,7 @@ import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.admin.QuestCommands;
+import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
@@ -124,7 +125,7 @@ class QuestsTest {
             new MapCommands(presence, maps, populations, npcs, new InMemoryMonsterRepository(),
                     new SplittableRandom(1)),
             progressions, new CombatCommands(new InMemoryCombatData(), new InMemoryMonsterRepository(), progressions,
-                    inventories, lives),
+                    inventories, lives, new Energies(characters, presence)),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(new QuestCommands(quests, progressions)));
     private final RecordingConnection connection = new RecordingConnection();

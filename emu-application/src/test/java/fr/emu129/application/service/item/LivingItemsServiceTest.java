@@ -25,6 +25,7 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
@@ -85,7 +86,7 @@ class LivingItemsServiceTest {
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             spellbooks, inventories);
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
-            new Consumables(presence, lives, progressions, spellbooks,
+            new Consumables(presence, lives, new Energies(characters, presence), progressions, spellbooks,
                     new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence, inventories, 1),
                     inventories,
                     new Gifts(templates, inventories, new SplittableRandom(1)),

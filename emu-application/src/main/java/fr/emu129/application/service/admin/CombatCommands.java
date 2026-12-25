@@ -12,9 +12,11 @@ import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -34,14 +36,16 @@ public final class CombatCommands {
     private final Progressions progressions;
     private final Inventories inventories;
     private final Lives lives;
+    private final Energies energies;
 
     public CombatCommands(CombatDataRepository combat, MonsterRepository monsters, Progressions progressions,
-                          Inventories inventories, Lives lives) {
+                          Inventories inventories, Lives lives, Energies energies) {
         this.combat = Objects.requireNonNull(combat, "combat");
         this.monsters = Objects.requireNonNull(monsters, "monsters");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.lives = Objects.requireNonNull(lives, "lives");
+        this.energies = Objects.requireNonNull(energies, "energies");
     }
 
     /** SPELL &lt;sort&gt; [niveau] : coût, portée, taux et effets d'un niveau de sort (le premier par défaut). */
@@ -145,6 +149,30 @@ public final class CombatCommands {
         inventories.showSheet(character.id());
         return ConsoleReply.of(ConsoleLine.success(character.name().value() + " a maintenant " + life + " / "
                 + maxLife + " points de vie."));
+    }
+
+    /** ENERGY &lt;points|MAX&gt; [personnage] : fixer l'énergie ; à 0, le personnage meurt. */
+    ConsoleReply energy(OnlinePlayer admin, List<String> arguments) {
+        String usage = "Usage : ENERGY <0 à " + Energy.MAX + "|MAX> [personnage], 0 pour le faire mourir";
+        if (arguments.isEmpty() || arguments.size() > 2) {
+            return error(usage);
+        }
+        boolean full = arguments.getFirst().toUpperCase(Locale.ROOT).equals("MAX");
+        Optional<Integer> points = full ? Optional.of(Energy.MAX) : number(arguments.getFirst());
+        if (points.isEmpty() || points.get() < 0 || points.get() > Energy.MAX) {
+            return error(usage);
+        }
+        Optional<PlayerCharacter> target = arguments.size() == 2
+                ? progressions.findByName(arguments.get(1))
+                : Optional.of(admin.character());
+        if (target.isEmpty()) {
+            return error("Aucun personnage nommé " + arguments.get(1) + ".");
+        }
+        PlayerCharacter character = target.get();
+        energies.change(character.id(), Energy.of(points.get()));
+        inventories.showSheet(character.id());
+        return ConsoleReply.of(ConsoleLine.success(character.name().value() + " a maintenant " + points.get() + " / "
+                + Energy.MAX + " points d'énergie."));
     }
 
     private static String summary(MonsterGradeStats grade) {

@@ -10,6 +10,7 @@ import java.util.OptionalLong;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristic;
+import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
@@ -253,6 +254,30 @@ public sealed interface GameNotification {
 
     /** La vie du joueur remonte désormais d'un point toutes les intervalMillis (debout ou assis). */
     record LifeRegenerationChanged(int intervalMillis) implements GameNotification {
+    }
+
+    /** Une défaite a coûté de l'énergie au joueur : message dans la discussion. */
+    record EnergyLost(int points) implements GameNotification {
+    }
+
+    /** Le joueur regagne de l'énergie (potion…) : message dans la discussion. */
+    record EnergyRestored(int points) implements GameNotification {
+    }
+
+    /** L'énergie du joueur est dangereusement basse : fenêtre d'avertissement. */
+    record EnergyLow(int points) implements GameNotification {
+    }
+
+    /** Mort dans un donjon, où les tombes sont interdites : la sienne est à son point de sauvegarde. */
+    record TombForbidden() implements GameNotification {
+    }
+
+    /** Le joueur vient de mourir, de libérer son âme ou de revenir à la vie. */
+    record LifeStateChanged(LifeState state) implements GameNotification {
+
+        public LifeStateChanged {
+            Objects.requireNonNull(state, "state");
+        }
     }
 
     /** Le joueur regagne des points de vie (pain, potion…) : message dans la discussion. */

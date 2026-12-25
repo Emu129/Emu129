@@ -12,6 +12,7 @@ import fr.emu129.domain.item.Wearer;
  * @param baseCharacteristics ce que lui ont rapporté ses points de caractéristiques
  * @param lifeLost            points de vie qui lui manquent pour être en pleine santé : sa vie suit ainsi
  *                            sa vie maximale quand elle change (équipement, vitalité, niveau)
+ * @param energy              énergie qui lui reste, et s'il est vivant
  */
 public record PlayerCharacter(
         CharacterId id,
@@ -25,7 +26,8 @@ public record PlayerCharacter(
         Kamas kamas,
         MapPosition position,
         BaseCharacteristics baseCharacteristics,
-        int lifeLost) {
+        int lifeLost,
+        Energy energy) {
 
     public PlayerCharacter {
         Objects.requireNonNull(id, "id");
@@ -39,6 +41,7 @@ public record PlayerCharacter(
         Objects.requireNonNull(kamas, "kamas");
         Objects.requireNonNull(position, "position");
         Objects.requireNonNull(baseCharacteristics, "baseCharacteristics");
+        Objects.requireNonNull(energy, "energy");
         if (lifeLost < 0) {
             throw new IllegalArgumentException("Negative life lost: " + lifeLost);
         }
@@ -48,7 +51,8 @@ public record PlayerCharacter(
     public PlayerCharacter(CharacterId id, AccountId accountId, CharacterName name, Breed breed, Gender gender,
                            Level level, Progress progress, Colors colors, Kamas kamas, MapPosition position,
                            BaseCharacteristics baseCharacteristics) {
-        this(id, accountId, name, breed, gender, level, progress, colors, kamas, position, baseCharacteristics, 0);
+        this(id, accountId, name, breed, gender, level, progress, colors, kamas, position, baseCharacteristics, 0,
+                Energy.FULL);
     }
 
     /** Sans aucun point investi, en pleine santé. */
@@ -59,18 +63,18 @@ public record PlayerCharacter(
 
     public PlayerCharacter movedTo(MapPosition newPosition) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, newPosition,
-                baseCharacteristics, lifeLost);
+                baseCharacteristics, lifeLost, energy);
     }
 
     /** Le même personnage sous un autre nom (renommé par un maître du jeu). */
     public PlayerCharacter renamed(CharacterName newName) {
         return new PlayerCharacter(id, accountId, newName, breed, gender, level, progress, colors, kamas, position,
-                baseCharacteristics, lifeLost);
+                baseCharacteristics, lifeLost, energy);
     }
 
     public PlayerCharacter withKamas(Kamas newKamas) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, newKamas, position,
-                baseCharacteristics, lifeLost);
+                baseCharacteristics, lifeLost, energy);
     }
 
     /**
@@ -85,7 +89,7 @@ public record PlayerCharacter(
         }
         return Optional.of(new PlayerCharacter(id, accountId, name, breed, gender, level,
                 progress.spendingCharacteristicPoints(tier.cost()), colors, kamas, position,
-                baseCharacteristics.plus(characteristic, tier.gain()), lifeLost));
+                baseCharacteristics.plus(characteristic, tier.gain()), lifeLost, energy));
     }
 
     /**
@@ -110,32 +114,32 @@ public record PlayerCharacter(
         }
         return Optional.of(new PlayerCharacter(id, accountId, name, breed, gender, level,
                 progress.spendingCharacteristicPoints(spent), colors, kamas, position,
-                baseCharacteristics.plus(characteristic, gained), lifeLost));
+                baseCharacteristics.plus(characteristic, gained), lifeLost, energy));
     }
 
     /** Gagne de l'expérience, sans changer de niveau : la montée se fait à part. */
     public PlayerCharacter gainingExperience(long gained) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress.gainingExperience(gained),
-                colors, kamas, position, baseCharacteristics, lifeLost);
+                colors, kamas, position, baseCharacteristics, lifeLost, energy);
     }
 
     /** Dépense des points de sorts (montée d'un sort). */
     public PlayerCharacter spendingSpellPoints(int points) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress.spendingSpellPoints(points),
-                colors, kamas, position, baseCharacteristics, lifeLost);
+                colors, kamas, position, baseCharacteristics, lifeLost, energy);
     }
 
     /** Points de caractéristiques et de sorts en plus (ou en moins), donnés par un maître du jeu. */
     public PlayerCharacter gainingPoints(int characteristic, int spell) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level,
                 progress.gainingPoints(characteristic, spell), colors, kamas, position, baseCharacteristics,
-                lifeLost);
+                lifeLost, energy);
     }
 
     /** Points de base en plus dans une caractéristique, sans dépenser de points (parchemins…). */
     public PlayerCharacter gainingCharacteristic(Characteristic characteristic, int points) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, position,
-                baseCharacteristics.plus(characteristic, points), lifeLost);
+                baseCharacteristics.plus(characteristic, points), lifeLost, energy);
     }
 
     /**
@@ -145,19 +149,26 @@ public record PlayerCharacter(
      */
     public PlayerCharacter withCharacteristicsReset() {
         return new PlayerCharacter(id, accountId, name, breed, gender, level,
-                progress.resettingCharacteristicPoints(level), colors, kamas, position, BaseCharacteristics.NONE);
+                progress.resettingCharacteristicPoints(level), colors, kamas, position, BaseCharacteristics.NONE, 0,
+                energy);
     }
 
     /** Points de sorts remis à zéro : il récupère tous ceux de son niveau (ses sorts sont remis au niveau 1 à part). */
     public PlayerCharacter withSpellPointsReset() {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress.resettingSpellPoints(level),
-                colors, kamas, position, baseCharacteristics, lifeLost);
+                colors, kamas, position, baseCharacteristics, lifeLost, energy);
     }
 
     /** Le même personnage, à qui il manque ce nombre de points de vie. */
     public PlayerCharacter withLifeLost(int newLifeLost) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, position,
-                baseCharacteristics, newLifeLost);
+                baseCharacteristics, newLifeLost, energy);
+    }
+
+    /** Le même personnage, avec cette énergie. */
+    public PlayerCharacter withEnergy(Energy newEnergy) {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, position,
+                baseCharacteristics, lifeLost, newEnergy);
     }
 
     /**
@@ -170,10 +181,11 @@ public record PlayerCharacter(
         if (newLevel.value() >= level.value()) {
             return new PlayerCharacter(id, accountId, name, breed, gender, newLevel,
                     progress.gainingLevels(newLevel.value() - level.value(), experienceTable.floorOf(newLevel)),
-                    colors, kamas, position, baseCharacteristics, lifeLost);
+                    colors, kamas, position, baseCharacteristics, lifeLost, energy);
         }
         return new PlayerCharacter(id, accountId, name, breed, gender, newLevel,
-                Progress.startingAt(newLevel, experienceTable), colors, kamas, position, BaseCharacteristics.NONE);
+                Progress.startingAt(newLevel, experienceTable), colors, kamas, position, BaseCharacteristics.NONE,
+                0, energy);
     }
 
     /** Le personnage tel que son inventaire le voit pour vérifier le niveau et les conditions des objets. */

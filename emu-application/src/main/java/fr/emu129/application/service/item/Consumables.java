@@ -10,12 +10,14 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
@@ -37,16 +39,18 @@ public final class Consumables {
     private final Jobs jobs;
     private final Inventories inventories;
     private final Gifts gifts;
+    private final Energies energies;
     private final SavePoints savePoints;
     private final TeleportUseCase teleport;
     private final MapRepository maps;
     private final RandomGenerator random;
 
-    public Consumables(PresenceRegistry presence, Lives lives, Progressions progressions, Spellbooks spellbooks,
-                       Jobs jobs, Inventories inventories, Gifts gifts, SavePoints savePoints, TeleportUseCase teleport,
-                       MapRepository maps, RandomGenerator random) {
+    public Consumables(PresenceRegistry presence, Lives lives, Energies energies, Progressions progressions,
+                       Spellbooks spellbooks, Jobs jobs, Inventories inventories, Gifts gifts,
+                       SavePoints savePoints, TeleportUseCase teleport, MapRepository maps, RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.lives = Objects.requireNonNull(lives, "lives");
+        this.energies = Objects.requireNonNull(energies, "energies");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
         this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
         this.jobs = Objects.requireNonNull(jobs, "jobs");
@@ -100,8 +104,8 @@ public final class Consumables {
     private Verdict verdict(OnlinePlayer player, PlayerCharacter character, UseAction action, OptionalInt cell) {
         return switch (action) {
             case UseAction.RestoreLife life -> character.lifeLost() > 0 ? Verdict.USEFUL : Verdict.USELESS;
-            // Pas encore d'énergie perdue (ni mort, ni déconnexion qui en coûte) : elle est toujours pleine.
-            case UseAction.RestoreEnergy energy -> Verdict.USELESS;
+            case UseAction.RestoreEnergy energy -> character.energy().isAlive()
+                    && character.energy().points() < Energy.MAX ? Verdict.USEFUL : Verdict.USELESS;
             case UseAction.ReturnToSavePoint back -> teleportVerdict(player, savePoints.of(character.id()).mapId());
             case UseAction.Teleport destination -> teleportVerdict(player, destination.mapId());
             case UseAction.LearnSpell learn ->
@@ -137,7 +141,9 @@ public final class Consumables {
                 inventories.showSheet(id);
             }
             case UseAction.RestoreEnergy energy -> {
-                // Jamais utile tant que l'énergie ne baisse pas (voir verdict).
+                int restored = energies.restore(id, energy.roll(random));
+                notify(id, new GameNotification.EnergyRestored(restored));
+                inventories.showSheet(id);
             }
             case UseAction.GainExperience experience -> {
                 int gained = experience.roll(random);

@@ -98,9 +98,10 @@ class ProgressionServicesTest {
                     new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
                     new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
             progressions,
-            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives));
+            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives,
+                    new Energies(characters, presence)));
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
-            new Consumables(presence, lives, progressions, spellbooks,
+            new Consumables(presence, lives, new Energies(characters, presence), progressions, spellbooks,
                     new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence, inventories, 1),
                     inventories,
                     new Gifts(templates, inventories, new SplittableRandom(1)),

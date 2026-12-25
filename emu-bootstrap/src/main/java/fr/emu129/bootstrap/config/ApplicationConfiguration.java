@@ -36,9 +36,11 @@ import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.PasswordHasher;
+import fr.emu129.application.port.out.PhoenixStatueRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.RememberedLoginStore;
+import fr.emu129.application.port.out.RestPlaceRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.CharacterJobRepository;
@@ -59,6 +61,9 @@ import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.account.RememberedLoginService;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CharacterCommands;
+import fr.emu129.application.service.character.AfterlifeService;
+import fr.emu129.application.service.character.Defeats;
+import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.chat.ChatCommandService;
 import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.admin.CombatCommands;
@@ -217,8 +222,10 @@ class ApplicationConfiguration {
     @Bean
     SelectCharacterService selectCharacterService(CharacterRepository characters, InventoryRepository inventories,
                                                   Inventories bonuses, DomainEventPublisher events,
-                                                  Spellbooks spellbooks, Jobs jobs) {
-        return new SelectCharacterService(characters, inventories, bonuses, events, spellbooks, Optional.of(jobs));
+                                                  Spellbooks spellbooks, Jobs jobs,
+                                                  RestPlaceRepository restPlaces) {
+        return new SelectCharacterService(characters, inventories, bonuses, events, spellbooks, Optional.of(jobs),
+                Clock.systemUTC(), restPlaces);
     }
 
     @Bean
@@ -314,12 +321,13 @@ class ApplicationConfiguration {
                                             Gifts gifts, MapPopulations populations, NpcRepository npcs,
                                             MonsterRepository monsters, Progressions progressions,
                                             CombatDataRepository combat, Inventories inventories, Lives lives,
+                                            Energies energies,
                                             FightService fights, Dungeons dungeons, Spellbooks spellbooks,
                                             TeleporterRepository teleporters, Titles titles,
                                             MountService mounts, Jobs jobs, Quests quests) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
-                new CombatCommands(combat, monsters, progressions, inventories, lives), Optional.of(fights),
+                new CombatCommands(combat, monsters, progressions, inventories, lives, energies), Optional.of(fights),
                 Optional.of(dungeons), Optional.of(new PlayerCommands(presence, teleport)),
                 Optional.of(new CharacterCommands(progressions, spellbooks, combat, presence)),
                 Optional.of(new WorldEditCommands(maps, teleporters)),
@@ -339,11 +347,28 @@ class ApplicationConfiguration {
     FightService fightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                               CombatDataRepository combat, MonsterRepository monsters, Inventories inventories,
                               SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                              SavePoints savePoints, FightScheduler scheduler, Dungeons dungeons,
+                              Defeats defeats, FightScheduler scheduler, Dungeons dungeons,
                               MountService mounts) {
         return new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
-                progressions, gifts, savePoints, scheduler, Optional.of(dungeons), Clock.systemUTC(),
+                progressions, gifts, defeats, scheduler, Optional.of(dungeons), Clock.systemUTC(),
                 randoms.forUser(FightService.class), mounts::shareFightExperience);
+    }
+
+    @Bean
+    Energies energies(CharacterRepository characters, PresenceRegistry presence) {
+        return new Energies(characters, presence);
+    }
+
+    @Bean
+    Defeats defeats(Energies energies, SavePoints savePoints, CharacterRepository characters,
+                    PresenceRegistry presence, Dungeons dungeons) {
+        return new Defeats(energies, savePoints, characters, presence, Optional.of(dungeons));
+    }
+
+    @Bean
+    AfterlifeService afterlifeService(PresenceRegistry presence, MapRepository maps, PhoenixStatueRepository statues,
+                                      Energies energies, Inventories inventories, TeleportService teleport) {
+        return new AfterlifeService(presence, maps, statues, energies, inventories, teleport);
     }
 
     @Bean
@@ -400,11 +425,11 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    Consumables consumables(PresenceRegistry presence, Lives lives, Progressions progressions, Spellbooks spellbooks,
-                            Jobs jobs, Inventories inventories, Gifts gifts, SavePoints savePoints, TeleportService teleport,
-                            MapRepository maps) {
-        return new Consumables(presence, lives, progressions, spellbooks, jobs, inventories, gifts, savePoints, teleport,
-                maps, randoms.forUser(Consumables.class));
+    Consumables consumables(PresenceRegistry presence, Lives lives, Energies energies,
+                            Progressions progressions, Spellbooks spellbooks, Jobs jobs, Inventories inventories,
+                            Gifts gifts, SavePoints savePoints, TeleportService teleport, MapRepository maps) {
+        return new Consumables(presence, lives, energies, progressions, spellbooks, jobs, inventories, gifts,
+                savePoints, teleport, maps, randoms.forUser(Consumables.class));
     }
 
     @Bean

@@ -30,6 +30,7 @@ import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
@@ -122,7 +123,8 @@ class AdminConsoleServiceTest {
             new Gifts(itemTemplates, inventories, new SplittableRandom(1)),
             new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom(5)),
             progressions,
-            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives),
+            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives,
+                    new Energies(characters, presence)),
             Optional.empty(), Optional.of(new Dungeons(new InMemoryDungeonRepository()
                     .save(new Dungeon(1, "Bouftou", OptionalInt.of(1568), START_MAP, new MapPosition(OTHER_MAP, 201)))
                     .save(new Dungeon(2, "Blop", OptionalInt.empty(), START_MAP, new MapPosition(OTHER_MAP, 203)))

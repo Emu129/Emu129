@@ -166,6 +166,10 @@ public sealed interface GameRequest extends ClientMessage {
     record ZaapTravel(int mapId) implements GameRequest {
     }
 
+    /** GF : la tombe libère son âme. */
+    record SoulRelease() implements GameRequest {
+    }
+
     /** Wu : voyager vers le zaapi de cette carte. */
     record ZaapiTravel(int mapId) implements GameRequest {
     }

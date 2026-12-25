@@ -29,6 +29,7 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
@@ -49,9 +50,11 @@ import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
@@ -105,7 +108,7 @@ class LifeAndCombatDataTest {
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             spellbooks, inventories);
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
-            new Consumables(presence, lives, progressions, spellbooks,
+            new Consumables(presence, lives, new Energies(characters, presence), progressions, spellbooks,
                     new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence, inventories, 1),
                     inventories,
                     new Gifts(templates, inventories, new SplittableRandom(1)),
@@ -120,7 +123,7 @@ class LifeAndCombatDataTest {
                     new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
                     new InMemoryNpcRepository(), monsters, new SplittableRandom(1)),
             progressions,
-            new CombatCommands(combatData, monsters, progressions, inventories, lives));
+            new CombatCommands(combatData, monsters, progressions, inventories, lives, new Energies(characters, presence)));
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter admin;
 
@@ -202,8 +205,38 @@ class LifeAndCombatDataTest {
     }
 
     private SelectCharacterService select() {
+        return selectWithRest(false);
+    }
+
+    private SelectCharacterService selectWithRest(boolean comfortable) {
         return new SelectCharacterService(characters, inventoryRepository, inventories, events, spellbooks,
-                Optional.empty(), clock);
+                Optional.empty(), clock, mapId -> comfortable);
+    }
+
+    @Test
+    void energyComesBackWhileAwayFasterInAComfortablePlace() {
+        console("ENERGY 5000");
+        leaveGame.leaveGame(admin.id());
+        clock.advance(Duration.ofMinutes(90));
+        SelectedCharacter back = select().selectCharacter(new AccountId(1), admin.id()).orElseThrow();
+        assertThat(back.restedEnergy()).isEqualTo(90);
+        assertThat(back.character().energy()).isEqualTo(Energy.of(5_090));
+
+        characters.updateRestStart(admin.id(), Optional.of(clock.instant()));
+        clock.advance(Duration.ofMinutes(60));
+        assertThat(selectWithRest(true).selectCharacter(new AccountId(1), admin.id()).orElseThrow().restedEnergy())
+                .isEqualTo(120);
+        assertThat(characters.findById(admin.id()).orElseThrow().energy()).isEqualTo(Energy.of(5_210));
+    }
+
+    @Test
+    void restDoesNotRaiseTheDead() {
+        console("ENERGY 0");
+        leaveGame.leaveGame(admin.id());
+        clock.advance(Duration.ofDays(30));
+        SelectedCharacter back = select().selectCharacter(new AccountId(1), admin.id()).orElseThrow();
+        assertThat(back.restedEnergy()).isZero();
+        assertThat(back.character().energy().state()).isEqualTo(LifeState.TOMB);
     }
 
     @Test

@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
+import fr.emu129.application.port.in.character.AfterlifeUseCase;
 import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.in.character.CreateCharacterUseCase;
 import fr.emu129.application.port.in.chat.ChatCommandUseCase;
@@ -67,7 +68,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            ManageItemShortcutsUseCase itemShortcuts,
                            AuctionUseCase auctions,
                            MerchantUseCase merchants,
-                           UseZaapiUseCase useZaapi) {
+                           UseZaapiUseCase useZaapi, AfterlifeUseCase afterlife) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -102,5 +103,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(auctions, "auctions");
         Objects.requireNonNull(merchants, "merchants");
         Objects.requireNonNull(useZaapi, "useZaapi");
+        Objects.requireNonNull(afterlife, "afterlife");
     }
 }

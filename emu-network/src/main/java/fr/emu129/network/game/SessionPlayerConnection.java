@@ -11,6 +11,7 @@ import fr.emu129.application.port.out.AuctionEvent;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.character.Characteristic;
+import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
@@ -64,6 +65,17 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String JOB_NOT_LEARNABLE = "16";
     /** « Tu as récupéré %1 points de vie. » */
     static final String LIFE_RESTORED = "01";
+    /** « Tu as récupéré %1 points d'énergie. » */
+    static final String ENERGY_RESTORED = "07";
+    /** « Tu as perdu %1 points d'énergie. » */
+    static final String ENERGY_LOST = "034";
+    /** « Tu viens de ressusciter, mais ton énergie est encore faible… » */
+    static final String RESURRECTED = "033";
+    /** « Les tombes sont interdites en donjon… » */
+    static final String TOMB_FORBIDDEN = "1142";
+    /** « Ton énergie est dangereusement basse ! » et « Tu as désormais rejoint le monde des esprits… » */
+    static final int ENERGY_LOW_MESSAGE = 11;
+    static final int GHOST_MESSAGE = 15;
     /** « Tu as gagné %1 points d'expérience. » */
     static final String EXPERIENCE_GAINED = "08";
     /** « Tu as gagné %1 points de caractéristique. » */
@@ -175,6 +187,15 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.LifeRegeneration(changed.intervalMillis()));
             case GameNotification.LifeRestored restored ->
                     sink.send(new ChatResponse.InfoMessage(LIFE_RESTORED, String.valueOf(restored.points())));
+            case GameNotification.EnergyRestored restored ->
+                    sink.send(new ChatResponse.InfoMessage(ENERGY_RESTORED, String.valueOf(restored.points())));
+            case GameNotification.EnergyLost lost ->
+                    sink.send(new ChatResponse.InfoMessage(ENERGY_LOST, String.valueOf(lost.points())));
+            case GameNotification.EnergyLow low ->
+                    sink.send(new ChatResponse.ServerDialog(ENERGY_LOW_MESSAGE, String.valueOf(low.points())));
+            case GameNotification.TombForbidden forbidden ->
+                    sink.send(new ChatResponse.InfoMessage(TOMB_FORBIDDEN, ""));
+            case GameNotification.LifeStateChanged changed -> showLifeState(changed.state());
             case GameNotification.ExperienceGained gained ->
                     sink.send(new ChatResponse.InfoMessage(EXPERIENCE_GAINED, String.valueOf(gained.points())));
             case GameNotification.CharacteristicGained gained -> sink.send(new ChatResponse.InfoMessage(
@@ -656,6 +677,15 @@ final class SessionPlayerConnection implements PlayerConnection {
                         AuctionHandler.saleParameters(ended.notice()));
                 case EXPIRED -> new ChatResponse.InfoMessage(AuctionHandler.EXPIRED_MESSAGE_ID, "");
             };
+        });
+    }
+
+    private void showLifeState(LifeState state) {
+        sink.send(AfterlifeMapper.toRestrictions(state));
+        sink.send(switch (state) {
+            case ALIVE -> new ChatResponse.InfoMessage(RESURRECTED, "");
+            case TOMB -> new ChatResponse.ServerDialog(AfterlifeHandler.DEAD_MESSAGE, "");
+            case GHOST -> new ChatResponse.ServerDialog(GHOST_MESSAGE, "");
         });
     }
 }

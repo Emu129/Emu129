@@ -1,6 +1,7 @@
 package fr.emu129.application.service.character;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -14,12 +15,14 @@ import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.InventoryRepository;
+import fr.emu129.application.port.out.RestPlaceRepository;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSelected;
 import fr.emu129.domain.character.Characteristics;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
@@ -29,6 +32,8 @@ import fr.emu129.domain.item.Stats;
 
 public final class SelectCharacterService implements SelectCharacterUseCase {
 
+    private static final int COMFORTABLE_REST = 2;
+
     private final CharacterRepository characters;
     private final InventoryRepository inventories;
     private final Inventories bonuses;
@@ -36,6 +41,7 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
     private final Spellbooks spellbooks;
     private final Optional<Jobs> jobs;
     private final Clock clock;
+    private final RestPlaceRepository restPlaces;
 
     /**
      * @param bonuses bonus du personnage : équipement, dragodinde chevauchée, métiers
@@ -51,6 +57,14 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
     public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
                                   Inventories bonuses, DomainEventPublisher events, Spellbooks spellbooks,
                                   Optional<Jobs> jobs, Clock clock) {
+        this(characters, inventories, bonuses, events, spellbooks, jobs, clock, mapId -> false);
+    }
+
+    /** @param restPlaces où l'énergie revient deux fois plus vite pendant une déconnexion */
+    public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
+                                  Inventories bonuses, DomainEventPublisher events, Spellbooks spellbooks,
+                                  Optional<Jobs> jobs, Clock clock, RestPlaceRepository restPlaces) {
+        this.restPlaces = Objects.requireNonNull(restPlaces, "restPlaces");
         this.bonuses = Objects.requireNonNull(bonuses, "bonuses");
         this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -65,15 +79,30 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
         return characters.findById(characterId)
                 .filter(character -> character.belongsTo(accountId))
                 .map(saved -> {
-                    PlayerCharacter character = Lives.rested(characters, saved, clock.instant());
+                    PlayerCharacter energetic = withRestedEnergy(saved);
+                    PlayerCharacter character = Lives.rested(characters, energetic, clock.instant());
                     events.publish(new CharacterSelected(character));
                     Inventory inventory = upToDate(character.id(), inventories.load(character.id()));
                     Stats bonus = bonuses.bonusOf(character.id(), inventory);
                     return new SelectedCharacter(character, inventory, Characteristics.of(character, bonus),
                             spellbooks.of(character),
                             jobs.map(known -> known.bookOf(character.id())).orElse(List.of()),
-                            jobs.map(known -> known.currentJob(character.id())).orElse(OptionalInt.empty()));
+                            jobs.map(known -> known.currentJob(character.id())).orElse(OptionalInt.empty()),
+                            character.energy().points() - saved.energy().points());
                 });
+    }
+
+    /** L'énergie regagnée hors du jeu : un point par minute, deux dans une maison ou une taverne. */
+    private PlayerCharacter withRestedEnergy(PlayerCharacter saved) {
+        long minutes = characters.findRestStart(saved.id())
+                .map(since -> Duration.between(since, clock.instant()).toMinutes()).orElse(0L);
+        Energy energy = saved.energy().plus(
+                restPlaces.isComfortable(saved.position().mapId()) ? minutes * COMFORTABLE_REST : minutes);
+        if (energy.equals(saved.energy())) {
+            return saved;
+        }
+        characters.updateEnergy(saved.id(), energy);
+        return saved.withEnergy(energy);
     }
 
     /**

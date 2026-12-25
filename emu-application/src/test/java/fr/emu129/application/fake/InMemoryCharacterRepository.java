@@ -12,6 +12,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
@@ -83,13 +84,19 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
         characters.replaceAll(character -> character.id().equals(updated.id())
                 ? new PlayerCharacter(character.id(), character.accountId(), character.name(), character.breed(),
                         character.gender(), updated.level(), updated.progress(), character.colors(),
-                        character.kamas(), character.position(), updated.baseCharacteristics(), updated.lifeLost())
+                        character.kamas(), character.position(), updated.baseCharacteristics(), updated.lifeLost(),
+                        character.energy())
                 : character);
     }
 
     @Override
     public void updateLifeLost(CharacterId id, int lifeLost) {
         characters.replaceAll(character -> character.id().equals(id) ? character.withLifeLost(lifeLost) : character);
+    }
+
+    @Override
+    public void updateEnergy(CharacterId id, Energy energy) {
+        characters.replaceAll(character -> character.id().equals(id) ? character.withEnergy(energy) : character);
     }
 
     @Override

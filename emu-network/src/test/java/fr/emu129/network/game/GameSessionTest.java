@@ -12,9 +12,11 @@ import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.port.in.character.AfterlifeUseCase;
 import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.out.MountNotice;
+import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.item.EquipmentSet;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.Mount;
@@ -761,6 +763,21 @@ class GameSessionTest {
                         return mapId == 7412 ? Optional.of(new TeleportResult.Teleported(NEXT_MAP, 300))
                                 : Optional.empty();
                     }
+                }, new AfterlifeUseCase() {
+                    @Override
+                    public LifeState stateOf(CharacterId characterId) {
+                        return LifeState.ALIVE;
+                    }
+
+                    @Override
+                    public Optional<GameMap> releaseSoul(CharacterId characterId) {
+                        return Optional.of(NEXT_MAP);
+                    }
+
+                    @Override
+                    public void approachPhoenix(CharacterId characterId) {
+                        // Bien vivant.
+                    }
                 }), connections);
     }
 
@@ -805,6 +822,8 @@ class GameSessionTest {
         assertThat(sink.sent()).endsWith("WuE");
         session.onMessage("Wu7412");
         assertThat(sink.sent()).endsWith("Wv", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
+        session.onMessage("GF");
+        assertThat(sink.sent()).endsWith("fC0", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
     }
 
     @Test

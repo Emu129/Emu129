@@ -30,6 +30,8 @@ import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Defeats;
+import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
@@ -46,9 +48,11 @@ import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
@@ -116,9 +120,11 @@ class FightServiceTest {
             ItemSuperType.RESOURCE, 1, 1001, 1, List.of())), inventories, new SplittableRandom(3));
     private final SavePoints savePoints = new SavePoints(characters, new MapPosition(ASTRUB, 311));
     private final InMemoryDungeonRepository dungeonRooms = new InMemoryDungeonRepository();
+    private final Dungeons dungeons = new Dungeons(dungeonRooms, characters, new SplittableRandom(4));
+    private final Energies energies = new Energies(characters, presence);
+    private final Defeats defeats = new Defeats(energies, savePoints, characters, presence, Optional.of(dungeons));
     private final FightService fights = new FightService(presence, maps, populations, combatData, monsters,
-            inventories, spellbooks, lives, progressions, gifts, savePoints, scheduler,
-            Optional.of(new Dungeons(dungeonRooms, characters, new SplittableRandom(4))), clock,
+            inventories, spellbooks, lives, progressions, gifts, defeats, scheduler, Optional.of(dungeons), clock,
             new SplittableRandom(2));
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection witnessConnection = new RecordingConnection();
@@ -512,6 +518,45 @@ class FightServiceTest {
         assertThat(presence.find(player.id()).orElseThrow().character().position())
                 .isEqualTo(new MapPosition(ASTRUB, 250));
         assertThat(characters.findById(player.id()).orElseThrow().position()).isEqualTo(new MapPosition(ASTRUB, 250));
+    }
+
+    @Test
+    void aDefeatCostsEnergy() {
+        savePoints.save(player.id(), new MapPosition(ASTRUB, 250));
+        int cost = 10 * player.level().value();
+        energies.change(player.id(), Energy.of(cost + 1));
+        connection.received().clear();
+        startOnStoredPlaces();
+        fights.flee(player.id());
+        assertThat(connection.received()).contains(new GameNotification.EnergyLost(cost),
+                new GameNotification.EnergyLow(1));
+        assertThat(characters.findById(player.id()).orElseThrow().energy()).isEqualTo(Energy.of(1));
+    }
+
+    @Test
+    void theLastPointOfEnergyKillsWhereHeFell() {
+        savePoints.save(player.id(), new MapPosition(ASTRUB, 250));
+        MapPosition fallen = presence.find(player.id()).orElseThrow().character().position();
+        energies.change(player.id(), Energy.of(1));
+        startOnStoredPlaces();
+        fights.flee(player.id());
+        PlayerCharacter dead = presence.find(player.id()).orElseThrow().character();
+        assertThat(dead.energy().state()).isEqualTo(LifeState.TOMB);
+        assertThat(dead.position()).as("the tomb stays where he fell").isEqualTo(fallen);
+        assertThat(fights.engageMonsters(player.id())).isFalse();
+    }
+
+    @Test
+    void aTombIsForbiddenInADungeon() {
+        dungeonRooms.save(new DungeonRoom(ASTRUB, List.of(new MapPosition(ASTRUB + 1, 222))));
+        savePoints.save(player.id(), new MapPosition(ASTRUB, 250));
+        energies.change(player.id(), Energy.of(1));
+        startOnStoredPlaces();
+        fights.flee(player.id());
+        assertThat(connection.received()).contains(new GameNotification.TombForbidden());
+        PlayerCharacter dead = presence.find(player.id()).orElseThrow().character();
+        assertThat(dead.energy().state()).isEqualTo(LifeState.TOMB);
+        assertThat(dead.position()).isEqualTo(new MapPosition(ASTRUB, 250));
     }
 
     @Test

@@ -15,7 +15,9 @@ import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
 import fr.emu129.infrastructure.persistence.JdbcAuctionHouseRepository;
 import fr.emu129.infrastructure.persistence.JdbcAuctionRepository;
 import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
+import fr.emu129.infrastructure.persistence.JdbcPhoenixStatueRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
+import fr.emu129.infrastructure.persistence.JdbcRestPlaceRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapiRepository;
 import fr.emu129.infrastructure.schedule.ExecutorFightScheduler;
 import fr.emu129.infrastructure.client.RssLoginNewsFeed;
@@ -179,6 +181,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcZaapRepository zaapRepository(WorldDatabase world) {
         return new JdbcZaapRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcPhoenixStatueRepository phoenixStatueRepository(WorldDatabase world) {
+        return new JdbcPhoenixStatueRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcRestPlaceRepository restPlaceRepository(WorldDatabase world) {
+        return new JdbcRestPlaceRepository(world.jdbc());
     }
 
     @Bean

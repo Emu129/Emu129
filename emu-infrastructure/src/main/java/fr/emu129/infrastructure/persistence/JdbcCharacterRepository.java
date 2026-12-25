@@ -22,9 +22,11 @@ import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
@@ -35,7 +37,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
     private static final String COLUMNS = "id, account_id, name, breed, gender, level, "
             + "experience, characteristic_points, spell_points, "
             + "color_1, color_2, color_3, kamas, map_id, cell_id, "
-            + "strength, vitality, wisdom, chance, agility, intelligence, life_lost";
+            + "strength, vitality, wisdom, chance, agility, intelligence, life_lost, energy, life_state";
 
     private final JdbcClient jdbc;
 
@@ -148,6 +150,12 @@ public final class JdbcCharacterRepository implements CharacterRepository {
     }
 
     @Override
+    public void updateEnergy(CharacterId id, Energy energy) {
+        jdbc.sql("UPDATE characters SET energy = ?, life_state = ? WHERE id = ?")
+                .params(energy.points(), energy.state().name(), id.value()).update();
+    }
+
+    @Override
     public Optional<Instant> findRestStart(CharacterId id) {
         return jdbc.sql("SELECT rest_since FROM characters WHERE id = ? AND rest_since IS NOT NULL")
                 .param(id.value())
@@ -207,6 +215,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
                 new Kamas(row.getLong("kamas")),
                 new MapPosition(row.getInt("map_id"), row.getInt("cell_id")),
                 baseCharacteristics(row),
-                row.getInt("life_lost"));
+                row.getInt("life_lost"),
+                new Energy(row.getInt("energy"), LifeState.valueOf(row.getString("life_state"))));
     }
 }

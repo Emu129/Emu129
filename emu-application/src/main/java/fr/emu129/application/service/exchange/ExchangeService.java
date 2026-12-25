@@ -506,7 +506,8 @@ public final class ExchangeService implements ExchangeUseCase {
         Optional<OnlinePlayer> player = presence.find(characterId);
         Optional<OnlinePlayer> target = presence.find(new CharacterId(targetId));
         if (player.isEmpty() || target.isEmpty() || targetId == characterId.value()
-                || target.get().mapId() != player.get().mapId()) {
+                || target.get().mapId() != player.get().mapId()
+                || !target.get().character().energy().isAlive()) {
             return TradeRequest.UNKNOWN_TARGET;
         }
         CharacterId targetCharacter = target.get().character().id();

@@ -8,6 +8,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
@@ -44,6 +45,8 @@ public interface CharacterRepository {
 
     /** Enregistre les points de vie qui manquent au personnage pour être en pleine santé. */
     void updateLifeLost(CharacterId id, int lifeLost);
+
+    void updateEnergy(CharacterId id, Energy energy);
 
     /**
      * Depuis quand il se repose hors du jeu : sa vie remonte pendant ce temps. Vide s'il est en jeu, s'il a quitté le

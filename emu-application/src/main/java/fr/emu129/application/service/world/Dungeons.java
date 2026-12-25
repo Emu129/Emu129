@@ -27,6 +27,10 @@ public final class Dungeons {
         this.random = Objects.requireNonNull(random, "random");
     }
 
+    public boolean isRoom(int mapId) {
+        return dungeons.findRoom(mapId).isPresent();
+    }
+
     /**
      * Où mène une victoire contre les monstres de cette carte. Tirée une fois par combat : tous les vainqueurs
      * arrivent dans la même salle, même dans un labyrinthe.

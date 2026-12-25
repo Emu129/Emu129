@@ -8,18 +8,30 @@ import java.util.Objects;
  * @param alignment 0 neutre, 1 Bonta, 2 Brâkmar
  * @param mount     race de la dragodinde chevauchée, 0 à pied
  * @param title     titre porté, « numéro » ou « numéro*paramètre » ; vide sans titre
+ * @param restrictions   ce que les autres ne peuvent pas faire avec lui, bits du client (tombe, fantôme)
  * @param chameleonMount la dragodinde chevauchée est caméléone : elle prend les couleurs du personnage
  */
 public record PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                         int genderId, int alignment, int level, int primaryColor, int secondaryColor,
                         int tertiaryColor, ItemView.Accessories accessories, int mount, String title,
-                        boolean chameleonMount)
+                        boolean chameleonMount, int restrictions)
         implements ActorView {
+
+    private static final int RESTRICTIONS_RADIX = 36;
 
     public PlayerView {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(accessories, "accessories");
         Objects.requireNonNull(title, "title");
+    }
+
+    /** Sans restriction. */
+    public PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
+                      int genderId, int alignment, int level, int primaryColor, int secondaryColor,
+                      int tertiaryColor, ItemView.Accessories accessories, int mount, String title,
+                      boolean chameleonMount) {
+        this(cellId, orientation, id, name, breedId, skin, scale, genderId, alignment, level, primaryColor,
+                secondaryColor, tertiaryColor, accessories, mount, title, chameleonMount, 0);
     }
 
     /** Sur une dragodinde ordinaire. */
@@ -63,7 +75,7 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
                 .append(';').append(CharacterSummary.color(tertiaryColor))
                 .append(';').append(accessories.encode())
                 .append(';').append(aura())
-                .append(";;;;;0;")
+                .append(";;;;;").append(Integer.toString(restrictions, RESTRICTIONS_RADIX)).append(';')
                 .append(mount(mount, chameleonMount, primaryColor, secondaryColor, tertiaryColor)).append(";;");
     }
 

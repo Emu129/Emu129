@@ -28,6 +28,7 @@ import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
@@ -201,6 +202,10 @@ class JdbcRepositoriesTest {
         assertThat(created.lifeLost()).isZero();
 
         characters.updateLifeLost(created.id(), 37);
+        assertThat(characters.findById(created.id()).orElseThrow().energy()).isEqualTo(Energy.FULL);
+        Energy ghost = Energy.of(0).released();
+        characters.updateEnergy(created.id(), ghost);
+        assertThat(characters.findById(created.id()).orElseThrow().energy()).isEqualTo(ghost);
         assertThat(characters.findById(created.id())).hasValueSatisfying(read ->
                 assertThat(read.lifeLost()).isEqualTo(37));
 

@@ -87,6 +87,7 @@ public final class GameMessageParser {
             case "Gt" -> new GameRequest.TurnPass();
             case "GT" -> new GameRequest.TurnAcknowledged();
             case "GQ" -> new GameRequest.FightLeave();
+            case "GF" -> new GameRequest.SoulRelease();
             case "FL" -> new GameRequest.ContactList(GameRequest.ContactListKind.FRIENDS);
             case "iL" -> new GameRequest.ContactList(GameRequest.ContactListKind.ENEMIES);
             case "FA" -> contactName(raw, body, name -> new GameRequest.ContactAddition(

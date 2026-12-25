@@ -128,12 +128,17 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   équipement). Hors combat, elle remonte d'un point toutes les deux secondes, toutes les secondes assis (attitude
   « s'asseoir »). Elle remonte aussi hors du jeu, au rythme debout, depuis la déconnexion (ou depuis la fin du
   combat pour qui s'est déconnecté en plein combat).
+- Énergie et mort : une défaite, défis exclus, coûte 10 points d'énergie par niveau (10 000 au plus). Elle revient hors
+  du jeu, d'un point par minute (deux dans une maison ou une taverne), ou avec des potions. À zéro, le personnage meurt :
+  sa tombe reste sur place (au point de sauvegarde s'il est mort dans un donjon) jusqu'à ce qu'il libère son âme (fenêtre
+  du client ou `/release`). Il arrive alors en fantôme près de la statue de phénix la plus proche ; il ne peut que marcher,
+  et revient à la vie avec 1 000 points d'énergie en touchant la statue. `ENERGY <points>` fixe l'énergie pour essayer.
 - Consommables : pains, bières, potions de soin, poissons et viandes rendent de la vie (on mange le pain et on
   boit la bière, attitudes 17 et 18 vues par toute la carte) ; parchemins de caractéristique (points de base
   définitifs), d'expérience, de points de sorts et de sorts ; bourses de kamas ; cadeaux ; potion de rappel
   (point de sauvegarde) et potions de cité ; fées d'artifice lancées sur la cellule visée. Un objet qui ne
   servirait à rien reste dans le sac : pain à vie pleine, sort déjà connu, potion de rappel sur la carte de
-  sauvegarde, potion d'énergie (l'énergie ne baisse pas encore). Là où le client interdit la téléportation
+  sauvegarde, potion d'énergie quand elle est pleine. Là où le client interdit la téléportation
   (capacités de la carte, donjons…), rappel et potions de cité sont refusés (« Cette action n'est pas autorisée
   sur cette carte »). Rien ne s'utilise en combat. Les friandises à bonus (Shigekax, Bonbon du Sage…) comptent
   pendant 5, 20 ou 30 combats, défis exclus, gagnés ou perdus ; une seule à la fois, la nouvelle remplace l'autre.

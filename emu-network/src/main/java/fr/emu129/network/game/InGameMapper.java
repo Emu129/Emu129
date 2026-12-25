@@ -23,6 +23,7 @@ import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Color;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.character.Title;
@@ -73,7 +74,6 @@ import fr.emu129.protocol.outgoing.PlayerView;
 /** Traduit les objets du jeu en données du protocole. */
 final class InGameMapper {
 
-    static final int MAX_ENERGY = 10_000;
     /** Symbole du canal général, en entrée comme dans la liste des canaux. */
     private static final int DEFAULT_COLOR = -1;
     private static final int DEFAULT_SCALE = 100;
@@ -113,14 +113,18 @@ final class InGameMapper {
 
     static PlayerView toActor(MapActor actor) {
         PlayerCharacter character = actor.character();
+        boolean alive = character.energy().isAlive();
+        Optional<MountLook> mount = actor.mount().filter(ridden -> alive);
         return new PlayerView(actor.cellId(), actor.orientation().id(), character.id().value(),
                 character.name().value(), character.breed().id(),
-                actor.appearance().morph().orElse(character.skin()), actor.appearance().scale(),
+                alive ? actor.appearance().morph().orElse(character.skin()) : AfterlifeMapper.skin(character),
+                actor.appearance().scale(),
                 character.gender().id(), NEUTRAL, character.level().value(), rgb(character.colors().primary()),
                 rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
-                toAccessories(actor.accessories()), actor.mount().map(MountLook::modelId).orElse(0),
+                toAccessories(actor.accessories()), mount.map(MountLook::modelId).orElse(0),
                 actor.title().map(InGameMapper::toTitle).orElse(""),
-                actor.mount().map(MountLook::chameleon).orElse(false));
+                mount.map(MountLook::chameleon).orElse(false),
+                AfterlifeMapper.visibleRestrictions(character.energy().state()));
     }
 
     static MerchantView toMerchant(MapActor actor) {
@@ -316,8 +320,8 @@ final class InGameMapper {
         Characteristics characteristics = sheet.characteristics();
         return new CharacteristicsSheet(character.progress().experience(), sheet.experienceFloor(),
                 sheet.experienceCeiling(), character.kamas().amount(), character.progress().characteristicPoints(),
-                character.progress().spellPoints(), characteristics.life(), characteristics.maxLife(), MAX_ENERGY,
-                MAX_ENERGY, characteristics.initiative(), characteristics.prospection(),
+                character.progress().spellPoints(), characteristics.life(), characteristics.maxLife(),
+                character.energy().points(), Energy.MAX, characteristics.initiative(), characteristics.prospection(),
                 toLines(characteristics.base()), toLines(characteristics.equipment()));
     }
 

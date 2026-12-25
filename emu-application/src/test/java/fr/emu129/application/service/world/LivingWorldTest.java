@@ -2,6 +2,7 @@ package fr.emu129.application.service.world;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -28,6 +29,8 @@ import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.AfterlifeService;
+import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.game.DescribeMapService;
@@ -43,9 +46,11 @@ import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
@@ -68,6 +73,7 @@ import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.PhoenixStatue;
 import fr.emu129.domain.world.Zaap;
 import fr.emu129.domain.world.Zaapi;
 
@@ -107,6 +113,10 @@ class LivingWorldTest {
             new SavePoints(characters, new MapPosition(ASTRUB, 311)));
     private final InMemoryZaapiRepository zaapis = new InMemoryZaapiRepository();
     private final UseZaapiService zaapi = new UseZaapiService(presence, zaapis, teleport, inventories);
+    private final Energies energies = new Energies(characters, presence);
+    private final List<PhoenixStatue> statues = new ArrayList<>();
+    private final AfterlifeService afterlife = new AfterlifeService(presence, maps, () -> statues, energies,
+            inventories, teleport);
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter player;
 
@@ -307,6 +317,30 @@ class LivingWorldTest {
         assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(DUTY_FREE, List.of(
                 new UseZaapUseCase.Destination(DUTY_FREE, 0))));
         assertThat(zaap.travel(player.id(), ASTRUB)).isEmpty();
+    }
+
+    @Test
+    void aSoulGoesToAPhoenixOfItsSuperAreaAndComesBackToLife() {
+        statues.add(new PhoenixStatue(new MapPosition(DUTY_FREE, 200), Optional.of(new MapPosition(DUTY_FREE, 260))));
+        statues.add(new PhoenixStatue(new MapPosition(EMPTY, 200), Optional.empty()));
+        statues.add(new PhoenixStatue(new MapPosition(AMAKNA, 200), Optional.of(new MapPosition(AMAKNA, 260))));
+        assertThat(afterlife.releaseSoul(player.id())).as("alive").isEmpty();
+
+        energies.change(player.id(), Energy.of(0));
+        assertThat(connection.received()).contains(new GameNotification.LifeStateChanged(LifeState.TOMB));
+        afterlife.approachPhoenix(player.id());
+        assertThat(afterlife.stateOf(player.id())).isEqualTo(LifeState.TOMB);
+        assertThat(afterlife.releaseSoul(player.id())).hasValueSatisfying(map ->
+                assertThat(map.id()).isEqualTo(AMAKNA));
+        assertThat(afterlife.stateOf(player.id())).isEqualTo(LifeState.GHOST);
+        assertThat(afterlife.releaseSoul(player.id())).as("already released").isEmpty();
+
+        afterlife.approachPhoenix(player.id());
+        assertThat(afterlife.stateOf(player.id())).as("too far from the statue").isEqualTo(LifeState.GHOST);
+        teleport.teleport(player.id(), AMAKNA, OptionalInt.of(201));
+        afterlife.approachPhoenix(player.id());
+        assertThat(characters.findById(player.id()).orElseThrow().energy()).isEqualTo(Energy.of(1_000));
+        assertThat(connection.received()).contains(new GameNotification.LifeStateChanged(LifeState.ALIVE));
     }
 
     @Test

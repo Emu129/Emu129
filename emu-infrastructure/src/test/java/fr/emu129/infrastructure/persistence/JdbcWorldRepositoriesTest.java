@@ -975,16 +975,31 @@ class JdbcWorldRepositoriesTest {
                 .isEqualTo(new MonsterGradeStats.MonsterCharacteristics(140, 30, 0, 0, 35, 5, 0, 0));
     }
 
-    /** Ils avaient 10 points de vie et aucun sort. */
+    /** Ils avaient 10 points de vie, aucun sort et un seul PA. */
     @Test
     void theZothsOfTheVillageCanFight() {
         for (int zoth : List.of(1099, 1100, 1101, 1102, 1103, 1104, 1106, 1107)) {
             assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(zoth)).as("zoth %d", zoth).isNotEmpty()
                     .allSatisfy(grade -> {
                         assertThat(grade.life()).isGreaterThan(1000);
+                        assertThat(grade.actionPoints()).isGreaterThanOrEqualTo(10);
                         assertThat(grade.spells()).isNotEmpty();
                     });
         }
+    }
+
+    @Test
+    void placedMonstersCanAffordAtLeastOneOfTheirSpells() {
+        // Restent à part : Ecureuil Chenapan, Poutch Ingball (cible), Cochon de Farle, coeurs du village des Zoths.
+        assertThat(jdbc.queryForList("""
+                SELECT DISTINCT stats.monster_id FROM monster_grades stats
+                JOIN monster_grade_spells known ON known.monster_id = stats.monster_id AND known.grade = stats.grade
+                JOIN spell_levels spell ON spell.spell_id = known.spell_id AND spell.grade = known.spell_level
+                WHERE stats.monster_id IN (SELECT monster_id FROM map_monster_candidates)
+                   OR stats.monster_id IN (SELECT monster_id FROM fixed_monster_group_members)
+                GROUP BY stats.monster_id, stats.grade
+                HAVING MIN(spell.action_points) > stats.action_points""", Integer.class))
+                .containsExactlyInAnyOrder(395, 494, 603, 1109, 1110);
     }
 
     @Test

@@ -15,6 +15,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   repris de la base publique StarLoco quand le serveur sait faire tout ce que la réponse demande
   (`tools/generate_dialog_migrations.py`).
 - Zaaps : tous connus et gratuits. Un zaap ne propose que ceux de sa super-zone (continent amaknien, Incarnam, Duty Free).
+- Zaapis : 38 à Bonta et 37 à Brâkmar. Chacun mène à tous ceux de sa cité (hôtels de vente, ateliers, tavernes…) pour
+  20 kamas.
 - Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15 ; les portes des

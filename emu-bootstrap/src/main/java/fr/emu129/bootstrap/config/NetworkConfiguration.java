@@ -40,6 +40,7 @@ import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
+import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.game.GameSession;
 import fr.emu129.network.game.GameSettings;
@@ -76,14 +77,14 @@ class NetworkConfiguration {
                           ChatCommandUseCase chatCommands, QuestJournalUseCase quests,
                           ChooseTitleUseCase titles, ManageEquipmentSetsUseCase equipmentSets,
                           ManageItemShortcutsUseCase itemShortcuts, AuctionUseCase auctions,
-                          MerchantUseCase merchants) {
+                          MerchantUseCase merchants, UseZaapiUseCase useZaapi) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, move,
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
                 livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
-                equipmentSets, itemShortcuts, auctions, merchants);
+                equipmentSets, itemShortcuts, auctions, merchants, useZaapi);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

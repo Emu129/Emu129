@@ -114,6 +114,8 @@ class GameMessageParserTest {
         assertThat(parser.parse("GA900x")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("DC-3")).isEqualTo(new GameRequest.DialogStart(-3));
         assertThat(parser.parse("DR318|259")).isEqualTo(new GameRequest.DialogAnswer(318, 259));
+        assertThat(parser.parse("Wu4263")).isEqualTo(new GameRequest.ZaapiTravel(4263));
+        assertThat(parser.parse("Wv")).isEqualTo(new GameRequest.ZaapiClose());
         assertThat(parser.parse("WU7411")).isEqualTo(new GameRequest.ZaapTravel(7411));
     }
 

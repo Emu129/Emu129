@@ -84,6 +84,8 @@ final class InGameHandler {
     private static final String PRIVATE_ECHO = "T";
     /** Compétence « Utiliser » d'un zaap. */
     private static final int USE_ZAAP_SKILL = 114;
+    /** Compétence « Se faire transporter » d'un zaapi. */
+    private static final int USE_ZAAPI_SKILL = 157;
     /** Compétence « Sauvegarder » d'un zaap, et le message « position sauvegardée ». */
     private static final int SAVE_AT_ZAAP_SKILL = 44;
     /** Compétence « Accéder » de la barrière d'un enclos. */
@@ -255,6 +257,8 @@ final class InGameHandler {
             case GameRequest.Interaction interaction -> interact(interaction);
             case GameRequest.ZaapTravel travel -> travelByZaap(travel.mapId());
             case GameRequest.ZaapClose close -> sink.send(new InGameResponse.ZaapClosed());
+            case GameRequest.ZaapiTravel travel -> travelByZaapi(travel.mapId());
+            case GameRequest.ZaapiClose close -> sink.send(new InGameResponse.ZaapiClosed());
             case GameRequest.Challenge challenge -> {
                 if (!useCases.fight().challenge(character.id(), new CharacterId(challenge.targetId()))) {
                     sink.send(new InGameResponse.ActionRefused());
@@ -759,6 +763,9 @@ final class InGameHandler {
                 case UseZaapUseCase.NoZaapHere none -> LOGGER.debug("No zaap on the map of {}",
                         character.name().value());
             }
+        } else if (interaction.skillId() == USE_ZAAPI_SKILL) {
+            useCases.useZaapi().open(character.id()).ifPresent(menu -> sink.send(new InGameResponse.ZaapiList(
+                    menu.currentMapId(), menu.destinationMapIds(), menu.cost())));
         } else if (interaction.skillId() == OPEN_MOUNT_PARK_SKILL) {
             mounts.openPark();
         } else if (interaction.skillId() == SAVE_AT_ZAAP_SKILL) {
@@ -808,6 +815,14 @@ final class InGameHandler {
             LOGGER.info("{} took the zaap to map {}", character.name().value(), teleported.map().id());
             sendMapChange(teleported.map());
         }, () -> sink.send(new InGameResponse.ZaapRefused()));
+    }
+
+    private void travelByZaapi(int mapId) {
+        useCases.useZaapi().travel(character.id(), mapId).ifPresentOrElse(teleported -> {
+            sink.send(new InGameResponse.ZaapiClosed());
+            LOGGER.info("{} took the zaapi to map {}", character.name().value(), teleported.map().id());
+            sendMapChange(teleported.map());
+        }, () -> sink.send(new InGameResponse.ZaapiRefused()));
     }
 
     /** GA;2 puis GDM : le client quitte sa carte et charge la nouvelle, puis demandera son contenu (GI). */

@@ -20,11 +20,13 @@ import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.InMemoryZaapRepository;
+import fr.emu129.application.fake.InMemoryZaapiRepository;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
+import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.SavePoints;
@@ -67,6 +69,7 @@ import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.Zaap;
+import fr.emu129.domain.world.Zaapi;
 
 class LivingWorldTest {
 
@@ -102,6 +105,8 @@ class LivingWorldTest {
                     ItemSuperType.FOOD, 1, 1, 10, List.of())), inventories, new SplittableRandom(3)), banks);
     private final UseZaapService zaap = new UseZaapService(presence, maps, zaaps, teleport,
             new SavePoints(characters, new MapPosition(ASTRUB, 311)));
+    private final InMemoryZaapiRepository zaapis = new InMemoryZaapiRepository();
+    private final UseZaapiService zaapi = new UseZaapiService(presence, zaapis, teleport, inventories);
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter player;
 
@@ -302,6 +307,32 @@ class LivingWorldTest {
         assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(DUTY_FREE, List.of(
                 new UseZaapUseCase.Destination(DUTY_FREE, 0))));
         assertThat(zaap.travel(player.id(), ASTRUB)).isEmpty();
+    }
+
+    @Test
+    void zaapisTravelInsideTheirCityForAFewKamas() {
+        assertThat(zaapi.open(player.id())).isEmpty();
+        zaapis.addCity(new Zaapi(new MapPosition(ASTRUB, 268)), new Zaapi(new MapPosition(AMAKNA, 300)));
+        zaapis.addCity(new Zaapi(new MapPosition(DUTY_FREE, 239)));
+        assertThat(zaapi.open(player.id())).contains(
+                new UseZaapiUseCase.ZaapiMenu(ASTRUB, List.of(ASTRUB, AMAKNA), 20));
+
+        inventories.setKamas(player.id(), new Kamas(19));
+        assertThat(zaapi.travel(player.id(), AMAKNA)).as("one kama short").isEmpty();
+        inventories.setKamas(player.id(), new Kamas(50));
+        assertThat(zaapi.travel(player.id(), DUTY_FREE)).as("another city").isEmpty();
+        assertThat(zaapi.travel(player.id(), ASTRUB)).as("already here").isEmpty();
+        assertThat(zaapi.travel(player.id(), EMPTY)).isEmpty();
+        assertThat(inventories.kamasOf(player.id())).contains(new Kamas(50));
+
+        assertThat(zaapi.travel(player.id(), AMAKNA)).hasValueSatisfying(teleported -> {
+            assertThat(teleported.map().id()).isEqualTo(AMAKNA);
+            assertThat(teleported.cellId()).isEqualTo(300);
+        });
+        assertThat(inventories.kamasOf(player.id())).contains(new Kamas(30));
+
+        teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
+        assertThat(zaapi.travel(player.id(), AMAKNA)).as("no zaapi here").isEmpty();
     }
 
     @Test

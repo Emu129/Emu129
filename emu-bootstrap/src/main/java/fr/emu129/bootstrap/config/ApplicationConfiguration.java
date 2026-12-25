@@ -48,6 +48,7 @@ import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.port.out.UnitOfWork;
+import fr.emu129.application.port.out.ZaapiRepository;
 import fr.emu129.application.service.account.AdministerAccountsService;
 import fr.emu129.application.service.account.AuthenticateAccountService;
 import fr.emu129.application.service.account.IssueGameTicketService;
@@ -115,6 +116,7 @@ import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.UseInteractiveObjectService;
 import fr.emu129.application.service.world.UseZaapService;
+import fr.emu129.application.service.world.UseZaapiService;
 import fr.emu129.application.service.world.WanderMonstersService;
 import fr.emu129.domain.character.CharacterNameGenerator;
 import fr.emu129.domain.character.CharacterRules;
@@ -488,6 +490,12 @@ class ApplicationConfiguration {
     UseZaapService useZaapService(PresenceRegistry presence, MapRepository maps, ZaapRepository zaaps,
                                   TeleportService teleport, SavePoints savePoints) {
         return new UseZaapService(presence, maps, zaaps, teleport, savePoints);
+    }
+
+    @Bean
+    UseZaapiService useZaapiService(PresenceRegistry presence, ZaapiRepository zaapis, TeleportService teleport,
+                                    Inventories inventories) {
+        return new UseZaapiService(presence, zaapis, teleport, inventories);
     }
 
     @Bean

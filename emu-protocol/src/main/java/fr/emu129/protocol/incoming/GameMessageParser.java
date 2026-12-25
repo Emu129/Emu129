@@ -73,6 +73,10 @@ public final class GameMessageParser {
                     .<ClientMessage>map(GameRequest.ZaapTravel::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));
             case "WV" -> new GameRequest.ZaapClose();
+            case "Wu" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.ZaapiTravel::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));
+            case "Wv" -> new GameRequest.ZaapiClose();
             case "GK" -> parseActionEnd(raw, body);
             case "Gp" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.FightPlaceChange::new)

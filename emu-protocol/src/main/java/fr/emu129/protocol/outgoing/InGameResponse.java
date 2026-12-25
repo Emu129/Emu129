@@ -402,6 +402,37 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** Wc carte actuelle|carte;coût|… : la liste des zaapis de la cité s'ouvre. */
+    record ZaapiList(int currentMapId, List<Integer> destinationMapIds, int cost) implements InGameResponse {
+
+        public ZaapiList {
+            destinationMapIds = List.copyOf(destinationMapIds);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder list = new StringBuilder("Wc").append(currentMapId);
+            destinationMapIds.forEach(mapId -> list.append('|').append(mapId).append(';').append(cost));
+            return list.toString();
+        }
+    }
+
+    /** Wv : la liste des zaapis se ferme. */
+    record ZaapiClosed() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "Wv";
+        }
+    }
+
+    /** WuE : trajet impossible. */
+    record ZaapiRefused() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "WuE";
+        }
+    }
+
     /**
      * Une ligne de la liste d'amis ou d'ennemis. Hors ligne : le pseudo seul. En ligne : le personnage, avec
      * son niveau seulement si le lien est réciproque (« ? » sinon, comme sur les serveurs officiels).

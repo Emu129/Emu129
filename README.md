@@ -392,7 +392,7 @@ Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https
 ## Lancer
 
 1. Construis le serveur (voir plus bas), ou récupère `emu129.jar`, et place-le dans `run`.
-2. Mets un Java 21 portable dans `run\runtime` (le script l'attend là), puis double-clique sur
+2. Mets un Java 25 portable dans `run\runtime` (le script l'attend là), puis double-clique sur
    `run\Lancer.bat`.
 3. Règle `run\application.yml` : dossier `data\maps` de ton client
    (`emu.world.client-maps`), nom du serveur…
@@ -578,4 +578,4 @@ En combat, chaque tirage donne le plus haut résultat : dégâts maximum, ni cou
 choisit les prochains tirages : pour un sort, d'abord l'échec critique (0 : raté), puis le coup critique (0 : réussi).
 Si le serveur ne répond pas, l'erreur montre les vingt derniers messages échangés.
 
-Java 21 minimum pour compiler. Spring Boot 4.2, Netty 4.2, Maven 3.9.
+Java 25 minimum pour compiler. Spring Boot 4.2, Netty 4.2, Maven 3.9.

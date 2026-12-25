@@ -3,7 +3,7 @@
 # --- Construction : compile et assemble emu129.jar (les tests tournent dans la CI, pas ici) ---
 # Image avec Maven déjà installé (même version que .mvn/wrapper) : le wrapper téléchargeait Maven depuis
 # repo.maven.apache.org avec wget, sans nouvel essai, et ce téléchargement échouait par moments dans la CI.
-FROM maven:3.9.11-eclipse-temurin-21 AS build
+FROM maven:3.9.11-eclipse-temurin-25 AS build
 WORKDIR /src
 
 COPY . .
@@ -13,7 +13,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     && cp emu-bootstrap/target/emu129.jar /emu129.jar
 
 # --- Exécution : JRE seul, utilisateur non root ---
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 
 RUN groupadd --system emu129 \
     && useradd --system --gid emu129 --home-dir /emu129 emu129 \

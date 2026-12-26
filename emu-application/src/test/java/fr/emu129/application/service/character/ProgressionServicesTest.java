@@ -189,6 +189,11 @@ class ProgressionServicesTest {
         progress.moveSpell(player.id(), FixedBreeds.PRESSION, 7);
         assertThat(spellbookRepository.load(player.id()).find(FixedBreeds.PRESSION))
                 .contains(new SpellSlot(FixedBreeds.PRESSION, 3, 7));
+
+        assertThat(progress.removeSpellFromBar(player.id(), 7)).isTrue();
+        assertThat(spellbookRepository.load(player.id()).find(FixedBreeds.PRESSION))
+                .contains(new SpellSlot(FixedBreeds.PRESSION, 3, SpellSlot.NOT_IN_BAR));
+        assertThat(progress.removeSpellFromBar(player.id(), 7)).as("already empty").isFalse();
     }
 
     @Test

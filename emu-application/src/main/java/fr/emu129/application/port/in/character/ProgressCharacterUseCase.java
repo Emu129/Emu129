@@ -24,4 +24,11 @@ public interface ProgressCharacterUseCase {
 
     /** Range un sort connu dans une case de la barre ; ignoré si c'est impossible. */
     void moveSpell(CharacterId characterId, int spellId, int position);
+
+    /**
+     * Retire de la barre le sort rangé dans cette case.
+     *
+     * @return false si la case est vide ou si le joueur n'est pas en jeu
+     */
+    boolean removeSpellFromBar(CharacterId characterId, int position);
 }

@@ -78,6 +78,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** SR&lt;case&gt; : cette case de la barre de sorts est vide (Dofus Retro). */
+    record SpellRemoved(int position) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "SR" + position;
+        }
+    }
+
     /** eL : émoticônes débloquées (masque de bits), puis émoticône active. */
     record EmoteList(long unlocked, int active) implements InGameResponse {
         @Override

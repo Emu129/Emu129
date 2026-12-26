@@ -418,6 +418,10 @@ public sealed interface GameRequest extends ClientMessage {
     record SpellMove(int spellId, int position) implements GameRequest {
     }
 
+    /** SR case : vider une case de la barre de sorts (Dofus Retro). */
+    record SpellRemoval(int position) implements GameRequest {
+    }
+
     /** Les deux listes de contacts du client. */
     enum ContactListKind {
         FRIENDS,

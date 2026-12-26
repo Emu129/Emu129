@@ -125,6 +125,9 @@ public final class GameMessageParser {
                     .<ClientMessage>map(GameRequest.SpellBoost::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "spell id is not a number"));
             case "SM" -> parseSpellMove(raw, body);
+            case "SR" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.SpellRemoval::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "bar position is not a number"));
             case "OM" -> parseItemMove(raw, body);
             case "Or" -> parseItemShortcut(raw, body);
             case "Od" -> parseItemDestruction(raw, body);
@@ -191,7 +194,7 @@ public final class GameMessageParser {
                 : new ClientMessage.Malformed(raw, "id, position and quantity must be numbers");
     }
 
-    /** SM sort|    /** Caractéristique seule (client d'origine), ou caractéristique|points à dépenser. */
+    /** Caractéristique seule (client d'origine), ou caractéristique|points à dépenser. */
     private static ClientMessage parseCharacteristicBoost(String raw, String body) {
         String[] fields = body.split("\\|", -1);
         Optional<Integer> characteristic = Numbers.parseInt(fields[0]);

@@ -80,6 +80,19 @@ class SpellbookTest {
     }
 
     @Test
+    void clearingACellTakesItsSpellOutOfTheBarAndKeepsItKnown() {
+        Spellbook book = new Spellbook(List.of(new SpellSlot(141, 3, 1), new SpellSlot(142, 1, 28),
+                new SpellSlot(143, 1, SpellSlot.NOT_IN_BAR)));
+        assertThat(book.clearPosition(1).orElseThrow().slots()).containsExactly(
+                new SpellSlot(141, 3, SpellSlot.NOT_IN_BAR), new SpellSlot(142, 1, 28),
+                new SpellSlot(143, 1, SpellSlot.NOT_IN_BAR));
+        assertThat(book.clearPosition(28)).as("last cell of the second tab").isPresent();
+        assertThat(book.clearPosition(2)).as("empty cell").isEmpty();
+        assertThat(book.clearPosition(SpellSlot.NOT_IN_BAR)).as("not a cell").isEmpty();
+        assertThat(book.clearPosition(-1)).isEmpty();
+    }
+
+    @Test
     void aBarCellHoldsOneSpell() {
         assertThatThrownBy(() -> new Spellbook(List.of(new SpellSlot(141, 1, 1), new SpellSlot(142, 1, 1))))
                 .isInstanceOf(IllegalArgumentException.class);

@@ -357,6 +357,11 @@ final class InGameHandler {
                     useCases.progressCharacter().moveSpell(character.id(), move.spellId(), move.position());
                 }
             }
+            case GameRequest.SpellRemoval removal -> {
+                if (inGame && useCases.progressCharacter().removeSpellFromBar(character.id(), removal.position())) {
+                    sink.send(new InGameResponse.SpellRemoved(removal.position()));
+                }
+            }
             case GameRequest.ExchangeRequest exchange -> requestExchange(exchange);
             case GameRequest.ExchangeAccept accept -> {
                 if (!jointCrafts.accept()) {

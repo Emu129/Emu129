@@ -132,6 +132,20 @@ public final class Spellbook {
         }));
     }
 
+    /**
+     * Retire de la barre le sort rangé dans cette case ; il reste connu.
+     *
+     * @return vide si la case l'est déjà
+     */
+    public Optional<Spellbook> clearPosition(int position) {
+        if (position == SpellSlot.NOT_IN_BAR || slots.stream().noneMatch(slot -> slot.position() == position)) {
+            return Optional.empty();
+        }
+        return Optional.of(replace(slot -> slot.position() == position
+                ? new SpellSlot(slot.spellId(), slot.level(), SpellSlot.NOT_IN_BAR)
+                : slot));
+    }
+
     private Spellbook replace(UnaryOperator<SpellSlot> change) {
         return new Spellbook(slots.stream().map(change).toList());
     }

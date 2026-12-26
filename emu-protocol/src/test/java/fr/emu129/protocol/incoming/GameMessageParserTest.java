@@ -130,6 +130,15 @@ class GameMessageParserTest {
     }
 
     @Test
+    void parsesSpellBarGestures() {
+        assertThat(parser.parse("SM169|5")).isEqualTo(new GameRequest.SpellMove(169, 5));
+        assertThat(parser.parse("SR5")).isEqualTo(new GameRequest.SpellRemoval(5));
+        for (String malformed : List.of("SM", "SM169", "SM169|x", "SR", "SRx")) {
+            assertThat(parser.parse(malformed)).as(malformed).isInstanceOf(ClientMessage.Malformed.class);
+        }
+    }
+
+    @Test
     void parsesItemBarGestures() {
         assertThat(parser.parse("OrA3;12")).isEqualTo(new GameRequest.ItemShortcutAddition(3, 12));
         assertThat(parser.parse("OrM3;14")).isEqualTo(new GameRequest.ItemShortcutMove(3, 14));

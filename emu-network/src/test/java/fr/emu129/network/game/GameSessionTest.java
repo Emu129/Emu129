@@ -517,6 +517,12 @@ class GameSessionTest {
                     public void moveSpell(CharacterId characterId, int spellId, int position) {
                         progression.add("move " + spellId + " to " + position);
                     }
+
+                    @Override
+                    public boolean removeSpellFromBar(CharacterId characterId, int position) {
+                        progression.add("clear cell " + position);
+                        return position == 5;
+                    }
                 },
                 new FightUseCase() {
                     @Override
@@ -943,8 +949,13 @@ class GameSessionTest {
         session.onMessage("AB15|995");
         session.onMessage("AB15|0");
         session.onMessage("SM169|5");
+        session.onMessage("SR5");
+        assertThat(sink.sent()).last().isEqualTo("SR5");
+        int sent = sink.sent().size();
+        session.onMessage("SR6");
+        assertThat(sink.sent()).as("the cell was already empty").hasSize(sent);
         assertThat(progression).containsExactly("boost STRENGTH", "boost INTELLIGENCE",
-                "spend 995 on INTELLIGENCE", "move 169 to 5");
+                "spend 995 on INTELLIGENCE", "move 169 to 5", "clear cell 5", "clear cell 6");
 
         session.onMessage("SB161");
         assertThat(sink.last()).isEqualTo("SUK161~2");

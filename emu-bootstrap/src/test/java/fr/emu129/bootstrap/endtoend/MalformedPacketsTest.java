@@ -16,7 +16,7 @@ class MalformedPacketsTest extends EndToEndTest {
     private static final List<String> MALFORMED = List.of(
             "ER1|0", "ER1|-1", "ER0|0", "ER4|-1", "PV0", "PV-1", "GA900-1", "GA9000", "GA901-1", "GA902-1",
             "GA906-1", "GK", "GK|", "GK||", "GK|||", "GK1|", "GKE|", "SM", "SM|", "SM0|0", "SM142|99", "SM-1|-1",
-            "BATRIGGER DEL -1", "BALEARNSPELL 0", "BALEARNSPELL -1");
+            "SR", "SR0", "SR-1", "SR99", "BATRIGGER DEL -1", "BALEARNSPELL 0", "BALEARNSPELL -1");
 
     @Test
     void malformedPacketsAreRefusedWithoutInternalError(CapturedOutput output) throws Exception {
@@ -33,16 +33,24 @@ class MalformedPacketsTest extends EndToEndTest {
     }
 
     @Test
-    void aSpellMovedInTheBarKeepsItsPlace() throws Exception {
+    void aSpellMovedInTheBarKeepsItsPlaceUntilItIsRemoved() throws Exception {
         try (FakeClient game = joinGameServer()) {
             String id = createCharacter(game, "placeur|8|0|-1|-1|-1");
             enterGame(game, id, "Placeur");
             game.send("SM142|12");
             game.send("BD");
             readUntilPrefix(game, "BD");
-            assertThat(database("test.db").queryForObject(
-                    "SELECT position FROM character_spells WHERE character_id = ? AND spell_id = 142",
-                    Integer.class, id)).isEqualTo(12);
+            assertThat(barPosition(id, 142)).isEqualTo(12);
+
+            game.send("SR12");
+            assertThat(readUntilPrefix(game, "SR")).isEqualTo("SR12");
+            assertThat(barPosition(id, 142)).as("still known, out of the bar").isZero();
         }
+    }
+
+    private int barPosition(String characterId, int spellId) {
+        return database("test.db").queryForObject(
+                "SELECT position FROM character_spells WHERE character_id = ? AND spell_id = ?",
+                Integer.class, characterId, spellId);
     }
 }

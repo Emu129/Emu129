@@ -197,17 +197,32 @@ class ProgressionServicesTest {
     }
 
     @Test
-    void manyPointsAreSpentAtOnceWithASingleSheet() {
+    void aCharacteristicIsRaisedManyTimesAtOnceWithASingleSheet() {
         run("LEVEL 10 joueur");
         playerConnection.received().clear();
 
-        assertThat(progress.boostCharacteristic(player.id(), Characteristic.STRENGTH, 15)).isTrue();
+        assertThat(progress.boostCharacteristic(player.id(), Characteristic.STRENGTH, 12)).isTrue();
 
         assertThat(current(player.id()).baseCharacteristics().get(Characteristic.STRENGTH)).isEqualTo(12);
         assertThat(current(player.id()).progress().characteristicPoints()).isEqualTo(31);
         assertThat(characters.findById(player.id()).orElseThrow().progress().characteristicPoints()).isEqualTo(31);
         assertThat(playerConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
                 .hasSize(1);
+    }
+
+    @Test
+    void aLockedCharacterGainsNoExperienceUntilItIsUnlocked() {
+        long before = current(player.id()).progress().experience();
+        assertThat(progress.isExperienceLocked(player.id())).isFalse();
+
+        progress.lockExperience(player.id(), true);
+        progressions.gainExperience(player.id(), 50);
+        assertThat(progress.isExperienceLocked(player.id())).isTrue();
+        assertThat(current(player.id()).progress().experience()).isEqualTo(before);
+
+        progress.lockExperience(player.id(), false);
+        progressions.gainExperience(player.id(), 50);
+        assertThat(current(player.id()).progress().experience()).isEqualTo(before + 50);
     }
 
     @Test

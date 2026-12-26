@@ -166,6 +166,8 @@ final class InGameHandler {
     private void sendCharacterState(SelectedCharacter state) {
         Characteristics characteristics = state.characteristics();
         sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(state.spellbook())));
+        sink.send(new InGameResponse.ExperienceLock(
+                useCases.progressCharacter().isExperienceLocked(character.id())));
         itemShortcuts.sendAll();
         sink.send(new InGameResponse.EmoteList(Emotes.STARTING.mask(), 0));
         sink.send(AfterlifeMapper.toRestrictions(state.character().energy().state()));
@@ -351,6 +353,7 @@ final class InGameHandler {
                 }
             }
             case GameRequest.CharacteristicBoost boost -> boostCharacteristic(boost);
+            case GameRequest.ExperienceLock lock -> lockExperience(lock.locked());
             case GameRequest.SpellBoost boost -> boostSpell(boost.spellId());
             case GameRequest.SpellMove move -> {
                 if (inGame) {
@@ -432,15 +435,23 @@ final class InGameHandler {
         }
         InGameMapper.characteristic(boost.characteristicId()).ifPresentOrElse(
                 characteristic -> {
-                    if (boost.points().isPresent()) {
+                    if (boost.times().isPresent()) {
                         useCases.progressCharacter().boostCharacteristic(character.id(), characteristic,
-                                boost.points().getAsInt());
+                                boost.times().getAsInt());
                     } else {
                         useCases.progressCharacter().boostCharacteristic(character.id(), characteristic);
                     }
                 },
                 () -> LOGGER.debug("Unknown characteristic {} boosted by {}", boost.characteristicId(),
                         character.name().value()));
+    }
+
+    private void lockExperience(boolean locked) {
+        if (!inGame) {
+            return;
+        }
+        useCases.progressCharacter().lockExperience(character.id(), locked);
+        sink.send(new InGameResponse.ExperienceLock(locked));
     }
 
     private void boostSpell(int spellId) {

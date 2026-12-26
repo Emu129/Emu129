@@ -502,9 +502,19 @@ class GameSessionTest {
 
                     @Override
                     public boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic,
-                            int points) {
-                        progression.add("spend " + points + " on " + characteristic);
+                            int times) {
+                        progression.add("boost " + characteristic + " " + times + " times");
                         return true;
+                    }
+
+                    @Override
+                    public boolean isExperienceLocked(CharacterId characterId) {
+                        return progression.contains("experience lock true");
+                    }
+
+                    @Override
+                    public void lockExperience(CharacterId characterId, boolean locked) {
+                        progression.add("experience lock " + locked);
                     }
 
                     @Override
@@ -948,6 +958,8 @@ class GameSessionTest {
         session.onMessage("AB99");
         session.onMessage("AB15|995");
         session.onMessage("AB15|0");
+        session.onMessage("Au1");
+        assertThat(sink.sent()).last().isEqualTo("Au1");
         session.onMessage("SM169|5");
         session.onMessage("SR5");
         assertThat(sink.sent()).last().isEqualTo("SR5");
@@ -955,7 +967,7 @@ class GameSessionTest {
         session.onMessage("SR6");
         assertThat(sink.sent()).as("the cell was already empty").hasSize(sent);
         assertThat(progression).containsExactly("boost STRENGTH", "boost INTELLIGENCE",
-                "spend 995 on INTELLIGENCE", "move 169 to 5", "clear cell 5", "clear cell 6");
+                "boost INTELLIGENCE 995 times", "experience lock true", "move 169 to 5", "clear cell 5", "clear cell 6");
 
         session.onMessage("SB161");
         assertThat(sink.last()).isEqualTo("SUK161~2");
@@ -1199,7 +1211,7 @@ class GameSessionTest {
 
         session.onMessage("AS9");
         assertThat(sink.sent()).containsSubsequence("ASK|9|Archer|1|9|0|90|-1|-1|-1|", "Rx0", "ZS0",
-                "cC+*#%!pi$:?^", "SL161~1~b;169~1~c;164~1~d;", "eL7667711|0", "AR6bk", "Ow0|1000", "FO+",
+                "cC+*#%!pi$:?^", "SL161~1~b;169~1~c;164~1~d;", "Au0", "eL7667711|0", "AR6bk", "Ow0|1000", "FO+",
                 "Im189", "Im0153;test", "cs<font color='#00ff00'>Bienvenue !</font>", "ILS2000");
 
         session.onMessage("GC1");

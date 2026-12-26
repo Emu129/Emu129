@@ -121,6 +121,9 @@ public final class GameMessageParser {
                     .<ClientMessage>map(GameRequest.CharacterSelection::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "character id is not a number"));
             case "AB" -> parseCharacteristicBoost(raw, body);
+            case "Au" -> body.equals("0") || body.equals("1")
+                    ? new GameRequest.ExperienceLock(body.equals("1"))
+                    : new ClientMessage.Malformed(raw, "expected 0 or 1");
             case "SB" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.SpellBoost::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "spell id is not a number"));
@@ -194,7 +197,7 @@ public final class GameMessageParser {
                 : new ClientMessage.Malformed(raw, "id, position and quantity must be numbers");
     }
 
-    /** Caractéristique seule (client d'origine), ou caractéristique|points à dépenser. */
+    /** Caractéristique seule (client d'origine), ou caractéristique|nombre de crans (Dofus Retro). */
     private static ClientMessage parseCharacteristicBoost(String raw, String body) {
         String[] fields = body.split("\\|", -1);
         Optional<Integer> characteristic = Numbers.parseInt(fields[0]);
@@ -204,10 +207,10 @@ public final class GameMessageParser {
         if (fields.length == 1) {
             return new GameRequest.CharacteristicBoost(characteristic.get(), OptionalInt.empty());
         }
-        OptionalInt points = fields.length == 2 ? Numbers.parseIntStrict(fields[1]) : OptionalInt.empty();
-        return points.isPresent() && points.getAsInt() > 0
-                ? new GameRequest.CharacteristicBoost(characteristic.get(), points)
-                : new ClientMessage.Malformed(raw, "expected characteristic|points");
+        OptionalInt times = fields.length == 2 ? Numbers.parseIntStrict(fields[1]) : OptionalInt.empty();
+        return times.isPresent() && times.getAsInt() > 0
+                ? new GameRequest.CharacteristicBoost(characteristic.get(), times)
+                : new ClientMessage.Malformed(raw, "expected characteristic|times");
     }
 
     /** SM sort|case. */

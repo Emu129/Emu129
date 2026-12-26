@@ -404,10 +404,14 @@ public sealed interface GameRequest extends ClientMessage {
 
     /**
      * AB caractéristique : y investir des points (10 force, 11 vitalité, 12 sagesse, 13 chance, 14 agilité,
-     * 15 intelligence). Seul, le paquet monte la caractéristique d'un cran. AB caractéristique|points y dépense
-     * d'un coup jusqu'à ce nombre de points de caractéristiques.
+     * 15 intelligence). Seul, le paquet monte la caractéristique d'un cran. AB caractéristique|crans (Dofus Retro)
+     * la monte d'un coup jusqu'à ce nombre de crans.
      */
-    record CharacteristicBoost(int characteristicId, OptionalInt points) implements GameRequest {
+    record CharacteristicBoost(int characteristicId, OptionalInt times) implements GameRequest {
+    }
+
+    /** Au1 : verrouiller son expérience ; Au0 : la déverrouiller (Dofus Retro). */
+    record ExperienceLock(boolean locked) implements GameRequest {
     }
 
     /** SB sort : monter un sort d'un niveau. */

@@ -197,6 +197,18 @@ class JdbcRepositoriesTest {
     }
 
     @Test
+    void storesTheExperienceLock() {
+        PlayerCharacter created = characters.add(aCharacter(anAccount(), "Verrou"));
+        assertThat(characters.isExperienceLocked(created.id())).isFalse();
+
+        characters.updateExperienceLock(created.id(), true);
+        assertThat(characters.isExperienceLocked(created.id())).isTrue();
+
+        characters.updateExperienceLock(created.id(), false);
+        assertThat(characters.isExperienceLocked(created.id())).isFalse();
+    }
+
+    @Test
     void storesTheLifeThatIsMissing() {
         PlayerCharacter created = characters.add(aCharacter(anAccount(), "Blesse"));
         assertThat(created.lifeLost()).isZero();

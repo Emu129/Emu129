@@ -62,7 +62,12 @@ final class FightSpoils {
         victoryListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
-    /** Les joueurs vainqueurs (sauf ceux qui ont abandonné) se partagent expérience, kamas et objets. */
+    /**
+     * Les joueurs vainqueurs (sauf ceux qui ont abandonné) se partagent expérience, kamas et objets. Celui qui a
+     * verrouillé son expérience n'en gagne pas.
+     *
+     * @return ce que la fenêtre de fin de combat montre à chacun
+     */
     Map<Long, FightRewards.Reward> share(RunningFight running) {
         Fight fight = running.fight();
         List<Fighter> winners = fight.fighters().stream()
@@ -87,10 +92,14 @@ final class FightSpoils {
         int bonus = running.starBonus() + running.challenges().map(FightChallenges::bonus).orElse(0);
         Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, defeated, loot, EXPERIENCE_RATE,
                 bonus, random);
+        Map<Long, FightRewards.Reward> shown = new HashMap<>(rewards);
         rewards.forEach((fighterId, reward) -> FightSteps.attempt("reward of fighter " + fighterId, () -> {
             CharacterId id = new CharacterId(fighterId);
             int riderLevel = progressions.find(id).map(character -> character.level().value()).orElse(1);
             progressions.gainExperience(id, riderExperience.keep(id, riderLevel, reward.experience()));
+            if (progressions.isExperienceLocked(id)) {
+                shown.put(fighterId, reward.withoutExperience());
+            }
             if (reward.kamas() > 0) {
                 gifts.giveKamas(id, reward.kamas());
             }
@@ -99,7 +108,7 @@ final class FightSpoils {
         winners.forEach(winner -> victoryListeners.forEach(listener -> FightSteps.attempt(
                 "victory of fighter " + winner.id(),
                 () -> listener.accept(new CharacterId(winner.id()), Map.copyOf(defeatedSpecies)))));
-        return rewards;
+        return Map.copyOf(shown);
     }
 
     /** Ce que la fenêtre de fin de combat montre pour ce combattant. */

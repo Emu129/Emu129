@@ -61,4 +61,9 @@ public interface CharacterRepository {
     Optional<MapPosition> findSavePoint(CharacterId id);
 
     void updateSavePoint(CharacterId id, MapPosition position);
+
+    /** S'il a verrouillé son expérience : il n'en gagne plus tant que le verrou est mis. */
+    boolean isExperienceLocked(CharacterId id);
+
+    void updateExperienceLock(CharacterId id, boolean locked);
 }

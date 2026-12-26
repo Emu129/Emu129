@@ -67,6 +67,24 @@ class FightScenarioTest extends EndToEndTest {
     }
 
     @Test
+    void aLockedPlayerWinsTheFightWithoutGainingExperience() throws Exception {
+        Dummy dummy = Dummy.create(world, LEVEL, PRESSURE_DAMAGE, 500);
+        try (TestPlayer iop = iop("Verrouille")) {
+            long before = experienceOf(iop);
+            iop.client().send("Au1");
+            assertThat(iop.readThrough("Au")).last().isEqualTo("Au1");
+            iop.attack(dummy);
+
+            iop.client().send("GA300" + PRESSURE + ';' + TestPlayer.TARGET_CELL);
+            String fightEnd = iop.readThrough("GE").getLast();
+
+            // Le gain est vide dans le tableau de fin, comme pour qui ne gagne rien.
+            assertThat(fightEnd).containsPattern("2;" + iop.id() + ";[^|]*;;;;");
+            assertThat(experienceOf(iop)).isEqualTo(before);
+        }
+    }
+
+    @Test
     void aWornItemRaisesTheDamage() throws Exception {
         world.update("INSERT INTO item_types (id, super_type_id, name) VALUES (9921, 10, 'Chapeau de force')");
         world.update("INSERT INTO item_templates (id, type_id, name, level, weight, price) "

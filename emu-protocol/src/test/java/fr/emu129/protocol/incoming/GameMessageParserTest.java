@@ -45,7 +45,15 @@ class GameMessageParserTest {
     }
 
     @Test
-    void parsesCharacteristicBoostsWithAndWithoutPoints() {
+    void parsesTheExperienceLock() {
+        assertThat(parser.parse("Au1")).isEqualTo(new GameRequest.ExperienceLock(true));
+        assertThat(parser.parse("Au0")).isEqualTo(new GameRequest.ExperienceLock(false));
+        assertThat(parser.parse("Au")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("Au50")).isInstanceOf(ClientMessage.Malformed.class);
+    }
+
+    @Test
+    void parsesCharacteristicBoostsOnceOrManyTimes() {
         assertThat(parser.parse("AB15")).isEqualTo(new GameRequest.CharacteristicBoost(15, OptionalInt.empty()));
         assertThat(parser.parse("AB15|995"))
                 .isEqualTo(new GameRequest.CharacteristicBoost(15, OptionalInt.of(995)));

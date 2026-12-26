@@ -14,11 +14,17 @@ public interface ProgressCharacterUseCase {
     boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic);
 
     /**
-     * Dépense d'un coup jusqu'à ce nombre de points dans une caractéristique ; le joueur reçoit une seule fiche à jour.
+     * Monte d'un coup une caractéristique jusqu'à ce nombre de crans ; le joueur reçoit une seule fiche à jour.
      *
      * @return false s'il n'avait pas de quoi monter d'un cran ou n'est pas en jeu
      */
-    boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic, int points);
+    boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic, int times);
+
+    /** S'il a verrouillé son expérience : il n'en gagne plus. */
+    boolean isExperienceLocked(CharacterId characterId);
+
+    /** Verrouille ou déverrouille son expérience. */
+    void lockExperience(CharacterId characterId, boolean locked);
 
     SpellBoostResult boostSpell(CharacterId characterId, int spellId);
 

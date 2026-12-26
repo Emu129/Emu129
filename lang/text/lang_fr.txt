@@ -2214,6 +2214,7 @@ YOUR_FRIENDS = "Tes amis";
 YOUR_FRIEND_LIST = "Ta liste d'amis";
 YOUR_GUILD = "Ta guilde";
 YOUR_INVENTORY = "Ton inventaire";
+YOUR_JOBS = "Tes métiers";
 YOUR_MOUNT = "Votre monture";
 YOUR_QUESTS = "Tes quêtes";
 YOUR_R_NEW_IN_GUILD = "Tu viens d'intégrer la guilde <b>%1</b>.";

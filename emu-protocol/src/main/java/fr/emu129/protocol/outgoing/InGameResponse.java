@@ -30,6 +30,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** Au : le personnage a verrouillé son expérience (1) ou non (0) (Dofus Retro). */
+    record ExperienceLock(boolean locked) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "Au" + (locked ? '1' : '0');
+        }
+    }
+
     /** SL : sorts connus, « id~niveau~case; » ; la case est une lettre (b = 1, c = 2…), « _ » hors barre. */
     record SpellList(List<Spell> spells) implements InGameResponse {
 

@@ -184,6 +184,19 @@ public final class JdbcCharacterRepository implements CharacterRepository {
                 .params(position.mapId(), position.cellId(), id.value()).update();
     }
 
+    @Override
+    public boolean isExperienceLocked(CharacterId id) {
+        return jdbc.sql("SELECT experience_locked FROM characters WHERE id = ?")
+                .param(id.value())
+                .query((row, index) -> row.getBoolean("experience_locked"))
+                .optional().orElse(false);
+    }
+
+    @Override
+    public void updateExperienceLock(CharacterId id, boolean locked) {
+        jdbc.sql("UPDATE characters SET experience_locked = ? WHERE id = ?").params(locked, id.value()).update();
+    }
+
     private static BaseCharacteristics baseCharacteristics(ResultSet row) throws SQLException {
         Map<Characteristic, Integer> values = new EnumMap<>(Characteristic.class);
         for (Characteristic characteristic : Characteristic.values()) {

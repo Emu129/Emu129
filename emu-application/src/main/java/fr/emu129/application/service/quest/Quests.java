@@ -306,9 +306,12 @@ public final class Quests implements QuestJournalUseCase {
         return true;
     }
 
-    /** Expérience donnée par une étape de quête ou par un PNJ au détour d'un dialogue de quête. */
+    /**
+     * Expérience donnée par une étape de quête ou par un PNJ au détour d'un dialogue de quête. Rien si le joueur a
+     * verrouillé la sienne.
+     */
     public void giveExperience(CharacterId characterId, long amount) {
-        if (amount > 0) {
+        if (amount > 0 && !progressions.isExperienceLocked(characterId)) {
             notify(characterId, new GameNotification.ExperienceGained(amount));
             progressions.gainExperience(characterId, amount);
         }

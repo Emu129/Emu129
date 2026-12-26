@@ -131,13 +131,13 @@ public final class Progressions {
 
     /**
      * Ajoute de l'expérience ; s'il passe un ou plusieurs niveaux, il les monte comme avec
-     * {@link #changeLevel}.
+     * {@link #changeLevel}. S'il a verrouillé son expérience, il n'en gagne pas.
      *
      * @return le personnage après le gain ; vide s'il n'existe pas
      */
     public Optional<PlayerCharacter> gainExperience(CharacterId id, long gained) {
         Optional<PlayerCharacter> found = find(id);
-        if (found.isEmpty() || gained <= 0) {
+        if (found.isEmpty() || gained <= 0 || isExperienceLocked(id)) {
             return found;
         }
         PlayerCharacter richer = found.get().gainingExperience(gained);
@@ -149,6 +149,15 @@ public final class Progressions {
             presence.find(id).ifPresent(this::showSheet);
         }
         return find(id);
+    }
+
+    /** S'il a verrouillé son expérience : il n'en gagne plus. */
+    public boolean isExperienceLocked(CharacterId id) {
+        return characters.isExperienceLocked(id);
+    }
+
+    public void lockExperience(CharacterId id, boolean locked) {
+        characters.updateExperienceLock(id, locked);
     }
 
     /** Enregistre la progression du personnage et la garde à jour dans sa présence en jeu. */

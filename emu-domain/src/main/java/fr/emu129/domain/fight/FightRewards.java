@@ -168,6 +168,11 @@ public final class FightRewards {
             items = Map.copyOf(items);
         }
 
+        /** Le même gain, pour un joueur qui a verrouillé son expérience. */
+        public Reward withoutExperience() {
+            return new Reward(0, kamas, items);
+        }
+
         /** Les objets dans un ordre stable, pour l'affichage. */
         public List<Map.Entry<Integer, Integer>> sortedItems() {
             List<Map.Entry<Integer, Integer>> sorted = new ArrayList<>(items.entrySet());

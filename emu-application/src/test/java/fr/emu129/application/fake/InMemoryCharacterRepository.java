@@ -3,9 +3,11 @@ package fr.emu129.application.fake;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.domain.account.AccountId;
@@ -20,6 +22,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 public final class InMemoryCharacterRepository implements CharacterRepository {
 
     private final List<PlayerCharacter> characters = new ArrayList<>();
+    private final Set<CharacterId> experienceLocks = new HashSet<>();
     private long nextId = 1;
 
     @Override
@@ -107,6 +110,20 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     @Override
     public void updateRestStart(CharacterId id, Optional<Instant> since) {
         since.ifPresentOrElse(start -> restStarts.put(id, start), () -> restStarts.remove(id));
+    }
+
+    @Override
+    public boolean isExperienceLocked(CharacterId id) {
+        return experienceLocks.contains(id);
+    }
+
+    @Override
+    public void updateExperienceLock(CharacterId id, boolean locked) {
+        if (locked) {
+            experienceLocks.add(id);
+        } else {
+            experienceLocks.remove(id);
+        }
     }
 
     public Optional<MapPosition> savedPosition(CharacterId id) {

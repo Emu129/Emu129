@@ -146,9 +146,11 @@ public final class Consumables {
                 inventories.showSheet(id);
             }
             case UseAction.GainExperience experience -> {
-                int gained = experience.roll(random);
-                notify(id, new GameNotification.ExperienceGained(gained));
-                progressions.gainExperience(id, gained);
+                if (!progressions.isExperienceLocked(id)) {
+                    int gained = experience.roll(random);
+                    notify(id, new GameNotification.ExperienceGained(gained));
+                    progressions.gainExperience(id, gained);
+                }
             }
             case UseAction.GainCharacteristic gain -> {
                 int points = gain.roll(random);

@@ -33,9 +33,19 @@ public final class ProgressCharacterService implements ProgressCharacterUseCase 
     }
 
     @Override
-    public boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic, int points) {
+    public boolean boostCharacteristic(CharacterId characterId, Characteristic characteristic, int times) {
         return boost(characterId, character -> character.boost(characteristic,
-                spellbooks.progressionOf(character).costs(), points));
+                spellbooks.progressionOf(character).costs(), times));
+    }
+
+    @Override
+    public boolean isExperienceLocked(CharacterId characterId) {
+        return progressions.isExperienceLocked(characterId);
+    }
+
+    @Override
+    public void lockExperience(CharacterId characterId, boolean locked) {
+        progressions.lockExperience(characterId, locked);
     }
 
     private boolean boost(CharacterId characterId, Function<PlayerCharacter, Optional<PlayerCharacter>> spending) {

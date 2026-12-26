@@ -93,18 +93,18 @@ public record PlayerCharacter(
     }
 
     /**
-     * Dépense d'un coup jusqu'à ce nombre de points dans une caractéristique, en changeant de palier au passage.
-     * Ce qui ne suffit pas pour le cran suivant n'est pas dépensé.
+     * Monte d'un coup une caractéristique jusqu'à ce nombre de crans, en changeant de palier au passage. Il s'arrête
+     * dès que ses points ne suffisent plus pour le cran suivant.
      *
      * @return vide s'il n'y a pas de quoi monter d'un seul cran
      */
-    public Optional<PlayerCharacter> boost(Characteristic characteristic, BoostCosts costs, int points) {
-        int budget = Math.min(points, progress.characteristicPoints());
+    public Optional<PlayerCharacter> boost(Characteristic characteristic, BoostCosts costs, int times) {
+        int budget = progress.characteristicPoints();
         int spent = 0;
         int gained = 0;
         int base = baseCharacteristics.get(characteristic);
         BoostCosts.Tier tier = costs.tierFor(characteristic, base);
-        while (tier.cost() <= budget - spent) {
+        for (int step = 0; step < times && tier.cost() <= budget - spent; step++) {
             spent += tier.cost();
             gained += tier.gain();
             tier = costs.tierFor(characteristic, base + gained);

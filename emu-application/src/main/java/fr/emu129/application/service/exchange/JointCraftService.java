@@ -213,7 +213,8 @@ public final class JointCraftService implements JointCraftUseCase {
     public boolean offerItem(CharacterId characterId, long itemId, int quantity) {
         synchronized (exchanges) {
             Optional<JointCraft> craft = openCraftOf(characterId);
-            craft.ifPresent(found -> itemOf(characterId, itemId).filter(item -> hasRoomFor(found, item))
+            craft.ifPresent(found -> inventories.findToHandOver(characterId, inventories.of(characterId), itemId)
+                    .filter(item -> hasRoomFor(found, item))
                     .ifPresent(item -> {
                         TradeOffer offer = found.ingredientsOf(characterId);
                         changeIngredients(found, characterId, item,

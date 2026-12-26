@@ -74,6 +74,8 @@ final class InGameHandler {
     static final String LIVING_ITEM_NOT_HUNGRY_MESSAGE_ID = "1163";
     /** « Votre familier prend la ressource, la renifle un peu, ne semble pas convaincu et vous la rend. » */
     static final String PET_DISLIKES_FOOD_MESSAGE_ID = "153";
+    /** « Cet objet est marqué comme favori… » (ERROR_900, ajouté à nos textes). */
+    static final String FAVORITE_ITEM_MESSAGE_ID = "1900";
     /** « Vous êtes trop chargé. Jetez quelques objets afin de pouvoir bouger. » */
     static final String OVERLOADED_MESSAGE_ID = "112";
     /** Une seule action à la fois hors combat : son numéro est toujours 0, comme sur le serveur officiel. */
@@ -346,10 +348,12 @@ final class InGameHandler {
                     useCases.livingItems().changeSkin(character.id(), change.itemId(), change.skin()));
             case GameRequest.ItemDestruction destruction -> refuseIfNeeded(
                     useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
+            case GameRequest.ItemFavorite mark -> refuseIfNeeded(
+                    useCases.manageInventory().markFavorite(character.id(), mark.itemId(), mark.favorite()));
             case GameRequest.ItemUse use -> {
                 if (inGame) {
-                    refuseIfNeeded(useCases.manageInventory().useItem(character.id(), use.itemId(), use.targetId(),
-                            use.cellId()));
+                    refuseIfNeeded(useCases.manageInventory().useItems(character.id(), use.itemId(), use.targetId(),
+                            use.cellId(), use.quantity()));
                 }
             }
             case GameRequest.CharacteristicBoost boost -> boostCharacteristic(boost);
@@ -408,6 +412,8 @@ final class InGameHandler {
                     useCases.exchange().withdrawItem(character.id(), move.itemId(), move.quantity());
                 }
             }
+            case GameRequest.TransferAll transfer -> useCases.exchange().transferAll(character.id(),
+                    transfer.onlyStored(), transfer.itemIds());
             case GameRequest.PricedItemOffer offer -> {
                 // Une seule des deux fenêtres peut être ouverte ; l'autre ignore la demande.
                 auctions.sell(offer);
@@ -543,6 +549,7 @@ final class InGameHandler {
                 case LIVING_ITEM_HOST_NOT_EXCHANGEABLE -> Optional.of(LIVING_ITEM_HOST_NOT_EXCHANGEABLE_MESSAGE_ID);
                 case PET_DISLIKES_FOOD -> Optional.of(PET_DISLIKES_FOOD_MESSAGE_ID);
                 case LIVING_ITEM_NOT_HUNGRY -> Optional.of(LIVING_ITEM_NOT_HUNGRY_MESSAGE_ID);
+                case FAVORITE_ITEM -> Optional.of(FAVORITE_ITEM_MESSAGE_ID);
                 default -> Optional.empty();
             };
             if (errorMessage.isPresent()) {
@@ -554,7 +561,7 @@ final class InGameHandler {
                 case ALREADY_EQUIPPED -> InGameResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
                 case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE, USELESS, FORBIDDEN_ON_MAP,
                      LIVING_ITEM_NEEDS_HOST, LIVING_ITEM_HOST_NOT_EXCHANGEABLE, LIVING_ITEM_NOT_HUNGRY,
-                     PET_DISLIKES_FOOD ->
+                     PET_DISLIKES_FOOD, FAVORITE_ITEM ->
                         InGameResponse.ItemRefused.Reason.OTHER;
             }));
         }

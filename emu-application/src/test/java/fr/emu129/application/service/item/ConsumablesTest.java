@@ -199,6 +199,21 @@ class ConsumablesTest {
     }
 
     @Test
+    void severalLoavesAreEatenAtOnceUntilLifeIsFull() {
+        Item bread = give(BREAD, 5);
+        lives.setLifeLost(player.id(), 25);
+
+        assertThat(manage.useItems(player.id(), bread.id().value(), OptionalLong.empty(), OptionalInt.empty(), 2))
+                .isEqualTo(new InventoryResult.Done());
+        assertThat(quantityOf(BREAD)).isEqualTo(3);
+        assertThat(current().lifeLost()).isEqualTo(5);
+
+        assertThat(manage.useItems(player.id(), bread.id().value(), OptionalLong.empty(), OptionalInt.empty(), 3))
+                .isEqualTo(new InventoryResult.Done());
+        assertThat(quantityOf(BREAD)).as("one is enough").isEqualTo(2);
+    }
+
+    @Test
     void beerIsDrunkWithTheDrinkingEmote() {
         Item beer = give(BEER, 1);
         lives.setLifeLost(player.id(), 5);

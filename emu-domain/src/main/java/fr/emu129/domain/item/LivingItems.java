@@ -75,7 +75,7 @@ public final class LivingItems {
         }
         LivingItem state = LivingItem.of(host.get()).orElseThrow();
         Optional<Item> food = inventory.find(foodId);
-        if (food.isEmpty() || food.get().id().equals(hostId) || food.get().isEquipped()
+        if (food.isEmpty() || food.get().id().equals(hostId) || !food.get().canLeaveBag()
                 || food.get().template().typeId() != state.itemType() || LivingItem.isAlive(food.get())
                 || !exchangeable(food.get())) {
             return new Result.Refused(Reason.WRONG_FOOD);

@@ -107,6 +107,24 @@ public final class Inventory {
                 : List.of(new InventoryChange.QuantityChanged(id, item.quantity() - quantity)));
     }
 
+    /**
+     * Marque un équipement comme favori, ou retire la marque. Un objet du sac dont la marque change rejoint la pile
+     * identique s'il y en a une. Vide si l'objet n'existe pas ou n'est pas un équipement.
+     */
+    public Optional<List<InventoryChange>> markFavorite(ItemId id, boolean favorite) {
+        return find(id).filter(item -> item.template().superType().isEquipment()).map(item -> {
+            if (item.isFavorite() == favorite) {
+                return List.of();
+            }
+            List<ItemEffect> effects = item.effectsAsFavorite(favorite);
+            Optional<Item> stack = item.isEquipped() ? Optional.empty() : stackFor(item.template(), effects);
+            return stack.<List<InventoryChange>>map(identical -> List.of(
+                            new InventoryChange.QuantityChanged(identical.id(), identical.quantity() + item.quantity()),
+                            new InventoryChange.Deleted(id)))
+                    .orElseGet(() -> List.of(new InventoryChange.EffectsChanged(id, effects)));
+        });
+    }
+
     /** Comme {@link #move(ItemId, Optional, Wearer)}, pour un personnage dont on ne connaît que le niveau. */
     public MoveResult move(ItemId id, Optional<EquipmentSlot> target, Level level) {
         return move(id, target, Wearer.atLevel(level));

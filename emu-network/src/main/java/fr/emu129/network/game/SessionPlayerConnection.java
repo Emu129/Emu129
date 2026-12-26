@@ -167,6 +167,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     boosted.boost().effectId(), boosted.boost().spellId(), boosted.boost().value()));
             case GameNotification.ItemsReceived received -> sink.send(new ChatResponse.InfoMessage(ITEMS_RECEIVED,
                     received.quantity() + "~" + received.templateId()));
+            case GameNotification.FavoriteItemKept kept -> sink.send(new ChatResponse.InfoMessage(
+                    InGameHandler.FAVORITE_ITEM_MESSAGE_ID, ""));
             case GameNotification.ItemsGiven given -> sink.send(new ChatResponse.InfoMessage(ITEMS_GIVEN,
                     given.quantity() + "~" + given.templateId()));
             case GameNotification.QuestStarted started ->

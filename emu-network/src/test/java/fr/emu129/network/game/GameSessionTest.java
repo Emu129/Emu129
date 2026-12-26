@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
@@ -366,7 +367,23 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public InventoryResult useItems(CharacterId characterId, long itemId, OptionalLong targetId,
+                                                    OptionalInt cellId, int quantity) {
+                        exchanges.add("use " + itemId + "x" + quantity);
+                        return useItem(characterId, itemId, targetId, cellId);
+                    }
+
+                    @Override
+                    public InventoryResult markFavorite(CharacterId characterId, long itemId, boolean favorite) {
+                        exchanges.add("favorite " + itemId + ' ' + favorite);
+                        return new InventoryResult.Done();
+                    }
+
+                    @Override
                     public InventoryResult destroyItem(CharacterId characterId, long itemId, int quantity) {
+                        if (itemId == 97) {
+                            return new InventoryResult.Refused(InventoryResult.Reason.FAVORITE_ITEM);
+                        }
                         return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
                     }
 
@@ -468,6 +485,11 @@ class GameSessionTest {
                     @Override
                     public void offerItem(CharacterId characterId, long itemId, int quantity) {
                         exchanges.add("offer " + itemId + "x" + quantity);
+                    }
+
+                    @Override
+                    public void transferAll(CharacterId characterId, boolean onlyStored, Set<Long> itemIds) {
+                        exchanges.add("transfer " + (onlyStored ? "stored " : "all ") + itemIds);
                     }
 
                     @Override
@@ -1413,6 +1435,12 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("Im119");
         session.onMessage("Od12|1");
         assertThat(sink.last()).isEqualTo("OAE");
+        session.onMessage("Od97|1");
+        assertThat(sink.last()).as("a favorite is not destroyed").isEqualTo("Im1900");
+        session.onMessage("Ol12,1");
+        session.onMessage("ET2|9");
+        session.onMessage("OU77|||4");
+        assertThat(exchanges).containsExactly("favorite 12 true", "transfer stored [9]", "use 77x4");
         session.onMessage("Of12|6|40");
         assertThat(sink.last()).as("an obese living item refuses food").isEqualTo("Im1163");
         session.onMessage("Ox12|6");

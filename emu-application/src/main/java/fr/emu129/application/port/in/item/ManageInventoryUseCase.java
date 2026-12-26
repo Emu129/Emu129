@@ -24,6 +24,13 @@ public interface ManageInventoryUseCase {
      */
     InventoryResult useItem(CharacterId characterId, long itemId, OptionalLong targetId, OptionalInt cellId);
 
+    /** Comme {@link #useItem}, plusieurs fois de suite : on s'arrête dès qu'un exemplaire ne servirait plus à rien. */
+    InventoryResult useItems(CharacterId characterId, long itemId, OptionalLong targetId, OptionalInt cellId,
+                             int quantity);
+
+    /** Marque un équipement comme favori, ou retire la marque : un favori ne se détruit pas et reste dans le sac. */
+    InventoryResult markFavorite(CharacterId characterId, long itemId, boolean favorite);
+
     /** Un objet qu'on utilise sur soi. */
     default InventoryResult useItem(CharacterId characterId, long itemId) {
         return useItem(characterId, itemId, OptionalLong.empty(), OptionalInt.empty());

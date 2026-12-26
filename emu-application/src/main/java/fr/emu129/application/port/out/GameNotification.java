@@ -226,6 +226,10 @@ public sealed interface GameNotification {
     record ItemsGiven(int templateId, int quantity) implements GameNotification {
     }
 
+    /** Un objet favori ne quitte pas l'inventaire et ne se détruit pas. */
+    record FavoriteItemKept() implements GameNotification {
+    }
+
     /** « Nouvelle quête : %1 ». */
     record QuestStarted(int questId) implements GameNotification {
     }

@@ -57,6 +57,11 @@ public enum ItemSuperType {
         return slots.contains(slot);
     }
 
+    /** Équipement : ce qui se porte, et qu'on peut donc marquer comme favori. */
+    public boolean isEquipment() {
+        return !slots.isEmpty();
+    }
+
     public static Optional<ItemSuperType> fromId(int id) {
         return Arrays.stream(values()).filter(type -> type.id == id).findFirst();
     }

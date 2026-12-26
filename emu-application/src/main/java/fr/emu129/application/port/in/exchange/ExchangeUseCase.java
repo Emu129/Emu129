@@ -1,5 +1,7 @@
 package fr.emu129.application.port.in.exchange;
 
+import java.util.Set;
+
 import fr.emu129.domain.character.CharacterId;
 
 /**
@@ -52,6 +54,14 @@ public interface ExchangeUseCase {
 
     /** Pose des exemplaires d'un objet du sac sur la table, ou les dépose dans le coffre. */
     void offerItem(CharacterId characterId, long itemId, int quantity);
+
+    /**
+     * Dépose d'un coup ces objets du sac dans le coffre ouvert, sauf ce qui est porté ou favori. Sans effet si aucun
+     * coffre n'est ouvert.
+     *
+     * @param onlyStored seulement les modèles dont le coffre a déjà des exemplaires
+     */
+    void transferAll(CharacterId characterId, boolean onlyStored, Set<Long> itemIds);
 
     /** Reprend des exemplaires posés sur la table, ou les retire du coffre. */
     void withdrawItem(CharacterId characterId, long itemId, int quantity);

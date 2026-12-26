@@ -48,6 +48,21 @@ class InventoryTest {
     private static final List<ItemEffect> VITALITY = List.of(ItemEffect.fixed(125, 10));
 
     @Test
+    void markingAFavoriteOnlyChangesTheMark() {
+        List<ItemEffect> marked = List.of(ItemEffect.fixed(125, 10), ItemEffect.fixed(Item.FAVORITE_EFFECT, 1));
+        Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT, VITALITY),
+                item(2, HAT, 2, null, marked), item(3, HAT, 4, null, VITALITY)));
+
+        assertThat(inventory.markFavorite(new ItemId(1), true)).contains(
+                List.of(new InventoryChange.EffectsChanged(new ItemId(1), marked)));
+        assertThat(inventory.markFavorite(new ItemId(2), true)).contains(List.of());
+        assertThat(inventory.markFavorite(new ItemId(2), false)).as("joins the identical stack").contains(
+                List.of(new InventoryChange.QuantityChanged(new ItemId(3), 6),
+                        new InventoryChange.Deleted(new ItemId(2))));
+        assertThat(inventory.markFavorite(new ItemId(9), true)).isEmpty();
+    }
+
+    @Test
     void appliesACosmeticToTheItemWornInTheSameSlot() {
         Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT, VITALITY),
                 item(2, CROW_HAT, 2, null, List.of())));

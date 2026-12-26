@@ -3,6 +3,7 @@ package fr.emu129.protocol.incoming;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import java.util.Set;
 
 import fr.emu129.protocol.codec.PathCodec;
 
@@ -267,12 +268,31 @@ public sealed interface GameRequest extends ClientMessage {
     }
 
     /**
-     * OU id[|cible[|cellule]] : utiliser un objet du sac, sur soi, sur un autre joueur ou sur une cellule visée
-     * (fée d'artifice).
+     * OU id[|cible[|cellule[|quantité]]] : utiliser un objet du sac, sur soi, sur un autre joueur ou sur une cellule
+     * visée (fée d'artifice), une ou plusieurs fois de suite (Dofus Retro).
      */
-    record ItemUse(long itemId, OptionalLong targetId, OptionalInt cellId) implements GameRequest {
+    record ItemUse(long itemId, OptionalLong targetId, OptionalInt cellId, int quantity) implements GameRequest {
+        public ItemUse(long itemId, OptionalLong targetId, OptionalInt cellId) {
+            this(itemId, targetId, cellId, 1);
+        }
+
         public ItemUse(long itemId) {
             this(itemId, OptionalLong.empty(), OptionalInt.empty());
+        }
+    }
+
+    /** Ol id,1 ou Ol id,0 : marquer un objet comme favori, ou retirer la marque (Dofus Retro). */
+    record ItemFavorite(long itemId, boolean favorite) implements GameRequest {
+    }
+
+    /**
+     * ET 1|objets ou ET 2|objets : déposer d'un coup ces objets du sac dans le coffre ouvert, ou seulement ceux qui
+     * s'y trouvent déjà. Dofus Retro y donne des familles d'objets ; notre client donne ceux qu'il montre, car ses
+     * filtres (runes, pierres d'âme, objets d'apparat) ne sont pas tous des familles.
+     */
+    record TransferAll(boolean onlyStored, Set<Long> itemIds) implements GameRequest {
+        public TransferAll {
+            itemIds = Set.copyOf(itemIds);
         }
     }
 

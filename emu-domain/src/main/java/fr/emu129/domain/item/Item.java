@@ -40,6 +40,11 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
      * sous l'inventaire le panneau qui propose de le dissocier.
      */
     public static final int SKIN_EFFECT = LivingItem.SKIN_EFFECT;
+    /**
+     * Marque d'un objet favori, comme dans Dofus Retro : le client la lit dans les effets de l'objet. Un favori ne peut
+     * ni être détruit ni quitter l'inventaire.
+     */
+    public static final int FAVORITE_EFFECT = 2155;
     private static final int HIT_REMOVES_ACTION_POINTS = 101;
     private static final int HIT_REMOVES_MOVEMENT_POINTS = 127;
     private static final Set<Integer> ASSOCIATION_EFFECTS = Set.of(APPEARANCE_EFFECT,
@@ -89,6 +94,25 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
 
     public boolean isEquipped() {
         return slot.isPresent();
+    }
+
+    public boolean isFavorite() {
+        return effects.stream().anyMatch(effect -> effect.effectId() == FAVORITE_EFFECT);
+    }
+
+    /** Dans le sac, et libre d'en sortir : ni porté, ni favori. */
+    public boolean canLeaveBag() {
+        return !isEquipped() && !isFavorite();
+    }
+
+    /** Les effets de l'objet une fois marqué favori, ou une fois la marque retirée. */
+    public List<ItemEffect> effectsAsFavorite(boolean favorite) {
+        List<ItemEffect> result = new ArrayList<>(effects.stream()
+                .filter(effect -> effect.effectId() != FAVORITE_EFFECT).toList());
+        if (favorite) {
+            result.add(ItemEffect.fixed(FAVORITE_EFFECT, 1));
+        }
+        return result;
     }
 
     /** Friandise mangée, dont les bonus comptent encore pour quelques combats. */

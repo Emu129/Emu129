@@ -18,7 +18,6 @@ import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
-import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.MountResponse;
 import fr.emu129.protocol.outgoing.ParkMountView;
@@ -176,7 +175,10 @@ final class MountHandler {
             case GameRequest.MountRequest.FeedIn meal -> report(meal, inPlace(meal.place(), meal.mountId(),
                     place -> mounts.feedIn(characterId, place, new MountId(meal.mountId()), meal.foodId(),
                             meal.quantity())));
-            case GameRequest.MountRequest.CastrateIn castration -> tellNoCastration();
+            case GameRequest.MountRequest.CastrateIn castration -> report(castration,
+                    inPlace(castration.place(), castration.mountId(),
+                            place -> mounts.castrateIn(characterId, place, new MountId(castration.mountId()))));
+            case GameRequest.MountRequest.Castrate castration -> report(castration, mounts.castrate(characterId));
         }
     }
 
@@ -190,12 +192,6 @@ final class MountHandler {
             sink.send(new MountResponse.AlreadyEquipped());
         }
         report(move, result != MountUseCase.MoveResult.REFUSED);
-    }
-
-    /** La castration attend la reproduction (EMU129-175). */
-    private void tellNoCastration() {
-        sink.send(new ChatResponse.ServerNotice("La castration des dragodindes n'est pas encore disponible.",
-                InGameHandler.COMMAND_COLOR));
     }
 
     private static boolean inPlace(int place, long mountId, Predicate<MountPlace> action) {

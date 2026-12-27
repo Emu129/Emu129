@@ -15,5 +15,15 @@ public enum MountMessage {
     /** Elle ne mange pas de ça. */
     REFUSES_FOOD,
     /** Les objets d'un enclos de la cité ne se retirent pas. */
-    PUBLIC_PARK_UNCHANGEABLE
+    PUBLIC_PARK_UNCHANGEABLE,
+    /** Une femelle vient de mettre bas. */
+    ONE_BIRTH,
+    /** Paramètre : le nombre de petits. */
+    SEVERAL_BIRTHS,
+    /** Le joueur est venu trop tard : les petits n'ont pas survécu. */
+    LITTER_LOST,
+    /** Paramètres : son nom, les coordonnées de l'enclos. */
+    WILD_MALE_FLED,
+    /** Paramètre : son nom. */
+    WILD_FEMALE_FLED
 }

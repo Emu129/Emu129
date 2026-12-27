@@ -119,6 +119,11 @@ class AchievementJournalTest {
         assertThat(progress(new Goal.ConsumeItems(Set.of(8168), 5), new Deed.ItemConsumed(8168),
                 new Deed.ItemConsumed(1))).isEqualTo(1);
         assertThat(progress(new Goal.FreeMounts(1), new Deed.MountFreed())).isEqualTo(1);
+        assertThat(progress(new Goal.CastrateMounts(1), new Deed.MountCastrated())).isEqualTo(1);
+        assertThat(progress(new Goal.MateMounts(1), new Deed.MountMated())).isEqualTo(1);
+        assertThat(progress(new Goal.BreedMounts(10), new Deed.MountBorn(38))).isEqualTo(1);
+        assertThat(progress(new Goal.BreedMount(38), new Deed.MountBorn(38))).isEqualTo(1);
+        assertThat(progress(new Goal.BreedMount(33), new Deed.MountBorn(38))).isZero();
         assertThat(progress(new Goal.OutOfReach(27, 1), new Deed.LevelReached(200))).isZero();
     }
 }

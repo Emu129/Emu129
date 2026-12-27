@@ -20,8 +20,10 @@ import fr.emu129.domain.world.PathStep;
  * @param cellId où elle s'arrête
  * @param facing où elle regarde
  * @param object cellule de l'objet d'élevage qui l'a arrêtée
+ * @param met    cellule de l'autre dragodinde qui l'a arrêtée
  */
-public record PaddockWalk(Optional<MovementPath> path, int cellId, Orientation facing, OptionalInt object) {
+public record PaddockWalk(Optional<MovementPath> path, int cellId, Orientation facing, OptionalInt object,
+                          OptionalInt met) {
 
     /** Une dragodinde avance dans les diagonales de l'écran, comme les groupes de monstres. */
     public static final List<Orientation> DIRECTIONS = List.of(Orientation.SOUTH_EAST, Orientation.SOUTH_WEST,
@@ -31,6 +33,7 @@ public record PaddockWalk(Optional<MovementPath> path, int cellId, Orientation f
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(facing, "facing");
         Objects.requireNonNull(object, "object");
+        Objects.requireNonNull(met, "met");
     }
 
     /**
@@ -42,9 +45,14 @@ public record PaddockWalk(Optional<MovementPath> path, int cellId, Orientation f
                                  Set<Integer> objects, Set<Integer> occupied) {
         int current = start;
         OptionalInt object = OptionalInt.empty();
+        OptionalInt met = OptionalInt.empty();
         for (int i = 0; i < steps; i++) {
             int next = direction.neighbourOf(current, layout.width());
-            if (!layout.areNeighbours(current, next) || occupied.contains(next)) {
+            if (!layout.areNeighbours(current, next)) {
+                break;
+            }
+            if (occupied.contains(next)) {
+                met = OptionalInt.of(next);
                 break;
             }
             if (objects.contains(next)) {
@@ -58,7 +66,7 @@ public record PaddockWalk(Optional<MovementPath> path, int cellId, Orientation f
         }
         Optional<MovementPath> path = current == start ? Optional.empty()
                 : Optional.of(new MovementPath(start, List.of(new PathStep(direction, current))));
-        return new PaddockWalk(path, current, direction, object);
+        return new PaddockWalk(path, current, direction, object, met);
     }
 
     /** La diagonale qui rapproche le plus de cette cellule. */

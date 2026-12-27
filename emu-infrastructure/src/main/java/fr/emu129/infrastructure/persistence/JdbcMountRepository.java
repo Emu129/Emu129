@@ -3,10 +3,12 @@ package fr.emu129.infrastructure.persistence;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,12 +18,15 @@ import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.mount.Ancestry;
+import fr.emu129.domain.mount.Breeding;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountGauges;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.mount.Pregnancy;
 
 /**
  * Dragodindes des personnages, dans la sauvegarde ; leurs races viennent de la base monde. SQL standard
@@ -32,7 +37,8 @@ public final class JdbcMountRepository implements MountRepository {
     private static final Logger LOGGER = LoggerFactory.getLogger(JdbcMountRepository.class);
     private static final String COLUMNS = """
             id, character_id, model_id, name, gender, level, experience, place, park_map_id, ridden, chameleon,
-            park_cell_id, energy, maturity, stamina, love, serenity, tiredness, tired_since""";
+            park_cell_id, energy, maturity, stamina, love, serenity, tiredness, tired_since,
+            castrated, reproductions, ancestors, pregnant_since, father_model_id, father_ancestors""";
 
     private final JdbcClient jdbc;
     private final MountCatalog catalog;
@@ -103,16 +109,23 @@ public final class JdbcMountRepository implements MountRepository {
 
     @Override
     public void update(Mount mount) {
+        Optional<Pregnancy> pregnancy = mount.breeding().pregnancy();
         jdbc.sql("""
                         UPDATE mounts SET character_id = ?, name = ?, level = ?, experience = ?, place = ?,
                             park_map_id = ?, ridden = ?, chameleon = ?, park_cell_id = ?, energy = ?, maturity = ?,
-                            stamina = ?, love = ?, serenity = ?, tiredness = ?, tired_since = ?
+                            stamina = ?, love = ?, serenity = ?, tiredness = ?, tired_since = ?,
+                            castrated = ?, reproductions = ?, ancestors = ?, pregnant_since = ?, father_model_id = ?,
+                            father_ancestors = ?
                         WHERE id = ?""")
                 .params(mount.owner().value(), mount.name(), mount.level(), mount.experience(), storedPlace(mount.place()),
                         orNull(mount.parkMapId()), mount.ridden(), mount.chameleon(), orNull(mount.parkCellId()),
                         mount.gauges().energy(), mount.gauges().maturity(), mount.gauges().stamina(),
                         mount.gauges().love(), mount.gauges().serenity(), mount.gauges().tiredness(),
-                        mount.gauges().tiredSince().getEpochSecond(), mount.id().value())
+                        mount.gauges().tiredSince().getEpochSecond(), mount.breeding().castrated(),
+                        mount.breeding().reproductions(), write(mount.breeding().ancestry()),
+                        pregnancy.map(expected -> expected.since().getEpochSecond()).orElse(null),
+                        pregnancy.map(Pregnancy::fatherRace).orElse(null),
+                        pregnancy.map(expected -> write(expected.fatherAncestry())).orElse(null), mount.id().value())
                 .update();
     }
 
@@ -167,7 +180,26 @@ public final class JdbcMountRepository implements MountRepository {
         return Optional.of(new Mount(new MountId(id), new CharacterId(row.getLong("character_id")), model.get(),
                 row.getString("name"), Gender.fromId(row.getInt("gender")).orElse(Gender.MALE), row.getInt("level"),
                 row.getLong("experience"), place, park,
-                row.getBoolean("ridden"), row.getBoolean("chameleon"), parkCell, gauges));
+                row.getBoolean("ridden"), row.getBoolean("chameleon"), parkCell, gauges, toBreeding(row)));
+    }
+
+    private static Breeding toBreeding(ResultSet row) throws SQLException {
+        long since = row.getLong("pregnant_since");
+        Optional<Pregnancy> pregnancy = row.wasNull() ? Optional.empty()
+                : Optional.of(new Pregnancy(Instant.ofEpochSecond(since), row.getInt("father_model_id"),
+                read(row.getString("father_ancestors"))));
+        return new Breeding(row.getBoolean("castrated"), row.getInt("reproductions"), read(row.getString("ancestors")),
+                pregnancy);
+    }
+
+    private static String write(Ancestry ancestry) {
+        return ancestry.equals(Ancestry.UNKNOWN) ? null
+                : ancestry.races().stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    private static Ancestry read(String races) {
+        return races == null ? Ancestry.UNKNOWN
+                : new Ancestry(Arrays.stream(races.split(",")).map(Integer::valueOf).toList());
     }
 
     private static OptionalInt optionalInt(ResultSet row, String column) throws SQLException {

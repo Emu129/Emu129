@@ -169,7 +169,7 @@ class NpcServicesJourneyTest extends QuestPlaythroughTest {
 
     @Test
     void snoriNairbEnrolsPlayersForBothCities() throws Exception {
-        try (TestPlayer player = newPlayer("Recrue", IOP)) {
+        try (TestPlayer player = newPlayer("Enrolee", IOP)) {
             talk(player, SNORI, 6169);
             answer(player, 6169, 6016, 6659);
             answer(player, 6659, 6033, 6667);

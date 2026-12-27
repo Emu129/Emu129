@@ -379,6 +379,14 @@ public sealed interface GameRequest extends ClientMessage {
     record ExchangeItemMove(boolean added, long itemId, int quantity) implements GameRequest {
     }
 
+    /** EMO-objet|quantité-objet|quantité… : plusieurs objets posés ou repris d'un coup. */
+    record ExchangeItemMoves(List<ExchangeItemMove> moves) implements GameRequest {
+
+        public ExchangeItemMoves {
+            moves = List.copyOf(moves);
+        }
+    }
+
     /**
      * EMO+ objet|quantité|prix : mise en vente. La quantité est le numéro de la taille du lot (1 à 3) dans un hôtel
      * de vente ; dans son magasin, 0 change le prix d'un objet qui y est déjà.

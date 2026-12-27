@@ -201,6 +201,9 @@ class GameMessageParserTest {
         assertThat(parser.parse("EMO+12|2|1500")).isEqualTo(new GameRequest.PricedItemOffer(12, 2, 1500));
         assertThat(parser.parse("EMO+12|2|x")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("EMO-12|1")).isEqualTo(new GameRequest.ExchangeItemMove(false, 12, 1));
+        assertThat(parser.parse("EMO-12|1-13|10")).isEqualTo(new GameRequest.ExchangeItemMoves(List.of(
+                new GameRequest.ExchangeItemMove(false, 12, 1), new GameRequest.ExchangeItemMove(false, 13, 10))));
+        assertThat(parser.parse("EMO-12|1-13")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("EHT33")).isEqualTo(new GameRequest.AuctionRequest.BrowseType(33));
         assertThat(parser.parse("EHl468")).isEqualTo(new GameRequest.AuctionRequest.BrowseTemplate(468));
         assertThat(parser.parse("EHP468")).isEqualTo(new GameRequest.AuctionRequest.AveragePrice(468));

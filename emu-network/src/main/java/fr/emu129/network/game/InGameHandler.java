@@ -405,16 +405,8 @@ final class InGameHandler {
                             : useCases.exchange().buy(character.id(), buy.itemId(), buy.quantity())));
             case GameRequest.ShopSell sell -> sink.send(new InGameResponse.ShopSold(
                     useCases.exchange().sell(character.id(), sell.itemId(), sell.quantity())));
-            case GameRequest.ExchangeItemMove move -> {
-                if (jointCrafts.move(move)) {
-                    LOGGER.trace("Joint craft changed");
-                } else if (move.added()) {
-                    useCases.exchange().offerItem(character.id(), move.itemId(), move.quantity());
-                } else if (!auctions.withdraw(move.itemId())
-                        && !merchants.withdraw(move.itemId(), move.quantity())) {
-                    useCases.exchange().withdrawItem(character.id(), move.itemId(), move.quantity());
-                }
-            }
+            case GameRequest.ExchangeItemMove move -> moveExchangeItem(move);
+            case GameRequest.ExchangeItemMoves batch -> batch.moves().forEach(this::moveExchangeItem);
             case GameRequest.TransferAll transfer -> useCases.exchange().transferAll(character.id(),
                     transfer.onlyStored(), transfer.itemIds());
             case GameRequest.PricedItemOffer offer -> {
@@ -892,6 +884,16 @@ final class InGameHandler {
             sink.send(new InGameResponse.ZaapSaved(mapId));
             sink.send(new ChatResponse.InfoMessage(POSITION_SAVED_MESSAGE_ID, ""));
         });
+    }
+
+    private void moveExchangeItem(GameRequest.ExchangeItemMove move) {
+        if (jointCrafts.move(move)) {
+            LOGGER.trace("Joint craft changed");
+        } else if (move.added()) {
+            useCases.exchange().offerItem(character.id(), move.itemId(), move.quantity());
+        } else if (!auctions.withdraw(move.itemId()) && !merchants.withdraw(move.itemId(), move.quantity())) {
+            useCases.exchange().withdrawItem(character.id(), move.itemId(), move.quantity());
+        }
     }
 
     private void travelByZaap(int mapId) {

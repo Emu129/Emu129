@@ -298,7 +298,9 @@ final class InGameMapper {
 
     static AuctionResponse.LineView toLineView(AuctionLine line) {
         return new AuctionResponse.LineView(line.id(), toEffects(line.effects()), Arrays.stream(LotSize.values())
-                .map(lot -> line.priceOf(lot).map(OptionalLong::of).orElse(OptionalLong.empty()))
+                .map(lot -> line.priceOf(lot)
+                        .map(price -> new AuctionResponse.PriceView(OptionalLong.of(price), line.ownLots().contains(lot)))
+                        .orElse(AuctionResponse.PriceView.NONE))
                 .toList());
     }
 

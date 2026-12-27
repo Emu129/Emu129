@@ -30,7 +30,7 @@ public interface AuctionUseCase {
     /** Modèles de ce type en vente ; vide hors de la fenêtre d'achat ou si l'hôtel ne prend pas ce type. */
     Optional<List<Integer>> browseType(CharacterId characterId, int itemTypeId);
 
-    /** Lignes de ce modèle ; vide hors de la fenêtre d'achat ou si l'hôtel ne prend pas son type. */
+    /** Lignes de ce modèle, à l'achat comme à la vente ; vide si l'hôtel ne prend pas son type. */
     Optional<List<AuctionLine>> browseTemplate(CharacterId characterId, int templateId);
 
     /** Prix moyen d'un exemplaire dans l'hôtel ; vide sans vente récente. */

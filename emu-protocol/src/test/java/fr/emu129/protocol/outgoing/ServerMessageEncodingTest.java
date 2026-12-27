@@ -84,12 +84,13 @@ class ServerMessageEncodingTest {
         assertThat(new AuctionResponse.TemplateChanged(true, 468).encode()).isEqualTo("EHM+468");
         assertThat(new AuctionResponse.TemplateChanged(false, 468).encode()).isEqualTo("EHM-468");
         AuctionResponse.LineView line = new AuctionResponse.LineView(4, List.of(new ItemView.Effect(125, 7, 7)),
-                List.of(OptionalLong.of(9), OptionalLong.empty(), OptionalLong.of(800)));
+                List.of(new AuctionResponse.PriceView(OptionalLong.of(9), true), AuctionResponse.PriceView.NONE,
+                        new AuctionResponse.PriceView(OptionalLong.of(800), false)));
         assertThat(new AuctionResponse.LineList(2411, List.of()).encode()).isEqualTo("EHl2411");
         assertThat(new AuctionResponse.LineList(2411, List.of(line)).encode())
-                .isEqualTo("EHl2411|4;7d#7#0#0#0d0+7;9;;800");
+                .isEqualTo("EHl2411|4;7d#7#0#0#0d0+7;9,1;;800");
         assertThat(new AuctionResponse.LineChanged(2411, line).encode())
-                .isEqualTo("EHm+4|2411|7d#7#0#0#0d0+7|9||800");
+                .isEqualTo("EHm+4|2411|7d#7#0#0#0d0+7|9,1||800");
         assertThat(new AuctionResponse.LineRemoved(4).encode()).isEqualTo("EHm-4");
         assertThat(new AuctionResponse.AveragePrice(2411, 95).encode()).isEqualTo("EHP2411|95");
         assertThat(new AuctionResponse.SearchResult(true).encode()).isEqualTo("EHSK");

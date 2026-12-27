@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -11,6 +12,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import fr.emu129.application.port.in.exchange.AuctionOpening;
@@ -180,11 +183,12 @@ public final class AuctionService implements AuctionUseCase {
     @Override
     public Optional<List<AuctionLine>> browseTemplate(CharacterId characterId, int templateId) {
         synchronized (exchanges) {
-            return visitOf(characterId, visit -> !visit.selling()
-                    && templates.findById(templateId).filter(visit.house()::acceptsType).isPresent())
+            return visitOf(characterId,
+                    visit -> templates.findById(templateId).filter(visit.house()::acceptsType).isPresent())
                     .map(visit -> {
                         visit.browseTemplate(templateId);
-                        return linesOf(visit.house().mapId(), templateId);
+                        return linesOf(visit.house().mapId(), templateId,
+                                accountOf(presence.find(characterId).orElseThrow()));
                     });
         }
     }
@@ -314,22 +318,27 @@ public final class AuctionService implements AuctionUseCase {
         }
     }
 
-    /** Montre la ligne de ce lot dans son nouvel état à ceux qui regardent son modèle. */
+    /** Montre la ligne de ce lot dans son nouvel état à ceux qui regardent son modèle, vendeurs compris. */
     private void showLine(AuctionListing listing) {
         int templateId = listing.template().id();
         int lineId = lineIdOf(new LineKey(templateId, listing.effects()));
-        AuctionEvent event = linesOf(listing.houseMapId(), templateId).stream()
-                .filter(line -> line.id() == lineId)
-                .findFirst()
-                .<AuctionEvent>map(AuctionEvent.LineChanged::new)
-                .orElseGet(() -> new AuctionEvent.LineRemoved(lineId));
-        tellBuyers(listing.houseMapId(), visit -> visit.showsTemplate(templateId), event);
+        tellVisitors(listing.houseMapId(), visit -> visit.showsTemplate(templateId),
+                viewer -> linesOf(listing.houseMapId(), templateId, accountOf(viewer)).stream()
+                        .filter(line -> line.id() == lineId)
+                        .findFirst()
+                        .<AuctionEvent>map(AuctionEvent.LineChanged::new)
+                        .orElseGet(() -> new AuctionEvent.LineRemoved(lineId)));
     }
 
     private void tellBuyers(int houseMapId, Predicate<AuctionVisit> interested, AuctionEvent event) {
+        tellVisitors(houseMapId, visit -> !visit.selling() && interested.test(visit), viewer -> event);
+    }
+
+    private void tellVisitors(int houseMapId, Predicate<AuctionVisit> interested,
+                              Function<OnlinePlayer, AuctionEvent> eventFor) {
         exchanges.occupiedWith(AuctionVisit.class).forEach((characterId, visit) -> {
-            if (!visit.selling() && visit.house().mapId() == houseMapId && interested.test(visit)) {
-                presence.find(characterId).ifPresent(player -> send(player, event));
+            if (visit.house().mapId() == houseMapId && interested.test(visit)) {
+                presence.find(characterId).ifPresent(player -> send(player, eventFor.apply(player)));
             }
         });
     }
@@ -339,7 +348,7 @@ public final class AuctionService implements AuctionUseCase {
     }
 
     /** Regroupe les lots d'un modèle par exemplaires identiques, avec le meilleur prix de chaque taille. */
-    private List<AuctionLine> linesOf(int houseMapId, int templateId) {
+    private List<AuctionLine> linesOf(int houseMapId, int templateId, AccountId viewer) {
         Map<LineKey, List<AuctionListing>> groups = new LinkedHashMap<>();
         for (AuctionListing listing : auctions.findByTemplate(houseMapId, templateId)) {
             groups.computeIfAbsent(new LineKey(templateId, listing.effects()), key -> new ArrayList<>()).add(listing);
@@ -348,7 +357,11 @@ public final class AuctionService implements AuctionUseCase {
         groups.forEach((key, listings) -> {
             Map<LotSize, Long> prices = new EnumMap<>(LotSize.class);
             listings.forEach(listing -> prices.merge(listing.lot(), listing.price(), Math::min));
-            lines.add(new AuctionLine(lineIdOf(key), listings.getFirst().template(), key.effects(), prices));
+            Set<LotSize> ownLots = EnumSet.noneOf(LotSize.class);
+            listings.stream()
+                    .filter(listing -> listing.seller().equals(viewer) && listing.price() == prices.get(listing.lot()))
+                    .forEach(listing -> ownLots.add(listing.lot()));
+            lines.add(new AuctionLine(lineIdOf(key), listings.getFirst().template(), key.effects(), prices, ownLots));
         });
         return lines;
     }

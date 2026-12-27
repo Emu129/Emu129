@@ -3,6 +3,7 @@ package fr.emu129.network.game;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.domain.character.CharacterId;
@@ -20,8 +21,10 @@ final class FakeMountUseCase implements MountUseCase {
     Optional<MountSheet> equipped = Optional.empty();
     Optional<MountPark> park = Optional.empty();
     List<MountSheet> stable = List.of();
+    List<MountSheet> parked = List.of();
     List<MountSheet> certified = List.of();
-    MountStorageCounts counts = new MountStorageCounts(0, 5, 0, 0, 0);
+    ParkView view = ParkView.EMPTY;
+    MountStorageCounts counts = new MountStorageCounts(0, 0, 5, 0, 0, 0);
     MoveResult move = MoveResult.MOVED;
     RideResult ride = RideResult.REFUSED;
     ExperienceShare share = ExperienceShare.NONE;
@@ -38,7 +41,7 @@ final class FakeMountUseCase implements MountUseCase {
 
     @Override
     public ParkOpening openPark(CharacterId characterId) {
-        return park.<ParkOpening>map(found -> new ParkOpening.Opened(found, stable, certified, counts))
+        return park.<ParkOpening>map(found -> new ParkOpening.Opened(found, stable, parked, certified, counts))
                 .orElseGet(() -> new ParkOpening.Refused("no park"));
     }
 
@@ -62,6 +65,43 @@ final class FakeMountUseCase implements MountUseCase {
     @Override
     public boolean freeIn(CharacterId characterId, MountPlace place, MountId mountId) {
         calls.add("free in " + place + " " + mountId.value());
+        return true;
+    }
+
+    @Override
+    public ParkView lookAtPark(CharacterId characterId) {
+        return view;
+    }
+
+    @Override
+    public int stirParkedMounts() {
+        return 0;
+    }
+
+    @Override
+    public void callParkedMount(CharacterId characterId, int emoteId) {
+        calls.add("call " + emoteId);
+    }
+
+    @Override
+    public Optional<MountSheet> describeParked(CharacterId characterId, MountId mountId) {
+        return parked.stream().filter(sheet -> sheet.mount().id().equals(mountId)).findFirst();
+    }
+
+    @Override
+    public boolean useBreedingItem(CharacterId characterId, long itemId, OptionalInt cellId) {
+        return false;
+    }
+
+    @Override
+    public boolean feedEquipped(CharacterId characterId, long foodId, int quantity) {
+        calls.add("feed " + foodId + " x" + quantity);
+        return true;
+    }
+
+    @Override
+    public boolean feedIn(CharacterId characterId, MountPlace place, MountId mountId, long foodId, int quantity) {
+        calls.add("feed in " + place + " " + mountId.value() + " " + foodId + " x" + quantity);
         return true;
     }
 

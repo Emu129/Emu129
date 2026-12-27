@@ -12,15 +12,25 @@ import fr.emu129.domain.item.Stats;
  * @param certificateTemplateId modèle d'objet du certificat de cette race
  * @param maxBonus              bonus donnés au niveau maximal, tels que les affiche le certificat ; à un
  *                              niveau donné, la dragodinde en donne la part proportionnelle
+ * @param generation            de 1 à 10, selon le nombre de croisements qui mènent à cette race
+ * @param maxMaturity           maturité à laquelle elle est adulte
  */
-public record MountModel(int id, String name, int certificateTemplateId, List<ItemEffect> maxBonus) {
+public record MountModel(int id, String name, int certificateTemplateId, List<ItemEffect> maxBonus, int generation,
+                         int maxMaturity) {
+
+    private static final int MATURITY_PER_GENERATION = 1_000;
 
     public MountModel {
         Objects.requireNonNull(name, "name");
         maxBonus = List.copyOf(maxBonus);
-        if (id <= 0 || certificateTemplateId <= 0) {
+        if (id <= 0 || certificateTemplateId <= 0 || generation < 1 || maxMaturity <= 0) {
             throw new IllegalArgumentException("Invalid mount model " + id);
         }
+    }
+
+    /** Une race de première génération. */
+    public MountModel(int id, String name, int certificateTemplateId, List<ItemEffect> maxBonus) {
+        this(id, name, certificateTemplateId, maxBonus, 1, MATURITY_PER_GENERATION);
     }
 
     /** Bonus au niveau donné : valeur maximale × niveau / niveau maximal, arrondie en dessous. */

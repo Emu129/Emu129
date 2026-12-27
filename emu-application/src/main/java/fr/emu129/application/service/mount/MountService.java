@@ -1,5 +1,6 @@
 package fr.emu129.application.service.mount;
 
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -7,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.BiConsumer;
+import java.util.function.UnaryOperator;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
@@ -17,6 +19,7 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MountBagRepository;
 import fr.emu129.application.port.out.MountCatalog;
+import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -32,8 +35,14 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.ExperienceShare;
+import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountFood;
+import fr.emu129.domain.mount.MountGauges;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.mount.MountModel;
@@ -45,7 +54,8 @@ import fr.emu129.domain.mount.MountStorageCounts;
 /**
  * Dragodindes comme en 1.29 : l'enclos public garde à l'étable les dragodindes de chacun, les range dans des
  * certificats (des objets qui s'échangent) et les équipe ; la dragodinde équipée se monte dès le niveau 60 et
- * donne alors ses bonus, et elle prend une part de l'expérience de combat de son cavalier.
+ * donne alors ses bonus, et elle prend une part de l'expérience de combat de son cavalier. En liberté dans l'enclos,
+ * elle s'élève avec les objets qui s'y trouvent (voir {@link Paddocks}).
  */
 public final class MountService implements MountUseCase {
 
@@ -54,6 +64,9 @@ public final class MountService implements MountUseCase {
 
     /** Type des certificats de monture (fichier items). */
     private static final int CERTIFICATE_TYPE = 97;
+
+    /** Démonteur : il récupère un objet d'élevage posé, et sert autant de fois qu'on veut. */
+    private static final int DISMANTLER = 8010;
 
     private final PresenceRegistry presence;
     private final MountRepository mounts;
@@ -64,13 +77,16 @@ public final class MountService implements MountUseCase {
     private final AuctionRepository auctions;
     private final MountBagRepository bags;
     private final RandomGenerator random;
+    private final Paddocks paddocks;
+    private final Clock clock;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
     /** Étable ouverte par chaque personnage : la carte de son enclos. */
     private final Map<CharacterId, Integer> openParks = new HashMap<>();
 
     public MountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
                         ItemTemplateRepository templates, Inventories inventories, BankRepository bank,
-                        AuctionRepository auctions, MountBagRepository bags, RandomGenerator random) {
+                        AuctionRepository auctions, MountBagRepository bags, RandomGenerator random,
+                        Paddocks paddocks, Clock clock) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.mounts = Objects.requireNonNull(mounts, "mounts");
         this.catalog = Objects.requireNonNull(catalog, "catalog");
@@ -80,6 +96,8 @@ public final class MountService implements MountUseCase {
         this.auctions = Objects.requireNonNull(auctions, "auctions");
         this.bags = Objects.requireNonNull(bags, "bags");
         this.random = Objects.requireNonNull(random, "random");
+        this.paddocks = Objects.requireNonNull(paddocks, "paddocks");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     /** Prévient listener de ce que font les personnages, pour leurs succès. */
@@ -111,7 +129,30 @@ public final class MountService implements MountUseCase {
         openParks.put(characterId, mapId);
         fillBlankCertificates(characterId);
         return new ParkOpening.Opened(park.get(), sheets(mounts.findStabled(characterId, mapId)),
-                sheets(certified(characterId)), count(found.get(), park.get()));
+                sheets(parked(characterId, mapId)), sheets(certified(characterId)), count(found.get(), park.get()));
+    }
+
+    /** Ses dragodindes en liberté dans cet enclos. */
+    private List<Mount> parked(CharacterId owner, int mapId) {
+        return mounts.findParked(mapId).stream().filter(mount -> mount.owner().equals(owner)).toList();
+    }
+
+    @Override
+    public synchronized ParkView lookAtPark(CharacterId characterId) {
+        return presence.find(characterId)
+                .map(player -> new ParkView(paddocks.mountsOn(player.mapId()), paddocks.objectsOn(player.mapId())))
+                .orElse(ParkView.EMPTY);
+    }
+
+    @Override
+    public synchronized int stirParkedMounts() {
+        return paddocks.stir();
+    }
+
+    @Override
+    public synchronized void callParkedMount(CharacterId characterId, int emoteId) {
+        presence.find(characterId).filter(player -> !player.fighting())
+                .ifPresent(player -> paddocks.call(player, emoteId));
     }
 
     private List<MountSheet> sheets(List<Mount> found) {
@@ -141,10 +182,17 @@ public final class MountService implements MountUseCase {
             return MoveResult.REFUSED;
         }
         takeOut(characterId, mount);
+        if (to == MountPlace.PARK) {
+            Mount parked = paddocks.admit(mount, catalog.findPark(parkMapId).orElseThrow(), characterId);
+            notify(characterId, new MountNotice.Arrived(to, sheet(parked)));
+            tellCounts(characterId);
+            return MoveResult.MOVED;
+        }
         Mount moved = switch (to) {
             case EQUIPPED -> mount.equippedBy(characterId);
             case STABLE -> mount.stabledIn(parkMapId, characterId);
             case CERTIFICATE -> mount.certified();
+            case PARK -> throw new IllegalStateException("Handled above");
         };
         mounts.update(moved);
         if (to == MountPlace.EQUIPPED) {
@@ -172,9 +220,17 @@ public final class MountService implements MountUseCase {
     private boolean hasRoom(CharacterId owner, MountPlace place, int parkMapId, Mount mount) {
         return switch (place) {
             case EQUIPPED -> true;
-            case STABLE -> mounts.findStabled(owner, parkMapId).size() < MountPark.STABLE_CAPACITY;
+            case STABLE -> mounts.findStabled(owner, parkMapId).size() < MountPark.STABLE_CAPACITY
+                    || tellFull(owner, MountMessage.STABLE_FULL);
+            case PARK -> parked(owner, parkMapId).size() < catalog.findPark(parkMapId).map(MountPark::size).orElse(0)
+                    || tellFull(owner, MountMessage.PARK_FULL);
             case CERTIFICATE -> templates.findById(mount.model().certificateTemplateId()).isPresent();
         };
+    }
+
+    private boolean tellFull(CharacterId owner, MountMessage message) {
+        notify(owner, new MountNotice.Told(message));
+        return false;
     }
 
     @Override
@@ -188,9 +244,17 @@ public final class MountService implements MountUseCase {
         }
         Mount renamed = found.get().named(name);
         mounts.update(renamed);
-        notify(characterId, new MountNotice.Left(place, mountId));
-        notify(characterId, new MountNotice.Arrived(place, sheet(renamed)));
+        showAgain(characterId, renamed);
+        if (place == MountPlace.PARK) {
+            paddocks.redraw(renamed);
+        }
         return true;
+    }
+
+    /** L'étable ouverte montre la dragodinde telle qu'elle est devenue. */
+    private void showAgain(CharacterId characterId, Mount changed) {
+        notify(characterId, new MountNotice.Left(changed.place(), changed.id()));
+        notify(characterId, new MountNotice.Arrived(changed.place(), sheet(changed)));
     }
 
     @Override
@@ -216,6 +280,7 @@ public final class MountService implements MountUseCase {
         return switch (place) {
             case EQUIPPED -> mounts.findEquipped(owner).filter(mount -> mount.id().equals(mountId));
             case STABLE -> stabledMount(owner, openParks.get(owner), mountId);
+            case PARK -> parkedMount(owner, openParks.get(owner), mountId);
             case CERTIFICATE -> certified(owner).stream().filter(mount -> mount.id().equals(mountId)).findFirst();
         };
     }
@@ -234,6 +299,9 @@ public final class MountService implements MountUseCase {
             certificatesIn(inventory).filter(item -> contains(item, mount.id())).findFirst()
                     .flatMap(item -> inventory.remove(item.id(), item.quantity()))
                     .ifPresent(removal -> inventories.apply(owner, inventory, removal));
+        }
+        if (mount.place() == MountPlace.PARK) {
+            paddocks.release(mount);
         }
         notify(owner, new MountNotice.Left(mount.place(), mount.id()));
     }
@@ -291,7 +359,8 @@ public final class MountService implements MountUseCase {
     private MountStorageCounts count(OnlinePlayer player, MountPark park) {
         CharacterId characterId = player.character().id();
         AccountId accountId = player.character().accountId();
-        return new MountStorageCounts(mounts.findStabled(characterId, park.mapId()).size(), park.size(),
+        return new MountStorageCounts(mounts.findStabled(characterId, park.mapId()).size(),
+                parked(characterId, park.mapId()).size(), park.size(),
                 countCertificates(inventories.of(characterId)), countCertificates(bank.load(accountId).items()),
                 Math.toIntExact(auctions.findBySeller(accountId).stream()
                         .filter(listing -> listing.template().typeId() == CERTIFICATE_TYPE).count()));
@@ -306,6 +375,11 @@ public final class MountService implements MountUseCase {
                 .filter(mount -> mount.owner().equals(owner) && mount.isStabledIn(parkMapId));
     }
 
+    private Optional<Mount> parkedMount(CharacterId owner, int parkMapId, MountId mountId) {
+        return mounts.findById(mountId)
+                .filter(mount -> mount.owner().equals(owner) && mount.isParkedIn(parkMapId));
+    }
+
     private static OptionalInt mountIdOf(Item certificate) {
         return certificate.effects().stream()
                 .filter(effect -> effect.effectId() == CERTIFICATE_MOUNT_EFFECT && effect.min() > 0)
@@ -318,8 +392,14 @@ public final class MountService implements MountUseCase {
         return mounts.findById(mountId).map(this::sheet);
     }
 
+    @Override
+    public Optional<MountSheet> describeParked(CharacterId characterId, MountId mountId) {
+        return presence.find(characterId).flatMap(player -> parkedMount(characterId, player.mapId(), mountId))
+                .map(this::sheet);
+    }
+
     private MountSheet sheet(Mount mount) {
-        return MountSheet.of(mount, catalog.experience()).carrying(bags.load(mount.id()).usedPods());
+        return MountSheet.of(mount.restedAt(clock.instant()), catalog.experience()).carrying(bags.load(mount.id()).usedPods());
     }
 
     @Override
@@ -348,6 +428,12 @@ public final class MountService implements MountUseCase {
         if (player.get().character().level().value() < Mount.RIDER_MIN_LEVEL) {
             return RideResult.REFUSED;
         }
+        Mount rested = equipped.get().restedAt(clock.instant());
+        if (!rested.mountable()) {
+            notify(characterId, new MountNotice.Told(rested.adult() ? MountMessage.EXHAUSTED
+                    : MountMessage.TOO_YOUNG_TO_RIDE));
+            return RideResult.UNFIT;
+        }
         // On ne chevauche pas avec un familier : il retourne dans le sac.
         Inventory inventory = inventories.of(characterId);
         inventory.equippedIn(EquipmentSlot.PET).ifPresent(pet -> {
@@ -363,6 +449,128 @@ public final class MountService implements MountUseCase {
         notify(characterId, new MountNotice.RidingChanged(true));
         inventories.showSheet(characterId);
         return RideResult.MOUNTED;
+    }
+
+    /** Un cavalier change de carte : sa dragodinde s'épuise d'un point, et le dépose quand elle n'en a plus. */
+    public synchronized void rideToAnotherMap(CharacterId characterId) {
+        mounts.findEquipped(characterId).filter(Mount::ridden).ifPresent(ridden -> {
+            Mount tired = ridden.afterOneMap();
+            mounts.update(tired);
+            if (tired.gauges().energy() > 0) {
+                notify(characterId, new MountNotice.Equipped(sheet(tired)));
+                return;
+            }
+            dismount(characterId, tired);
+            notify(characterId, new MountNotice.Told(MountMessage.REFUSES_TO_CARRY));
+        });
+    }
+
+    @Override
+    public synchronized boolean feedEquipped(CharacterId characterId, long foodId, int quantity) {
+        Optional<Mount> equipped = mounts.findEquipped(characterId);
+        return equipped.isPresent() && feed(characterId, equipped.get(), foodId, quantity);
+    }
+
+    @Override
+    public synchronized boolean feedIn(CharacterId characterId, MountPlace place, MountId mountId, long foodId,
+                                       int quantity) {
+        Optional<Mount> found = inOpenPark(characterId).flatMap(player -> findIn(characterId, place, mountId));
+        return found.isPresent() && feed(characterId, found.get(), foodId, quantity);
+    }
+
+    private boolean feed(CharacterId characterId, Mount mount, long foodId, int quantity) {
+        Inventory inventory = inventories.of(characterId);
+        Optional<Item> food = foodId <= 0 || presence.find(characterId).filter(player -> !player.fighting()).isEmpty()
+                ? Optional.empty() : inventory.find(new ItemId(foodId)).filter(item -> !item.isEquipped());
+        if (food.isEmpty()) {
+            return false;
+        }
+        if (!MountFood.accepts(food.get().template())) {
+            notify(characterId, new MountNotice.Told(MountMessage.REFUSES_FOOD));
+            return true;
+        }
+        int eaten = Math.min(MountFood.neededBy(mount), Math.clamp(quantity, 1, food.get().quantity()));
+        if (eaten == 0) {
+            return false;
+        }
+        inventories.apply(characterId, inventory, inventory.remove(food.get().id(), eaten).orElseThrow());
+        Mount fed = mount.fed(eaten * MountFood.ENERGY);
+        mounts.update(fed);
+        if (fed.place() == MountPlace.EQUIPPED) {
+            notify(characterId, new MountNotice.Equipped(sheet(fed)));
+        } else {
+            showAgain(characterId, fed);
+        }
+        notify(characterId, new MountNotice.Told(MountMessage.ENJOYED_MEAL));
+        return true;
+    }
+
+    @Override
+    public synchronized boolean useBreedingItem(CharacterId characterId, long itemId, OptionalInt cellId) {
+        Optional<Item> item = itemId <= 0 ? Optional.empty()
+                : inventories.of(characterId).find(new ItemId(itemId)).filter(found -> !found.isEquipped());
+        Optional<BreedingItem> breedingItem = item.flatMap(found -> catalog.findBreedingItem(found.template().id()));
+        boolean dismantler = item.filter(found -> found.template().id() == DISMANTLER).isPresent();
+        if (breedingItem.isEmpty() && !dismantler) {
+            return false;
+        }
+        Optional<MountPark> park = presence.find(characterId).filter(player -> !player.fighting())
+                .flatMap(player -> catalog.findPark(player.mapId()));
+        if (park.isEmpty() || cellId.isEmpty()) {
+            inform(characterId, "Cet objet s'utilise sur une case d'un enclos.");
+        } else if (dismantler) {
+            pickUp(characterId, park.get(), cellId.getAsInt());
+        } else {
+            lay(characterId, park.get(), item.get(), breedingItem.get(), cellId.getAsInt());
+        }
+        return true;
+    }
+
+    private void lay(CharacterId characterId, MountPark park, Item item, BreedingItem breedingItem, int cellId) {
+        if (!paddocks.hasRoomAt(park, cellId)) {
+            inform(characterId, "Impossible de poser cet objet ici : choisis une case libre de l'enclos.");
+            return;
+        }
+        if (paddocks.countObjectsOf(characterId, park) >= MountPark.LAID_OBJECTS_PER_PLAYER) {
+            inform(characterId, "Tu as déjà posé " + MountPark.LAID_OBJECTS_PER_PLAYER
+                    + " objets d'élevage dans cet enclos.");
+            return;
+        }
+        Inventory inventory = inventories.of(characterId);
+        inventories.apply(characterId, inventory, inventory.remove(item.id(), 1).orElseThrow());
+        int durability = item.effects().stream()
+                .filter(effect -> effect.effectId() == BreedingItem.DURABILITY_EFFECT)
+                .mapToInt(ItemEffect::min).findFirst().orElse(breedingItem.durability());
+        paddocks.put(park, new LaidObject(cellId, breedingItem, Optional.of(characterId),
+                Math.clamp(durability, 1, breedingItem.durability())));
+    }
+
+    private void pickUp(CharacterId characterId, MountPark park, int cellId) {
+        Optional<LaidObject> object = paddocks.objectAt(park, cellId);
+        if (object.isEmpty()) {
+            inform(characterId, "Il n'y a pas d'objet d'élevage sur cette case.");
+        } else if (object.get().owner().isEmpty()) {
+            notify(characterId, new MountNotice.Told(MountMessage.PUBLIC_PARK_UNCHANGEABLE));
+        } else if (!object.get().belongsTo(characterId)) {
+            inform(characterId, "Cet objet d'élevage n'est pas à toi.");
+        } else {
+            ItemTemplate template = templates.findById(object.get().item().templateId()).orElseThrow();
+            paddocks.remove(park, cellId);
+            inventories.give(characterId, template, 1, wornEffects(template, object.get()));
+        }
+    }
+
+    /** Les effets du modèle, avec la résistance qui reste (minimum) sur celle d'origine (maximum). */
+    private static List<ItemEffect> wornEffects(ItemTemplate template, LaidObject object) {
+        return template.effects().stream()
+                .map(effect -> effect.effectId() == BreedingItem.DURABILITY_EFFECT
+                        ? new ItemEffect(effect.effectId(), object.durability(), object.item().durability()) : effect)
+                .toList();
+    }
+
+    private void inform(CharacterId characterId, String text) {
+        presence.find(characterId).ifPresent(player -> player.connection()
+                .notify(new GameNotification.Information(text)));
     }
 
     private void dismount(CharacterId characterId, Mount ridden) {
@@ -451,6 +659,20 @@ public final class MountService implements MountUseCase {
             showRider(characterId, Optional.of(MountLook.of(changed)));
         }
         return Optional.of(changed);
+    }
+
+    /**
+     * Change les jauges de la dragodinde équipée (maître du jeu).
+     *
+     * @return la dragodinde changée ; vide sans dragodinde équipée
+     */
+    public synchronized Optional<Mount> changeGauges(CharacterId characterId, UnaryOperator<MountGauges> change) {
+        return mounts.findEquipped(characterId).map(equipped -> {
+            Mount changed = equipped.with(change.apply(equipped.gauges().restedAt(clock.instant())));
+            mounts.update(changed);
+            notify(characterId, new MountNotice.Equipped(sheet(changed)));
+            return changed;
+        });
     }
 
     /** Niveau maximal d'une dragodinde, borné par les paliers d'expérience connus. */

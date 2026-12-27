@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import fr.emu129.application.port.in.exchange.MountBagUseCase;
 import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.MountBag;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountPlace;
@@ -20,6 +21,7 @@ import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.MountResponse;
+import fr.emu129.protocol.outgoing.ParkMountView;
 
 /** Les messages des dragodindes et de l'enclos public, pour le personnage en jeu. */
 final class MountHandler {
@@ -50,9 +52,37 @@ final class MountHandler {
         sink.send(new InGameResponse.MountExperienceShare(status.share().percent()));
     }
 
-    /** Une fois la carte décrite : son enclos public, s'il y en a un (Rp). */
+    /** Les dragodindes en liberté dans l'enclos de la carte, à décrire avec ses autres occupants. */
+    List<ParkMountView> mountsAround() {
+        return mounts.lookAtPark(characterId).mounts().stream().map(MountMapper::toActor).toList();
+    }
+
+    /** Une fois la carte décrite : son enclos public, s'il y en a un (Rp), et ses objets d'élevage (GDO). */
     void showPark() {
-        mounts.parkHere(characterId).ifPresent(park -> sink.send(new MountResponse.ParkShown(park.size())));
+        mounts.parkHere(characterId).ifPresent(park -> {
+            sink.send(new MountResponse.ParkShown(park.size()));
+            List<LaidObject> objects = mounts.lookAtPark(characterId).objects();
+            if (!objects.isEmpty()) {
+                sink.send(MountMapper.toLaidObjects(objects));
+            }
+        });
+    }
+
+    /** Une attitude peut faire venir ou fuir une de ses dragodindes en liberté. */
+    void emote(int emoteId) {
+        mounts.callParkedMount(characterId, emoteId);
+    }
+
+    /** Faux si l'objet n'est pas un objet d'élevage : il s'utilise autrement. */
+    boolean useItem(GameRequest.ItemUse use) {
+        return mounts.useBreedingItem(characterId, use.itemId(), use.cellId());
+    }
+
+    /** Un objet déposé sur la dragodinde équipée la nourrit. */
+    void feed(GameRequest.ItemMove move) {
+        if (!mounts.feedEquipped(characterId, move.itemId(), move.quantity())) {
+            sink.send(new InGameResponse.Acknowledged());
+        }
     }
 
     /** Le personnage est sur la carte d'un enclos public. */
@@ -64,7 +94,8 @@ final class MountHandler {
     void openPark() {
         switch (mounts.openPark(characterId)) {
             case MountUseCase.ParkOpening.Opened opened -> {
-                sink.send(new MountResponse.ParkOpened(toViews(opened.stable()), toViews(opened.certified())));
+                sink.send(new MountResponse.ParkOpened(toViews(opened.stable()), toViews(opened.parked()),
+                        toViews(opened.certified())));
                 sink.send(MountMapper.toCounts(opened.counts()));
             }
             case MountUseCase.ParkOpening.Refused refused -> {
@@ -138,15 +169,18 @@ final class MountHandler {
                     place -> mounts.renameIn(characterId, place, new MountId(rename.mountId()), rename.name())));
             case GameRequest.MountRequest.FreeIn free -> report(free, inPlace(free.place(), free.mountId(),
                     place -> mounts.freeIn(characterId, place, new MountId(free.mountId()))));
-            case GameRequest.MountRequest.Breeding breeding -> tellNoBreeding();
+            case GameRequest.MountRequest.ParkedDescription description ->
+                    MountMapper.toMountId(description.actorId())
+                            .flatMap(mountId -> mounts.describeParked(characterId, mountId))
+                            .ifPresent(sheet -> sink.send(new MountResponse.Description(MountMapper.toView(sheet))));
+            case GameRequest.MountRequest.FeedIn meal -> report(meal, inPlace(meal.place(), meal.mountId(),
+                    place -> mounts.feedIn(characterId, place, new MountId(meal.mountId()), meal.foodId(),
+                            meal.quantity())));
+            case GameRequest.MountRequest.CastrateIn castration -> tellNoCastration();
         }
     }
 
     private void move(GameRequest.MountRequest.Move move) {
-        if (move.from() == MountMapper.PARK || move.to() == MountMapper.PARK) {
-            tellNoBreeding();
-            return;
-        }
         MountUseCase.MoveResult result = MountMapper.toPlace(move.to())
                 .filter(to -> move.mountId() > 0)
                 .flatMap(to -> MountMapper.toPlace(move.from()).map(from ->
@@ -158,9 +192,9 @@ final class MountHandler {
         report(move, result != MountUseCase.MoveResult.REFUSED);
     }
 
-    /** Laisser une dragodinde dans l'enclos, la nourrir ou la castrer attend l'élevage (EMU129-24). */
-    private void tellNoBreeding() {
-        sink.send(new ChatResponse.ServerNotice("L'élevage des dragodindes n'est pas encore disponible.",
+    /** La castration attend la reproduction (EMU129-175). */
+    private void tellNoCastration() {
+        sink.send(new ChatResponse.ServerNotice("La castration des dragodindes n'est pas encore disponible.",
                 InGameHandler.COMMAND_COLOR));
     }
 

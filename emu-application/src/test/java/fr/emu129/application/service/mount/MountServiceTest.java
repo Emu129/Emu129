@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.SplittableRandom;
@@ -16,6 +17,7 @@ import fr.emu129.application.fake.InMemoryBankRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryLaidObjectRepository;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMountBagRepository;
 import fr.emu129.application.fake.InMemoryMountCatalog;
@@ -83,7 +85,7 @@ class MountServiceTest {
     private final InMemoryInventoryRepository inventoryRepository = new InMemoryInventoryRepository();
     private final InMemoryMountRepository mountRepository = new InMemoryMountRepository();
     private final InMemoryMountCatalog catalog = new InMemoryMountCatalog().with(EBONY)
-            .with(new MountPark(PARK_MAP, 605, 5));
+            .with(new MountPark(PARK_MAP, 605, 5, 567, Map.of()));
     private final InMemoryBankRepository bank = new InMemoryBankRepository();
     private final InMemoryAuctionRepository auctions = new InMemoryAuctionRepository();
     private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
@@ -93,7 +95,8 @@ class MountServiceTest {
     private final InMemoryMountBagRepository bags = new InMemoryMountBagRepository();
     private final MountService mounts = new MountService(presence, mountRepository, catalog,
             new InMemoryItemTemplates().save(EBONY_CERTIFICATE, PET), inventories, bank, auctions, bags,
-            new SplittableRandom(3));
+            new SplittableRandom(3), new Paddocks(presence, maps, characters, mountRepository, catalog,
+            new InMemoryLaidObjectRepository(), new SplittableRandom(4), new TestClock()), new TestClock());
     private final RecordingConnection riderConnection = new RecordingConnection();
     private final RecordingConnection neighbourConnection = new RecordingConnection();
     private final PlayerCharacter rider;
@@ -143,7 +146,7 @@ class MountServiceTest {
 
     private GameNotification counts(int stabled, int inBag, int inBank, int onSale) {
         return new GameNotification.MountChanged(new MountNotice.StorageCounted(
-                new MountStorageCounts(stabled, 5, inBag, inBank, onSale)));
+                new MountStorageCounts(stabled, 0, 5, inBag, inBank, onSale)));
     }
 
     @Test
@@ -167,9 +170,9 @@ class MountServiceTest {
 
     @Test
     void theParkOpensOnlyOnAMapThatHasOne() {
-        assertThat(mounts.parkHere(rider.id())).contains(new MountPark(PARK_MAP, 605, 5));
-        assertThat(mounts.openPark(rider.id())).isEqualTo(new ParkOpening.Opened(new MountPark(PARK_MAP, 605, 5),
-                List.of(), List.of(), new MountStorageCounts(0, 5, 0, 0, 0)));
+        assertThat(mounts.parkHere(rider.id())).contains(new MountPark(PARK_MAP, 605, 5, 567, Map.of()));
+        assertThat(mounts.openPark(rider.id())).isEqualTo(new ParkOpening.Opened(new MountPark(PARK_MAP, 605, 5, 567,
+                Map.of()), List.of(), List.of(), List.of(), new MountStorageCounts(0, 0, 5, 0, 0, 0)));
 
         PlayerCharacter away = character("Ailleurs", 60, ELSEWHERE);
         enterGame.enterGame(away, new RecordingConnection());
@@ -295,7 +298,7 @@ class MountServiceTest {
         giveBlankCertificate(rider);
 
         assertThat(((ParkOpening.Opened) mounts.openPark(rider.id())).counts())
-                .isEqualTo(new MountStorageCounts(0, 5, 1, 2, 1));
+                .isEqualTo(new MountStorageCounts(0, 0, 5, 1, 2, 1));
     }
 
     @Test

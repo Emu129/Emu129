@@ -2,6 +2,7 @@ package fr.emu129.infrastructure.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -17,6 +18,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountGauges;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPlace;
@@ -28,8 +30,9 @@ import fr.emu129.domain.mount.MountPlace;
 public final class JdbcMountRepository implements MountRepository {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(JdbcMountRepository.class);
-    private static final String COLUMNS =
-            "id, character_id, model_id, name, gender, level, experience, place, park_map_id, ridden, chameleon";
+    private static final String COLUMNS = """
+            id, character_id, model_id, name, gender, level, experience, place, park_map_id, ridden, chameleon,
+            park_cell_id, energy, maturity, stamina, love, serenity, tiredness, tired_since""";
 
     private final JdbcClient jdbc;
     private final MountCatalog catalog;
@@ -61,6 +64,7 @@ public final class JdbcMountRepository implements MountRepository {
     public List<Mount> findStabled(CharacterId owner, int parkMapId) {
         return jdbc.sql("SELECT " + COLUMNS + """
                          FROM mounts WHERE character_id = ? AND place = 'STABLE' AND park_map_id = ?
+                          AND park_cell_id IS NULL
                         ORDER BY id""")
                 .params(owner.value(), parkMapId)
                 .query((row, rowNumber) -> toMount(row))
@@ -70,9 +74,21 @@ public final class JdbcMountRepository implements MountRepository {
     }
 
     @Override
+    public List<Mount> findParked(int parkMapId) {
+        return jdbc.sql("SELECT " + COLUMNS + """
+                         FROM mounts WHERE place = 'STABLE' AND park_map_id = ? AND park_cell_id IS NOT NULL
+                        ORDER BY id""")
+                .param(parkMapId)
+                .query((row, rowNumber) -> toMount(row))
+                .list().stream()
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    @Override
     public Mount create(CharacterId owner, MountModel model, Gender gender, MountPlace place) {
-        if (place == MountPlace.STABLE) {
-            throw new IllegalArgumentException("A new mount cannot be created in a stable");
+        if (place == MountPlace.STABLE || place == MountPlace.PARK) {
+            throw new IllegalArgumentException("A new mount cannot be created in a stable or a park");
         }
         long id = jdbc.sql("""
                         INSERT INTO mounts (character_id, model_id, name, gender, level, experience, place, ridden)
@@ -89,12 +105,24 @@ public final class JdbcMountRepository implements MountRepository {
     public void update(Mount mount) {
         jdbc.sql("""
                         UPDATE mounts SET character_id = ?, name = ?, level = ?, experience = ?, place = ?,
-                            park_map_id = ?, ridden = ?, chameleon = ?
+                            park_map_id = ?, ridden = ?, chameleon = ?, park_cell_id = ?, energy = ?, maturity = ?,
+                            stamina = ?, love = ?, serenity = ?, tiredness = ?, tired_since = ?
                         WHERE id = ?""")
-                .params(mount.owner().value(), mount.name(), mount.level(), mount.experience(), mount.place().name(),
-                        mount.parkMapId().isPresent() ? mount.parkMapId().getAsInt() : null, mount.ridden(),
-                        mount.chameleon(), mount.id().value())
+                .params(mount.owner().value(), mount.name(), mount.level(), mount.experience(), storedPlace(mount.place()),
+                        orNull(mount.parkMapId()), mount.ridden(), mount.chameleon(), orNull(mount.parkCellId()),
+                        mount.gauges().energy(), mount.gauges().maturity(), mount.gauges().stamina(),
+                        mount.gauges().love(), mount.gauges().serenity(), mount.gauges().tiredness(),
+                        mount.gauges().tiredSince().getEpochSecond(), mount.id().value())
                 .update();
+    }
+
+    /** L'enclos est gardé comme l'étable, avec une cellule en plus : la table n'a pas à être refaite. */
+    private static String storedPlace(MountPlace place) {
+        return (place == MountPlace.PARK ? MountPlace.STABLE : place).name();
+    }
+
+    private static Integer orNull(OptionalInt value) {
+        return value.isPresent() ? value.getAsInt() : null;
     }
 
     @Override
@@ -130,11 +158,20 @@ public final class JdbcMountRepository implements MountRepository {
             LOGGER.warn("Mount {} ignored: model {} is not in the world database", id, modelId);
             return Optional.empty();
         }
-        int parkMapId = row.getInt("park_map_id");
-        OptionalInt park = row.wasNull() ? OptionalInt.empty() : OptionalInt.of(parkMapId);
+        OptionalInt park = optionalInt(row, "park_map_id");
+        OptionalInt parkCell = optionalInt(row, "park_cell_id");
+        MountPlace place = parkCell.isPresent() ? MountPlace.PARK : MountPlace.valueOf(row.getString("place"));
+        MountGauges gauges = new MountGauges(row.getInt("energy"), row.getInt("maturity"), row.getInt("stamina"),
+                row.getInt("love"), row.getInt("serenity"), row.getInt("tiredness"),
+                Instant.ofEpochSecond(row.getLong("tired_since")));
         return Optional.of(new Mount(new MountId(id), new CharacterId(row.getLong("character_id")), model.get(),
                 row.getString("name"), Gender.fromId(row.getInt("gender")).orElse(Gender.MALE), row.getInt("level"),
-                row.getLong("experience"), MountPlace.valueOf(row.getString("place")), park,
-                row.getBoolean("ridden"), row.getBoolean("chameleon")));
+                row.getLong("experience"), place, park,
+                row.getBoolean("ridden"), row.getBoolean("chameleon"), parkCell, gauges));
+    }
+
+    private static OptionalInt optionalInt(ResultSet row, String column) throws SQLException {
+        int value = row.getInt(column);
+        return row.wasNull() ? OptionalInt.empty() : OptionalInt.of(value);
     }
 }

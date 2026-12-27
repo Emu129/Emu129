@@ -96,6 +96,8 @@ final class InGameHandler {
     private static final int SAVE_AT_ZAAP_SKILL = 44;
     /** Compétence « Accéder » de la barrière d'un enclos. */
     private static final int OPEN_MOUNT_PARK_SKILL = 175;
+    /** Position d'inventaire de la dragodinde équipée : y déposer un objet la nourrit. */
+    private static final int MOUNT_POSITION = 16;
     private static final String POSITION_SAVED_MESSAGE_ID = "06";
     /** « Vous n'exercez pas le métier nécessaire. » */
     static final String JOB_REQUIRED_MESSAGE_ID = "0209";
@@ -384,12 +386,19 @@ final class InGameHandler {
             case GameRequest.EmoteUse emote -> {
                 if (!useCases.express().useEmote(character.id(), emote.emoteId())) {
                     sink.send(new InGameResponse.EmoteRefused());
+                } else {
+                    mounts.emote(emote.emoteId());
                 }
             }
             case GameRequest.SmileyUse smiley -> useCases.express().showSmiley(character.id(), smiley.smileyId());
             case GameRequest.DirectionChange direction -> useCases.express().turn(character.id(), direction.direction());
-            case GameRequest.ItemMove move -> refuseIfNeeded(
-                    useCases.manageInventory().moveItem(character.id(), move.itemId(), move.position()));
+            case GameRequest.ItemMove move -> {
+                if (move.position() == MOUNT_POSITION) {
+                    mounts.feed(move);
+                } else {
+                    refuseIfNeeded(useCases.manageInventory().moveItem(character.id(), move.itemId(), move.position()));
+                }
+            }
             case GameRequest.LivingItemDissociation dissociation -> refuseIfNeeded(
                     useCases.livingItems().dissociate(character.id(), dissociation.itemId()));
             case GameRequest.LivingItemFeeding feeding -> refuseIfNeeded(
@@ -401,7 +410,7 @@ final class InGameHandler {
             case GameRequest.ItemFavorite mark -> refuseIfNeeded(
                     useCases.manageInventory().markFavorite(character.id(), mark.itemId(), mark.favorite()));
             case GameRequest.ItemUse use -> {
-                if (inGame) {
+                if (inGame && !mounts.useItem(use)) {
                     refuseIfNeeded(useCases.manageInventory().useItems(character.id(), use.itemId(), use.targetId(),
                             use.cellId(), use.quantity()));
                 }
@@ -810,6 +819,7 @@ final class InGameHandler {
                 InGameMapper.toActors(useCases.describeMap().describeMapOf(character.id())));
         actors.addAll(merchants.merchantsAround());
         actors.addAll(taxCollectors.collectorsAround());
+        actors.addAll(mounts.mountsAround());
         sink.send(new InGameResponse.ActorsAdded(actors));
         afterlife.describe();
         jointCrafts.describe();

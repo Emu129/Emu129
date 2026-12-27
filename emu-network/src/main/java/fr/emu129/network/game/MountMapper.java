@@ -3,8 +3,13 @@ package fr.emu129.network.game;
 import java.util.List;
 import java.util.Optional;
 
+import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
+import fr.emu129.application.port.out.ParkedMount;
+import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountGauges;
+import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
@@ -13,25 +18,26 @@ import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.ItemView;
 import fr.emu129.protocol.outgoing.MountResponse;
+import fr.emu129.protocol.outgoing.ParkMountView;
 import fr.emu129.protocol.outgoing.ServerMessage;
 
 /** Traduit les dragodindes du domaine en messages du protocole. */
 final class MountMapper {
 
-    /** Numéro de l'enclos dans les messages de l'étable : aucune dragodinde n'y va avant l'élevage (EMU129-24). */
-    static final int PARK = 2;
-
-    /** Les dragodindes sont adultes dès leur arrivée : leur maturité est pleine. */
-    private static final int MAX_MATURITY = 1000;
+    /** Les dragodindes en liberté ont sur la carte des identifiants d'acteur négatifs, à partir de celui-ci. */
+    private static final long FIRST_ACTOR_ID = -1_000_000;
 
     private MountMapper() {
     }
 
     static MountResponse.MountView toView(MountSheet sheet) {
         Mount mount = sheet.mount();
+        MountGauges gauges = mount.gauges();
         return new MountResponse.MountView(mount.id().value(), mount.model().id(), mount.name(), mount.gender().id(),
-                mount.experience(), sheet.experienceFloor(), sheet.experienceCeiling(), mount.level(), true,
-                mount.maxPods(), sheet.usedPods(), MAX_MATURITY, MAX_MATURITY, mount.maxEnergy(), mount.maxEnergy(),
+                mount.experience(), sheet.experienceFloor(), sheet.experienceCeiling(), mount.level(),
+                mount.mountable(), mount.maxPods(), new MountResponse.Gauges(gauges.stamina(), gauges.maturity(),
+                mount.model().maxMaturity(), gauges.energy(), mount.maxEnergy(), gauges.serenity(), gauges.love(),
+                gauges.tiredness()),
                 mount.model().bonusEffectsAt(mount.level()).stream()
                         .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
                         .toList(),
@@ -39,7 +45,8 @@ final class MountMapper {
     }
 
     static MountResponse.StorageCounts toCounts(MountStorageCounts counts) {
-        return new MountResponse.StorageCounts(counts.stabled(), MountPark.STABLE_CAPACITY, counts.parkSize(),
+        return new MountResponse.StorageCounts(counts.stabled(), MountPark.STABLE_CAPACITY, counts.parked(),
+                counts.parkSize(),
                 counts.inBag(), counts.inBank(), counts.onSale());
     }
 
@@ -47,15 +54,53 @@ final class MountMapper {
         return switch (place) {
             case CERTIFICATE -> MountResponse.Place.CERTIFICATES;
             case STABLE -> MountResponse.Place.STABLE;
+            case PARK -> MountResponse.Place.PARK;
             case EQUIPPED -> MountResponse.Place.EQUIPPED;
         };
     }
 
-    /** Vide pour l'enclos ({@link #PARK}) et pour un numéro inconnu. */
+    static long toActorId(MountId mountId) {
+        return FIRST_ACTOR_ID - mountId.value();
+    }
+
+    /** Vide si cet acteur n'est pas une dragodinde en liberté. */
+    static Optional<MountId> toMountId(long actorId) {
+        return actorId < FIRST_ACTOR_ID ? Optional.of(new MountId(FIRST_ACTOR_ID - actorId)) : Optional.empty();
+    }
+
+    static ParkMountView toActor(ParkedMount parked) {
+        Mount mount = parked.mount();
+        return new ParkMountView(parked.cellId(), parked.orientation().id(), toActorId(mount.id()), mount.name(),
+                mount.size(), parked.ownerName(), mount.level(), mount.model().id());
+    }
+
+    static MountResponse.LaidObjects toLaidObjects(List<LaidObject> objects) {
+        return new MountResponse.LaidObjects(objects.stream()
+                .map(object -> new MountResponse.LaidObjects.LaidObject(object.cellId(), object.item().templateId(),
+                        object.durability(), object.item().durability()))
+                .toList());
+    }
+
+    /** Numéro du message dans le fichier lang : 0 et 1 en tête pour une information ou une erreur. */
+    private static String messageId(MountMessage message) {
+        return switch (message) {
+            case STABLE_FULL -> "1105";
+            case PARK_FULL -> "1107";
+            case TOO_YOUNG_TO_RIDE -> "1176";
+            case EXHAUSTED -> "1113";
+            case REFUSES_TO_CARRY -> "1114";
+            case ENJOYED_MEAL -> "0105";
+            case REFUSES_FOOD -> "190";
+            case PUBLIC_PARK_UNCHANGEABLE -> "192";
+        };
+    }
+
+    /** Vide pour un numéro inconnu. */
     static Optional<MountPlace> toPlace(int place) {
         return switch (place) {
             case 0 -> Optional.of(MountPlace.CERTIFICATE);
             case 1 -> Optional.of(MountPlace.STABLE);
+            case 2 -> Optional.of(MountPlace.PARK);
             case 3 -> Optional.of(MountPlace.EQUIPPED);
             default -> Optional.empty();
         };
@@ -78,6 +123,18 @@ final class MountMapper {
             case MountNotice.BagFull full -> new ChatResponse.ServerNotice(
                     "Ta monture est trop chargée pour porter cet objet.", InGameHandler.COMMAND_COLOR);
             case MountNotice.BagNotEmpty loaded -> new MountResponse.BagNotEmpty();
+            case MountNotice.Told told -> new ChatResponse.InfoMessage(messageId(told.message()), "");
+            case MountNotice.ParkedMountShown shown ->
+                    new InGameResponse.ActorsAdded(List.of(toActor(shown.mount())));
+            case MountNotice.ParkedMountGone gone -> new InGameResponse.ActorRemoved(toActorId(gone.mountId()));
+            case MountNotice.ParkedMountMoving moving -> new InGameResponse.MovementStarted(
+                    InGameHandler.MOVEMENT_ACTION_ID, toActorId(moving.mountId()), moving.path().start(),
+                    InGameMapper.toSegments(moving.path()));
+            case MountNotice.ParkedMountTurned turned -> new InGameResponse.DirectionChanged(
+                    toActorId(turned.mountId()), turned.orientation().id());
+            case MountNotice.LaidObjectsShown shown -> toLaidObjects(shown.objects());
+            case MountNotice.LaidObjectUsed used -> new MountResponse.LaidObjectUsed(used.cellId());
+            case MountNotice.LaidObjectRemoved removed -> new MountResponse.LaidObjectRemoved(removed.cellId());
             case MountNotice.RiderChanged changed -> new MountResponse.RiderChanged(
                     InGameMapper.toActor(changed.actor()));
         };

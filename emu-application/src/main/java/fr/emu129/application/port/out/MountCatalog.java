@@ -1,8 +1,10 @@
 package fr.emu129.application.port.out;
 
+import java.util.Collection;
 import java.util.Optional;
 
 import fr.emu129.domain.character.ExperienceTable;
+import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 
@@ -16,6 +18,12 @@ public interface MountCatalog {
 
     /** L'enclos public de cette carte. */
     Optional<MountPark> findPark(int mapId);
+
+    /** Tous les enclos publics. */
+    Collection<MountPark> parks();
+
+    /** L'objet d'élevage de ce modèle ; vide si ce n'en est pas un. */
+    Optional<BreedingItem> findBreedingItem(int templateId);
 
     /** Expérience minimale de chaque niveau de dragodinde, de 1 à 100. */
     ExperienceTable experience();

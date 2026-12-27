@@ -52,6 +52,7 @@ import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
+import fr.emu129.infrastructure.persistence.JdbcLaidObjectRepository;
 import fr.emu129.infrastructure.persistence.JdbcMountBagRepository;
 import fr.emu129.infrastructure.persistence.JdbcMountCatalog;
 import fr.emu129.infrastructure.persistence.JdbcMountRepository;
@@ -310,6 +311,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcMountRepository mountRepository(JdbcClient jdbc, JdbcMountCatalog catalog) {
         return new JdbcMountRepository(jdbc, catalog);
+    }
+
+    @Bean
+    JdbcLaidObjectRepository laidObjectRepository(JdbcClient jdbc, JdbcMountCatalog catalog) {
+        return new JdbcLaidObjectRepository(jdbc, catalog);
     }
 
     @Bean

@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Masque ce qu'un paquet a de secret avant de l'écrire dans un journal : la clé de connexion et le mot de passe
- * (qui se retrouve avec elle), les tickets de jeu et la réponse secrète.
+ * (qui se retrouve avec elle), les tickets de jeu, la réponse secrète et les codes des maisons.
  */
 public final class PacketSecrets {
 
@@ -19,6 +19,7 @@ public final class PacketSecrets {
     private static final String CHARACTER_DELETION = "AD";
     /** Mot de passe ou jeton de connexion, puis ticket de jeu : tout ce qui suit est secret. */
     private static final List<String> SECRET_FROM_CLIENT = List.of("#1", "AT");
+    private static final String HOUSE_CODE = "KK";
     private static final String CONNECTION_KEY = "HC";
 
     private PacketSecrets() {
@@ -31,7 +32,7 @@ public final class PacketSecrets {
                 return prefix + MASK;
             }
         }
-        if (message.startsWith(CHARACTER_DELETION)) {
+        if (message.startsWith(CHARACTER_DELETION) || message.startsWith(HOUSE_CODE)) {
             return maskAfter(message, FIELD_SEPARATOR);
         }
         return message;

@@ -73,8 +73,8 @@ class PlayerJourneyTest extends EndToEndTest {
                         .containsPattern("\\|\\+216;3;0;-\\d+;807;-4;")
                         .containsPattern("\\|\\+386;1;0;-\\d+;474;-4;")
                         .containsPattern("\\|\\+\\d+;[1357];0;-\\d+;[\\d,]+;-3;");
-                assertThat(first.read()).isEqualTo("hP652|?;0");
-                assertThat(first.read()).isEqualTo("hP653|?;0");
+                assertThat(first.read()).isEqualTo("hP652|?;1");
+                assertThat(first.read()).isEqualTo("hP653|?;1");
                 assertThat(first.read()).isEqualTo("GDK");
                 assertThat(first.read()).isEqualTo("fC0");
             }

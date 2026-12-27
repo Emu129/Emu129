@@ -30,6 +30,8 @@ import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameTicketStore;
 import fr.emu129.application.port.out.GuildRepository;
+import fr.emu129.application.port.out.HouseChestRepository;
+import fr.emu129.application.port.out.HouseRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemShortcutRepository;
@@ -43,6 +45,7 @@ import fr.emu129.application.port.out.MountBagRepository;
 import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.NpcRepository;
+import fr.emu129.application.port.out.OwnedHouseRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PhoenixStatueRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -102,6 +105,7 @@ import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.encyclopedia.EncyclopediaService;
 import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.exchange.ExchangeService;
+import fr.emu129.application.service.exchange.HouseChests;
 import fr.emu129.application.service.exchange.JointCraftService;
 import fr.emu129.application.service.exchange.JointForgeService;
 import fr.emu129.application.service.exchange.MerchantService;
@@ -122,6 +126,8 @@ import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.guild.GuildAdministration;
 import fr.emu129.application.service.guild.GuildService;
 import fr.emu129.application.service.guild.TaxCollectorService;
+import fr.emu129.application.service.house.Homes;
+import fr.emu129.application.service.house.HouseService;
 import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.EquipmentSetsService;
@@ -145,6 +151,7 @@ import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.application.service.world.ReadDocumentService;
+import fr.emu129.application.service.world.Scenery;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.UseInteractiveObjectService;
 import fr.emu129.application.service.world.UseZaapService;
@@ -564,9 +571,10 @@ class ApplicationConfiguration {
     @Bean
     Consumables consumables(PresenceRegistry presence, Lives lives, Energies energies,
                             Progressions progressions, Spellbooks spellbooks, Jobs jobs, Inventories inventories,
-                            Gifts gifts, SavePoints savePoints, TeleportService teleport, MapRepository maps) {
+                            Gifts gifts, SavePoints savePoints, HouseRepository houses,
+                            OwnedHouseRepository ownedHouses, TeleportService teleport, MapRepository maps) {
         return new Consumables(presence, lives, energies, progressions, spellbooks, jobs, inventories, gifts,
-                savePoints, teleport, maps, randoms.forUser(Consumables.class));
+                savePoints, new Homes(houses, ownedHouses), teleport, maps, randoms.forUser(Consumables.class));
     }
 
     @Bean
@@ -700,6 +708,15 @@ class ApplicationConfiguration {
                 randoms.forUser(UseInteractiveObjectService.class),
                 new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
                 Optional.of(jobs), Optional.of(exchanges));
+    }
+
+    @Bean
+    HouseService houseService(PresenceRegistry presence, AccountRepository accounts, HouseRepository houses,
+                              OwnedHouseRepository ownedHouses, HouseChestRepository chests, MapRepository maps,
+                              InteractiveObjectRepository objects, ExchangeService exchanges, Inventories inventories,
+                              TeleportService teleport) {
+        return new HouseService(presence, accounts, houses, ownedHouses, chests,
+                new HouseChests(exchanges, chests, inventories), new Scenery(maps, objects), teleport);
     }
 
     /** Chaque groupe d'une carte occupée a une chance sur cinq de bouger à chaque passage. */

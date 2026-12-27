@@ -5,8 +5,10 @@ import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.random.RandomGenerator;
 
+import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.HouseEvent;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -15,6 +17,7 @@ import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Energy;
@@ -41,13 +44,15 @@ public final class Consumables {
     private final Gifts gifts;
     private final Energies energies;
     private final SavePoints savePoints;
+    private final Homes homes;
     private final TeleportUseCase teleport;
     private final MapRepository maps;
     private final RandomGenerator random;
 
     public Consumables(PresenceRegistry presence, Lives lives, Energies energies, Progressions progressions,
                        Spellbooks spellbooks, Jobs jobs, Inventories inventories, Gifts gifts,
-                       SavePoints savePoints, TeleportUseCase teleport, MapRepository maps, RandomGenerator random) {
+                       SavePoints savePoints, Homes homes, TeleportUseCase teleport, MapRepository maps,
+                       RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.lives = Objects.requireNonNull(lives, "lives");
         this.energies = Objects.requireNonNull(energies, "energies");
@@ -57,6 +62,7 @@ public final class Consumables {
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
         this.savePoints = Objects.requireNonNull(savePoints, "savePoints");
+        this.homes = Objects.requireNonNull(homes, "homes");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.random = Objects.requireNonNull(random, "random");
@@ -92,6 +98,9 @@ public final class Consumables {
             return Outcome.FORBIDDEN_ON_MAP;
         }
         if (useful.isEmpty()) {
+            if (use.actions().contains(new UseAction.ReturnHome()) && homes.of(character.accountId()).isEmpty()) {
+                player.connection().notify(new GameNotification.HouseChanged(new HouseEvent.HouseRequired()));
+            }
             return Outcome.USELESS;
         }
         boolean reading = useful.stream().anyMatch(UseAction.ReadDocument.class::isInstance);
@@ -113,6 +122,8 @@ public final class Consumables {
                     && character.energy().points() < Energy.MAX ? Verdict.USEFUL : Verdict.USELESS;
             case UseAction.ReturnToSavePoint back -> teleportVerdict(player, savePoints.of(character.id()).mapId());
             case UseAction.Teleport destination -> teleportVerdict(player, destination.mapId());
+            case UseAction.ReturnHome home -> homes.of(character.accountId())
+                    .map(inside -> teleportVerdict(player, inside.mapId())).orElse(Verdict.USELESS);
             case UseAction.LearnSpell learn ->
                     spellbooks.load(character.id()).find(learn.spellId()).isPresent() ? Verdict.USELESS
                             : Verdict.USEFUL;
@@ -183,12 +194,11 @@ public final class Consumables {
                 });
             }
             case UseAction.GainKamas kamas -> inventories.giveKamas(id, kamas.roll(random));
-            case UseAction.ReturnToSavePoint back -> {
-                MapPosition savePoint = savePoints.of(id);
-                teleport.teleport(id, savePoint.mapId(), OptionalInt.of(savePoint.cellId()));
-            }
+            case UseAction.ReturnToSavePoint back -> bringTo(id, savePoints.of(id));
             case UseAction.Teleport destination ->
-                    teleport.teleport(id, destination.mapId(), OptionalInt.of(destination.cellId()));
+                    bringTo(id, new MapPosition(destination.mapId(), destination.cellId()));
+            case UseAction.ReturnHome home -> homes.of(player.character().accountId())
+                    .ifPresent(inside -> bringTo(id, inside));
             case UseAction.LearnSpell learn -> {
                 Spellbook taught = spellbooks.load(id).teach(learn.spellId(), 1);
                 spellbooks.save(id, taught);
@@ -205,6 +215,14 @@ public final class Consumables {
             case UseAction.ReadDocument reading -> notify(id, new GameNotification.DocumentOpened(reading.document()));
             case UseAction.LaunchFirework firework -> tellMap(player,
                     new GameNotification.FireworkLaunched(id, cell.orElseThrow(), firework.gfx(), firework.size()));
+        }
+    }
+
+    /** Son client ne sait pas où mène l'objet : on lui fait charger la carte d'arrivée. */
+    private void bringTo(CharacterId id, MapPosition destination) {
+        if (teleport.teleport(id, destination.mapId(), OptionalInt.of(destination.cellId()))
+                instanceof TeleportResult.Teleported teleported) {
+            notify(id, new GameNotification.TeleportedAway(id, teleported.map()));
         }
     }
 

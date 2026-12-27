@@ -103,7 +103,6 @@ final class InGameHandler {
     static final String TOOL_REQUIRED_MESSAGE_ID = "0210";
     /** « Incarnam ne vous est plus accessible désormais… » : statue de classe au-delà du niveau 15. */
     static final String INCARNAM_CLOSED_MESSAGE_ID = "1127";
-    static final String HOUSE_CLOSED_NOTICE = "L'intérieur de cette maison n'est pas encore ouvert.";
     /** ERE : commerce impossible (cible absente…) ou joueur déjà occupé. */
     private static final char EXCHANGE_IMPOSSIBLE = 'E';
     private static final char EXCHANGE_BUSY = 'O';
@@ -133,6 +132,7 @@ final class InGameHandler {
     private final AchievementHandler achievements;
     private final GuildHandler guilds;
     private final TaxCollectorHandler taxCollectors;
+    private final HouseHandler houses;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -159,6 +159,7 @@ final class InGameHandler {
         this.allegiance = new AllegianceHandler(sink, useCases.showWings(), character.id());
         this.achievements = new AchievementHandler(sink, useCases.achievements(), character.id());
         this.taxCollectors = new TaxCollectorHandler(sink, useCases.taxCollectors(), character.id());
+        this.houses = new HouseHandler(sink, useCases.houses(), character);
         this.guilds = new GuildHandler(sink, useCases.guilds(), taxCollectors, character.id());
     }
 
@@ -200,6 +201,7 @@ final class InGameHandler {
         }
         achievements.sendAll();
         guilds.welcome();
+        houses.showEstate();
         state.currentJob().ifPresent(jobId -> sink.send(new InGameResponse.CurrentJob(OptionalInt.of(jobId))));
     }
 
@@ -469,6 +471,11 @@ final class InGameHandler {
             case GameRequest.MerchantQuote quote -> merchants.quote(mounts.inPark());
             case GameRequest.MerchantStart start -> becomeMerchant();
             case GameRequest.AuctionRequest auction -> auctions.handle(auction);
+            case GameRequest.HouseRequest house -> {
+                if (inGame) {
+                    houses.handle(house);
+                }
+            }
             case GameRequest.GuildRequest guild -> guilds.handle(guild);
             case GameRequest.ExchangeKamas kamas -> {
                 // Prendre des kamas à un percepteur s'écrit comme en prendre au coffre : un montant négatif.
@@ -701,6 +708,7 @@ final class InGameHandler {
             inGame = false;
             attempt("fight", () -> useCases.fight().disconnect(character.id()));
             attempt("tax collector", () -> useCases.taxCollectors().leaveGame(character.id()));
+            attempt("house", () -> useCases.houses().leaveGame(character.id()));
             attempt("exchange", () -> useCases.exchange().leave(character.id()));
             attempt("public workshop", () -> jointCrafts.setPublic(false));
             attempt("mount park", mounts::leavePark);
@@ -757,6 +765,7 @@ final class InGameHandler {
                 }
                 useCases.manageInventory().welcomeByPets(character.id());
                 auctions.tellNotices();
+                useCases.houses().welcome(character.id());
                 useCases.merchants().collectEarnings(character.id());
             }
             case EnterGameResult.MapNotFound missing -> {
@@ -813,11 +822,11 @@ final class InGameHandler {
 
     /** Maisons de la carte (pour le menu de leurs portes), puis objets du décor qui ne sont pas pleins. */
     private void describeObjects() {
-        UseInteractiveObjectUseCase.ObjectsOnMap objects = useCases.useInteractiveObject()
+        houses.showSigns();
+        List<UseInteractiveObjectUseCase.ObjectFrame> objects = useCases.useInteractiveObject()
                 .objectsAround(character.id());
-        objects.houseIds().forEach(houseId -> sink.send(new InGameResponse.HouseProperties(houseId)));
-        if (!objects.frames().isEmpty()) {
-            sink.send(new InGameResponse.InteractiveObjectFrames(objects.frames().stream()
+        if (!objects.isEmpty()) {
+            sink.send(new InGameResponse.InteractiveObjectFrames(objects.stream()
                     .map(frame -> new InGameResponse.InteractiveObjectFrames.Frame(frame.cellId(),
                             frame.frame().frame(), frame.frame().usable()))
                     .toList()));
@@ -956,6 +965,8 @@ final class InGameHandler {
             mounts.openPark();
         } else if (interaction.skillId() == SAVE_AT_ZAAP_SKILL) {
             saveAtZaap();
+        } else if (useCases.houses().handles(interaction.skillId())) {
+            useCases.houses().use(character.id(), interaction.cellId(), interaction.skillId());
         } else {
             useObject(interaction);
         }
@@ -971,7 +982,7 @@ final class InGameHandler {
         };
     }
 
-    /** Puits, sources, portes de maisons, statues, ressources et ateliers des métiers. */
+    /** Puits, sources, statues, ressources et ateliers des métiers. */
     private void useObject(GameRequest.Interaction interaction) {
         UseInteractiveObjectUseCase.InteractionResult result = useCases.useInteractiveObject()
                 .use(character.id(), interaction.cellId(), interaction.skillId());
@@ -996,7 +1007,6 @@ final class InGameHandler {
                     case JOB_REQUIRED -> sink.send(new ChatResponse.InfoMessage(JOB_REQUIRED_MESSAGE_ID, ""));
                     case TOOL_REQUIRED -> sink.send(new ChatResponse.InfoMessage(TOOL_REQUIRED_MESSAGE_ID, ""));
                     case INCARNAM_CLOSED -> sink.send(new ChatResponse.InfoMessage(INCARNAM_CLOSED_MESSAGE_ID, ""));
-                    case HOUSE_CLOSED -> sink.send(new ChatResponse.ServerNotice(HOUSE_CLOSED_NOTICE, ERROR_COLOR));
                     default -> {
                         // Rien à dire au joueur : le client ne propose pas ces actions.
                     }

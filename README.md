@@ -19,9 +19,15 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   20 kamas, ou 10 pour un citoyen de cette cité.
 - Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
-  marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15 ; les portes des
-  maisons font entrer à l'intérieur (835 maisons sur 1 092 : les autres n'ont aucune carte reliée au reste du
-  monde).
+  marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15.
+- **Maisons** : le clic sur la porte d'une maison donne son propriétaire, et fait entrer, acheter ou vendre. Une maison
+  abandonnée coûte de 100 000 kamas (une pièce) à 2 000 000 (cinq et plus) ; 49 maisons ne se vendent pas, parce qu'un
+  PNJ, des monstres ou une quête s'y trouvent, ou qu'elles mènent ailleurs (`tools/generate_houses_migration.py`, V86).
+  Une maison appartient à un compte, qui n'en a qu'une. Son propriétaire la met en vente, change le prix ou renonce, à la
+  porte ou de l'intérieur, et met les visiteurs à la porte ; la Potion de Foyer l'y ramène. Chaque coffre d'une maison
+  possédée garde ses objets et ses kamas, dans la même fenêtre que la banque. La porte et chaque coffre peuvent avoir un
+  code ; sans code, n'importe qui entre et se sert. À la vente, le prix, le contenu des coffres et leurs kamas vont à la
+  banque du vendeur, même absent, et les codes disparaissent.
 - Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
   apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
@@ -154,7 +160,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Consommables : pains, bières, potions de soin, poissons et viandes rendent de la vie (on mange le pain et on
   boit la bière, attitudes 17 et 18 vues par toute la carte) ; parchemins de caractéristique (points de base
   définitifs, comptés à part dans la fiche : « Additionnel »), d'expérience, de points de sorts et de sorts ;
-  bourses de kamas ; cadeaux ; potion de rappel (point de sauvegarde) et potions de cité ; fées d'artifice lancées sur la cellule visée. Un objet qui ne
+  bourses de kamas ; cadeaux ; potion de rappel (point de sauvegarde), potions de cité et Potion de Foyer (sa maison) ; fées d'artifice lancées sur la cellule visée. Un objet qui ne
   servirait à rien reste dans le sac : pain à vie pleine, sort déjà connu, potion de rappel sur la carte de
   sauvegarde, potion d'énergie quand elle est pleine. Là où le client interdit la téléportation
   (capacités de la carte, donjons…), rappel et potions de cité sont refusés (« Cette action n'est pas autorisée

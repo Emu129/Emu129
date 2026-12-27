@@ -34,6 +34,7 @@ class PacketSecretsTest {
     void theSecretAnswerIsMaskedWhenACharacterIsDeleted() {
         assertThat(PacketSecrets.maskReceived("AD12|my answer")).isEqualTo("AD12|***");
         assertThat(PacketSecrets.maskReceived("AD12")).isEqualTo("AD12");
+        assertThat(PacketSecrets.maskReceived("KK0|12______")).isEqualTo("KK0|***");
     }
 
     @Test

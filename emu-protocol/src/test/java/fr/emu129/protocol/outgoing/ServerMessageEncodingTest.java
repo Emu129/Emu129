@@ -74,7 +74,6 @@ class ServerMessageEncodingTest {
                 new InGameResponse.InteractiveObjectFrames.Frame(268, 3, false),
                 new InGameResponse.InteractiveObjectFrames.Frame(300, 5, true))).encode())
                 .isEqualTo("GDF|268;3;0|300;5;1");
-        assertThat(new InGameResponse.HouseProperties(68).encode()).isEqualTo("hP68|?;0");
     }
 
     @Test

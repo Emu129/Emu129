@@ -205,12 +205,12 @@ public final class ExchangeService implements ExchangeUseCase {
         if (cost > 0) {
             inventories.setKamas(characterId, carried.get().minus(cost));
         }
-        activities.put(characterId, new Banking(account));
+        activities.put(characterId, new Storing(new AccountVault(banks, account)));
         return new BankOpening.Opened(bank, cost);
     }
 
     /** Dépose des exemplaires d'un objet du sac (pas porté) dans le coffre ; tous s'il en demande plus. */
-    private void deposit(CharacterId characterId, Banking banking, long itemId, int quantity) {
+    private void deposit(CharacterId characterId, Storing storing, long itemId, int quantity) {
         Inventory inventory = inventories.of(characterId);
         Optional<Item> item = inventories.findToHandOver(characterId, inventory, itemId);
         if (item.isEmpty() || quantity <= 0 || quantity > MAX_QUANTITY) {
@@ -218,57 +218,57 @@ public final class ExchangeService implements ExchangeUseCase {
         }
         int moved = Math.min(quantity, item.get().quantity());
         inventories.apply(characterId, inventory, inventory.remove(item.get().id(), moved).orElseThrow());
-        Inventory stored = banks.load(banking.account()).items();
-        applyToBank(banking.account(), stored,
+        Inventory stored = storing.vault().load().items();
+        applyTo(storing.vault(), stored,
                 stored.add(item.get().template(), moved, item.get().effects()));
     }
 
     @Override
     public synchronized void transferAll(CharacterId characterId, boolean onlyStored, Set<Long> itemIds) {
-        if (!(activities.get(characterId) instanceof Banking banking)) {
+        if (!(activities.get(characterId) instanceof Storing storing)) {
             return;
         }
-        Set<Integer> stored = banks.load(banking.account()).items().items().stream()
+        Set<Integer> stored = storing.vault().load().items().items().stream()
                 .map(item -> item.template().id()).collect(Collectors.toSet());
         List<Item> moved = inventories.of(characterId).items().stream()
                 .filter(item -> item.canLeaveBag() && itemIds.contains(item.id().value()))
                 .filter(item -> !onlyStored || stored.contains(item.template().id()))
                 .toList();
-        atomically(List.of(characterId), () -> moved.forEach(item -> deposit(characterId, banking, item.id().value(),
+        atomically(List.of(characterId), () -> moved.forEach(item -> deposit(characterId, storing, item.id().value(),
                 Math.min(item.quantity(), MAX_QUANTITY))));
     }
 
     /** Retire des exemplaires d'un objet du coffre, rangés dans le sac ; tous s'il en demande plus. */
-    private void withdrawFromBank(CharacterId characterId, Banking banking, long itemId, int quantity) {
-        Inventory stored = banks.load(banking.account()).items();
+    private void withdraw(CharacterId characterId, Storing storing, long itemId, int quantity) {
+        Inventory stored = storing.vault().load().items();
         Optional<Item> item = stored.find(new ItemId(itemId));
         if (item.isEmpty() || quantity <= 0 || quantity > MAX_QUANTITY) {
             return;
         }
         int moved = Math.min(quantity, item.get().quantity());
-        applyToBank(banking.account(), stored, stored.remove(item.get().id(), moved).orElseThrow());
+        applyTo(storing.vault(), stored, stored.remove(item.get().id(), moved).orElseThrow());
         Inventory inventory = inventories.of(characterId);
         inventories.apply(characterId, inventory,
                 inventory.add(item.get().template(), moved, item.get().effects()));
     }
 
     /** Dépose (montant positif) ou retire (négatif) des kamas, sans dépasser ce qu'il y a de chaque côté. */
-    private void moveBankKamas(CharacterId characterId, Banking banking, long amount) {
+    private void moveStoredKamas(CharacterId characterId, Storing storing, long amount) {
         Optional<Kamas> carried = inventories.kamasOf(characterId);
         if (amount == 0 || carried.isEmpty()) {
             return;
         }
-        Kamas stored = banks.load(banking.account()).kamas();
+        Kamas stored = storing.vault().load().kamas();
         Kamas after;
         if (amount > 0) {
             long moved = Math.min(amount, carried.get().amount());
             after = stored.plus(moved);
-            banks.updateKamas(banking.account(), after);
+            storing.vault().updateKamas(after);
             inventories.setKamas(characterId, carried.get().minus(moved));
         } else {
             long moved = amount == Long.MIN_VALUE ? stored.amount() : Math.min(-amount, stored.amount());
             after = stored.minus(moved);
-            banks.updateKamas(banking.account(), after);
+            storing.vault().updateKamas(after);
             inventories.setKamas(characterId, carried.get().plus(moved));
         }
         notify(characterId, new GameNotification.BankKamasChanged(after.amount()));
@@ -278,41 +278,42 @@ public final class ExchangeService implements ExchangeUseCase {
     void creditBank(AccountId account, long amount) {
         Kamas after = banks.load(account).kamas().plus(amount);
         banks.updateKamas(account, after);
-        notifyBankViewers(account, new GameNotification.BankKamasChanged(after.amount()));
+        notifyViewers(new AccountVault(banks, account), new GameNotification.BankKamasChanged(after.amount()));
     }
 
     /** Range des objets dans le coffre d'un compte, qu'il soit en jeu ou non. */
     void storeInBank(AccountId account, ItemTemplate template, int quantity, List<ItemEffect> effects) {
-        Inventory stored = banks.load(account).items();
-        applyToBank(account, stored, stored.add(template, quantity, effects));
+        Vault vault = new AccountVault(banks, account);
+        Inventory stored = vault.load().items();
+        applyTo(vault, stored, stored.add(template, quantity, effects));
     }
 
-    /** Sauvegarde les changements du coffre et montre chaque objet dans son nouvel état à qui l'a ouvert. */
-    private void applyToBank(AccountId account, Inventory before, List<InventoryChange> changes) {
+    /** Enregistre les changements du coffre et montre chaque objet dans son nouvel état à qui l'a ouvert. */
+    private void applyTo(Vault vault, Inventory before, List<InventoryChange> changes) {
         for (InventoryChange change : changes) {
-            notifyBankViewers(account, switch (change) {
+            notifyViewers(vault, switch (change) {
                 case InventoryChange.Created created ->
-                        new GameNotification.BankItemChanged(banks.add(account, created.draft()));
+                        new GameNotification.BankItemChanged(vault.add(created.draft()));
                 case InventoryChange.QuantityChanged changed -> {
-                    banks.updateQuantity(changed.itemId(), changed.quantity());
+                    vault.updateQuantity(changed.itemId(), changed.quantity());
                     Item stack = before.find(changed.itemId()).orElseThrow();
                     yield new GameNotification.BankItemChanged(new Item(stack.id(), stack.template(),
                             changed.quantity(), Optional.empty(), stack.effects()));
                 }
                 case InventoryChange.Deleted deleted -> {
-                    banks.delete(deleted.itemId());
+                    vault.delete(deleted.itemId());
                     yield new GameNotification.BankItemRemoved(deleted.itemId());
                 }
-                case InventoryChange.Moved moved -> throw new IllegalStateException("Nothing is worn in a bank");
+                case InventoryChange.Moved moved -> throw new IllegalStateException("Nothing is worn in a chest");
                 case InventoryChange.EffectsChanged changed ->
-                        throw new IllegalStateException("Items do not change in a bank");
+                        throw new IllegalStateException("Items do not change in a chest");
             });
         }
     }
 
-    private void notifyBankViewers(AccountId account, GameNotification notification) {
+    private void notifyViewers(Vault vault, GameNotification notification) {
         activities.forEach((characterId, activity) -> {
-            if (activity instanceof Banking banking && banking.account().equals(account)) {
+            if (activity instanceof Storing storing && storing.vault().equals(vault)) {
                 notify(characterId, notification);
             }
         });
@@ -714,8 +715,8 @@ public final class ExchangeService implements ExchangeUseCase {
 
     @Override
     public synchronized void offerItem(CharacterId characterId, long itemId, int quantity) {
-        if (activities.get(characterId) instanceof Banking banking) {
-            atomically(List.of(characterId), () -> deposit(characterId, banking, itemId, quantity));
+        if (activities.get(characterId) instanceof Storing storing) {
+            atomically(List.of(characterId), () -> deposit(characterId, storing, itemId, quantity));
             return;
         }
         if (activities.get(characterId) instanceof Workshop workshop) {
@@ -751,8 +752,8 @@ public final class ExchangeService implements ExchangeUseCase {
 
     @Override
     public synchronized void withdrawItem(CharacterId characterId, long itemId, int quantity) {
-        if (activities.get(characterId) instanceof Banking banking) {
-            atomically(List.of(characterId), () -> withdrawFromBank(characterId, banking, itemId, quantity));
+        if (activities.get(characterId) instanceof Storing storing) {
+            atomically(List.of(characterId), () -> withdraw(characterId, storing, itemId, quantity));
             return;
         }
         if (activities.get(characterId) instanceof Workshop workshop) {
@@ -789,8 +790,8 @@ public final class ExchangeService implements ExchangeUseCase {
 
     @Override
     public synchronized void offerKamas(CharacterId characterId, long amount) {
-        if (activities.get(characterId) instanceof Banking banking) {
-            atomically(List.of(characterId), () -> moveBankKamas(characterId, banking, amount));
+        if (activities.get(characterId) instanceof Storing storing) {
+            atomically(List.of(characterId), () -> moveStoredKamas(characterId, storing, amount));
             return;
         }
         openTradeOf(characterId).ifPresent(trade -> {
@@ -953,7 +954,7 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Ce qu'un joueur est en train de faire. */
-    sealed interface Activity permits Shopping, Trade, Banking, Workshop, PetResurrection, Bartering, AuctionVisit,
+    sealed interface Activity permits Shopping, Trade, Storing, Workshop, PetResurrection, Bartering, AuctionVisit,
             ShopKeeping, MerchantVisit, JointCraft, CrafterBook, MountLoading, TaxCollection {
 
         /** L'autre joueur, dont l'activité se ferme avec celle-ci. */
@@ -991,8 +992,8 @@ public final class ExchangeService implements ExchangeUseCase {
         }
     }
 
-    /** Coffre en banque ouvert, celui du compte du joueur. */
-    private record Banking(AccountId account) implements Activity {
+    /** Coffre ouvert : celui de son compte en banque, ou celui d'une maison. */
+    record Storing(Vault vault) implements Activity {
     }
 
     /** Étal d'un PNJ ouvert. */

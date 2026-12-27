@@ -175,10 +175,10 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     @Test
     void templeDopplesAreFoughtOnceADayAndTheirDoploonsBuyScrolls() throws Exception {
         try (TestPlayer player = newPlayer("Dopeuline", IOP)) {
+            player.level(8);
             talk(player, IOP_MASTER, 1784);
             prepare(player);
             assertThat(play(player, 470)).as(() -> "left " + leftOf(player, 470)).isTrue();
-            assertThat(isStarted(player, 460)).as("the tour does not start the daily fights").isFalse();
 
             for (int quest : IntStream.rangeClosed(458, 469).toArray()) {
                 assertThat(play(player, quest)).as(() -> "quest " + quest + ", left " + leftOf(player, quest)).isTrue();

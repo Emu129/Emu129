@@ -331,10 +331,14 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   en bout, sauf 177 (son PNJ n'est pas posé) et 187 (absente du client) : leurs dialogues viennent de
   `tools/generate_incarnam_quest_migration.py` (V57). Celles du monde et des deux cités ont leurs dialogues écrits dans
   `tools/quest_dialogs/`, dont `tools/generate_quest_dialogs_migration.py <groupe>` tire les migrations
-  V75, V83, V85, V88 et V90.
+  V75, V83, V85, V88, V90 et V91.
+  Une quête peut se refaire après un délai (`quest_repeats`) : les Dopeuls des douze temples se combattent une fois par
+  jour (23 h après la victoire), au grade qui convient au niveau du joueur. Ils rapportent expérience et kamas selon ce
+  niveau (`quest_step_level_rewards`) et un doplon, monnaie propre à chaque maître (`npc_currencies`) contre laquelle il
+  vend des parchemins de caractéristiques.
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
-  récompense, quêtes de compte ou répétables, conditions pour prendre une quête.
+  récompense, quêtes de compte, conditions pour prendre une quête.
 - Donjons (37) : le gardien à l'entrée ne propose d'entrer qu'à qui porte la clef du donjon, qu'il prend, ou un
   trousseau de clefs où elle reste. Une clef du trousseau sert une fois par jour ; le « Maître des clés » de Duty Free
   vend le trousseau, faute de l'épreuve du temple. Un gardien muet ailleurs parle sur les cartes où il garde une porte

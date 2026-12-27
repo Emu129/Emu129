@@ -327,6 +327,17 @@ class LivingWorldTest {
         assertThat(trader.answer(player.id(), 5, 52)).isEqualTo(new DialogStep.Ended());
         assertThat(connection.received()).anyMatch(GameNotification.Information.class::isInstance);
         assertThat(inventories.of(player.id()).carried(500)).isEqualTo(1);
+
+        // Sa propre monnaie s'ajoute au prix, chez lui seulement.
+        npcs.saveCurrency(101, 901);
+        npcs.saveQuestions(List.of(new NpcQuestion(5, List.of(), List.of(51, 52, 53))));
+        npcs.saveAnswers(List.of(new NpcAnswer(53, List.of(new AnswerAction.Pay(0, List.of(), OptionalInt.empty(),
+                OptionalInt.empty(), 1), new AnswerAction.GiveItem(500, 1)))));
+        inventories.give(player.id(), paint, 3, List.of());
+        trader.startDialog(player.id(), -2);
+        trader.answer(player.id(), 5, 53);
+        assertThat(inventories.of(player.id()).carried(901)).isEqualTo(2);
+        assertThat(inventories.of(player.id()).carried(500)).isEqualTo(2);
     }
 
     @Test

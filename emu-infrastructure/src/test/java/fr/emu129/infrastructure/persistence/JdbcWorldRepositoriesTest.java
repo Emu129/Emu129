@@ -184,8 +184,9 @@ class JdbcWorldRepositoriesTest {
                 68, Optional.of(new MapPosition(1524, 370))));
         assertThat(objects.findHouseDoorsOn(30)).extracting(HouseDoor::houseId).containsExactly(68);
         assertThat(objects.findHouseDoor(new MapPosition(1144, 286)))
-                .as("no map of this house is linked to the rest of the world")
-                .hasValueSatisfying(door -> assertThat(door.inside()).isEmpty());
+                .hasValueSatisfying(door -> assertThat(door.inside()).contains(new MapPosition(1628, 387)));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM house_doors WHERE inside_map_id IS NULL", Integer.class))
+                .as("doors that open on nothing").isZero();
     }
 
     @Test
@@ -1281,13 +1282,13 @@ class JdbcWorldRepositoriesTest {
     @Test
     void placedMonstersHaveTheirOwnCharacteristics() {
         // La valeur passe-partout de l'ancien dump ; restent ceux que StarLoco n'a pas remplis non plus,
-        // dont ceux de l'île de Nowel et trois hors-la-loi des avis de recherche.
+        // dont ceux de l'île de Nowel et trois hors-la-loi des avis de recherche, et deux compagnons du Maître Corbac.
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(DISTINCT monster_id) FROM monster_grades
                 WHERE grade = 1 AND strength = 80 AND wisdom = 0 AND intelligence = 80 AND chance = 80 AND agility = 0
                 AND (monster_id IN (SELECT monster_id FROM map_monster_candidates)
                      OR monster_id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class))
-                .isLessThan(46);
+                .isLessThan(48);
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(31))
                 .extracting(MonsterGradeStats::characteristics)
                 .containsOnly(new MonsterGradeStats.MonsterCharacteristics(10, 0, 0, 0, 0));

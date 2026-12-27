@@ -41,6 +41,8 @@ import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
 import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcGuildRepository;
+import fr.emu129.infrastructure.persistence.JdbcHouseChestRepository;
+import fr.emu129.infrastructure.persistence.JdbcHouseRepository;
 import fr.emu129.infrastructure.persistence.JdbcInteractiveObjectRepository;
 import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemShortcutRepository;
@@ -54,6 +56,7 @@ import fr.emu129.infrastructure.persistence.JdbcMountBagRepository;
 import fr.emu129.infrastructure.persistence.JdbcMountCatalog;
 import fr.emu129.infrastructure.persistence.JdbcMountRepository;
 import fr.emu129.infrastructure.persistence.JdbcNpcRepository;
+import fr.emu129.infrastructure.persistence.JdbcOwnedHouseRepository;
 import fr.emu129.infrastructure.persistence.JdbcPhoenixStatueRepository;
 import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
@@ -257,6 +260,21 @@ class InfrastructureConfiguration {
     @Bean
     JdbcCharacterJobRepository characterJobRepository(JdbcClient jdbc) {
         return new JdbcCharacterJobRepository(jdbc);
+    }
+
+    @Bean
+    JdbcHouseRepository houseRepository(WorldDatabase world) {
+        return new JdbcHouseRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcOwnedHouseRepository ownedHouseRepository(JdbcClient jdbc) {
+        return new JdbcOwnedHouseRepository(jdbc);
+    }
+
+    @Bean
+    JdbcHouseChestRepository houseChestRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+        return new JdbcHouseChestRepository(jdbc, templates);
     }
 
     @Bean

@@ -172,6 +172,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 case "LEARN_SPELL" -> new UseAction.LearnSpell(first);
                 case "FORGET_SPELL" -> new UseAction.ForgetSpellLevel(first);
                 case "FORGET_JOB" -> new UseAction.ForgetJob(first);
+                case "RETURN_HOME" -> new UseAction.ReturnHome();
                 case "GIVE_ITEM" -> new UseAction.GiveItem(first, second);
                 case "FIREWORK" -> new UseAction.LaunchFirework(first, second);
                 default -> throw new IllegalArgumentException("unknown action " + action);

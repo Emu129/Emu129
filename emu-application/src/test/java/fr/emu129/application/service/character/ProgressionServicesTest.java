@@ -12,12 +12,14 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
+import fr.emu129.application.fake.InMemoryHouses;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryJobCatalog;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
+import fr.emu129.application.fake.InMemoryOwnedHouses;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
@@ -34,6 +36,7 @@ import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
@@ -106,6 +109,7 @@ class ProgressionServicesTest {
                     inventories,
                     new Gifts(templates, inventories, new SplittableRandom(1)),
                     new SavePoints(characters, new MapPosition(MAP, 311)),
+                    new Homes(new InMemoryHouses(), new InMemoryOwnedHouses()),
                     new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection playerConnection = new RecordingConnection();

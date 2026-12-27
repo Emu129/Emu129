@@ -318,6 +318,7 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.StorageItemRemoved(removed.itemId().value()));
             case GameNotification.BankKamasChanged changed ->
                     sink.send(new InGameResponse.StorageKamas(changed.kamas()));
+            case GameNotification.HouseChanged changed -> HouseMapper.toMessages(changed.event()).forEach(sink::send);
             case GameNotification.GuildChanged changed -> GuildMapper.toMessages(changed.event()).forEach(sink::send);
             case GameNotification.MountChanged changed -> sink.send(MountMapper.toMessage(changed.notice()));
             case GameNotification.FightJoined joined -> {

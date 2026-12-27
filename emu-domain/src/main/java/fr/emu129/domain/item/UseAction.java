@@ -75,6 +75,10 @@ public sealed interface UseAction {
         }
     }
 
+    /** Ramène dans sa maison (Potion de Foyer). */
+    record ReturnHome() implements UseAction {
+    }
+
     /** Apprend un sort au niveau 1 (parchemins de sort). */
     record LearnSpell(int spellId) implements UseAction {
         public LearnSpell {

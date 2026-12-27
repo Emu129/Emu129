@@ -170,6 +170,7 @@ class GameSessionTest {
     private int wornTitle;
     private Optional<EquipmentSet> equipmentSet = Optional.empty();
     private final Map<Integer, ItemShortcut> itemShortcuts = new TreeMap<>();
+    private final FakeHouses houses = new FakeHouses();
     private final FakeMerchants merchants = new FakeMerchants();
     private final FakeMountBags mountBags = new FakeMountBags();
     /** Un déplacement finit sur la carte, au lieu d'en changer. */
@@ -316,18 +317,16 @@ class GameSessionTest {
                                         InteractiveObjectFrame.EMPTYING, false));
                                 yield new Started(1500);
                             }
-                            case 84 -> new Teleported(new TeleportResult.Teleported(NEXT_MAP, 150));
+                            case 185 -> new Teleported(new TeleportResult.Teleported(NEXT_MAP, 150));
                             case 183 -> new Refused(Reason.INCARNAM_CLOSED);
-                            case 97 -> new Refused(Reason.HOUSE_CLOSED);
                             case 6 -> new Refused(Reason.JOB_REQUIRED);
                             default -> new Refused(Reason.NOT_SUPPORTED);
                         };
                     }
 
                     @Override
-                    public ObjectsOnMap objectsAround(CharacterId characterId) {
-                        return new ObjectsOnMap(List.of(new ObjectFrame(301, InteractiveObjectFrame.EMPTY)),
-                                List.of(68, 69));
+                    public List<ObjectFrame> objectsAround(CharacterId characterId) {
+                        return List.of(new ObjectFrame(301, InteractiveObjectFrame.EMPTY));
                     }
                 },
                 new ManageContactsUseCase() {
@@ -907,7 +906,7 @@ class GameSessionTest {
                         allegiance = shown ? allegiance.showingWings() : allegiance.hidingWings();
                         return changes;
                     }
-                }),
+                }, houses),
                 connections);
     }
 
@@ -1662,7 +1661,7 @@ class GameSessionTest {
         session.onMessage("GC1");
         session.onMessage("GI");
         assertThat(sink.sent()).as("houses of the map, then the empty well, before GDK")
-                .containsSubsequence("hP68|?;0", "hP69|?;0", "GDF|301;3;0", "GDK");
+                .containsSubsequence("hP68|Admin;0", "hP69|?;1", "GDF|301;3;0", "GDK");
 
         session.onMessage("GA500301;102");
         assertThat(sink.sent()).endsWith("GA0;501;9;301,1500,4", "GDF|301;2;0");
@@ -1672,22 +1671,41 @@ class GameSessionTest {
         assertThat(sink.last()).as("jobs do not exist yet").isEqualTo("Im0209");
         session.onMessage("GA500120;183");
         assertThat(sink.last()).isEqualTo("Im1127");
-        session.onMessage("GA500120;97");
-        assertThat(sink.last()).contains("pas encore ouvert");
         int before = sink.sent().size();
         session.onMessage("GA500120;179");
         assertThat(sink.sent()).as("unsupported skills say nothing").hasSize(before);
 
-        session.onMessage("GA500250;84");
+        session.onMessage("GA500250;185");
         assertThat(sink.sent()).endsWith("GA;2;9;", "GDM|7412|0711291819|", "fC0");
 
         // Clic sur une porte pendant la marche : on entre à l'arrivée.
         session.onMessage("GA001bfr");
         session.onMessage("GA500250;84");
-        assertThat(objectCalls).hasSize(6);
+        assertThat(houses.calls).containsExactly("welcome");
         session.onMessage("GKE0|337");
-        assertThat(objectCalls).containsExactly("301;102", "120;6", "120;183", "120;97", "120;179", "250;84",
-                "250;84");
+        assertThat(objectCalls).containsExactly("301;102", "120;6", "120;183", "120;179", "250;185");
+        assertThat(houses.calls).containsExactly("welcome", "use 250;84");
+    }
+
+    @Test
+    void housesAnswerToTheirOwnMessages() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        assertThat(sink.sent()).as("the client forgets its house when a character is chosen").contains("hL+68;1;0;0");
+        session.onMessage("hB1000");
+        assertThat(houses.calls).as("not in game yet").isEmpty();
+        session.onMessage("GC1");
+        session.onMessage("GI");
+
+        for (String message : List.of("GA50798", "hB1000", "hS2000", "hV", "hQ12", "KK0|12______", "KK1|-", "KV")) {
+            session.onMessage(message);
+        }
+        session.onDisconnected();
+
+        assertThat(houses.calls).containsExactly("welcome", "indoors 98", "buy 1000", "price 2000", "close sale",
+                "kick 12", "code 12______", "code ", "close code", "leave");
     }
 
     @Test

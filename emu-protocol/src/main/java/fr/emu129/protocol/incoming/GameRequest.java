@@ -499,6 +499,47 @@ public sealed interface GameRequest extends ClientMessage {
 
     }
 
+    /** Maisons, et codes des portes et des coffres. */
+    sealed interface HouseRequest extends GameRequest {
+
+        /** GA507 compétence : une action du menu de la maison où l'on se trouve. */
+        record IndoorAction(int skillId) implements HouseRequest {
+        }
+
+        /** hB prix : acheter la maison au prix affiché. */
+        record Purchase(long price) implements HouseRequest {
+        }
+
+        /** hS prix : la mettre en vente à ce prix ; 0 pour ne plus la vendre. */
+        record PriceChange(long price) implements HouseRequest {
+        }
+
+        /** hV : fermer la fenêtre de vente. */
+        record SaleClose() implements HouseRequest {
+        }
+
+        /** hQ joueur : le mettre à la porte de sa maison. */
+        record KickOut(long characterId) implements HouseRequest {
+        }
+
+        /** KK type|code : donner le code demandé, ou celui qu'on choisit ; vide sans code. */
+        record CodeEntry(String code) implements HouseRequest {
+            public CodeEntry {
+                Objects.requireNonNull(code, "code");
+            }
+
+            /** Un code n'a rien à faire dans les journaux. */
+            @Override
+            public String toString() {
+                return "CodeEntry[]";
+            }
+        }
+
+        /** KV : fermer la fenêtre des codes. */
+        record CodeClose() implements HouseRequest {
+        }
+    }
+
     /** Percepteurs de guilde. */
     sealed interface TaxCollectorRequest extends GuildRequest {
 

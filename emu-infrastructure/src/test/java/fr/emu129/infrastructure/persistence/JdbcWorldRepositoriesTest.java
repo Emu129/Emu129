@@ -44,6 +44,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.house.House;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
@@ -176,20 +177,42 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
-    void readsInteractiveObjectsSkillsAndHouseDoorsFromTheClient() {
+    void readsInteractiveObjectsAndSkillsFromTheClient() {
         JdbcInteractiveObjectRepository objects = new JdbcInteractiveObjectRepository(jdbc);
         assertThat(objects.findTypeOfGraphic(7519)).as("well").contains(84);
         assertThat(objects.findTypeOfGraphic(1)).isEmpty();
         assertThat(objects.findSkill(102)).contains(new Skill(102, 84, Skill.BASIC_JOB_ID));
         assertThat(objects.findSkill(6)).hasValueSatisfying(cutAsh -> assertThat(cutAsh.requiresJob()).isTrue());
+    }
 
-        assertThat(objects.findHouseDoor(new MapPosition(30, 309))).contains(new HouseDoor(new MapPosition(30, 309),
-                68, Optional.of(new MapPosition(1524, 370))));
-        assertThat(objects.findHouseDoorsOn(30)).extracting(HouseDoor::houseId).containsExactly(68);
-        assertThat(objects.findHouseDoor(new MapPosition(1144, 286)))
-                .hasValueSatisfying(door -> assertThat(door.inside()).contains(new MapPosition(1628, 387)));
+    @Test
+    void readsTheHousesTheirRoomsAndTheirDoors() {
+        JdbcHouseRepository houses = new JdbcHouseRepository(jdbc);
+        HouseDoor door = new HouseDoor(new MapPosition(30, 309), 68, Optional.of(new MapPosition(1524, 370)));
+        assertThat(houses.findDoorsOn(30)).containsExactly(door);
+        assertThat(houses.findDoors(68)).containsExactly(door);
+        assertThat(houses.find(68)).contains(new House(68, 100_000));
+        assertThat(houses.findByRoom(1524)).contains(new House(68, 100_000));
+        assertThat(houses.findByRoom(30)).isEmpty();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM house_doors WHERE inside_map_id IS NULL", Integer.class))
                 .as("doors that open on nothing").isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM house_doors d LEFT JOIN house_maps m ON m.map_id = d.inside_map_id
+                WHERE m.house_id IS NULL OR m.house_id <> d.house_id""", Integer.class))
+                .as("doors that open on another house").isZero();
+        assertThat(new JdbcItemTemplateRepository(jdbc).findUseActions(2542)).as("Potion de Foyer")
+                .containsExactly(new UseAction.ReturnHome());
+    }
+
+    @Test
+    void housesNeededByEveryoneAreNotForSale() {
+        assertThat(jdbc.queryForList("""
+                SELECT DISTINCT h.id FROM houses h JOIN house_maps m ON m.house_id = h.id
+                WHERE h.price > 0 AND m.map_id IN (
+                    SELECT map_id FROM npc_placements UNION SELECT map_id FROM quest_objective_maps
+                    UNION SELECT map_id FROM map_monster_spawns UNION SELECT map_id FROM fixed_monster_groups)""",
+                Integer.class)).as("a locked door would stop everyone from reaching them").isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM houses WHERE price > 0", Integer.class)).isEqualTo(1006);
     }
 
     @Test

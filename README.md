@@ -288,7 +288,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   en sortir ; les épreuves se refont alors depuis la première. Faute de donnée connue, des marchands de fruits vendent
   les aubergines, et l'âme du Tournesol Affamé (112) se remplace par une victoire tant que la capture d'âmes n'existe
   pas.
-  La suite d'Amayiro (30 quêtes, de 257 à 333, V87) mène de l'enquête sur les bandits à la Corne Edfrit, jusqu'au niveau
+  La suite d'Amayiro (30 quêtes, de 257 à 333, V88) mène de l'enquête sur les bandits à la Corne Edfrit, jusqu'au niveau
   d'alignement 71. Un objet à dérober se trouve en arrivant sur sa carte, et s'y retrouve tant que l'étape dure. Ce que
   le client ne disait pas a été choisi : l'allure de quatorze PNJ et leur place, et la force des monstres que la base
   laissait à dix points de vie. Un joueur seul suffit là où l'histoire demande des complices.

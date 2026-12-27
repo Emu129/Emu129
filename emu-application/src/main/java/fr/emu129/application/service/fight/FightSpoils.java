@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
@@ -59,6 +60,7 @@ final class FightSpoils {
     /** Prévenus des monstres vaincus par chaque joueur vainqueur (objectifs de quête). */
     private final List<BiConsumer<CharacterId, Map<Integer, Integer>>> victoryListeners =
             new CopyOnWriteArrayList<>();
+    private final List<Consumer<CharacterId>> duelListeners = new CopyOnWriteArrayList<>();
     private volatile BiPredicate<CharacterId, MonsterLoot.Drop> dropConditions = (character, drop) -> false;
     private volatile GuildExperience guildExperience = GuildExperience.NONE;
     private volatile MountHunt mountHunt = MountHunt.NONE;
@@ -87,6 +89,10 @@ final class FightSpoils {
 
     void onDefeat(BiConsumer<CharacterId, Set<Integer>> listener) {
         defeatListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    void onDuelWon(Consumer<CharacterId> listener) {
+        duelListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     /** @param conditions vrai si ce joueur remplit la condition de ce butin personnel (viande, objet de quête) */
@@ -187,6 +193,16 @@ final class FightSpoils {
                     running.trials().map(FightChallenges::succeeded).orElse(Set.of()), wornBy(id)));
         }));
         return Map.copyOf(shown);
+    }
+
+    /** Des joueurs ont gagné un défi ; celui qui a abandonné ses alliés n'en est pas. */
+    void announceDuel(RunningFight running, FightTeam winner) {
+        Fight fight = running.fight();
+        fight.fighters().stream()
+                .filter(fighter -> fighter.isPlayer() && fighter.team() == winner && !fight.isSummon(fighter.id())
+                        && !running.departed(fighter.id()))
+                .forEach(fighter -> duelListeners.forEach(listener -> FightSteps.attempt(
+                        "duel won by fighter " + fighter.id(), () -> listener.accept(new CharacterId(fighter.id())))));
     }
 
     /** Les joueurs ont perdu contre des monstres, qu'ils soient tombés ou qu'ils aient abandonné. */

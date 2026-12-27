@@ -31,7 +31,7 @@ public enum ObjectiveType {
     RETURN_TO_NPC(9),
     /** « Escorter #1 #2 ». */
     ESCORT(10),
-    /** « Vaincre un joueur en défi #1 ». */
+    /** « Vaincre un joueur en défi #1 » : l'adversaire que propose le PNJ, s'il y en a un, compte aussi. */
     DUEL_PLAYER(11),
     /** « Rapporter #3 âme de #2 à #1. ». */
     BRING_SOULS(12),
@@ -66,6 +66,6 @@ public enum ObjectiveType {
 
     /** Monstres à vaincre au combat. */
     public boolean asksForVictory() {
-        return this == DEFEAT_IN_ONE_FIGHT || this == DEFEAT_MONSTER || this == ELIMINATE;
+        return this == DEFEAT_IN_ONE_FIGHT || this == DEFEAT_MONSTER || this == ELIMINATE || this == DUEL_PLAYER;
     }
 }

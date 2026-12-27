@@ -223,6 +223,11 @@ public final class FightService implements FightUseCase {
         spoils.onMonstersDefeated(listener);
     }
 
+    /** Appelle listener pour chaque joueur qui gagne un défi contre d'autres joueurs. */
+    public void onDuelWon(Consumer<CharacterId> listener) {
+        spoils.onDuelWon(listener);
+    }
+
     /** Appelle listener pour chaque joueur battu par des monstres, avec leurs espèces (invocations exclues). */
     public void onDefeat(BiConsumer<CharacterId, Set<Integer>> listener) {
         spoils.onDefeat(listener);
@@ -1272,6 +1277,9 @@ public final class FightService implements FightUseCase {
                 ? sieges.watch().flatMap(collectors -> spoils.harvest(running, collectors)) : Optional.empty();
         if (winner == FightTeam.DEFENDERS && fight.type() == FightType.PVM) {
             spoils.announceDefeat(fight);
+        }
+        if (fight.type() == FightType.CHALLENGE) {
+            spoils.announceDuel(running, winner);
         }
         Map<Long, GameNotification.HonourResult> honours = Map.of();
         if (fight.type() == FightType.AGGRESSION) {

@@ -359,6 +359,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   et Vil Smisse, qui veut l'en empêcher (216 à 220). La recommandation d'Yse, donnée à qui le suit, ferme l'autre voie.
   Petits travaux d'Incarnam (V96) : Potan et Poss'Ybel Nhin donnent à récolter puis à fabriquer selon les métiers appris du
   contremaître Ikul (`quest_jobs`), et redonnent du travail une heure après (`quest_repeats`).
+  Un défi gagné contre un joueur remplit les objectifs « Vaincre un joueur en défi » du Pandawushu (V97), tout comme la
+  victoire sur l'élève du Dojo que le maître propose.
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
   récompense, quêtes de compte, conditions pour prendre une quête.

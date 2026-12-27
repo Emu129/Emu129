@@ -383,8 +383,8 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
-    /** WC carte actuelle|carte;coût|… : la liste des zaaps s'ouvre. */
-    record ZaapList(int currentMapId, List<ZaapDestination> destinations) implements InGameResponse {
+    /** WC carte de sauvegarde|carte;coût|… : la liste des zaaps s'ouvre. */
+    record ZaapList(int savedMapId, List<ZaapDestination> destinations) implements InGameResponse {
 
         public ZaapList {
             destinations = List.copyOf(destinations);
@@ -392,7 +392,7 @@ public sealed interface InGameResponse extends ServerMessage {
 
         @Override
         public String encode() {
-            StringBuilder message = new StringBuilder("WC").append(currentMapId);
+            StringBuilder message = new StringBuilder("WC").append(savedMapId);
             destinations.forEach(destination -> message.append('|').append(destination.mapId()).append(';')
                     .append(destination.cost()));
             return message.toString();
@@ -407,6 +407,14 @@ public sealed interface InGameResponse extends ServerMessage {
         @Override
         public String encode() {
             return "WV";
+        }
+    }
+
+    /** WS carte : le personnage est désormais sauvegardé au zaap de cette carte. */
+    record ZaapSaved(int mapId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "WS" + mapId;
         }
     }
 

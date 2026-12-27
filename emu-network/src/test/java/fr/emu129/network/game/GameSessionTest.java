@@ -280,8 +280,8 @@ class GameSessionTest {
                     }
 
                     @Override
-                    public boolean save(CharacterId characterId) {
-                        return true;
+                    public Optional<Integer> save(CharacterId characterId) {
+                        return Optional.of(7411);
                     }
                 },
                 new UseInteractiveObjectUseCase() {
@@ -1306,6 +1306,8 @@ class GameSessionTest {
         assertThat(sink.last()).startsWith("GA0;1;9;");
         session.onMessage("GKE0|337");
         assertThat(sink.sent()).endsWith("BN", "WC7411|7411;0|7412;0");
+        session.onMessage("WS");
+        assertThat(sink.sent()).endsWith("WS7411", "Im06");
         session.onMessage("WU7411");
         assertThat(sink.last()).isEqualTo("WUE");
         session.onMessage("WU7412");

@@ -51,14 +51,14 @@ public final class UseZaapService implements UseZaapUseCase {
                 .sorted(Comparator.comparingInt(Zaap::mapId))
                 .map(zaap -> new Destination(zaap.mapId(), FREE))
                 .toList();
-        return new Opened(mapId.get(), destinations);
+        return new Opened(savePoints.of(characterId).mapId(), destinations);
     }
 
     @Override
-    public boolean save(CharacterId characterId) {
+    public Optional<Integer> save(CharacterId characterId) {
         Optional<Zaap> here = presence.find(characterId).flatMap(player -> zaaps.findOnMap(player.mapId()));
         here.ifPresent(zaap -> savePoints.save(characterId, zaap.arrival()));
-        return here.isPresent();
+        return here.map(Zaap::mapId);
     }
 
     @Override

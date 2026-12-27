@@ -187,6 +187,10 @@ public sealed interface GameRequest extends ClientMessage {
     record ZaapiClose() implements GameRequest {
     }
 
+    /** WS : se sauvegarder au zaap dont la liste est ouverte. */
+    record ZaapSave() implements GameRequest {
+    }
+
     /** WV : fermer la liste des zaaps. */
     record ZaapClose() implements GameRequest {
     }

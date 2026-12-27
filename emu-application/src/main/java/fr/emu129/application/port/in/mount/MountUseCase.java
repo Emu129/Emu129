@@ -75,6 +75,12 @@ public interface MountUseCase {
     /** Règle la part de son expérience de combat qu'il donne à sa dragodinde (0 à 90 %). */
     ExperienceShare changeExperienceShare(CharacterId characterId, int percent);
 
+    /** Castre sa dragodinde équipée ; faux si elle l'est déjà. */
+    boolean castrate(CharacterId characterId);
+
+    /** Castre une de ses dragodindes depuis l'étable ouverte ; faux si elle l'est déjà. */
+    boolean castrateIn(CharacterId characterId, MountPlace place, MountId mountId);
+
     /** Libère sa dragodinde équipée : elle disparaît. */
     boolean free(CharacterId characterId);
 

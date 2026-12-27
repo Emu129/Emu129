@@ -75,9 +75,14 @@ public sealed interface MountNotice {
     }
 
     /** Un message du jeu sur ses dragodindes, dans son chat. */
-    record Told(MountMessage message) implements MountNotice {
+    record Told(MountMessage message, List<String> parameters) implements MountNotice {
         public Told {
             Objects.requireNonNull(message, "message");
+            parameters = List.copyOf(parameters);
+        }
+
+        public Told(MountMessage message, String... parameters) {
+            this(message, List.of(parameters));
         }
     }
 
@@ -99,6 +104,13 @@ public sealed interface MountNotice {
         public ParkedMountMoving {
             Objects.requireNonNull(mountId, "mountId");
             Objects.requireNonNull(path, "path");
+        }
+    }
+
+    /** Une dragodinde en liberté prend une attitude. */
+    record ParkedMountEmoting(MountId mountId, int emoteId) implements MountNotice {
+        public ParkedMountEmoting {
+            Objects.requireNonNull(mountId, "mountId");
         }
     }
 

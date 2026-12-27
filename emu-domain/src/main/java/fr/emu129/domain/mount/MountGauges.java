@@ -86,6 +86,15 @@ public record MountGauges(int energy, int maturity, int stamina, int love, int s
                 tiredSince.plus(ONE_POINT_OF_REST.multipliedBy(points)));
     }
 
+    MountGauges afterMating(int cost) {
+        return withLove(love - cost).withStamina(stamina - cost);
+    }
+
+    /** Un petit qui vient de naître, affamé et d'humeur quelconque. */
+    public static MountGauges newborn(int serenity) {
+        return new MountGauges(0, 0, 0, 0, serenity, 0, Instant.EPOCH);
+    }
+
     public boolean exhausted() {
         return tiredness >= MAX_TIREDNESS;
     }
@@ -105,9 +114,13 @@ public record MountGauges(int energy, int maturity, int stamina, int love, int s
         };
     }
 
-    /** Après un usage de cet objet. Se nourrir ne la fatigue pas. */
-    MountGauges using(BreedingItem item, boolean female, Instant now) {
-        int gain = (int) Math.round(item.gain() * eagerness());
+    /**
+     * Après un usage de cet objet. Se nourrir ne la fatigue pas.
+     *
+     * @param itemGain points qu'elle en tire quand elle est reposée
+     */
+    MountGauges using(BreedingItem item, int itemGain, boolean female, Instant now) {
+        int gain = (int) Math.round(itemGain * eagerness());
         MountGauges trained = switch (item.kind()) {
             case SLAPPER -> withSerenity(serenity - gain);
             case STROKER -> withSerenity(serenity + gain);

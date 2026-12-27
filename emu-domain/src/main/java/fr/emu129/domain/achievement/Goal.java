@@ -263,8 +263,57 @@ public sealed interface Goal {
         }
     }
 
+    record CastrateMounts(int count) implements Goal {
+        @Override
+        public int target() {
+            return count;
+        }
+
+        @Override
+        public int after(int progress, Deed deed) {
+            return deed instanceof Deed.MountCastrated ? progress + 1 : progress;
+        }
+    }
+
+    record MateMounts(int count) implements Goal {
+        @Override
+        public int target() {
+            return count;
+        }
+
+        @Override
+        public int after(int progress, Deed deed) {
+            return deed instanceof Deed.MountMated ? progress + 1 : progress;
+        }
+    }
+
+    record BreedMounts(int count) implements Goal {
+        @Override
+        public int target() {
+            return count;
+        }
+
+        @Override
+        public int after(int progress, Deed deed) {
+            return deed instanceof Deed.MountBorn ? progress + 1 : progress;
+        }
+    }
+
+    /** Faire naître une dragodinde de cette race. */
+    record BreedMount(int modelId) implements Goal {
+        @Override
+        public int target() {
+            return 1;
+        }
+
+        @Override
+        public int after(int progress, Deed deed) {
+            return deed instanceof Deed.MountBorn born && born.modelId() == modelId ? 1 : progress;
+        }
+    }
+
     /**
-     * Ce que notre jeu ne propose pas encore : alignements, missions du jour, élevage, protecteurs de ressources.
+     * Ce que notre jeu ne propose pas encore : alignements, missions du jour, capture de dragodindes, protecteurs de ressources.
      *
      * @param type type de l'objectif dans le lang du client
      */

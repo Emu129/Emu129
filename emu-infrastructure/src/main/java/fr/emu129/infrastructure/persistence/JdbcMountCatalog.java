@@ -15,6 +15,7 @@ import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.BreedingItemKind;
+import fr.emu129.domain.mount.MountCrossings;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 
@@ -56,6 +57,11 @@ public final class JdbcMountCatalog implements MountCatalog {
     @Override
     public Optional<BreedingItem> findBreedingItem(int templateId) {
         return Optional.ofNullable(catalog().breedingItems().get(templateId));
+    }
+
+    @Override
+    public MountCrossings crossings() {
+        return catalog().crossings();
     }
 
     @Override
@@ -107,15 +113,21 @@ public final class JdbcMountCatalog implements MountCatalog {
             parks.put(mapId, new MountPark(mapId, row.getInt("cell_id"), row.getInt("size"),
                     row.getInt("spawn_cell_id"), fixtures.getOrDefault(mapId, Map.of())));
         });
+        List<MountCrossings.Crossing> crossings = jdbc.query(
+                "SELECT first_model_id, second_model_id, child_model_id FROM mount_crossings",
+                (row, rowNumber) -> new MountCrossings.Crossing(row.getInt("first_model_id"),
+                        row.getInt("second_model_id"), row.getInt("child_model_id")));
         Map<Integer, Long> floors = new HashMap<>();
         jdbc.query("SELECT level, experience FROM mount_experience_levels", row -> {
             floors.put(row.getInt("level"), row.getLong("experience"));
         });
         return new Catalog(Map.copyOf(models), Map.copyOf(parks), Map.copyOf(breedingItems),
+                new MountCrossings(crossings),
                 floors.isEmpty() ? ExperienceTable.empty() : ExperienceTable.of(floors));
     }
 
     private record Catalog(Map<Integer, MountModel> models, Map<Integer, MountPark> parks,
-                           Map<Integer, BreedingItem> breedingItems, ExperienceTable experience) {
+                           Map<Integer, BreedingItem> breedingItems, MountCrossings crossings,
+                           ExperienceTable experience) {
     }
 }

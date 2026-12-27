@@ -75,6 +75,17 @@ public sealed interface Deed {
     record MountFreed() implements Deed {
     }
 
+    record MountCastrated() implements Deed {
+    }
+
+    /** Une de ses dragodindes vient de s'accoupler. */
+    record MountMated() implements Deed {
+    }
+
+    /** Un petit de cette race est né d'une de ses dragodindes. */
+    record MountBorn(int modelId) implements Deed {
+    }
+
     /** Un autre succès vient d'être obtenu. */
     record AchievementEarned(int achievementId) implements Deed {
     }

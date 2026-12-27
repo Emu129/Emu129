@@ -30,6 +30,7 @@ conn.executescript(SCHEMA)
 conn.execute('PRAGMA foreign_keys = ON')
 TALK, SHOW, BRING, MAP, AREA, ONE_FIGHT, DEFEAT, RETURN, ESCORT = 1, 2, 3, 4, 5, 6, 7, 9, 10
 MILITIAMAN, CAPTURE_CHANCE = 296, 705
+NESTED_LIST = r'\[(?:[^\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*\]'
 SOULS, KRALAMOURE_SOUL = 12, 9720
 lines, problems = [], []
 
@@ -44,7 +45,7 @@ def client_records(file, table, ids):
     text, found = open(f'{LANG}/{file}_fr.txt', encoding='utf-8').read(), {}
     for wanted in ids:
         record = re.search(rf'^{re.escape(table)}\[{wanted}\] = (.*);$', text, re.M).group(1)
-        fields = dict(re.findall(r'(?:[{ ])(\w+): ("(?:\\.|[^"\\])*"|\[[^\]]*\]|[-\w]+)', record))
+        fields = dict(re.findall(rf'(?:[{{ ])(\w+): ("(?:\\.|[^"\\])*"|{NESTED_LIST}|[-\w]+)', record))
         found[wanted] = json.loads(record) if record.startswith('"') else {
             name: json.loads(value) for name, value in fields.items()}
     return found
@@ -150,6 +151,7 @@ for quest, steps in script.client_quests:
     script.new_quests.append((quest, quest_names[quest]))
     for rank, (step, record) in enumerate(client_records('quests', 'Q.s', steps).items()):
         script.new_steps.append((step, quest, rank, record['n'].strip(), record['r'][0] or 0, record['r'][1] or 0))
+        script.step_items[step] += tuple(tuple(share) for share in record['r'][2] or ())
         script.new_objectives.extend((objective, step, order, 0, None, None, None, 1)
                                      for order, objective in enumerate(steps[step]))
 quest_rows, step_rows, objective_rows = script.new_quests, script.new_steps, script.new_objectives
@@ -258,6 +260,8 @@ for npc, entries in sorted(script.greetings.items()):
                       for rank, (_, quest, situation, question, found) in enumerate(ordered)]
 delete('npc_quest_greetings', 'npc_template_id', set(script.greetings))
 delete('npc_quest_greetings', 'quest_id', scripted)
+for npc, map_id in script.withdrawals:
+    lines.append(f'DELETE FROM npc_placements WHERE template_id = {npc} AND map_id = {map_id};')
 insert('npc_placements', 'map_id, cell_id, template_id, orientation', placements)
 insert('npc_quest_greetings', 'npc_template_id, position, quest_id, situation, question_id, ' + ', '.join(conditions),
        greeting_rows)
@@ -292,6 +296,15 @@ insert('skill_recipes', 'skill_id, item_template_id', [found[:2] for found in sc
 insert('recipe_ingredients', 'item_template_id, ingredient_template_id, quantity',
        [(item, ingredient, count) for _, item, ingredients in script.open_recipes + script.recipes
         for ingredient, count in ingredients.items()])
+
+rank_of = dict(q('SELECT npc_template_id, MAX(position) + 1 FROM npc_barters GROUP BY npc_template_id'))
+offers = []
+for npc, item, quantity, cost in script.barters:
+    offers.append((npc, rank_of.get(npc, 0), item, quantity, cost))
+    rank_of[npc] = offers[-1][1] + 1
+insert('npc_barters', 'npc_template_id, position, item_template_id, quantity', [offer[:4] for offer in offers])
+insert('npc_barter_costs', 'npc_template_id, position, item_template_id, quantity',
+       [(npc, rank) + share for npc, rank, _, _, cost in offers for share in cost])
 
 sold = set(q('SELECT npc_template_id, item_template_id FROM npc_sales'))
 rank_of = dict(q('SELECT npc_template_id, MAX(position) + 1 FROM npc_sales GROUP BY npc_template_id'))

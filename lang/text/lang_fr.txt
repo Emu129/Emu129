@@ -2211,6 +2211,7 @@ SERVER_STARTING_SHORT = "Sauvegarde";
 SERVER_STATUS = "État du serveur";
 SET_PRICE = "Prix du lot";
 SET_QUANTITY = "Lot (quantité)";
+SHARED_CRAFT_BAG = "Sac d'ingrédients";
 SHOP = "Magasin";
 SHOP_STOCK = "Stock en magasin";
 SHORTCUTS_APPLY_DEFAULT = "Raccourcis par défaut";

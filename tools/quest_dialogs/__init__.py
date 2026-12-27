@@ -115,6 +115,7 @@ INSERT INTO new_dialog_answer_services SELECT answer_id, service FROM dialog_ans
 DROP TABLE dialog_answer_services;
 ALTER TABLE new_dialog_answer_services RENAME TO dialog_answer_services;
 """),
+    'royal_wedding': (('royal_wedding',), "Mariage royal d'Amakna (EMU129-196)", ''),
 }
 
 

@@ -83,6 +83,7 @@ import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapCapabilities;
+import fr.emu129.domain.quest.CityQuest;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
 import fr.emu129.domain.quest.QuestObjective;
@@ -492,6 +493,31 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void theQuestsOfBothCitiesRaiseTheAlignmentLevel() {
+        JdbcQuestRepository quests = new JdbcQuestRepository(jdbc);
+
+        assertThat(quests.findCityQuests()).hasSize(78)
+                .contains(new CityQuest(57, Alignment.BONTA, 4), new CityQuest(414, Alignment.BRAKMAR, 41));
+        assertThat(quests.findQuest(84).orElseThrow().steps().getFirst().objectives()).singleElement()
+                .satisfies(objective -> assertThat(objective.type()).isEqualTo(ObjectiveType.LOSE_FIGHT));
+        assertThat(quests.findQuest(80).orElseThrow().stepIdsAfter(705)).as("the poisoner never cooks").isEmpty();
+        assertThat(quests.findQuestIdOfStep(705)).contains(80);
+        assertThat(quests.findGreetings(180)).filteredOn(greeting -> greeting.questId() == 58)
+                .filteredOn(greeting -> greeting.when() == QuestGreeting.When.AVAILABLE).singleElement()
+                .satisfies(greeting -> assertThat(greeting.audience().conditions())
+                        .isEqualTo(ItemConditions.parse("Ps=1")));
+    }
+
+    @Test
+    void theKitchensOfTheMilitiasAreOpenToAll() {
+        JdbcJobCatalog jobs = new JdbcJobCatalog(jdbc);
+
+        assertThat(jobs.isOpenToAll(22)).isTrue();
+        assertThat(jobs.isOpenToAll(101)).as("the saw of the lumberjacks").isFalse();
+        assertThat(jobs.recipe(22, Map.of(537, 1))).isPresent();
+    }
+
+    @Test
     void incarnamGroupsStaySmallAndItsScarecrowStandsAlone() {
         JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
         String incarnamMaps = "SELECT m.id FROM maps m JOIN sub_areas s ON s.id = m.sub_area_id WHERE s.area_id = 45";
@@ -531,7 +557,7 @@ class JdbcWorldRepositoriesTest {
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(76);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(75);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),

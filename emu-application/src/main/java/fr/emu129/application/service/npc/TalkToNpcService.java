@@ -259,9 +259,13 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     quests.ifPresent(known -> known.learnSpells(characterId, List.of(spell.spellId())));
             case AnswerAction.JoinAlignment camp ->
                     allegiances.ifPresent(known -> known.join(characterId, camp.alignment()));
+            case AnswerAction.RaiseAlignment raise ->
+                    allegiances.ifPresent(known -> known.raiseLevel(characterId, raise.alignment(), raise.level()));
             case AnswerAction.StartQuest start -> quests.ifPresent(known -> known.start(characterId, start.questId()));
             case AnswerAction.StartNextQuest next ->
                     quests.ifPresent(known -> known.startNext(characterId, next.questIds()));
+            case AnswerAction.MoveToStep move ->
+                    quests.ifPresent(known -> known.moveToStep(characterId, move.stepId()));
             case AnswerAction.PointCompass compass -> maps.findById(compass.mapId())
                     .ifPresent(map -> presence.find(characterId).ifPresent(player -> player.connection()
                             .notify(new GameNotification.CompassPointed(map.coordinates()))));

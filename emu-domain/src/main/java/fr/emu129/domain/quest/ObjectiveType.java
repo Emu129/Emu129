@@ -36,7 +36,9 @@ public enum ObjectiveType {
     /** « Rapporter #3 âme de #2 à #1. ». */
     BRING_SOULS(12),
     /** « Eliminer #1. ». */
-    ELIMINATE(13);
+    ELIMINATE(13),
+    /** Perdre un combat contre un monstre : le client n'en connaît que le texte libre. */
+    LOSE_FIGHT(100);
 
     private final int code;
 

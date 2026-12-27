@@ -1,4 +1,45 @@
-"""Scripts des quêtes hors Incarnam, une région par module."""
-from . import amakna, astrub, bwork, keymaster, otomai, pandala
+"""
+Scripts des quêtes hors Incarnam. Chaque groupe donne une migration : ses modules, son titre et le schéma dont il a
+besoin, écrit en tête.
+"""
+import importlib
 
-MODULES = (astrub, pandala, amakna, bwork, keymaster, otomai)
+GROUPS = {
+    'world': (('astrub', 'pandala', 'amakna', 'bwork', 'keymaster', 'otomai'),
+              'Dialogues des quêtes hors Incarnam (EMU129-117)', ''),
+    'cities': (('bonta', 'brakmar'), 'Quêtes des milices de Bonta et de Brâkmar (EMU129-168)', """\
+-- Condition d'un accueil, écrite comme celles des objets : son camp, par exemple.
+ALTER TABLE npc_quest_greetings ADD COLUMN expression VARCHAR(500);
+-- Niveau d'alignement que donne une réponse à qui est déjà de ce camp ; 0 : elle fait rejoindre le camp.
+ALTER TABLE dialog_answer_alignments ADD COLUMN level INTEGER NOT NULL DEFAULT 0;
+-- 1 : la quête s'arrête après cette étape ; les suivantes attendent qui aura fait un autre choix.
+ALTER TABLE quest_steps ADD COLUMN ends_quest INTEGER NOT NULL DEFAULT 0;
+-- 1 : l'objectif est rempli en perdant contre son monstre.
+ALTER TABLE quest_objectives ADD COLUMN to_lose INTEGER NOT NULL DEFAULT 0;
+-- Niveau d'alignement que donne la fin d'une quête de cité.
+CREATE TABLE quest_alignment_levels (
+    quest_id  INTEGER NOT NULL PRIMARY KEY REFERENCES quests (id),
+    alignment INTEGER NOT NULL CHECK (alignment BETWEEN 1 AND 3),
+    level     INTEGER NOT NULL CHECK (level > 0)
+);
+-- Réponse qui fait passer la quête en cours à une autre étape.
+CREATE TABLE dialog_answer_quest_steps (
+    answer_id INTEGER NOT NULL PRIMARY KEY REFERENCES dialog_answers (id),
+    step_id   INTEGER NOT NULL REFERENCES quest_steps (id)
+);
+-- Recettes des ateliers où tout le monde travaille, sans métier ni outil.
+CREATE TABLE open_workshop_recipes (
+    skill_id         INTEGER NOT NULL REFERENCES skills (id),
+    item_template_id INTEGER NOT NULL REFERENCES item_templates (id),
+    PRIMARY KEY (skill_id, item_template_id)
+);
+"""),
+}
+
+
+def load(group):
+    """Joue les scripts du groupe ; rend le titre de la migration et son schéma."""
+    modules, title, schema = GROUPS[group]
+    for module in modules:
+        importlib.import_module(f'.{module}', __name__)
+    return title, schema

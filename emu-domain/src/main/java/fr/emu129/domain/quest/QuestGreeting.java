@@ -2,6 +2,8 @@ package fr.emu129.domain.quest;
 
 import java.util.Objects;
 
+import fr.emu129.domain.item.ItemConditions;
+
 /**
  * Question par laquelle un PNJ accueille le joueur selon où il en est d'une quête, à la place de son accueil
  * habituel. Les accueils d'un PNJ sont essayés dans l'ordre : le premier qui convient l'emporte.
@@ -29,11 +31,20 @@ public record QuestGreeting(int questId, When when, int questionId, Audience aud
      * @param itemTemplateId  objet qu'il porte
      * @param mapId           carte où se trouve le PNJ
      * @param finishedQuestId quête qu'il a terminée
+     * @param conditions      autres conditions, écrites comme celles des objets : son camp, par exemple
      */
     public record Audience(int stepId, int breedId, int minLevel, int itemTemplateId, int mapId,
-                           int finishedQuestId) {
+                           int finishedQuestId, ItemConditions conditions) {
 
         public static final Audience EVERYONE = new Audience(0, 0, 0, 0, 0, 0);
+
+        public Audience {
+            Objects.requireNonNull(conditions, "conditions");
+        }
+
+        public Audience(int stepId, int breedId, int minLevel, int itemTemplateId, int mapId, int finishedQuestId) {
+            this(stepId, breedId, minLevel, itemTemplateId, mapId, finishedQuestId, ItemConditions.NONE);
+        }
     }
 
     /** Situation du joueur dans la quête. */

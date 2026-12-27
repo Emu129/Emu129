@@ -10,7 +10,7 @@ import fr.emu129.domain.character.Breed;
  * valider. Un champ sans objet vaut 0.
  *
  * @param npcId          PNJ à voir, à qui montrer ou rapporter des objets
- * @param itemTemplateId objet à montrer, rapporter ou utiliser
+ * @param itemTemplateId objet à montrer, rapporter ou utiliser, ou à laisser sur la carte à découvrir
  * @param monsterId      monstre à vaincre
  * @param quantity       nombre d'objets à rapporter ou de monstres à vaincre (au moins 1)
  * @param mapIds         cartes à découvrir : arriver sur l'une d'elles suffit

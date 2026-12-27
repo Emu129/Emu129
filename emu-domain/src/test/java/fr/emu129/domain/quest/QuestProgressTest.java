@@ -51,6 +51,19 @@ class QuestProgressTest {
     }
 
     @Test
+    void aStepCanEndTheQuestBeforeTheOthers() {
+        QuestStep ending = new QuestStep(1, gather.objectives(), gather.reward(), true);
+        Quest choice = new Quest(51, List.of(ending, report, celebrate));
+
+        QuestProgress.Advance advance = QuestProgress.start(choice).complete(choice, List.of(11, 12, 13)).orElseThrow();
+
+        assertThat(advance.questFinished()).isTrue();
+        assertThat(advance.finishedStep()).contains(ending);
+        assertThat(choice.stepIdsAfter(1)).isEmpty();
+        assertThat(choice.stepIdsAfter(2)).containsExactly(3);
+    }
+
+    @Test
     void theLastStepFinishesTheQuest() {
         QuestProgress atLast = new QuestProgress(50, 3, Set.of(), false);
 

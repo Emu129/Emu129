@@ -161,6 +161,24 @@ class WorkshopsTest {
     }
 
     @Test
+    void someWorkshopsAreOpenToAll() {
+        Item ash = give(ASH_WOOD, 3);
+        assertThat(exchanges.openWorkshop(player.id(), InMemoryJobCatalog.PEEL))
+                .isEqualTo(new WorkshopOpening.Opened(InMemoryJobCatalog.PEEL, Workshops.OPEN_SLOTS));
+
+        roll = 99;
+        exchanges.offerItem(player.id(), ash.id().value(), 1);
+        exchanges.toggleReady(player.id());
+        assertThat(quantityOf(PLANK)).as("never fails").isEqualTo(1);
+        assertThat(jobRepository.load(player.id())).as("no job is learned").isEmpty();
+
+        exchanges.offerItem(player.id(), ash.id().value(), 2);
+        exchanges.toggleReady(player.id());
+        assertThat(quantityOf(PLANK)).as("no such recipe").isEqualTo(1);
+        assertThat(quantityOf(ASH_WOOD)).isZero();
+    }
+
+    @Test
     void aRecipeConsumesItsIngredientsAndGivesTheItemAndJobExperience() {
         Item ash = give(ASH_WOOD, 5);
         openSaw();

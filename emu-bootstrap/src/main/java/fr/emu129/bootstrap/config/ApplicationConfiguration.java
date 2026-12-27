@@ -138,6 +138,7 @@ import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.npc.DialogConditions;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.TalkToNpcService;
+import fr.emu129.application.service.quest.CityLoyalty;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.ExpressService;
 import fr.emu129.application.service.social.ManageContactsService;
@@ -494,10 +495,15 @@ class ApplicationConfiguration {
     @Bean
     Quests quests(QuestRepository quests, CharacterQuestRepository progress, PresenceRegistry presence,
                   Progressions progressions, Gifts gifts, Inventories inventories, Spellbooks spellbooks,
-                  FightService fights, DescribeMapService maps, Jobs jobs) {
+                  FightService fights, DescribeMapService maps, Jobs jobs, Allegiances allegiances) {
         Quests created = new Quests(quests, progress, presence, progressions, gifts, inventories, spellbooks);
         fights.onMonstersDefeated(created::monstersDefeated);
+        fights.onDefeat(created::lostAgainst);
         fights.checkDropsWith(new DropConditions(jobs, created, inventories));
+        created.checkConditionsWith(new DialogConditions(inventories, new Wearers(progress), allegiances)::areMetBy);
+        CityLoyalty loyalty = new CityLoyalty(quests, progress, allegiances);
+        created.onDeed(loyalty::witness);
+        allegiances.onChange(loyalty::joined);
         maps.onMapDescribed(created::mapEntered);
         return created;
     }

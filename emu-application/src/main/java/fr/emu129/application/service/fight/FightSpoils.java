@@ -51,6 +51,7 @@ final class FightSpoils {
     private final Gifts gifts;
     private final RiderExperience riderExperience;
     private final RandomGenerator random;
+    private final List<BiConsumer<CharacterId, Set<Integer>>> defeatListeners = new CopyOnWriteArrayList<>();
     /** Prévenus des monstres vaincus par chaque joueur vainqueur (objectifs de quête). */
     private final List<BiConsumer<CharacterId, Map<Integer, Integer>>> victoryListeners =
             new CopyOnWriteArrayList<>();
@@ -76,6 +77,10 @@ final class FightSpoils {
 
     void onMonstersDefeated(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
         victoryListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    void onDefeat(BiConsumer<CharacterId, Set<Integer>> listener) {
+        defeatListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     /** @param conditions vrai si ce joueur remplit la condition de ce butin personnel (viande, objet de quête) */
@@ -130,6 +135,22 @@ final class FightSpoils {
                     running.trials().map(FightChallenges::succeeded).orElse(Set.of()), wornBy(id)));
         }));
         return Map.copyOf(shown);
+    }
+
+    /** Les joueurs ont perdu contre des monstres, qu'ils soient tombés ou qu'ils aient abandonné. */
+    void announceDefeat(Fight fight) {
+        Set<Integer> monsters = fight.fighters().stream()
+                .filter(fighter -> fighter.team() == FightTeam.DEFENDERS && !fight.isSummon(fighter.id()))
+                .map(Fighter::combatant)
+                .filter(Combatant.Monster.class::isInstance)
+                .map(combatant -> ((Combatant.Monster) combatant).monster().id())
+                .collect(Collectors.toUnmodifiableSet());
+        fight.fighters().stream()
+                .filter(fighter -> fighter.isPlayer() && fighter.team() == FightTeam.CHALLENGERS
+                        && !fight.isSummon(fighter.id()))
+                .forEach(loser -> defeatListeners.forEach(listener -> FightSteps.attempt(
+                        "defeat of fighter " + loser.id(),
+                        () -> listener.accept(new CharacterId(loser.id()), monsters))));
     }
 
     /** Ce que laissent les monstres vaincus d'un combat. */

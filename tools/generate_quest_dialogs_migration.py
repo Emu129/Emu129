@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Génère V75 (dialogues des quêtes hors Incarnam) pour EMU129-117.
+"""Génère les migrations des dialogues de quêtes : V75 (groupe world) et V83 (groupe cities).
 
 Les scripts de quête sont écrits à la main dans tools/quest_dialogs, d'après les textes du client et les quelques
 scripts publics StarLoco. Le générateur ajoute les questions et réponses manquantes, place les PNJ, puis vérifie que
 chaque quête peut aller de son premier dialogue à sa fin.
 
-Usage : python3 generate_quest_dialogs_migration.py <world.db migré jusqu'à V74> <lang/text> <sortie.sql>
+Usage : python3 generate_quest_dialogs_migration.py <world|cities> <world.db migré juste avant> <lang/text> <sortie.sql>
 """
 import json
 import re
@@ -13,14 +13,17 @@ import sqlite3
 import sys
 from collections import defaultdict
 
-from quest_dialogs import MODULES, script
+from quest_dialogs import load, script
 
 BASE64 = {c: i for i, c in enumerate('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_')}
-WORLD_DB, LANG, OUT = sys.argv[1:4]
+GROUP, WORLD_DB, LANG, OUT = sys.argv[1:5]
+TITLE, SCHEMA = load(GROUP)
 # Copie en mémoire : la vérification finale y rejoue la migration sans toucher au fichier.
 conn = sqlite3.connect(':memory:')
 sqlite3.connect(WORLD_DB).backup(conn)
 q = lambda sql, *args: conn.execute(sql, args).fetchall()
+has_column = lambda table, column: any(row[1] == column for row in q(f'PRAGMA table_info({table})'))
+conn.executescript(SCHEMA)
 TALK, SHOW, BRING, MAP, AREA, ONE_FIGHT, DEFEAT, RETURN = 1, 2, 3, 4, 5, 6, 7, 9
 lines, problems = [], []
 
@@ -98,6 +101,7 @@ for effect in script.effects.values():
 greeted = {question for entries in script.greetings.values() for _, _, _, question, _ in entries}
 asked = greeted | set(script.answers) | {found['then'] for found in script.effects.values() if found['then']}
 asked |= {found['refused'] for found in script.effects.values() if found['refused']}
+asked |= {target for targets in script.redirects.values() for _, target in targets}
 final_answers = {}
 for question, (replies, only) in script.answers.items():
     kept = [] if only else [answer for answer in old_answers[question]
@@ -118,8 +122,10 @@ for question, replies in old_answers.items():
         if question not in final_answers:
             print(f'à vérifier : la réponse {answer} sert aussi à la question {question}')
 
-lines += ['-- Dialogues des quêtes hors Incarnam (EMU129-117), générés par tools/generate_quest_dialogs_migration.py.',
+lines += [f'-- {TITLE}, générés par tools/generate_quest_dialogs_migration.py {GROUP}.',
           '-- Ne pas modifier à la main : relancer le générateur.', '']
+if SCHEMA:
+    lines.append(SCHEMA)
 quest_rows, step_rows, objective_rows = script.new_quests, script.new_steps, script.new_objectives
 insert('quests', 'id, name', quest_rows)
 insert('quest_steps', 'id, quest_id, position, name, experience, kamas', step_rows)
@@ -129,6 +135,10 @@ insert('dialog_questions', 'id, text', [(i, question_text[i]) for i in sorted(as
                                         if i in question_text])
 insert('dialog_answers', 'id, text', [(i, answer_text[i]) for i in sorted((offered | set(script.effects)) - known_answers)
                                       if i in answer_text])
+named = {row[0] for row in q('SELECT question_id FROM dialog_question_parameters')}
+if GROUP != 'world':
+    insert('dialog_question_parameters', 'question_id, position, parameter',
+           [(i, 0, 'PLAYER_NAME') for i in sorted(asked - named) if '#1' in question_text.get(i, '')])
 delete('dialog_question_answers', 'question_id', set(final_answers))
 insert('dialog_question_answers', 'question_id, position, answer_id',
        [(question, rank, answer) for question, replies in sorted(final_answers.items())
@@ -149,14 +159,30 @@ insert('dialog_answer_rewards', 'answer_id, position, item_template_id, quantity
        [(a, rank, item, count, None) for a, e in rows for rank, (item, count) in enumerate(e['give'])]
        + [(a, len(e['give']), None, None, e['earn']) for a, e in rows if e['earn']])
 insert('dialog_answer_quests', 'answer_id, position, action, quest_id, objective_id',
-       [(a, 0, 'START_QUEST', e['start'], None) for a, e in rows if e['start']]
+       [(a, 0, 'START_QUEST', e['start'], None) for a, e in rows if isinstance(e['start'], int)]
+       + [(a, rank, 'START_NEXT_QUEST', quest, None) for a, e in rows if isinstance(e['start'], list)
+          for rank, quest in enumerate(e['start'])]
        + [(a, rank, 'COMPLETE_OBJECTIVE', None, objective) for a, e in rows
           for rank, objective in enumerate(e['complete'], 1)])
 insert('dialog_answer_fights', 'answer_id, position, monster_id, grade',
        [(a, rank) + monster for a, e in rows for rank, monster in enumerate(e['fight'])])
 
+if script.answer_conditions:
+    delete('dialog_answer_conditions', 'answer_id', set(script.answer_conditions))
+    insert('dialog_answer_conditions', 'answer_id, expression', sorted(script.answer_conditions.items()))
+if script.redirects:
+    delete('dialog_question_redirects', 'question_id', set(script.redirects))
+    insert('dialog_question_redirects', 'question_id, position, expression, target_question_id',
+           [(question, rank) + target for question, targets in sorted(script.redirects.items())
+            for rank, target in enumerate(targets)])
+insert('dialog_answer_alignments', 'answer_id, alignment, level', [(a,) + e['raise_to'] for a, e in rows if e['raise_to']])
+insert('dialog_answer_quest_steps', 'answer_id, step_id', [(a, e['move_to']) for a, e in rows if e['move_to']])
+insert('dialog_answer_compasses', 'answer_id, map_id', [(a, e['compass']) for a, e in rows if e['compass']])
+insert('quest_alignment_levels', 'quest_id, alignment, level',
+       [(quest,) + found for quest, found in sorted(script.city_levels.items())])
+
 # ---------------------------------------------------------------- accueils
-conditions = script.GREETING_CONDITIONS
+conditions = [name for name in script.GREETING_CONDITIONS if has_column('npc_quest_greetings', name)]
 scripted = {quest for entries in script.greetings.values() for _, quest, _, _, _ in entries}
 greeting_rows = []
 for npc, entries in sorted(script.greetings.items()):
@@ -177,6 +203,10 @@ insert('npc_quest_greetings', 'npc_template_id, position, quest_id, situation, q
 for objective, columns in sorted(script.objective_changes.items()):
     lines.append(f"UPDATE quest_objectives SET {', '.join(f'{name} = {value}' for name, value in columns.items())} "
                  f'WHERE id = {objective};')
+for step, kamas in sorted(script.step_kamas.items()):
+    lines.append(f'UPDATE quest_steps SET kamas = {kamas} WHERE id = {step};')
+for step in script.final_steps:
+    lines.append(f'UPDATE quest_steps SET ends_quest = 1 WHERE id = {step};')
 delete('quest_objective_maps', 'objective_id', set(script.objective_maps))
 insert('quest_objective_maps', 'objective_id, map_id',
        [(objective, map_id) for objective, maps in sorted(script.objective_maps.items()) for map_id in sorted(set(maps))])
@@ -186,8 +216,13 @@ insert('quest_step_reward_items', 'step_id, position, item_template_id, quantity
         for rank, (item, count) in enumerate(items)])
 known_drops = {(monster, item) for monster, item in q('SELECT monster_id, item_template_id FROM monster_drops')}
 insert('monster_drops', 'monster_id, item_template_id, percent, threshold, max_per_fight, availability, drop_condition, '
-       'condition_value', [(monster, item, 100, 0, 1, 'PERMANENT', 'ONGOING_QUEST', quest)
-                           for monster, item, quest in script.drops if (monster, item) not in known_drops])
+       'condition_value', [(monster, item, percent, 0, 1, 'PERMANENT', 'ONGOING_QUEST' if quest else 'NONE', quest)
+                           for monster, item, quest, percent in script.drops if (monster, item) not in known_drops])
+
+insert('open_workshop_recipes', 'skill_id, item_template_id', [found[:2] for found in script.open_recipes])
+insert('recipe_ingredients', 'item_template_id, ingredient_template_id, quantity',
+       [(item, ingredient, count) for _, item, ingredients in script.open_recipes
+        for ingredient, count in ingredients.items()])
 
 sold = set(q('SELECT npc_template_id, item_template_id FROM npc_sales'))
 rank_of = dict(q('SELECT npc_template_id, MAX(position) + 1 FROM npc_sales GROUP BY npc_template_id'))
@@ -199,7 +234,7 @@ for npc, item in script.sales:
 open(OUT, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 
 # ---------------------------------------------------------------- chaque quête va-t-elle à son terme ?
-conn.executescript(open(OUT, encoding='utf-8').read())
+conn.executescript(open(OUT, encoding='utf-8').read().replace(SCHEMA, ''))
 if conn.execute('PRAGMA foreign_key_check').fetchall():
     problems.append(f"clefs étrangères : {conn.execute('PRAGMA foreign_key_check').fetchall()[:5]}")
 starts = defaultdict(set)
@@ -215,6 +250,7 @@ fought = {row[0] for row in q('SELECT monster_id FROM dialog_answer_fights UNION
 sources = gifts | {row[0] for row in q('SELECT item_template_id FROM npc_sales')}
 sources |= {item for monster, item in q('SELECT monster_id, item_template_id FROM monster_drops') if monster in fought}
 sources |= {row[0] for row in q(script.CRAFTED)}
+sources |= {found[1] for found in script.open_recipes}
 
 reachable = {row[0] for row in q('SELECT greeting_question_id FROM npc_templates t WHERE greeting_question_id IS NOT NULL '
                                  'AND EXISTS (SELECT 1 FROM npc_placements p WHERE p.template_id = t.id)')}
@@ -225,6 +261,10 @@ replies_of, following, given = defaultdict(set), dict(q(
     'SELECT answer_id, next_question_id FROM dialog_answer_effects WHERE next_question_id IS NOT NULL')), set()
 for question, answer in q('SELECT question_id, answer_id FROM dialog_question_answers'):
     replies_of[question].add(answer)
+elsewhere = defaultdict(set)
+for question, target in q('SELECT question_id, target_question_id FROM dialog_question_redirects') if GROUP != 'world' else ():
+    elsewhere[question].add(target)
+reachable |= {target for question in reachable for target in elsewhere[question]}
 waiting = list(reachable)
 while waiting:
     for answer in replies_of[waiting.pop()]:
@@ -254,7 +294,7 @@ for quest in sorted(scripted):
         elif kind in (MAP, AREA):
             if not q('SELECT 1 FROM quest_objective_maps WHERE objective_id = ?', objective):
                 problems.append(f'{what} : aucune carte')
-        elif kind in (ONE_FIGHT, DEFEAT):
+        elif kind in (ONE_FIGHT, DEFEAT) or monster:
             if monster not in fought:
                 problems.append(f'{what} : monstre {monster} introuvable')
         else:

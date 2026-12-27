@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.quest.QuestJournalEntry;
@@ -30,6 +31,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
@@ -52,6 +54,7 @@ public final class Quests implements QuestJournalUseCase {
     private final Inventories inventories;
     private final Spellbooks spellbooks;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
+    private BiPredicate<OnlinePlayer, ItemConditions> conditions = (player, asked) -> true;
 
     public Quests(QuestRepository quests, CharacterQuestRepository progress, PresenceRegistry presence,
                   Progressions progressions, Gifts gifts, Inventories inventories, Spellbooks spellbooks) {
@@ -62,6 +65,11 @@ public final class Quests implements QuestJournalUseCase {
         this.gifts = Objects.requireNonNull(gifts, "gifts");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
+    }
+
+    /** @param check vrai si ce joueur remplit les conditions d'un accueil */
+    public void checkConditionsWith(BiPredicate<OnlinePlayer, ItemConditions> check) {
+        this.conditions = Objects.requireNonNull(check, "check");
     }
 
     /** Prévient listener de ce que font les personnages, pour leurs succès. */
@@ -122,6 +130,16 @@ public final class Quests implements QuestJournalUseCase {
         progress.save(characterId, QuestProgress.start(quest.get()));
         notify(characterId, new GameNotification.QuestStarted(questId));
         return true;
+    }
+
+    /** Fait passer sa quête en cours à cette étape, au début : il a choisi un autre chemin que celui où il en était. */
+    public void moveToStep(CharacterId characterId, int stepId) {
+        quests.findQuestIdOfStep(stepId).flatMap(questId -> find(characterId, questId))
+                .filter(QuestProgress::ongoing)
+                .ifPresent(current -> {
+                    progress.save(characterId, current.movedTo(stepId));
+                    notify(characterId, new GameNotification.QuestUpdated(current.questId()));
+                });
     }
 
     /** Commence la première de ces quêtes qu'il n'a jamais commencée. */
@@ -186,7 +204,9 @@ public final class Quests implements QuestJournalUseCase {
                 || inventories.of(characterId).carried(audience.itemTemplateId()) > 0)
                 && (audience.mapId() == 0 || audience.mapId() == mapId)
                 && (audience.finishedQuestId() == 0
-                || find(characterId, audience.finishedQuestId()).filter(QuestProgress::finished).isPresent());
+                || find(characterId, audience.finishedQuestId()).filter(QuestProgress::finished).isPresent())
+                && (audience.conditions().isEmpty() || presence.find(characterId)
+                .filter(player -> conditions.test(player, audience.conditions())).isPresent());
     }
 
     /**
@@ -256,12 +276,24 @@ public final class Quests implements QuestJournalUseCase {
         return advanced;
     }
 
-    /** Il vient d'arriver sur cette carte : les objectifs qui demandaient de la découvrir, ou sa zone, sont remplis. */
+    /**
+     * Il vient d'arriver sur cette carte : les objectifs qui demandaient de la découvrir, ou sa zone, sont remplis. Si
+     * l'objectif demande d'y laisser un objet, il attend que le joueur le porte.
+     */
     public void mapEntered(CharacterId characterId, int mapId) {
         forEachOngoing(characterId, (quest, current) -> current.pendingObjectives(quest).stream()
                 .filter(objective -> objective.type().asksForDiscovery() && objective.mapIds().contains(mapId))
+                .filter(objective -> objective.itemTemplateId() == 0 || leaveItem(characterId, objective))
                 .map(QuestObjective::id)
                 .toList());
+    }
+
+    private boolean leaveItem(CharacterId characterId, QuestObjective objective) {
+        if (inventories.of(characterId).carried(objective.itemTemplateId()) < objective.quantity()) {
+            return false;
+        }
+        inventories.take(characterId, objective.itemTemplateId(), objective.quantity());
+        return true;
     }
 
     /**
@@ -277,6 +309,18 @@ public final class Quests implements QuestJournalUseCase {
         forEachOngoing(characterId, (quest, current) -> current.pendingObjectives(quest).stream()
                 .filter(objective -> objective.type().asksForVictory()
                         && defeated.getOrDefault(objective.monsterId(), 0) >= objective.quantity())
+                .map(QuestObjective::id)
+                .toList());
+    }
+
+    /**
+     * Il vient de perdre un combat contre ces monstres : les objectifs qui demandaient de se laisser battre sont
+     * remplis.
+     */
+    public void lostAgainst(CharacterId characterId, Set<Integer> monsters) {
+        forEachOngoing(characterId, (quest, current) -> current.pendingObjectives(quest).stream()
+                .filter(objective -> objective.type() == ObjectiveType.LOSE_FIGHT
+                        && monsters.contains(objective.monsterId()))
                 .map(QuestObjective::id)
                 .toList());
     }

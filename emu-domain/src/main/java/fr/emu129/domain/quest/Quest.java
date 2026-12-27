@@ -42,8 +42,11 @@ public record Quest(int id, List<QuestStep> steps) {
         return steps.stream().filter(step -> step.id() == stepId).findFirst();
     }
 
-    /** L'étape qui suit celle-ci ; vide après la dernière. */
+    /** L'étape qui suit celle-ci ; vide après la dernière, ou après une étape qui termine la quête. */
     public Optional<QuestStep> stepAfter(int stepId) {
+        if (step(stepId).filter(QuestStep::endsQuest).isPresent()) {
+            return Optional.empty();
+        }
         OptionalInt index = indexOf(stepId);
         return index.isPresent() && index.getAsInt() + 1 < steps.size()
                 ? Optional.of(steps.get(index.getAsInt() + 1)) : Optional.empty();
@@ -58,9 +61,13 @@ public record Quest(int id, List<QuestStep> steps) {
 
     /** Étapes qui restent après celle-ci, dans l'ordre. */
     public List<Integer> stepIdsAfter(int stepId) {
-        OptionalInt index = indexOf(stepId);
-        return index.isEmpty() ? List.of()
-                : steps.subList(index.getAsInt() + 1, steps.size()).stream().map(QuestStep::id).toList();
+        List<Integer> after = new ArrayList<>();
+        Optional<QuestStep> next = stepAfter(stepId);
+        while (next.isPresent()) {
+            after.add(next.get().id());
+            next = stepAfter(next.get().id());
+        }
+        return List.copyOf(after);
     }
 
     /** L'étape où se trouve cet objectif. */

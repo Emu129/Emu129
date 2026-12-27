@@ -3,6 +3,7 @@ package fr.emu129.application.port.out;
 import java.util.List;
 import java.util.Optional;
 
+import fr.emu129.domain.quest.CityQuest;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
 
@@ -30,6 +31,16 @@ public interface QuestRepository {
         public boolean completedByDialog(int objectiveId) {
             return false;
         }
+
+        @Override
+        public Optional<Integer> findQuestIdOfStep(int stepId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<CityQuest> findCityQuests() {
+            return List.of();
+        }
     };
 
     Optional<Quest> findQuest(int questId);
@@ -42,4 +53,10 @@ public interface QuestRepository {
 
     /** Une réponse de dialogue remplit cet objectif : le PNJ ne le remplit pas d'office quand on l'aborde. */
     boolean completedByDialog(int objectiveId);
+
+    /** La quête à laquelle appartient cette étape. */
+    Optional<Integer> findQuestIdOfStep(int stepId);
+
+    /** Les quêtes des cités, qui font monter le niveau d'alignement de leurs citoyens. */
+    List<CityQuest> findCityQuests();
 }

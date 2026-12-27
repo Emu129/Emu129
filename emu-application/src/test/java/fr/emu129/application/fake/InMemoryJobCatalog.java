@@ -91,8 +91,19 @@ public final class InMemoryJobCatalog implements JobCatalog {
         };
     }
 
+    /** Éplucher : une bûche de frêne donne une planche, sans métier. */
+    public static final int PEEL = 22;
+
+    @Override
+    public boolean isOpenToAll(int skillId) {
+        return skillId == PEEL;
+    }
+
     @Override
     public OptionalInt recipe(int skillId, Map<Integer, Integer> ingredients) {
+        if (skillId == PEEL && ingredients.equals(Map.of(ASH_WOOD, 1))) {
+            return OptionalInt.of(PLANK);
+        }
         return skillId == SAW && ingredients.equals(Map.of(ASH_WOOD, 2)) ? OptionalInt.of(PLANK)
                 : OptionalInt.empty();
     }

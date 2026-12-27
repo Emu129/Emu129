@@ -31,6 +31,7 @@ import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.application.service.guild.GuildExperience;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.RiderExperience;
@@ -213,6 +214,11 @@ public final class FightService implements FightUseCase {
     /** Viandes et objets de quête ne reviennent qu'aux joueurs qui en remplissent la condition. */
     public void checkDropsWith(DropConditions conditions) {
         spoils.checkDropsWith(conditions::areMetBy);
+    }
+
+    /** La guilde des vainqueurs prend sa part de leur expérience. */
+    public void shareExperienceWith(GuildExperience guilds) {
+        spoils.shareExperienceWith(guilds);
     }
 
     // ------------------------------------------------------------------ engagement

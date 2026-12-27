@@ -129,6 +129,7 @@ final class InGameHandler {
     private final AfterlifeHandler afterlife;
     private final JointCraftHandler jointCrafts;
     private final AchievementHandler achievements;
+    private final GuildHandler guilds;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -153,6 +154,7 @@ final class InGameHandler {
         this.afterlife = new AfterlifeHandler(sink, useCases.afterlife(), character.id());
         this.jointCrafts = new JointCraftHandler(sink, useCases.jointCrafts(), useCases.jointForges(), character.id());
         this.achievements = new AchievementHandler(sink, useCases.achievements(), character.id());
+        this.guilds = new GuildHandler(sink, useCases.guilds(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -192,6 +194,7 @@ final class InGameHandler {
             InGameMapper.toJobBook(state.jobs()).forEach(sink::send);
         }
         achievements.sendAll();
+        guilds.welcome();
         state.currentJob().ifPresent(jobId -> sink.send(new InGameResponse.CurrentJob(OptionalInt.of(jobId))));
     }
 
@@ -457,6 +460,7 @@ final class InGameHandler {
             case GameRequest.MerchantQuote quote -> merchants.quote(mounts.inPark());
             case GameRequest.MerchantStart start -> becomeMerchant();
             case GameRequest.AuctionRequest auction -> auctions.handle(auction);
+            case GameRequest.GuildRequest guild -> guilds.handle(guild);
             case GameRequest.ExchangeKamas kamas -> useCases.exchange().offerKamas(character.id(), kamas.amount());
             case GameRequest.CraftRepeat repeat -> useCases.exchange().repeatCraft(character.id(), repeat.times());
             case GameRequest.CraftRepeatStop stop -> {
@@ -673,6 +677,7 @@ final class InGameHandler {
             attempt("public workshop", () -> jointCrafts.setPublic(false));
             attempt("mount park", mounts::leavePark);
             attempt("dialog", () -> useCases.talkToNpc().leaveDialog(character.id()));
+            attempt("guild", () -> useCases.guilds().leaveGame(character.id()));
             attempt("party", () -> useCases.party().leave(character.id()));
             attempt("map", () -> useCases.leaveGame().leaveGame(character.id()));
         }
@@ -1054,8 +1059,8 @@ final class InGameHandler {
                     PathCodec.encode(request.path()));
             sink.send(new InGameResponse.ActionRefused());
             if (!moving) {
-                // Déjà devant le panneau ou l'avis qu'il a cliqué : rien à marcher, il le lit.
-                useCases.documents().read(character.id(), targetOf(request));
+                // Déjà devant ce qu'il a cliqué : rien à marcher.
+                examine(targetOf(request));
             }
         } else {
             if (result instanceof MovementResult.Started started) {
@@ -1064,6 +1069,13 @@ final class InGameHandler {
             moving = true;
             pendingInteraction = null;
             movementTarget = targetOf(request);
+        }
+    }
+
+    /** Il est devant l'objet cliqué : un panneau ou un avis à lire, ou l'objet qui fonde une guilde. */
+    private void examine(int cellId) {
+        if (!useCases.guilds().openCreation(character.id(), cellId)) {
+            useCases.documents().read(character.id(), cellId);
         }
     }
 
@@ -1108,7 +1120,7 @@ final class InGameHandler {
                 } else if (pending != null) {
                     interact(pending);
                 } else if (movementTarget != NO_CELL) {
-                    useCases.documents().read(character.id(), movementTarget);
+                    examine(movementTarget);
                 }
             }
             case MovementResult.ChangedMap changed -> {

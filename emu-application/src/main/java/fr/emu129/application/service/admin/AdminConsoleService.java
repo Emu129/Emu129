@@ -224,6 +224,14 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         forgeCommands.ifPresent(this::registerForgeCommands);
     }
 
+    /** Ajoute les commandes des guildes (GUILD). */
+    public void register(GuildCommands guilds) {
+        register(new Command("GUILD", GuildCommands.SYNTAX,
+                "ouvrir la création d'une guilde sans guildalogemme, fixer son niveau (1 à 200), ou la dispenser des "
+                        + "10 membres nécessaires aux percepteurs (toi par défaut, sinon [personnage] à la fin)",
+                guilds::guild), "GUILDE");
+    }
+
     private void registerForgeCommands(ForgeCommands forge) {
         register(new Command("FM", "FM <emplacement> <caractéristique> <points> | FM ARME <élément> [1|25|50]",
                 "forgemagie réussie à coup sûr sur un objet porté (toi par défaut, sinon [personnage] à la fin) : "

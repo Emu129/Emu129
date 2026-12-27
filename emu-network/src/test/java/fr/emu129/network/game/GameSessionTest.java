@@ -883,7 +883,8 @@ class GameSessionTest {
                     public void approachPhoenix(CharacterId characterId) {
                         // Bien vivant.
                     }
-                }, new NoJointCrafts(), new NoJointForges(), new FakeAchievements(), mountBags, fightsToWatch, documents),
+                }, new NoJointCrafts(), new NoJointForges(), new FakeAchievements(), mountBags, fightsToWatch, documents,
+                new NoGuilds()),
                 connections);
     }
 

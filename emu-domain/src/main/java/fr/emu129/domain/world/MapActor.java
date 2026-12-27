@@ -5,16 +5,18 @@ import java.util.Optional;
 
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Title;
+import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.mount.MountLook;
 
 /**
  * Un personnage tel que les autres le voient sur la carte : qui il est, sur quelle cellule, tourné vers où,
  * ce qu'il porte de visible, la race de la dragodinde qu'il chevauche (vide s'il est à pied) et l'allure que lui
- * a donnée un maître du jeu, et le titre qu'il porte.
+ * a donnée un maître du jeu, le titre qu'il porte et sa guilde.
  */
 public record MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories,
-                       Optional<MountLook> mount, Appearance appearance, Optional<Title> title) {
+                       Optional<MountLook> mount, Appearance appearance, Optional<Title> title,
+                       Optional<GuildIdentity> guild) {
 
     public MapActor {
         Objects.requireNonNull(character, "character");
@@ -23,6 +25,13 @@ public record MapActor(PlayerCharacter character, Orientation orientation, Acces
         Objects.requireNonNull(mount, "mount");
         Objects.requireNonNull(appearance, "appearance");
         Objects.requireNonNull(title, "title");
+        Objects.requireNonNull(guild, "guild");
+    }
+
+    /** Sans guilde. */
+    public MapActor(PlayerCharacter character, Orientation orientation, Accessories accessories,
+                    Optional<MountLook> mount, Appearance appearance, Optional<Title> title) {
+        this(character, orientation, accessories, mount, appearance, title, Optional.empty());
     }
 
     /** Sans titre. */

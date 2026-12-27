@@ -102,7 +102,8 @@ class AdminConsoleServiceTest {
             new FixedExperience(), lives);
     private final InMemoryTitleRepository titleRepository = new InMemoryTitleRepository();
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events,
-            characters, new MapPosition(START_MAP, 311), Optional.of(titleRepository));
+            characters, new MapPosition(START_MAP, 311), Optional.of(titleRepository),
+            character -> Optional.empty());
     private final Titles titles = new Titles(() -> List.of(new TitleTemplate(1, "Goule de %1", 0xFFFFFF, 0),
             new TitleTemplate(2, "Vampyre", 0xFFFFFF, 0), new TitleTemplate(8, "Pourfendeur de Bworker", 0xFFFFFF, 0),
             new TitleTemplate(60, "Tueur de %1", 0xFFFFFF, TitleTemplate.MONSTER_PARAMETER)),

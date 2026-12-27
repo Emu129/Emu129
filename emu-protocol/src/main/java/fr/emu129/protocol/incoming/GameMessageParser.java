@@ -201,7 +201,7 @@ public final class GameMessageParser {
                             .filter(id -> id > 0)
                             .<ClientMessage>map(id -> new GameRequest.PartyLeave(OptionalLong.of(id)))
                             .orElseGet(() -> new ClientMessage.Malformed(raw, "member id is not a positive number"));
-            default -> new ClientMessage.Unknown(raw);
+            default -> raw.charAt(0) == 'g' ? GuildMessageParser.parse(raw, body) : new ClientMessage.Unknown(raw);
         };
     }
 

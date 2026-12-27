@@ -1,8 +1,11 @@
 package fr.emu129.domain.quest;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -13,11 +16,14 @@ import fr.emu129.domain.character.Breed;
 /**
  * Quête : des étapes faites l'une après l'autre. Son nom, et ceux de ses étapes, sont dans le fichier lang
  * « quests » du client.
+ *
+ * @param repeatAfter temps à attendre, une fois finie, pour la recommencer ; vide si elle ne se fait qu'une fois
  */
-public record Quest(int id, List<QuestStep> steps) {
+public record Quest(int id, List<QuestStep> steps, Optional<Duration> repeatAfter) {
 
     public Quest {
         steps = List.copyOf(steps);
+        Objects.requireNonNull(repeatAfter, "repeatAfter");
         if (steps.isEmpty()) {
             throw new IllegalArgumentException("Quest " + id + " has no step");
         }
@@ -29,9 +35,20 @@ public record Quest(int id, List<QuestStep> steps) {
         }));
     }
 
+    /** Quête qui ne se fait qu'une fois. */
+    public Quest(int id, List<QuestStep> steps) {
+        this(id, steps, Optional.empty());
+    }
+
+    /** Vrai si celui qui en est là peut la recommencer maintenant. */
+    public boolean canRestart(QuestProgress progress, Instant now) {
+        return progress.finished() && repeatAfter.isPresent()
+                && progress.finishedAt().map(end -> !now.isBefore(end.plus(repeatAfter.get()))).orElse(true);
+    }
+
     /** La quête telle que la voit un personnage de cette classe, sans les objectifs réservés aux autres. */
     public Quest forBreed(Breed breed) {
-        return new Quest(id, steps.stream().map(step -> step.forBreed(breed)).toList());
+        return new Quest(id, steps.stream().map(step -> step.forBreed(breed)).toList(), repeatAfter);
     }
 
     public QuestStep firstStep() {

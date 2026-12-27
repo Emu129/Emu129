@@ -1,24 +1,39 @@
 package fr.emu129.domain.quest;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
 /**
  * Où en est un personnage dans une quête : l'étape en cours et ses objectifs déjà remplis. Une quête terminée
  * garde sa dernière étape et n'a plus d'objectif en cours.
+ *
+ * @param finishedAt moment où il l'a terminée ; vide si elle est en cours, ou si ce moment n'a pas été retenu
  */
-public record QuestProgress(int questId, int stepId, Set<Integer> completedObjectives, boolean finished) {
+public record QuestProgress(int questId, int stepId, Set<Integer> completedObjectives, boolean finished,
+                            Optional<Instant> finishedAt) {
 
     public QuestProgress {
         completedObjectives = Set.copyOf(completedObjectives);
+        Objects.requireNonNull(finishedAt, "finishedAt");
+    }
+
+    public QuestProgress(int questId, int stepId, Set<Integer> completedObjectives, boolean finished) {
+        this(questId, stepId, completedObjectives, finished, Optional.empty());
     }
 
     /** La quête commence à sa première étape, sans objectif rempli. */
     public static QuestProgress start(Quest quest) {
         return new QuestProgress(quest.id(), quest.firstStep().id(), Set.of(), false);
+    }
+
+    /** La même, terminée à ce moment. */
+    public QuestProgress finishedOn(Instant moment) {
+        return new QuestProgress(questId, stepId, completedObjectives, true, Optional.of(moment));
     }
 
     public boolean ongoing() {

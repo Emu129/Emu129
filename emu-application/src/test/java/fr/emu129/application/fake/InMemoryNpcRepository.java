@@ -23,6 +23,7 @@ public final class InMemoryNpcRepository implements NpcRepository {
     private final Map<Integer, NpcQuestion> questions = new HashMap<>();
     private final Map<Integer, NpcAnswer> answers = new HashMap<>();
     private final Map<List<Integer>, Integer> greetings = new HashMap<>();
+    private final Map<Integer, Integer> currencies = new HashMap<>();
     private final Map<List<Integer>, List<DialogPassage>> passages = new HashMap<>();
 
     @Override
@@ -54,6 +55,16 @@ public final class InMemoryNpcRepository implements NpcRepository {
     @Override
     public Optional<NpcAnswer> findAnswer(int id) {
         return Optional.ofNullable(answers.get(id));
+    }
+
+    @Override
+    public OptionalInt findCurrency(int templateId) {
+        return currencies.containsKey(templateId) ? OptionalInt.of(currencies.get(templateId)) : OptionalInt.empty();
+    }
+
+    /** Ce PNJ se fait payer dans cet objet. */
+    public void saveCurrency(int templateId, int itemTemplateId) {
+        currencies.put(templateId, itemTemplateId);
     }
 
     @Override

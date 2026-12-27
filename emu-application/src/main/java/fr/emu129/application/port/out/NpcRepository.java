@@ -32,6 +32,9 @@ public interface NpcRepository {
     /** Passages (entrées et sorties de donjon) que cette question propose sur cette carte, dans l'ordre. */
     List<DialogPassage> findPassages(int mapId, int questionId);
 
+    /** Objet qui sert de monnaie à ce PNJ, pour les réponses qui se paient dans la sienne. */
+    OptionalInt findCurrency(int templateId);
+
     /** Pose un PNJ sur une cellule libre de PNJ (console des maîtres du jeu). */
     void placeNpc(NpcSpawn spawn);
 

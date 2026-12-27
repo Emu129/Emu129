@@ -181,8 +181,11 @@ rows = sorted(effects.items())
 insert('dialog_answer_effects', 'answer_id, position, effect, next_question_id, map_id, cell_id',
        [(a, 0) + (('ASK_QUESTION', e['then'], None, None) if e['then'] else ('TELEPORT', None) + e['go'] if e['go']
                   else ('CLOSE', None, None, None)) for a, e in rows])
-insert('dialog_answer_costs', 'answer_id, kamas, unless_owned_item_id, refused_question_id',
-       [(a, e['kamas'], e['unless'], e['refused']) for a, e in rows if e['kamas'] or e['take'] or e['unless']])
+own_currency = has_column('dialog_answer_costs', 'own_currency')
+insert('dialog_answer_costs', 'answer_id, kamas, unless_owned_item_id, refused_question_id'
+       + (', own_currency' if own_currency else ''),
+       [(a, e['kamas'], e['unless'], e['refused']) + ((e['own'],) if own_currency else ()) for a, e in rows
+        if e['kamas'] or e['take'] or e['unless'] or e['own']])
 insert('dialog_answer_cost_items', 'answer_id, item_template_id, quantity, consumed',
        [(a, item, count, 1) for a, e in rows for item, count in e['take']])
 insert('dialog_answer_rewards', 'answer_id, position, item_template_id, quantity, kamas',
@@ -196,6 +199,8 @@ insert('dialog_answer_quests', 'answer_id, position, action, quest_id, objective
           for rank, objective in enumerate(e['complete'], 1)])
 insert('dialog_answer_fights', 'answer_id, position, monster_id, grade',
        [(a, rank) + monster for a, e in rows for rank, monster in enumerate(e['fight'])])
+insert('dialog_answer_matching_fights', 'answer_id, monster_id', [(a, e['matching']) for a, e in rows if e['matching']])
+insert('npc_currencies', 'npc_template_id, item_template_id', sorted(script.currencies.items()))
 
 if script.answer_conditions:
     delete('dialog_answer_conditions', 'answer_id', set(script.answer_conditions))
@@ -240,6 +245,9 @@ for step, kamas in sorted(script.step_kamas.items()):
     lines.append(f'UPDATE quest_steps SET kamas = {kamas} WHERE id = {step};')
 for step in script.final_steps:
     lines.append(f'UPDATE quest_steps SET ends_quest = 1 WHERE id = {step};')
+insert('quest_repeats', 'quest_id, hours', sorted(script.repeats.items()))
+insert('quest_step_level_rewards', 'step_id, min_level, experience, kamas',
+       [(step,) + share for step, shares in sorted(script.level_rewards.items()) for share in shares])
 delete('quest_objective_maps', 'objective_id', set(script.objective_maps))
 insert('quest_objective_maps', 'objective_id, map_id',
        [(objective, map_id) for objective, maps in sorted(script.objective_maps.items()) for map_id in sorted(set(maps))])
@@ -264,6 +272,17 @@ for npc, item in script.sales:
     if (npc, item) not in sold:
         insert('npc_sales', 'npc_template_id, position, item_template_id', [(npc, rank_of.get(npc, 0), item)])
         rank_of[npc] = rank_of.get(npc, 0) + 1
+
+for monster, rows in sorted(script.graded.items()):
+    known = dict(q('SELECT 0, MAX(grade) FROM monster_grades WHERE monster_id = ?', monster))[0]
+    for grade, columns in enumerate(rows[:known], 1):
+        lines.append(f"UPDATE monster_grades SET {', '.join(f'{name} = {value}' for name, value in columns.items())} "
+                     f'WHERE monster_id = {monster} AND grade = {grade};')
+    for grade, columns in enumerate(rows[known:], known + 1):
+        insert('monster_grades', 'monster_id, grade, ' + ', '.join(columns), [(monster, grade, *columns.values())])
+        lines.append('INSERT INTO monster_grade_spells (monster_id, grade, position, spell_id, spell_level)\n'
+                     f'SELECT monster_id, {grade}, position, spell_id, spell_level FROM monster_grade_spells '
+                     f'WHERE monster_id = {monster} AND grade = {known};')
 
 # Le niveau fait le reste : huit points d'action, un coup au corps à corps et un à distance, comme les miliciens.
 for monster, life in script.fighters:
@@ -291,6 +310,8 @@ gifts = {row[0] for row in q('SELECT item_template_id FROM dialog_answer_rewards
 fought = {row[0] for row in q('SELECT monster_id FROM dialog_answer_fights UNION '
                               'SELECT monster_id FROM fixed_monster_group_members UNION '
                               'SELECT monster_id FROM map_monster_candidates')}
+if q("SELECT 1 FROM sqlite_master WHERE name = 'dialog_answer_matching_fights'"):
+    fought |= {row[0] for row in q('SELECT monster_id FROM dialog_answer_matching_fights')}
 sources = gifts | {row[0] for row in q('SELECT item_template_id FROM npc_sales')}
 sources |= {item for monster, item in q('SELECT monster_id, item_template_id FROM monster_drops') if monster in fought}
 sources |= {row[0] for row in q(script.CRAFTED)}

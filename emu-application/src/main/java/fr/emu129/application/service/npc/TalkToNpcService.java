@@ -132,11 +132,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         if (player.isEmpty()) {
             return new DialogStep.Refused("not in game");
         }
-        Optional<Npc> npc = maps.findById(player.get().mapId())
-                .map(populations::of)
-                .flatMap(population -> population.npcs().stream()
-                        .filter(found -> found.actorId() == npcActorId)
-                        .findFirst());
+        Optional<Npc> npc = npcOn(player.get().mapId(), npcActorId);
         if (npc.isEmpty()) {
             return new DialogStep.Refused("no NPC " + npcActorId + " on map " + player.get().mapId());
         }
@@ -154,6 +150,25 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             return new DialogStep.Refused("NPC " + templateId + " has no dialog");
         }
         return ask(player.get(), npcActorId, greeting.getAsInt());
+    }
+
+    private Optional<Npc> npcOn(int mapId, int npcActorId) {
+        return maps.findById(mapId).map(populations::of).flatMap(population -> population.npcs().stream()
+                .filter(found -> found.actorId() == npcActorId)
+                .findFirst());
+    }
+
+    /** Les effets de la réponse, dont le prix en monnaie du PNJ est compté dans la sienne. */
+    private List<AnswerAction> actionsOf(NpcAnswer answer, OnlinePlayer player, int npcActorId) {
+        return answer.actions().stream()
+                .map(action -> action instanceof AnswerAction.Pay cost && cost.ownCurrency() > 0
+                        ? npcOn(player.mapId(), npcActorId).map(npc -> npcs.findCurrency(npc.template().id()))
+                                .filter(OptionalInt::isPresent)
+                                .<AnswerAction>map(currency -> cost.in(currency.getAsInt()))
+                                .orElseThrow(() -> new IllegalStateException(
+                                        "No currency to pay answer " + answer.id() + " to NPC " + npcActorId))
+                        : action)
+                .toList();
     }
 
     @Override
@@ -175,14 +190,15 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             conversations.remove(characterId);
             return new DialogStep.Ended();
         }
-        Optional<AnswerAction.Pay> unpaid = answer.get().actions().stream()
+        List<AnswerAction> actions = actionsOf(answer.get(), player.get(), conversation.npcActorId());
+        Optional<AnswerAction.Pay> unpaid = actions.stream()
                 .filter(AnswerAction.Pay.class::isInstance).map(AnswerAction.Pay.class::cast)
                 .filter(cost -> !passages.map(known -> known.canPay(characterId, cost)).orElse(false))
                 .findFirst();
         if (unpaid.isPresent()) {
             return refuse(player.get(), conversation.npcActorId(), unpaid.get());
         }
-        for (AnswerAction action : answer.get().actions()) {
+        for (AnswerAction action : actions) {
             switch (action) {
                 case AnswerAction.AskQuestion next -> {
                     return ask(player.get(), conversation.npcActorId(), next.questionId());

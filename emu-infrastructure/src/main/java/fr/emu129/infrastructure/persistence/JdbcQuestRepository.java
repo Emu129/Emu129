@@ -1,5 +1,6 @@
 package fr.emu129.infrastructure.persistence;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -40,7 +41,12 @@ public final class JdbcQuestRepository implements QuestRepository {
                 questId).stream()
                 .map(this::step)
                 .toList();
-        return steps.isEmpty() ? Optional.empty() : Optional.of(new Quest(questId, steps));
+        return steps.isEmpty() ? Optional.empty() : Optional.of(new Quest(questId, steps, repeatAfter(questId)));
+    }
+
+    private Optional<Duration> repeatAfter(int questId) {
+        return jdbc.query("SELECT hours FROM quest_repeats WHERE quest_id = ?",
+                (row, rowNumber) -> Duration.ofHours(row.getInt("hours")), questId).stream().findFirst();
     }
 
     @Override
@@ -119,8 +125,13 @@ public final class JdbcQuestRepository implements QuestRepository {
                 row.id());
         List<Integer> spells = jdbc.query("SELECT spell_id FROM quest_step_reward_spells WHERE step_id = ? "
                 + "ORDER BY spell_id", (spell, rowNumber) -> spell.getInt("spell_id"), row.id());
-        return new QuestStep(row.id(), objectives, new QuestReward(row.experience(), row.kamas(), items, spells),
-                row.endsQuest());
+        List<QuestReward.ByLevel> byLevel = jdbc.query("""
+                        SELECT min_level, experience, kamas FROM quest_step_level_rewards
+                        WHERE step_id = ? ORDER BY min_level""",
+                (share, rowNumber) -> new QuestReward.ByLevel(share.getInt("min_level"), share.getLong("experience"),
+                        share.getLong("kamas")), row.id());
+        return new QuestStep(row.id(), objectives,
+                new QuestReward(row.experience(), row.kamas(), items, spells, byLevel), row.endsQuest());
     }
 
     /** Cartes à découvrir de chaque objectif de l'étape. */

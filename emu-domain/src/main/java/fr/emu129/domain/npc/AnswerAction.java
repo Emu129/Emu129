@@ -1,5 +1,6 @@
 package fr.emu129.domain.npc;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
@@ -144,9 +145,10 @@ public sealed interface AnswerAction {
      * @param items           objets pris ou seulement montrés
      * @param unlessOwned     objet qui, déjà possédé, fait refuser le joueur ; vide pour aucun
      * @param refusedQuestion ce que le PNJ répond en cas de refus ; vide pour prévenir le joueur et fermer le dialogue
+     * @param ownCurrency     nombre de pièces qu'il prend en plus dans la monnaie propre à ce PNJ
      */
     record Pay(long kamas, List<DialogPassage.RequiredItem> items, OptionalInt unlessOwned,
-               OptionalInt refusedQuestion) implements AnswerAction {
+               OptionalInt refusedQuestion, int ownCurrency) implements AnswerAction {
         public Pay {
             items = List.copyOf(items);
             Objects.requireNonNull(unlessOwned, "unlessOwned");
@@ -154,6 +156,21 @@ public sealed interface AnswerAction {
             if (kamas < 0) {
                 throw new IllegalArgumentException("Cost cannot be negative: " + kamas);
             }
+        }
+
+        public Pay(long kamas, List<DialogPassage.RequiredItem> items, OptionalInt unlessOwned,
+                   OptionalInt refusedQuestion) {
+            this(kamas, items, unlessOwned, refusedQuestion, 0);
+        }
+
+        /** Ce prix chez un PNJ dont la monnaie est cet objet. */
+        public Pay in(int currencyItemId) {
+            if (ownCurrency == 0) {
+                return this;
+            }
+            List<DialogPassage.RequiredItem> all = new ArrayList<>(items);
+            all.add(new DialogPassage.RequiredItem(currencyItemId, ownCurrency, true));
+            return new Pay(kamas, all, unlessOwned, refusedQuestion);
         }
     }
 

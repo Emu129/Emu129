@@ -49,7 +49,7 @@ class WantedQuestsTest extends QuestPlaythroughTest {
 
     @Test
     void guardOnlyTakesCapturedOutlaws() throws Exception {
-        try (TestPlayer player = newPlayer("Curieux", IOP)) {
+        try (TestPlayer player = newPlayer("Badaud", IOP)) {
             List<String> asked = List.of(greet(player, PRISON, GUARD).split("\\|"));
             assertThat(asked).first().isEqualTo("DQ" + WELCOME);
             assertThat(asked).hasSizeLessThan(2);

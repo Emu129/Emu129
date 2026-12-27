@@ -69,6 +69,7 @@ import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
@@ -490,6 +491,16 @@ class JdbcWorldRepositoriesTest {
             MapLayout layout = MapLayout.of(maps.findById(map).orElseThrow());
             assertThat(monsters.findFixedGroups(map)).allMatch(group -> layout.isWalkable(group.position().cellId()));
         });
+    }
+
+    @Test
+    void someNpcsBarterTheirGoods() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+
+        assertThat(templates.findBartersOf(59)).containsExactly(new NpcBarter(920, 1, Map.of(919, 1)),
+                new NpcBarter(782, 1, Map.of(434, 10, 435, 10)));
+        assertThat(templates.findBartersOf(913)).as("mount certificates").hasSize(57);
+        assertThat(templates.findBartersOf(100)).isEmpty();
     }
 
     @Test

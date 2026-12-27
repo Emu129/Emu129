@@ -473,6 +473,12 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public boolean openBarter(CharacterId characterId, int npcActorId) {
+                        exchanges.add("barter with " + npcActorId);
+                        return npcActorId == -2;
+                    }
+
+                    @Override
                     public boolean openPetResurrection(CharacterId characterId, int npcActorId) {
                         return false;
                     }

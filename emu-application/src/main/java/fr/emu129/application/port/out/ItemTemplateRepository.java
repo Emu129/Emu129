@@ -6,6 +6,7 @@ import java.util.Optional;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.npc.NpcBarter;
 
 /** Modèles d'objets de la base monde. */
 public interface ItemTemplateRepository {
@@ -14,6 +15,9 @@ public interface ItemTemplateRepository {
 
     /** Étal d'un PNJ marchand, dans l'ordre ; vide si ce PNJ ne vend rien. */
     List<ItemTemplate> findSoldBy(int npcTemplateId);
+
+    /** Trocs que propose un PNJ, dans l'ordre ; vide s'il n'échange rien. */
+    List<NpcBarter> findBartersOf(int npcTemplateId);
 
     /** Panoplie par son numéro (celui du client). */
     Optional<ItemSet> findSet(int setId);

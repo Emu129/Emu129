@@ -44,6 +44,7 @@ import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.job.Crushing;
 import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.npc.NpcBarter;
 
 /**
  * Étals des PNJ marchands, échanges entre joueurs, coffres en banque et ateliers. Deux joueurs agissent depuis
@@ -342,16 +343,84 @@ public final class ExchangeService implements ExchangeUseCase {
         return occupied;
     }
 
+    // ------------------------------------------------------------------ troc avec les PNJ
+
+    @Override
+    public synchronized boolean openBarter(CharacterId characterId, int npcActorId) {
+        Optional<OnlinePlayer> player = presence.find(characterId).filter(found -> !found.fighting());
+        if (player.isEmpty() || activities.containsKey(characterId)) {
+            return false;
+        }
+        int npcTemplateId = templateNear(player.get(), npcActorId);
+        if (Pets.resurrectsPets(npcTemplateId)) {
+            return openPetResurrection(characterId, npcActorId);
+        }
+        List<NpcBarter> barters = templates.findBartersOf(npcTemplateId);
+        if (barters.isEmpty()) {
+            return false;
+        }
+        activities.put(characterId, new Bartering(npcActorId, barters));
+        notify(characterId, new GameNotification.BarterOpened(npcActorId));
+        return true;
+    }
+
+    /** Modèle du PNJ que le joueur a devant lui ; 0 s'il n'y est pas. */
+    private int templateNear(OnlinePlayer player, int npcActorId) {
+        return npcNear(player, npcActorId).map(npc -> npc.template().id()).orElse(0);
+    }
+
+    /** Le joueur pose des exemplaires d'un objet, ou les reprend ; le PNJ revoit ce qu'il donne en échange. */
+    private void changeBarter(CharacterId characterId, Bartering table, Item item, TradeOffer updated) {
+        if (updated.equals(table.offer())) {
+            return;
+        }
+        table.place(updated);
+        notify(characterId, new GameNotification.TradeItemChanged(true, item, updated.quantityOf(item.id())));
+        Optional<Item> proposed = table.deal(inventories.of(characterId)).flatMap(deal ->
+                templates.findById(deal.itemTemplateId()).map(template -> new Item(new ItemId(template.id()), template,
+                        deal.quantity(), Optional.empty(), template.effects())));
+        if (proposed.equals(table.proposed())) {
+            return;
+        }
+        table.proposed().ifPresent(former -> notify(characterId,
+                new GameNotification.TradeItemChanged(false, former, 0)));
+        proposed.ifPresent(offered -> notify(characterId,
+                new GameNotification.TradeItemChanged(false, offered, offered.quantity())));
+        table.propose(proposed);
+        notify(characterId, new GameNotification.BarterReadinessChanged(table.npcActorId(), proposed.isPresent()));
+    }
+
+    /** Ce qui est posé contre ce que propose le PNJ ; rien ne se passe tant que le compte n'y est pas. */
+    private void barter(CharacterId characterId, Bartering table) {
+        Inventory inventory = inventories.of(characterId);
+        Optional<Bartering.Deal> deal = table.deal(inventory);
+        Optional<ItemTemplate> given = deal.flatMap(found -> templates.findById(found.itemTemplateId()));
+        if (given.isEmpty()) {
+            return;
+        }
+        activities.remove(characterId);
+        if (!table.offer().isCoveredBy(inventory, Kamas.ZERO)) {
+            notify(characterId, new GameNotification.ExchangeClosed(false));
+            return;
+        }
+        atomically(List.of(characterId), () -> {
+            handOver(characterId, inventory, table.offer());
+            inventories.give(characterId, given.get(), deal.get().quantity(), given.get().roll(random));
+        });
+        notify(characterId, new GameNotification.ExchangeClosed(true));
+    }
+
     // ------------------------------------------------------------------ résurrection des familiers
 
     @Override
     public synchronized boolean openPetResurrection(CharacterId characterId, int npcActorId) {
         Optional<OnlinePlayer> player = presence.find(characterId).filter(found -> !found.fighting());
         if (player.isEmpty() || activities.containsKey(characterId)
-                || npcNear(player.get(), npcActorId).filter(npc -> Pets.resurrectsPets(npc.template().id())).isEmpty()) {
+                || !Pets.resurrectsPets(templateNear(player.get(), npcActorId))) {
             return false;
         }
-        activities.put(characterId, new PetResurrection());
+        activities.put(characterId, new PetResurrection(Pets.resurrectionPowder(
+                templateNear(player.get(), npcActorId))));
         notify(characterId, new GameNotification.PetResurrectionOpened(npcActorId));
         return true;
     }
@@ -362,7 +431,7 @@ public final class ExchangeService implements ExchangeUseCase {
         if (item.isEmpty()) {
             return;
         }
-        if (item.get().template().id() == Pets.RESURRECTION_POWDER && table.powder.isEmpty()) {
+        if (item.get().template().id() == table.powderTemplateId && table.powder.isEmpty()) {
             table.powder = item;
         } else if (table.ghost.isEmpty() && Pets.revived(item.get(), templates::findById).isPresent()) {
             table.ghost = item;
@@ -659,6 +728,12 @@ public final class ExchangeService implements ExchangeUseCase {
             }
             return;
         }
+        if (activities.get(characterId) instanceof Bartering table) {
+            inventories.findToHandOver(characterId, inventories.of(characterId), itemId).filter(item -> quantity > 0)
+                    .ifPresent(item -> changeBarter(characterId, table, item,
+                            table.offer().adding(item.id(), quantity, item.quantity())));
+            return;
+        }
         openTradeOf(characterId).ifPresent(trade -> {
             ItemId id = new ItemId(itemId);
             Optional<Item> item = inventories.findToHandOver(characterId, inventories.of(characterId), itemId);
@@ -687,6 +762,15 @@ public final class ExchangeService implements ExchangeUseCase {
         if (activities.get(characterId) instanceof PetResurrection table) {
             if (itemId > 0) {
                 removeFromResurrection(characterId, table, itemId);
+            }
+            return;
+        }
+        if (activities.get(characterId) instanceof Bartering table) {
+            if (itemId > 0 && quantity > 0) {
+                inventories.of(characterId).find(new ItemId(itemId))
+                        .filter(item -> table.offer().quantityOf(item.id()) > 0)
+                        .ifPresent(item -> changeBarter(characterId, table, item,
+                                table.offer().removing(item.id(), quantity)));
             }
             return;
         }
@@ -734,6 +818,10 @@ public final class ExchangeService implements ExchangeUseCase {
         }
         if (activities.get(characterId) instanceof PetResurrection table) {
             resurrect(characterId, table);
+            return;
+        }
+        if (activities.get(characterId) instanceof Bartering table) {
+            barter(characterId, table);
             return;
         }
         openTradeOf(characterId).ifPresent(trade -> {
@@ -865,8 +953,8 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Ce qu'un joueur est en train de faire. */
-    sealed interface Activity permits Shopping, Trade, Banking, Workshop, PetResurrection, AuctionVisit, ShopKeeping,
-            MerchantVisit, JointCraft, CrafterBook, MountLoading, TaxCollection {
+    sealed interface Activity permits Shopping, Trade, Banking, Workshop, PetResurrection, Bartering, AuctionVisit,
+            ShopKeeping, MerchantVisit, JointCraft, CrafterBook, MountLoading, TaxCollection {
 
         /** L'autre joueur, dont l'activité se ferme avec celle-ci. */
         default Optional<CharacterId> partner(CharacterId side) {
@@ -877,8 +965,13 @@ public final class ExchangeService implements ExchangeUseCase {
     /** Table où un PNJ ramène un familier à la vie : ce que le joueur y a posé. */
     private static final class PetResurrection implements Activity {
 
+        private final int powderTemplateId;
         private Optional<Item> ghost = Optional.empty();
         private Optional<Item> powder = Optional.empty();
+
+        private PetResurrection(int powderTemplateId) {
+            this.powderTemplateId = powderTemplateId;
+        }
     }
 
     /** Fenêtre de fabrication d'un atelier : les ingrédients posés, et ceux de la dernière recette. */

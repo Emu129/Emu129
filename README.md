@@ -271,6 +271,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   qui change de cité puis revient y retrouve le niveau de ses quêtes. Dans la cuisine de chaque milice, un tas de patates
   et un épluche-patates servent à tous, sans métier. Pas encore : ordres, apprentissages et quêtes
   suivantes, prismes et conquête.
+- Trocs : 51 PNJ échangent des objets contre d'autres (« Échanger » dans leur menu). Le PNJ montre ce qu'il donne dès que le
+  compte exact, ou un multiple, est posé. Garde Montay prend un certificat de dragodinde contre un parchemin, et Oshimo
+  rend la vie à un fantôme de familier contre une poudre d'Eniripsa. Trocs en base par
+  `tools/generate_npc_barters_migration.py` (V84). Sans donnée connue : Charlotte, Mori Arty, Gobiere Trokeur, Trok et
+  Zezette Nowel.
 - Une session par compte : se connecter avec un compte déjà en ligne déconnecte l'autre connexion (« Tu viens de
   déconnecter un personnage utilisant déjà ce compte »).
 - Quêtes : journal du client (liste des quêtes, puis étape en cours avec ses objectifs remplis ou non, étapes

@@ -33,19 +33,24 @@ abstract class QuestPlaythroughTest extends EndToEndTest {
         player.client().send("DV");
         int cell = world.queryForObject("SELECT cell_id FROM npc_placements WHERE map_id = ? AND template_id = ?",
                 Integer.class, map, npc);
-        String actorId = goTo(player, map, cell).stream()
-                .filter(message -> message.startsWith("GM"))
-                .flatMap(message -> Arrays.stream(message.split("\\|")))
-                .map(actor -> actor.split(";"))
-                .filter(actor -> actor.length > 5 && actor[4].equals(String.valueOf(npc)) && actor[5].startsWith("-4"))
-                .map(actor -> actor[3])
-                .findFirst().orElseThrow(() -> new AssertionError("NPC " + npc + " not on map " + map));
+        String actorId = actorOf(npc, goTo(player, map, cell));
         player.client().send("DC" + actorId);
         String reply;
         do {
             reply = player.client().read();
         } while (!reply.startsWith("DQ") && !reply.equals("DCE"));
         return reply;
+    }
+
+    /** Numéro que porte ce PNJ parmi ces messages, reçus en arrivant sur sa carte. */
+    static String actorOf(int npc, List<String> arrival) {
+        return arrival.stream()
+                .filter(message -> message.startsWith("GM"))
+                .flatMap(message -> Arrays.stream(message.split("\\|")))
+                .map(actor -> actor.split(";"))
+                .filter(actor -> actor.length > 5 && actor[4].equals(String.valueOf(npc)) && actor[5].startsWith("-4"))
+                .map(actor -> actor[3])
+                .findFirst().orElseThrow(() -> new AssertionError("NPC " + npc + " is not there"));
     }
 
     protected static void answer(TestPlayer player, int question, int answer, int nextQuestion) throws Exception {

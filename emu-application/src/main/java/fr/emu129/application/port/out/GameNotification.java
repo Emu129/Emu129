@@ -1089,6 +1089,14 @@ public sealed interface GameNotification {
         }
     }
 
+    /** La table de troc de ce PNJ s'ouvre. */
+    record BarterOpened(int npcActorId) implements GameNotification {
+    }
+
+    /** Le PNJ accepte ce que le joueur a posé sur la table, ou ne l'accepte plus. */
+    record BarterReadinessChanged(int npcActorId, boolean ready) implements GameNotification {
+    }
+
     /** La table où ressusciter un familier s'ouvre auprès de ce PNJ. */
     record PetResurrectionOpened(int npcActorId) implements GameNotification {
     }

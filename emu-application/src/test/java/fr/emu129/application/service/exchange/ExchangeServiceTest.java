@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -47,10 +48,12 @@ import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.GameMap;
@@ -464,6 +467,54 @@ class ExchangeServiceTest {
     }
 
     @Test
+    void anNpcBartersItsGoodsAgainstTheExactPrice() {
+        templates.barter(101, new NpcBarter(HAT.id(), 1, Map.of(BREAD.id(), 10)),
+                new NpcBarter(NOT_SOLD.id(), 2, Map.of(BREAD.id(), 3, HAT.id(), 1)));
+        Item bread = give(buyer, BREAD, 25, List.of());
+        assertThat(exchange.openBarter(buyer.id(), merchant)).as("he only sells").isFalse();
+        assertThat(exchange.openBarter(buyer.id(), mute)).isTrue();
+        assertThat(exchange.openBarter(buyer.id(), mute)).as("already bartering").isFalse();
+        buyerConnection.received().clear();
+
+        exchange.offerItem(buyer.id(), bread.id().value(), 19);
+        exchange.toggleReady(buyer.id());
+        assertThat(buyerConnection.received()).as("not the exact price").containsExactly(
+                new GameNotification.TradeItemChanged(true, bread, 19));
+
+        exchange.offerItem(buyer.id(), bread.id().value(), 1);
+        Item hats = new Item(new ItemId(HAT.id()), HAT, 2, Optional.empty(), HAT.effects());
+        assertThat(buyerConnection.received()).endsWith(new GameNotification.TradeItemChanged(false, hats, 2),
+                new GameNotification.BarterReadinessChanged(mute, true));
+        exchange.withdrawItem(buyer.id(), bread.id().value(), 5);
+        assertThat(buyerConnection.received()).endsWith(new GameNotification.TradeItemChanged(false, hats, 0),
+                new GameNotification.BarterReadinessChanged(mute, false));
+
+        exchange.offerItem(buyer.id(), bread.id().value(), 5);
+        exchange.toggleReady(buyer.id());
+        assertThat(itemsOf(buyer)).extracting(item -> item.template().id(), Item::quantity)
+                .containsExactlyInAnyOrder(tuple(BREAD.id(), 5), tuple(HAT.id(), 2));
+        assertThat(itemsOf(buyer)).filteredOn(item -> item.template().equals(HAT)).singleElement()
+                .satisfies(hat -> assertThat(hat.effects().getFirst().min()).isBetween(10, 20));
+        assertThat(buyerConnection.received()).endsWith(new GameNotification.ExchangeClosed(true));
+        assertThat(exchange.openShop(buyer.id(), merchant)).as("free again").isInstanceOf(ShopOpening.Opened.class);
+    }
+
+    @Test
+    void aBarterIsOffWhenTheGoodsAreGone() {
+        templates.barter(101, new NpcBarter(HAT.id(), 1, Map.of(BREAD.id(), 10)));
+        Item bread = give(buyer, BREAD, 10, List.of());
+        exchange.openBarter(buyer.id(), mute);
+        exchange.offerItem(buyer.id(), bread.id().value(), 10);
+        inventoryRepository.updateQuantity(bread.id(), 4);
+
+        exchange.toggleReady(buyer.id());
+
+        assertThat(itemsOf(buyer)).extracting(item -> item.template().id(), Item::quantity)
+                .containsExactly(tuple(BREAD.id(), 4));
+        assertThat(buyerConnection.received()).endsWith(new GameNotification.ExchangeClosed(false));
+    }
+
+    @Test
     void aGhostAndAPowderBringThePetBack() {
         ItemTemplate pet = new ItemTemplate(2077, "Bwak de Terre", 18, ItemSuperType.PET, 1, 1, 1, List.of());
         ItemTemplate ghostTemplate = new ItemTemplate(7542, "Fantôme", 90, ItemSuperType.OTHER, 1, 1, 1, List.of());
@@ -494,5 +545,16 @@ class ExchangeServiceTest {
         assertThat(buyerConnection.received()).contains(new GameNotification.PetResurrectionOpened(healer),
                 new GameNotification.ExchangeClosed(true));
         assertThat(exchange.openPetResurrection(buyer.id(), healer)).isTrue();
+    }
+
+    @Test
+    void theBarterOfAPetHealerIsTheResurrection() {
+        int healer = populations.of(maps.findById(ASTRUB).orElseThrow()).npcs().stream()
+                .filter(npc -> npc.template().id() == 1076).findFirst().orElseThrow().actorId();
+
+        assertThat(exchange.openBarter(buyer.id(), healer)).isTrue();
+
+        assertThat(buyerConnection.received()).containsExactly(new GameNotification.PetResurrectionOpened(healer));
+        assertThat(Pets.resurrectionPowder(297)).as("Oshimo asks for his own powder").isEqualTo(Pets.HEALING_POWDER);
     }
 }

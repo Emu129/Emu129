@@ -3,6 +3,7 @@ package fr.emu129.application.port.in.fight;
 import java.util.List;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.PathStep;
 
 /**
@@ -19,12 +20,11 @@ public interface FightUseCase {
     boolean engageMonsters(CharacterId characterId);
 
     /**
-     * Un PNJ lance ce monstre contre le joueur, là où il se trouve.
+     * Un PNJ lance ces monstres contre le joueur, là où il se trouve.
      *
-     * @param grade grade du monstre, à partir de 1
-     * @return faux si le joueur ne peut pas se battre ou si le monstre n'existe pas
+     * @return faux si le joueur ne peut pas se battre ou si l'un des monstres n'existe pas
      */
-    boolean fightMonster(CharacterId characterId, int monsterId, int grade);
+    boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned);
 
     boolean isFighting(CharacterId characterId);
 

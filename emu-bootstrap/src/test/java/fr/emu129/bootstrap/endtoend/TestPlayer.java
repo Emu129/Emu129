@@ -15,6 +15,8 @@ record TestPlayer(FakeClient client, String id, String name) implements AutoClos
     static final int PLAYER_CELL = 311;
     static final int TARGET_CELL = 340;
     private static final int CELLS_PER_ROW = 29;
+    /** Rangées praticables sous la cible ; un groupe plus nombreux se place sur plusieurs colonnes. */
+    private static final int ROWS = 4;
     /** Chemins du client entre ces deux cellules. */
     private static final String TO_TARGET_CELL = "cfu";
     private static final String TO_PLAYER_CELL = "ge3";
@@ -74,11 +76,17 @@ record TestPlayer(FakeClient client, String id, String name) implements AutoClos
 
     /** Attaque de même un groupe de vrais monstres. */
     void attack(int... monsterIds) throws Exception {
+        engage(monsterIds);
+        awaitTurn();
+    }
+
+    /** Attaque un groupe de monstres et s'annonce prêt : le combat commence, quel que soit le premier à jouer. */
+    void engage(int... monsterIds) throws Exception {
         command("FIGHTPOS CLEAR");
         command("FIGHTPOS ADD 1 " + PLAYER_CELL);
         command("FIGHTPOS ADD 2 " + TARGET_CELL);
         for (int i = 1; i < monsterIds.length; i++) {
-            command("FIGHTPOS ADD 2 " + (TARGET_CELL + i * CELLS_PER_ROW));
+            command("FIGHTPOS ADD 2 " + (TARGET_CELL + i / ROWS + i % ROWS * CELLS_PER_ROW));
         }
         // Plus de groupe laissé par un autre test ; celui de la cible naît sous le joueur, qui s'écarte puis revient.
         command("MOBRELOAD");
@@ -87,7 +95,6 @@ record TestPlayer(FakeClient client, String id, String name) implements AutoClos
         walk(TO_PLAYER_CELL);
         EndToEndTest.readUntilPrefix(client, "GJK");
         client.send("GR1");
-        awaitTurn();
     }
 
     private void walk(String path) throws Exception {

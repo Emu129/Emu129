@@ -480,7 +480,7 @@ class JdbcWorldRepositoriesTest {
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(77);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(76);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),
@@ -930,7 +930,7 @@ class JdbcWorldRepositoriesTest {
         assertThat(quests.findGreetings(870)).contains(new QuestGreeting(185, QuestGreeting.When.AVAILABLE, 3718));
         assertThat(npcs.findQuestion(3718).orElseThrow().answers()).contains(3258);
         assertThat(quests.findGreetings(857)).contains(new QuestGreeting(181, QuestGreeting.When.ONGOING, 3655,
-                new QuestGreeting.Audience(343, 0, 0, 0, 0)));
+                new QuestGreeting.Audience(343, 0, 0, 0, 0, 0)));
         // La prison, 39 cartes : n'importe laquelle convient.
         assertThat(quests.findQuestOfObjective(284).orElseThrow().stepOf(284).orElseThrow().objectives())
                 .filteredOn(objective -> objective.id() == 284).singleElement()

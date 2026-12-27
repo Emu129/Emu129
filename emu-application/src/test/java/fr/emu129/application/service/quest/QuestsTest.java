@@ -75,6 +75,7 @@ import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterLoot;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcAnswer;
@@ -406,6 +407,20 @@ class QuestsTest {
     }
 
     @Test
+    void anNpcMayOfferAQuestOnlyOnceAnotherIsFinished() {
+        questData.save(new Quest(930, List.of(new QuestStep(931,
+                List.of(QuestObjective.talkTo(9311, PIOU_NPC)), QuestReward.NONE))));
+        questData.greet(TRAINER_NPC, new QuestGreeting(900, QuestGreeting.When.AVAILABLE, 1,
+                new QuestGreeting.Audience(0, 0, 0, 0, 0, 930)));
+
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).isEmpty();
+        quests.start(player.id(), 930);
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).isEmpty();
+        quests.greetingFor(player.id(), PIOU_NPC, MAP);
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).hasValue(1);
+    }
+
+    @Test
     void anNpcCongratulatesOnlyTheVisitHeWasWaitingFor() {
         questData.greet(WELCOME_NPC, new QuestGreeting(910, QuestGreeting.When.VISITED, 3674));
         quests.start(player.id(), 910);
@@ -445,7 +460,8 @@ class QuestsTest {
         }
 
         talk.startDialog(player.id(), actorOf(WELCOME_NPC));
-        assertThat(talk.answer(player.id(), 3706, 3335)).isEqualTo(new DialogStep.FightRequested(1002, 2));
+        assertThat(talk.answer(player.id(), 3706, 3335))
+                .isEqualTo(new DialogStep.FightRequested(List.of(new SummonedMonster(1002, 2))));
     }
 
     @Test
@@ -483,7 +499,7 @@ class QuestsTest {
     private static QuestGreeting greeting(int questId, QuestGreeting.When when, int questionId, int stepId,
                                           int breedId, int minLevel, int itemTemplateId, int mapId) {
         return new QuestGreeting(questId, when, questionId,
-                new QuestGreeting.Audience(stepId, breedId, minLevel, itemTemplateId, mapId));
+                new QuestGreeting.Audience(stepId, breedId, minLevel, itemTemplateId, mapId, 0));
     }
 
     private static NpcQuestion question(int id, Integer... answers) {

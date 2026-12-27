@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 
 import fr.emu129.application.port.in.game.TeleportResult;
+import fr.emu129.domain.monster.SummonedMonster;
 
 /** Ce que le client doit afficher après une étape du dialogue. */
 public sealed interface DialogStep {
@@ -34,8 +35,12 @@ public sealed interface DialogStep {
     record BankRequested() implements DialogStep {
     }
 
-    /** Le PNJ lance ce monstre contre le joueur : le dialogue est terminé, le combat reste à engager. */
-    record FightRequested(int monsterId, int grade) implements DialogStep {
+    /** Le PNJ lance ces monstres contre le joueur : le dialogue est terminé, le combat reste à engager. */
+    record FightRequested(List<SummonedMonster> monsters) implements DialogStep {
+
+        public FightRequested {
+            monsters = List.copyOf(monsters);
+        }
     }
 
     /** Rien à dire : PNJ absent de la carte, muet, ou réponse qui ne correspond pas à la question. */

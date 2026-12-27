@@ -23,15 +23,17 @@ public record QuestGreeting(int questId, When when, int questionId, Audience aud
     /**
      * Conditions d'un accueil, en plus de l'avancement de la quête. Un champ à 0 n'en pose aucune.
      *
-     * @param stepId         étape où en est le joueur
-     * @param breedId        classe du personnage
-     * @param minLevel       niveau à partir duquel il est accueilli ainsi
-     * @param itemTemplateId objet qu'il porte
-     * @param mapId          carte où se trouve le PNJ
+     * @param stepId          étape où en est le joueur
+     * @param breedId         classe du personnage
+     * @param minLevel        niveau à partir duquel il est accueilli ainsi
+     * @param itemTemplateId  objet qu'il porte
+     * @param mapId           carte où se trouve le PNJ
+     * @param finishedQuestId quête qu'il a terminée
      */
-    public record Audience(int stepId, int breedId, int minLevel, int itemTemplateId, int mapId) {
+    public record Audience(int stepId, int breedId, int minLevel, int itemTemplateId, int mapId,
+                           int finishedQuestId) {
 
-        public static final Audience EVERYONE = new Audience(0, 0, 0, 0, 0);
+        public static final Audience EVERYONE = new Audience(0, 0, 0, 0, 0, 0);
     }
 
     /** Situation du joueur dans la quête. */

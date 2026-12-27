@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.OptionalInt;
 
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.monster.SummonedMonster;
 
 /** Ce que déclenche une réponse choisie dans un dialogue. */
 public sealed interface AnswerAction {
@@ -53,12 +54,17 @@ public sealed interface AnswerAction {
     record OpenBank() implements AnswerAction {
     }
 
-    /** Le PNJ lance ce monstre contre le joueur ; le dialogue se ferme et le combat commence. */
-    record StartFight(int monsterId, int grade) implements AnswerAction {
+    /** Le PNJ lance ces monstres contre le joueur ; le dialogue se ferme et le combat commence. */
+    record StartFight(List<SummonedMonster> monsters) implements AnswerAction {
         public StartFight {
-            if (monsterId <= 0 || grade <= 0) {
-                throw new IllegalArgumentException("Invalid monster: " + monsterId + " grade " + grade);
+            monsters = List.copyOf(monsters);
+            if (monsters.isEmpty()) {
+                throw new IllegalArgumentException("A fight needs at least one monster");
             }
+        }
+
+        public StartFight(int monsterId, int grade) {
+            this(List.of(new SummonedMonster(monsterId, grade)));
         }
     }
 

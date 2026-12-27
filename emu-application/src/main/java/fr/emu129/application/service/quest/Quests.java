@@ -184,7 +184,9 @@ public final class Quests implements QuestJournalUseCase {
                 && character.filter(found -> found.level().value() >= audience.minLevel()).isPresent()
                 && (audience.itemTemplateId() == 0
                 || inventories.of(characterId).carried(audience.itemTemplateId()) > 0)
-                && (audience.mapId() == 0 || audience.mapId() == mapId);
+                && (audience.mapId() == 0 || audience.mapId() == mapId)
+                && (audience.finishedQuestId() == 0
+                || find(characterId, audience.finishedQuestId()).filter(QuestProgress::finished).isPresent());
     }
 
     /**

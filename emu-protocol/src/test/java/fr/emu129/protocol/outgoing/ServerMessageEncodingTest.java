@@ -398,4 +398,11 @@ class ServerMessageEncodingTest {
                 .isEqualTo("GA;149;7;-1,1563,8002,2");
         assertThat(new InGameResponse.PointsChanged(101, -1, -1, -2).encode()).isEqualTo("GA;101;-1;-1,-2");
     }
+
+    @Test
+    void aQuestionWithoutAnswerHasNoAnswerField() {
+        assertThat(new InGameResponse.DialogQuestion(2449, List.of(), List.of()).encode()).isEqualTo("DQ2449");
+        assertThat(new InGameResponse.DialogQuestion(2449, List.of("a", "b"), List.of(3, 4)).encode())
+                .isEqualTo("DQ2449;a,b|3;4");
+    }
 }

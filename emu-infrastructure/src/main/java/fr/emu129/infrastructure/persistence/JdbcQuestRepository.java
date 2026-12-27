@@ -102,13 +102,15 @@ public final class JdbcQuestRepository implements QuestRepository {
     private QuestStep step(StepRow row) {
         Map<Integer, Set<Integer>> places = placesOf(row.id());
         List<QuestObjective> objectives = jdbc.query("""
-                        SELECT id, type, to_lose, npc_template_id, item_template_id, monster_id, quantity, breed_id
+                        SELECT id, type, to_lose, npc_template_id, item_template_id, monster_id, quantity, breed_id,
+                               found_item_id
                         FROM quest_objectives WHERE step_id = ? ORDER BY position""",
                 (objective, rowNumber) -> new QuestObjective(objective.getInt("id"),
                         objective.getInt("to_lose") > 0 ? ObjectiveType.LOSE_FIGHT : type(objective.getInt("type")),
                         objective.getInt("npc_template_id"), objective.getInt("item_template_id"),
                         objective.getInt("monster_id"), objective.getInt("quantity"),
-                        places.getOrDefault(objective.getInt("id"), Set.of()), objective.getInt("breed_id")),
+                        places.getOrDefault(objective.getInt("id"), Set.of()), objective.getInt("breed_id"),
+                        objective.getInt("found_item_id")),
                 row.id());
         List<QuestReward.Item> items = jdbc.query("""
                         SELECT item_template_id, quantity FROM quest_step_reward_items

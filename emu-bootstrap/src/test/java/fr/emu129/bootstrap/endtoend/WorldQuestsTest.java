@@ -32,6 +32,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 class WorldQuestsTest extends QuestPlaythroughTest {
 
     private static final Pattern OWNED_ITEM = Pattern.compile("PO=(\\d+)");
+    private static final Pattern FULFILLED_OBJECTIVE = Pattern.compile("Qo=(\\d+)");
     private static final int IOP = 8;
     private static final int LAST_INCARNAM_QUEST = 200;
     private static final int FIRST_INCARNAM_QUEST = 171;
@@ -78,6 +79,28 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                     last));
             assertThat(quests).hasSize(last - first + 1);
             assertThat(playAll(player, quests)).as("quests left unfinished").isEmpty();
+            assertThat(alignmentLevel(player)).isEqualTo(finalLevel);
+        }
+    }
+
+    /** La suite s'offre à qui a fini la première série, dont la dernière quête donne le niveau 41. */
+    @ParameterizedTest
+    @CsvSource({"Enquetrice, 1, 94, 257, 333, 71"})
+    void eachCityHasFurtherQuestsForItsVeterans(String name, int city, int previous, int first, int last,
+                                                int finalLevel) throws Exception {
+        try (TestPlayer player = newPlayer(name, IOP)) {
+            prepare(player);
+            player.command("ALIGN " + city).command("ALIGNLEVEL 41").command("QUEST " + previous)
+                    .command("QUESTNEXT " + previous);
+            Map<Integer, List<Integer>> left = new LinkedHashMap<>();
+            for (int quest : world.queryForList("SELECT quest_id FROM quest_alignment_levels WHERE alignment = ? "
+                    + "AND quest_id BETWEEN ? AND ? ORDER BY level", Integer.class, city, first, last)) {
+                if (!play(player, quest)) {
+                    left.put(quest, leftOf(player, quest));
+                    skip(player, quest);
+                }
+            }
+            assertThat(left).as("objectives left, by quest").isEmpty();
             assertThat(alignmentLevel(player)).isEqualTo(finalLevel);
         }
     }
@@ -146,6 +169,16 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                 assertThat(done).as(() -> "trial " + trial + ", left " + leftOf(player, trial)).isTrue();
             }
             assertThat(allegiance(player, "specialization")).isEqualTo(specialization);
+        }
+    }
+
+    /** Finit la quête d'office, pour que celles qui la suivent soient jouées malgré tout. */
+    private void skip(TestPlayer player, int quest) throws Exception {
+        if (!isStarted(player, quest)) {
+            player.command("QUEST " + quest);
+        }
+        while (!isFinished(player, quest)) {
+            player.command("QUESTNEXT " + quest);
         }
     }
 
@@ -238,6 +271,9 @@ class WorldQuestsTest extends QuestPlaythroughTest {
         return left;
     }
 
+    /** Objectifs que le joueur sait n'avoir pas encore remplis : inutile de préparer ce qui les attend. */
+    private Set<Integer> waited = Set.of();
+
     private boolean play(TestPlayer player, int quest) throws Exception {
         if (!isStarted(player, quest) && !sayOneOf(player, answers("quest_id = " + quest))) {
             return false;
@@ -245,6 +281,7 @@ class WorldQuestsTest extends QuestPlaythroughTest {
         for (int action = 0; action < MOST_ACTIONS && !isFinished(player, quest); action++) {
             List<Integer> pending = pendingObjectives(player, quest);
             // L'objectif bloqué passe en dernier : revenir voir le donneur attend souvent la fin du reste.
+            waited = Set.copyOf(pending);
             Collections.rotate(pending, -action);
             if (pending.isEmpty()) {
                 return false;
@@ -329,20 +366,24 @@ class WorldQuestsTest extends QuestPlaythroughTest {
      */
     private boolean sayOneOf(TestPlayer player, List<Integer> goals, boolean won) throws Exception {
         for (Map<String, Object> place : world.queryForList("""
-                SELECT p.map_id, p.template_id, t.greeting_question_id AS question, NULL AS item FROM npc_placements p
+                SELECT p.map_id, p.template_id, t.greeting_question_id AS question, NULL AS item, NULL AS expression
+                FROM npc_placements p
                 JOIN npc_templates t ON t.id = p.template_id
-                UNION SELECT p.map_id, p.template_id, r.target_question_id, NULL FROM npc_placements p
+                UNION SELECT p.map_id, p.template_id, r.target_question_id, NULL, NULL FROM npc_placements p
                 JOIN npc_templates t ON t.id = p.template_id
                 JOIN dialog_question_redirects r ON r.question_id = t.greeting_question_id
-                UNION SELECT p.map_id, p.template_id, g.question_id, g.item_template_id FROM npc_placements p
+                UNION SELECT p.map_id, p.template_id, g.question_id, g.item_template_id, g.expression FROM npc_placements p
                 JOIN npc_quest_greetings g ON g.npc_template_id = p.template_id
-                UNION SELECT p.map_id, p.template_id, g.question_id, NULL FROM npc_placements p
+                UNION SELECT p.map_id, p.template_id, g.question_id, NULL, NULL FROM npc_placements p
                 JOIN npc_map_greetings g ON g.npc_template_id = p.template_id AND g.map_id = p.map_id""")) {
             if (place.get("question") == null || pathTo(number(place, "question"), goals).isEmpty()) {
                 continue;
             }
             if (place.get("item") != null) {
                 player.command("ITEM " + place.get("item") + " 1");
+            }
+            if (place.get("expression") != null && !mustWait(place.get("expression").toString())) {
+                giveOwned(player, place.get("expression").toString());
             }
             String greeting = greet(player, number(place, "map_id"), number(place, "template_id"));
             Optional<List<Integer>> path = pathTo(questionId(greeting), goals);
@@ -361,20 +402,38 @@ class WorldQuestsTest extends QuestPlaythroughTest {
         return false;
     }
 
+    private boolean mustWait(String condition) {
+        return FULFILLED_OBJECTIVE.matcher(condition).results()
+                .anyMatch(objective -> waited.contains(Integer.valueOf(objective.group(1))));
+    }
+
+    private static void giveOwned(TestPlayer player, String condition) throws Exception {
+        for (Matcher owned = OWNED_ITEM.matcher(condition); owned.find();) {
+            player.command("ITEM " + owned.group(1) + " 1");
+        }
+    }
+
     /** Donne ce que ces réponses coûtent, et les objets sans lesquels elles restent cachées. */
     private boolean provide(TestPlayer player, List<Integer> path) throws Exception {
+        for (int answer : path) {
+            if (conditions(answer).stream().anyMatch(this::mustWait)) {
+                return false;
+            }
+        }
         boolean hidden = false;
         for (int answer : path) {
             pay(player, answer);
-            for (String condition : world.queryForList(
-                    "SELECT expression FROM dialog_answer_conditions WHERE answer_id = ?", String.class, answer)) {
-                for (Matcher owned = OWNED_ITEM.matcher(condition); owned.find();) {
-                    player.command("ITEM " + owned.group(1) + " 1");
-                }
+            for (String condition : conditions(answer)) {
+                giveOwned(player, condition);
                 hidden = true;
             }
         }
         return hidden;
+    }
+
+    private List<String> conditions(int answer) {
+        return world.queryForList("SELECT expression FROM dialog_answer_conditions WHERE answer_id = ?", String.class,
+                answer);
     }
 
     private void pay(TestPlayer player, int answer) throws Exception {

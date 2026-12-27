@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Génère les migrations des dialogues de quêtes : V75 (groupe world), V83 (cities) et V85 (orders).
+"""Génère les migrations des dialogues de quêtes : V75 (groupe world), V83 (cities), V85 (orders) et
+V88 (advanced_bonta).
 
 Les scripts de quête sont écrits à la main dans tools/quest_dialogs, d'après les textes du client et les quelques
 scripts publics StarLoco. Le générateur ajoute les questions et réponses manquantes, place les PNJ, puis vérifie que
 chaque quête peut aller de son premier dialogue à sa fin.
 
-Usage : python3 generate_quest_dialogs_migration.py <world|cities|orders> <world.db migré juste avant> <lang/text> <sortie.sql>
+Usage : python3 generate_quest_dialogs_migration.py <groupe> <world.db migré juste avant> <lang/text> <sortie.sql>
 """
 import json
 import re
@@ -26,12 +27,24 @@ has_column = lambda table, column: any(row[1] == column for row in q(f'PRAGMA ta
 conn.executescript(SCHEMA)
 conn.execute('PRAGMA foreign_keys = ON')
 TALK, SHOW, BRING, MAP, AREA, ONE_FIGHT, DEFEAT, RETURN, ESCORT = 1, 2, 3, 4, 5, 6, 7, 9, 10
+MILITIAMAN = 296
 lines, problems = [], []
 
 
 def client_texts(kind):
     text = open(f'{LANG}/dialog_fr.txt', encoding='utf-8').read()
     return {int(k): json.loads(f'"{v}"') for k, v in re.findall(rf'D\.{kind}\[(\d+)\] = "(.*?)";\n', text)}
+
+
+def client_records(file, table, ids):
+    """Champs simples (textes et nombres) de ces lignes d'une table du client, et ses récompenses de quête."""
+    text, found = open(f'{LANG}/{file}_fr.txt', encoding='utf-8').read(), {}
+    for wanted in ids:
+        record = re.search(rf'^{re.escape(table)}\[{wanted}\] = (.*);$', text, re.M).group(1)
+        fields = dict(re.findall(r'(?:[{ ])(\w+): ("(?:\\.|[^"\\])*"|\[[^\]]*\]|[-\w]+)', record))
+        found[wanted] = json.loads(record) if record.startswith('"') else {
+            name: json.loads(value) for name, value in fields.items()}
+    return found
 
 
 def sql(value):
@@ -64,6 +77,7 @@ names = dict(q('SELECT id, name FROM npc_templates')) | {found[0]: found[1] for 
 with_effects = {row[0] for row in q('SELECT answer_id FROM dialog_answer_effects')}
 with_effects |= {row[0] for row in q('SELECT answer_id FROM dialog_passages')}
 taken = set(q('SELECT map_id, cell_id FROM npc_placements')) | set(q('SELECT map_id, cell_id FROM map_exits'))
+taken |= set(q('SELECT map_id, cell_id FROM fixed_monster_groups'))
 placed = defaultdict(set)
 for npc, map_id in q('SELECT template_id, map_id FROM npc_placements'):
     placed[npc].add(map_id)
@@ -128,7 +142,17 @@ lines += [f'-- {TITLE}, générés par tools/generate_quest_dialogs_migration.py
           '-- Ne pas modifier à la main : relancer le générateur.', '']
 if SCHEMA:
     lines.append(SCHEMA)
+quest_names = client_records('quests', 'Q.q', [quest for quest, _ in script.client_quests])
+for quest, steps in script.client_quests:
+    script.new_quests.append((quest, quest_names[quest]))
+    for rank, (step, record) in enumerate(client_records('quests', 'Q.s', steps).items()):
+        script.new_steps.append((step, quest, rank, record['n'].strip(), record['r'][0] or 0, record['r'][1] or 0))
+        script.new_objectives.extend((objective, step, order, 0, None, None, None, 1)
+                                     for order, objective in enumerate(steps[step]))
 quest_rows, step_rows, objective_rows = script.new_quests, script.new_steps, script.new_objectives
+insert('item_templates', 'id, type_id, name, level, weight, price',
+       [(i, record['t'], record['n'].strip(), record.get('l', 1), record.get('w', 0), record.get('p', 0))
+        for i, record in client_records('items', 'I.u', sorted(set(script.new_items))).items()])
 insert('dialog_questions', 'id, text', [(i, question_text[i]) for i in sorted(asked - known_questions)
                                         if i in question_text])
 insert('dialog_answers', 'id, text', [(i, answer_text[i]) for i in sorted((offered | set(script.effects)) - known_answers)
@@ -229,8 +253,9 @@ insert('monster_drops', 'monster_id, item_template_id, percent, threshold, max_p
                            for monster, item, quest, percent in script.drops if (monster, item) not in known_drops])
 
 insert('open_workshop_recipes', 'skill_id, item_template_id', [found[:2] for found in script.open_recipes])
+insert('skill_recipes', 'skill_id, item_template_id', [found[:2] for found in script.recipes])
 insert('recipe_ingredients', 'item_template_id, ingredient_template_id, quantity',
-       [(item, ingredient, count) for _, item, ingredients in script.open_recipes
+       [(item, ingredient, count) for _, item, ingredients in script.open_recipes + script.recipes
         for ingredient, count in ingredients.items()])
 
 sold = set(q('SELECT npc_template_id, item_template_id FROM npc_sales'))
@@ -239,6 +264,16 @@ for npc, item in script.sales:
     if (npc, item) not in sold:
         insert('npc_sales', 'npc_template_id, position, item_template_id', [(npc, rank_of.get(npc, 0), item)])
         rank_of[npc] = rank_of.get(npc, 0) + 1
+
+# Le niveau fait le reste : huit points d'action, un coup au corps à corps et un à distance, comme les miliciens.
+for monster, life in script.fighters:
+    lines.append(f'UPDATE monster_grades SET life = level * {life}, action_points = 8, movement_points = 4, '
+                 f'initiative = level * 5, strength = level * 2, wisdom = level, intelligence = level * 2 '
+                 f'WHERE monster_id = {monster};')
+    lines.append('INSERT INTO monster_grade_spells (monster_id, grade, position, spell_id, spell_level)\n'
+                 f'SELECT {monster}, g.grade, s.position, s.spell_id, s.spell_level FROM monster_grades g '
+                 f'JOIN monster_grade_spells s ON s.monster_id = {MILITIAMAN} AND s.grade = g.grade '
+                 f'WHERE g.monster_id = {monster};')
 
 open(OUT, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 
@@ -260,6 +295,8 @@ sources = gifts | {row[0] for row in q('SELECT item_template_id FROM npc_sales')
 sources |= {item for monster, item in q('SELECT monster_id, item_template_id FROM monster_drops') if monster in fought}
 sources |= {row[0] for row in q(script.CRAFTED)}
 sources |= {found[1] for found in script.open_recipes}
+if has_column('quest_objectives', 'found_item_id'):
+    sources |= {row[0] for row in q('SELECT found_item_id FROM quest_objectives')}
 
 reachable = {row[0] for row in q('SELECT greeting_question_id FROM npc_templates t WHERE greeting_question_id IS NOT NULL '
                                  'AND EXISTS (SELECT 1 FROM npc_placements p WHERE p.template_id = t.id)')}

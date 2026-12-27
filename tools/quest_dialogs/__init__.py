@@ -45,6 +45,10 @@ CREATE TABLE dialog_answer_order_exits (
     answer_id INTEGER NOT NULL PRIMARY KEY REFERENCES dialog_answers (id)
 );
 """),
+    'advanced_bonta': (('advanced_bonta',), "Suite des quêtes de la milice de Bonta (EMU129-200)", """\
+-- Objet que l'on trouve en arrivant sur la carte de l'objectif.
+ALTER TABLE quest_objectives ADD COLUMN found_item_id INTEGER REFERENCES item_templates (id);
+"""),
 }
 
 

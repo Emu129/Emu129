@@ -14,6 +14,7 @@ import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
+import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.MountResponse;
 
@@ -98,10 +99,15 @@ final class MountHandler {
                     place -> mounts.renameIn(characterId, place, new MountId(rename.mountId()), rename.name())));
             case GameRequest.MountRequest.FreeIn free -> report(free, inPlace(free.place(), free.mountId(),
                     place -> mounts.freeIn(characterId, place, new MountId(free.mountId()))));
+            case GameRequest.MountRequest.Breeding breeding -> tellNoBreeding();
         }
     }
 
     private void move(GameRequest.MountRequest.Move move) {
+        if (move.from() == MountMapper.PARK || move.to() == MountMapper.PARK) {
+            tellNoBreeding();
+            return;
+        }
         MountUseCase.MoveResult result = MountMapper.toPlace(move.to())
                 .filter(to -> move.mountId() > 0)
                 .flatMap(to -> MountMapper.toPlace(move.from()).map(from ->
@@ -110,7 +116,13 @@ final class MountHandler {
         if (result == MountUseCase.MoveResult.ALREADY_EQUIPPED) {
             sink.send(new MountResponse.AlreadyEquipped());
         }
-        report(move, result == MountUseCase.MoveResult.MOVED);
+        report(move, result != MountUseCase.MoveResult.REFUSED);
+    }
+
+    /** Laisser une dragodinde dans l'enclos, la nourrir ou la castrer attend l'élevage (EMU129-24). */
+    private void tellNoBreeding() {
+        sink.send(new ChatResponse.ServerNotice("L'élevage des dragodindes n'est pas encore disponible.",
+                InGameHandler.COMMAND_COLOR));
     }
 
     private static boolean inPlace(int place, long mountId, Predicate<MountPlace> action) {
@@ -120,6 +132,7 @@ final class MountHandler {
     private void report(GameRequest.MountRequest request, boolean accepted) {
         if (!accepted) {
             LOGGER.debug("Mount request of {} refused: {}", characterId.value(), request);
+            sink.send(new InGameResponse.Acknowledged());
         }
     }
 }

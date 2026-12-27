@@ -3,7 +3,7 @@ package fr.emu129.protocol.incoming;
 import java.util.Optional;
 import java.util.Set;
 
-/** Lit les messages des dragodindes (Rd, Rn, Rr, Rx, Rf) et de l'étable (Efm, Efr, Eff). */
+/** Lit les messages des dragodindes (Rd, Rn, Rr, Rx, Rf) et de l'étable (Efm, Efr, Eff, Efc, EfF). */
 final class MountMessageParser {
 
     private static final Set<String> PREFIXES = Set.of("Rd", "Rn", "Rr", "Rx", "Rf", "Ef");
@@ -31,7 +31,7 @@ final class MountMessageParser {
         };
     }
 
-    /** Efm départ|arrivée|id, Efr lieu|id|nom ou Eff lieu|id. */
+    /** Efm départ|arrivée|id, Efr lieu|id|nom, Eff lieu|id, Efc lieu|id ou EfF lieu|id|nourriture. */
     private static ClientMessage parseStorage(String raw, String body) {
         String[] fields = body.isEmpty() ? new String[0] : body.substring(1).split("\\|", 3);
         if (fields.length < 2) {
@@ -50,6 +50,7 @@ final class MountMessageParser {
             case 'r' -> new GameRequest.MountRequest.RenameIn(place.get(), mountId.get(),
                     fields.length == 3 ? fields[2] : "");
             case 'f' -> new GameRequest.MountRequest.FreeIn(place.get(), mountId.get());
+            case 'c', 'F' -> new GameRequest.MountRequest.Breeding(place.get(), mountId.get());
             default -> new ClientMessage.Unknown(raw);
         };
     }

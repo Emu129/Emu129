@@ -1422,7 +1422,12 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("Rq0,100;0,5;0,0,0,0");
         session.onMessage("Efm0|1|7");
         session.onMessage("Efm1|0|7");
-        session.onMessage("Efm1|2|7");
+        for (String breeding : List.of("Efm1|2|7", "Efc1|7", "EfF1|7|42|3")) {
+            session.onMessage(breeding);
+            assertThat(sink.last()).as(breeding).contains("L'élevage des dragodindes n'est pas encore disponible.");
+        }
+        session.onMessage("Efm1|9|7");
+        assertThat(sink.last()).as("the client stops waiting").isEqualTo("BN");
         session.onMessage("Efr0|7|Foudre");
         session.onMessage("Eff1|7");
         mounts.move = MountUseCase.MoveResult.ALREADY_EQUIPPED;

@@ -565,5 +565,9 @@ public sealed interface GameRequest extends ClientMessage {
         /** Eff lieu|id : libérer une dragodinde depuis l'étable ouverte. */
         record FreeIn(int place, long mountId) implements MountRequest {
         }
+
+        /** Efc lieu|id (castrer) ou EfF lieu|id|nourriture|quantité (nourrir) : l'élevage. */
+        record Breeding(int place, long mountId) implements MountRequest {
+        }
     }
 }

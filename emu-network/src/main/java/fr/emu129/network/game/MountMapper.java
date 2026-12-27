@@ -17,6 +17,9 @@ import fr.emu129.protocol.outgoing.ServerMessage;
 /** Traduit les dragodindes du domaine en messages du protocole. */
 final class MountMapper {
 
+    /** Numéro de l'enclos dans les messages de l'étable : aucune dragodinde n'y va avant l'élevage (EMU129-24). */
+    static final int PARK = 2;
+
     /** Les dragodindes sont adultes dès leur arrivée : leur maturité est pleine. */
     private static final int MAX_MATURITY = 1000;
 
@@ -47,7 +50,7 @@ final class MountMapper {
         };
     }
 
-    /** Vide pour l'enclos, où l'on ne peut pas encore laisser de dragodinde, et pour un numéro inconnu. */
+    /** Vide pour l'enclos ({@link #PARK}) et pour un numéro inconnu. */
     static Optional<MountPlace> toPlace(int place) {
         return switch (place) {
             case 0 -> Optional.of(MountPlace.CERTIFICATE);

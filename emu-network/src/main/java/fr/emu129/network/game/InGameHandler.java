@@ -84,7 +84,7 @@ final class InGameHandler {
     static final int MOVEMENT_ACTION_ID = 0;
     private static final int ROLE_PLAY_CONTEXT = 1;
     private static final String ERROR_COLOR = "ff0000";
-    private static final String COMMAND_COLOR = "00a0c0";
+    static final String COMMAND_COLOR = "00a0c0";
     /** cMKT : copie d'un message privé envoyé, affichée « à destinataire ». */
     private static final String PRIVATE_ECHO = "T";
     /** Compétence « Utiliser » d'un zaap. */

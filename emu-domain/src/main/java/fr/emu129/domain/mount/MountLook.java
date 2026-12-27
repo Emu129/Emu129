@@ -13,6 +13,6 @@ public record MountLook(int modelId, boolean chameleon) {
     }
 
     public static MountLook of(Mount mount) {
-        return new MountLook(mount.model().id(), mount.chameleon());
+        return new MountLook(mount.model().id(), mount.has(MountAbility.CHAMELEON));
     }
 }

@@ -9,6 +9,7 @@ import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.port.out.ParkedMount;
 import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountAbility;
 import fr.emu129.domain.mount.MountGauges;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountPark;
@@ -45,7 +46,7 @@ final class MountMapper {
                 mount.model().bonusEffectsAt(mount.level()).stream()
                         .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
                         .toList(),
-                mount.chameleon() ? List.of(Mount.CHAMELEON_ABILITY) : List.of());
+                mount.abilities().stream().map(MountAbility::id).sorted().toList());
     }
 
     static MountResponse.StorageCounts toCounts(MountStorageCounts counts) {

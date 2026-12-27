@@ -324,6 +324,9 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     private void registerMountCommands(MountCommands mounts) {
         register(new Command("DDGAUGE", "DDGAUGE <ENERGY|MATURITY|STAMINA|LOVE|SERENITY|TIREDNESS> <valeur> [personnage]",
                 "changer une jauge de la dragodinde équipée d'un personnage (toi par défaut)", mounts::gauge));
+        register(new Command("DDABILITY", "DDABILITY <1 à 9> [ON|OFF] [personnage]",
+                "donner une capacité à la dragodinde équipée d'un personnage (toi par défaut), ou la retirer",
+                mounts::ability));
         register(new Command("DDBIRTH", "DDBIRTH [personnage]",
                 "mener à terme la gestation de la dragodinde équipée d'un personnage (toi par défaut)", mounts::birth));
         register(new Command("DDLEVEL", "DDLEVEL <niveau> [personnage]",

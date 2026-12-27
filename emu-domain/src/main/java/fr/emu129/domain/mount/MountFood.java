@@ -24,6 +24,6 @@ public final class MountFood {
 
     /** Aliments qu'il lui faut, au plus, pour retrouver toute son énergie. */
     public static int neededBy(Mount mount) {
-        return Math.ceilDiv(mount.maxEnergy() - mount.gauges().energy(), ENERGY);
+        return Math.ceilDiv(mount.maxEnergy() - mount.gauges().energy(), mount.mealEnergy(ENERGY));
     }
 }

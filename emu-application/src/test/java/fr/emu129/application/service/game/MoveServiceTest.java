@@ -199,7 +199,7 @@ class MoveServiceTest {
         inventoryRepository.add(walkerCharacter.id(), new ItemDraft(anvil, 1, Optional.empty(), List.of()));
         MountModel strong = new MountModel(1, "Dragodinde", 7001, List.of(new ItemEffect(118, 10, 10)));
         mounts.update(new Mount(new MountId(1), walkerCharacter.id(), strong, "Costaud", Gender.MALE, 100, 0,
-                MountPlace.EQUIPPED, OptionalInt.empty(), true, false));
+                MountPlace.EQUIPPED, OptionalInt.empty(), true));
 
         assertThat(move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.SOUTH_EAST, 130))))
                 .isInstanceOf(MovementResult.Started.class);

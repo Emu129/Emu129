@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -105,5 +106,36 @@ abstract class QuestPlaythroughTest extends EndToEndTest {
         player.client().send("QL");
         List<String> journal = List.of(readUntilPrefix(player.client(), "QL").split("\\|"));
         return journal.stream().anyMatch(entry -> entry.startsWith(quest + ";1"));
+    }
+
+    /** Commence cette quête et la mène au bout, par la console. */
+    protected static void finish(TestPlayer player, int quest) throws Exception {
+        player.command("QUEST " + quest);
+        for (int step = 0; step < 10 && !isFinished(player, quest); step++) {
+            player.command("QUESTNEXT " + quest);
+        }
+        assertFinished(player, quest);
+    }
+
+    /** Donne au joueur tout ce que les PNJ de cette quête demandent, sauf ces objets que la quête procure elle-même. */
+    protected void supply(TestPlayer player, int quest, Integer... givenByTheQuest) throws Exception {
+        List<Map<String, Object>> items = world.queryForList("SELECT o.item_template_id AS item, o.quantity AS quantity "
+                + "FROM quest_objectives o JOIN quest_steps s ON s.id = o.step_id "
+                + "WHERE s.quest_id = ? AND o.type IN (2, 3) GROUP BY o.item_template_id", quest);
+        for (Map<String, Object> item : items) {
+            if (!List.of(givenByTheQuest).contains(item.get("item"))) {
+                player.command("ITEM " + item.get("item") + ' ' + item.get("quantity"));
+            }
+        }
+    }
+
+    protected int carried(TestPlayer player, int item) {
+        return database("test.db").queryForObject("SELECT COALESCE(SUM(quantity), 0) FROM character_items "
+                + "WHERE character_id = ? AND template_id = ?", Integer.class, Long.valueOf(player.id()), item);
+    }
+
+    protected int kamas(TestPlayer player) {
+        return database("test.db").queryForObject("SELECT kamas FROM characters WHERE id = ?", Integer.class,
+                Long.valueOf(player.id()));
     }
 }

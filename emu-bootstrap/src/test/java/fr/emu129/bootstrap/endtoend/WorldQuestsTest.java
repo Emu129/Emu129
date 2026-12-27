@@ -432,7 +432,8 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                 WHERE a.quest_id BETWEEN ? AND ? AND a.quest_id NOT BETWEEN ? AND ?
                 AND a.quest_id NOT IN (SELECT quest_id FROM quest_alignment_levels)
                 AND a.quest_id NOT IN (SELECT quest_id FROM quest_specializations)
-                AND COALESCE((SELECT MAX(g.breed_id) FROM npc_quest_greetings g WHERE g.quest_id = a.quest_id), 0) = ?""",
+                AND COALESCE((SELECT MAX(g.breed_id) FROM npc_quest_greetings g
+                    WHERE g.quest_id = a.quest_id AND g.situation = 'AVAILABLE'), 0) = ?""",
                 Integer.class, first, last, FIRST_INCARNAM_QUEST, LAST_INCARNAM_QUEST, breed));
     }
 

@@ -10,6 +10,7 @@ objective_changes = {}          # objectif : colonnes changées
 step_items = defaultdict(list)  # étape : objets donnés en plus par sa récompense
 barters = []  # (PNJ, objet, nombre, objets demandés)
 withdrawals = []  # (PNJ, carte)
+guardians = []  # (carte, cellule ou vide, monstre)
 drops = []                      # (monstre, objet, quête en cours ou vide, chances sur 100)
 sales = []
 new_quests, new_steps, new_objectives = [], [], []
@@ -39,7 +40,7 @@ uncapturable = []               # monstres dont l'âme ne se capture pas
 fighters = []                   # (monstre, points de vie par niveau)
 PLAIN = {'then': None, 'start': None, 'complete': (), 'give': (), 'take': (), 'kamas': 0, 'earn': 0, 'unless': None,
          'refused': None, 'fight': (), 'go': None, 'raise_to': None, 'move_to': None, 'compass': None, 'leave_order': False,
-         'own': 0, 'matching': None, 'souls': None, 'service': None}
+         'own': 0, 'matching': None, 'souls': None, 'service': None, 'look': None}
 CRAFTED = ('SELECT item_template_id FROM skills WHERE item_template_id IS NOT NULL UNION '
            'SELECT item_template_id FROM skill_recipes')
 
@@ -98,7 +99,7 @@ def say_only(question, *replies):
 
 def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0, earn=0, unless=None, refused=None,
           fight=(), go=None, raise_to=None, move_to=None, compass=None, leave_order=False, own=0,
-          matching=None, souls=None, service=None, when=None):
+          matching=None, souls=None, service=None, look=None, when=None):
     """
     Effets d'une réponse, qui ferme le dialogue sauf si une question la suit (then).
 
@@ -108,6 +109,7 @@ def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0,
     leave_order : vrai pour quitter son ordre ;
     own : nombre de pièces à payer dans la monnaie du PNJ ; matching : monstre à combattre, au niveau du joueur ;
     service : ce que le PNJ rend possible (FORGET_SPELL, RESET_CHARACTERISTICS…) ;
+    look : apparence que prend le joueur ;
     souls : PNJ à qui l'on donne les pierres d'âme que ses quêtes demandent ;
     move_to : étape où passe la quête en cours ; compass : carte montrée à la boussole ; when : condition pour la
     proposer
@@ -118,7 +120,7 @@ def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0,
                        'take': tuple(take), 'kamas': kamas, 'earn': earn, 'unless': unless, 'refused': refused,
                        'fight': tuple(fight), 'go': go, 'raise_to': raise_to, 'move_to': move_to, 'compass': compass,
                        'leave_order': leave_order, 'own': own, 'matching': matching, 'souls': souls,
-                       'service': service}
+                       'service': service, 'look': look}
     if when:
         answer_conditions[answer] = when
 
@@ -130,6 +132,11 @@ def place(npc, map_id, cell=None, orientation=1):
 def withdraw(npc, map_id):
     """Le PNJ n'est plus sur cette carte."""
     withdrawals.append((npc, map_id))
+
+
+def guard(map_id, monster, cell=None):
+    """Le monstre attend toujours sur cette carte."""
+    guardians.append((map_id, cell, monster))
 
 
 def npc(npc_id, name, gfx, gender=0, greeting=None):

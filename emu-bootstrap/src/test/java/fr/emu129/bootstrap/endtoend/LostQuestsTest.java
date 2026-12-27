@@ -2,9 +2,6 @@ package fr.emu129.bootstrap.endtoend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.List;
-import java.util.Map;
-
 import org.junit.jupiter.api.Test;
 
 /** Quêtes d'Amakna, d'Astrub et d'Otomaï que seuls les textes du client gardaient. */
@@ -251,36 +248,5 @@ class LostQuestsTest extends QuestPlaythroughTest {
             assertFinished(player, 493);
             assertThat(carried(player, 10818)).as("initiate axe").isEqualTo(1);
         }
-    }
-
-    /** Commence cette quête et la mène au bout, par la console. */
-    private static void finish(TestPlayer player, int quest) throws Exception {
-        player.command("QUEST " + quest);
-        for (int step = 0; step < 10 && !isFinished(player, quest); step++) {
-            player.command("QUESTNEXT " + quest);
-        }
-        assertFinished(player, quest);
-    }
-
-    /** Donne au joueur tout ce que les PNJ de cette quête demandent, sauf ces objets que la quête procure elle-même. */
-    private void supply(TestPlayer player, int quest, Integer... givenByTheQuest) throws Exception {
-        List<Map<String, Object>> items = world.queryForList("SELECT o.item_template_id AS item, o.quantity AS quantity "
-                + "FROM quest_objectives o JOIN quest_steps s ON s.id = o.step_id "
-                + "WHERE s.quest_id = ? AND o.type IN (2, 3) GROUP BY o.item_template_id", quest);
-        for (Map<String, Object> item : items) {
-            if (!List.of(givenByTheQuest).contains(item.get("item"))) {
-                player.command("ITEM " + item.get("item") + ' ' + item.get("quantity"));
-            }
-        }
-    }
-
-    private int carried(TestPlayer player, int item) {
-        return database("test.db").queryForObject("SELECT COALESCE(SUM(quantity), 0) FROM character_items "
-                + "WHERE character_id = ? AND template_id = ?", Integer.class, Long.valueOf(player.id()), item);
-    }
-
-    private int kamas(TestPlayer player) {
-        return database("test.db").queryForObject("SELECT kamas FROM characters WHERE id = ?", Integer.class,
-                Long.valueOf(player.id()));
     }
 }

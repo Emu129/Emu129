@@ -819,11 +819,11 @@ INSERT INTO monster_drops (monster_id, item_template_id, percent, threshold, max
 INSERT INTO npc_barters (npc_template_id, position, item_template_id, quantity) VALUES
     (836, 0, 8519, 1),
     (836, 1, 8520, 1),
-    (836, 2, 8525, 8);
+    (836, 2, 8525, 4);
 INSERT INTO npc_barter_costs (npc_template_id, position, item_template_id, quantity) VALUES
     (836, 0, 8145, 20),
     (836, 1, 8145, 16),
-    (836, 2, 8145, 16);
+    (836, 2, 8145, 8);
 INSERT INTO npc_sales (npc_template_id, position, item_template_id) VALUES
     (92, 7, 2309);
 INSERT INTO npc_sales (npc_template_id, position, item_template_id) VALUES

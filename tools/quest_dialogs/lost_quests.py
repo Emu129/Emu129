@@ -350,7 +350,8 @@ place(TROKEUR, 10248)
 greets_with(TROKEUR, 3502)
 barter(TROKEUR, GATROOL, [(BWORK_BEER, 20)])
 barter(TROKEUR, GRATROOLL, [(BWORK_BEER, 16)])
-barter(TROKEUR, PIOU_EGG, [(BWORK_BEER, 16)], quantity=8)
+# Même tarif au piou, mais huit bières et non seize : l'échange se reconnaît à ce qui est posé.
+barter(TROKEUR, PIOU_EGG, [(BWORK_BEER, 8)], quantity=4)
 
 # --- PNJ sans quête, qui n'étaient nulle part : ceux qui accueillent dans les temples, le bibliothécaire du Maître
 # Corbac, le frère de Jiaye Djaul et les gardes de la milice de Brâkmar.

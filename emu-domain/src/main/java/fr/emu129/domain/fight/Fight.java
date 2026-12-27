@@ -891,6 +891,12 @@ public final class Fight {
         return List.copyOf(buffs.getOrDefault(fighterId, List.of()));
     }
 
+    /** Ce que son apprivoisement en cours ajoute, en pour cent, à ses chances de capture ; vide s'il n'apprivoise pas. */
+    public OptionalInt taming(long fighterId) {
+        return buffs(fighterId).stream().map(Buff::effect).filter(Buff.Effect.Taming.class::isInstance)
+                .mapToInt(effect -> ((Buff.Effect.Taming) effect).percent()).max();
+    }
+
     /**
      * Ce que le combat compte d'après les effets (invocations, échecs critiques, dommages et réductions physiques ou
      * magiques) : ses effets en cours plus ce que donne son équipement.

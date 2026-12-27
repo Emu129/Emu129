@@ -615,6 +615,7 @@ final class SessionPlayerConnection implements PlayerConnection {
             case Buff.Effect.Invisible invisible -> sink.send(new InGameResponse.Invisibility(buff.casterId(),
                     targetId, buff.remainingTurns()));
             case Buff.Effect.DamageMultiplier multiplier -> param1 = String.valueOf(multiplier.factor());
+            case Buff.Effect.Taming taming -> param1 = String.valueOf(taming.percent());
             case Buff.Effect.Erosion erosion -> param1 = String.valueOf(erosion.percent());
             case Buff.Effect.SpellBoost boost -> param1 = String.valueOf(boost.spellId());
             case Buff.Effect.Dodge dodge -> param1 = String.valueOf(dodge.percent());

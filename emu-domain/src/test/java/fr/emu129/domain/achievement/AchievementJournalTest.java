@@ -123,6 +123,8 @@ class AchievementJournalTest {
         assertThat(progress(new Goal.MateMounts(1), new Deed.MountMated())).isEqualTo(1);
         assertThat(progress(new Goal.BreedMounts(10), new Deed.MountBorn(38))).isEqualTo(1);
         assertThat(progress(new Goal.BreedMount(38), new Deed.MountBorn(38))).isEqualTo(1);
+        assertThat(progress(new Goal.CaptureMount(6), new Deed.MountCaptured(6))).isEqualTo(1);
+        assertThat(progress(new Goal.CaptureMount(6), new Deed.MountCaptured(1))).isZero();
         assertThat(progress(new Goal.BreedMount(33), new Deed.MountBorn(38))).isZero();
         assertThat(progress(new Goal.OutOfReach(27, 1), new Deed.LevelReached(200))).isZero();
     }

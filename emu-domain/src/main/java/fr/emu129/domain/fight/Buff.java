@@ -106,6 +106,13 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record State(int stateId) implements Effect {
         }
 
+        /**
+         * Le porteur apprivoise les montures : {@code percent} s'ajoute à ses chances d'en capturer une, et la
+         * dragodinde qu'il chevauche gagne autant de pour cent d'expérience de plus.
+         */
+        record Taming(int percent) implements Effect {
+        }
+
         /** Invisible : les monstres ne le voient plus, et ne le visent plus. */
         record Invisible() implements Effect {
         }

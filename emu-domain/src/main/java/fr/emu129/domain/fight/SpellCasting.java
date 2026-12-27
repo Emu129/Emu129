@@ -324,6 +324,8 @@ public final class SpellCasting {
             case EffectKind.Reflect reflect -> addBuff(fight, target, new Buff(caster.id(), spellId,
                     effect, turns(fight, target, effect), new Buff.Effect.Reflect(
                     roll * (PERCENT + Math.max(0, caster.stats().wisdom())) / PERCENT)), events);
+            case EffectKind.Tame tame -> addBuff(fight, target, new Buff(caster.id(), spellId, effect,
+                    turns(fight, target, effect), new Buff.Effect.Taming(roll)), events);
             case EffectKind.AddState state -> {
                 if (!fight.states(target.id()).contains(effect.param3())) {
                     addBuff(fight, target, new Buff(caster.id(), spellId, effect,
@@ -1443,10 +1445,14 @@ public final class SpellCasting {
         /**
          * Effets connus du client qui ne font rien en combat ici, volontairement : 666 (« pas d'effet
          * supplémentaire »), 333 (couleur, purement visuelle), 201 (objet posé au sol, Grokokoko : pas d'objets au
-         * sol en combat), 750 et 751 (capture d'âme et de monture, hors combat), 770 à 775 (confusion) et 284 à 290
+         * sol en combat), 750 (capture d'âme, hors combat), 770 à 775 (confusion) et 284 à 290
          * (modificateurs de sorts), qui ne servent qu'à des sorts inachevés du client (« [wait_mod] », Folie).
          */
         record NoEffect() implements EffectKind {
+        }
+
+        /** Apprivoisement de monture : aide à capturer une dragodinde sauvage, et la sienne apprend mieux. */
+        record Tame() implements EffectKind {
         }
 
         /** Change l'apparence de la cible pour l'apparence param3. */
@@ -1545,7 +1551,8 @@ public final class SpellCasting {
                 case 784 -> new BackToStart();
                 case 783 -> new PushTowardTarget();
                 case 130 -> new StealKamas();
-                case 666, 333, 201, 750, 751, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->
+                case 751 -> new Tame();
+                case 666, 333, 201, 750, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->
                         new NoEffect();
                 default -> modifier(effectId);
             };

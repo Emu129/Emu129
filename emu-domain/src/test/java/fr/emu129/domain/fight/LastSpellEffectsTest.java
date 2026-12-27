@@ -107,6 +107,18 @@ class LastSpellEffectsTest {
     }
 
     @Test
+    void tamingLastsAsLongAsItsSpell() {
+        spell(1, effect(751, 35, 0, 0, 2));
+        Fight fight = started();
+        assertThat(fight.taming(PLAYER)).isEmpty();
+
+        cast(fight, 1, PLAYER_CELL);
+
+        assertThat(fight.taming(PLAYER)).hasValue(35);
+        assertThat(fight.taming(MONSTER)).isEmpty();
+    }
+
+    @Test
     void damageGrowsWithTheLifeTheCasterIsMissing() {
         spell(1, effect(276, 50, 0, 0, 0));
         Fight fight = started();

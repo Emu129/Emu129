@@ -312,8 +312,21 @@ public sealed interface Goal {
         }
     }
 
+    /** Capturer une dragodinde sauvage de cette race. */
+    record CaptureMount(int modelId) implements Goal {
+        @Override
+        public int target() {
+            return 1;
+        }
+
+        @Override
+        public int after(int progress, Deed deed) {
+            return deed instanceof Deed.MountCaptured captured && captured.modelId() == modelId ? 1 : progress;
+        }
+    }
+
     /**
-     * Ce que notre jeu ne propose pas encore : alignements, missions du jour, capture de dragodindes, protecteurs de ressources.
+     * Ce que notre jeu ne propose pas encore : alignements, missions du jour, protecteurs de ressources.
      *
      * @param type type de l'objectif dans le lang du client
      */

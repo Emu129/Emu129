@@ -363,10 +363,10 @@ class MountServiceTest {
     void theRiddenMountTakesItsShareOfFightExperience() {
         Mount mount = equipNewMount(rider);
         mounts.changeExperienceShare(rider.id(), 50);
-        assertThat(mounts.shareFightExperience(rider.id(), 60, 10_000)).as("not ridden").isEqualTo(10_000);
+        assertThat(mounts.shareFightExperience(rider.id(), 60, 10_000, 0)).as("not ridden").isEqualTo(10_000);
 
         mounts.toggleRide(rider.id());
-        long kept = mounts.shareFightExperience(rider.id(), 60, 10_000);
+        long kept = mounts.shareFightExperience(rider.id(), 60, 10_000, 0);
 
         // 50 % donnés ; la dragodinde (niveau 1, 59 niveaux d'écart) reçoit 10 000 × 70 % × 0,02.
         assertThat(kept).isEqualTo(5_000);

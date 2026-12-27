@@ -78,6 +78,7 @@ import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellEffect;
@@ -201,24 +202,36 @@ class FightServiceTest {
     void aMonsterCalledByAnNpcIsNeverPutOnTheMap() {
         monsters.saveMonsters(List.of(LARVA));
 
-        assertThat(fights.fightMonster(player.id(), 999, 1)).as("unknown monster").isFalse();
-        assertThat(fights.fightMonster(player.id(), 31, 3)).as("unknown grade").isFalse();
-        assertThat(fights.fightMonster(player.id(), 31, 1)).isTrue();
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(999, 1)))).as("unknown monster").isFalse();
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 3)))).as("unknown grade").isFalse();
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).isTrue();
 
         List<Fighter> fighters = received(connection, GameNotification.FightersShown.class).getFirst().fighters();
         assertThat(fighters).extracting(Fighter::id).containsExactly(player.id().value(), -1L);
         assertThat(fighters.getLast().level()).isEqualTo(2);
         assertThat(received(witnessConnection, GameNotification.InhabitantRemoved.class)).isEmpty();
-        assertThat(fights.fightMonster(player.id(), 31, 1)).as("already fighting").isFalse();
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).as("already fighting").isFalse();
 
         fights.setReady(player.id(), true);
         assertThat(fights.winFight(player.id())).isTrue();
         assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class)).isEmpty();
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).containsExactly(group);
 
-        assertThat(fights.fightMonster(player.id(), 31, 1)).isTrue();
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).isTrue();
         fights.flee(player.id());
         assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class)).isEmpty();
+    }
+
+    @Test
+    void anNpcCanCallSeveralMonsters() {
+        monsters.saveMonsters(List.of(LARVA));
+
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1), new SummonedMonster(999, 1))))
+                .as("one of them is unknown").isFalse();
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1), new SummonedMonster(31, 1))))
+                .isTrue();
+        assertThat(received(connection, GameNotification.FightersShown.class).getFirst().fighters())
+                .extracting(Fighter::id).containsExactly(player.id().value(), -1L, -2L);
     }
 
     @Test

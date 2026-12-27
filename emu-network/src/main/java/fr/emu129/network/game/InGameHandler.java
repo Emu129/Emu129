@@ -855,7 +855,7 @@ final class InGameHandler {
             }
             case DialogStep.FightRequested fight -> {
                 sink.send(new InGameResponse.DialogClosed());
-                useCases.fight().fightMonster(character.id(), fight.monsterId(), fight.grade());
+                useCases.fight().fightMonsters(character.id(), fight.monsters());
             }
             case DialogStep.Teleported teleported -> {
                 sink.send(new InGameResponse.DialogClosed());

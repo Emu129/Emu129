@@ -59,6 +59,7 @@ import fr.emu129.domain.fight.challenge.ChallengeUpdate;
 import fr.emu129.domain.fight.challenge.FightChallenges;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellLevel;
@@ -249,21 +250,35 @@ public final class FightService implements FightUseCase {
     }
 
     @Override
-    public boolean fightMonster(CharacterId characterId, int monsterId, int grade) {
+    public boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
         Optional<OnlinePlayer> player = presence.find(characterId).filter(this::free);
-        Optional<MonsterTemplate> monster = Optional.ofNullable(monsters.findMonsters(List.of(monsterId)).get(monsterId))
-                .filter(found -> grade >= 1 && grade <= found.levels().size());
+        List<MonsterGroup.Member> members = members(summoned);
         Optional<GameMap> map = player.flatMap(found -> maps.findById(found.mapId()));
-        if (monster.isEmpty() || map.isEmpty()) {
+        if (members.isEmpty() || map.isEmpty()) {
             return false;
         }
         MapLayout layout = MapLayout.of(map.get());
         // Ce groupe n'est pas posé sur la carte : il n'y revient ni après une défaite, ni après une victoire.
         MonsterGroup group = new MonsterGroup(SUMMONED_GROUP_ACTOR_ID, player.get().cellId(), Orientation.DEFAULT,
-                List.of(new MonsterGroup.Member(monster.get(), monster.get().levels().get(grade - 1))), true);
+                members, true);
         Optional<FightPlaces> places = placesFor(map.get(), layout, player.get().cellId(), group);
         places.ifPresent(chosen -> start(player.get(), map.get(), layout, group, chosen, Optional.empty()));
         return places.isPresent();
+    }
+
+    /** @return vide si l'un des monstres, ou son grade, n'existe pas */
+    private List<MonsterGroup.Member> members(List<SummonedMonster> summoned) {
+        Map<Integer, MonsterTemplate> known = monsters.findMonsters(summoned.stream()
+                .map(SummonedMonster::monsterId).distinct().toList());
+        boolean allExist = summoned.stream().allMatch(wanted -> known.containsKey(wanted.monsterId())
+                && wanted.grade() <= known.get(wanted.monsterId()).levels().size());
+        if (!allExist) {
+            return List.of();
+        }
+        return summoned.stream()
+                .map(wanted -> new MonsterGroup.Member(known.get(wanted.monsterId()),
+                        known.get(wanted.monsterId()).levels().get(wanted.grade() - 1)))
+                .toList();
     }
 
     /** Celles de la base si chacun y trouve sa place, sinon des cellules autour du joueur et du groupe. */

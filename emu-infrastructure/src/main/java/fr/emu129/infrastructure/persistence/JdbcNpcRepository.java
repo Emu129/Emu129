@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.DialogPassage;
@@ -134,8 +135,12 @@ public final class JdbcNpcRepository implements NpcRepository {
                             "Unknown dialog quest action " + row.getString("action"));
                 },
                 id));
-        actions.addAll(jdbc.query("SELECT monster_id, grade FROM dialog_answer_fights WHERE answer_id = ?",
-                (row, rowNumber) -> new AnswerAction.StartFight(row.getInt("monster_id"), row.getInt("grade")), id));
+        List<SummonedMonster> summoned = jdbc.query("""
+                SELECT monster_id, grade FROM dialog_answer_fights WHERE answer_id = ? ORDER BY position""",
+                (row, rowNumber) -> new SummonedMonster(row.getInt("monster_id"), row.getInt("grade")), id);
+        if (!summoned.isEmpty()) {
+            actions.add(new AnswerAction.StartFight(summoned));
+        }
         actions.addAll(jdbc.query("SELECT service FROM dialog_answer_services WHERE answer_id = ?",
                 (row, rowNumber) -> switch (row.getString("service")) {
                     case "OPEN_BANK" -> new AnswerAction.OpenBank();

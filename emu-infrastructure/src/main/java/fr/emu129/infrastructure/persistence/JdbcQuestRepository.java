@@ -51,13 +51,15 @@ public final class JdbcQuestRepository implements QuestRepository {
     @Override
     public List<QuestGreeting> findGreetings(int npcTemplateId) {
         return jdbc.query("""
-                        SELECT quest_id, situation, question_id, step_id, breed_id, min_level, item_template_id, map_id
+                        SELECT quest_id, situation, question_id, step_id, breed_id, min_level, item_template_id, map_id,
+                               finished_quest_id
                         FROM npc_quest_greetings
                         WHERE npc_template_id = ? ORDER BY position""",
                 (row, rowNumber) -> new QuestGreeting(row.getInt("quest_id"),
                         QuestGreeting.When.valueOf(row.getString("situation")), row.getInt("question_id"),
                         new QuestGreeting.Audience(row.getInt("step_id"), row.getInt("breed_id"),
-                                row.getInt("min_level"), row.getInt("item_template_id"), row.getInt("map_id"))),
+                                row.getInt("min_level"), row.getInt("item_template_id"), row.getInt("map_id"),
+                                row.getInt("finished_quest_id"))),
                 npcTemplateId);
     }
 

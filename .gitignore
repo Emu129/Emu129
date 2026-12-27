@@ -6,3 +6,4 @@ logs/
 data/
 /run/runtime/
 /run/emu129.jar
+__pycache__/

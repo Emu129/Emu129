@@ -3,18 +3,13 @@ package fr.emu129.bootstrap.endtoend;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Les quêtes d'Incarnam jouées par un faux client, du premier dialogue à la récompense, sur la vraie base monde. */
-class IncarnamQuestsTest extends EndToEndTest {
+class IncarnamQuestsTest extends QuestPlaythroughTest {
 
     private static final int IOP = 8;
-    private static final int START_MAP = 7411;
-
-    private final JdbcTemplate world = database("world.db");
 
     @Test
     void theTrainerSendsEachBreedToItsFirstFight() throws Exception {
@@ -227,81 +222,5 @@ class IncarnamQuestsTest extends EndToEndTest {
             assertFinished(iop, 200);
             talk(iop, 891, 3855);
         }
-    }
-
-    private void talk(TestPlayer player, int npc, int expectedQuestion) throws Exception {
-        int map = world.queryForObject("SELECT MIN(map_id) FROM npc_placements WHERE template_id = ?", Integer.class,
-                npc);
-        talkOn(player, map, npc, expectedQuestion);
-    }
-
-    /** Rejoint ce PNJ et lui parle : il doit accueillir le joueur par cette question. */
-    private void talkOn(TestPlayer player, int map, int npc, int expectedQuestion) throws Exception {
-        player.client().send("DV");
-        int cell = world.queryForObject("SELECT cell_id FROM npc_placements WHERE map_id = ? AND template_id = ?",
-                Integer.class, map, npc);
-        String actorId = goTo(player, map, cell).stream()
-                .filter(message -> message.startsWith("GM"))
-                .flatMap(message -> Arrays.stream(message.split("\\|")))
-                .map(actor -> actor.split(";"))
-                .filter(actor -> actor.length > 5 && actor[4].equals(String.valueOf(npc)) && actor[5].startsWith("-4"))
-                .map(actor -> actor[3])
-                .findFirst().orElseThrow(() -> new AssertionError("NPC " + npc + " not on map " + map));
-        player.client().send("DC" + actorId);
-        assertAsked(player, expectedQuestion, "NPC " + npc);
-    }
-
-    private static void answer(TestPlayer player, int question, int answer, int nextQuestion) throws Exception {
-        player.client().send("DR" + question + '|' + answer);
-        assertAsked(player, nextQuestion, "answer " + answer);
-    }
-
-    private static void assertAsked(TestPlayer player, int question, String cause) throws Exception {
-        String asked = readUntilPrefix(player.client(), "DQ");
-        assertThat(asked.split("[;|]")[0]).as(cause).isEqualTo("DQ" + question);
-    }
-
-    /** Donne une réponse qui ferme le dialogue. */
-    private static void leave(TestPlayer player, int question, int answer) throws Exception {
-        player.client().send("DR" + question + '|' + answer);
-        assertThat(player.readThrough("DV")).as("answer " + answer).noneMatch(message -> message.startsWith("DQ"));
-    }
-
-    /** Rejoint cette carte et demande qui s'y trouve, comme le client. */
-    private static List<String> goTo(TestPlayer player, int map, int cell) throws Exception {
-        player.command("TELEPORT " + map + ' ' + cell);
-        player.client().send("GI");
-        return player.readThrough("GDK");
-    }
-
-    /** Vainc ces monstres en un seul combat, sur la carte de départ. */
-    private static void defeat(TestPlayer player, int... monsters) throws Exception {
-        goTo(player, START_MAP, TestPlayer.PLAYER_CELL);
-        player.attack(monsters);
-        player.command("WIN");
-    }
-
-    private static void fightFrom(TestPlayer player, int question, int answer, boolean won) throws Exception {
-        leave(player, question, answer);
-        readUntilPrefix(player.client(), "GJK");
-        player.client().send("GR1");
-        player.awaitTurn();
-        if (won) {
-            player.command("WIN");
-        } else {
-            player.client().send("GQ");
-            readUntilPrefix(player.client(), "GV");
-        }
-    }
-
-    private static void assertFinished(TestPlayer player, int quest) throws Exception {
-        assertThat(isFinished(player, quest)).as("quest " + quest + " finished").isTrue();
-    }
-
-    /** D'après le journal de quêtes que voit le joueur : « quête;terminée;position ». */
-    private static boolean isFinished(TestPlayer player, int quest) throws Exception {
-        player.client().send("QL");
-        List<String> journal = List.of(readUntilPrefix(player.client(), "QL").split("\\|"));
-        return journal.stream().anyMatch(entry -> entry.startsWith(quest + ";1"));
     }
 }

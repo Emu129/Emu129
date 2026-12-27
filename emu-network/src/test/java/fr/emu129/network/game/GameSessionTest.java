@@ -126,6 +126,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.social.ContactKind;
@@ -271,7 +272,7 @@ class GameSessionTest {
                             return new DialogStep.BankRequested();
                         }
                         if (answerId == 14) {
-                            return new DialogStep.FightRequested(1002, 2);
+                            return new DialogStep.FightRequested(List.of(new SummonedMonster(1002, 2)));
                         }
                         return answerId == 11 ? new DialogStep.Ended()
                                 : new DialogStep.Teleported(new TeleportResult.Teleported(NEXT_MAP, 100));
@@ -603,8 +604,9 @@ class GameSessionTest {
                     }
 
                     @Override
-                    public boolean fightMonster(CharacterId characterId, int monsterId, int grade) {
-                        fightCalls.add("monster " + monsterId + " grade " + grade);
+                    public boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
+                        summoned.forEach(monster -> fightCalls.add(
+                                "monster " + monster.monsterId() + " grade " + monster.grade()));
                         return true;
                     }
 

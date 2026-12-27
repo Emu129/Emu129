@@ -119,16 +119,19 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             return new DialogStep.Refused("no NPC " + npcActorId + " on map " + player.get().mapId());
         }
         int templateId = npc.get().template().id();
-        OptionalInt greetingHere = npcs.findGreetingOn(player.get().mapId(), templateId);
-        if (!npc.get().template().talks() && greetingHere.isEmpty()) {
+        int mapId = player.get().mapId();
+        OptionalInt greeting = quests.map(known -> known.greetingFor(characterId, templateId, mapId))
+                .orElse(OptionalInt.empty());
+        if (greeting.isEmpty()) {
+            greeting = npcs.findGreetingOn(mapId, templateId);
+        }
+        if (greeting.isEmpty() && npc.get().template().talks()) {
+            greeting = OptionalInt.of(npc.get().template().greetingQuestionId());
+        }
+        if (greeting.isEmpty()) {
             return new DialogStep.Refused("NPC " + templateId + " has no dialog");
         }
-        int mapId = player.get().mapId();
-        int greeting = quests.map(known -> known.greetingFor(characterId, templateId, mapId))
-                .filter(OptionalInt::isPresent)
-                .map(OptionalInt::getAsInt)
-                .orElse(greetingHere.orElse(npc.get().template().greetingQuestionId()));
-        return ask(player.get(), npcActorId, greeting);
+        return ask(player.get(), npcActorId, greeting.getAsInt());
     }
 
     @Override
@@ -172,7 +175,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 }
                 case AnswerAction.StartFight fight -> {
                     conversations.remove(characterId);
-                    return new DialogStep.FightRequested(fight.monsterId(), fight.grade());
+                    return new DialogStep.FightRequested(fight.monsters());
                 }
                 case AnswerAction.EndDialog end -> {
                     conversations.remove(characterId);

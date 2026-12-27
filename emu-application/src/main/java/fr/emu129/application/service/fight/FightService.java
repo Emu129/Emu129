@@ -35,6 +35,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.guild.GuildExperience;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.mount.MountHunt;
 import fr.emu129.application.service.mount.RiderExperience;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.achievement.Deed;
@@ -235,6 +236,11 @@ public final class FightService implements FightUseCase {
     /** La guilde des vainqueurs prend sa part de leur expérience. */
     public void shareExperienceWith(GuildExperience guilds) {
         spoils.shareExperienceWith(guilds);
+    }
+
+    /** Les vainqueurs qui apprivoisent peuvent capturer une dragodinde sauvage. */
+    public void captureMountsWith(MountHunt hunt) {
+        spoils.captureMountsWith(hunt);
     }
 
     // ------------------------------------------------------------------ engagement

@@ -7,8 +7,11 @@ import fr.emu129.domain.character.CharacterId;
 public interface RiderExperience {
 
     /** Personne ne chevauche : chacun garde toute son expérience. */
-    RiderExperience NONE = (characterId, riderLevel, won) -> won;
+    RiderExperience NONE = (characterId, riderLevel, won, taming) -> won;
 
-    /** @return l'expérience que garde le personnage */
-    long keep(CharacterId characterId, int riderLevel, long won);
+    /**
+     * @param taming pour cent d'expérience en plus pour sa dragodinde, s'il l'apprivoise à la fin du combat
+     * @return l'expérience que garde le personnage
+     */
+    long keep(CharacterId characterId, int riderLevel, long won, int taming);
 }

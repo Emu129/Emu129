@@ -8,7 +8,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.random.RandomGenerator;
 
 import org.junit.jupiter.api.Test;
 
@@ -48,6 +50,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
@@ -85,6 +88,8 @@ class PaddocksTest {
             new ItemEffect(948, 1, 1)));
     private static final ItemTemplate DISMANTLER = template(8010, 93, List.of(new ItemEffect(946, 1, 1)));
     private static final ItemTemplate FISH = template(1782, 41, List.of());
+    private static final ItemTemplate NET = new ItemTemplate(597, "Filet simple de capture", 99,
+            ItemSuperType.CAPTURE, 1, 1, 10, List.of(new ItemEffect(706, 10, 10)));
     private static final ItemTemplate BREAD = template(468, 33, List.of());
 
     private final TestClock clock = new TestClock();
@@ -553,5 +558,53 @@ class PaddocksTest {
         mountRepository.delete(female.id());
         mountRepository.create(breeder.id(), WILD, Gender.MALE, MountPlace.EQUIPPED);
         assertThat(mounts.toggleRide(breeder.id())).isEqualTo(RideResult.UNFIT);
+    }
+
+    /** Dés qui donnent toujours ce résultat, ou le plus haut possible. */
+    private static RandomGenerator dice(int result) {
+        return new RandomGenerator() {
+            @Override
+            public long nextLong() {
+                return 0;
+            }
+
+            @Override
+            public int nextInt(int bound) {
+                return Math.min(result, bound - 1);
+            }
+        };
+    }
+
+    @Test
+    void aNetCatchesAWildMountAndIsUsedUp() {
+        List<Deed> deeds = new ArrayList<>();
+        mounts.onDeed((who, deed) -> deeds.add(deed));
+        Set<Integer> monsters = Set.of(31, 171);
+        assertThat(mounts.capture(breeder.id(), 35, monsters, dice(0))).as("no net").isEmpty();
+        items.add(breeder.id(), new ItemDraft(NET, 1, Optional.of(EquipmentSlot.WEAPON), NET.effects()));
+
+        assertThat(mounts.capture(breeder.id(), 35, Set.of(31), dice(0))).as("nothing to catch").isEmpty();
+        assertThat(mounts.capture(breeder.id(), 35, monsters, dice(60))).as("35 + 10 + 15 %").isEmpty();
+        assertThat(bag()).as("a failure keeps the net").hasSize(1);
+        assertThat(deeds).isEmpty();
+
+        assertThat(mounts.capture(breeder.id(), 35, monsters, dice(59))).contains(7807);
+        assertThat(bag()).isEmpty();
+        assertThat(deeds).containsExactly(new Deed.MountCaptured(1));
+    }
+
+    @Test
+    void aTamedMountLearnsFasterAtNoCostForItsRider() {
+        Mount mount = equipped(MountGauges.ADULT);
+        mounts.changeExperienceShare(breeder.id(), 50);
+        mounts.toggleRide(breeder.id());
+
+        long kept = mounts.shareFightExperience(breeder.id(), 100, 1_000, 0);
+        long usual = reload(mount).experience();
+        mounts.shareFightExperience(breeder.id(), 100, 1_000, 35);
+
+        assertThat(kept).isEqualTo(500);
+        assertThat(usual).isPositive();
+        assertThat(reload(mount).experience() - usual).isGreaterThan(usual);
     }
 }

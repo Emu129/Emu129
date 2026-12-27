@@ -1,6 +1,7 @@
 package fr.emu129.domain.fight;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -221,6 +222,13 @@ public final class FightRewards {
         /** Le même gain, pour un membre d'une guilde : il garde une part de l'expérience, sa guilde en reçoit une. */
         public Reward sharedWithGuild(GuildExperienceShare share) {
             return new Reward(share.kept(), mountExperience, share.toGuild(), kamas, items);
+        }
+
+        /** Le même gain, avec un objet de plus. */
+        public Reward with(int templateId) {
+            Map<Integer, Integer> more = new HashMap<>(items);
+            more.merge(templateId, 1, Integer::sum);
+            return new Reward(experience, mountExperience, guildExperience, kamas, more);
         }
 
         /** Les objets dans un ordre stable, pour l'affichage. */

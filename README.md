@@ -108,7 +108,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   prédisposé génétique). Infatigable double l'énergie et les repas, Porteuse donne 25 pods par niveau au lieu de 15,
   Reproductrice agrandit les portées, Sage double l'expérience, Endurante, Amoureuse et Précoce doublent leur jauge,
   Prédisposée génétique transmet mieux sa race. La fiche les montre.
-  Pas encore : enclos de guilde, capture de dragodindes sauvages.
+  Capture : avec un filet de capture en main (objet 597) et le sort « Apprivoisement de monture » encore actif à la fin
+  d'un combat gagné, on peut capturer une des dragodindes sauvages vaincues, une seule par combat. Chances : sort
+  (5 à 35 %), filet (10 %) et race (15 % pour l'Amande et la Rousse, 5 % pour la Dorée). Le certificat arrive dans le
+  butin et le filet est consommé ; en cas d'échec, il reste. Le même sort donne à la dragodinde chevauchée 5 à 35 %
+  d'expérience en plus.
+  Pas encore : enclos de guilde.
 - Métiers (33 du client, dont les 11 spécialisations de forgemagie) : les maîtres de métier les apprennent
   (« Apprendre le métier de … » : bûcheron, mineur, paysan, alchimiste, pêcheur, boulanger, bijoutier, cordonnier,
   sculpteurs, forgeur de boucliers, bricoleur), sans limite de nombre, comme dans le Retro remastered ; il faut

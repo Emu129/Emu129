@@ -354,6 +354,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   deux cases devant l'autel de l'église (6,3), et le prêtre demande leur accord à l'un puis à l'autre. Mariés
   (`marriages`), ils se voient dans la fenêtre des amis, se suivent à la boussole et se rejoignent à dix cartes de distance
   au plus. Le divorce coûte 50 000 kamas.
+  Mariage royal (V95) : au château d'Amakna, le conseiller Yse Vewybad envoie chercher le repaire des Roublards (208, 209),
+  puis il faut choisir (211) entre l'intendant San Lavalss, qui marie la princesse au Pwince d'Wa (215, 221, 222, 224, 225),
+  et Vil Smisse, qui veut l'en empêcher (216 à 220). La recommandation d'Yse, donnée à qui le suit, ferme l'autre voie.
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
   récompense, quêtes de compte, conditions pour prendre une quête.

@@ -79,9 +79,10 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     private static final int DEVOTION = 471;
     private static final int LETTER_OF_THE_THIEF = 9066;
 
+    /** Le mariage royal (208 à 225) fait choisir son camp : {@link RoyalWeddingJourneyTest} joue les deux. */
     @ParameterizedTest
     @CsvSource({"Astrubien, 1, 60", "Pandaliste, 61, 125", "Chatelain, 126, 150", "Clefeur, 151, 160",
-        "Bworkeur, 161, 170", "Otomaien, 201, 252"})
+        "Bworkeur, 161, 170", "Otomaien, 226, 252"})
     void everyQuestCanBePlayedFromItsFirstDialogToItsEnd(String name, int first, int last) throws Exception {
         try (TestPlayer player = newPlayer(name, IOP)) {
             prepare(player);

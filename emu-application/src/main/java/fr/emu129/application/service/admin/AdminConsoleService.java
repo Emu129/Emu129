@@ -261,7 +261,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     public void register(GuildCommands guilds) {
         register(new Command("GUILD", GuildCommands.SYNTAX,
                 "ouvrir la création d'une guilde sans guildalogemme, fixer son niveau (1 à 200), ou la dispenser des "
-                        + "10 membres nécessaires aux percepteurs (toi par défaut, sinon [personnage] à la fin)",
+                        + "membres nécessaires aux percepteurs (toi par défaut, sinon [personnage] à la fin)",
                 guilds::guild), "GUILDE");
     }
 

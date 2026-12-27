@@ -30,7 +30,7 @@ final class TaxCollectorHandler {
     /** ERROR_217 : « Impossible de rejoindre le percepteur, Vous êtes occupé. » */
     static final String BUSY_MESSAGE_ID = "1217";
     static final String GUILD_TOO_SMALL_NOTICE =
-            "Ta guilde doit avoir au moins 10 membres pour poser un percepteur.";
+            "Ta guilde n'a pas assez de membres pour poser un percepteur.";
     /** « Je suis un des #5 percepteurs de la guilde #1… » */
     private static final int PRESENTATION_QUESTION = 1;
     private static final Logger LOGGER = LoggerFactory.getLogger(TaxCollectorHandler.class);

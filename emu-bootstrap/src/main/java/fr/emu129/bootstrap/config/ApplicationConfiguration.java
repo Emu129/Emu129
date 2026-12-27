@@ -535,6 +535,7 @@ class ApplicationConfiguration {
         Quests created = new Quests(quests, progress, presence, progressions, gifts, inventories, spellbooks);
         fights.onMonstersDefeated(created::monstersDefeated);
         fights.onDefeat(created::lostAgainst);
+        fights.onDuelWon(created::duelWon);
         fights.checkDropsWith(new DropConditions(jobs, created, inventories));
         created.checkConditionsWith(new DialogConditions(inventories, new Wearers(progress), allegiances,
                 spellbooks)::areMetBy);

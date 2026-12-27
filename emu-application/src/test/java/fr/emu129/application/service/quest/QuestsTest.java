@@ -628,6 +628,21 @@ class QuestsTest {
     }
 
     @Test
+    void aDuelIsWonAgainstAPlayerOrTheOpponentTheNpcOffers() {
+        QuestObjective duel = new QuestObjective(9211, ObjectiveType.DUEL_PLAYER, 0, 0, TOFU, 1);
+        questData.save(new Quest(920, List.of(new QuestStep(921, List.of(duel), new QuestReward(0, 0, List.of(),
+                List.of()))), Optional.of(Duration.ZERO)));
+
+        quests.start(player.id(), 920);
+        quests.duelWon(player.id());
+        assertThat(quests.find(player.id(), 920)).get().matches(QuestProgress::finished);
+
+        quests.start(player.id(), 920);
+        quests.monstersDefeated(player.id(), Map.of(TOFU, 1));
+        assertThat(quests.find(player.id(), 920)).get().matches(QuestProgress::finished);
+    }
+
+    @Test
     void aQuestForOneJobIsOnlyOfferedToThoseWhoPractiseIt() {
         List<QuestStep> work = List.of(new QuestStep(921, List.of(QuestObjective.defeat(9211, TOFU, 1)),
                 new QuestReward(0, 0, List.of(), List.of())));

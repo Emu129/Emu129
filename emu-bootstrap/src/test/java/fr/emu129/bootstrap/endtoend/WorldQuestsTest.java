@@ -55,6 +55,9 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     private static final int ONE_FIGHT = 6;
     private static final int DEFEAT = 7;
     private static final int RETURN = 9;
+    private static final int DUEL = 11;
+    private static final int DISCIPLE_QUEST = 104;
+    private static final int DISCIPLE_DUEL = 376;
     private static final int ESCORT = 10;
     private static final int SOULS = 12;
     private static final int JERHYN = 305;
@@ -260,6 +263,25 @@ class WorldQuestsTest extends QuestPlaythroughTest {
             assertThat(readUntilPrefix(player.client(), "GM")).contains(";31,31;");
             player.command("KAMAS 1");
             assertThat(countCarried(player, FULL_SOUL_STONE)).isZero();
+        }
+    }
+
+    @Test
+    void aDuelWonAgainstAPlayerPleasesThePandawushuMaster() throws Exception {
+        try (TestPlayer challenger = newPlayer("Duelliste", IOP); TestPlayer rival = newPlayer("Rivale", IOP)) {
+            challenger.command("QUEST " + DISCIPLE_QUEST);
+            for (int step = 0; step < 5; step++) {
+                challenger.command("QUESTNEXT " + DISCIPLE_QUEST);
+            }
+            assertThat(pendingObjectives(challenger, DISCIPLE_QUEST)).contains(DISCIPLE_DUEL);
+            goTo(challenger, START_MAP, TestPlayer.PLAYER_CELL);
+            goTo(rival, START_MAP, TestPlayer.PLAYER_CELL + 1);
+            challenger.client().send("GA900" + rival.id());
+            readUntilPrefix(rival.client(), "GA;900");
+            rival.client().send("GA901" + challenger.id());
+            readUntilPrefix(challenger.client(), "GJK");
+            challenger.command("WIN");
+            assertThat(pendingObjectives(challenger, DISCIPLE_QUEST)).doesNotContain(DISCIPLE_DUEL);
         }
     }
 
@@ -472,7 +494,7 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                 greet(player, npc);
             }
             case MAP, AREA, ESCORT -> discover(player, objective, asked.get("item_template_id"), number(asked, "quantity"));
-            case ONE_FIGHT, DEFEAT -> {
+            case DUEL, ONE_FIGHT, DEFEAT -> {
                 if (boundToMaps(objective)) {
                     sayOneOf(player, fightAnswers(number(asked, "monster_id")));
                 } else {

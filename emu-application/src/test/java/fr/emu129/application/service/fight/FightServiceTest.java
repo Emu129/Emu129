@@ -892,6 +892,8 @@ class FightServiceTest {
     void fleeingAChallengeHandsTheVictoryToTheOtherAndKeepsLifeAndPlace() {
         List<CharacterId> fought = new ArrayList<>();
         fights.onFightFought(fought::add);
+        List<CharacterId> duelists = new ArrayList<>();
+        fights.onDuelWon(duelists::add);
         fights.challenge(player.id(), witness.id());
         fights.answerChallenge(witness.id(), player.id(), true);
         fights.setReady(player.id(), true);
@@ -907,6 +909,7 @@ class FightServiceTest {
         assertThat(fights.isFighting(player.id())).isFalse();
         assertThat(fights.isFighting(witness.id())).isFalse();
         assertThat(fought).as("a challenge does not count").isEmpty();
+        assertThat(duelists).containsExactly(witness.id());
         assertThat(characters.findById(player.id()).orElseThrow().position())
                 .isEqualTo(new MapPosition(ASTRUB, 100));
         assertThat(characters.findById(player.id()).orElseThrow().lifeLost()).isZero();

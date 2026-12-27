@@ -386,6 +386,14 @@ public final class Quests implements QuestJournalUseCase {
                 .toList());
     }
 
+    /** Il vient de gagner un défi contre un joueur : les objectifs qui le demandaient sont remplis. */
+    public void duelWon(CharacterId characterId) {
+        forEachOngoing(characterId, (quest, current) -> current.pendingObjectives(quest).stream()
+                .filter(objective -> objective.type() == ObjectiveType.DUEL_PLAYER)
+                .map(QuestObjective::id)
+                .toList());
+    }
+
     /**
      * Il vient de perdre un combat contre ces monstres : les objectifs qui demandaient de se laisser battre sont
      * remplis.

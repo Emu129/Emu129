@@ -22,23 +22,23 @@ class AdminJourneyTest extends EndToEndTest {
 
     @Test
     void aGameMasterRunsAGuildFromTheConsole() throws Exception {
-        try (TestPlayer master = newPlayer("Intendant", IOP); TestPlayer recruit = newPlayer("Novice", IOP)) {
-            master.command("GUILD NEW Les_Intendants");
+        try (TestPlayer master = newPlayer("Regisseur", IOP); TestPlayer recruit = newPlayer("Apprentie", IOP)) {
+            master.command("GUILD NEW Les_Regisseurs");
             assertThat(refused(master, "GUILD NEW Les_Autres")).anyMatch(line -> line.contains("a déjà une guilde"));
-            master.command("GUILD ADD Novice");
-            assertThat(readUntilPrefix(recruit.client(), "gS")).startsWith("gSLes Intendants|").endsWith("|0");
-            master.command("GUILD RANK 3 Novice");
-            master.command("GUILD RIGHTS ALL Novice");
+            master.command("GUILD ADD Apprentie");
+            assertThat(readUntilPrefix(recruit.client(), "gS")).startsWith("gSLes Regisseurs|").endsWith("|0");
+            master.command("GUILD RANK 3 Apprentie");
+            master.command("GUILD RIGHTS ALL Apprentie");
             master.command("GUILD LEVEL 20");
             master.client().send("BAGUILD INFO", "BD");
-            assertThat(master.readThrough("BD")).anyMatch(line -> line.contains("Les Intendants : niveau 20, 2 membres"))
-                    .anyMatch(line -> line.contains("Novice, niveau 42, rang 3, tous les droits, en jeu"));
+            assertThat(master.readThrough("BD")).anyMatch(line -> line.contains("Les Regisseurs : niveau 20, 2 membres"))
+                    .anyMatch(line -> line.contains("Apprentie, niveau 42, rang 3, tous les droits, en jeu"));
             master.command("GUILD RENAME Les_Gardiens");
             assertThat(readUntilPrefix(recruit.client(), "gSLes Gardiens|")).isNotEmpty();
-            master.command("GUILD KICK Novice");
+            master.command("GUILD KICK Apprentie");
             readUntilPrefix(recruit.client(), "gKK");
-            master.command("GUILD JOIN les_gardiens Novice");
-            master.command("GUILD RANK 1 Novice");
+            master.command("GUILD JOIN les_gardiens Apprentie");
+            master.command("GUILD RANK 1 Apprentie");
             master.command("GUILD DISBAND");
             assertThat(refused(master, "GUILD INFO")).anyMatch(line -> line.contains("n'a pas de guilde"));
         }
@@ -46,7 +46,7 @@ class AdminJourneyTest extends EndToEndTest {
 
     @Test
     void aGradeIsRaisedAsAfterAFight() throws Exception {
-        try (TestPlayer player = newPlayer("Milicien", IOP)) {
+        try (TestPlayer player = newPlayer("Gradeur", IOP)) {
             assertThat(refused(player, "GRADE 3")).anyMatch(line -> line.contains("est neutre"));
             player.command("ALIGN 1");
             player.client().send("BAGRADE 3", "BD");
@@ -62,7 +62,7 @@ class AdminJourneyTest extends EndToEndTest {
 
     @Test
     void achievementsAreFoundGrantedAndTakenBack() throws Exception {
-        try (TestPlayer player = newPlayer("Laureat", IOP)) {
+        try (TestPlayer player = newPlayer("Primee", IOP)) {
             player.client().send("BAACHIEVEMENT niveau 100", "BD");
             assertThat(player.readThrough("BD")).anyMatch(line -> line.contains(LEVEL_100 + " : Niveau 100"));
             player.client().send("BAACHIEVEMENT " + LEVEL_100, "BD");
@@ -76,7 +76,7 @@ class AdminJourneyTest extends EndToEndTest {
 
     @Test
     void aQuestIsFinishedStepByStep() throws Exception {
-        try (TestPlayer player = newPlayer("Presse", IOP)) {
+        try (TestPlayer player = newPlayer("Hatif", IOP)) {
             refused(player, "QUESTNEXT 183");
             player.command("QUEST 183");
             for (int step = 0; step < 50 && !finished(player); step++) {
@@ -94,8 +94,8 @@ class AdminJourneyTest extends EndToEndTest {
 
     @Test
     void onlyAStandingMerchantIsClosed() throws Exception {
-        try (TestPlayer player = newPlayer("Badaud", IOP)) {
-            assertThat(refused(player, "UNMERCHANT Badaud")).anyMatch(line -> line.contains("mode marchand"));
+        try (TestPlayer player = newPlayer("Flaneur", IOP)) {
+            assertThat(refused(player, "UNMERCHANT Flaneur")).anyMatch(line -> line.contains("mode marchand"));
         }
     }
 }

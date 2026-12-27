@@ -436,6 +436,8 @@ final class SessionPlayerConnection implements PlayerConnection {
             }
             case GameNotification.FollowedMemberMoved moved -> sink.send(new InGameResponse.CompassPointed(
                     Optional.of(InGameMapper.toPoint(moved.position()))));
+            case GameNotification.CompassPointed compass -> sink.send(new InGameResponse.CompassPointed(
+                    Optional.of(InGameMapper.toPoint(compass.position()))));
             case GameNotification.PartyLocated located -> sink.send(new InGameResponse.PartyLocated(
                     located.members().stream().map(member -> new InGameResponse.MemberLocation(member.id(),
                             member.name(), member.mapId(), InGameMapper.toPoint(member.position()))).toList()));

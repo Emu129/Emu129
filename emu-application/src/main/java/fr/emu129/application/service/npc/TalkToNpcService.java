@@ -13,6 +13,7 @@ import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.out.BankRepository;
+import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -31,7 +32,7 @@ import fr.emu129.domain.npc.NpcQuestion;
 
 /**
  * Suit la conversation de chaque joueur : seule une réponse proposée par la question en cours est acceptée.
- * Les effets d'une réponse s'enchaînent dans l'ordre : dons d'objets ou de kamas, métier appris, puis question
+ * Les effets d'une réponse s'enchaînent dans l'ordre : prix à payer, dons d'objets ou de kamas, métier appris, puis question
  * suivante, téléportation, ouverture du coffre en banque ou fermeture. Un maître de métier qui ne peut pas
  * apprendre son métier au joueur le lui dit (question 336) au lieu de poursuivre. Une réponse sans effet ferme simplement le
  * dialogue.
@@ -45,6 +46,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
 
     /** « Désolé, je ne peux pas vous apprendre ce métier… » */
     static final int JOB_REFUSED_QUESTION = 336;
+
+    static final String REFUSED = "Vous n'avez pas ce que cette personne demande, ou vous possédez déjà ce qu'elle offre.";
 
     private final PresenceRegistry presence;
     private final MapRepository maps;
@@ -147,6 +150,13 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             conversations.remove(characterId);
             return new DialogStep.Ended();
         }
+        Optional<AnswerAction.Pay> unpaid = answer.get().actions().stream()
+                .filter(AnswerAction.Pay.class::isInstance).map(AnswerAction.Pay.class::cast)
+                .filter(cost -> !passages.map(known -> known.canPay(characterId, cost)).orElse(false))
+                .findFirst();
+        if (unpaid.isPresent()) {
+            return refuse(player.get(), conversation.npcActorId(), unpaid.get());
+        }
         for (AnswerAction action : answer.get().actions()) {
             switch (action) {
                 case AnswerAction.AskQuestion next -> {
@@ -168,6 +178,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     conversations.remove(characterId);
                     return new DialogStep.Ended();
                 }
+                case AnswerAction.Pay cost -> passages.ifPresent(known -> known.pay(characterId, cost));
                 case AnswerAction.Gift gift -> give(characterId, gift);
                 case AnswerAction.LearnJob learn -> {
                     boolean learned = jobs.map(known -> known.learn(characterId, learn.jobId()))
@@ -180,6 +191,16 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             }
         }
         conversations.remove(characterId);
+        return new DialogStep.Ended();
+    }
+
+    /** Rien n'est pris ni donné ; le PNJ s'explique, ou un message le fait pour lui. */
+    private DialogStep refuse(OnlinePlayer player, int npcActorId, AnswerAction.Pay cost) {
+        if (cost.refusedQuestion().isPresent()) {
+            return ask(player, npcActorId, cost.refusedQuestion().getAsInt());
+        }
+        conversations.remove(player.character().id());
+        player.connection().notify(new GameNotification.Information(REFUSED));
         return new DialogStep.Ended();
     }
 
@@ -215,6 +236,9 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             case AnswerAction.StartQuest start -> quests.ifPresent(known -> known.start(characterId, start.questId()));
             case AnswerAction.StartNextQuest next ->
                     quests.ifPresent(known -> known.startNext(characterId, next.questIds()));
+            case AnswerAction.PointCompass compass -> maps.findById(compass.mapId())
+                    .ifPresent(map -> presence.find(characterId).ifPresent(player -> player.connection()
+                            .notify(new GameNotification.CompassPointed(map.coordinates()))));
             case AnswerAction.CompleteObjective done ->
                     quests.ifPresent(known -> known.completeObjective(characterId, done.objectiveId()));
         }

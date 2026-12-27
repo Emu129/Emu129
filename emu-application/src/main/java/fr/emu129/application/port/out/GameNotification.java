@@ -610,8 +610,8 @@ public sealed interface GameNotification {
         }
     }
 
-    /** Le tour d'un combattant commence ; il a tant de temps pour jouer. */
-    record TurnStarted(long fighterId, int turnMillis) implements GameNotification {
+    /** Le tour d'un combattant commence, dans ce tour de table ; il a tant de temps pour jouer. */
+    record TurnStarted(long fighterId, int turnMillis, int round) implements GameNotification {
     }
 
     /** Le tour d'un combattant s'achève : l'état de chacun suit. */

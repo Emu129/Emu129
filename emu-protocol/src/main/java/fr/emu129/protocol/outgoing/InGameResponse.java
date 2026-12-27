@@ -1040,11 +1040,11 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
-    /** GTS id|temps : début du tour de ce combattant, qui a tant de millisecondes pour jouer. */
-    record TurnStarted(long fighterId, int turnMillis) implements InGameResponse {
+    /** GTS id|temps|tour de table : début du tour de ce combattant, qui a tant de millisecondes pour jouer. */
+    record TurnStarted(long fighterId, int turnMillis, int round) implements InGameResponse {
         @Override
         public String encode() {
-            return "GTS" + fighterId + '|' + turnMillis;
+            return "GTS" + fighterId + '|' + turnMillis + '|' + round;
         }
     }
 

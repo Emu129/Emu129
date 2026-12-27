@@ -3,6 +3,7 @@ package fr.emu129.domain.fight;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -107,6 +108,20 @@ class FightTest {
 
         fight.defeat(FightTeam.DEFENDERS);
         assertThat(fight.beginNextTurn().map(Fighter::id)).as("only the player is still standing").contains(7L);
+    }
+
+    @Test
+    void theRoundGoesUpEachTimeTheOrderStartsOver() {
+        Fight fight = fight(1, 5);
+        fight.start();
+
+        List<Integer> rounds = new ArrayList<>();
+        for (int turn = 0; turn < 4; turn++) {
+            fight.beginNextTurn();
+            rounds.add(fight.round());
+        }
+
+        assertThat(rounds).containsExactly(1, 1, 1, 2);
     }
 
     @Test

@@ -242,7 +242,7 @@ class FightServiceTest {
                 .getFirst();
         assertThat(started.order()).containsExactly(player.id().value(), -1L, -2L);
         assertThat(received(connection, GameNotification.TurnStarted.class))
-                .containsExactly(new GameNotification.TurnStarted(player.id().value(), 30_000));
+                .containsExactly(new GameNotification.TurnStarted(player.id().value(), 30_000, 1));
 
         fights.passTurn(player.id());
         assertThat(received(connection, GameNotification.TurnEnded.class)).extracting(

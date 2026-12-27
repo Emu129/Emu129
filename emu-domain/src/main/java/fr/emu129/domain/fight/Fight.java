@@ -57,6 +57,7 @@ public final class Fight {
     private List<Long> order = List.of();
     private int turnIndex = -1;
     private int turnCount;
+    private int round;
     private int remainingMovementPoints;
     private int remainingActionPoints;
     private final Map<Integer, Integer> castsThisTurn = new HashMap<>();
@@ -282,6 +283,9 @@ public final class Fight {
         }
         for (int tries = 0; tries < order.size(); tries++) {
             turnIndex = (turnIndex + 1) % order.size();
+            if (turnIndex == 0) {
+                round++;
+            }
             Fighter next = fighters.get(order.get(turnIndex));
             if (next != null && next.alive()) {
                 turnCount++;
@@ -297,6 +301,11 @@ public final class Fight {
             }
         }
         return Optional.empty();
+    }
+
+    /** Tour de table en cours : 1 au premier, puis un de plus chaque fois que l'ordre de jeu recommence. */
+    public int round() {
+        return round;
     }
 
     /** Celui qui joue en ce moment. */

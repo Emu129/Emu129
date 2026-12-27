@@ -464,7 +464,7 @@ public final class FightService implements FightUseCase {
                     player.connection().notify(new GameNotification.MarksShown(fight.marks()));
                 }
                 fight.current().ifPresent(current -> player.connection().notify(
-                        new GameNotification.TurnStarted(current.id(), (int) TURN_TIME.toMillis())));
+                        new GameNotification.TurnStarted(current.id(), (int) TURN_TIME.toMillis(), fight.round())));
             }
         }));
     }
@@ -547,7 +547,8 @@ public final class FightService implements FightUseCase {
     private void playTurn(RunningFight running, Fighter fighter, int turn) {
         Fight fight = running.fight();
         showEndedBuffs(running);
-        notifyPlayers(running, new GameNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis()));
+        notifyPlayers(running,
+                new GameNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis(), fight.round()));
         running.challenges().ifPresent(challenges -> showChallenges(running,
                 challenges.turnStarted(fight, fighter.id())));
         List<Mark> expired = fight.takeExpiredMarks();

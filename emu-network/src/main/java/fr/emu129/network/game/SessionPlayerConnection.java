@@ -310,7 +310,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                                 Fight.RIDING_STATE, true)));
             }
             case GameNotification.TurnStarted started ->
-                    sink.send(new InGameResponse.TurnStarted(started.fighterId(), started.turnMillis()));
+                    sink.send(new InGameResponse.TurnStarted(started.fighterId(), started.turnMillis(),
+                            started.round()));
             case GameNotification.LastingEffectsTriggered triggered ->
                     triggered.events().forEach(event -> showEvent(triggered.fighterId(), event));
             case GameNotification.TrapTriggered triggered -> {

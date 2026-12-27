@@ -3,6 +3,7 @@ package fr.emu129.application.service.mount;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -36,6 +37,7 @@ import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterName;
@@ -51,14 +53,18 @@ import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.mount.Ancestry;
+import fr.emu129.domain.mount.Breeding;
 import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.BreedingItemKind;
 import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountAbility;
 import fr.emu129.domain.mount.MountGauges;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.mount.Pregnancy;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 
@@ -72,6 +78,8 @@ class PaddocksTest {
     private static final BreedingItem SLAPPER = new BreedingItem(7761, BreedingItemKind.SLAPPER, 1_500);
     private static final BreedingItem STROKER = new BreedingItem(7741, BreedingItemKind.STROKER, 2);
     private static final MountModel EBONY = new MountModel(3, "Dragodinde Ebène", 7808, List.of(), 3, 3_000);
+    private static final MountModel WILD = new MountModel(1, "Dragodinde Amande Sauvage", 7807, List.of());
+    private static final MountGauges IN_LOVE = MountGauges.ADULT.withLove(8_000).withStamina(8_000);
     private static final ItemTemplate CERTIFICATE = template(7808, 97, List.of());
     private static final ItemTemplate STROKER_ITEM = template(7741, 93, List.of(new ItemEffect(812, 2, 2),
             new ItemEffect(948, 1, 1)));
@@ -87,7 +95,7 @@ class PaddocksTest {
     private final InMemoryMountRepository mountRepository = new InMemoryMountRepository();
     private final InMemoryLaidObjectRepository laidObjects = new InMemoryLaidObjectRepository();
     private final InMemoryMountCatalog catalog = new InMemoryMountCatalog().with(EBONY).with(SLAPPER).with(STROKER)
-            .with(new MountPark(PARK_MAP, 605, 2, SPAWN, Map.of(FIXTURE_CELL, SLAPPER)));
+            .with(WILD).with(new MountPark(PARK_MAP, 605, 2, SPAWN, Map.of(FIXTURE_CELL, SLAPPER)));
     private final Inventories inventories = new Inventories(items, characters, presence, new FixedExperience(),
             new Lives(characters, presence, clock), mountRepository);
     private final MountService mounts = service();
@@ -385,5 +393,165 @@ class PaddocksTest {
             assertThat(shown.mount()).isEqualTo(reload(mount));
             assertThat(shown.cellId()).isEqualTo(SPAWN + 15);
         });
+    }
+
+    /** Un mâle fécond du visiteur attend juste devant l'entrée ; la femelle de l'éleveur entre et va vers lui. */
+    private Mount mate(MountModel maleModel, MountModel femaleModel) {
+        Mount male = mountRepository.create(visitor.id(), maleModel, Gender.MALE, MountPlace.CERTIFICATE)
+                .atLevel(5, catalog.experience()).with(IN_LOVE).parkedIn(PARK_MAP, SPAWN + 15, visitor.id());
+        mountRepository.update(male);
+        Mount female = mountRepository.create(breeder.id(), femaleModel, Gender.FEMALE, MountPlace.CERTIFICATE)
+                .atLevel(5, catalog.experience()).with(IN_LOVE).parkedIn(PARK_MAP, SPAWN, breeder.id());
+        mountRepository.update(female);
+        clear();
+        mounts.callParkedMount(breeder.id(), 2);
+        return female;
+    }
+
+    @Test
+    void twoFertileMountsMateWhenTheyMeetAndTheBabiesGoToTheStable() {
+        List<Deed> breederDeeds = new ArrayList<>();
+        List<Deed> visitorDeeds = new ArrayList<>();
+        mounts.onDeed((who, deed) -> (who.equals(breeder.id()) ? breederDeeds : visitorDeeds).add(deed));
+
+        Mount female = mate(EBONY, EBONY);
+
+        Mount pregnant = reload(female);
+        assertThat(pregnant.breeding().pregnancy().orElseThrow().father().race()).isEqualTo(3);
+        assertThat(pregnant.gauges().love()).isEqualTo(500);
+        Mount father = mountRepository.findParked(PARK_MAP).stream()
+                .filter(mount -> mount.gender() == Gender.MALE).findFirst().orElseThrow();
+        assertThat(father.breeding().reproductions()).isEqualTo(1);
+        assertThat(visitorConnection.received()).contains(
+                notice(new MountNotice.ParkedMountEmoting(female.id(), 4)),
+                notice(new MountNotice.ParkedMountEmoting(father.id(), 4)));
+        assertThat(breederDeeds).containsExactly(new Deed.MountMated());
+        assertThat(visitorDeeds).containsExactly(new Deed.MountMated());
+
+        clock.advance(EBONY.gestation().minusMinutes(1));
+        ParkOpening.Opened early = (ParkOpening.Opened) mounts.openPark(breeder.id());
+        assertThat(early.stable()).isEmpty();
+        assertThat(early.parked()).singleElement()
+                .satisfies(sheet -> assertThat(sheet.pregnantHours()).isEqualTo(72));
+
+        clock.advance(Duration.ofMinutes(1));
+        ParkOpening.Opened opened = (ParkOpening.Opened) mounts.openPark(breeder.id());
+
+        assertThat(opened.stable()).isNotEmpty().allSatisfy(sheet -> {
+            Mount baby = sheet.mount();
+            assertThat(baby.model()).isEqualTo(EBONY);
+            assertThat(baby.level()).isEqualTo(1);
+            assertThat(baby.size()).isEqualTo(50);
+            assertThat(baby.gauges().energy()).isZero();
+            assertThat(baby.breeding().ancestry().races()).startsWith(3, 3, 0);
+        });
+        assertThat(breederDeeds).hasSize(1 + opened.stable().size()).endsWith(new Deed.MountBorn(3));
+        assertThat(reload(female).breeding()).isEqualTo(
+                new Breeding(false, 1, Ancestry.UNKNOWN, Optional.empty()));
+        mounts.openPark(breeder.id());
+        assertThat(mountRepository.findStabled(breeder.id(), PARK_MAP)).as("born only once")
+                .hasSameSizeAs(opened.stable());
+    }
+
+    @Test
+    void aMotherPutInTheStableAtTermGivesBirthAtOnce() {
+        Mount female = mate(EBONY, EBONY);
+        clock.advance(EBONY.gestation());
+        clear();
+
+        assertThat(mounts.move(breeder.id(), MountPlace.PARK, MountPlace.STABLE, female.id()))
+                .isEqualTo(MoveResult.MOVED);
+
+        assertThat(mountRepository.findStabled(breeder.id(), PARK_MAP)).hasSizeBetween(2, 4);
+        assertThat(breederConnection.received()).anyMatch(notification ->
+                notification instanceof GameNotification.MountChanged(MountNotice.Told(MountMessage message, var _))
+                        && (message == MountMessage.ONE_BIRTH || message == MountMessage.SEVERAL_BIRTHS));
+    }
+
+    @Test
+    void babiesDieWhenTheirOwnerComesTooLate() {
+        Mount female = mate(EBONY, EBONY);
+        clock.advance(EBONY.gestation().plusDays(7));
+
+        ParkOpening.Opened opened = (ParkOpening.Opened) mounts.openPark(breeder.id());
+
+        assertThat(opened.stable()).isEmpty();
+        assertThat(breederConnection.received()).contains(told(MountMessage.LITTER_LOST));
+        assertThat(reload(female).breeding().pregnancy()).isEmpty();
+        assertThat(reload(female).breeding().reproductions()).isEqualTo(1);
+    }
+
+    @Test
+    void wildParentsFleeOnceTheirPartIsDone() {
+        Mount female = mate(WILD, WILD);
+        assertThat(mountRepository.findParked(PARK_MAP)).extracting(Mount::id).containsExactly(female.id());
+        assertThat(visitorConnection.received()).contains(notice(
+                new MountNotice.Told(MountMessage.WILD_MALE_FLED, " SansNom", "0,0")));
+
+        clock.advance(WILD.gestation());
+        ParkOpening.Opened opened = (ParkOpening.Opened) mounts.openPark(breeder.id());
+
+        assertThat(opened.parked()).isEmpty();
+        assertThat(opened.stable()).isNotEmpty();
+        assertThat(mountRepository.findById(female.id())).isEmpty();
+        assertThat(breederConnection.received()).contains(notice(
+                new MountNotice.Told(MountMessage.WILD_FEMALE_FLED, " SansNom")));
+    }
+
+    @Test
+    void fertileMountsLookForEachOther() {
+        Mount female = mate(EBONY, EBONY);
+        mountRepository.findParked(PARK_MAP).forEach(mount -> mountRepository.update(
+                mount.with(IN_LOVE).with(Breeding.NONE).parkedIn(PARK_MAP,
+                        mount.id().equals(female.id()) ? 100 : 390, mount.owner())));
+        MountService restarted = service();
+        int stirs = 0;
+        while (reload(female).breeding().pregnancy().isEmpty() && stirs < 2_000) {
+            restarted.stirParkedMounts();
+            stirs++;
+        }
+        assertThat(stirs).as("less than half an hour of game").isLessThan(450);
+    }
+
+    @Test
+    void aCastratedMountStaysSo() {
+        List<Deed> deeds = new ArrayList<>();
+        mounts.onDeed((who, deed) -> deeds.add(deed));
+        Mount equipped = equipped(IN_LOVE);
+        Mount stabled = stabled(breeder);
+
+        assertThat(mounts.castrate(breeder.id())).isTrue();
+        assertThat(mounts.castrate(breeder.id())).isFalse();
+        assertThat(mounts.castrateIn(breeder.id(), MountPlace.STABLE, stabled.id())).isTrue();
+        assertThat(mounts.castrateIn(visitor.id(), MountPlace.STABLE, stabled.id())).isFalse();
+
+        assertThat(reload(equipped).breeding().castrated()).isTrue();
+        assertThat(reload(stabled).breeding().castrated()).isTrue();
+        assertThat(deeds).containsExactly(new Deed.MountCastrated(), new Deed.MountCastrated());
+    }
+
+    @Test
+    void theAbilitiesOfTheFatherAreRememberedAndTheGameMasterCanChangeThem() {
+        Mount equipped = equipped(IN_LOVE);
+        assertThat(mounts.changeAbility(breeder.id(), MountAbility.PROLIFIC, true).orElseThrow().abilities())
+                .containsExactly(MountAbility.PROLIFIC);
+        mountRepository.update(equipped.fertilizedBy(reload(equipped), clock.instant())
+                .stabledIn(PARK_MAP, breeder.id()));
+        clock.advance(EBONY.gestation());
+        assertThat(((ParkOpening.Opened) mounts.openPark(breeder.id())).stable()).as("mother and babies")
+                .hasSizeBetween(3, 5);
+    }
+
+    @Test
+    void theGameMasterEndsAGestationAndAWildMountIsNotRidden() {
+        Mount female = equipped(MountGauges.ADULT);
+        assertThat(mounts.endGestation(breeder.id())).isEmpty();
+        mountRepository.update(female.fertilizedBy(female, clock.instant()));
+        assertThat(mounts.endGestation(breeder.id()).orElseThrow().pregnancyAt(clock.instant()))
+                .contains(Pregnancy.Stage.DUE);
+
+        mountRepository.delete(female.id());
+        mountRepository.create(breeder.id(), WILD, Gender.MALE, MountPlace.EQUIPPED);
+        assertThat(mounts.toggleRide(breeder.id())).isEqualTo(RideResult.UNFIT);
     }
 }

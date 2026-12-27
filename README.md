@@ -98,7 +98,17 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   avec un démonteur. L'émote « Faire signe » appelle ses dragodindes. La fatigue (240 au plus) redescend de 10 par
   heure. Une dragodinde se monte une fois adulte, avec de l'énergie : elle en perd 1 par changement de carte et en
   retrouve en mangeant (poisson, viande ou kaliptus). `emu.mounts.wandering=false` fige les enclos.
-  Pas encore : reproduction et capacités, enclos de guilde, capture de dragodindes sauvages.
+  Reproduction : une femelle et un mâle adultes, de niveau 5 (dès le niveau 1 pour une sauvage), avec 7 500 d'amour et
+  d'endurance, se cherchent dans l'enclos et s'accouplent en se rencontrant, même s'ils n'ont pas le même
+  propriétaire. La gestation dure 48 h, plus 12 h par génération. À terme, la femelle met bas (1 à 3 petits) quand son
+  propriétaire ouvre l'étable ou l'y range ; après 7 jours, les petits ne survivent pas. Leur race vient des deux
+  parents ou de leurs ancêtres, selon les 63 croisements de la 1.29 (`mount_crossings`), et la fiche montre leur arbre.
+  20 reproductions au plus, et la castration y met fin. Les parents sauvages s'enfuient une fois leur part faite.
+  Capacités : un petit sur 21 en a une de naissance, un sur 11 en reçoit une de ses parents (deux sur 11 si l'un est
+  prédisposé génétique). Infatigable double l'énergie et les repas, Porteuse donne 25 pods par niveau au lieu de 15,
+  Reproductrice agrandit les portées, Sage double l'expérience, Endurante, Amoureuse et Précoce doublent leur jauge,
+  Prédisposée génétique transmet mieux sa race. La fiche les montre.
+  Pas encore : enclos de guilde, capture de dragodindes sauvages.
 - Métiers (33 du client, dont les 11 spécialisations de forgemagie) : les maîtres de métier les apprennent
   (« Apprendre le métier de … » : bûcheron, mineur, paysan, alchimiste, pêcheur, boulanger, bijoutier, cordonnier,
   sculpteurs, forgeur de boucliers, bricoleur), sans limite de nombre, comme dans le Retro remastered ; il faut
@@ -390,6 +400,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `RESTAT [personnage]` | remettre à zéro les caractéristiques d'un personnage (toi par défaut, en jeu ou non) : il récupère tous les points de caractéristiques de son niveau. Les points des parchemins sont gardés |
 | `SPELLRESTAT [personnage]` | remettre les sorts de sa classe au niveau 1 (ils gardent leur case) et rendre tous les points de sorts de son niveau ; les sorts hors de sa classe ne changent pas |
 | `DDLEVEL <niveau> [personnage]` | placer la dragodinde équipée d'un personnage (toi par défaut) à un niveau, de 1 à 100, au début de son expérience ; si elle est chevauchée, ses bonus suivent aussitôt |
+| `DDABILITY <1 à 9> [ON\|OFF] [personnage]` | donner une capacité à la dragodinde équipée d'un personnage (toi par défaut), ou la retirer : 1 Infatigable, 2 Porteuse, 3 Reproductrice, 4 Sage, 5 Endurante, 6 Amoureuse, 7 Précoce, 8 Prédisposée génétique, 9 Caméléone |
+| `DDBIRTH [personnage]` | mener à terme la gestation de la dragodinde équipée d'un personnage (toi par défaut) ; elle met bas dès qu'elle entre à l'étable |
 | `DDGAUGE <ENERGY\|MATURITY\|STAMINA\|LOVE\|SERENITY\|TIREDNESS> <valeur> [personnage]` | régler une jauge de la dragodinde équipée d'un personnage (toi par défaut), ex. `DDGAUGE LOVE 7500` |
 | `DDCHAMELEON [ON\|OFF] [personnage]` | rendre caméléone la dragodinde équipée d'un personnage (toi par défaut) : chevauchée, elle prend les couleurs du cavalier, vue par toute la carte et en combat ; `OFF` lui rend ses propres couleurs. Alias `CAMELEONE` |
 | `FIGHTPOS [ADD <1\|2> [cellule] \| DEL [cellule] \| CLEAR]` | voir ou changer les cellules de placement des combats de la carte (équipe 1 rouge, 2 bleue ; ta cellule par défaut). Sans cellules, les combats se placent autour des combattants |

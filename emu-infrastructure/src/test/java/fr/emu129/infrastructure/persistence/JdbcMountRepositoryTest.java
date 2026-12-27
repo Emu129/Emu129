@@ -7,6 +7,8 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
+import java.util.SplittableRandom;
 
 import javax.sql.DataSource;
 
@@ -37,15 +39,20 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.Stat;
+import fr.emu129.domain.mount.Ancestry;
+import fr.emu129.domain.mount.Breeding;
 import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.BreedingItemKind;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountAbility;
 import fr.emu129.domain.mount.MountGauges;
 import fr.emu129.domain.mount.MountModel;
+import fr.emu129.domain.mount.MountParent;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.mount.Pregnancy;
 
 /** Races et enclos de la base monde migrée, dragodindes des personnages dans la sauvegarde SQLite. */
 class JdbcMountRepositoryTest {
@@ -112,6 +119,9 @@ class JdbcMountRepositoryTest {
         assertThat(bonta.fixtures()).hasSize(8).allSatisfy((cell, item) ->
                 assertThat(item).isEqualTo(new BreedingItem(7761, BreedingItemKind.SLAPPER, 1500)));
         assertThat(catalog.parks()).hasSize(12);
+        assertThat(catalog.crossings().drawChild(new MountParent(17, Ancestry.UNKNOWN, Set.of()),
+                new MountParent(23, Ancestry.UNKNOWN, Set.of()), new SplittableRandom(1)))
+                .isEqualTo(82);
         assertThat(ebony.generation()).isEqualTo(3);
         assertThat(ebony.maxMaturity()).isEqualTo(3_000);
         assertThat(catalog.findModel(18).orElseThrow().maxMaturity()).as("golden mounts grow slowly").isEqualTo(10_000);
@@ -140,7 +150,7 @@ class JdbcMountRepositoryTest {
         assertThat(mounts.findEquipped(owner.id())).contains(ridden);
         assertThat(ridden.level()).isGreaterThan(1);
         assertThat(ridden.parkMapId()).isEqualTo(OptionalInt.empty());
-        Mount chameleon = ridden.withChameleon(true);
+        Mount chameleon = ridden.withAbility(MountAbility.CHAMELEON, true);
         mounts.update(chameleon);
         assertThat(mounts.findEquipped(owner.id())).as("the chameleon ability is kept").contains(chameleon);
 
@@ -149,7 +159,13 @@ class JdbcMountRepositoryTest {
                 .as("only one equipped mount per character").isInstanceOf(RuntimeException.class);
 
         MountGauges gauges = new MountGauges(120, 900, 7_600, 40, -350, 12, Instant.ofEpochSecond(1_800_000_000));
-        Mount parked = other.with(gauges).parkedIn(BONTA_PARK, 320, owner.id());
+        Ancestry ancestry = Ancestry.ofChild(new MountParent(10, Ancestry.UNKNOWN, Set.of()),
+                new MountParent(20, Ancestry.UNKNOWN, Set.of()));
+        Breeding breeding = new Breeding(true, 4, ancestry, Optional.of(
+                new Pregnancy(Instant.ofEpochSecond(1_800_000_100), new MountParent(18, Ancestry.UNKNOWN,
+                        Set.of(MountAbility.GENETIC, MountAbility.WISE)))));
+        Mount parked = other.with(gauges).with(breeding)
+                .withAbilities(Set.of(MountAbility.CARRIER, MountAbility.CHAMELEON)).parkedIn(BONTA_PARK, 320, owner.id());
         mounts.update(parked);
         assertThat(mounts.findParked(BONTA_PARK)).containsExactly(parked);
         assertThat(mounts.findStabled(owner.id(), BONTA_PARK)).as("no longer in the stable").isEmpty();

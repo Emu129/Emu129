@@ -764,6 +764,10 @@ public sealed interface GameRequest extends ClientMessage {
         record ParkedDescription(long actorId) implements MountRequest {
         }
 
+        /** Rc : castrer sa dragodinde équipée. */
+        record Castrate() implements MountRequest {
+        }
+
         /** Efc lieu|id : castrer une dragodinde depuis l'étable ouverte. */
         record CastrateIn(int place, long mountId) implements MountRequest {
         }

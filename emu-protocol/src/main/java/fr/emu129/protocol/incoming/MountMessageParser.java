@@ -3,10 +3,10 @@ package fr.emu129.protocol.incoming;
 import java.util.Optional;
 import java.util.Set;
 
-/** Lit les messages des dragodindes (Rd, Rn, Rr, Rx, Rf, Rp) et de l'étable (Efm, Efr, Eff, Efc, EfF). */
+/** Lit les messages des dragodindes (Rd, Rn, Rr, Rx, Rf, Rc, Rp) et de l'étable (Efm, Efr, Eff, Efc, EfF). */
 final class MountMessageParser {
 
-    private static final Set<String> PREFIXES = Set.of("Rd", "Rn", "Rr", "Rx", "Rf", "Rp", "Ef");
+    private static final Set<String> PREFIXES = Set.of("Rd", "Rn", "Rr", "Rx", "Rf", "Rp", "Rc", "Ef");
 
     private MountMessageParser() {
     }
@@ -26,6 +26,7 @@ final class MountMessageParser {
                     .<ClientMessage>map(GameRequest.MountRequest.ExperienceShare::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "percent is not a number"));
             case "Rf" -> new GameRequest.MountRequest.Free();
+            case "Rc" -> new GameRequest.MountRequest.Castrate();
             case "Rp" -> Numbers.parseLong(body)
                     .<ClientMessage>map(GameRequest.MountRequest.ParkedDescription::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "actor id is not a number"));

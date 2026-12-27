@@ -9,6 +9,7 @@ import java.util.Optional;
 import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.mount.BreedingItem;
+import fr.emu129.domain.mount.MountCrossings;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 
@@ -18,6 +19,7 @@ public final class InMemoryMountCatalog implements MountCatalog {
     private final Map<Integer, MountPark> parks = new HashMap<>();
     private final Map<Integer, BreedingItem> breedingItems = new HashMap<>();
     private final ExperienceTable experience;
+    private MountCrossings crossings = MountCrossings.NONE;
 
     /** Expérience des montures : 100 par niveau. */
     public InMemoryMountCatalog() {
@@ -66,6 +68,16 @@ public final class InMemoryMountCatalog implements MountCatalog {
     @Override
     public Optional<BreedingItem> findBreedingItem(int templateId) {
         return Optional.ofNullable(breedingItems.get(templateId));
+    }
+
+    public InMemoryMountCatalog with(MountCrossings crossed) {
+        crossings = crossed;
+        return this;
+    }
+
+    @Override
+    public MountCrossings crossings() {
+        return crossings;
     }
 
     @Override

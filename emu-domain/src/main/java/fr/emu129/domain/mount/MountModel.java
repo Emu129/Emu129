@@ -1,7 +1,9 @@
 package fr.emu129.domain.mount;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.Stats;
@@ -19,6 +21,10 @@ public record MountModel(int id, String name, int certificateTemplateId, List<It
                          int maxMaturity) {
 
     private static final int MATURITY_PER_GENERATION = 1_000;
+    /** Amande, Rousse et Dorée sauvages, qui ne s'obtiennent qu'à la capture. */
+    private static final Set<Integer> WILD = Set.of(1, 6, 74);
+    private static final int BASE_GESTATION_HOURS = 36;
+    private static final int GESTATION_HOURS_PER_GENERATION = 12;
 
     public MountModel {
         Objects.requireNonNull(name, "name");
@@ -31,6 +37,15 @@ public record MountModel(int id, String name, int certificateTemplateId, List<It
     /** Une race de première génération. */
     public MountModel(int id, String name, int certificateTemplateId, List<ItemEffect> maxBonus) {
         this(id, name, certificateTemplateId, maxBonus, 1, MATURITY_PER_GENERATION);
+    }
+
+    public boolean wild() {
+        return WILD.contains(id);
+    }
+
+    /** Durée de gestation d'une femelle de cette race. */
+    public Duration gestation() {
+        return Duration.ofHours(BASE_GESTATION_HOURS + (long) GESTATION_HOURS_PER_GENERATION * generation);
     }
 
     /** Bonus au niveau donné : valeur maximale × niveau / niveau maximal, arrondie en dessous. */

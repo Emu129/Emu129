@@ -25,7 +25,7 @@ class MountBreedingTest {
 
     private static Mount mount(Gender gender, MountGauges gauges) {
         return new Mount(new MountId(1), new CharacterId(1), INDIGO, Mount.DEFAULT_NAME, gender, 1, 0,
-                MountPlace.EQUIPPED, OptionalInt.empty(), false, false).with(gauges);
+                MountPlace.EQUIPPED, OptionalInt.empty(), false).with(gauges);
     }
 
     private static MountGauges gauges(int serenity, int tiredness) {

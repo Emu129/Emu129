@@ -60,7 +60,7 @@ class SelectCharacterServiceTest {
         int onFoot = maxPods(rider);
         MountModel strong = new MountModel(1, "Dragodinde", 7001, List.of(new ItemEffect(118, 10, 10)));
         mounts.update(new Mount(new MountId(1), rider.id(), strong, "Costaud", Gender.MALE, 100, 0,
-                MountPlace.EQUIPPED, OptionalInt.empty(), true, false));
+                MountPlace.EQUIPPED, OptionalInt.empty(), true));
 
         assertThat(maxPods(rider)).isGreaterThan(onFoot)
                 .isEqualTo(inventories.sheetOf(rider, inventories.of(rider.id())).characteristics().maxPods());

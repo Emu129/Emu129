@@ -19,6 +19,7 @@ import fr.emu129.application.port.in.chat.ChatCommandReply;
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
+import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MovementResult;
@@ -38,6 +39,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.social.ContactKind;
 import fr.emu129.domain.social.Emotes;
 import fr.emu129.domain.world.GameMap;
@@ -323,10 +325,19 @@ final class InGameHandler {
             case GameRequest.ChallengeAnswer answer -> useCases.fight().answerChallenge(character.id(),
                     new CharacterId(answer.otherId()), answer.accept());
             case GameRequest.FightJoin join -> {
-                if (!useCases.fight().joinFight(character.id(), join.fightId(), join.teamId())) {
+                FightUseCase.Joining joining = useCases.fight().joinFight(character.id(), join.fightId(),
+                        join.teamId());
+                if (joining == FightUseCase.Joining.TEAM_CLOSED) {
+                    sink.send(new InGameResponse.TeamClosed());
+                } else if (joining == FightUseCase.Joining.REFUSED) {
                     sink.send(new InGameResponse.ActionRefused());
                 }
             }
+            case GameRequest.TeamOptionToggle toggle -> useCases.fight().toggleTeamOption(character.id(),
+                    TeamOption.valueOf(toggle.kind().name()));
+            case GameRequest.CellPointing pointing -> useCases.fight().showCell(character.id(), pointing.cellId());
+            case GameRequest.ChallengeTargetQuery query -> useCases.fight().showChallengeTarget(character.id(),
+                    query.challengeId());
             case GameRequest.FightWatching watching -> fightWatching.watch(watching.fightId());
             case GameRequest.FriendFightWatching watching -> fightWatching.watchPlayer(watching.playerId());
             case GameRequest.FightList list -> fightWatching.list();

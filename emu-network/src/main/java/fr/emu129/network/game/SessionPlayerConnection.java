@@ -348,6 +348,12 @@ final class SessionPlayerConnection implements PlayerConnection {
                     spectators.allowed() ? SPECTATORS_ALLOWED : SPECTATORS_FORBIDDEN, ""));
             case GameNotification.FlagClosedToSpectators flag ->
                     sink.send(new InGameResponse.SpectatorsBlocked(flag.leaderId(), flag.closed()));
+            case GameNotification.TeamOptionChanged changed -> sink.send(new ChatResponse.InfoMessage(
+                    InGameMapper.toMessage(changed), ""));
+            case GameNotification.FlagOptionChanged flag -> sink.send(new InGameResponse.FlagOption(flag.leaderId(),
+                    InGameResponse.FlagOption.Option.valueOf(flag.option().name()), flag.enabled()));
+            case GameNotification.CellPointed pointed ->
+                    sink.send(new InGameResponse.ChallengeTargetShown(pointed.fighterId(), pointed.cellId()));
             case GameNotification.FightCountChanged count -> sink.send(new InGameResponse.FightCount(count.fights()));
             case GameNotification.FightersShown shown -> sink.send(new InGameResponse.ActorsAdded(
                     shown.fighters().stream().filter(Fighter::alive).map(InGameMapper::toFighter).toList()));

@@ -734,6 +734,24 @@ public sealed interface GameRequest extends ClientMessage {
     record FightDetails(int fightId) implements GameRequest {
     }
 
+    /** fN, fP, fH : le meneur d'une équipe la ferme, la réserve à son groupe ou appelle à l'aide, ou l'inverse. */
+    record TeamOptionToggle(TeamOptionKind kind) implements GameRequest {
+    }
+
+    enum TeamOptionKind {
+        CLOSED,
+        PARTY_ONLY,
+        HELP_WANTED
+    }
+
+    /** Gf : montrer cette case à son équipe. */
+    record CellPointing(int cellId) implements GameRequest {
+    }
+
+    /** Gdi : revoir la cible de ce challenge. */
+    record ChallengeTargetQuery(int challengeId) implements GameRequest {
+    }
+
     /** fS : fermer son combat aux spectateurs, ou le rouvrir. */
     record SpectatorsToggle() implements GameRequest {
     }

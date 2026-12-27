@@ -143,6 +143,13 @@ class GameMessageParserTest {
         assertThat(parser.parse("GA03429")).isEqualTo(new GameRequest.DocumentQuest(29));
         assertThat(parser.parse("GA034x")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("dV")).isEqualTo(new GameRequest.DocumentClose());
+        assertThat(parser.parse("fN"))
+                .isEqualTo(new GameRequest.TeamOptionToggle(GameRequest.TeamOptionKind.CLOSED));
+        assertThat(parser.parse("Gf250")).isEqualTo(new GameRequest.CellPointing(250));
+        assertThat(parser.parse("Gf")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("Gdi3")).isEqualTo(new GameRequest.ChallengeTargetQuery(3));
+        assertThat(parser.parse("Gdi")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("Gdx3")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("fS")).isEqualTo(new GameRequest.SpectatorsToggle());
         assertThat(parser.parse("GA9765;12")).isEqualTo(new GameRequest.FriendFightWatching(5, 12));
         assertThat(parser.parse("GA9765")).isInstanceOf(ClientMessage.Malformed.class);

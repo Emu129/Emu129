@@ -1068,6 +1068,40 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** Go : les épées de ce meneur montrent, ou non, une option de son équipe. */
+    record FlagOption(long leaderId, Option option, boolean enabled) implements InGameResponse {
+
+        /** Codes du client. */
+        public enum Option {
+            CLOSED('A'),
+            PARTY_ONLY('P'),
+            HELP_WANTED('H');
+
+            private final char code;
+
+            Option(char code) {
+                this.code = code;
+            }
+        }
+
+        public FlagOption {
+            Objects.requireNonNull(option, "option");
+        }
+
+        @Override
+        public String encode() {
+            return "Go" + (enabled ? '+' : '-') + option.code + leaderId;
+        }
+    }
+
+    /** GA;903;;motif : le joueur ne peut pas rejoindre l'équipe ; « f », elle est fermée ou réservée à un groupe. */
+    record TeamClosed() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;903;;f";
+        }
+    }
+
     /** GA;617;fiancé;fiancé,l'autre,prêtre : le prêtre demande au fiancé s'il veut épouser l'autre. */
     record MarriageAsked(long askedId, long otherId, int priestActorId) implements InGameResponse {
         @Override
@@ -1811,7 +1845,7 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
-    /** Gf : un drapeau sur la cible d'un challenge, « combattant|cellule ». */
+    /** Gf : un drapeau sur la cible d'un challenge ou sur une case montrée par un allié, « combattant|cellule ». */
     record ChallengeTargetShown(long fighterId, int cellId) implements InGameResponse {
         @Override
         public String encode() {

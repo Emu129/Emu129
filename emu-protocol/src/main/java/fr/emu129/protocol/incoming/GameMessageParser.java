@@ -108,6 +108,15 @@ public final class GameMessageParser {
                     .<ClientMessage>map(GameRequest.FightDetails::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "fight id is not a number"));
             case "fS" -> new GameRequest.SpectatorsToggle();
+            case "fN" -> new GameRequest.TeamOptionToggle(GameRequest.TeamOptionKind.CLOSED);
+            case "fP" -> new GameRequest.TeamOptionToggle(GameRequest.TeamOptionKind.PARTY_ONLY);
+            case "fH" -> new GameRequest.TeamOptionToggle(GameRequest.TeamOptionKind.HELP_WANTED);
+            case "Gf" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.CellPointing::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "cell is not a number"));
+            case "Gd" -> (body.startsWith("i") ? Numbers.parseInt(body.substring(1)) : Optional.<Integer>empty())
+                    .<ClientMessage>map(GameRequest.ChallengeTargetQuery::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "expected Gdi and a challenge number"));
             case "GQ" -> new GameRequest.FightLeave();
             case "GF" -> new GameRequest.SoulRelease();
             case "GP" -> switch (body) {

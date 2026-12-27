@@ -203,6 +203,11 @@ class JdbcWorldRepositoriesTest {
         exits.save(new Teleporter(cell, new MapPosition(ASTRUB_START, 300)));
         exits.save(new Teleporter(cell, new MapPosition(ASTRUB_START, 311)));
         assertThat(exits.findAt(cell)).hasValue(new Teleporter(cell, new MapPosition(ASTRUB_START, 311)));
+        Teleporter guarded = new Teleporter(cell, new MapPosition(ASTRUB_START, 311),
+                List.of(new Teleporter.Toll(997, "Noix de Kokoko", 2, true)));
+        exits.save(guarded);
+        assertThat(exits.findAt(cell)).hasValue(guarded);
+        assertThat(exits.findOnMap(ASTRUB_START)).contains(guarded);
         exits.remove(cell);
         assertThat(exits.findAt(cell)).isEmpty();
     }
@@ -382,13 +387,54 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void everyMapExitLeadsToAWalkableCell() {
+        Map<Integer, MapLayout> layouts = new HashMap<>();
+        List<MapPosition> arrivals = jdbc.query("SELECT DISTINCT target_map_id, target_cell_id FROM map_exits",
+                (row, rowNumber) -> new MapPosition(row.getInt(1), row.getInt(2)));
+
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM map_exits", Integer.class)).isGreaterThan(23_700);
+        assertThat(arrivals).filteredOn(arrival -> !layouts.computeIfAbsent(arrival.mapId(),
+                map -> MapLayout.of(maps.findById(map).orElseThrow())).isWalkable(arrival.cellId())).isEmpty();
+    }
+
+    @Test
+    void theJungleOfMoonAsksForKokokoNuts() {
+        JdbcTeleporterRepository exits = new JdbcTeleporterRepository(jdbc);
+
+        assertThat(exits.findAt(new MapPosition(1711, 452)).orElseThrow().tolls())
+                .containsExactly(new Teleporter.Toll(997, "Noix de Kokoko", 4, true));
+        assertThat(exits.findAt(new MapPosition(822, 356)).orElseThrow().tolls()).hasSize(3)
+                .noneMatch(Teleporter.Toll::consumed);
+    }
+
+    @Test
+    void dungeonRoomsHoldTheirOwnMonsters() {
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+
+        // Donjon des Champs : ses plantes, et non les champignons du donjon Fungus.
+        assertThat(membersOn(monsters, 9768)).containsOnly(59, 61, 79);
+        assertThat(membersOn(monsters, 10164)).contains(924, 926, 927, 928).doesNotContain(257, 258, 260);
+        assertThat(membersOn(monsters, 8962)).as("Koulosse").isNotEmpty();
+        List<Integer> crowded = jdbc.queryForList("SELECT DISTINCT map_id FROM fixed_monster_groups", Integer.class);
+        assertThat(crowded).allSatisfy(map -> {
+            MapLayout layout = MapLayout.of(maps.findById(map).orElseThrow());
+            assertThat(monsters.findFixedGroups(map)).allMatch(group -> layout.isWalkable(group.position().cellId()));
+        });
+    }
+
+    private static List<Integer> membersOn(JdbcMonsterRepository monsters, int mapId) {
+        return monsters.findFixedGroups(mapId).stream().flatMap(group -> group.members().stream())
+                .map(FixedMonsterGroup.Member::monsterId).toList();
+    }
+
+    @Test
     void mostMonstersMetInTheWorldLeaveSomething() {
         // Restent sans butin : fantômes, gardes, coeurs de village, cibles d'entraînement, protecteurs…
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(77);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(81);
         // Larve Bleue : sa peau, mais pas sa chair, réservée aux chasseurs.
         assertThat(jdbc.queryForList("SELECT item_template_id FROM monster_drops WHERE monster_id = 31",
                 Integer.class)).contains(362).doesNotContain(1898);
@@ -432,7 +478,7 @@ class JdbcWorldRepositoriesTest {
                       SELECT p.map_id FROM npc_placements p JOIN npc_templates t ON t.id = p.template_id
                       JOIN dialog_question_answers q ON q.question_id = t.greeting_question_id
                       JOIN dialog_answer_effects e ON e.answer_id = q.answer_id AND e.effect = 'TELEPORT')
-                ORDER BY 1""", Integer.class)).containsExactly(6819, 6823, 6840, 10257, 11101);
+                ORDER BY 1""", Integer.class)).containsExactly(6823, 6840, 10257, 11101);
     }
 
     @Test
@@ -1142,13 +1188,14 @@ class JdbcWorldRepositoriesTest {
 
     @Test
     void placedMonstersHaveTheirOwnCharacteristics() {
-        // La valeur passe-partout de l'ancien dump ; restent ceux que StarLoco n'a pas remplis non plus.
+        // La valeur passe-partout de l'ancien dump ; restent ceux que StarLoco n'a pas remplis non plus,
+        // dont ceux de l'île de Nowel.
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(DISTINCT monster_id) FROM monster_grades
                 WHERE grade = 1 AND strength = 80 AND wisdom = 0 AND intelligence = 80 AND chance = 80 AND agility = 0
                 AND (monster_id IN (SELECT monster_id FROM map_monster_candidates)
                      OR monster_id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class))
-                .isLessThan(30);
+                .isLessThan(45);
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(31))
                 .extracting(MonsterGradeStats::characteristics)
                 .containsOnly(new MonsterGradeStats.MonsterCharacteristics(10, 0, 0, 0, 0));

@@ -161,6 +161,29 @@ class MoveServiceTest {
     }
 
     @Test
+    void aTollIsTakenFromThePlayerWhoPassesAndStopsTheOthers() {
+        ItemTemplate nut = new ItemTemplate(997, "Noix de Kokoko", 15, ItemSuperType.RESOURCE, 1, 1, 1, List.of());
+        ItemTemplate key = new ItemTemplate(961, "Clé Wabbit", 15, ItemSuperType.RESOURCE, 1, 1, 1, List.of());
+        teleporters.save(new Teleporter(new MapPosition(MAP_ID, 103), new MapPosition(NEXT_MAP_ID, 300), List.of(
+                new Teleporter.Toll(961, "Clé Wabbit", 1, false), new Teleporter.Toll(997, "Noix de Kokoko", 2, true))));
+        inventoryRepository.add(walkerCharacter.id(), new ItemDraft(nut, 3, Optional.empty(), List.of()));
+
+        move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 103)));
+        assertThat(move.finishMovement(walkerCharacter.id())).isEqualTo(new MovementResult.Arrived(103));
+        assertThat(walker.received()).contains(new GameNotification.Information(
+                "Pour passer par ici, il vous faut : 1 Clé Wabbit, 2 Noix de Kokoko."));
+        assertThat(inventories.of(walkerCharacter.id()).carried(997)).isEqualTo(3);
+
+        inventoryRepository.add(walkerCharacter.id(), new ItemDraft(key, 1, Optional.empty(), List.of()));
+        move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.WEST, 102)));
+        move.finishMovement(walkerCharacter.id());
+        move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 103)));
+        assertThat(move.finishMovement(walkerCharacter.id())).isInstanceOf(MovementResult.ChangedMap.class);
+        assertThat(inventories.of(walkerCharacter.id()).carried(997)).isEqualTo(1);
+        assertThat(inventories.of(walkerCharacter.id()).carried(961)).isEqualTo(1);
+    }
+
+    @Test
     void anOverloadedCharacterCannotMove() {
         ItemTemplate anvil = new ItemTemplate(1, "Enclume", 15, ItemSuperType.RESOURCE, 1, 1001, 1, List.of());
         inventoryRepository.add(walkerCharacter.id(), new ItemDraft(anvil, 1, Optional.empty(), List.of()));

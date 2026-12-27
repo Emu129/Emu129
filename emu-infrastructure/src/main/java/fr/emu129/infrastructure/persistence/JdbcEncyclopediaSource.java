@@ -16,9 +16,16 @@ import fr.emu129.application.port.out.EncyclopediaSource;
 public final class JdbcEncyclopediaSource implements EncyclopediaSource {
 
     private final JdbcTemplate jdbc;
+    private final DropScope dropScope;
 
     public JdbcEncyclopediaSource(JdbcTemplate jdbc) {
+        this(jdbc, DropScope.PERMANENT);
+    }
+
+    /** @param dropScope butins qui comptent */
+    public JdbcEncyclopediaSource(JdbcTemplate jdbc, DropScope dropScope) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.dropScope = Objects.requireNonNull(dropScope, "dropScope");
     }
 
     @Override
@@ -91,7 +98,8 @@ public final class JdbcEncyclopediaSource implements EncyclopediaSource {
     }
 
     private List<DropRow> drops() {
-        return jdbc.query("SELECT monster_id, item_template_id, percent, threshold, max_per_fight FROM monster_drops",
+        return jdbc.query("SELECT monster_id, item_template_id, percent, threshold, max_per_fight FROM monster_drops"
+                        + " WHERE " + dropScope.condition(),
                 (row, index) -> new DropRow(row.getInt("monster_id"), row.getInt("item_template_id"),
                         row.getDouble("percent"), row.getInt("threshold"), row.getInt("max_per_fight")));
     }

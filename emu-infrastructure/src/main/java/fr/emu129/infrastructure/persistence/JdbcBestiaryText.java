@@ -27,9 +27,16 @@ public final class JdbcBestiaryText {
     private static final String LIST = ",";
 
     private final JdbcTemplate jdbc;
+    private final DropScope dropScope;
 
     public JdbcBestiaryText(JdbcTemplate jdbc) {
+        this(jdbc, DropScope.PERMANENT);
+    }
+
+    /** @param dropScope butins qui comptent */
+    public JdbcBestiaryText(JdbcTemplate jdbc, DropScope dropScope) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.dropScope = Objects.requireNonNull(dropScope, "dropScope");
     }
 
     public String write() {
@@ -75,7 +82,7 @@ public final class JdbcBestiaryText {
     private void readDrops(Map<Integer, Map<String, StringJoiner>> monsters, Map<Integer, StringJoiner> owners) {
         jdbc.query("""
                 SELECT monster_id, item_template_id, percent, threshold, max_per_fight
-                FROM monster_drops WHERE monster_id IN\040""" + MET
+                FROM monster_drops WHERE monster_id IN\040""" + MET + " AND " + dropScope.condition()
                 + " ORDER BY monster_id, percent DESC, item_template_id", row -> {
             BigDecimal percent = row.getBigDecimal("percent").stripTrailingZeros();
             list(monsters, row.getInt("monster_id"), "d").add(row.getInt("item_template_id") + ":"

@@ -22,6 +22,7 @@ import fr.emu129.infrastructure.lang.LangEncyclopediaTexts;
 import fr.emu129.infrastructure.lang.LangFiles;
 import fr.emu129.infrastructure.lang.LangTitleCatalog;
 import fr.emu129.infrastructure.lang.ServerIdentity;
+import fr.emu129.infrastructure.persistence.DropScope;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
 import fr.emu129.infrastructure.persistence.JdbcAchievementRepository;
 import fr.emu129.infrastructure.persistence.JdbcAuctionHouseRepository;
@@ -227,13 +228,13 @@ class InfrastructureConfiguration {
     }
 
     @Bean
-    JdbcCombatDataRepository combatDataRepository(WorldDatabase world) {
-        return new JdbcCombatDataRepository(world.jdbc());
+    JdbcCombatDataRepository combatDataRepository(EmuProperties properties, WorldDatabase world) {
+        return new JdbcCombatDataRepository(world.jdbc(), DropScope.of(properties.drops().allItems()));
     }
 
     @Bean
-    JdbcEncyclopediaSource encyclopediaSource(WorldDatabase world) {
-        return new JdbcEncyclopediaSource(world.jdbc());
+    JdbcEncyclopediaSource encyclopediaSource(EmuProperties properties, WorldDatabase world) {
+        return new JdbcEncyclopediaSource(world.jdbc(), DropScope.of(properties.drops().allItems()));
     }
 
     @Bean
@@ -323,7 +324,8 @@ class InfrastructureConfiguration {
                         properties.server().description(), properties.server().website()),
                 Map.of(ItemStatisticsText.FILE, SingletonSupplier.of(
                         () -> ItemStatisticsText.write(templates.findAll())),
-                        JdbcBestiaryText.FILE, SingletonSupplier.of(new JdbcBestiaryText(world.jdbc())::write)));
+                        JdbcBestiaryText.FILE, SingletonSupplier.of(
+                                new JdbcBestiaryText(world.jdbc(), DropScope.of(properties.drops().allItems()))::write)));
     }
 
     @Bean

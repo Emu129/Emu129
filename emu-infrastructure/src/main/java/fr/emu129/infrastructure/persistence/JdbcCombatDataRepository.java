@@ -33,13 +33,20 @@ import fr.emu129.domain.spell.SpellLevel;
 public final class JdbcCombatDataRepository implements CombatDataRepository {
 
     private final JdbcTemplate jdbc;
+    private final DropScope dropScope;
     private final Map<Integer, Optional<Spell>> spells = new ConcurrentHashMap<>();
     private final Map<Integer, Optional<WeaponStats>> weapons = new ConcurrentHashMap<>();
     private final Map<Integer, MonsterLoot> loot = new ConcurrentHashMap<>();
     private final Map<Integer, List<MonsterGradeStats>> grades = new ConcurrentHashMap<>();
 
     public JdbcCombatDataRepository(JdbcTemplate jdbc) {
+        this(jdbc, DropScope.PERMANENT);
+    }
+
+    /** @param dropScope butins qui comptent */
+    public JdbcCombatDataRepository(JdbcTemplate jdbc, DropScope dropScope) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
+        this.dropScope = Objects.requireNonNull(dropScope, "dropScope");
     }
 
     @Override
@@ -124,7 +131,7 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
         }
         List<MonsterLoot.Drop> drops = jdbc.query("""
                         SELECT item_template_id, percent, threshold, max_per_fight FROM monster_drops
-                        WHERE monster_id = ? ORDER BY item_template_id""",
+                        WHERE monster_id = ? AND\040""" + dropScope.condition() + " ORDER BY item_template_id",
                 (row, rowNumber) -> new MonsterLoot.Drop(row.getInt("item_template_id"), row.getDouble("percent"),
                         row.getInt("threshold"), row.getInt("max_per_fight")), monsterId);
         long min = Math.max(0, kamas.getFirst()[0]);

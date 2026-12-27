@@ -71,8 +71,10 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Keyring;
+import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
+import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
@@ -188,6 +190,24 @@ class LivingWorldTest {
                 .isNotEqualTo(before)
                 .doesNotHaveDuplicates()
                 .doesNotContain(200, 202);
+    }
+
+    @Test
+    void aMotionlessGroupNeverLeavesItsCellEvenAfterADefeat() {
+        monsters.saveFixedGroups(List.of(new FixedMonsterGroup(new MapPosition(AMAKNA, 279),
+                List.of(new FixedMonsterGroup.Member(31, 2, 2)), true)));
+        teleport.teleport(player.id(), AMAKNA, OptionalInt.of(150));
+        GameMap amakna = maps.findById(AMAKNA).orElseThrow();
+        MonsterGroup scarecrow = populations.of(amakna).monsterGroups().getFirst();
+        populations.takeGroup(AMAKNA, scarecrow.actorId());
+        populations.respawn(amakna, scarecrow);
+
+        int moved = new WanderMonstersService(presence, maps, teleporters, populations, new SplittableRandom(5), 1)
+                .wander();
+
+        assertThat(moved).isZero();
+        assertThat(populations.of(amakna).monsterGroups()).singleElement()
+                .satisfies(group -> assertThat(group.cellId()).isEqualTo(279));
     }
 
     @Test

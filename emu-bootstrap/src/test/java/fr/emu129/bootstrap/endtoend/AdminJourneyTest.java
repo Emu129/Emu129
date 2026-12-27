@@ -33,11 +33,11 @@ class AdminJourneyTest extends EndToEndTest {
             master.client().send("BAGUILD INFO", "BD");
             assertThat(master.readThrough("BD")).anyMatch(line -> line.contains("Les Regisseurs : niveau 20, 2 membres"))
                     .anyMatch(line -> line.contains("Apprentie, niveau 42, rang 3, tous les droits, en jeu"));
-            master.command("GUILD RENAME Les_Gardiens");
-            assertThat(readUntilPrefix(recruit.client(), "gSLes Gardiens|")).isNotEmpty();
+            master.command("GUILD RENAME Les_Intendants");
+            assertThat(readUntilPrefix(recruit.client(), "gSLes Intendants|")).isNotEmpty();
             master.command("GUILD KICK Apprentie");
             readUntilPrefix(recruit.client(), "gKK");
-            master.command("GUILD JOIN les_gardiens Apprentie");
+            master.command("GUILD JOIN les_intendants Apprentie");
             master.command("GUILD RANK 1 Apprentie");
             master.command("GUILD DISBAND");
             assertThat(refused(master, "GUILD INFO")).anyMatch(line -> line.contains("n'a pas de guilde"));

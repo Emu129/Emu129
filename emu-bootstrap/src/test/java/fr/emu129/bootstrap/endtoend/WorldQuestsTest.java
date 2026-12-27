@@ -34,6 +34,8 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     private static final Pattern OWNED_ITEM = Pattern.compile("PO=(\\d+)");
     private static final Pattern FULFILLED_OBJECTIVE = Pattern.compile("Qo=(\\d+)");
     /** Niveau d'alignement que donne la dernière quête de la première série. */
+    private static final Pattern CARRIED_SOUL = Pattern.compile("SC=(\\d+)(?:,(\\d+))?");
+    private static final int SOULS_PER_STONE = 8;
     private static final int VETERAN_LEVEL = 41;
     private static final int IOP = 8;
     private static final int LAST_INCARNAM_QUEST = 200;
@@ -54,6 +56,7 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     private static final int DEFEAT = 7;
     private static final int RETURN = 9;
     private static final int ESCORT = 10;
+    private static final int SOULS = 12;
     private static final int JERHYN = 305;
     private static final int DIVAD = 684;
     private static final int GUILDALOGEM = 1575;
@@ -63,6 +66,17 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     private static final int MILONE = 277;
     private static final int TACTICIAN = 969;
     private static final int THIEF = 1117;
+    private static final int SOUL_LESSON = 440;
+    private static final int ETERNAL_HARVEST = 439;
+    private static final int BULBIG = 701;
+    private static final int OCHRE_DOFUS = 7754;
+    private static final int FULL_SOUL_STONE = 7010;
+    private static final int PERFECT_SOUL_STONE = 9686;
+    private static final int SOUL_CAPTURE = 413;
+    private static final int WEAPON_SLOT = 1;
+    private static final int SOUL_ARENA = 10131;
+    private static final int ARENA_CELL = 324;
+    private static final int DEVOTION = 471;
     private static final int LETTER_OF_THE_THIEF = 9066;
 
     @ParameterizedTest
@@ -208,6 +222,46 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                 + "WHERE character_id = ? AND template_id = ?", Integer.class, Long.valueOf(player.id()), item);
     }
 
+    /** La leçon de capture, puis les trente-quatre récoltes, puis le Kralamoure : la plus longue quête du jeu. */
+    @Test
+    void theEternalHarvestIsRewardedByTheOchreDofus() throws Exception {
+        try (TestPlayer player = newPlayer("Moissonneur", IOP)) {
+            prepare(player);
+            assertThat(play(player, SOUL_LESSON)).isTrue();
+            greet(player, BULBIG);
+            leave(player, 2888, 2528);
+            boolean done = play(player, ETERNAL_HARVEST);
+            assertThat(done).as(() -> "left " + leftOf(player, ETERNAL_HARVEST)).isTrue();
+            assertThat(countCarried(player, OCHRE_DOFUS)).isEqualTo(1);
+        }
+    }
+
+    /** Le groupe vaincu se capture, puis reparaît : une pierre pleine ne s'ouvre que dans une arène. */
+    @Test
+    void capturedSoulsAreReleasedInTheArena() throws Exception {
+        try (TestPlayer player = newPlayer("Invocateur", IOP)) {
+            player.spell(SOUL_CAPTURE, 5).wear(PERFECT_SOUL_STONE, WEAPON_SLOT);
+            player.attack(31, 31);
+            player.cast(SOUL_CAPTURE, TestPlayer.PLAYER_CELL);
+            player.client().send("BAWIN");
+            assertThat(readUntilPrefix(player.client(), "GE")).contains(FULL_SOUL_STONE + "~1");
+            assertThat(countCarried(player, PERFECT_SOUL_STONE)).isZero();
+
+            String use = "OU" + database("test.db").queryForObject("SELECT id FROM character_items WHERE character_id = ? "
+                    + "AND template_id = ?", Long.class, Long.valueOf(player.id()), FULL_SOUL_STONE) + '|';
+            goTo(player, START_MAP, TestPlayer.PLAYER_CELL);
+            player.client().send(use);
+            player.command("KAMAS 1");
+            assertThat(countCarried(player, FULL_SOUL_STONE)).as("kept outside the arena").isEqualTo(1);
+
+            goTo(player, SOUL_ARENA, ARENA_CELL);
+            player.client().send(use);
+            assertThat(readUntilPrefix(player.client(), "GM")).contains(";31,31;");
+            player.command("KAMAS 1");
+            assertThat(countCarried(player, FULL_SOUL_STONE)).isZero();
+        }
+    }
+
     @Test
     void amayiroTrainsHisRecruits() throws Exception {
         try (TestPlayer player = newPlayer("Aspirante", IOP)) {
@@ -330,7 +384,9 @@ class WorldQuestsTest extends QuestPlaythroughTest {
         for (int breed : breeds) {
             try (TestPlayer player = newPlayer("Classe" + (char) ('a' + breed), breed)) {
                 prepare(player);
-                Set<Integer> left = playAll(player, questsOf(1, FIRST_INCARNAM_QUEST, breed));
+                Set<Integer> quests = questsOf(1, FIRST_INCARNAM_QUEST, breed);
+                quests.add(DEVOTION);
+                Set<Integer> left = playAll(player, quests);
                 if (!left.isEmpty()) {
                     unfinished.put(breed, left);
                 }
@@ -422,7 +478,28 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                     fight(player, number(asked, "monster_id"), number(asked, "quantity"));
                 }
             }
+            case SOULS -> handOverSouls(player, number(asked, "npc_template_id"), number(asked, "step_id"));
             default -> throw new AssertionError("Nothing fulfils objective " + objective);
+        }
+    }
+
+    /** Toutes les âmes que ce PNJ attend dans cette étape, par pierres de huit. */
+    private void handOverSouls(TestPlayer player, int npc, int step) throws Exception {
+        List<Integer> souls = new ArrayList<>();
+        for (Map<String, Object> asked : world.queryForList("SELECT monster_id, quantity FROM quest_objectives "
+                + "WHERE type = ? AND step_id = ? AND npc_template_id = ?", SOULS, step, npc)) {
+            souls.addAll(Collections.nCopies(number(asked, "quantity"), number(asked, "monster_id")));
+        }
+        giveSoulStones(player, souls);
+        waited = Set.of();
+        sayOneOf(player, world.queryForList("SELECT answer_id FROM dialog_answer_soul_deliveries "
+                + "WHERE npc_template_id = ?", Integer.class, npc));
+    }
+
+    private static void giveSoulStones(TestPlayer player, List<Integer> souls) throws Exception {
+        for (int start = 0; start < souls.size(); start += SOULS_PER_STONE) {
+            player.command("SOULSTONE " + souls.subList(start, Math.min(souls.size(), start + SOULS_PER_STONE)).stream()
+                    .map(String::valueOf).collect(Collectors.joining(" ")));
         }
     }
 
@@ -514,6 +591,10 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     private static void giveOwned(TestPlayer player, String condition) throws Exception {
         for (Matcher owned = OWNED_ITEM.matcher(condition); owned.find();) {
             player.command("ITEM " + owned.group(1) + " 1");
+        }
+        for (Matcher soul = CARRIED_SOUL.matcher(condition); soul.find();) {
+            int quantity = soul.group(2) == null ? 1 : Integer.parseInt(soul.group(2));
+            giveSoulStones(player, Collections.nCopies(quantity, Integer.valueOf(soul.group(1))));
         }
     }
 

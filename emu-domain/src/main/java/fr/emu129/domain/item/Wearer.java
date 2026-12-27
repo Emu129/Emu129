@@ -1,5 +1,6 @@
 package fr.emu129.domain.item;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -14,10 +15,13 @@ import fr.emu129.domain.character.Level;
  * @param baseStats       caractéristiques de base, sans équipement (PA, PM, points investis…)
  * @param ongoingQuestIds quêtes en cours, que regardent certaines conditions (Qa)
  * @param fulfilledObjectiveIds objectifs déjà remplis de leur étape en cours (Qo)
+ * @param finishedQuestIds quêtes terminées (Qf)
+ * @param knownSpellIds   sorts connus (SK)
  * @param allegiance      son camp, que regardent les conditions Ps, Pa, PP et Pg
  */
 public record Wearer(Level level, int breedId, int genderId, long kamas, String name, Stats baseStats,
-                     Set<Integer> ongoingQuestIds, Set<Integer> fulfilledObjectiveIds, AllegianceView allegiance) {
+                     Set<Integer> ongoingQuestIds, Set<Integer> fulfilledObjectiveIds, Set<Integer> finishedQuestIds,
+                     Set<Integer> knownSpellIds, AllegianceView allegiance) {
 
     public Wearer {
         Objects.requireNonNull(level, "level");
@@ -26,23 +30,32 @@ public record Wearer(Level level, int breedId, int genderId, long kamas, String 
         Objects.requireNonNull(allegiance, "allegiance");
         ongoingQuestIds = Set.copyOf(ongoingQuestIds);
         fulfilledObjectiveIds = Set.copyOf(fulfilledObjectiveIds);
+        finishedQuestIds = Set.copyOf(finishedQuestIds);
+        knownSpellIds = Set.copyOf(knownSpellIds);
     }
 
     /** Personnage neutre, sans quête en cours. */
     public Wearer(Level level, int breedId, int genderId, long kamas, String name, Stats baseStats) {
-        this(level, breedId, genderId, kamas, name, baseStats, Set.of(), Set.of(),
+        this(level, breedId, genderId, kamas, name, baseStats, Set.of(), Set.of(), Set.of(), Set.of(),
                 AllegianceView.of(Allegiance.NEUTRAL));
     }
 
-    /** Le même personnage, avec ces quêtes en cours, dont voici les objectifs déjà remplis. */
-    public Wearer withOngoingQuests(Set<Integer> questIds, Set<Integer> objectiveIds) {
-        return new Wearer(level, breedId, genderId, kamas, name, baseStats, questIds, objectiveIds, allegiance);
+    /** Le même personnage, avec ces quêtes en cours, dont voici les objectifs déjà remplis, et ces quêtes terminées. */
+    public Wearer withQuests(Set<Integer> ongoing, Set<Integer> objectiveIds, Set<Integer> finished) {
+        return new Wearer(level, breedId, genderId, kamas, name, baseStats, ongoing, objectiveIds, finished,
+                knownSpellIds, allegiance);
+    }
+
+    /** Le même personnage, qui connaît ces sorts. */
+    public Wearer withSpells(Set<Integer> spellIds) {
+        return new Wearer(level, breedId, genderId, kamas, name, baseStats, ongoingQuestIds, fulfilledObjectiveIds,
+                finishedQuestIds, spellIds, allegiance);
     }
 
     /** Le même personnage, dans ce camp. */
     public Wearer withAllegiance(AllegianceView view) {
         return new Wearer(level, breedId, genderId, kamas, name, baseStats, ongoingQuestIds,
-                fulfilledObjectiveIds, view);
+                fulfilledObjectiveIds, finishedQuestIds, knownSpellIds, view);
     }
 
     /** Personnage dont on ne connaît que le niveau : aucune classe, aucun sexe, aucune caractéristique. */
@@ -55,10 +68,11 @@ public record Wearer(Level level, int breedId, int genderId, long kamas, String 
      *
      * @param equipment        bonus de l'équipement
      * @param ownedTemplateIds objets portés ou dans le sac
+     * @param souls            nombre d'âmes de chaque espèce dans ses pierres
      */
-    public ConditionSubject with(Stats equipment, Set<Integer> ownedTemplateIds) {
+    public ConditionSubject with(Stats equipment, Set<Integer> ownedTemplateIds, Map<Integer, Integer> souls) {
         return new ConditionSubject(level.value(), breedId, genderId, kamas, name, baseStats,
                 baseStats.plus(equipment), ownedTemplateIds, ongoingQuestIds, fulfilledObjectiveIds,
-                allegiance);
+                finishedQuestIds, knownSpellIds, souls, allegiance);
     }
 }

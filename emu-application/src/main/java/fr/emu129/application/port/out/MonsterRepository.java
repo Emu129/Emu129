@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
@@ -15,6 +16,9 @@ public interface MonsterRepository {
     int countMonsters();
 
     Map<Integer, MonsterTemplate> findMonsters(Collection<Integer> ids);
+
+    /** Parmi ces espèces, celles dont l'âme ne se capture pas. */
+    Set<Integer> findUncapturable(Collection<Integer> ids);
 
     Optional<MapMonsterRules> findRules(int mapId);
 

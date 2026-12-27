@@ -71,9 +71,13 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.fight.challenge.ChallengeType;
@@ -304,6 +308,64 @@ class FightServiceTest {
                 new SpellCasting.Event.Died(-2));
         assertThat(received(connection, GameNotification.FightEnded.class)).hasSize(1);
         assertThat(fights.isFighting(player.id())).isFalse();
+    }
+
+    /** Le sort seul ne suffit pas : il faut une pierre en main, assez puissante pour le plus fort du groupe. */
+    @Test
+    void theSoulsOfTheDefeatedGroupFillTheStoneInHand() {
+        InMemoryItemTemplates stones = new InMemoryItemTemplates().save(soulStone(FULL_STONE, 85));
+        fights.captureSoulsWith(new SoulArena(presence, inventories, stones, monsters, maps, populations));
+        captureSoulsWith(new ItemEffect(SoulStone.CAPTURE_EFFECT, 100, 103));
+        assertThat(inventories.of(player.id()).items()).as("level 4 is too much for a power of 3")
+                .extracting(item -> item.template().id()).containsExactly(EMPTY_STONE);
+    }
+
+    @Test
+    void aStoneStrongEnoughIsReplacedByAFullOne() {
+        InMemoryItemTemplates stones = new InMemoryItemTemplates().save(soulStone(FULL_STONE, 85));
+        fights.captureSoulsWith(new SoulArena(presence, inventories, stones, monsters, maps, populations));
+        captureSoulsWith(new ItemEffect(SoulStone.CAPTURE_EFFECT, 100, 150));
+
+        assertThat(inventories.of(player.id()).items()).extracting(item -> item.template().id())
+                .containsExactly(FULL_STONE);
+        assertThat(inventories.of(player.id()).souls()).isEqualTo(Map.of(LARVA.id(), 2));
+        assertThat(received(connection, GameNotification.FightEnded.class).getFirst().results().getFirst().reward()
+                .items()).containsKey(FULL_STONE);
+    }
+
+    @Test
+    void someSoulsAreNeverCaptured() {
+        monsters.saveUncapturable(LARVA.id());
+        InMemoryItemTemplates stones = new InMemoryItemTemplates().save(soulStone(FULL_STONE, 85));
+        fights.captureSoulsWith(new SoulArena(presence, inventories, stones, monsters, maps, populations));
+        captureSoulsWith(new ItemEffect(SoulStone.CAPTURE_EFFECT, 100, 150));
+
+        assertThat(inventories.of(player.id()).items()).extracting(item -> item.template().id())
+                .containsExactly(EMPTY_STONE);
+    }
+
+    private static final int EMPTY_STONE = 9686;
+    private static final int FULL_STONE = 7010;
+
+    private static ItemTemplate soulStone(int id, int type, ItemEffect... effects) {
+        return new ItemTemplate(id, "Pierre d'âme", type, ItemSuperType.WEAPON, 1, 1, 1, List.of(effects));
+    }
+
+    /** Gagne un combat, le sort de capture lancé et cette pierre en main. */
+    private void captureSoulsWith(ItemEffect power) {
+        combatData.save(new Spell(413, "Capture d'âmes", List.of(new SpellLevel(413, 1, 1, 2,
+                new SpellLevel.CastRange(0, 0, false, false, false, false), 0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(750, 1, 0, 0, 3, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
+                Set.of()))));
+        spellbooks.save(player.id(), new Spellbook(List.of(new SpellSlot(413, 1, 1))));
+        inventories.give(player.id(), soulStone(EMPTY_STONE, 83, power), 1, List.of(power));
+        Inventory bag = inventories.of(player.id());
+        assertThat(bag.move(bag.items().getFirst().id(), Optional.of(EquipmentSlot.WEAPON), player.wearer()))
+                .isInstanceOfSatisfying(Inventory.MoveResult.Moved.class,
+                        moved -> inventories.apply(player.id(), bag, moved.changes()));
+        startOnStoredPlaces();
+        assertThat(fights.castSpell(player.id(), 413, 200)).isTrue();
+        assertThat(fights.winFight(player.id())).isTrue();
     }
 
     @Test

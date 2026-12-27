@@ -101,7 +101,7 @@ class ItemConditionsTest {
     private static ConditionSubject aligned(AllegianceView allegiance) {
         Stats none = Stats.of(Map.of());
         return new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(), Set.of(),
-                allegiance);
+                Set.of(), Set.of(), Map.of(), allegiance);
     }
 
     @Test
@@ -120,11 +120,26 @@ class ItemConditionsTest {
     void dialogsLookAtTheObjectivesAlreadyFulfilled() {
         Stats none = Stats.of(Map.of());
         ConditionSubject halfway = new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(112),
-                Set.of(2950), AllegianceView.of(Allegiance.NEUTRAL));
+                Set.of(2950), Set.of(), Set.of(), Map.of(), AllegianceView.of(Allegiance.NEUTRAL));
 
         assertThat(ItemConditions.parse("Qo=2950").isMetBy(halfway)).isTrue();
         assertThat(ItemConditions.parse("Qo=2950&Qo=2951").isMetBy(halfway)).isFalse();
         assertThat(ItemConditions.parse("Qo!2951").isMetBy(halfway)).isTrue();
+    }
+
+    @Test
+    void dialogsLookAtFinishedQuestsKnownSpellsAndCarriedSouls() {
+        Stats none = Stats.of(Map.of());
+        ConditionSubject hunter = new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(445),
+                Set.of(), Set.of(440), Set.of(413), Map.of(153, 3, 119, 1), AllegianceView.of(Allegiance.NEUTRAL));
+
+        assertThat(ItemConditions.parse("Qf=440&SK=413").isMetBy(hunter)).isTrue();
+        assertThat(ItemConditions.parse("Qf=445").isMetBy(hunter)).as("still in progress").isFalse();
+        assertThat(ItemConditions.parse("Qf!439&SK!414").isMetBy(hunter)).isTrue();
+        assertThat(ItemConditions.parse("SC=119").isMetBy(hunter)).isTrue();
+        assertThat(ItemConditions.parse("Qa=445&(SC=153,3|Qo=2675)").isMetBy(hunter)).isTrue();
+        assertThat(ItemConditions.parse("SC=119,2").isMetBy(hunter)).as("one soul is missing").isFalse();
+        assertThat(ItemConditions.parse("SC!118").isMetBy(hunter)).isTrue();
     }
 
     @Test

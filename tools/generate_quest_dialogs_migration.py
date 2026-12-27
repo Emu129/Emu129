@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Génère les migrations des dialogues de quêtes : V75 (groupe world), V83 (cities), V85 (orders),
-V88 (advanced_bonta), V90 (advanced_brakmar) et V91 (dopples).
+V88 (advanced_bonta), V90 (advanced_brakmar), V91 (dopples)
+et V92 (souls).
 
 Les scripts de quête sont écrits à la main dans tools/quest_dialogs, d'après les textes du client et les quelques
 scripts publics StarLoco. Le générateur ajoute les questions et réponses manquantes, place les PNJ, puis vérifie que
@@ -27,7 +28,8 @@ has_column = lambda table, column: any(row[1] == column for row in q(f'PRAGMA ta
 conn.executescript(SCHEMA)
 conn.execute('PRAGMA foreign_keys = ON')
 TALK, SHOW, BRING, MAP, AREA, ONE_FIGHT, DEFEAT, RETURN, ESCORT = 1, 2, 3, 4, 5, 6, 7, 9, 10
-MILITIAMAN = 296
+MILITIAMAN, CAPTURE_CHANCE = 296, 705
+SOULS, KRALAMOURE_SOUL = 12, 9720
 lines, problems = [], []
 
 
@@ -177,6 +179,10 @@ plain = {answer: dict(script.PLAIN) for answer in offered - with_effects - set(s
 effects = {**script.effects, **plain}
 for table in ('cost_items', 'costs', 'effects', 'rewards', 'quests', 'fights', 'experience', 'jobs'):
     delete(f'dialog_answer_{table}', 'answer_id', set(effects))
+for table in ('compasses', 'alignments', 'quest_steps', 'order_exits', 'matching_fights'):
+    if has_column(f'dialog_answer_{table}', 'answer_id'):
+        delete(f'dialog_answer_{table}', 'answer_id',
+               set(effects) & {row[0] for row in q(f'SELECT answer_id FROM dialog_answer_{table}')})
 rows = sorted(effects.items())
 insert('dialog_answer_effects', 'answer_id, position, effect, next_question_id, map_id, cell_id',
        [(a, 0) + (('ASK_QUESTION', e['then'], None, None) if e['then'] else ('TELEPORT', None) + e['go'] if e['go']
@@ -200,6 +206,7 @@ insert('dialog_answer_quests', 'answer_id, position, action, quest_id, objective
 insert('dialog_answer_fights', 'answer_id, position, monster_id, grade',
        [(a, rank) + monster for a, e in rows for rank, monster in enumerate(e['fight'])])
 insert('dialog_answer_matching_fights', 'answer_id, monster_id', [(a, e['matching']) for a, e in rows if e['matching']])
+insert('dialog_answer_soul_deliveries', 'answer_id, npc_template_id', [(a, e['souls']) for a, e in rows if e['souls']])
 insert('npc_currencies', 'npc_template_id, item_template_id', sorted(script.currencies.items()))
 
 if script.answer_conditions:
@@ -223,12 +230,25 @@ insert('quest_specializations', 'quest_id, specialization_id', sorted(script.tri
 conditions = [name for name in script.GREETING_CONDITIONS if has_column('npc_quest_greetings', name)]
 scripted = {quest for entries in script.greetings.values() for _, quest, _, _, _ in entries}
 greeting_rows = []
+
+
+def mingled(known, added):
+    """À situation égale, les anciens accueils passent devant ; leur ordre entre eux ne change pas."""
+    ranks = {'VISITED': script.VISITED, 'ONGOING': script.STEP, 'AVAILABLE': script.OFFER, 'FINISHED': script.FINISHED}
+    ranked, rank = [], script.DONE
+    for entry in known:
+        done = entry[2] == 'VISITED' and entry[4].get('finished_quest_id')
+        rank = max(rank, script.DONE if done else ranks.get(entry[2], script.VISITED))
+        ranked.append((rank,) + entry[1:])
+    return sorted(ranked + added, key=lambda entry: entry[0])
+
+
 for npc, entries in sorted(script.greetings.items()):
     kept = [(script.STEP, quest, situation, question, dict(zip(conditions, rest)))
             for quest, situation, question, *rest in q(
                 f"SELECT quest_id, situation, question_id, {', '.join(conditions)} FROM npc_quest_greetings "
                 'WHERE npc_template_id = ? ORDER BY position', npc) if quest not in scripted]
-    ordered = sorted(entries, key=lambda entry: entry[0]) + kept
+    ordered = mingled(kept, entries) if npc in script.mingling else sorted(entries, key=lambda entry: entry[0]) + kept
     greeting_rows += [(npc, rank, quest, situation, question) + tuple(found.get(name) for name in conditions)
                       for rank, (_, quest, situation, question, found) in enumerate(ordered)]
 delete('npc_quest_greetings', 'npc_template_id', set(script.greetings))
@@ -272,6 +292,12 @@ for npc, item in script.sales:
     if (npc, item) not in sold:
         insert('npc_sales', 'npc_template_id, position, item_template_id', [(npc, rank_of.get(npc, 0), item)])
         rank_of[npc] = rank_of.get(npc, 0) + 1
+
+for stone, (chance, power) in sorted(script.soul_powers.items()):
+    lines.append(f'UPDATE item_template_effects SET min_value = {chance}, max_value = {chance + power} '
+                 f'WHERE template_id = {stone} AND effect_id = {CAPTURE_CHANCE};')
+if script.uncapturable:
+    lines.append(f"UPDATE monsters SET capturable = 0 WHERE id IN ({', '.join(map(str, sorted(script.uncapturable)))});")
 
 for monster, rows in sorted(script.graded.items()):
     known = dict(q('SELECT 0, MAX(grade) FROM monster_grades WHERE monster_id = ?', monster))[0]
@@ -340,6 +366,8 @@ while waiting:
         if after and after not in reachable:
             reachable.add(after)
             waiting.append(after)
+if script.soul_powers:
+    sources.add(KRALAMOURE_SOUL)  # sa pierre se remplit en le battant
 completed_by = defaultdict(set)
 for answer, objective in q('SELECT answer_id, objective_id FROM dialog_answer_quests WHERE objective_id IS NOT NULL'):
     completed_by[objective].add(answer)
@@ -363,6 +391,9 @@ for quest in sorted(scripted):
                 problems.append(f'{what} : objet {item} introuvable')
             if not q('SELECT 1 FROM quest_objective_maps WHERE objective_id = ?', objective):
                 problems.append(f'{what} : aucune carte')
+        elif kind == SOULS:
+            if not q('SELECT answer_id FROM dialog_answer_soul_deliveries WHERE npc_template_id = ?', npc):
+                problems.append(f"{what} : aucune réponse ne lui donne d'âmes")
         elif kind in (ONE_FIGHT, DEFEAT) or monster:
             if monster not in fought:
                 problems.append(f'{what} : monstre {monster} introuvable')

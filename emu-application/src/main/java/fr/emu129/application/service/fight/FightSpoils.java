@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
@@ -37,6 +38,7 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.challenge.FightChallenges;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 
@@ -60,6 +62,7 @@ final class FightSpoils {
     private volatile BiPredicate<CharacterId, MonsterLoot.Drop> dropConditions = (character, drop) -> false;
     private volatile GuildExperience guildExperience = GuildExperience.NONE;
     private volatile MountHunt mountHunt = MountHunt.NONE;
+    private volatile SoulHunt soulHunt = SoulHunt.NONE;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
 
     /** @param riderExperience part de l'expérience des vainqueurs que prend la dragodinde qu'ils chevauchent */
@@ -99,6 +102,29 @@ final class FightSpoils {
     /** @param hunt la capture des dragodindes sauvages par les vainqueurs qui apprivoisent */
     void captureMountsWith(MountHunt hunt) {
         this.mountHunt = Objects.requireNonNull(hunt, "hunt");
+    }
+
+    /** @param hunt la capture des âmes du groupe vaincu */
+    void captureSoulsWith(SoulHunt hunt) {
+        this.soulHunt = Objects.requireNonNull(hunt, "hunt");
+    }
+
+    /** Une seule pierre se remplit par combat : les vainqueurs tentent leur chance dans un ordre au hasard. */
+    private void captureSouls(RunningFight running, List<Fighter> winners, List<SoulStone.Soul> souls,
+                              Map<Long, FightRewards.Reward> shown) {
+        Fight fight = running.fight();
+        List<Fighter> hunters = new ArrayList<>(winners);
+        hunters.removeIf(winner -> fight.soulCapture(winner.id()).isEmpty());
+        Collections.shuffle(hunters, random);
+        for (Fighter hunter : hunters) {
+            OptionalInt stone = soulHunt.tryCapture(new CharacterId(hunter.id()),
+                    fight.soulCapture(hunter.id()).orElseThrow(), running.map().id(), souls, random);
+            if (stone.isPresent()) {
+                shown.merge(hunter.id(), FightRewards.Reward.NONE.with(stone.getAsInt()),
+                        (reward, captured) -> reward.with(stone.getAsInt()));
+                return;
+            }
+        }
     }
 
     /** Une seule dragodinde est capturée par combat : les vainqueurs tentent leur chance dans un ordre au hasard. */
@@ -149,6 +175,8 @@ final class FightSpoils {
             }
             reward.items().forEach((templateId, quantity) -> gifts.giveItem(id, templateId, quantity, false));
         }));
+        FightSteps.attempt("soul capture", () -> captureSouls(running, winners, remains.defeated().stream()
+                .map(defeated -> new SoulStone.Soul(defeated.monsterId(), defeated.level())).toList(), shown));
         winners.forEach(winner -> victoryListeners.forEach(listener -> FightSteps.attempt(
                 "victory of fighter " + winner.id(),
                 () -> listener.accept(new CharacterId(winner.id()), Map.copyOf(defeatedSpecies)))));

@@ -3,9 +3,12 @@ package fr.emu129.application.fake;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.domain.monster.FixedMonsterGroup;
@@ -16,6 +19,7 @@ public final class InMemoryMonsterRepository implements MonsterRepository {
 
     private final Map<Integer, MonsterTemplate> monsters = new HashMap<>();
     private final Map<Integer, MapMonsterRules> rules = new HashMap<>();
+    private final Set<Integer> uncapturable = new HashSet<>();
     private final List<FixedMonsterGroup> fixedGroups = new ArrayList<>();
 
     @Override
@@ -32,6 +36,15 @@ public final class InMemoryMonsterRepository implements MonsterRepository {
             }
         });
         return found;
+    }
+
+    @Override
+    public Set<Integer> findUncapturable(Collection<Integer> ids) {
+        return ids.stream().filter(uncapturable::contains).collect(Collectors.toUnmodifiableSet());
+    }
+
+    public void saveUncapturable(int monsterId) {
+        uncapturable.add(monsterId);
     }
 
     @Override

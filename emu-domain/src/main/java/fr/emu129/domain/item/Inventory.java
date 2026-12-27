@@ -3,6 +3,7 @@ package fr.emu129.domain.item;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -95,6 +96,21 @@ public final class Inventory {
                 .filter(item -> !item.isEquipped() && item.template().id() == templateId)
                 .mapToInt(Item::quantity)
                 .sum();
+    }
+
+    /** Nombre d'âmes de chaque espèce dans ses pierres d'âme. */
+    public Map<Integer, Integer> souls() {
+        return SoulStone.soulsCarried(items);
+    }
+
+    /**
+     * Les pierres à donner pour fournir ces âmes.
+     *
+     * @param wanted nombre d'âmes demandées de chaque espèce
+     * @return nombre d'exemplaires à donner de chaque pierre
+     */
+    public Map<ItemId, Integer> stonesFor(Map<Integer, Integer> wanted) {
+        return SoulStone.toHandOver(items, wanted);
     }
 
     /** Range de nouveaux exemplaires dans le sac, sur une pile identique s'il y en a une. */
@@ -235,7 +251,7 @@ public final class Inventory {
     private ConditionSubject subject(Wearer wearer, Predicate<Item> keptEquipment) {
         Stats equipment = statsOf(items.stream().filter(Item::isEquipped).filter(keptEquipment).toList());
         Set<Integer> owned = items.stream().map(item -> item.template().id()).collect(Collectors.toSet());
-        return wearer.with(equipment, owned);
+        return wearer.with(equipment, owned, SoulStone.soulsCarried(items));
     }
 
     /** Range dans le sac tout ce qui est porté, en empilant les exemplaires identiques ; une friandise mangée reste. */

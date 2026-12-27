@@ -897,6 +897,12 @@ public final class Fight {
                 .mapToInt(effect -> ((Buff.Effect.Taming) effect).percent()).max();
     }
 
+    /** Ce que sa capture d'âmes en cours ajoute, en pour cent, aux chances de sa pierre ; vide s'il ne capture pas. */
+    public OptionalInt soulCapture(long fighterId) {
+        return buffs(fighterId).stream().map(Buff::effect).filter(Buff.Effect.SoulCapture.class::isInstance)
+                .mapToInt(effect -> ((Buff.Effect.SoulCapture) effect).percent()).max();
+    }
+
     /**
      * Ce que le combat compte d'après les effets (invocations, échecs critiques, dommages et réductions physiques ou
      * magiques) : ses effets en cours plus ce que donne son équipement.

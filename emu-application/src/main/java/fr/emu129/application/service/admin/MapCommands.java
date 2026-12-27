@@ -21,10 +21,12 @@ import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.fight.SoulArena;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
+import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
@@ -67,9 +69,47 @@ public final class MapCommands {
 
     /** MOBSPAWN &lt;monstre&gt;[:niveau] … : groupe temporaire sur la cellule du maître du jeu. */
     ConsoleReply spawnGroup(OnlinePlayer admin, List<String> arguments) {
-        String usage = "Usage : MOBSPAWN <monstre>[:niveau] … (1 à " + MAX_GROUP_SIZE + " monstres), ex. MOBSPAWN 31 31:4 34";
+        List<MonsterGroup.Member> members;
+        try {
+            members = membersOf("MOBSPAWN", arguments);
+        } catch (IllegalArgumentException refused) {
+            return error(refused.getMessage());
+        }
+        Optional<GameMap> map = maps.findById(admin.mapId());
+        if (map.isEmpty()) {
+            return error("Ta carte est introuvable.");
+        }
+        populations.of(map.get());
+        MonsterGroup group = populations.addMonsterGroup(map.get(), admin.cellId(), Orientation.DEFAULT, members, true);
+        tellMap(admin.mapId(), new GameNotification.InhabitantsAppeared(List.of(), List.of(group)));
+        return ConsoleReply.of(ConsoleLine.success("Groupe temporaire posé cellule " + admin.cellId() + " : "
+                + describe(members) + ". Il disparaît au prochain MOBRELOAD ou redémarrage."));
+    }
+
+    /** SOULSTONE &lt;monstre&gt;[:niveau] … : une pierre d'âme pleine, comme si ce groupe venait d'être capturé. */
+    ConsoleReply giveSoulStone(OnlinePlayer admin, List<String> arguments, SoulArena souls) {
+        List<MonsterGroup.Member> members;
+        try {
+            members = membersOf("SOULSTONE", arguments);
+        } catch (IllegalArgumentException refused) {
+            return error(refused.getMessage());
+        }
+        souls.giveStone(admin.character().id(), members.stream()
+                .map(member -> new SoulStone.Soul(member.monster().id(), member.level())).toList());
+        return ConsoleReply.of(ConsoleLine.success("Pierre d'âme reçue : " + describe(members) + "."));
+    }
+
+    private static String describe(List<MonsterGroup.Member> members) {
+        return members.stream().map(member -> member.monster().name() + " (" + member.monster().id() + ") niv. "
+                + member.level()).collect(Collectors.joining(", "));
+    }
+
+    /** @throws IllegalArgumentException si ces arguments ne décrivent pas un groupe, avec ce qu'il faut en dire */
+    private List<MonsterGroup.Member> membersOf(String command, List<String> arguments) {
+        String usage = "Usage : " + command + " <monstre>[:niveau] … (1 à " + MAX_GROUP_SIZE + " monstres), ex. "
+                + command + " 31 31:4 34";
         if (arguments.isEmpty() || arguments.size() > MAX_GROUP_SIZE) {
-            return error(usage);
+            throw new IllegalArgumentException(usage);
         }
         List<int[]> wanted = new ArrayList<>();
         for (String argument : arguments) {
@@ -77,13 +117,9 @@ public final class MapCommands {
             Optional<Integer> monsterId = number(parts[0]);
             Optional<Integer> level = parts.length == 2 ? number(parts[1]) : Optional.of(-1);
             if (parts.length > 2 || monsterId.isEmpty() || level.isEmpty()) {
-                return error(usage);
+                throw new IllegalArgumentException(usage);
             }
             wanted.add(new int[] {monsterId.get(), level.get()});
-        }
-        Optional<GameMap> map = maps.findById(admin.mapId());
-        if (map.isEmpty()) {
-            return error("Ta carte est introuvable.");
         }
         Map<Integer, MonsterTemplate> templates = monsters.findMonsters(
                 wanted.stream().map(entry -> entry[0]).collect(Collectors.toSet()));
@@ -91,21 +127,15 @@ public final class MapCommands {
         for (int[] entry : wanted) {
             MonsterTemplate monster = templates.get(entry[0]);
             if (monster == null || monster.levels().isEmpty()) {
-                return error("Aucun monstre numéro " + entry[0] + ".");
+                throw new IllegalArgumentException("Aucun monstre numéro " + entry[0] + ".");
             }
             if (entry[1] >= 0 && !monster.hasLevel(entry[1])) {
-                return error(describe(monster) + " n'existe qu'aux niveaux " + levels(monster) + ".");
+                throw new IllegalArgumentException(describe(monster) + " n'existe qu'aux niveaux " + levels(monster) + ".");
             }
             int level = entry[1] >= 0 ? entry[1] : monster.levels().get(random.nextInt(monster.levels().size()));
             members.add(new MonsterGroup.Member(monster, level));
         }
-        populations.of(map.get());
-        MonsterGroup group = populations.addMonsterGroup(map.get(), admin.cellId(), Orientation.DEFAULT, members, true);
-        tellMap(admin.mapId(), new GameNotification.InhabitantsAppeared(List.of(), List.of(group)));
-        return ConsoleReply.of(ConsoleLine.success("Groupe temporaire posé cellule " + admin.cellId() + " : "
-                + members.stream().map(member -> member.monster().name() + " (" + member.monster().id() + ") niv. "
-                        + member.level()).collect(Collectors.joining(", "))
-                + ". Il disparaît au prochain MOBRELOAD ou redémarrage."));
+        return members;
     }
 
     /** NPCADD &lt;pnj&gt; [orientation] : PNJ enregistré sur la cellule du maître du jeu. */

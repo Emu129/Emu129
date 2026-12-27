@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /** Ce qu'il faut pour jouer une quête comme un client, sur la vraie base monde : PNJ, dialogues, combats, journal. */
 abstract class QuestPlaythroughTest extends EndToEndTest {
 
-    private static final int START_MAP = 7411;
+    protected static final int START_MAP = 7411;
 
     protected final JdbcTemplate world = database("world.db");
 

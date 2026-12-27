@@ -1,5 +1,6 @@
 package fr.emu129.application.service.quest;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -52,12 +53,19 @@ public final class Quests implements QuestJournalUseCase {
     private final Progressions progressions;
     private final Gifts gifts;
     private final Inventories inventories;
+    private final Clock clock;
     private final Spellbooks spellbooks;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
     private BiPredicate<OnlinePlayer, ItemConditions> conditions = (player, asked) -> true;
 
     public Quests(QuestRepository quests, CharacterQuestRepository progress, PresenceRegistry presence,
                   Progressions progressions, Gifts gifts, Inventories inventories, Spellbooks spellbooks) {
+        this(quests, progress, presence, progressions, gifts, inventories, spellbooks, Clock.systemUTC());
+    }
+
+    /** @param clock heure à laquelle une quête se termine, pour celles qui se refont */
+    public Quests(QuestRepository quests, CharacterQuestRepository progress, PresenceRegistry presence,
+                  Progressions progressions, Gifts gifts, Inventories inventories, Spellbooks spellbooks, Clock clock) {
         this.quests = Objects.requireNonNull(quests, "quests");
         this.progress = Objects.requireNonNull(progress, "progress");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -65,6 +73,7 @@ public final class Quests implements QuestJournalUseCase {
         this.gifts = Objects.requireNonNull(gifts, "gifts");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     /** @param check vrai si ce joueur remplit les conditions d'un accueil */
@@ -101,6 +110,13 @@ public final class Quests implements QuestJournalUseCase {
         return progress.load(characterId).stream().filter(found -> found.questId() == questId).findFirst();
     }
 
+    /** Où il en est ; vide aussi quand il peut recommencer la quête, comme s'il ne l'avait jamais faite. */
+    private Optional<QuestProgress> standing(CharacterId characterId, int questId) {
+        return find(characterId, questId)
+                .filter(current -> current.ongoing() || quests.findQuest(questId)
+                        .filter(quest -> quest.canRestart(current, clock.instant())).isEmpty());
+    }
+
     /** La quête telle que la voit ce personnage : certains objectifs sont réservés à une classe. */
     private Optional<Quest> questFor(CharacterId characterId, int questId) {
         Optional<Quest> quest = quests.findQuest(questId);
@@ -118,13 +134,13 @@ public final class Quests implements QuestJournalUseCase {
     }
 
     /**
-     * Commence une quête qu'il n'a jamais commencée.
+     * Commence une quête qu'il n'a jamais commencée, ou qu'il est temps de refaire.
      *
      * @return faux si la quête n'existe pas, ou s'il l'a déjà commencée ou terminée
      */
     public boolean start(CharacterId characterId, int questId) {
         Optional<Quest> quest = questFor(characterId, questId);
-        if (quest.isEmpty() || find(characterId, questId).isPresent()) {
+        if (quest.isEmpty() || standing(characterId, questId).isPresent()) {
             return false;
         }
         progress.save(characterId, QuestProgress.start(quest.get()));
@@ -174,7 +190,7 @@ public final class Quests implements QuestJournalUseCase {
                 .map(QuestGreeting::questId)
                 .collect(Collectors.toUnmodifiableSet()));
         for (QuestGreeting greeting : greetings) {
-            Optional<QuestProgress> current = find(characterId, greeting.questId());
+            Optional<QuestProgress> current = standing(characterId, greeting.questId());
             boolean matches = concerns(greeting.audience(), characterId, current, mapId) && switch (greeting.when()) {
                 case VISITED -> visited.contains(greeting.questId());
                 case AVAILABLE -> current.isEmpty() && questFor(characterId, greeting.questId()).isPresent();
@@ -390,7 +406,8 @@ public final class Quests implements QuestJournalUseCase {
         if (advance.isEmpty()) {
             return false;
         }
-        progress.save(characterId, advance.get().progress());
+        QuestProgress after = advance.get().progress();
+        progress.save(characterId, after.finished() ? after.finishedOn(clock.instant()) : after);
         advance.get().finishedStep().ifPresent(step -> reward(characterId, step.reward()));
         notify(characterId, advance.get().questFinished()
                 ? new GameNotification.QuestFinished(quest.id())
@@ -412,7 +429,9 @@ public final class Quests implements QuestJournalUseCase {
         }
     }
 
-    private void reward(CharacterId characterId, QuestReward reward) {
+    private void reward(CharacterId characterId, QuestReward promised) {
+        QuestReward reward = promised.at(presence.find(characterId)
+                .map(player -> player.character().level().value()).orElse(1));
         giveExperience(characterId, reward.experience());
         if (reward.kamas() > 0) {
             gifts.giveKamas(characterId, reward.kamas());

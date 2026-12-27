@@ -50,6 +50,32 @@ CREATE TABLE dialog_answer_order_exits (
 ALTER TABLE quest_objectives ADD COLUMN found_item_id INTEGER REFERENCES item_templates (id);
 """),
     'advanced_brakmar': (('advanced_brakmar',), "Suite des quêtes de la milice de Brâkmar (EMU129-200)", ''),
+    'dopples': (('dopples',), 'Dopeuls des temples et échange de leurs doplons (EMU129-194)', """\
+-- Quêtes qui se refont, ce nombre d'heures après les avoir finies.
+CREATE TABLE quest_repeats (
+    quest_id INTEGER NOT NULL PRIMARY KEY REFERENCES quests (id),
+    hours    INTEGER NOT NULL CHECK (hours >= 0)
+);
+-- Expérience et kamas qui s'ajoutent à la récompense d'une étape à partir de ce niveau, jusqu'à la part suivante.
+CREATE TABLE quest_step_level_rewards (
+    step_id    INTEGER NOT NULL REFERENCES quest_steps (id),
+    min_level  INTEGER NOT NULL CHECK (min_level >= 0),
+    experience BIGINT  NOT NULL CHECK (experience >= 0),
+    kamas      BIGINT  NOT NULL CHECK (kamas >= 0),
+    PRIMARY KEY (step_id, min_level)
+);
+-- Monstre que la réponse fait combattre, dans le grade qui convient au niveau du joueur.
+CREATE TABLE dialog_answer_matching_fights (
+    answer_id  INTEGER NOT NULL PRIMARY KEY REFERENCES dialog_answers (id),
+    monster_id INTEGER NOT NULL REFERENCES monsters (id)
+);
+-- Objet qui sert de monnaie à un PNJ, et nombre de ces pièces que coûte une réponse.
+CREATE TABLE npc_currencies (
+    npc_template_id  INTEGER NOT NULL PRIMARY KEY REFERENCES npc_templates (id),
+    item_template_id INTEGER NOT NULL REFERENCES item_templates (id)
+);
+ALTER TABLE dialog_answer_costs ADD COLUMN own_currency INTEGER NOT NULL DEFAULT 0;
+"""),
 }
 
 

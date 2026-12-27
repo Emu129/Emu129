@@ -2,6 +2,7 @@ package fr.emu129.application.service.quest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -596,6 +597,32 @@ class QuestsTest {
         talk.startDialog(player.id(), actorOf(WELCOME_NPC));
         assertThat(talk.answer(player.id(), 3706, 3335))
                 .isEqualTo(new DialogStep.FightRequested(List.of(new SummonedMonster(1002, 2))));
+    }
+
+    @Test
+    void aDailyQuestIsOfferedAgainOnceTheDelayIsOverAndPaysByLevel() {
+        TestClock clock = new TestClock();
+        Quests daily = new Quests(questData, saved, presence, progressions, gifts, inventories, spellbooks, clock);
+        questData.save(new Quest(920, List.of(new QuestStep(921, List.of(QuestObjective.defeat(9211, TOFU, 1)),
+                        new QuestReward(0, 0, List.of(), List.of(), List.of(new QuestReward.ByLevel(1, 0, 40),
+                                new QuestReward.ByLevel(50, 0, 900))))), Optional.of(Duration.ofHours(23))))
+                .greet(TRAINER_NPC, new QuestGreeting(920, QuestGreeting.When.AVAILABLE, 3710))
+                .greet(TRAINER_NPC, new QuestGreeting(920, QuestGreeting.When.FINISHED, 3711));
+
+        assertThat(daily.start(player.id(), 920)).isTrue();
+        assertThat(daily.start(player.id(), 920)).as("already ongoing").isFalse();
+        daily.monstersDefeated(player.id(), Map.of(TOFU, 1));
+        assertThat(inventories.kamasOf(player.id())).contains(new Kamas(40));
+
+        clock.advance(Duration.ofHours(22));
+        assertThat(daily.greetingFor(player.id(), TRAINER_NPC, MAP)).hasValue(3711);
+        assertThat(daily.start(player.id(), 920)).as("too early").isFalse();
+
+        clock.advance(Duration.ofHours(1));
+        assertThat(daily.greetingFor(player.id(), TRAINER_NPC, MAP)).hasValue(3710);
+        assertThat(daily.start(player.id(), 920)).isTrue();
+        daily.monstersDefeated(player.id(), Map.of(TOFU, 1));
+        assertThat(inventories.kamasOf(player.id())).contains(new Kamas(80));
     }
 
     @Test

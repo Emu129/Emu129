@@ -1,8 +1,10 @@
 package fr.emu129.infrastructure.persistence;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -24,11 +26,12 @@ public final class JdbcCharacterQuestRepository implements CharacterQuestReposit
     @Override
     public List<QuestProgress> load(CharacterId characterId) {
         return jdbc.sql("""
-                        SELECT quest_id, step_id, completed_objectives, finished FROM character_quests
+                        SELECT quest_id, step_id, completed_objectives, finished, finished_at FROM character_quests
                         WHERE character_id = ? ORDER BY position""")
                 .param(characterId.value())
                 .query((row, rowNumber) -> new QuestProgress(row.getInt("quest_id"), row.getInt("step_id"),
-                        objectives(row.getString("completed_objectives")), row.getBoolean("finished")))
+                        objectives(row.getString("completed_objectives")), row.getBoolean("finished"),
+                        moment(row.getLong("finished_at"))))
                 .list();
     }
 
@@ -37,18 +40,21 @@ public final class JdbcCharacterQuestRepository implements CharacterQuestReposit
         String completed = progress.completedObjectives().stream().sorted().map(String::valueOf)
                 .collect(Collectors.joining(","));
         int updated = jdbc.sql("""
-                        UPDATE character_quests SET step_id = ?, completed_objectives = ?, finished = ?
+                        UPDATE character_quests SET step_id = ?, completed_objectives = ?, finished = ?,
+                            finished_at = ?
                         WHERE character_id = ? AND quest_id = ?""")
-                .params(progress.stepId(), completed, progress.finished(), characterId.value(), progress.questId())
+                .params(progress.stepId(), completed, progress.finished(), millis(progress),
+                        characterId.value(), progress.questId())
                 .update();
         if (updated == 0) {
             jdbc.sql("""
                             INSERT INTO character_quests
-                                (character_id, quest_id, position, step_id, completed_objectives, finished)
-                            SELECT ?, ?, COALESCE(MAX(position) + 1, 0), ?, ?, ?
+                                (character_id, quest_id, position, step_id, completed_objectives, finished,
+                                 finished_at)
+                            SELECT ?, ?, COALESCE(MAX(position) + 1, 0), ?, ?, ?, ?
                             FROM character_quests WHERE character_id = ?""")
                     .params(characterId.value(), progress.questId(), progress.stepId(), completed,
-                            progress.finished(), characterId.value())
+                            progress.finished(), millis(progress), characterId.value())
                     .update();
         }
     }
@@ -58,6 +64,15 @@ public final class JdbcCharacterQuestRepository implements CharacterQuestReposit
         return jdbc.sql("DELETE FROM character_quests WHERE character_id = ? AND quest_id = ?")
                 .params(characterId.value(), questId)
                 .update() > 0;
+    }
+
+    /** Millisecondes depuis 1970 ; 0 tant que la quête n'est pas finie. */
+    private static long millis(QuestProgress progress) {
+        return progress.finishedAt().map(Instant::toEpochMilli).orElse(0L);
+    }
+
+    private static Optional<Instant> moment(long millis) {
+        return millis == 0 ? Optional.empty() : Optional.of(Instant.ofEpochMilli(millis));
     }
 
     private static Set<Integer> objectives(String text) {

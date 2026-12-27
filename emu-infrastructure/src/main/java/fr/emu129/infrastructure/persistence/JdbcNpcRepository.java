@@ -160,9 +160,13 @@ public final class JdbcNpcRepository implements NpcRepository {
                 id));
         actions.addAll(jdbc.query("SELECT step_id FROM dialog_answer_quest_steps WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.MoveToStep(row.getInt("step_id")), id));
-        List<SummonedMonster> summoned = jdbc.query("""
+        List<SummonedMonster> summoned = new ArrayList<>(jdbc.query("""
                 SELECT monster_id, grade FROM dialog_answer_fights WHERE answer_id = ? ORDER BY position""",
-                (row, rowNumber) -> new SummonedMonster(row.getInt("monster_id"), row.getInt("grade")), id);
+                (row, rowNumber) -> new SummonedMonster(row.getInt("monster_id"), row.getInt("grade")), id));
+        jdbc.query("SELECT monster_id FROM dialog_answer_matching_fights WHERE answer_id = ?",
+                row -> {
+                    summoned.add(SummonedMonster.matching(row.getInt("monster_id")));
+                }, id);
         if (!summoned.isEmpty()) {
             actions.add(new AnswerAction.StartFight(summoned));
         }
@@ -194,10 +198,11 @@ public final class JdbcNpcRepository implements NpcRepository {
                         row.getInt("quantity"), row.getInt("consumed") == 1),
                 answerId);
         return jdbc.query("""
-                        SELECT kamas, unless_owned_item_id, refused_question_id
+                        SELECT kamas, unless_owned_item_id, refused_question_id, own_currency
                         FROM dialog_answer_costs WHERE answer_id = ?""",
                         (row, rowNumber) -> (AnswerAction) new AnswerAction.Pay(row.getLong("kamas"), items,
-                                optional(row, "unless_owned_item_id"), optional(row, "refused_question_id")),
+                                optional(row, "unless_owned_item_id"), optional(row, "refused_question_id"),
+                                row.getInt("own_currency")),
                         answerId).stream()
                 .findFirst();
     }
@@ -239,6 +244,14 @@ public final class JdbcNpcRepository implements NpcRepository {
                             new MapPosition(row.getInt("target_map_id"), row.getInt("target_cell_id")));
                 },
                 mapId, questionId);
+    }
+
+    @Override
+    public OptionalInt findCurrency(int templateId) {
+        return jdbc.query("SELECT item_template_id FROM npc_currencies WHERE npc_template_id = ?",
+                        (row, rowNumber) -> row.getInt("item_template_id"), templateId).stream()
+                .mapToInt(Integer::intValue)
+                .findFirst();
     }
 
     @Override

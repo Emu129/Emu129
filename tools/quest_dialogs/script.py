@@ -23,9 +23,14 @@ open_recipes = []               # (compétence, objet, {ingrédient: quantité})
 recipes = []                    # (compétence de métier, objet, {ingrédient: quantité})
 new_items = []                  # objets que le client connaît et que la base n'a pas
 client_quests = []              # (quête, {étape: objectifs}), dont le client donne les noms et les récompenses
+repeats = {}                    # quête : heures à attendre, une fois finie, pour la refaire
+level_rewards = {}              # étape : [(niveau minimum, expérience, kamas)]
+currencies = {}                 # PNJ : objet qui lui sert de monnaie
+graded = {}                     # monstre : [caractéristiques de chaque grade]
 fighters = []                   # (monstre, points de vie par niveau)
 PLAIN = {'then': None, 'start': None, 'complete': (), 'give': (), 'take': (), 'kamas': 0, 'earn': 0, 'unless': None,
-         'refused': None, 'fight': (), 'go': None, 'raise_to': None, 'move_to': None, 'compass': None, 'leave_order': False}
+         'refused': None, 'fight': (), 'go': None, 'raise_to': None, 'move_to': None, 'compass': None, 'leave_order': False,
+         'own': 0, 'matching': None}
 CRAFTED = ('SELECT item_template_id FROM skills WHERE item_template_id IS NOT NULL UNION '
            'SELECT item_template_id FROM skill_recipes')
 
@@ -83,7 +88,8 @@ def say_only(question, *replies):
 
 
 def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0, earn=0, unless=None, refused=None,
-          fight=(), go=None, raise_to=None, move_to=None, compass=None, leave_order=False, when=None):
+          fight=(), go=None, raise_to=None, move_to=None, compass=None, leave_order=False, own=0,
+          matching=None, when=None):
     """
     Effets d'une réponse, qui ferme le dialogue sauf si une question la suit (then).
 
@@ -91,6 +97,7 @@ def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0,
     refuser ; refused : question posée à qui ne peut pas payer ; fight : [(monstre, grade)] ; go : (carte, cellule) ;
     start : une quête, ou plusieurs dont la première jamais commencée commence ; raise_to : (camp, niveau d'alignement) ;
     leave_order : vrai pour quitter son ordre ;
+    own : nombre de pièces à payer dans la monnaie du PNJ ; matching : monstre à combattre, au niveau du joueur ;
     move_to : étape où passe la quête en cours ; compass : carte montrée à la boussole ; when : condition pour la
     proposer
     """
@@ -99,7 +106,7 @@ def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0,
     effects[answer] = {'then': then, 'start': start, 'complete': tuple(complete), 'give': tuple(give),
                        'take': tuple(take), 'kamas': kamas, 'earn': earn, 'unless': unless, 'refused': refused,
                        'fight': tuple(fight), 'go': go, 'raise_to': raise_to, 'move_to': move_to, 'compass': compass,
-                       'leave_order': leave_order}
+                       'leave_order': leave_order, 'own': own, 'matching': matching}
     if when:
         answer_conditions[answer] = when
 
@@ -274,3 +281,23 @@ def open_recipe(skill, item, ingredients):
 
 def step_pays(step, kamas):
     step_kamas[step] = kamas
+
+
+def repeats_after(quest_id, hours):
+    """La quête se refait, ce nombre d'heures après l'avoir finie."""
+    repeats[quest_id] = hours
+
+
+def step_rewards(step, *shares):
+    """Récompense qui dépend du niveau du joueur : [(niveau minimum, expérience, kamas)]."""
+    level_rewards[step] = shares
+
+
+def currency(npc_id, item_id):
+    """Objet qui sert de monnaie à ce PNJ."""
+    currencies[npc_id] = item_id
+
+
+def grades(monster, *rows):
+    """Grades d'un monstre, à la place des siens : [{colonne: valeur}] ; les nouveaux reprennent les sorts du dernier."""
+    graded[monster] = rows

@@ -3,6 +3,7 @@ package fr.emu129.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.Set;
 
 import javax.sql.DataSource;
@@ -69,6 +70,15 @@ class JdbcCharacterQuestRepositoryTest {
 
         assertThat(quests.load(owner.id())).containsExactly(new QuestProgress(184, 349, Set.of(757, 785), false),
                 new QuestProgress(183, 348, Set.of(), true));
+    }
+
+    @Test
+    void remembersWhenAQuestEnded() {
+        Instant end = Instant.parse("2026-12-27T10:15:30.123Z");
+        quests.save(owner.id(), new QuestProgress(183, 348, Set.of(), true).finishedOn(end));
+
+        assertThat(quests.load(owner.id())).singleElement()
+                .satisfies(quest -> assertThat(quest.finishedAt()).contains(end));
     }
 
     @Test

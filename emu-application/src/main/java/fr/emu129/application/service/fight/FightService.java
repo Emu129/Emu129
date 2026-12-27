@@ -280,7 +280,8 @@ public final class FightService implements FightUseCase {
     @Override
     public boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
         Optional<OnlinePlayer> player = presence.find(characterId).filter(this::free);
-        List<MonsterGroup.Member> members = members(summoned);
+        List<MonsterGroup.Member> members = player.map(found -> members(summoned, found.character().level().value()))
+                .orElse(List.of());
         Optional<GameMap> map = player.flatMap(found -> maps.findById(found.mapId()));
         if (members.isEmpty() || map.isEmpty()) {
             return false;
@@ -295,7 +296,7 @@ public final class FightService implements FightUseCase {
     }
 
     /** @return vide si l'un des monstres, ou son grade, n'existe pas */
-    private List<MonsterGroup.Member> members(List<SummonedMonster> summoned) {
+    private List<MonsterGroup.Member> members(List<SummonedMonster> summoned, int playerLevel) {
         Map<Integer, MonsterTemplate> known = monsters.findMonsters(summoned.stream()
                 .map(SummonedMonster::monsterId).distinct().toList());
         boolean allExist = summoned.stream().allMatch(wanted -> known.containsKey(wanted.monsterId())
@@ -304,8 +305,11 @@ public final class FightService implements FightUseCase {
             return List.of();
         }
         return summoned.stream()
-                .map(wanted -> new MonsterGroup.Member(known.get(wanted.monsterId()),
-                        known.get(wanted.monsterId()).levels().get(wanted.grade() - 1)))
+                .map(wanted -> {
+                    MonsterTemplate monster = known.get(wanted.monsterId());
+                    return new MonsterGroup.Member(monster,
+                            monster.levels().get(wanted.gradeFor(playerLevel, monster.levels()) - 1));
+                })
                 .toList();
     }
 

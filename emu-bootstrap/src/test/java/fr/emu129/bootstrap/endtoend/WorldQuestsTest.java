@@ -57,6 +57,9 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     private static final int JERHYN = 305;
     private static final int DIVAD = 684;
     private static final int GUILDALOGEM = 1575;
+    private static final int IOP_MASTER = 434;
+    private static final int IOP_DOPLOON = 10307;
+    private static final int SMALL_STRENGTH_SCROLL = 683;
     private static final int MILONE = 277;
     private static final int TACTICIAN = 969;
     private static final int THIEF = 1117;
@@ -166,6 +169,43 @@ class WorldQuestsTest extends QuestPlaythroughTest {
             assertThat(play(player, quest)).as(() -> "left " + leftOf(player, quest)).isTrue();
             assertThat(alignmentLevel(player)).isEqualTo(56);
         }
+    }
+
+    /** Le Dopeul se combat une fois par jour, au niveau du joueur, et ses doplons s'échangent chez son maître. */
+    @Test
+    void templeDopplesAreFoughtOnceADayAndTheirDoploonsBuyScrolls() throws Exception {
+        try (TestPlayer player = newPlayer("Dopeuline", IOP)) {
+            player.level(8);
+            talk(player, IOP_MASTER, 1784);
+            prepare(player);
+            assertThat(play(player, 470)).as(() -> "left " + leftOf(player, 470)).isTrue();
+
+            for (int quest : IntStream.rangeClosed(458, 469).toArray()) {
+                assertThat(play(player, quest)).as(() -> "quest " + quest + ", left " + leftOf(player, quest)).isTrue();
+            }
+            assertThat(countCarried(player, IOP_DOPLOON)).isEqualTo(1);
+            talk(player, IOP_MASTER, 1834);
+            answer(player, 1834, 6697, 7108);
+            answer(player, 7108, 7355, 7510);
+            answer(player, 7510, 7356, 7511);
+            answer(player, 7511, 7363, 7523);
+            answer(player, 7523, 7402, 7519);
+
+            player.command("ITEM " + IOP_DOPLOON + " 6");
+            talk(player, IOP_MASTER, 1834);
+            answer(player, 1834, 6697, 7108);
+            answer(player, 7108, 7355, 7510);
+            answer(player, 7510, 7356, 7511);
+            answer(player, 7511, 7363, 7523);
+            leave(player, 7523, 7402);
+            assertThat(countCarried(player, IOP_DOPLOON)).isZero();
+            assertThat(countCarried(player, SMALL_STRENGTH_SCROLL)).isEqualTo(2);
+        }
+    }
+
+    private int countCarried(TestPlayer player, int item) {
+        return database("test.db").queryForObject("SELECT COALESCE(SUM(quantity), 0) FROM character_items "
+                + "WHERE character_id = ? AND template_id = ?", Integer.class, Long.valueOf(player.id()), item);
     }
 
     @Test
@@ -411,8 +451,9 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     }
 
     private List<Integer> fightAnswers(int monster) {
-        return world.queryForList("SELECT DISTINCT answer_id FROM dialog_answer_fights WHERE monster_id = ?",
-                Integer.class, monster);
+        return world.queryForList("SELECT answer_id FROM dialog_answer_fights WHERE monster_id = ? "
+                + "UNION SELECT answer_id FROM dialog_answer_matching_fights WHERE monster_id = ?",
+                Integer.class, monster, monster);
     }
 
     private List<Integer> answers(String condition) {
@@ -526,7 +567,9 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                 answer = offeredBy(asked).getFirst();
                 pay(player, answer);
             }
-            if (!world.queryForList("SELECT 1 FROM dialog_answer_fights WHERE answer_id = ?", answer).isEmpty()) {
+            if (!world.queryForList("SELECT answer_id FROM dialog_answer_fights WHERE answer_id = ? "
+                    + "UNION SELECT answer_id FROM dialog_answer_matching_fights WHERE answer_id = ?", answer, answer)
+                    .isEmpty()) {
                 player.command("LIFE MAX");
                 fightFrom(player, question, answer, won);
                 return;

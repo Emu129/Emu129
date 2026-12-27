@@ -179,6 +179,15 @@ final class InGameMapper {
     }
 
     /** Qui se bat sous ces épées. */
+    /** Message du client (Im0…) qui annonce l'option à l'équipe. */
+    static String toMessage(GameNotification.TeamOptionChanged changed) {
+        return switch (changed.option()) {
+            case PARTY_ONLY -> changed.enabled() ? "093" : "094";
+            case CLOSED -> changed.enabled() ? "095" : "096";
+            case HELP_WANTED -> changed.enabled() ? "0103" : "0104";
+        };
+    }
+
     static InGameResponse.FightFlagShown.Side toSide(GameNotification.FightFlag flag) {
         if (flag.members().stream().anyMatch(member -> member.combatant() instanceof Combatant.Collector)) {
             return InGameResponse.FightFlagShown.Side.TAX_COLLECTOR;

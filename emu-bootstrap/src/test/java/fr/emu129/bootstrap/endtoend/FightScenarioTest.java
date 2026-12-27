@@ -120,6 +120,31 @@ class FightScenarioTest extends EndToEndTest {
         }
     }
 
+    @Test
+    void aTeamKeptForAPartyRefusesTheOthersAndTakesItsMembers() throws Exception {
+        Dummy dummy = Dummy.create(world, LEVEL, 1000, 0);
+        try (TestPlayer leader = iop("Chef"); TestPlayer friend = iop("Renfort")) {
+            leader.meet(List.of(TestPlayer.PLAYER_CELL, TestPlayer.PLAYER_CELL - 1), dummy.monsterId());
+            String swords = EndToEndTest.readUntilPrefix(friend.client(), "Gc+");
+            String join = "GA903" + swords.substring("Gc+".length()).split(";")[0] + ';' + leader.id();
+
+            leader.client().send("fP");
+            assertThat(EndToEndTest.readUntilPrefix(leader.client(), "Im093")).isEqualTo("Im093");
+            assertThat(EndToEndTest.readUntilPrefix(friend.client(), "Go+P")).isEqualTo("Go+P" + leader.id());
+            friend.client().send(join);
+            assertThat(EndToEndTest.readUntilPrefix(friend.client(), "GA;903")).isEqualTo("GA;903;;f");
+
+            leader.client().send("PIRenfort");
+            EndToEndTest.readUntilPrefix(friend.client(), "PIK");
+            friend.client().send("PA");
+            EndToEndTest.readUntilPrefix(friend.client(), "PL");
+            friend.client().send(join);
+            assertThat(EndToEndTest.readUntilPrefix(friend.client(), "GJK")).startsWith("GJK");
+            leader.client().send("Gf250");
+            assertThat(EndToEndTest.readUntilPrefix(friend.client(), "Gf")).isEqualTo("Gf" + leader.id() + "|250");
+        }
+    }
+
     private TestPlayer iop(String name) throws Exception {
         return newPlayer(name, IOP).level(LEVEL).strength(STRENGTH).spell(PRESSURE, PRESSURE_GRADE);
     }

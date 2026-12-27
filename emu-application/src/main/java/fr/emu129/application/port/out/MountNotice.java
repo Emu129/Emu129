@@ -58,6 +58,18 @@ public sealed interface MountNotice {
         }
     }
 
+    /** Ce que porte sa dragodinde équipée a changé. */
+    record LoadChanged(int usedPods, int maxPods) implements MountNotice {
+    }
+
+    /** Sa dragodinde équipée ne peut pas porter l'objet qu'il lui confie. */
+    record BagFull() implements MountNotice {
+    }
+
+    /** Sa dragodinde équipée doit être déchargée avant de le quitter. */
+    record BagNotEmpty() implements MountNotice {
+    }
+
     /** Un joueur de la carte monte ou descend : tous le redessinent. */
     record RiderChanged(MapActor actor) implements MountNotice {
         public RiderChanged {

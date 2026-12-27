@@ -25,6 +25,7 @@ import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.item.EquipmentSet;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountBag;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.mount.MountModel;
@@ -164,6 +165,7 @@ class GameSessionTest {
     private Optional<EquipmentSet> equipmentSet = Optional.empty();
     private final Map<Integer, ItemShortcut> itemShortcuts = new TreeMap<>();
     private final FakeMerchants merchants = new FakeMerchants();
+    private final FakeMountBags mountBags = new FakeMountBags();
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
@@ -873,7 +875,7 @@ class GameSessionTest {
                     public void approachPhoenix(CharacterId characterId) {
                         // Bien vivant.
                     }
-                }, new NoJointCrafts(), new FakeAchievements()), connections);
+                }, new NoJointCrafts(), new FakeAchievements(), mountBags), connections);
     }
 
     @Test
@@ -1392,6 +1394,28 @@ class GameSessionTest {
         session.onDisconnected();
         assertThat(left).containsExactly(CRA.id());
         assertThat(fightCalls).endsWith("disconnect");
+    }
+
+    @Test
+    void ctrlDOpensTheBagOfTheEquippedMount() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        session.onMessage("GI");
+        session.onMessage("ER15|");
+        assertThat(sink.last()).as("no mount").isEqualTo("EREE");
+
+        ItemTemplate stone = new ItemTemplate(255, "Pierre", 34, ItemSuperType.RESOURCE, 1, 20, 1, List.of());
+        mountBags.bag = Optional.of(new MountBag(new Inventory(List.of(
+                new Item(new ItemId(16), stone, 3, Optional.empty(), List.of()))), 515));
+        session.onMessage("ER15|");
+        assertThat(sink.sent()).endsWith("ECK15", "ELO10~ff~3~~;", "Ew60;515");
+
+        session.onMessage("EMO+42|2");
+        session.onMessage("EMO-16|3");
+        assertThat(mountBags.calls).containsExactly("deposit 42 x2", "withdraw 16 x3");
     }
 
     @Test

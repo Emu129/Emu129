@@ -43,6 +43,7 @@ import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.npc.AnswerAction;
 
 /** Modèles d'objets de la base monde et objets des personnages dans la sauvegarde, sur de vraies bases SQLite. */
@@ -65,6 +66,8 @@ class JdbcInventoryRepositoryTest {
     private JdbcInventoryRepository inventories;
     private JdbcCharacterRepository characters;
     private JdbcBankRepository banks;
+    private JdbcMountBagRepository mountBags;
+    private JdbcClient saveJdbc;
     private JdbcAccountRepository accounts;
     private PlayerCharacter owner;
 
@@ -102,6 +105,8 @@ class JdbcInventoryRepositoryTest {
         inventories = new JdbcInventoryRepository(jdbc, templates);
         characters = new JdbcCharacterRepository(jdbc);
         banks = new JdbcBankRepository(jdbc, templates);
+        mountBags = new JdbcMountBagRepository(jdbc, templates);
+        saveJdbc = jdbc;
         accounts = new JdbcAccountRepository(jdbc);
         Account account = accounts.add(new AccountDraft(new Username("admin"),
                 new PasswordHash("hash"), "Admin", new SecretChallenge("Q ?", "A"), 0));
@@ -198,6 +203,28 @@ class JdbcInventoryRepositoryTest {
 
         assertThat(new JdbcNpcRepository(world).findAnswer(answer).orElseThrow().actions())
                 .startsWith(new AnswerAction.GiveItem(BREAD, 3), new AnswerAction.GiveKamas(500));
+    }
+
+    @Test
+    void storesWhatEachMountCarries() {
+        saveJdbc.sql("""
+                INSERT INTO mounts (id, character_id, model_id, name, gender, level, place)
+                VALUES (1, ?, 3, 'Fulgur', 0, 1, 'EQUIPPED'), (2, ?, 3, 'Foudre', 0, 1, 'CERTIFICATE')""")
+                .params(owner.id().value(), owner.id().value()).update();
+        ItemTemplate hat = templates.findById(HAT).orElseThrow();
+        ItemTemplate bread = templates.findById(BREAD).orElseThrow();
+
+        Item storedHat = mountBags.add(new MountId(1), new ItemDraft(hat, 1, Optional.empty(),
+                List.of(new ItemEffect(125, 15, 15, "Artisan"))));
+        Item storedBread = mountBags.add(new MountId(1), new ItemDraft(bread, 30, Optional.empty(), List.of()));
+        mountBags.updateQuantity(storedBread.id(), 12);
+
+        assertThat(mountBags.load(new MountId(1)).items()).extracting(Item::id, Item::quantity)
+                .containsExactly(tuple(storedHat.id(), 1), tuple(storedBread.id(), 12));
+        assertThat(mountBags.load(new MountId(1)).find(storedHat.id())).contains(storedHat);
+        assertThat(mountBags.load(new MountId(2)).items()).isEmpty();
+        mountBags.delete(storedHat.id());
+        assertThat(mountBags.load(new MountId(1)).items()).hasSize(1);
     }
 
     @Test

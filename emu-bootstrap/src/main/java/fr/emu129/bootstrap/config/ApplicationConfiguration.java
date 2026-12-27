@@ -37,6 +37,7 @@ import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.application.port.out.MountBagRepository;
 import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.NpcRepository;
@@ -94,6 +95,7 @@ import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.exchange.JointCraftService;
 import fr.emu129.application.service.exchange.MerchantService;
+import fr.emu129.application.service.exchange.MountBagService;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.DescribeMapService;
@@ -449,8 +451,8 @@ class ApplicationConfiguration {
     @Bean
     MountService mountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
                               ItemTemplateRepository itemTemplates, Inventories inventories, BankRepository bank,
-                              AuctionRepository auctions) {
-        return new MountService(presence, mounts, catalog, itemTemplates, inventories, bank, auctions,
+                              AuctionRepository auctions, MountBagRepository mountBags) {
+        return new MountService(presence, mounts, catalog, itemTemplates, inventories, bank, auctions, mountBags,
                 randoms.forUser(MountService.class));
     }
 
@@ -543,6 +545,12 @@ class ApplicationConfiguration {
                                   Inventories inventories) {
         return new AuctionService(exchanges, presence, houses, auctions, itemTemplates, inventories,
                 Clock.systemUTC());
+    }
+
+    @Bean
+    MountBagService mountBagService(ExchangeService exchanges, PresenceRegistry presence, MountRepository mounts,
+                                    MountBagRepository mountBags, Inventories inventories) {
+        return new MountBagService(exchanges, presence, mounts, mountBags, inventories);
     }
 
     @Bean

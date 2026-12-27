@@ -19,8 +19,8 @@ public sealed interface MountResponse extends ServerMessage {
      * @param abilities         capacités (fichier rides, RIA), séparées par des virgules : 9 pour caméléone
      */
     record MountView(long id, int model, String name, int gender, long experience, long experienceFloor,
-                     long experienceCeiling, int level, boolean mountable, int maxPods, int maturity,
-                     int maxMaturity, int energy, int maxEnergy, List<ItemView.Effect> bonus,
+                     long experienceCeiling, int level, boolean mountable, int maxPods, int usedPods,
+                     int maturity, int maxMaturity, int energy, int maxEnergy, List<ItemView.Effect> bonus,
                      List<Integer> abilities) {
 
         /** Quatorze ancêtres inconnus : la dragodinde n'a pas de parents connus. */
@@ -43,7 +43,7 @@ public sealed interface MountResponse extends ServerMessage {
                          long experienceCeiling, int level, boolean mountable, int maxPods, int maturity,
                          int maxMaturity, int energy, int maxEnergy, List<ItemView.Effect> bonus) {
             this(id, model, name, gender, experience, experienceFloor, experienceCeiling, level, mountable, maxPods,
-                    maturity, maxMaturity, energy, maxEnergy, bonus, List.of());
+                    0, maturity, maxMaturity, energy, maxEnergy, bonus, List.of());
         }
 
         void appendTo(StringBuilder text) {
@@ -58,7 +58,7 @@ public sealed interface MountResponse extends ServerMessage {
                     .append(name).append(':').append(gender).append(':')
                     .append(experience).append(',').append(experienceFloor).append(',').append(experienceCeiling)
                     .append(':').append(level).append(':').append(mountable ? 1 : 0)
-                    .append(':').append(maxPods).append(":0")
+                    .append(':').append(maxPods).append(':').append(usedPods)
                     .append(":0,").append(MAX_STAMINA)
                     .append(':').append(maturity).append(',').append(maxMaturity)
                     .append(':').append(energy).append(',').append(maxEnergy)
@@ -100,6 +100,30 @@ public sealed interface MountResponse extends ServerMessage {
         @Override
         public String encode() {
             return "Re-";
+        }
+    }
+
+    /** Ew pods;maximum : ce que porte sa dragodinde équipée. */
+    record LoadChanged(int usedPods, int maxPods) implements MountResponse {
+        @Override
+        public String encode() {
+            return "Ew" + usedPods + ';' + maxPods;
+        }
+    }
+
+    /** ECK15 : l'inventaire de sa dragodinde équipée s'ouvre. */
+    record BagOpened() implements MountResponse {
+        @Override
+        public String encode() {
+            return "ECK15";
+        }
+    }
+
+    /** ReE- : sa dragodinde porte encore des objets, elle ne peut pas le quitter. */
+    record BagNotEmpty() implements MountResponse {
+        @Override
+        public String encode() {
+            return "ReE-";
         }
     }
 

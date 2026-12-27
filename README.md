@@ -81,8 +81,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   le cavalier change d'allure pour tous, son familier retourne dans le sac, et il reçoit les bonus de la race
   au prorata du niveau de la dragodinde (les effets du certificat valent pour le niveau 100). En combat, la
   dragodinde chevauchée prend la part d'expérience réglée dans sa fiche (0 à 90 %) et monte jusqu'au niveau 100.
+  Elle porte aussi des objets (Ctrl + D, ou depuis sa fiche), 500 pods plus 15 par niveau : elle se décharge avant
+  de quitter son cavalier.
   Pas encore : énergie et fatigue, maturité, sérénité, endurance et amour, reproduction et capacités,
-  inventaire de la dragodinde, enclos de guilde, objets d'élevage, capture de dragodindes sauvages.
+  enclos de guilde, objets d'élevage, capture de dragodindes sauvages.
 - Métiers (33 du client, dont les 11 spécialisations de forgemagie) : les maîtres de métier les apprennent
   (« Apprendre le métier de … » : bûcheron, mineur, paysan, alchimiste, pêcheur, boulanger, bijoutier, cordonnier,
   sculpteurs, forgeur de boucliers, bricoleur), sans limite de nombre, comme dans le Retro remastered ; il faut

@@ -866,7 +866,7 @@ public final class ExchangeService implements ExchangeUseCase {
 
     /** Ce qu'un joueur est en train de faire. */
     sealed interface Activity permits Shopping, Trade, Banking, Workshop, PetResurrection, AuctionVisit, ShopKeeping,
-            MerchantVisit, JointCraft, CrafterBook {
+            MerchantVisit, JointCraft, CrafterBook, MountLoading {
 
         /** L'autre joueur, dont l'activité se ferme avec celle-ci. */
         default Optional<CharacterId> partner(CharacterId side) {

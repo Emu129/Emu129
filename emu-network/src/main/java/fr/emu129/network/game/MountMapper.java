@@ -9,6 +9,7 @@ import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountStorageCounts;
+import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.ItemView;
 import fr.emu129.protocol.outgoing.MountResponse;
@@ -30,7 +31,7 @@ final class MountMapper {
         Mount mount = sheet.mount();
         return new MountResponse.MountView(mount.id().value(), mount.model().id(), mount.name(), mount.gender().id(),
                 mount.experience(), sheet.experienceFloor(), sheet.experienceCeiling(), mount.level(), true,
-                mount.maxPods(), MAX_MATURITY, MAX_MATURITY, mount.maxEnergy(), mount.maxEnergy(),
+                mount.maxPods(), sheet.usedPods(), MAX_MATURITY, MAX_MATURITY, mount.maxEnergy(), mount.maxEnergy(),
                 mount.model().bonusEffectsAt(mount.level()).stream()
                         .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
                         .toList(),
@@ -72,6 +73,11 @@ final class MountMapper {
                     toView(arrived.mount()));
             case MountNotice.Left left -> new MountResponse.Left(toPlace(left.place()), left.mountId().value());
             case MountNotice.StorageCounted counted -> toCounts(counted.counts());
+            case MountNotice.LoadChanged changed ->
+                    new MountResponse.LoadChanged(changed.usedPods(), changed.maxPods());
+            case MountNotice.BagFull full -> new ChatResponse.ServerNotice(
+                    "Ta monture est trop chargée pour porter cet objet.", InGameHandler.COMMAND_COLOR);
+            case MountNotice.BagNotEmpty loaded -> new MountResponse.BagNotEmpty();
             case MountNotice.RiderChanged changed -> new MountResponse.RiderChanged(
                     InGameMapper.toActor(changed.actor()));
         };

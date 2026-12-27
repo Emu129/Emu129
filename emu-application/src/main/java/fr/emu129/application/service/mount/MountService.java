@@ -15,6 +15,7 @@ import fr.emu129.application.port.out.AuctionRepository;
 import fr.emu129.application.port.out.BankRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.application.port.out.MountBagRepository;
 import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.port.out.MountRepository;
@@ -61,6 +62,7 @@ public final class MountService implements MountUseCase {
     private final Inventories inventories;
     private final BankRepository bank;
     private final AuctionRepository auctions;
+    private final MountBagRepository bags;
     private final RandomGenerator random;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
     /** Étable ouverte par chaque personnage : la carte de son enclos. */
@@ -68,7 +70,7 @@ public final class MountService implements MountUseCase {
 
     public MountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
                         ItemTemplateRepository templates, Inventories inventories, BankRepository bank,
-                        AuctionRepository auctions, RandomGenerator random) {
+                        AuctionRepository auctions, MountBagRepository bags, RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.mounts = Objects.requireNonNull(mounts, "mounts");
         this.catalog = Objects.requireNonNull(catalog, "catalog");
@@ -76,6 +78,7 @@ public final class MountService implements MountUseCase {
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.bank = Objects.requireNonNull(bank, "bank");
         this.auctions = Objects.requireNonNull(auctions, "auctions");
+        this.bags = Objects.requireNonNull(bags, "bags");
         this.random = Objects.requireNonNull(random, "random");
     }
 
@@ -128,6 +131,9 @@ public final class MountService implements MountUseCase {
         }
         int parkMapId = openParks.get(characterId);
         Mount mount = found.get();
+        if (isLoaded(characterId, mount)) {
+            return MoveResult.REFUSED;
+        }
         if (to == MountPlace.EQUIPPED && mounts.findEquipped(characterId).isPresent()) {
             return MoveResult.ALREADY_EQUIPPED;
         }
@@ -152,6 +158,15 @@ public final class MountService implements MountUseCase {
         }
         tellCounts(characterId);
         return MoveResult.MOVED;
+    }
+
+    /** Une dragodinde chargée ne quitte pas son cavalier ; il en est prévenu. */
+    private boolean isLoaded(CharacterId owner, Mount mount) {
+        if (bags.load(mount.id()).items().isEmpty()) {
+            return false;
+        }
+        notify(owner, new MountNotice.BagNotEmpty());
+        return true;
     }
 
     private boolean hasRoom(CharacterId owner, MountPlace place, int parkMapId, Mount mount) {
@@ -181,7 +196,7 @@ public final class MountService implements MountUseCase {
     @Override
     public synchronized boolean freeIn(CharacterId characterId, MountPlace place, MountId mountId) {
         Optional<Mount> found = inOpenPark(characterId).flatMap(player -> findIn(characterId, place, mountId));
-        if (found.isEmpty()) {
+        if (found.isEmpty() || isLoaded(characterId, found.get())) {
             return false;
         }
         takeOut(characterId, found.get());
@@ -304,7 +319,7 @@ public final class MountService implements MountUseCase {
     }
 
     private MountSheet sheet(Mount mount) {
-        return MountSheet.of(mount, catalog.experience());
+        return MountSheet.of(mount, catalog.experience()).carrying(bags.load(mount.id()).usedPods());
     }
 
     @Override
@@ -383,7 +398,7 @@ public final class MountService implements MountUseCase {
     @Override
     public synchronized boolean free(CharacterId characterId) {
         Optional<Mount> equipped = mounts.findEquipped(characterId);
-        if (equipped.isEmpty()) {
+        if (equipped.isEmpty() || isLoaded(characterId, equipped.get())) {
             return false;
         }
         if (equipped.get().ridden()) {

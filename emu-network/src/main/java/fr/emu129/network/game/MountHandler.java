@@ -2,13 +2,16 @@ package fr.emu129.network.game;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import fr.emu129.application.port.in.exchange.MountBagUseCase;
 import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.mount.MountBag;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
@@ -25,11 +28,13 @@ final class MountHandler {
 
     private final MessageSink sink;
     private final MountUseCase mounts;
+    private final MountBagUseCase bags;
     private final CharacterId characterId;
 
-    MountHandler(MessageSink sink, MountUseCase mounts, CharacterId characterId) {
+    MountHandler(MessageSink sink, MountUseCase mounts, MountBagUseCase bags, CharacterId characterId) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.mounts = Objects.requireNonNull(mounts, "mounts");
+        this.bags = Objects.requireNonNull(bags, "bags");
         this.characterId = Objects.requireNonNull(characterId, "characterId");
     }
 
@@ -75,6 +80,40 @@ final class MountHandler {
 
     void leavePark() {
         mounts.leavePark(characterId);
+    }
+
+    /** ER15 : l'inventaire de sa dragodinde équipée ; faux s'il ne s'ouvre pas. */
+    boolean openBag() {
+        Optional<MountBag> opened = bags.open(characterId);
+        opened.ifPresent(bag -> {
+            sink.send(new MountResponse.BagOpened());
+            sink.send(new InGameResponse.StorageContent(
+                    bag.items().items().stream().map(InGameMapper::toItem).toList(), 0));
+            sink.send(new MountResponse.LoadChanged(bag.usedPods(), bag.maxPods()));
+        });
+        return opened.isPresent();
+    }
+
+    /** Faux si l'inventaire de sa dragodinde n'est pas ouvert : l'objet va ailleurs. */
+    boolean moveItem(GameRequest.ExchangeItemMove move) {
+        if (!bags.isOpen(characterId)) {
+            return false;
+        }
+        if (move.added()) {
+            bags.deposit(characterId, move.itemId(), move.quantity());
+        } else {
+            bags.withdraw(characterId, move.itemId(), move.quantity());
+        }
+        return true;
+    }
+
+    /** Comme {@link #moveItem}, pour tous les objets montrés. */
+    boolean loadAll(GameRequest.TransferAll transfer) {
+        if (!bags.isOpen(characterId)) {
+            return false;
+        }
+        bags.depositAll(characterId, transfer.onlyStored(), transfer.itemIds());
+        return true;
     }
 
     void handle(GameRequest.MountRequest request) {

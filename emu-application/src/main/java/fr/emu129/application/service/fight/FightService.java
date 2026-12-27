@@ -1053,7 +1053,7 @@ public final class FightService implements FightUseCase {
                 .toList();
         notifyPlayers(running, new GameNotification.FightEnded(
                 Duration.between(running.startedAt(), clock.instant()).toMillis(), running.starBonus(),
-                running.initiatorId(), results));
+                fight.round(), running.initiatorId(), results));
     }
 
     /**

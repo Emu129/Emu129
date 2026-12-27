@@ -96,10 +96,10 @@ final class FightSpoils {
         rewards.forEach((fighterId, reward) -> FightSteps.attempt("reward of fighter " + fighterId, () -> {
             CharacterId id = new CharacterId(fighterId);
             int riderLevel = progressions.find(id).map(character -> character.level().value()).orElse(1);
-            progressions.gainExperience(id, riderExperience.keep(id, riderLevel, reward.experience()));
-            if (progressions.isExperienceLocked(id)) {
-                shown.put(fighterId, reward.withoutExperience());
-            }
+            FightRewards.Reward shared = reward.sharedWithMount(
+                    riderExperience.keep(id, riderLevel, reward.experience()));
+            progressions.gainExperience(id, shared.experience());
+            shown.put(fighterId, progressions.isExperienceLocked(id) ? shared.withoutExperience() : shared);
             if (reward.kamas() > 0) {
                 gifts.giveKamas(id, reward.kamas());
             }
@@ -118,8 +118,9 @@ final class FightSpoils {
                     .or(() -> progressions.find(player.character().id())).orElse(player.character());
             CharacterSheet sheet = inventories.sheetOf(character, inventories.of(character.id()));
             return new GameNotification.FightResult(fighter, winner, sheet.experienceFloor(),
-                    sheet.character().progress().experience(), sheet.experienceCeiling(), reward);
+                    sheet.character().progress().experience(), sheet.experienceCeiling(),
+                    progressions.isExperienceLocked(character.id()), reward);
         }
-        return new GameNotification.FightResult(fighter, winner, 0, 0, 0, FightRewards.Reward.NONE);
+        return new GameNotification.FightResult(fighter, winner, 0, 0, 0, false, FightRewards.Reward.NONE);
     }
 }

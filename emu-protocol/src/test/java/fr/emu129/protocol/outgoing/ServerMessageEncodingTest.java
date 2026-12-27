@@ -182,15 +182,17 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.MovementPointsUsed(7, 2).encode()).isEqualTo("GA;129;7;7,-2");
         assertThat(new InGameResponse.FightActionFinished(7).encode()).isEqualTo("GAF2|7");
         assertThat(new InGameResponse.FightLeft().encode()).isEqualTo("GV");
-        assertThat(new InGameResponse.FightEnded(5000, 0, 7, List.of(
-                new InGameResponse.FightEnded.FightResultLine(true, 7, "Bou-Tal", 12, false, 100, 150, 200, 0, "", 0),
-                new InGameResponse.FightEnded.FightResultLine(false, -1, "31", 2, true, 0, 0, 0, 0, "", 0))).encode())
-                .isEqualTo("GE5000;0|7|0|2;7;Bou-Tal;12;0;100;150;200;;;;;|0;-1;31;2;1;0;0;0;;;;|");
-        assertThat(new InGameResponse.FightEnded(5000, 40, 7, List.of(
+        assertThat(new InGameResponse.FightEnded(5000, 0, 3, 7, List.of(
+                new InGameResponse.FightEnded.FightResultLine(true, 7, "Bou-Tal", 12, false, 100, 150, 200, 0, 0, "",
+                        0, 80, true),
+                new InGameResponse.FightEnded.FightResultLine(false, -1, "31", 2, true, 0, 0, 0, 0, 0, "", 0, 1563,
+                        false))).encode())
+                .isEqualTo("GE5000;0;3|7|0|2;7;Bou-Tal;12;0;100;150;200;;;;;;80;1;1|0;-1;31;2;1;0;0;0;;;;;;1563;1;0|");
+        assertThat(new InGameResponse.FightEnded(5000, 40, 12, 7, List.of(
                 new InGameResponse.FightEnded.FightResultLine(true, 7, "Bou-Tal", 12, false, 100, 180, 200, 30,
-                        "287~2,373~1", 45))).encode())
+                        12, "287~2,373~1", 45, 80, false))).encode())
                 .as("the stars of the defeated group come after the duration")
-                .isEqualTo("GE5000;40|7|0|2;7;Bou-Tal;12;0;100;180;200;30;;;287~2,373~1;45|");
+                .isEqualTo("GE5000;40;12|7|0|2;7;Bou-Tal;12;0;100;180;200;30;;12;287~2,373~1;45;80;1;0|");
     }
 
     @Test

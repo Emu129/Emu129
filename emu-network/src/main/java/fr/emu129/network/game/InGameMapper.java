@@ -225,10 +225,10 @@ final class InGameMapper {
         };
         return new InGameResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), name, fighter.level(),
                 fighter.dead(), result.experienceFloor(), result.experience(), result.experienceCeiling(),
-                result.reward().experience(), result.reward().sortedItems().stream()
+                result.reward().experience(), result.reward().mountExperience(), result.reward().sortedItems().stream()
                         .map(item -> item.getKey() + "~" + item.getValue())
                         .collect(Collectors.joining(",")),
-                result.reward().kamas());
+                result.reward().kamas(), fighter.combatant().gfxId(), result.experienceLocked());
     }
 
     static ItemView.Accessories toAccessories(Accessories accessories) {

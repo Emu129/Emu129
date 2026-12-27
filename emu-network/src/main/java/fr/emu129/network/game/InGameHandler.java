@@ -278,6 +278,7 @@ final class InGameHandler {
                             page.previousSteps(), page.nextSteps())));
             case GameRequest.Interaction interaction -> interact(interaction);
             case GameRequest.ZaapTravel travel -> travelByZaap(travel.mapId());
+            case GameRequest.ZaapSave save -> saveAtZaap();
             case GameRequest.ZaapClose close -> sink.send(new InGameResponse.ZaapClosed());
             case GameRequest.ZaapiTravel travel -> travelByZaapi(travel.mapId());
             case GameRequest.ZaapiClose close -> sink.send(new InGameResponse.ZaapiClosed());
@@ -833,7 +834,7 @@ final class InGameHandler {
         }
         if (interaction.skillId() == USE_ZAAP_SKILL) {
             switch (useCases.useZaap().open(character.id())) {
-                case UseZaapUseCase.Opened opened -> sink.send(new InGameResponse.ZaapList(opened.currentMapId(),
+                case UseZaapUseCase.Opened opened -> sink.send(new InGameResponse.ZaapList(opened.savedMapId(),
                         opened.destinations().stream()
                                 .map(destination -> new InGameResponse.ZaapList.ZaapDestination(destination.mapId(),
                                         destination.cost()))
@@ -847,9 +848,7 @@ final class InGameHandler {
         } else if (interaction.skillId() == OPEN_MOUNT_PARK_SKILL) {
             mounts.openPark();
         } else if (interaction.skillId() == SAVE_AT_ZAAP_SKILL) {
-            if (useCases.useZaap().save(character.id())) {
-                sink.send(new ChatResponse.InfoMessage(POSITION_SAVED_MESSAGE_ID, ""));
-            }
+            saveAtZaap();
         } else {
             useObject(interaction);
         }
@@ -885,6 +884,14 @@ final class InGameHandler {
                 }
             }
         }
+    }
+
+    /** Par la compétence du zaap ou par le bouton de la liste, que le client met alors à jour. */
+    private void saveAtZaap() {
+        useCases.useZaap().save(character.id()).ifPresent(mapId -> {
+            sink.send(new InGameResponse.ZaapSaved(mapId));
+            sink.send(new ChatResponse.InfoMessage(POSITION_SAVED_MESSAGE_ID, ""));
+        });
     }
 
     private void travelByZaap(int mapId) {

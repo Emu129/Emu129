@@ -311,10 +311,19 @@ class LivingWorldTest {
     }
 
     @Test
+    void savingAtAZaapMovesTheMarkOfTheList() {
+        teleport.teleport(player.id(), AMAKNA, OptionalInt.empty());
+        zaap.save(player.id());
+
+        assertThat(zaap.open(player.id())).isInstanceOfSatisfying(UseZaapUseCase.Opened.class,
+                opened -> assertThat(opened.savedMapId()).isEqualTo(AMAKNA));
+    }
+
+    @Test
     void dutyFreeZaapOnlyLeadsToItself() {
         teleport.teleport(player.id(), DUTY_FREE, OptionalInt.empty());
 
-        assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(DUTY_FREE, List.of(
+        assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(ASTRUB, List.of(
                 new UseZaapUseCase.Destination(DUTY_FREE, 0))));
         assertThat(zaap.travel(player.id(), ASTRUB)).isEmpty();
     }
@@ -371,10 +380,10 @@ class LivingWorldTest {
 
     @Test
     void savingAtAZaapKeepsItsArrivalAsTheSavePoint() {
-        assertThat(zaap.save(player.id())).isTrue();
+        assertThat(zaap.save(player.id())).hasValue(ASTRUB);
         assertThat(characters.findSavePoint(player.id())).contains(new MapPosition(ASTRUB, 268));
 
         teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
-        assertThat(zaap.save(player.id())).isFalse();
+        assertThat(zaap.save(player.id())).isEmpty();
     }
 }

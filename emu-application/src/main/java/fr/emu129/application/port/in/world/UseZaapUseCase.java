@@ -17,15 +17,15 @@ public interface UseZaapUseCase {
     /**
      * Se sauvegarder au zaap de la carte : après une défaite, on reviendra là.
      *
-     * @return faux s'il n'y a pas de zaap ici
+     * @return la carte du zaap, vide s'il n'y a pas de zaap ici
      */
-    boolean save(CharacterId characterId);
+    Optional<Integer> save(CharacterId characterId);
 
     sealed interface ZaapMenu {
     }
 
-    /** @param currentMapId carte du zaap utilisé, que le client met en avant */
-    record Opened(int currentMapId, List<Destination> destinations) implements ZaapMenu {
+    /** @param savedMapId carte où le personnage est sauvegardé, que le client marque dans la liste */
+    record Opened(int savedMapId, List<Destination> destinations) implements ZaapMenu {
 
         public Opened {
             destinations = List.copyOf(destinations);

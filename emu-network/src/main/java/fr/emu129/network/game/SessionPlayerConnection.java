@@ -166,6 +166,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     changed.itemId().value(), changed.quantity()));
             case GameNotification.ItemMoved moved -> sink.send(new InGameResponse.ItemMoved(moved.itemId().value(),
                     InGameMapper.positionOf(moved.slot())));
+            case GameNotification.GroundItemsShown shown -> sink.send(InGameMapper.toGroundItems(shown.items()));
+            case GameNotification.GroundItemGone gone -> sink.send(new InGameResponse.GroundItemGone(gone.cellId()));
             case GameNotification.ItemRemoved removed ->
                     sink.send(new InGameResponse.ItemRemoved(removed.itemId().value()));
             case GameNotification.ItemChanged changed ->

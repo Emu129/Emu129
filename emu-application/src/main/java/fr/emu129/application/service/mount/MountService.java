@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.UnaryOperator;
 import java.util.random.RandomGenerator;
@@ -57,6 +58,7 @@ import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.domain.mount.Pregnancy;
+import fr.emu129.domain.mount.WildMount;
 
 /**
  * Dragodindes comme en 1.29 : l'enclos public garde à l'étable les dragodindes de chacun, les range dans des
@@ -71,6 +73,11 @@ public final class MountService implements MountUseCase {
 
     /** Type des certificats de monture (fichier items). */
     private static final int CERTIFICATE_TYPE = 97;
+    /** Type des filets de capture, qui se portent comme une arme. */
+    private static final int NET_TYPE = 99;
+    /** Pour cent de chances de capture qu'apporte un filet. */
+    private static final int NET_CHANCE_EFFECT = 706;
+    private static final int PERCENT = 100;
 
     /** Démonteur : il récupère un objet d'élevage posé, et sert autant de fois qu'on veut. */
     private static final int DISMANTLER = 8010;
@@ -817,22 +824,50 @@ public final class MountService implements MountUseCase {
     /**
      * Expérience de combat d'un vainqueur : s'il chevauche sa dragodinde, elle en prend sa part.
      *
+     * @param taming pour cent d'expérience en plus pour elle, sans rien prendre à son cavalier
      * @return l'expérience qui reste au personnage
      */
-    public synchronized long shareFightExperience(CharacterId characterId, int riderLevel, long won) {
+    public synchronized long shareFightExperience(CharacterId characterId, int riderLevel, long won, int taming) {
         Optional<Mount> ridden = mounts.findEquipped(characterId).filter(Mount::ridden);
         if (ridden.isEmpty() || won <= 0) {
             return won;
         }
         ExperienceShare.Split split = mounts.experienceShare(characterId)
                 .split(won, riderLevel, ridden.get().level());
-        Mount grown = ridden.get().gainingExperience(split.mountGain(), catalog.experience());
+        Mount grown = ridden.get().gainingExperience(split.mountGain() * (PERCENT + taming) / PERCENT,
+                catalog.experience());
         mounts.update(grown);
         notify(characterId, new MountNotice.Equipped(sheet(grown)));
         if (grown.level() != ridden.get().level()) {
             inventories.showSheet(characterId);
         }
         return split.kept();
+    }
+
+    /**
+     * Un vainqueur tente de capturer une des dragodindes sauvages du combat : il lui faut un filet en main, et une
+     * réussite le consomme.
+     */
+    public synchronized Optional<Integer> capture(CharacterId hunter, int taming, Set<Integer> monsters,
+                                                  RandomGenerator dice) {
+        List<WildMount> preys = WildMount.among(monsters);
+        Inventory inventory = inventories.of(hunter);
+        Optional<Item> net = inventory.equippedIn(EquipmentSlot.WEAPON)
+                .filter(item -> item.template().typeId() == NET_TYPE);
+        if (preys.isEmpty() || net.isEmpty()) {
+            return Optional.empty();
+        }
+        WildMount prey = preys.get(dice.nextInt(preys.size()));
+        int netChance = net.get().effects().stream().filter(effect -> effect.effectId() == NET_CHANCE_EFFECT)
+                .mapToInt(ItemEffect::min).sum();
+        Optional<MountModel> model = catalog.findModel(prey.modelId());
+        if (model.isEmpty() || dice.nextInt(PERCENT) >= taming + netChance + prey.captureChance()) {
+            return Optional.empty();
+        }
+        inventories.apply(hunter, inventory, inventory.remove(net.get().id(), 1).orElseThrow());
+        inventories.showSheet(hunter);
+        deeds.announce(hunter, new Deed.MountCaptured(prey.modelId()));
+        return Optional.of(model.get().certificateTemplateId());
     }
 
     private void notify(CharacterId characterId, MountNotice notice) {

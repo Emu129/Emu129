@@ -8,6 +8,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /** L'étable de l'enclos public de Bonta, avec les paquets du client : certificats, étable et monture équipée. */
 class MountParkJourneyTest extends EndToEndTest {
 
+    private static final int TAMING = 414;
+    private static final int CAPTURE_NET = 597;
+    private static final int WEAPON_SLOT = 1;
+    private static final int WILD_ALMOND = 171;
+    private static final int WILD_CERTIFICATE = 7807;
+
     private static final int EBONY_CERTIFICATE = 7808;
     private static final int EBONY = 3;
     /** Enclos public de Bonta : sa barrière est sur la cellule 605. */
@@ -84,6 +90,30 @@ class MountParkJourneyTest extends EndToEndTest {
             assertThat(readUntilPrefix(breeder.client(), "Rd")).startsWith("Rd" + mount + ':');
             breeder.client().send("eU10");
             assertThat(readUntilPrefix(visitor.client(), "GA0;1;-")).startsWith("GA0;1;" + (-1_000_000 - mount) + ";a");
+        }
+    }
+
+    /** Une Amande sauvage, apprivoisée avec le filet en main : 35 + 10 + 15 % de chances de la capturer. */
+    @Test
+    void aWildMountIsCaughtWithANetAndJoinsTheCertificates() throws Exception {
+        try (TestPlayer hunter = newPlayer("Dompteuse", 8)) {
+            hunter.level(100).spell(TAMING, 6).wear(CAPTURE_NET, WEAPON_SLOT);
+            hunter.attack(WILD_ALMOND);
+            hunter.cast(TAMING, TestPlayer.PLAYER_CELL);
+
+            // Tous les tirages au plus bas : celui de la capture réussit.
+            dice.next(0, 0, 0, 0);
+            hunter.client().send("BAWIN");
+            assertThat(readUntilPrefix(hunter.client(), "GE")).contains(WILD_CERTIFICATE + "~1");
+
+            assertThat(save.queryForList("SELECT template_id FROM character_items WHERE character_id = ?",
+                    Integer.class, hunter.id())).contains(WILD_CERTIFICATE).doesNotContain(CAPTURE_NET);
+            hunter.command("TELEPORT " + PARK_MAP);
+            hunter.client().send("GA500605;175");
+            String wild = readUntilPrefix(hunter.client(), "ECK").split("~~")[1];
+            assertThat(wild.split(":")[1]).as("race").isEqualTo("1");
+            assertThat(wild.split(":")[8]).as("cannot be ridden").isEqualTo("0");
+            assertThat(wild.split(":")[10]).as("wild").isEqualTo("1");
         }
     }
 }

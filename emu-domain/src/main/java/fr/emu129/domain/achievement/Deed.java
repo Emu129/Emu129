@@ -82,6 +82,10 @@ public sealed interface Deed {
     record MountMated() implements Deed {
     }
 
+    /** Une dragodinde sauvage de cette race vient d'être capturée. */
+    record MountCaptured(int modelId) implements Deed {
+    }
+
     /** Un petit de cette race est né d'une de ses dragodindes. */
     record MountBorn(int modelId) implements Deed {
     }

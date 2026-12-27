@@ -451,9 +451,11 @@ class ApplicationConfiguration {
                               SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
                               Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
                               Dungeons dungeons, MountService mounts) {
-        return new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
+        FightService service = new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
                 progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), Clock.systemUTC(),
                 randoms.forUser(FightService.class), mounts::shareFightExperience);
+        service.captureMountsWith(mounts::capture);
+        return service;
     }
 
     @Bean

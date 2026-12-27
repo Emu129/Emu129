@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -71,12 +72,11 @@ class ItemConditionsTest {
     }
 
     @Test
-    void brokenItemsCanNeverBeWornAndUnsupportedCriteriaAreIgnored() {
+    void brokenItemsCanNeverBeWornAndInapplicableCriteriaAreMet() {
         ConditionSubject subject = subject(CRA, Map.of(), Map.of());
 
         assertThat(ItemConditions.parse("BI=non équipable").isMetBy(subject)).isFalse();
-        assertThat(ItemConditions.parse("PJ>2,20|PJ>24,20").isMetBy(subject)).isTrue();
-        assertThat(ItemConditions.parse("(PX=3)|(PX=4)").isMetBy(subject)).isTrue();
+        assertThat(ItemConditions.parse("PZ=1&SI=1001&MK<10164,30").isMetBy(subject)).isTrue();
         assertThat(ItemConditions.parse("POX10055&POX10054").isMetBy(subject)).isTrue();
         assertThat(ItemConditions.parse("PL>59\r\n").expression()).isEqualTo("PL>59");
     }
@@ -150,6 +150,35 @@ class ItemConditionsTest {
         assertThat(ItemConditions.parse("AO=2&AR=2").isMetBy(squire)).isTrue();
         assertThat(ItemConditions.parse("AO=0").isMetBy(squire)).isFalse();
         assertThat(ItemConditions.parse("AO=0&AR=0").isMetBy(aligned(AllegianceView.of(recruit)))).isTrue();
+    }
+
+    @Test
+    void jobCriteriaLookAtTheLevelsAndTheToolInHand() {
+        ConditionSubject miner = citizen(new CivilStatus(Map.of(24, 21, 2, 20), OptionalInt.of(24), false, false));
+
+        assertThat(ItemConditions.parse("PJ=24&PJ=2").isMetBy(miner)).isTrue();
+        assertThat(ItemConditions.parse("PJ=43").isMetBy(miner)).isFalse();
+        assertThat(ItemConditions.parse("PJ>2,20").isMetBy(miner)).as("level 20 is not above 20").isFalse();
+        assertThat(ItemConditions.parse("PJ>2,20|PJ>24,20").isMetBy(miner)).isTrue();
+        assertThat(ItemConditions.parse("Pj=24").isMetBy(miner)).isTrue();
+        assertThat(ItemConditions.parse("Pj=2").isMetBy(miner)).as("the axe is in the bag").isFalse();
+    }
+
+    @Test
+    void weddingAndStaffCriteriaLookAtTheCivilStatus() {
+        ConditionSubject single = citizen(CivilStatus.NONE);
+        ConditionSubject marriedStaff = citizen(new CivilStatus(Map.of(), OptionalInt.empty(), true, true));
+
+        assertThat(ItemConditions.parse("PR=0").isMetBy(single)).isTrue();
+        assertThat(ItemConditions.parse("PR=0").isMetBy(marriedStaff)).isFalse();
+        assertThat(ItemConditions.parse("(PX=3)|(PX=4)").isMetBy(single)).isFalse();
+        assertThat(ItemConditions.parse("(PX=3)|(PX=4)").isMetBy(marriedStaff)).isTrue();
+    }
+
+    private static ConditionSubject citizen(CivilStatus status) {
+        Stats none = Stats.of(Map.of());
+        return new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(), Set.of(),
+                Set.of(), Set.of(), Map.of(), AllegianceView.of(Allegiance.NEUTRAL), status);
     }
 
     @Test

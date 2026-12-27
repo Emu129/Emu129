@@ -33,8 +33,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
   possédé…) ; un objet dont les conditions ne tiennent plus, par exemple après avoir retiré celui qui donnait
   la force nécessaire, retourne dans le sac. Les conditions « quête en cours » (`Qa`) et
-  d'alignement (camp `Ps`, niveau `Pa`, grade affiché `PP`, don `Pg`) sont vérifiées ; celles de métier ou d'étape de
-  quête sont encore ignorées. Au-delà de ses pods (1000 + 5 par point de force + bonus de pods), un
+  d'alignement (camp `Ps`, niveau `Pa`, grade affiché `PP`, don `Pg`) sont vérifiées, comme celles de métier
+  (niveau `PJ`, outil en main `Pj`), de mariage (`PR`) et de maître du jeu (`PX`). Au-delà de ses pods (1000 + 5 par point de force + bonus de pods), un
   personnage ne peut plus se déplacer. Les réponses de PNJ peuvent donner des objets ou des kamas.
 - Objets au sol : un objet du sac se pose sur une cellule libre à côté du personnage, à la vue de toute la carte, et va au
   premier qui s'y arrête, s'il a assez de pods. Il disparaît au bout de 10 minutes (3 heures dans une maison) ou au

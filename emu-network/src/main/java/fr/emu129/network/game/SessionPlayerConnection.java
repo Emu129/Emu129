@@ -217,12 +217,13 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.JobExperienceChanged changed ->
                     sink.send(InGameMapper.toJobExperience(changed.jobs()));
             case GameNotification.JobLearned learned ->
-                    sink.send(new ChatResponse.InfoMessage(JOB_LEARNED, learned.jobName()));
+                    sink.send(new ChatResponse.InfoMessage(JOB_LEARNED, String.valueOf(learned.jobId())));
             case GameNotification.JobLearningRefused refused -> sink.send(switch (refused.refusal()) {
                 case ALREADY_KNOWN -> new ChatResponse.InfoMessage(JOB_ALREADY_KNOWN, "");
                 case OTHER_JOBS_TOO_LOW -> new ChatResponse.InfoMessage(OTHER_JOBS_TOO_LOW,
                         String.valueOf(CharacterJobs.LEVEL_FOR_ANOTHER_JOB));
-                case BASE_JOB_TOO_LOW -> new ChatResponse.InfoMessage(JOB_NOT_LEARNABLE, refused.jobName());
+                case BASE_JOB_TOO_LOW -> new ChatResponse.InfoMessage(JOB_NOT_LEARNABLE,
+                        String.valueOf(refused.jobId()));
             });
             case GameNotification.JobLevelReached reached ->
                     sink.send(new InGameResponse.JobLevelReached(reached.jobId(), reached.level()));
@@ -274,7 +275,11 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.ForgemagicApplied applied -> forgemagicMessage(applied)
                     .ifPresent(message -> sink.send(new ChatResponse.InfoMessage(message, "")));
             case GameNotification.CraftLoopProgressed progressed ->
-                    sink.send(new InGameResponse.CraftLoopProgress(progressed.remaining()));
+                    sink.send(new InGameResponse.CraftLoopProgress(progressed.done(), progressed.total()));
+            case GameNotification.CraftQuantityChanged changed ->
+                    sink.send(new InGameResponse.CraftQuantity(changed.quantity()));
+            case GameNotification.CraftLoopStarted started ->
+                    sink.send(new InGameResponse.CraftLoopStart(started.total()));
             case GameNotification.CraftLoopEnded ended -> sink.send(new InGameResponse.CraftLoopEnd(ended.end().code()));
             case GameNotification.BankItemChanged changed ->
                     sink.send(new InGameResponse.StorageItemChanged(InGameMapper.toItem(changed.item())));

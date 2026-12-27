@@ -476,8 +476,23 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public boolean openCrafterBook(CharacterId characterId) {
+                        return false;
+                    }
+
+                    @Override
                     public void repeatCraft(CharacterId characterId, int times) {
                         exchanges.add("repeat " + times);
+                    }
+
+                    @Override
+                    public void setCraftQuantity(CharacterId characterId, int quantity) {
+                        exchanges.add("quantity " + quantity);
+                    }
+
+                    @Override
+                    public void stopCraft(CharacterId characterId) {
+                        exchanges.add("stop");
                     }
 
                     @Override
@@ -1117,18 +1132,20 @@ class GameSessionTest {
         session.onMessage("EMO+12|2");
         session.onMessage("EMO-1000|1");
         session.onMessage("EMG-50");
+        session.onMessage("Ec4");
         session.onMessage("EMR3");
         session.onMessage("EMr");
         session.onMessage("EL");
-        assertThat(exchanges).containsExactly("offer 12x2", "withdraw 1000x1", "kamas -50", "repeat 3", "replay");
+        assertThat(exchanges).containsExactly("offer 12x2", "withdraw 1000x1", "kamas -50", "quantity 4", "repeat 3",
+                "stop", "replay");
         connection.notify(new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED, 468));
-        connection.notify(new GameNotification.CraftLoopProgressed(2));
+        connection.notify(new GameNotification.CraftLoopProgressed(2, 5));
         connection.notify(new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
         connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.CRITICAL_SUCCESS, false));
         connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.NEUTRAL_SUCCESS, true));
         connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, false));
         connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, true));
-        assertThat(sink.sent()).endsWith("EcK;468", "EA2", "Ea3", "Im0194", "Im0183", "Im0117");
+        assertThat(sink.sent()).endsWith("EcK;468", "EA2;5", "Ea3", "Im0194", "Im0183", "Im0117");
         connection.notify(new GameNotification.BankItemChanged(new Item(new ItemId(1000), BREAD, 2, Optional.empty(),
                 List.of(ItemEffect.fixed(125, 20), ItemEffect.fixed(ItemEffect.FORGE_WELL, 5)))));
         connection.notify(new GameNotification.BankItemRemoved(new ItemId(1000)));

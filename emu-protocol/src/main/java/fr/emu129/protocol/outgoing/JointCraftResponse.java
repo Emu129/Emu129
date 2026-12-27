@@ -40,6 +40,54 @@ public sealed interface JointCraftResponse extends ServerMessage {
         }
     }
 
+    /** ECK14|métier;… : la liste des artisans s'ouvre, pour ces métiers. */
+    record CrafterBook(List<Integer> jobIds) implements JointCraftResponse {
+        public CrafterBook {
+            jobIds = List.copyOf(jobIds);
+        }
+
+        @Override
+        public String encode() {
+            return "ECK14|" + jobIds.stream().map(String::valueOf).collect(Collectors.joining(";"));
+        }
+    }
+
+    /** Ej+métier ou Ej-métier : le joueur entre dans la liste des artisans, ou en sort. */
+    record Referenced(int jobId, boolean listed) implements JointCraftResponse {
+        @Override
+        public String encode() {
+            return "Ej" + (listed ? '+' : '-') + jobId;
+        }
+    }
+
+    /**
+     * EJ+métier;id;nom;niveau;carte;à l'atelier;classe;sexe;c1,c2,c3;équipement;conditions,cases minimales : un
+     * artisan de la liste ouverte. Les couleurs sont en décimal.
+     */
+    record CrafterListed(int jobId, long id, String name, int level, int mapId, boolean inWorkshop, int breed, int sex,
+                         int primaryColor, int secondaryColor, int tertiaryColor, ItemView.Accessories accessories,
+                         int conditions, int minSlots) implements JointCraftResponse {
+        public CrafterListed {
+            Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(accessories, "accessories");
+        }
+
+        @Override
+        public String encode() {
+            return "EJ+" + jobId + ';' + id + ';' + name + ';' + level + ';' + mapId + ';' + (inWorkshop ? 1 : 0) + ';'
+                    + breed + ';' + sex + ';' + primaryColor + ',' + secondaryColor + ',' + tertiaryColor + ';'
+                    + accessories.encode() + ';' + conditions + ',' + minSlots;
+        }
+    }
+
+    /** EJ-métier;id : cet artisan n'est plus dans la liste. */
+    record CrafterUnlisted(int jobId, long id) implements JointCraftResponse {
+        @Override
+        public String encode() {
+            return "EJ-" + jobId + ';' + id;
+        }
+    }
+
     /** ERK demandeur|demandé|rôle de celui qui reçoit le message. */
     record Requested(long initiatorId, long targetId, Role role) implements JointCraftResponse {
         public Requested {
@@ -52,15 +100,15 @@ public sealed interface JointCraftResponse extends ServerMessage {
         }
     }
 
-    /** ECK rôle|cases;compétence : l'atelier partagé s'ouvre. */
-    record Opened(Role role, int slots, int skillId) implements JointCraftResponse {
+    /** ECK rôle|cases;compétence;niveau de l'artisan : l'atelier partagé s'ouvre. */
+    record Opened(Role role, int slots, int skillId, int jobLevel) implements JointCraftResponse {
         public Opened {
             Objects.requireNonNull(role, "role");
         }
 
         @Override
         public String encode() {
-            return "ECK" + role.exchangeType + '|' + slots + ';' + skillId;
+            return "ECK" + role.exchangeType + '|' + slots + ';' + skillId + ';' + jobLevel;
         }
     }
 
@@ -88,6 +136,14 @@ public sealed interface JointCraftResponse extends ServerMessage {
         @Override
         public String encode() {
             return "Ep" + bar + ";G" + kamas;
+        }
+    }
+
+    /** Ex1 ou Ex0 : l'artisan signera, ou non, ce qu'il fabrique. */
+    record Signature(boolean signed) implements JointCraftResponse {
+        @Override
+        public String encode() {
+            return signed ? "Ex1" : "Ex0";
         }
     }
 

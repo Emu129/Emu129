@@ -368,11 +368,11 @@ public sealed interface GameNotification {
     }
 
     /** « Tu as appris le métier %1. » */
-    record JobLearned(String jobName) implements GameNotification {
+    record JobLearned(int jobId) implements GameNotification {
     }
 
     /** Le métier ne peut pas être appris. */
-    record JobLearningRefused(CharacterJobs.Refusal refusal, String jobName) implements GameNotification {
+    record JobLearningRefused(CharacterJobs.Refusal refusal, int jobId) implements GameNotification {
     }
 
     /** « Ton métier %1 passe niveau %2. » */
@@ -520,8 +520,16 @@ public sealed interface GameNotification {
         }
     }
 
-    /** La recette est refaite encore une fois ; remaining : combien de fois après celle-ci. */
-    record CraftLoopProgressed(int remaining) implements GameNotification {
+    /** Combien de fois la recette posée sera faite. */
+    record CraftQuantityChanged(int quantity) implements GameNotification {
+    }
+
+    /** La recette va être faite autant de fois à la suite. */
+    record CraftLoopStarted(int total) implements GameNotification {
+    }
+
+    /** La recette vient d'être faite pour la done-ième fois sur total. */
+    record CraftLoopProgressed(int done, int total) implements GameNotification {
     }
 
     /** Pourquoi la recette n'est plus refaite. */

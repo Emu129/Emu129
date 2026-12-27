@@ -15,6 +15,7 @@ import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.job.Job;
+import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.job.JobExperienceTable;
 import fr.emu129.domain.job.JobProgress;
 
@@ -101,11 +102,11 @@ public final class Jobs {
         }
         Optional<CharacterJobs.Refusal> refusal = of(characterId).refusalToLearn(job.get(), catalog::job);
         if (refusal.isPresent()) {
-            notify(characterId, new GameNotification.JobLearningRefused(refusal.get(), job.get().name()));
+            notify(characterId, new GameNotification.JobLearningRefused(refusal.get(), jobId));
             return new Learning.Refused(job.get(), refusal.get());
         }
         repository.save(characterId, CharacterJob.learned(jobId));
-        notify(characterId, new GameNotification.JobLearned(job.get().name()));
+        notify(characterId, new GameNotification.JobLearned(jobId));
         showBook(characterId);
         showCurrentJob(characterId);
         return new Learning.Learned(job.get());
@@ -130,6 +131,16 @@ public final class Jobs {
             showBook(characterId);
         }
         return learning;
+    }
+
+    /** Change les conditions d'artisan du métier à cette place dans le livre ; rien si la place est vide. */
+    public void changeOptions(CharacterId characterId, int index, JobOptions options) {
+        List<CharacterJob> known = of(characterId).all();
+        if (index < 0 || index >= known.size()) {
+            return;
+        }
+        repository.save(characterId, known.get(index).offering(options));
+        showBook(characterId);
     }
 
     /** @return faux s'il n'exerçait pas ce métier */

@@ -490,9 +490,10 @@ class ApplicationConfiguration {
     @Bean
     ExchangeService exchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                     ItemTemplateRepository itemTemplates, Inventories inventories,
-                                    BankRepository banks, Workshops workshops, UnitOfWork unitOfWork) {
+                                    BankRepository banks, Workshops workshops, UnitOfWork unitOfWork,
+                                    FightScheduler scheduler) {
         return new ExchangeService(presence, maps, populations, itemTemplates, inventories, banks,
-                randoms.forUser(ExchangeService.class), Optional.of(workshops), unitOfWork);
+                randoms.forUser(ExchangeService.class), Optional.of(workshops), unitOfWork, scheduler);
     }
 
     @Bean
@@ -505,8 +506,8 @@ class ApplicationConfiguration {
     @Bean
     JointCraftService jointCraftService(ExchangeService exchanges, PresenceRegistry presence, Inventories inventories,
                                         Jobs jobs, Workshops workshops, MapRepository maps,
-                                        InteractiveObjectRepository objects) {
-        return new JointCraftService(exchanges, presence, inventories, jobs, workshops, maps, objects);
+                                        InteractiveObjectRepository objects, FightScheduler scheduler) {
+        return new JointCraftService(exchanges, presence, inventories, jobs, workshops, maps, objects, scheduler);
     }
 
     @Bean

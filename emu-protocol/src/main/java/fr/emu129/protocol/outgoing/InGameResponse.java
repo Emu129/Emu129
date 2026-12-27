@@ -729,11 +729,27 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
-    /** EA&lt;restant&gt; : la recette est refaite encore une fois. */
-    record CraftLoopProgress(int remaining) implements InGameResponse {
+    /** EQ&lt;nombre&gt; : combien de fois la recette posée sera faite. */
+    record CraftQuantity(int quantity) implements InGameResponse {
         @Override
         public String encode() {
-            return "EA" + remaining;
+            return "EQ" + quantity;
+        }
+    }
+
+    /** Ed&lt;nombre&gt; : la recette va être faite autant de fois à la suite. */
+    record CraftLoopStart(int total) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "Ed" + total;
+        }
+    }
+
+    /** EA&lt;faites&gt;;&lt;total&gt; : une recette de la série est faite. */
+    record CraftLoopProgress(int done, int total) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "EA" + done + ';' + total;
         }
     }
 

@@ -7,6 +7,8 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.exchange.CraftPayment;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.world.MapActor;
 
 /** Ce que voit un joueur du travail à deux : les artisans de la carte, puis l'atelier partagé. */
 public sealed interface JointCraftEvent {
@@ -23,6 +25,30 @@ public sealed interface JointCraftEvent {
         }
     }
 
+    /** L'artisan entre dans la liste des artisans de ce métier, ou en sort. */
+    record Referenced(int jobId, boolean listed) implements JointCraftEvent {
+    }
+
+    /**
+     * Un artisan de la liste ouverte.
+     *
+     * @param inWorkshop vrai s'il a son outil en main, à quelques pas d'un atelier du métier
+     */
+    record CrafterListed(MapActor crafter, CharacterJob job, int mapId, boolean inWorkshop)
+            implements JointCraftEvent {
+        public CrafterListed {
+            Objects.requireNonNull(crafter, "crafter");
+            Objects.requireNonNull(job, "job");
+        }
+    }
+
+    /** Un artisan n'est plus dans la liste ouverte. */
+    record CrafterUnlisted(CharacterId crafter, int jobId) implements JointCraftEvent {
+        public CrafterUnlisted {
+            Objects.requireNonNull(crafter, "crafter");
+        }
+    }
+
     /**
      * Un joueur propose à l'autre de travailler ensemble.
      *
@@ -35,8 +61,8 @@ public sealed interface JointCraftEvent {
         }
     }
 
-    /** L'atelier partagé s'ouvre. */
-    record Opened(boolean asCrafter, int slots, int skillId) implements JointCraftEvent {
+    /** L'atelier partagé s'ouvre ; jobLevel : niveau de l'artisan dans le métier. */
+    record Opened(boolean asCrafter, int slots, int skillId, int jobLevel) implements JointCraftEvent {
     }
 
     /** Des exemplaires sont mis dans un paiement, ou repris (quantité 0) ; own : le joueur est celui qui paie. */
@@ -52,6 +78,10 @@ public sealed interface JointCraftEvent {
         public PaymentKamasChanged {
             Objects.requireNonNull(payment, "payment");
         }
+    }
+
+    /** L'artisan signera, ou non, ce qu'il fabrique. */
+    record SignatureChanged(boolean signed) implements JointCraftEvent {
     }
 
     /** L'objet est fabriqué ou amélioré ; partner : l'autre joueur. */

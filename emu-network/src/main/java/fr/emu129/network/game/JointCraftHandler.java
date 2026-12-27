@@ -6,6 +6,7 @@ import java.util.Objects;
 import fr.emu129.application.port.in.exchange.JointCraftUseCase;
 import fr.emu129.application.port.out.JointCraftEvent;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.exchange.CraftPayment;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
@@ -45,6 +46,16 @@ final class JointCraftHandler {
         crafts.setPublic(characterId, enabled);
     }
 
+    void changeOptions(GameRequest.JobOptionsChange change) {
+        crafts.changeOptions(characterId, change.index(), change.conditions(), change.minSlots());
+    }
+
+    void showCrafters(int jobId) {
+        crafts.showCrafters(characterId, jobId);
+        // Une liste vide n'envoie rien d'autre : sans réponse, le client garde son sablier.
+        sink.send(new InGameResponse.Acknowledged());
+    }
+
     /** ER12 : l'artisan invite un client ; ER13 : un client sollicite un artisan. */
     void request(GameRequest.ExchangeRequest request) {
         boolean asCrafter = request.type() == GameRequest.ExchangeRequest.CRAFT_FOR_CLIENT;
@@ -70,6 +81,18 @@ final class JointCraftHandler {
 
     boolean toggleReady() {
         return crafts.toggleReady(characterId);
+    }
+
+    boolean setQuantity(int quantity) {
+        return crafts.setQuantity(characterId, quantity);
+    }
+
+    void sign(boolean signed) {
+        crafts.sign(characterId, signed);
+    }
+
+    boolean stop() {
+        return crafts.stop(characterId);
     }
 
     /** EMO : faux si le joueur ne travaille pas avec un autre. */
@@ -98,19 +121,36 @@ final class JointCraftHandler {
         return asCrafter ? Role.CRAFTER : Role.CLIENT;
     }
 
+    private static JointCraftResponse toListedCrafter(JointCraftEvent.CrafterListed listed) {
+        PlayerCharacter crafter = listed.crafter().character();
+        return new JointCraftResponse.CrafterListed(listed.job().jobId(), crafter.id().value(),
+                crafter.name().value(), listed.job().level(), listed.mapId(), listed.inWorkshop(),
+                crafter.breed().id(), crafter.gender().id(), InGameMapper.rgb(crafter.colors().primary()),
+                InGameMapper.rgb(crafter.colors().secondary()), InGameMapper.rgb(crafter.colors().tertiary()),
+                InGameMapper.toAccessories(listed.crafter().accessories()), listed.job().options().conditions(),
+                listed.job().options().minSlots());
+    }
+
     static List<ServerMessage> toMessages(JointCraftEvent event) {
         return switch (event) {
             case JointCraftEvent.PublicModeChanged mode -> List.of(new JointCraftResponse.PublicMode(mode.enabled()));
+            case JointCraftEvent.Referenced referenced ->
+                    List.of(new JointCraftResponse.Referenced(referenced.jobId(), referenced.listed()));
+            case JointCraftEvent.CrafterListed listed -> List.of(toListedCrafter(listed));
+            case JointCraftEvent.CrafterUnlisted unlisted ->
+                    List.of(new JointCraftResponse.CrafterUnlisted(unlisted.jobId(), unlisted.crafter().value()));
             case JointCraftEvent.CrafterSkillsChanged crafter -> List.of(
                     new JointCraftResponse.CrafterSkills(crafter.crafter().value(), crafter.skillIds()));
             case JointCraftEvent.Requested requested -> List.of(new JointCraftResponse.Requested(
                     requested.initiator().value(), requested.target().value(), roleOf(requested.asCrafter())));
             case JointCraftEvent.Opened opened -> List.of(new JointCraftResponse.Opened(roleOf(opened.asCrafter()),
-                    opened.slots(), opened.skillId()));
+                    opened.slots(), opened.skillId(), opened.jobLevel()));
             case JointCraftEvent.PaymentItemChanged item -> List.of(new JointCraftResponse.PaymentItem(
                     barOf(item.payment()), item.own(), InGameMapper.toItem(item.item()), item.quantity()));
             case JointCraftEvent.PaymentKamasChanged kamas ->
                     List.of(new JointCraftResponse.PaymentKamas(barOf(kamas.payment()), kamas.kamas()));
+            case JointCraftEvent.SignatureChanged signature ->
+                    List.of(new JointCraftResponse.Signature(signature.signed()));
             // L'objet d'abord : EcK fait relire son sac au client.
             case JointCraftEvent.Succeeded done -> List.of(
                     new JointCraftResponse.Result(InGameMapper.toItem(done.item())),

@@ -48,6 +48,7 @@ import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.GameResponse;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.JointCraftResponse;
 
 /**
  * Le personnage choisi, de l'accueil jusqu'à la déconnexion. Séquence du client 1.29.1 :
@@ -390,6 +391,8 @@ final class InGameHandler {
                     jointCrafts.setPublic(mode.enabled());
                 }
             }
+            case GameRequest.JobOptionsChange change -> jointCrafts.changeOptions(change);
+            case GameRequest.CraftersOfJob crafters -> jointCrafts.showCrafters(crafters.jobId());
             case GameRequest.ExchangeLeave leaveExchange -> {
                 mounts.leavePark();
                 useCases.exchange().leave(character.id());
@@ -420,8 +423,16 @@ final class InGameHandler {
             case GameRequest.ExchangeKamas kamas -> useCases.exchange().offerKamas(character.id(), kamas.amount());
             case GameRequest.CraftRepeat repeat -> useCases.exchange().repeatCraft(character.id(), repeat.times());
             case GameRequest.CraftRepeatStop stop -> {
-                // Les recettes refaites le sont d'un coup : il n'y a rien à arrêter.
+                if (!jointCrafts.stop()) {
+                    useCases.exchange().stopCraft(character.id());
+                }
             }
+            case GameRequest.CraftQuantity quantity -> {
+                if (!jointCrafts.setQuantity(quantity.quantity())) {
+                    useCases.exchange().setCraftQuantity(character.id(), quantity.quantity());
+                }
+            }
+            case GameRequest.CraftSignature signature -> jointCrafts.sign(signature.signed());
             case GameRequest.CraftReplay replay -> useCases.exchange().replayCraft(character.id());
             default -> {
                 return false;
@@ -855,6 +866,8 @@ final class InGameHandler {
                     character.name().value(), interaction.cellId());
             case UseInteractiveObjectUseCase.WorkshopOpened workshop ->
                     sink.send(new InGameResponse.WorkshopOpened(workshop.slots(), workshop.skillId()));
+            case UseInteractiveObjectUseCase.CrafterBookOpened book ->
+                    sink.send(new JointCraftResponse.CrafterBook(book.jobIds()));
             case UseInteractiveObjectUseCase.Healed healed -> LOGGER.debug("{} regenerated {} life points",
                     character.name().value(), healed.points());
             case UseInteractiveObjectUseCase.Teleported teleported -> {

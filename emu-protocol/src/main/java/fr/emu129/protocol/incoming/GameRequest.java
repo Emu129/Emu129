@@ -355,6 +355,14 @@ public sealed interface GameRequest extends ClientMessage {
     record CraftPublicMode(boolean enabled) implements GameRequest {
     }
 
+    /** EJF métier : les artisans de ce métier, dans la liste ouverte. */
+    record CraftersOfJob(int jobId) implements GameRequest {
+    }
+
+    /** JO place|conditions|cases minimales : conditions d'artisan du métier à cette place dans le livre. */
+    record JobOptionsChange(int index, int conditions, int minSlots) implements GameRequest {
+    }
+
     /** EA : accepter l'échange proposé. */
     record ExchangeAccept() implements GameRequest {
     }
@@ -428,6 +436,14 @@ public sealed interface GameRequest extends ClientMessage {
 
     /** EMG montant : kamas posés sur la table d'échange (le total). */
     record ExchangeKamas(long amount) implements GameRequest {
+    }
+
+    /** Ec nombre : combien de fois faire la recette posée. */
+    record CraftQuantity(int quantity) implements GameRequest {
+    }
+
+    /** Em1 ou Em0 : l'artisan signe, ou non, ce qu'il fabrique pour un client. */
+    record CraftSignature(boolean signed) implements GameRequest {
     }
 
     /** EMR nombre : refaire la dernière recette de l'atelier autant de fois de plus. */

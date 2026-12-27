@@ -54,6 +54,31 @@ final class NoJointCrafts implements JointCraftUseCase {
     }
 
     @Override
+    public boolean setQuantity(CharacterId characterId, int quantity) {
+        return false;
+    }
+
+    @Override
+    public void changeOptions(CharacterId characterId, int index, int conditions, int minSlots) {
+        // Pas d'artisan dans ce test.
+    }
+
+    @Override
+    public void showCrafters(CharacterId characterId, int jobId) {
+        // Pas d'artisan dans ce test.
+    }
+
+    @Override
+    public boolean sign(CharacterId characterId, boolean signed) {
+        return false;
+    }
+
+    @Override
+    public boolean stop(CharacterId characterId) {
+        return false;
+    }
+
+    @Override
     public boolean toggleReady(CharacterId characterId) {
         return false;
     }

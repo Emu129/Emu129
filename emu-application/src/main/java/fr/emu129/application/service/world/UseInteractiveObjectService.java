@@ -7,8 +7,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.WorkshopOpening;
@@ -27,6 +29,7 @@ import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.Crushing;
 import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.InteractiveObjectFrame;
@@ -60,6 +63,8 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     /** Puiser dure une seconde et demie ; le puits se remplit deux minutes plus tard. */
     static final Duration DRAWING_TIME = Duration.ofMillis(1500);
     static final Duration WELL_REFILL_TIME = Duration.ofMinutes(2);
+    /** Consulter la liste des artisans, posée dans chaque atelier. */
+    static final int CRAFTER_BOOK_SKILL = 170;
     /** Animation du personnage qui puise. */
     static final int DRAWING_ANIMATION = 4;
 
@@ -140,6 +145,8 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
             case YOUTH_SPRING_SKILL -> level <= NOVICE_LEVEL ? regenerate(characterId)
                     : new Refused(Reason.LEVEL_TOO_HIGH);
             case CAULDRON_SKILL -> regenerate(characterId);
+            case Crushing.SKILL -> openWorkshop(characterId, skillId);
+            case CRAFTER_BOOK_SKILL -> openCrafterBook(player);
             case ENTER_HOUSE_SKILL -> enterHouse(characterId, new MapPosition(player.mapId(), cellId));
             case RETURN_TO_INCARNAM_SKILL -> level <= INCARNAM_MAX_LEVEL
                     ? teleported(teleport.teleport(characterId, incarnam.mapId(), OptionalInt.of(incarnam.cellId())))
@@ -251,6 +258,30 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
                 case NOT_A_WORKSHOP -> Reason.NOT_SUPPORTED;
             });
         };
+    }
+
+    /** La liste des artisans, pour les métiers qui travaillent sur cette carte, sinon pour tous les artisans. */
+    private InteractionResult openCrafterBook(OnlinePlayer player) {
+        if (exchanges.isEmpty() || jobs.isEmpty()) {
+            return new Refused(Reason.NOT_SUPPORTED);
+        }
+        Set<Integer> objectTypes = maps.findById(player.mapId()).stream()
+                .flatMap(map -> MapLayout.of(map).cells().stream())
+                .filter(MapCell::hasInteractiveObject).map(MapCell::interactiveObject).distinct()
+                .flatMap(graphic -> objects.findTypeOfGraphic(graphic).stream())
+                .collect(Collectors.toSet());
+        List<JobSkill> workshops = jobs.get().catalog().jobs().stream()
+                .flatMap(job -> jobs.get().catalog().skillsOf(job.id()).stream())
+                .filter(skill -> !skill.isHarvest())
+                .toList();
+        List<Integer> here = workshops.stream()
+                .filter(skill -> objects.findSkill(skill.skillId())
+                        .filter(found -> objectTypes.contains(found.objectTypeId())).isPresent())
+                .map(JobSkill::jobId).distinct().sorted().toList();
+        List<Integer> shown = here.isEmpty() ? workshops.stream().map(JobSkill::jobId).distinct().sorted().toList()
+                : here;
+        return exchanges.get().openCrafterBook(player.character().id()) ? new CrafterBookOpened(shown)
+                : new Refused(Reason.OBJECT_BUSY);
     }
 
     /** L'objet vide redevient plein après ce délai ; les joueurs de la carte le voient se remplir. */

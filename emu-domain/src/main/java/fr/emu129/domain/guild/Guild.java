@@ -16,7 +16,7 @@ public record Guild(GuildId id, GuildName name, GuildEmblem emblem, long experie
                     GuildText note, GuildText information, Map<Integer, String> rankNames, boolean sizeWaived) {
 
     /** En dessous, le client n'ouvre que les onglets Membres et Informations. */
-    public static final int MIN_VALID_MEMBERS = 10;
+    public static final int DEFAULT_MIN_MEMBERS = 10;
     /** L'objet que consomme la création d'une guilde : une Guildalogemme. */
     public static final int CREATION_ITEM = 1575;
     private static final int BASE_MAX_MEMBERS = 40;
@@ -62,9 +62,13 @@ public record Guild(GuildId id, GuildName name, GuildEmblem emblem, long experie
         return new GuildIdentity(id, name, emblem);
     }
 
-    /** Assez de membres pour améliorer ses percepteurs et en poser. */
-    public boolean isValidWith(int members) {
-        return sizeWaived || members >= MIN_VALID_MEMBERS;
+    /**
+     * Assez de membres pour que le client affiche toute la guilde, améliorer ses percepteurs et en poser.
+     *
+     * @param required le minimum de ce serveur
+     */
+    public boolean isValidWith(int members, int required) {
+        return sizeWaived || members >= required;
     }
 
     /** Points de caractéristiques qu'il lui reste : cinq par niveau gagné. */

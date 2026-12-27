@@ -31,6 +31,7 @@ public record EmuProperties(
         @Valid @DefaultValue World world,
         @Valid @DefaultValue Jobs jobs,
         @Valid @DefaultValue Drops drops,
+        @Valid @DefaultValue Guilds guilds,
         @Valid @DefaultValue Plugins plugins,
         @Valid @DefaultValue Web web) {
 
@@ -162,6 +163,15 @@ public record EmuProperties(
      *                 (combats et encyclopédies) ; faux pour le butin de la 1.29
      */
     public record Drops(@DefaultValue("false") boolean allItems) {
+    }
+
+    /**
+     * Guildes.
+     *
+     * @param minMembers membres qu'il faut pour que le client affiche toute la guilde et qu'elle ait des percepteurs
+     *                   (10 en 1.29 ; 1 pour n'en demander aucun de plus que son meneur)
+     */
+    public record Guilds(@Min(1) @Max(40) @DefaultValue("10") int minMembers) {
     }
 
     /** Plugins à installer, et leurs réglages : settings.&lt;id&gt;.&lt;clé&gt;. */

@@ -90,7 +90,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
         return guilds.guildOf(characterId).flatMap(guilds::find).flatMap(guild -> {
             List<GuildMember> members = guilds.members(guild.id());
             return members.stream().filter(member -> member.id().equals(characterId)).findFirst()
-                    .map(member -> new Membership(guild, member, levelOf(guild), guild.isValidWith(members.size())));
+                    .map(member -> new Membership(guild, member, levelOf(guild), guildService.isValid(guild, members.size())));
         });
     }
 

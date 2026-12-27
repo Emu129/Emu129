@@ -133,6 +133,11 @@ public final class Achievements implements AchievementsUseCase {
                 .toList(), started);
     }
 
+    /** Ses points de succès déjà gagnés. */
+    public int scoreOf(CharacterId characterId) {
+        return repository.load(characterId).score(catalog.all());
+    }
+
     /** Ce qu'il est déjà compte, et un succès ajouté depuis à la liste peut dépendre de succès déjà obtenus. */
     private void catchUp(CharacterId characterId, List<Achievement> all, AchievementJournal journal) {
         progressions.find(characterId).ifPresent(character ->

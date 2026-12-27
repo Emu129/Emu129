@@ -888,6 +888,7 @@ class GameSessionTest {
                         // Bien vivant.
                     }
                 }, new NoJointCrafts(), new NoJointForges(), new FakeAchievements(), mountBags, fightsToWatch, documents,
+                new NoGuilds(),
                 new ShowWingsUseCase() {
                     @Override
                     public Allegiance of(CharacterId characterId) {

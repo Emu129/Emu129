@@ -19,6 +19,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.guild.GuildExperience;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.RiderExperience;
@@ -53,6 +54,7 @@ final class FightSpoils {
     private final List<BiConsumer<CharacterId, Map<Integer, Integer>>> victoryListeners =
             new CopyOnWriteArrayList<>();
     private volatile BiPredicate<CharacterId, MonsterLoot.Drop> dropConditions = (character, drop) -> false;
+    private volatile GuildExperience guildExperience = GuildExperience.NONE;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
 
     /** @param riderExperience part de l'expérience des vainqueurs que prend la dragodinde qu'ils chevauchent */
@@ -78,6 +80,11 @@ final class FightSpoils {
     /** @param conditions vrai si ce joueur remplit la condition de ce butin personnel (viande, objet de quête) */
     void checkDropsWith(BiPredicate<CharacterId, MonsterLoot.Drop> conditions) {
         this.dropConditions = Objects.requireNonNull(conditions, "conditions");
+    }
+
+    /** @param sharing part de l'expérience des vainqueurs que prend leur guilde, avant leur dragodinde */
+    void shareExperienceWith(GuildExperience sharing) {
+        this.guildExperience = Objects.requireNonNull(sharing, "sharing");
     }
 
     /**
@@ -113,9 +120,11 @@ final class FightSpoils {
         Map<Long, FightRewards.Reward> shown = new HashMap<>(rewards);
         rewards.forEach((fighterId, reward) -> FightSteps.attempt("reward of fighter " + fighterId, () -> {
             CharacterId id = new CharacterId(fighterId);
-            int riderLevel = progressions.find(id).map(character -> character.level().value()).orElse(1);
-            FightRewards.Reward shared = reward.sharedWithMount(
-                    riderExperience.keep(id, riderLevel, reward.experience()));
+            int level = progressions.find(id).map(character -> character.level().value()).orElse(1);
+            FightRewards.Reward afterGuild = reward.sharedWithGuild(
+                    guildExperience.share(id, level, reward.experience()));
+            FightRewards.Reward shared = afterGuild.sharedWithMount(
+                    riderExperience.keep(id, level, afterGuild.experience()));
             progressions.gainExperience(id, shared.experience());
             shown.put(fighterId, progressions.isExperienceLocked(id) ? shared.withoutExperience() : shared);
             if (reward.kamas() > 0) {

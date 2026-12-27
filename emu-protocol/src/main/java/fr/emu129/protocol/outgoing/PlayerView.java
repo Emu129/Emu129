@@ -1,6 +1,7 @@
 package fr.emu129.protocol.outgoing;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Un personnage tel qu'il apparaît dans GM. Couleurs en RGB, -1 pour la couleur par défaut.
@@ -11,13 +12,15 @@ import java.util.Objects;
  * @param restrictions   ce que les autres ne peuvent pas faire avec lui, bits du client (tombe, fantôme)
  * @param chameleonMount la dragodinde chevauchée est caméléone : elle prend les couleurs du personnage
  * @param follower       dessin du personnage qui marche derrière lui, 0 pour personne
+ * @param guild          nom et blason de sa guilde ; vide s'il n'en a pas
  * @param grade          grade de ses ailes, 0 si elles sont rangées
  * @param disgraced      ses ailes portent la marque du déshonneur
  */
 public record PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                         int genderId, int alignment, int level, int primaryColor, int secondaryColor,
                         int tertiaryColor, ItemView.Accessories accessories, int mount, String title,
-                        boolean chameleonMount, int restrictions, int follower, int grade, boolean disgraced)
+                        boolean chameleonMount, int restrictions, int follower, Optional<GuildBadge> guild,
+                        int grade, boolean disgraced)
         implements ActorView {
 
     private static final int RESTRICTIONS_RADIX = 36;
@@ -26,16 +29,27 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(accessories, "accessories");
         Objects.requireNonNull(title, "title");
+        Objects.requireNonNull(guild, "guild");
+    }
+
+    /** Sans guilde ni ailes. */
+    public PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
+                      int genderId, int alignment, int level, int primaryColor, int secondaryColor,
+                      int tertiaryColor, ItemView.Accessories accessories, int mount, String title,
+                      boolean chameleonMount, int restrictions, int follower) {
+        this(cellId, orientation, id, name, breedId, skin, scale, genderId, alignment, level, primaryColor,
+                secondaryColor, tertiaryColor, accessories, mount, title, chameleonMount, restrictions, follower,
+                Optional.empty());
     }
 
     /** Sans ailes. */
     public PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                       int genderId, int alignment, int level, int primaryColor, int secondaryColor,
                       int tertiaryColor, ItemView.Accessories accessories, int mount, String title,
-                      boolean chameleonMount, int restrictions, int follower) {
+                      boolean chameleonMount, int restrictions, int follower, Optional<GuildBadge> guild) {
         this(cellId, orientation, id, name, breedId, skin, scale, genderId, alignment, level, primaryColor,
-                secondaryColor, tertiaryColor, accessories, mount, title, chameleonMount, restrictions, follower, 0,
-                false);
+                secondaryColor, tertiaryColor, accessories, mount, title, chameleonMount, restrictions, follower,
+                guild, 0, false);
     }
 
     /** Sans restriction ni suiveur. */
@@ -91,7 +105,8 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
                 .append(';').append(CharacterSummary.color(tertiaryColor))
                 .append(';').append(accessories.encode())
                 .append(';').append(aura())
-                .append(";;;;;").append(Integer.toString(restrictions, RESTRICTIONS_RADIX)).append(';')
+                .append(";;;").append(GuildBadge.encode(guild)).append(';')
+                .append(Integer.toString(restrictions, RESTRICTIONS_RADIX)).append(';')
                 .append(mount(mount, chameleonMount, primaryColor, secondaryColor, tertiaryColor)).append(";;");
     }
 

@@ -29,6 +29,7 @@ import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.RollDiceUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
+import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.item.ManageItemShortcutsUseCase;
@@ -80,7 +81,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            UseZaapiUseCase useZaapi, AfterlifeUseCase afterlife,
                            JointCraftUseCase jointCrafts, JointForgeUseCase jointForges,
                            AchievementsUseCase achievements, MountBagUseCase mountBags,
-                           WatchFightUseCase watchFights, ReadDocumentUseCase documents,
+                           WatchFightUseCase watchFights, ReadDocumentUseCase documents, GuildUseCase guilds,
                            ShowWingsUseCase showWings) {
 
     public GameUseCases {
@@ -125,5 +126,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(jointCrafts, "jointCrafts");
         Objects.requireNonNull(jointForges, "jointForges");
         Objects.requireNonNull(achievements, "achievements");
+        Objects.requireNonNull(guilds, "guilds");
     }
 }

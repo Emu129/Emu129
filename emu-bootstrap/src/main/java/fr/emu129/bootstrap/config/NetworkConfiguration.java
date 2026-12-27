@@ -36,6 +36,7 @@ import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.RollDiceUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
+import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.item.ManageItemShortcutsUseCase;
@@ -92,7 +93,7 @@ class NetworkConfiguration {
                           JointForgeUseCase jointForges,
                           AchievementsUseCase achievements, MountBagUseCase mountBags,
                           WatchFightUseCase watchFights, ReadDocumentUseCase documents,
-                          ShowWingsUseCase showWings) {
+                          GuildUseCase guilds, ShowWingsUseCase showWings) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
@@ -100,8 +101,7 @@ class NetworkConfiguration {
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
                 livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
-                jointCrafts, jointForges, achievements, mountBags, watchFights, documents,
-                showWings);
+                jointCrafts, jointForges, achievements, mountBags, watchFights, documents, guilds, showWings);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

@@ -18,7 +18,7 @@ class AlignmentJourneyTest extends QuestPlaythroughTest {
 
     @Test
     void citizensFightForHonourThenOneOfThemDeserts() throws Exception {
-        try (TestPlayer bontarian = newPlayer("Milicien", IOP); TestPlayer brakmarian = newPlayer("Demoniaque", IOP)) {
+        try (TestPlayer bontarian = newPlayer("Bontarien", IOP); TestPlayer brakmarian = newPlayer("Brakmarien", IOP)) {
             enlist(bontarian, BONTA_RECRUITER, WOODEN_SWORDS, 711, 664, 920, "ZC1");
             enlist(brakmarian, BRAKMAR_RECRUITER, WOODEN_AXES, 811, 728, 1031, "ZC18");
 
@@ -34,7 +34,7 @@ class AlignmentJourneyTest extends QuestPlaythroughTest {
             assertThat(readUntilPrefix(bontarian.client(), "As")).contains("|1~1,1,1,115,0,1|");
             String result = readUntilPrefix(bontarian.client(), "GE");
             assertThat(result.split("\\|")[2]).as("the window shows honour").isEqualTo("1");
-            assertThat(result).contains("|2;" + bontarian.id() + ";Milicien;42;0;0;115;500;115;1;0;0;");
+            assertThat(result).contains("|2;" + bontarian.id() + ";Bontarien;42;0;0;115;500;115;1;0;0;");
 
             readUntilPrefix(bontarian.client(), "fC");
             bontarian.client().send("GP*");

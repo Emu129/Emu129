@@ -127,8 +127,8 @@ final class InGameMapper {
                 actor.title().map(InGameMapper::toTitle).orElse(""),
                 mount.map(MountLook::chameleon).orElse(false),
                 AfterlifeMapper.visibleRestrictions(character.energy().state()),
-                actor.accessories().follower().orElse(0), character.allegiance().shownGrade(),
-                character.allegiance().isDisgraced());
+                actor.accessories().follower().orElse(0), actor.guild().map(GuildMapper::toBadge),
+                character.allegiance().shownGrade(), character.allegiance().isDisgraced());
     }
 
     static MerchantView toMerchant(MapActor actor) {
@@ -136,7 +136,7 @@ final class InGameMapper {
         return new MerchantView(actor.cellId(), actor.orientation().id(), character.id().value(),
                 character.name().value(), character.skin(), DEFAULT_SCALE, rgb(character.colors().primary()),
                 rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
-                toAccessories(actor.accessories()));
+                toAccessories(actor.accessories()), actor.guild().map(GuildMapper::toBadge));
     }
 
     static MerchantResponse.ShopContent toShopContent(Shop shop) {
@@ -231,7 +231,8 @@ final class InGameMapper {
         Fighter fighter = result.fighter();
         return new InGameResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), nameOf(fighter), fighter.level(),
                 fighter.dead(), result.experienceFloor(), result.experience(), result.experienceCeiling(),
-                result.reward().experience(), result.reward().mountExperience(), result.reward().sortedItems().stream()
+                result.reward().experience(), result.reward().guildExperience(), result.reward().mountExperience(),
+                result.reward().sortedItems().stream()
                         .map(item -> item.getKey() + "~" + item.getValue())
                         .collect(Collectors.joining(",")),
                 result.reward().kamas(), fighter.combatant().gfxId(), result.experienceLocked());

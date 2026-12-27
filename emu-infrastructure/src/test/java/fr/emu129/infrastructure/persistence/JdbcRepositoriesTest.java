@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.flywaydb.core.Flyway;
@@ -26,6 +27,7 @@ import fr.emu129.domain.character.BaseCharacteristics;
 import fr.emu129.domain.character.BoostCosts;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Color;
@@ -40,6 +42,13 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.guild.Guild;
+import fr.emu129.domain.guild.GuildCharacteristic;
+import fr.emu129.domain.guild.GuildEmblem;
+import fr.emu129.domain.guild.GuildMember;
+import fr.emu129.domain.guild.GuildName;
+import fr.emu129.domain.guild.GuildRights;
+import fr.emu129.domain.guild.GuildText;
 import fr.emu129.domain.social.ContactKind;
 import fr.emu129.domain.social.ContactNote;
 
@@ -54,6 +63,7 @@ class JdbcRepositoriesTest {
     private JdbcContactRepository contacts;
     private JdbcSpellbookRepository spellbooks;
     private JdbcRememberedLoginStore rememberedLogins;
+    private JdbcGuildRepository guilds;
 
     @BeforeEach
     void migrateDatabase() {
@@ -68,6 +78,7 @@ class JdbcRepositoriesTest {
         contacts = new JdbcContactRepository(jdbc);
         spellbooks = new JdbcSpellbookRepository(jdbc);
         rememberedLogins = new JdbcRememberedLoginStore(jdbc);
+        guilds = new JdbcGuildRepository(jdbc);
     }
 
     private Account anAccount() {
@@ -251,5 +262,45 @@ class JdbcRepositoriesTest {
         characters.updateProgression(created.withLifeLost(0));
         assertThat(characters.findById(created.id())).hasValueSatisfying(read ->
                 assertThat(read.lifeLost()).isZero());
+    }
+
+    @Test
+    void storesGuildsAndTheirMembers() {
+        Account account = anAccount();
+        CharacterId leader = characters.add(aCharacter(account, "Meneur")).id();
+        CharacterId other = characters.add(aCharacter(account, "Compere")).id();
+        GuildEmblem emblem = new GuildEmblem(9, 255, 36, 0);
+        Guild founded = guilds.add(new GuildName("Les Bouftous"), emblem);
+        guilds.addMember(founded.id(), GuildMember.leader(leader));
+        guilds.addMember(founded.id(), GuildMember.newcomer(other));
+
+        assertThat(founded.boosts().spent()).isZero();
+        assertThat(guilds.findByName("les BOUFTOUS")).contains(founded);
+        assertThat(guilds.isEmblemUsed(emblem)).isTrue();
+        assertThat(guilds.isEmblemUsed(new GuildEmblem(9, 254, 36, 0))).isFalse();
+        assertThat(guilds.guildOf(other)).contains(founded.id());
+
+        Guild changed = founded.withExperience(5_000_000_000L).withSizeWaived(true)
+                .withBoosts(founded.boosts().improveSpell(451, 5).orElseThrow()
+                        .improve(GuildCharacteristic.PODS, 1).orElseThrow())
+                .withNote(new GuildText("Bonjour", "Meneur", Instant.ofEpochMilli(5)))
+                .withRankNames(Map.of(2, "Chevalier", 3, "Banquier"));
+        guilds.update(changed);
+        assertThat(guilds.find(founded.id())).contains(changed);
+        Guild renamed = changed.withRankNames(Map.of(2, "", 3, "Coffre"));
+        guilds.update(renamed);
+        assertThat(guilds.find(founded.id())).contains(renamed);
+
+        GuildMember promoted = new GuildMember(other, 2, GuildRights.EVERYTHING, 50, 1200);
+        guilds.updateMember(promoted);
+        assertThat(guilds.members(founded.id())).containsExactly(GuildMember.leader(leader), promoted);
+
+        guilds.removeMember(other);
+        guilds.removeEmpty();
+        assertThat(guilds.find(founded.id())).isPresent();
+        characters.remove(leader);
+        assertThat(guilds.members(founded.id())).as("a deleted character leaves his guild").isEmpty();
+        guilds.removeEmpty();
+        assertThat(guilds.find(founded.id())).isEmpty();
     }
 }

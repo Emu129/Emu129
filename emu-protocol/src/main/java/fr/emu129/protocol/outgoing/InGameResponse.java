@@ -1783,7 +1783,9 @@ public sealed interface InGameResponse extends ServerMessage {
                         .append(line.experience()).append(';').append(line.experienceCeiling());
                 if (line.winner()) {
                     message.append(';').append(line.experienceWon() > 0 ? String.valueOf(line.experienceWon()) : "")
-                            .append(";;")
+                            .append(';')
+                            .append(line.guildExperience() > 0 ? String.valueOf(line.guildExperience()) : "")
+                            .append(';')
                             .append(line.mountExperience() > 0 ? String.valueOf(line.mountExperience()) : "")
                             .append(';').append(line.items()).append(';')
                             .append(line.kamasWon() > 0 ? String.valueOf(line.kamasWon()) : "");
@@ -1799,11 +1801,21 @@ public sealed interface InGameResponse extends ServerMessage {
         /** @param items objets gagnés, « modèle~quantité » séparés par des virgules, vide sans objet */
         public record FightResultLine(boolean winner, long id, String name, int level, boolean dead,
                                       long experienceFloor, long experience, long experienceCeiling,
-                                      long experienceWon, long mountExperience, String items, long kamasWon,
+                                      long experienceWon, long guildExperience, long mountExperience,
+                                      String items, long kamasWon,
                                       int gfxId, boolean experienceLocked) {
             public FightResultLine {
                 Objects.requireNonNull(name, "name");
                 Objects.requireNonNull(items, "items");
+            }
+
+            /** Sans rien pour la guilde. */
+            public FightResultLine(boolean winner, long id, String name, int level, boolean dead,
+                                   long experienceFloor, long experience, long experienceCeiling,
+                                   long experienceWon, long mountExperience, String items, long kamasWon, int gfxId,
+                                   boolean experienceLocked) {
+                this(winner, id, name, level, dead, experienceFloor, experience, experienceCeiling, experienceWon,
+                        0, mountExperience, items, kamasWon, gfxId, experienceLocked);
             }
         }
     }

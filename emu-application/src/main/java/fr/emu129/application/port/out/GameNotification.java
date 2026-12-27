@@ -1030,6 +1030,13 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Guilde : voir {@link GuildEvent}. */
+    record GuildChanged(GuildEvent event) implements GameNotification {
+        public GuildChanged {
+            Objects.requireNonNull(event, "event");
+        }
+    }
+
     /** Un joueur de la carte est passé en mode marchand. */
     record MerchantAppeared(MapActor merchant) implements GameNotification {
         public MerchantAppeared {

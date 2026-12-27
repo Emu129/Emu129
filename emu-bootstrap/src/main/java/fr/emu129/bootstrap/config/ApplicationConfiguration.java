@@ -29,6 +29,7 @@ import fr.emu129.application.port.out.EquipmentSetRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameTicketStore;
+import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemShortcutRepository;
@@ -69,6 +70,7 @@ import fr.emu129.application.service.admin.AllegianceCommands;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ForgeCommands;
+import fr.emu129.application.service.admin.GuildCommands;
 import fr.emu129.application.service.admin.IdentityCommands;
 import fr.emu129.application.service.admin.JobCommands;
 import fr.emu129.application.service.admin.MapCommands;
@@ -115,6 +117,7 @@ import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.EquipmentSetsService;
+import fr.emu129.application.service.guild.GuildService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ItemShortcutsService;
@@ -288,9 +291,22 @@ class ApplicationConfiguration {
     EnterGameService enterGameService(MapRepository maps, Inventories inventories,
                                       PresenceRegistry presence, DomainEventPublisher events,
                                       CharacterRepository characters, CharacterRules rules,
-                                      TitleRepository titles) {
+                                      TitleRepository titles, GuildService guilds) {
         return new EnterGameService(maps, inventories, presence, events, characters,
-                rules.startingConditions().position(), Optional.of(titles));
+                rules.startingConditions().position(), Optional.of(titles), guilds::identityOf);
+    }
+
+    /** Les guildes prennent leur part de l'expérience des combats, et leur blason suit les marchands. */
+    @Bean
+    GuildService guildService(PresenceRegistry presence, GuildRepository guilds, CharacterRepository characters,
+                              Inventories inventories, MapRepository maps, ExperienceRepository experience,
+                              Achievements achievements, UnitOfWork unitOfWork, FightService fights,
+                              MerchantService merchants) {
+        GuildService created = new GuildService(presence, guilds, characters, inventories, maps, experience,
+                achievements::scoreOf, unitOfWork, Clock.systemUTC());
+        fights.shareExperienceWith(created);
+        merchants.showGuildsWith(created::identityOf);
+        return created;
     }
 
     @Bean
@@ -355,9 +371,9 @@ class ApplicationConfiguration {
                                             Energies energies,
                                             FightService fights, Dungeons dungeons, Spellbooks spellbooks,
                                             TeleporterRepository teleporters, Titles titles,
-                                            MountService mounts, Jobs jobs, Quests quests,
+                                            MountService mounts, Jobs jobs, Quests quests, GuildService guilds,
                                             Allegiances allegiances) {
-        return new AdminConsoleService(presence, maps, teleport, gifts,
+        AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives, energies), Optional.of(fights),
                 Optional.of(dungeons), Optional.of(new PlayerCommands(presence, teleport)),
@@ -369,6 +385,8 @@ class ApplicationConfiguration {
                 Optional.of(new QuestCommands(quests, progressions)),
                 Optional.of(new ForgeCommands(inventories, progressions)),
                 Optional.of(new AllegianceCommands(allegiances, progressions)));
+        console.register(new GuildCommands(guilds, progressions));
+        return console;
     }
 
     @Bean

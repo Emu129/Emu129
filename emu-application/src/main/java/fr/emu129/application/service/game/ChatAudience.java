@@ -12,8 +12,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.chat.ChatChannel;
 
 /**
- * Qui entend un joueur sur chaque canal. Le canal de guilde attend que les guildes existent : il est refusé pour
- * l'instant.
+ * Qui entend un joueur sur chaque canal.
  */
 public final class ChatAudience {
 
@@ -45,7 +44,9 @@ public final class ChatAudience {
             case ALIGNMENT -> speaker.character().allegiance().mayUseAlignmentChannel()
                     ? Optional.of(presence.all().stream().filter(player -> isAllyOf(player, speaker)).toList())
                     : Optional.empty();
-            case GUILD, PRIVATE -> Optional.empty();
+            case GUILD -> speaker.guild().map(guild -> presence.all().stream()
+                    .filter(player -> player.guild().filter(guild::equals).isPresent()).toList());
+            case PRIVATE -> Optional.empty();
         };
     }
 

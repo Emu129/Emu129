@@ -30,6 +30,7 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.JobOptions;
 
 /** Métiers des personnages, dans la sauvegarde SQLite. */
 class JdbcCharacterJobRepositoryTest {
@@ -63,9 +64,9 @@ class JdbcCharacterJobRepositoryTest {
     void keepsJobsInLearningOrderAndUpdatesThemInPlace() {
         jobs.save(owner.id(), CharacterJob.learned(24));
         jobs.save(owner.id(), CharacterJob.learned(2));
-        jobs.save(owner.id(), new CharacterJob(24, 12, 3_000, 1));
+        jobs.save(owner.id(), new CharacterJob(24, 12, 3_000, new JobOptions(5, 4)));
 
-        assertThat(jobs.load(owner.id())).containsExactly(new CharacterJob(24, 12, 3_000, 1),
+        assertThat(jobs.load(owner.id())).containsExactly(new CharacterJob(24, 12, 3_000, new JobOptions(5, 4)),
                 CharacterJob.learned(2));
     }
 

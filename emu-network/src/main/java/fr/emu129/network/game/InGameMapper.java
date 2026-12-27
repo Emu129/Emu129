@@ -78,8 +78,6 @@ final class InGameMapper {
     private static final int DEFAULT_COLOR = -1;
     private static final int DEFAULT_SCALE = 100;
     private static final int NEUTRAL = 0;
-    /** Cases minimales qu'un artisan demande pour travailler pour un autre (le client en exige au moins 2). */
-    private static final int MIN_CRAFT_SLOTS = 2;
 
     private InGameMapper() {
     }
@@ -374,7 +372,8 @@ final class InGameMapper {
         messages.add(toJobSkills(jobs));
         messages.add(toJobExperience(jobs));
         for (int index = 0; index < jobs.size(); index++) {
-            messages.add(new InGameResponse.JobOptions(index, jobs.get(index).job().options(), MIN_CRAFT_SLOTS));
+            messages.add(new InGameResponse.JobOptions(index, jobs.get(index).job().options().conditions(),
+                    jobs.get(index).job().options().minSlots()));
         }
         return messages;
     }
@@ -456,7 +455,7 @@ final class InGameMapper {
         };
     }
 
-    private static int rgb(Color color) {
+    static int rgb(Color color) {
         return color.rgb().orElse(DEFAULT_COLOR);
     }
 

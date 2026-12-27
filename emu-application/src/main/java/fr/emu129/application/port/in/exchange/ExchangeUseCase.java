@@ -46,8 +46,20 @@ public interface ExchangeUseCase {
      */
     WorkshopOpening openWorkshop(CharacterId characterId, int skillId);
 
-    /** Refait la dernière recette de l'atelier autant de fois de plus, tant qu'il en a les ingrédients. */
+    /** Ouvre la liste des artisans. @return faux si le joueur est déjà occupé */
+    boolean openCrafterBook(CharacterId characterId);
+
+    /** Combien de fois la recette posée sera faite quand il la validera. */
+    void setCraftQuantity(CharacterId characterId, int quantity);
+
+    /**
+     * Refait la dernière recette de l'atelier autant de fois de plus, une à la fois, tant qu'il en a les ingrédients
+     * et qu'il ne l'arrête pas.
+     */
     void repeatCraft(CharacterId characterId, int times);
+
+    /** Arrête de refaire la recette. */
+    void stopCraft(CharacterId characterId);
 
     /** Repose dans l'atelier vide les ingrédients de la dernière recette, s'il les a encore. */
     void replayCraft(CharacterId characterId);

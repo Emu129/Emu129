@@ -29,6 +29,13 @@ public interface UseInteractiveObjectUseCase {
     record WorkshopOpened(int skillId, int slots) implements InteractionResult {
     }
 
+    /** La liste des artisans s'ouvre, pour ces métiers. */
+    record CrafterBookOpened(List<Integer> jobIds) implements InteractionResult {
+        public CrafterBookOpened {
+            jobIds = List.copyOf(jobIds);
+        }
+    }
+
     /** Le joueur a retrouvé toute sa vie (source de jouvence, marmite). */
     record Healed(int points) implements InteractionResult {
     }

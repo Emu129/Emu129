@@ -23,6 +23,10 @@ class CharacterJobsTest {
             17, DAGGER_SMITH, 43, DAGGER_SMITHMAGUS);
     private static final IntFunction<Optional<Job>> JOBS = id -> Optional.ofNullable(CATALOG.get(id));
 
+    private static CharacterJob job(int jobId, int level) {
+        return new CharacterJob(jobId, level, 0, JobOptions.DEFAULT);
+    }
+
     @Test
     void aFirstJobCanAlwaysBeLearned() {
         assertThat(CharacterJobs.NONE.refusalToLearn(LUMBERJACK, JOBS)).isEmpty();
@@ -37,16 +41,16 @@ class CharacterJobsTest {
 
     @Test
     void anotherJobNeedsLevelThirtyInEveryJob() {
-        CharacterJobs jobs = new CharacterJobs(List.of(new CharacterJob(2, 29, 0, 0)));
+        CharacterJobs jobs = new CharacterJobs(List.of(job(2, 29)));
 
         assertThat(jobs.refusalToLearn(MINER, JOBS)).contains(CharacterJobs.Refusal.OTHER_JOBS_TOO_LOW);
-        assertThat(jobs.with(new CharacterJob(2, 30, 0, 0)).refusalToLearn(MINER, JOBS)).isEmpty();
+        assertThat(jobs.with(job(2, 30)).refusalToLearn(MINER, JOBS)).isEmpty();
     }
 
     @Test
     void aFourthBaseJobCanBeLearned() {
-        CharacterJobs jobs = new CharacterJobs(List.of(new CharacterJob(2, 30, 0, 0), new CharacterJob(24, 30, 0, 0),
-                new CharacterJob(28, 30, 0, 0)));
+        CharacterJobs jobs = new CharacterJobs(List.of(job(2, 30), job(24, 30),
+                job(28, 30)));
 
         assertThat(jobs.refusalToLearn(FISHERMAN, JOBS)).isEmpty();
     }
@@ -63,7 +67,7 @@ class CharacterJobsTest {
         for (int offset : new int[] {0, 100}) {
             for (int id = 1; id <= 11; id++) {
                 assertThat(learned.refusalToLearn(catalog.get(offset + id), jobs)).isEmpty();
-                learned = learned.with(new CharacterJob(offset + id, offset == 0 ? 65 : 1, 0, 0));
+                learned = learned.with(job(offset + id, offset == 0 ? 65 : 1));
             }
         }
         assertThat(learned.all()).hasSize(22);
@@ -73,15 +77,15 @@ class CharacterJobsTest {
     void aSpecializationNeedsItsBaseJobAtLevelSixtyFive() {
         assertThat(CharacterJobs.NONE.refusalToLearn(DAGGER_SMITHMAGUS, JOBS))
                 .contains(CharacterJobs.Refusal.BASE_JOB_TOO_LOW);
-        CharacterJobs trained = new CharacterJobs(List.of(new CharacterJob(17, 65, 0, 0)));
+        CharacterJobs trained = new CharacterJobs(List.of(job(17, 65)));
 
         assertThat(trained.refusalToLearn(DAGGER_SMITHMAGUS, JOBS)).isEmpty();
     }
 
     @Test
     void specializationsDoNotCountAsBaseJobs() {
-        CharacterJobs jobs = new CharacterJobs(List.of(new CharacterJob(17, 65, 0, 0), new CharacterJob(43, 1, 0, 0),
-                new CharacterJob(2, 30, 0, 0)));
+        CharacterJobs jobs = new CharacterJobs(List.of(job(17, 65), job(43, 1),
+                job(2, 30)));
 
         assertThat(jobs.refusalToLearn(MINER, JOBS)).isEmpty();
     }
@@ -89,7 +93,7 @@ class CharacterJobsTest {
     @Test
     void jobsKeepTheirLearningOrder() {
         CharacterJobs jobs = CharacterJobs.NONE.with(CharacterJob.learned(24)).with(CharacterJob.learned(2))
-                .with(new CharacterJob(24, 5, 100, 0));
+                .with(new CharacterJob(24, 5, 100, JobOptions.DEFAULT));
 
         assertThat(jobs.all()).extracting(CharacterJob::jobId).containsExactly(24, 2);
         assertThat(jobs.indexOf(2)).hasValue(1);
@@ -98,7 +102,7 @@ class CharacterJobsTest {
 
     @Test
     void eachJobLevelGivesFivePodsAndALevelHundredAThousandMore() {
-        CharacterJobs jobs = new CharacterJobs(List.of(new CharacterJob(2, 10, 0, 0), new CharacterJob(24, 100, 0, 0)));
+        CharacterJobs jobs = new CharacterJobs(List.of(job(2, 10), job(24, 100)));
 
         assertThat(jobs.pods()).isEqualTo(50 + 500 + 1000);
     }

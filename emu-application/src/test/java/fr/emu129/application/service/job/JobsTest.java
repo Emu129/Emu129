@@ -65,6 +65,7 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.npc.AnswerAction;
@@ -143,7 +144,7 @@ class JobsTest {
 
         assertThat(talk.answer(player.id(), MASTER_GREETING, LEARN_ANSWER)).isEqualTo(new DialogStep.Ended());
         assertThat(jobs.of(player.id()).all()).containsExactly(CharacterJob.learned(LUMBERJACK));
-        assertThat(connection.received()).contains(new GameNotification.JobLearned("Bûcheron"),
+        assertThat(connection.received()).contains(new GameNotification.JobLearned(LUMBERJACK),
                 new GameNotification.PodsChanged(0, 1005));
         assertThat(connection.received()).filteredOn(GameNotification.JobsShown.class::isInstance)
                 .singleElement().satisfies(shown -> {
@@ -167,7 +168,7 @@ class JobsTest {
                 question -> assertThat(question.questionId()).isEqualTo(REFUSAL));
         assertThat(jobs.of(player.id()).find(LUMBERJACK)).isEmpty();
         assertThat(connection.received()).contains(new GameNotification.JobLearningRefused(
-                CharacterJobs.Refusal.OTHER_JOBS_TOO_LOW, "Bûcheron"));
+                CharacterJobs.Refusal.OTHER_JOBS_TOO_LOW, LUMBERJACK));
     }
 
     @Test
@@ -176,11 +177,11 @@ class JobsTest {
         connection.received().clear();
 
         jobs.gainExperience(player.id(), LUMBERJACK, 40);
-        assertThat(jobs.of(player.id()).find(LUMBERJACK)).contains(new CharacterJob(LUMBERJACK, 1, 80, 0));
+        assertThat(jobs.of(player.id()).find(LUMBERJACK)).contains(new CharacterJob(LUMBERJACK, 1, 80, JobOptions.DEFAULT));
         assertThat(connection.received()).hasOnlyElementsOfType(GameNotification.JobExperienceChanged.class);
 
         jobs.gainExperience(player.id(), LUMBERJACK, 500);
-        assertThat(jobs.of(player.id()).find(LUMBERJACK)).contains(new CharacterJob(LUMBERJACK, 11, 1080, 0));
+        assertThat(jobs.of(player.id()).find(LUMBERJACK)).contains(new CharacterJob(LUMBERJACK, 11, 1080, JobOptions.DEFAULT));
         assertThat(connection.received()).contains(new GameNotification.JobLevelReached(LUMBERJACK, 11),
                 new GameNotification.PodsChanged(0, 1055));
         assertThat(jobs.gainExperience(player.id(), MINER, 10)).isEmpty();
@@ -242,7 +243,7 @@ class JobsTest {
         connection.received().clear();
 
         assertThat(level(console.execute(player.id(), "JOBXP bucheron 250"))).isEqualTo(ConsoleReply.Level.SUCCESS);
-        assertThat(jobs.of(player.id()).find(LUMBERJACK)).contains(new CharacterJob(LUMBERJACK, 3, 250, 0));
+        assertThat(jobs.of(player.id()).find(LUMBERJACK)).contains(new CharacterJob(LUMBERJACK, 3, 250, JobOptions.DEFAULT));
         assertThat(connection.received()).contains(new GameNotification.JobLevelReached(LUMBERJACK, 3));
         assertThat(level(console.execute(player.id(), "JOBXP mineur 10"))).isEqualTo(ConsoleReply.Level.ERROR);
         assertThat(level(console.execute(player.id(), "JOBXP bucheron -5"))).isEqualTo(ConsoleReply.Level.ERROR);

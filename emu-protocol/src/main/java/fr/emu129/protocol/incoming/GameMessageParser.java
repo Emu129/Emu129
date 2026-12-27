@@ -153,6 +153,11 @@ public final class GameMessageParser {
             case "EK" -> new GameRequest.ExchangeReady();
             case "EV" -> new GameRequest.ExchangeLeave();
             case "EL" -> new GameRequest.CraftReplay();
+            case "Em" -> body.equals("1") || body.equals("0") ? new GameRequest.CraftSignature(body.equals("1"))
+                    : new ClientMessage.Malformed(raw, "expected 0 or 1");
+            case "Ec" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.CraftQuantity::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "quantity is not a number"));
             case "EB" -> parseShopBuy(raw, body);
             case "ES" -> parseShopSell(raw, body);
             case "Eq" -> new GameRequest.MerchantQuote();
@@ -160,6 +165,11 @@ public final class GameMessageParser {
             case "EH" -> AuctionMessageParser.parse(raw, body);
             case "EM" -> parseExchangeMove(raw, body);
             case "EP" -> parseCraftPayment(raw, body);
+            case "EJ" -> body.startsWith("F") ? Numbers.parseInt(body.substring(1))
+                    .<ClientMessage>map(GameRequest.CraftersOfJob::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "job is not a number"))
+                    : new ClientMessage.Malformed(raw, "expected F");
+            case "JO" -> parseJobOptions(raw, body);
             case "EW" -> body.equals("+") || body.equals("-") ? new GameRequest.CraftPublicMode(body.equals("+"))
                     : new ClientMessage.Malformed(raw, "expected + or -");
             case "PI" -> contactName(raw, body, GameRequest.PartyInvite::new);
@@ -369,6 +379,17 @@ public final class GameMessageParser {
         return item.isPresent() && quantity.isPresent()
                 ? new GameRequest.ShopSell(item.get(), quantity.get())
                 : new ClientMessage.Malformed(raw, "item and quantity must be numbers");
+    }
+
+    private static ClientMessage parseJobOptions(String raw, String body) {
+        String[] fields = body.split("\\|", -1);
+        Optional<Integer> index = Numbers.parseInt(fields[0]);
+        Optional<Integer> conditions = fields.length == 3 ? Numbers.parseInt(fields[1]) : Optional.empty();
+        Optional<Integer> minSlots = fields.length == 3 ? Numbers.parseInt(fields[2]) : Optional.empty();
+        if (index.isEmpty() || conditions.isEmpty() || minSlots.isEmpty()) {
+            return new ClientMessage.Malformed(raw, "expected index|conditions|slots");
+        }
+        return new GameRequest.JobOptionsChange(index.get(), conditions.get(), minSlots.get());
     }
 
     /** EMO+objet|quantité, EMO-objet|quantité, EMG montant, EMR nombre ou EMr. */

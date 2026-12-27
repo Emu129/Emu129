@@ -104,13 +104,19 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   recette ne donne rien ») ou rate (« La recette est bonne mais a échoué »). Une recette qui laisse deux cases vides
   réussit toujours, sinon 50 % avant le niveau 10, puis 54 % et 5 % de plus par dizaine. Réussie, elle donne l'objet
   (effets tirés au hasard) et de l'expérience de métier selon le nombre d'ingrédients (table d'iCore : plus rien
-  quand la recette est trop simple pour le niveau). On peut refaire la recette plusieurs fois d'affilée et reposer
-  les ingrédients de la dernière. Une rune de signature posée avec les ingrédients inscrit « Fabriqué par » et le nom de
-  l'artisan sur l'objet.
+  quand la recette est trop simple pour le niveau). On choisit combien de fois la refaire avant de valider, et on peut arrêter la
+  série ou reposer les ingrédients de la dernière. Une rune de signature posée avec les ingrédients inscrit « Fabriqué
+  par » et le nom de l'artisan sur l'objet.
+- Concasseur de Munster (atelier de forgemagie de Bonta) : ouvert à tous, il brise jusqu'à 50 équipements à la fois et
+  rend des runes, environ la moitié de chaque effet et bien moins pour les effets rares (PA, PM…). La formule est la
+  nôtre : celle du Retro n'est pas publique.
 - Travail à deux : un artisan, outil en main à quelques pas de son atelier, peut inviter un joueur (« Inviter à… » dans
   son menu) ; en mode public (livre des métiers), les autres peuvent le solliciter (« Demander à… »). Chacun pose des
   ingrédients, dans les cases de l'artisan. Le client reçoit l'objet et paie en objets ou en kamas, dans tous les cas
-  ou seulement en cas de réussite. Vaut aussi pour la forgemagie. Pas encore : liste des artisans, conditions affichées.
+  ou seulement en cas de réussite. Le client choisit
+  combien d'objets il commande, chacun avec son paiement ; l'artisan signe en cochant une case, avec une de ses runes.
+  Vaut aussi pour la forgemagie. Le livre posé dans chaque atelier liste les artisans en mode public, avec leur niveau,
+  leur position et leurs conditions (payant, gratuit en cas d'échec, sans ressources, nombre minimal d'ingrédients).
 - Forgemagie (15 ateliers, 48 runes, 12 potions) : l'atelier de forgemagie améliore un objet de son type avec une
   rune ou une potion, une de chaque par tentative. Chaque point d'effet a un poids (celui de la plus petite rune de
   l'effet : 1 pour la force, 1/3 pour la vitalité, 100 pour un PA…). La chance de réussite d'une rune est celle

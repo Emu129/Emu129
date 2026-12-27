@@ -29,6 +29,7 @@ import fr.emu129.application.fake.InMemoryMountRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
@@ -57,8 +58,12 @@ import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.Crafting;
+import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
@@ -83,6 +88,7 @@ class JointCraftServiceTest {
     private final Jobs jobs = new Jobs(new InMemoryJobCatalog(), jobRepository, presence, inventories, 1);
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(
             resource(ASH_WOOD), resource(CHESTNUT_WOOD), resource(PLANK), resource(BREAD),
+            resource(Crafting.SIGNATURE_RUNE),
             new ItemTemplate(LUMBERJACK_AXE, "Hache", 19, ItemSuperType.WEAPON, 1, 10, 50, List.of()));
     /** 0 réussit toujours, 99 rate une recette qui n'est pas sûre. */
     private int roll;
@@ -98,15 +104,16 @@ class JointCraftServiceTest {
         }
     };
     private final Workshops workshops = new Workshops(jobs, inventories, templates, dice);
+    private final ManualFightScheduler scheduler = new ManualFightScheduler();
     private final ExchangeService exchanges = new ExchangeService(presence, maps,
             new MapPopulations(new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new InMemoryTeleporters(),
                     new MapPopulator(new SplittableRandom(1))),
             templates, inventories, new InMemoryBankRepository(), new SplittableRandom(1), Optional.of(workshops),
-            Runnable::run);
+            Runnable::run, scheduler);
     private final InMemoryInteractiveObjects objects = new InMemoryInteractiveObjects()
             .graphic(SAW_GRAPHIC, SAW_TYPE).skill(new Skill(SAW, SAW_TYPE, LUMBERJACK));
     private final JointCraftService crafts = new JointCraftService(exchanges, presence, inventories, jobs, workshops,
-            maps, objects);
+            maps, objects, scheduler);
     private final RecordingConnection crafterConnection = new RecordingConnection();
     private final RecordingConnection clientConnection = new RecordingConnection();
     private final PlayerCharacter crafter;
@@ -204,6 +211,40 @@ class JointCraftServiceTest {
     }
 
     @Test
+    void thePublicCraftersAreListedWithTheirConditions() {
+        jobs.learn(crafter.id(), LUMBERJACK);
+        crafts.changeOptions(crafter.id(), 0, 5, 3);
+        crafts.changeOptions(crafter.id(), 0, 5, 1);
+        crafts.changeOptions(crafter.id(), 4, 0, 2);
+        CharacterJob job = jobs.of(crafter.id()).find(LUMBERJACK).orElseThrow();
+        assertThat(job.options()).as("the invalid options are ignored").isEqualTo(new JobOptions(5, 3));
+
+        crafts.showCrafters(client.id(), LUMBERJACK);
+        assertThat(exchanges.openCrafterBook(client.id())).isTrue();
+        assertThat(exchanges.openCrafterBook(client.id())).as("already reading").isFalse();
+        crafts.showCrafters(client.id(), LUMBERJACK);
+        assertThat(clientConnection.received()).as("not public yet").doesNotContain(listed(job, false));
+
+        crafts.setPublic(crafter.id(), true);
+        assertThat(crafterConnection.received()).contains(event(new JointCraftEvent.Referenced(LUMBERJACK, true)));
+        assertThat(clientConnection.received()).as("the open list follows").contains(listed(job, false));
+        takeTheAxe();
+        assertThat(clientConnection.received()).contains(listed(job, true));
+
+        crafts.setPublic(crafter.id(), false);
+        assertThat(clientConnection.received()).contains(
+                event(new JointCraftEvent.CrafterUnlisted(crafter.id(), LUMBERJACK)));
+        assertThat(crafterConnection.received()).contains(event(new JointCraftEvent.Referenced(LUMBERJACK, false)));
+        exchanges.leave(client.id());
+        assertThat(exchanges.isBusy(client.id())).isFalse();
+    }
+
+    private GameNotification listed(CharacterJob job, boolean inWorkshop) {
+        return event(new JointCraftEvent.CrafterListed(presence.find(crafter.id()).orElseThrow().toActor(), job, MAP,
+                inWorkshop));
+    }
+
+    @Test
     void theCrafterNeedsHisToolAndHisWorkshop() {
         jobs.learn(crafter.id(), LUMBERJACK);
         assertThat(crafts.request(crafter.id(), client.id().value(), SAW, true)).isEqualTo(Request.TOOL_REQUIRED);
@@ -264,6 +305,60 @@ class JointCraftServiceTest {
         assertThat(kamasOf(crafter)).isEqualTo(1_100);
         assertThat(clientConnection.received()).contains(
                 new GameNotification.CraftEnded(GameNotification.CraftResult.FAILED, PLANK));
+    }
+
+    @Test
+    void theClientOrdersSeveralItemsAndPaysForEach() {
+        Item ash = give(client, ASH_WOOD, 5);
+        openTogether();
+        crafts.offerItem(client.id(), ash.id().value(), 2);
+        crafts.payWithKamas(client.id(), CraftPayment.ALWAYS, 100);
+        crafts.setQuantity(crafter.id(), 9);
+        crafts.setQuantity(client.id(), 3);
+        assertThat(crafterConnection.received()).contains(new GameNotification.CraftQuantityChanged(3))
+                .doesNotContain(new GameNotification.CraftQuantityChanged(9));
+        bothReady();
+        assertThat(quantityOf(client, PLANK)).isEqualTo(1);
+        scheduler.runNext();
+
+        assertThat(quantityOf(client, PLANK)).isEqualTo(2);
+        assertThat(quantityOf(client, ASH_WOOD)).as("not enough left for the third").isEqualTo(1);
+        assertThat(kamasOf(crafter)).isEqualTo(1_200);
+        assertThat(clientConnection.received()).contains(new GameNotification.CraftLoopStarted(3),
+                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
+        assertThat(scheduler.delays()).isEmpty();
+    }
+
+    @Test
+    void theCrafterStopsASeries() {
+        Item ash = give(client, ASH_WOOD, 9);
+        openTogether();
+        crafts.offerItem(client.id(), ash.id().value(), 2);
+        crafts.setQuantity(client.id(), 4);
+        bothReady();
+        assertThat(crafts.stop(crafter.id())).isTrue();
+        scheduler.runNext();
+        assertThat(quantityOf(client, PLANK)).isEqualTo(1);
+        assertThat(clientConnection.received()).contains(
+                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.INTERRUPTED));
+    }
+
+    @Test
+    void theCrafterSignsWithOneOfHisRunesWithoutUsingASlot() {
+        Item ash = give(client, ASH_WOOD, 2);
+        openTogether();
+        crafts.sign(crafter.id(), true);
+        assertThat(clientConnection.received()).as("no rune").contains(
+                event(new JointCraftEvent.SignatureChanged(false)));
+        give(crafter, Crafting.SIGNATURE_RUNE, 2);
+        crafts.sign(crafter.id(), true);
+        assertThat(clientConnection.received()).contains(event(new JointCraftEvent.SignatureChanged(true)));
+
+        crafts.offerItem(client.id(), ash.id().value(), 2);
+        bothReady();
+        assertThat(quantityOf(crafter, Crafting.SIGNATURE_RUNE)).isEqualTo(1);
+        assertThat(inventories.of(client.id()).items().getFirst().effects())
+                .contains(ItemEffect.signature(ItemEffect.CRAFTED_BY, "Scieur"));
     }
 
     @Test

@@ -196,6 +196,10 @@ class GameMessageParserTest {
         assertThat(parser.parse("EP3G500")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("EP1")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("EW+")).isEqualTo(new GameRequest.CraftPublicMode(true));
+        assertThat(parser.parse("EJF2")).isEqualTo(new GameRequest.CraftersOfJob(2));
+        assertThat(parser.parse("EJ2")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("JO1|5|3")).isEqualTo(new GameRequest.JobOptionsChange(1, 5, 3));
+        assertThat(parser.parse("JO1|5")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("EW")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("ER10|-3")).isEqualTo(new GameRequest.ExchangeRequest(10, -3));
         assertThat(parser.parse("EMO+12|2|1500")).isEqualTo(new GameRequest.PricedItemOffer(12, 2, 1500));
@@ -220,6 +224,8 @@ class GameMessageParserTest {
         assertThat(parser.parse("EMO+12|2")).isEqualTo(new GameRequest.ExchangeItemMove(true, 12, 2));
         assertThat(parser.parse("EK")).isEqualTo(new GameRequest.ExchangeReady());
         assertThat(parser.parse("EMR4")).isEqualTo(new GameRequest.CraftRepeat(4));
+        assertThat(parser.parse("Ec12")).isEqualTo(new GameRequest.CraftQuantity(12));
+        assertThat(parser.parse("Em1")).isEqualTo(new GameRequest.CraftSignature(true));
         assertThat(parser.parse("EMr")).isEqualTo(new GameRequest.CraftRepeatStop());
         assertThat(parser.parse("EL")).isEqualTo(new GameRequest.CraftReplay());
         assertThat(parser.parse("EMRx")).isInstanceOf(ClientMessage.Malformed.class);

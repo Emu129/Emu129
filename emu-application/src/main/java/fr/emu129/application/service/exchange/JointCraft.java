@@ -23,6 +23,10 @@ final class JointCraft implements ExchangeService.Activity {
     private final Map<CraftPayment, TradeOffer> payments = new EnumMap<>(CraftPayment.class);
     private boolean crafterReady;
     private boolean clientReady;
+    private int quantity = 1;
+    private boolean signed;
+    /** La série en cours ; nul en dehors. */
+    private CraftLoop loop;
 
     JointCraft(CharacterId initiator, CharacterId crafter, CharacterId client, int skillId, int slots) {
         this.initiator = initiator;
@@ -116,6 +120,31 @@ final class JointCraft implements ExchangeService.Activity {
         crafterIngredients = TradeOffer.EMPTY;
         clientIngredients = TradeOffer.EMPTY;
         payments.clear();
+        quantity = 1;
+    }
+
+    int quantity() {
+        return quantity;
+    }
+
+    void setQuantity(int quantity) {
+        this.quantity = quantity;
+    }
+
+    boolean isSigned() {
+        return signed;
+    }
+
+    void setSigned(boolean signed) {
+        this.signed = signed;
+    }
+
+    CraftLoop loop() {
+        return loop;
+    }
+
+    void setLoop(CraftLoop loop) {
+        this.loop = loop;
     }
 
     boolean isReady(CharacterId side) {

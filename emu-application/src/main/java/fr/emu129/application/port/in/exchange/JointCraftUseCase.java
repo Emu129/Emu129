@@ -21,6 +21,12 @@ public interface JointCraftUseCase {
     /** Le joueur s'est arrêté, ou a changé d'outil : ses ateliers à portée ont pu changer. */
     void refresh(CharacterId characterId);
 
+    /** Conditions de l'artisan pour le métier à cette place dans son livre, affichées dans la liste. */
+    void changeOptions(CharacterId characterId, int index, int conditions, int minSlots);
+
+    /** Montre les artisans en mode public qui exercent ce métier au joueur qui a ouvert la liste. */
+    void showCrafters(CharacterId characterId, int jobId);
+
     // ------------------------------------------------------------------ travailler ensemble
 
     /**
@@ -42,6 +48,15 @@ public interface JointCraftUseCase {
 
     /** @param amount kamas du paiement en tout, pas un ajout */
     boolean payWithKamas(CharacterId characterId, CraftPayment payment, long amount);
+
+    /** Le client choisit combien de fois la recette sera faite, une à la fois, chacune avec son paiement. */
+    boolean setQuantity(CharacterId characterId, int quantity);
+
+    /** L'artisan signe ce qu'il fabrique avec une de ses runes de signature, sans prendre de case. */
+    boolean sign(CharacterId characterId, boolean signed);
+
+    /** L'un ou l'autre arrête la série. */
+    boolean stop(CharacterId characterId);
 
     /** Valide ou dévalide ; quand les deux ont validé, la recette est tentée. */
     boolean toggleReady(CharacterId characterId);

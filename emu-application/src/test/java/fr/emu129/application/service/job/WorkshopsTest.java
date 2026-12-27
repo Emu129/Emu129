@@ -28,6 +28,7 @@ import fr.emu129.application.fake.InMemoryMountRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
@@ -51,6 +52,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.Crafting;
+import fr.emu129.domain.job.Crushing;
 import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
@@ -106,11 +108,12 @@ class WorkshopsTest {
             return Math.min(roll, bound - 1);
         }
     };
+    private final ManualFightScheduler scheduler = new ManualFightScheduler();
     private final ExchangeService exchanges = new ExchangeService(presence, maps,
             new MapPopulations(new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new InMemoryTeleporters(),
                     new MapPopulator(new SplittableRandom(1))),
             templates, inventories, new InMemoryBankRepository(), new SplittableRandom(1),
-            Optional.of(new Workshops(jobs, inventories, templates, dice)), Runnable::run);
+            Optional.of(new Workshops(jobs, inventories, templates, dice)), Runnable::run, scheduler);
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter player;
 
@@ -176,10 +179,56 @@ class WorkshopsTest {
 
         connection.received().clear();
         exchanges.repeatCraft(player.id(), 2);
+        scheduler.runNext();
         assertThat(quantityOf(PLANK)).isEqualTo(2);
         assertThat(quantityOf(ASH_WOOD)).isEqualTo(1);
-        assertThat(connection.received()).contains(new GameNotification.CraftLoopProgressed(1),
+        assertThat(connection.received()).contains(new GameNotification.CraftLoopProgressed(1, 2),
                 new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
+    }
+
+    @Test
+    void aRecipeIsMadeAsManyTimesAsAskedOneAfterTheOther() {
+        Item ash = give(ASH_WOOD, 7);
+        openSaw();
+        exchanges.offerItem(player.id(), ash.id().value(), 2);
+        exchanges.setCraftQuantity(player.id(), 3);
+        connection.received().clear();
+        exchanges.toggleReady(player.id());
+
+        assertThat(quantityOf(PLANK)).isEqualTo(1);
+        assertThat(connection.received()).contains(new GameNotification.CraftLoopStarted(3),
+                new GameNotification.CraftLoopProgressed(1, 3));
+        exchanges.withdrawItem(player.id(), ash.id().value(), 2);
+        exchanges.toggleReady(player.id());
+        assertThat(quantityOf(PLANK)).as("nothing changes while it runs").isEqualTo(1);
+        scheduler.runNext();
+        scheduler.runNext();
+        assertThat(quantityOf(PLANK)).isEqualTo(3);
+        assertThat(quantityOf(ASH_WOOD)).isEqualTo(1);
+        assertThat(connection.received()).endsWith(new GameNotification.CraftLoopProgressed(3, 3),
+                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.DONE));
+        assertThat(scheduler.delays()).isEmpty();
+    }
+
+    @Test
+    void stoppingASeriesGivesBackTheIngredientsOfTheNextOne() {
+        Item ash = give(ASH_WOOD, 6);
+        openSaw();
+        exchanges.offerItem(player.id(), ash.id().value(), 2);
+        exchanges.setCraftQuantity(player.id(), 3);
+        exchanges.toggleReady(player.id());
+        connection.received().clear();
+
+        exchanges.stopCraft(player.id());
+        assertThat(connection.received()).containsExactly(new GameNotification.TradeItemChanged(true,
+                        inventories.of(player.id()).find(ash.id()).orElseThrow(), 0),
+                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.INTERRUPTED));
+        scheduler.runNext();
+        assertThat(quantityOf(PLANK)).isEqualTo(1);
+        exchanges.offerItem(player.id(), ash.id().value(), 2);
+        exchanges.toggleReady(player.id());
+        assertThat(quantityOf(PLANK)).as("back to one at a time").isEqualTo(2);
+        assertThat(scheduler.delays()).isEmpty();
     }
 
     @Test
@@ -263,6 +312,7 @@ class WorkshopsTest {
 
         connection.received().clear();
         exchanges.repeatCraft(player.id(), 1);
+        scheduler.runNext();
         assertThat(inventories.of(player.id()).items()).filteredOn(item -> item.template().equals(DAGGER))
                 .singleElement().satisfies(again -> assertThat(again.effects()).contains(ItemEffect.fixed(118, 9)));
         assertThat(connection.received()).contains(
@@ -292,6 +342,23 @@ class WorkshopsTest {
         assertThat(quantityOf(InMemoryJobCatalog.SPARK.templateId())).isZero();
         assertThat(inventories.of(player.id()).items()).filteredOn(item -> item.template().equals(DAGGER))
                 .singleElement().satisfies(kept -> assertThat(kept.effects()).contains(new ItemEffect(100, 4, 10)));
+    }
+
+    @Test
+    void theCrusherTurnsEquipmentIntoRunesOfItsEffects() {
+        Inventory inventory = inventories.of(player.id());
+        Item dagger = inventories.apply(player.id(), inventory, inventory.add(DAGGER, 1,
+                List.of(ItemEffect.fixed(118, 20)))).items().getFirst();
+        Item wood = give(ASH_WOOD, 1);
+        assertThat(exchanges.openWorkshop(player.id(), Crushing.SKILL))
+                .isEqualTo(new WorkshopOpening.Opened(Crushing.SKILL, Crushing.SLOTS));
+
+        exchanges.offerItem(player.id(), wood.id().value(), 1);
+        exchanges.offerItem(player.id(), dagger.id().value(), 1);
+        exchanges.toggleReady(player.id());
+        assertThat(quantityOf(ASH_WOOD)).as("wood is not crushed").isEqualTo(1);
+        assertThat(quantityOf(DAGGER.id())).isZero();
+        assertThat(quantityOf(InMemoryJobCatalog.FO.templateId())).as("nearly half of the 20 strength").isEqualTo(8);
     }
 
     @Test

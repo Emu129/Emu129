@@ -2,11 +2,13 @@ package fr.emu129.application.service.job;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.TreeMap;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.exchange.WorkshopOpening;
@@ -22,6 +24,7 @@ import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.Crafting;
+import fr.emu129.domain.job.Crushing;
 import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.job.JobSkill;
@@ -43,6 +46,7 @@ public final class Workshops {
     private final RandomGenerator random;
     private final double forgemagicRate;
     private volatile Forgemagic forgemagic;
+    private volatile Crushing crushing;
 
     /** Expérience de forgemage de chaque tentative. */
     static final int FORGE_EXPERIENCE = 10;
@@ -69,6 +73,9 @@ public final class Workshops {
      * s'en servir.
      */
     public WorkshopOpening access(CharacterId characterId, int skillId) {
+        if (skillId == Crushing.SKILL) {
+            return new WorkshopOpening.Opened(skillId, Crushing.SLOTS);
+        }
         Optional<JobSkill> skill = jobs.catalog().skill(skillId).filter(found -> !found.isHarvest());
         if (skill.isEmpty()) {
             return new WorkshopOpening.Refused(WorkshopOpening.Reason.NOT_A_WORKSHOP);
@@ -81,6 +88,17 @@ public final class Workshops {
             return new WorkshopOpening.Refused(WorkshopOpening.Reason.TOOL_REQUIRED);
         }
         return new WorkshopOpening.Opened(skillId, Crafting.slots(job.get().level()));
+    }
+
+    /** Le niveau de l'artisan dans le métier de cet atelier ; 1 s'il ne l'exerce pas. */
+    public int levelFor(CharacterId crafter, int skillId) {
+        return jobs.catalog().skill(skillId).flatMap(skill -> jobs.of(crafter).find(skill.jobId()))
+                .map(CharacterJob::level).orElse(1);
+    }
+
+    /** Vrai pour un atelier de forgemagie, qui améliore un objet au lieu d'en fabriquer un. */
+    public boolean isForge(int skillId) {
+        return jobs.catalog().forgedItemType(skillId).isPresent();
     }
 
     /** Issue d'une recette. */
@@ -102,6 +120,13 @@ public final class Workshops {
         record Forged(Item item, ItemId replaced, Forgemagic.Outcome outcome, boolean lostPower) implements Outcome {
         }
 
+        /** Concasseur : les runes obtenues, chacune la pile du sac où elle est rangée et combien y ont été ajoutées. */
+        record Crushed(Map<Item, Integer> runes) implements Outcome {
+            public Crushed {
+                runes = Map.copyOf(runes);
+            }
+        }
+
         /**
          * Ces ingrédients ne donnent rien dans cet atelier.
          *
@@ -121,9 +146,10 @@ public final class Workshops {
      * @param crafter     artisan, qui gagne l'expérience et dont le nom peut signer l'objet
      * @param ingredients quantité posée de chaque objet, par propriétaire : l'artisan, et son client s'il en a un
      * @param receiver    qui reçoit l'objet
+     * @param signed      vrai pour signer avec une rune de l'artisan, en plus des ingrédients et sans prendre de case
      */
     public record Order(PlayerCharacter crafter, int skillId, Map<CharacterId, Map<ItemId, Integer>> ingredients,
-                        CharacterId receiver) {
+                        CharacterId receiver, boolean signed) {
         public Order {
             Objects.requireNonNull(crafter, "crafter");
             Objects.requireNonNull(receiver, "receiver");
@@ -132,7 +158,7 @@ public final class Workshops {
 
         /** L'artisan travaille seul, pour lui. */
         public static Order alone(PlayerCharacter crafter, int skillId, Map<ItemId, Integer> ingredients) {
-            return new Order(crafter, skillId, Map.of(crafter.id(), ingredients), crafter.id());
+            return new Order(crafter, skillId, Map.of(crafter.id(), ingredients), crafter.id(), false);
         }
     }
 
@@ -148,7 +174,11 @@ public final class Workshops {
     public Outcome craft(Order order) {
         CharacterId crafter = order.crafter().id();
         List<Placed> placed = placedOf(order);
-        long kinds = placed.stream().map(found -> found.item().template().id()).distinct().count();
+        long kinds = placed.stream()
+                .filter(found -> !order.signed() || !found.isSignature())
+                .map(found -> found.item().template().id())
+                .distinct()
+                .count();
         if (placed.isEmpty() || !(access(crafter, order.skillId()) instanceof WorkshopOpening.Opened granted)
                 || kinds > granted.slots()) {
             return new Outcome.MissingIngredients();
@@ -160,10 +190,58 @@ public final class Workshops {
                 : make(order, skill, level, placed);
     }
 
-    /** Les objets posés ; vide si l'un d'eux n'est plus dans le sac de son propriétaire, ou plus en assez grand nombre. */
+    /** Brise les objets posés dans le concasseur ; les runes vont dans le sac. */
+    public Outcome crush(CharacterId characterId, Map<ItemId, Integer> items) {
+        List<Placed> placed = placedOf(Map.of(characterId, items));
+        if (placed.isEmpty() || placed.stream().anyMatch(found -> !Crushing.accepts(found.item().template()))) {
+            return new Outcome.MissingIngredients();
+        }
+        Crushing rules = crushing;
+        if (rules == null) {
+            rules = new Crushing(jobs.catalog().runes());
+            crushing = rules;
+        }
+        Map<Integer, Integer> obtained = new TreeMap<>();
+        for (Placed found : placed) {
+            for (int broken = 0; broken < found.quantity(); broken++) {
+                rules.crush(found.item().effects(), random)
+                        .forEach((templateId, count) -> obtained.merge(templateId, count, Integer::sum));
+            }
+        }
+        consume(placed);
+        Map<Item, Integer> runes = new LinkedHashMap<>();
+        obtained.forEach((templateId, count) -> templates.findById(templateId)
+                .ifPresent(rune -> runes.put(handOver(characterId, rune, count, rune.roll(random)), count)));
+        return runes.isEmpty() ? new Outcome.NoRecipe(true) : new Outcome.Crushed(runes);
+    }
+
+    /** Vrai s'il a de quoi signer ce qu'il fabrique. */
+    public boolean hasSignatureRune(CharacterId crafter) {
+        return signatureRune(crafter).isPresent();
+    }
+
+    private Optional<Item> signatureRune(CharacterId crafter) {
+        return inventories.of(crafter).items().stream()
+                .filter(item -> item.template().id() == Crafting.SIGNATURE_RUNE && item.canLeaveBag()).findFirst();
+    }
+
+    /** Les ingrédients d'une commande, et la rune de l'artisan s'il signe. */
     private List<Placed> placedOf(Order order) {
+        List<Placed> placed = placedOf(order.ingredients());
+        if (order.signed() && !placed.isEmpty() && placed.stream().noneMatch(Placed::isSignature)) {
+            Optional<Item> rune = signatureRune(order.crafter().id());
+            if (rune.isEmpty()) {
+                return List.of();
+            }
+            placed.add(new Placed(order.crafter().id(), rune.get(), 1));
+        }
+        return placed;
+    }
+
+    /** Les objets posés ; vide si l'un d'eux n'est plus dans le sac de son propriétaire, ou plus en assez grand nombre. */
+    private List<Placed> placedOf(Map<CharacterId, Map<ItemId, Integer>> ingredients) {
         List<Placed> placed = new ArrayList<>();
-        for (Map.Entry<CharacterId, Map<ItemId, Integer>> side : order.ingredients().entrySet()) {
+        for (Map.Entry<CharacterId, Map<ItemId, Integer>> side : ingredients.entrySet()) {
             Inventory inventory = inventories.of(side.getKey());
             for (Map.Entry<ItemId, Integer> ingredient : side.getValue().entrySet()) {
                 int quantity = ingredient.getValue();
@@ -189,9 +267,9 @@ public final class Workshops {
     }
 
     /** Range l'objet dans le sac ; renvoie la pile où il se trouve. */
-    private Item handOver(CharacterId receiver, ItemTemplate template, List<ItemEffect> effects) {
+    private Item handOver(CharacterId receiver, ItemTemplate template, int quantity, List<ItemEffect> effects) {
         Inventory before = inventories.of(receiver);
-        return inventories.apply(receiver, before, before.add(template, 1, effects)).items().stream()
+        return inventories.apply(receiver, before, before.add(template, quantity, effects)).items().stream()
                 .filter(stack -> stack.stacksWith(template, effects))
                 .findFirst()
                 .orElseThrow();
@@ -216,7 +294,7 @@ public final class Workshops {
         if (placed.stream().anyMatch(Placed::isSignature)) {
             effects = signed(effects, ItemEffect.CRAFTED_BY, order.crafter());
         }
-        Item stack = handOver(order.receiver(), template.get(), effects);
+        Item stack = handOver(order.receiver(), template.get(), 1, effects);
         jobs.gainExperience(order.crafter().id(), skill.jobId(), Crafting.experience(level, byTemplate.size()));
         return new Outcome.Crafted(stack);
     }
@@ -255,7 +333,7 @@ public final class Workshops {
         List<ItemEffect> effects = signature ? signed(result.effects(), ItemEffect.MODIFIED_BY, order.crafter())
                 : result.effects();
         consume(placed);
-        Item changed = handOver(order.receiver(), item.template(), effects);
+        Item changed = handOver(order.receiver(), item.template(), 1, effects);
         jobs.gainExperience(order.crafter().id(), skill.jobId(), FORGE_EXPERIENCE);
         return new Outcome.Forged(changed, item.id(), result.outcome(), result.lostPower());
     }

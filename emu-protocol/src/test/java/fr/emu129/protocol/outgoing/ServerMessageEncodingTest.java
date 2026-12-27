@@ -22,12 +22,18 @@ class ServerMessageEncodingTest {
         ItemView signed = new ItemView(7, 459, 1, -1, List.of(ItemView.Effect.named(988, "Scieur")));
         String effects = "3dc#0#0#0#Scieur";
         assertThat(new JointCraftResponse.PublicMode(true).encode()).isEqualTo("EW+");
+        assertThat(new JointCraftResponse.CrafterBook(List.of(2, 13)).encode()).isEqualTo("ECK14|2;13");
+        assertThat(new JointCraftResponse.Referenced(2, true).encode()).isEqualTo("Ej+2");
+        assertThat(new JointCraftResponse.CrafterUnlisted(2, 9).encode()).isEqualTo("EJ-2;9");
+        assertThat(new JointCraftResponse.CrafterListed(2, 9, "Scieur", 60, 898, true, 3, 1, -1, 255, 0,
+                new ItemView.Accessories(40, -1, -1, -1, -1), 5, 3).encode())
+                .isEqualTo("EJ+2;9;Scieur;60;898;1;3;1;-1,255,0;28,,,,;5,3");
         assertThat(new JointCraftResponse.CrafterSkills(9, List.of(1, 113)).encode()).isEqualTo("EW+9|1;113");
         assertThat(new JointCraftResponse.CrafterSkills(9, List.of()).encode()).isEqualTo("EW-9");
         assertThat(new JointCraftResponse.Requested(1, 2, JointCraftResponse.Role.CLIENT).encode())
                 .isEqualTo("ERK1|2|13");
-        assertThat(new JointCraftResponse.Opened(JointCraftResponse.Role.CRAFTER, 9, 101).encode())
-                .isEqualTo("ECK12|9;101");
+        assertThat(new JointCraftResponse.Opened(JointCraftResponse.Role.CRAFTER, 9, 101, 60).encode())
+                .isEqualTo("ECK12|9;101;60");
         assertThat(new JointCraftResponse.PaymentItem(1, true, signed, 2).encode()).isEqualTo("Ep1;O+7|2");
         assertThat(new JointCraftResponse.PaymentItem(2, false, signed, 2).encode())
                 .isEqualTo("Ep2;O+7|2|459|" + effects);
@@ -56,7 +62,10 @@ class ServerMessageEncodingTest {
                 .isEqualTo("EcEF");
         assertThat(new InGameResponse.CraftResult(InGameResponse.CraftResult.Outcome.NO_RECIPE, 0).encode())
                 .isEqualTo("EcEI");
-        assertThat(new InGameResponse.CraftLoopProgress(3).encode()).isEqualTo("EA3");
+        assertThat(new InGameResponse.CraftLoopProgress(3, 7).encode()).isEqualTo("EA3;7");
+        assertThat(new InGameResponse.CraftQuantity(7).encode()).isEqualTo("EQ7");
+        assertThat(new InGameResponse.CraftLoopStart(7).encode()).isEqualTo("Ed7");
+        assertThat(new JointCraftResponse.Signature(true).encode()).isEqualTo("Ex1");
         assertThat(new InGameResponse.CraftLoopEnd(1).encode()).isEqualTo("Ea1");
         assertThat(new InGameResponse.InteractiveObjectFrames(List.of(
                 new InGameResponse.InteractiveObjectFrames.Frame(268, 3, false),

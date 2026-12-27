@@ -36,6 +36,7 @@ import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Attack;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Defence;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Hiring;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Removal;
+import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GuildEvent;
 import fr.emu129.application.service.character.Allegiances;
@@ -450,8 +451,10 @@ class TaxCollectorServiceTest {
         long team = received(MEMBER, GameNotification.FightFlagShown.class).getFirst().flags().getFirst().leaderId();
         int fight = received(MEMBER, GameNotification.FightFlagShown.class).getFirst().fightId();
 
-        assertThat(fights.joinFight(id(MEMBER), fight, team)).isFalse();
-        assertThat(fights.joinFight(id(RIVAL), fight, team)).isTrue();
+        assertThat(fights.joinFight(id(MEMBER), fight, team))
+                .isEqualTo(FightUseCase.Joining.REFUSED);
+        assertThat(fights.joinFight(id(RIVAL), fight, team))
+                .isEqualTo(FightUseCase.Joining.JOINED);
         assertThat(events(MEMBER, GuildEvent.AttackerJoined.class)).hasSize(1);
         fights.flee(id(RIVAL));
         assertThat(events(MEMBER, GuildEvent.AttackerGone.class)).hasSize(1);
@@ -516,7 +519,8 @@ class TaxCollectorServiceTest {
     void theAttackersShareWhatADeadCollectorKept() {
         TaxCollector hired = attacked();
         GameNotification.FightFlagShown flags = received(MEMBER, GameNotification.FightFlagShown.class).getFirst();
-        assertThat(fights.joinFight(id(RIVAL), flags.fightId(), flags.flags().getFirst().leaderId())).isTrue();
+        assertThat(fights.joinFight(id(RIVAL), flags.fightId(), flags.flags().getFirst().leaderId()))
+                .isEqualTo(FightUseCase.Joining.JOINED);
         scheduler.runNext();
         forgetMessages();
         assertThat(fights.winFight(id(STRANGER))).isTrue();

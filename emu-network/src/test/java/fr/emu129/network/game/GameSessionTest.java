@@ -107,6 +107,7 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Statistic;
+import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSet;
@@ -639,9 +640,24 @@ class GameSessionTest {
                     }
 
                     @Override
-                    public boolean joinFight(CharacterId characterId, int fightId, long teamId) {
+                    public Joining joinFight(CharacterId characterId, int fightId, long teamId) {
                         fightCalls.add("join " + fightId + " " + teamId);
-                        return false;
+                        return teamId == 0 ? Joining.TEAM_CLOSED : Joining.REFUSED;
+                    }
+
+                    @Override
+                    public void toggleTeamOption(CharacterId characterId, TeamOption option) {
+                        fightCalls.add("option " + option);
+                    }
+
+                    @Override
+                    public void showCell(CharacterId characterId, int cellId) {
+                        fightCalls.add("cell " + cellId);
+                    }
+
+                    @Override
+                    public void showChallengeTarget(CharacterId characterId, int challengeNumber) {
+                        fightCalls.add("target of " + challengeNumber);
                     }
 
                     @Override
@@ -1855,6 +1871,35 @@ class GameSessionTest {
         connection.notify(new GameNotification.DocumentOpened(
                 new ReadableDocument(61, "0802081743", OptionalInt.of(29))));
         assertThat(sink.last()).isEqualTo("dCK61_0802081743");
+    }
+
+    @Test
+    void theButtonsOfAFightReachItAndItsOptionsShowOnTheMap() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        fightCalls.clear();
+
+        session.onMessage("fN");
+        session.onMessage("fP");
+        session.onMessage("fH");
+        session.onMessage("Gf250");
+        session.onMessage("Gdi3");
+        assertThat(fightCalls).containsExactly("option CLOSED", "option PARTY_ONLY", "option HELP_WANTED",
+                "cell 250", "target of 3");
+        session.onMessage("GA9035;0");
+        assertThat(sink.last()).isEqualTo("GA;903;;f");
+
+        connection.notify(new GameNotification.TeamOptionChanged(TeamOption.CLOSED, true));
+        connection.notify(new GameNotification.TeamOptionChanged(TeamOption.PARTY_ONLY, false));
+        connection.notify(new GameNotification.TeamOptionChanged(TeamOption.HELP_WANTED, true));
+        connection.notify(new GameNotification.FlagOptionChanged(12, TeamOption.CLOSED, true));
+        connection.notify(new GameNotification.FlagOptionChanged(12, TeamOption.PARTY_ONLY, true));
+        connection.notify(new GameNotification.FlagOptionChanged(12, TeamOption.HELP_WANTED, false));
+        connection.notify(new GameNotification.CellPointed(12, 250));
+        assertThat(sink.sent()).endsWith("Im095", "Im094", "Im0103", "Go+A12", "Go+P12", "Go-H12", "Gf12|250");
     }
 
     @Test

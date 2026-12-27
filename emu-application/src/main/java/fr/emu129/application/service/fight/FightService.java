@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.random.RandomGenerator;
@@ -56,6 +57,7 @@ import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.fight.challenge.ChallengeUpdate;
@@ -125,6 +127,7 @@ public final class FightService implements FightUseCase {
     private final FightSpectators spectators;
     private final TaxCollectorSieges sieges;
     private final MonsterAggressions aggressions;
+    private final TeamOptions teamOptions;
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
     private volatile TrialSource trialSource = (monsterId, players) -> Map.of();
     private final List<Consumer<CharacterId>> participationListeners = new CopyOnWriteArrayList<>();
@@ -173,6 +176,7 @@ public final class FightService implements FightUseCase {
         this.spoils = new FightSpoils(presence, combatData, inventories, progressions, gifts, riderExperience, random);
         spectators = new FightSpectators(presence, fightsByCharacter);
         aggressions = new MonsterAggressions(monsters, populations, allegiances);
+        teamOptions = new TeamOptions(presence);
         sieges = new TaxCollectorSieges(this, presence, maps, fighterFactory, scheduler, clock);
     }
 
@@ -248,6 +252,11 @@ public final class FightService implements FightUseCase {
     /** La guilde des vainqueurs prend sa part de leur expérience. */
     public void shareExperienceWith(GuildExperience guilds) {
         spoils.shareExperienceWith(guilds);
+    }
+
+    /** @param sameParty le meneur d'une équipe et celui qui veut le rejoindre sont-ils du même groupe ? */
+    public void recognizePartiesWith(BiPredicate<CharacterId, CharacterId> sameParty) {
+        teamOptions.recognizePartiesWith(sameParty);
     }
 
     /** Les vainqueurs qui apprivoisent peuvent capturer une dragodinde sauvage. */
@@ -1131,15 +1140,32 @@ public final class FightService implements FightUseCase {
         }
     }
 
+    // ------------------------------------------------------------------ boutons du combat
+
+    @Override
+    public void toggleTeamOption(CharacterId characterId, TeamOption option) {
+        withFight(characterId, running -> teamOptions.toggle(running, characterId, option));
+    }
+
+    @Override
+    public void showCell(CharacterId characterId, int cellId) {
+        withFight(characterId, running -> teamOptions.showCell(running, characterId, cellId));
+    }
+
+    @Override
+    public void showChallengeTarget(CharacterId characterId, int challengeNumber) {
+        withFight(characterId, running -> teamOptions.showChallengeTarget(running, characterId, challengeNumber));
+    }
+
     // ------------------------------------------------------------------ rejoindre un combat
 
     @Override
-    public boolean joinFight(CharacterId characterId, int fightId, long teamId) {
+    public Joining joinFight(CharacterId characterId, int fightId, long teamId) {
         Optional<OnlinePlayer> found = presence.find(characterId).filter(this::free);
         Optional<RunningFight> target = fightsByCharacter.values().stream()
                 .filter(running -> running.fight().id() == fightId).findFirst();
         if (found.isEmpty() || target.isEmpty()) {
-            return false;
+            return Joining.REFUSED;
         }
         RunningFight running = target.get();
         synchronized (running) {
@@ -1148,16 +1174,19 @@ public final class FightService implements FightUseCase {
             Optional<FightTeam> team = teamLedBy(running, teamId, player);
             if (!running.active() || team.isEmpty() || fight.state() != Fight.State.PLACEMENT
                     || fight.mapId() != player.mapId()) {
-                return false;
+                return Joining.REFUSED;
+            }
+            if (!teamOptions.accepts(running, team.get(), characterId)) {
+                return Joining.TEAM_CLOSED;
             }
             if (fight.type() == FightType.AGGRESSION) {
                 if (!honour.canHelp(characterId, new CharacterId(teamId))) {
-                    return false;
+                    return Joining.REFUSED;
                 }
             }
             List<Integer> free = shuffled(fight.freePlaces(team.get()));
             if (free.isEmpty()) {
-                return false;
+                return Joining.REFUSED;
             }
             if (fight.type() == FightType.AGGRESSION) {
                 honour.showWings(characterId);
@@ -1165,7 +1194,7 @@ public final class FightService implements FightUseCase {
             }
             Fighter newcomer = fighterFactory.playerFighter(player, free.getFirst()).inTeam(team.get());
             if (!fight.join(newcomer)) {
-                return false;
+                return Joining.REFUSED;
             }
             notifyPlayers(running, new GameNotification.FightersShown(List.of(newcomer)));
             enlist(running, player);
@@ -1175,7 +1204,7 @@ public final class FightService implements FightUseCase {
                     fight.type()));
             player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
             sieges.joined(running, newcomer);
-            return true;
+            return Joining.JOINED;
         }
     }
 
@@ -1210,6 +1239,7 @@ public final class FightService implements FightUseCase {
                     count++;
                     if (running.flagsShown()) {
                         player.get().connection().notify(flagsOf(running));
+                        teamOptions.show(running, player.get());
                         if (running.closedToSpectators()) {
                             spectators.showClosure(running, player.get());
                         }

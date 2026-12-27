@@ -82,8 +82,16 @@ record TestPlayer(FakeClient client, String id, String name) implements AutoClos
 
     /** Attaque un groupe de monstres et s'annonce prêt : le combat commence, quel que soit le premier à jouer. */
     void engage(int... monsterIds) throws Exception {
+        meet(List.of(PLAYER_CELL), monsterIds);
+        client.send("GR1");
+    }
+
+    /** Attaque un groupe de monstres et reste en placement, avec ces places pour les joueurs. */
+    void meet(List<Integer> places, int... monsterIds) throws Exception {
         command("FIGHTPOS CLEAR");
-        command("FIGHTPOS ADD 1 " + PLAYER_CELL);
+        for (int place : places) {
+            command("FIGHTPOS ADD 1 " + place);
+        }
         command("FIGHTPOS ADD 2 " + TARGET_CELL);
         for (int i = 1; i < monsterIds.length; i++) {
             command("FIGHTPOS ADD 2 " + (TARGET_CELL + i / ROWS + i % ROWS * CELLS_PER_ROW));
@@ -94,7 +102,6 @@ record TestPlayer(FakeClient client, String id, String name) implements AutoClos
         walk(TO_TARGET_CELL);
         walk(TO_PLAYER_CELL);
         EndToEndTest.readUntilPrefix(client, "GJK");
-        client.send("GR1");
     }
 
     private void walk(String path) throws Exception {

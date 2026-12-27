@@ -240,6 +240,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `fD`, puis « rejoindre ») ou l'icône de combat d'un ami. Le spectateur quitte la carte, voit tout ce que voient les
   combattants sauf les pièges, parle aux autres spectateurs et repart quand il veut (`GQ`), sans rien gagner ni perdre.
   Un combattant ferme le combat aux spectateurs (`fS`), ce qui renvoie ceux qui regardent. Suivi par `FightSpectators`.
+- Boutons du combat : pendant le placement, le meneur d'une équipe la ferme (`fN`), la réserve à son groupe (`fP`) ou
+  appelle à l'aide (`fH`) ; les épées le montrent sur la carte, et l'équipe le lit dans la discussion. À tout moment, un
+  combattant montre une case à ses alliés (`Gf`) ou revoit la cible d'un challenge (`Gdi`). Suivi par `TeamOptions`.
 - Attaques à l'arme : la case de l'arme dans la barre de sorts frappe avec l'arme portée (ou à mains nues, sort 0
   « Coup de poing »), avec son coût en PA, sa portée, ses taux et son bonus de coup critique (table `weapon_templates`,
   recopiée du client) et les effets de l'exemplaire porté, forgemagie comprise. Dégâts selon l'habileté de la classe

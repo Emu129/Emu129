@@ -19,6 +19,7 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.domain.auction.AuctionLine;
 import fr.emu129.domain.auction.AuctionListing;
 import fr.emu129.domain.auction.LotSize;
+import fr.emu129.domain.character.BaseCharacteristics;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Characteristics;
@@ -329,7 +330,8 @@ final class InGameMapper {
                 sheet.experienceCeiling(), character.kamas().amount(), character.progress().characteristicPoints(),
                 character.progress().spellPoints(), characteristics.life(), characteristics.maxLife(),
                 character.energy().points(), Energy.MAX, characteristics.initiative(), characteristics.prospection(),
-                toLines(characteristics.base()), toLines(characteristics.equipment()));
+                toLines(characteristics.base()), scrolledLines(character.baseCharacteristics()),
+                toLines(characteristics.equipment()));
     }
 
     /** Chaque ligne de la fiche porte le nom de la caractéristique qu'elle affiche. */
@@ -337,6 +339,14 @@ final class InGameMapper {
         Map<CharacteristicsSheet.Line, Integer> lines = new EnumMap<>(CharacteristicsSheet.Line.class);
         for (CharacteristicsSheet.Line line : CharacteristicsSheet.Line.values()) {
             lines.put(line, stats.get(Stat.valueOf(line.name())));
+        }
+        return lines;
+    }
+
+    private static Map<CharacteristicsSheet.Line, Integer> scrolledLines(BaseCharacteristics base) {
+        Map<CharacteristicsSheet.Line, Integer> lines = new EnumMap<>(CharacteristicsSheet.Line.class);
+        for (Characteristic characteristic : Characteristic.values()) {
+            lines.put(CharacteristicsSheet.Line.valueOf(characteristic.stat().name()), base.scrolled(characteristic));
         }
         return lines;
     }

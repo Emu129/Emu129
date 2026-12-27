@@ -314,6 +314,7 @@ class ServerMessageEncodingTest {
                 10000, 10000, 1, 100,
                 Map.of(CharacteristicsSheet.Line.ACTION_POINTS, 6, CharacteristicsSheet.Line.MOVEMENT_POINTS, 3,
                         CharacteristicsSheet.Line.SUMMONS, 1),
+                Map.of(CharacteristicsSheet.Line.WISDOM, 25),
                 Map.of(CharacteristicsSheet.Line.ACTION_POINTS, 1, CharacteristicsSheet.Line.STRENGTH, 20,
                         CharacteristicsSheet.Line.FIRE_PVP_RESISTANCE_PERCENT, 5))).encode();
 
@@ -321,6 +322,7 @@ class ServerMessageEncodingTest {
                 + "0,20,0,0|");
         String[] fields = sheet.split("\\|", -1);
         assertThat(fields).hasSize(52);
+        assertThat(fields[13]).as("sagesse, avec ses points de parchemin").isEqualTo("0,0,0,0,25");
         assertThat(fields[18]).as("invocations").isEqualTo("1,0,0,0");
         assertThat(fields[21]).as("maîtrise").isEqualTo("0,0,0,0");
         assertThat(fields[50]).as("dernière résistance").isEqualTo("0,5,0,0,5");

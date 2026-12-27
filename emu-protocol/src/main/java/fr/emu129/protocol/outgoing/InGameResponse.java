@@ -179,10 +179,12 @@ public sealed interface InGameResponse extends ServerMessage {
             for (CharacteristicsSheet.Line line : CharacteristicsSheet.Line.values()) {
                 int base = s.base(line);
                 int equipment = s.equipment(line);
-                // base,équipement,dons,bonus| ou base,équipement,dons,bonus,total|
+                // base,équipement,dons,bonus|, suivis du total ou, comme dans le Retro, des points de parchemin
                 message.append(base).append(',').append(equipment).append(",0,0");
                 if (line.withTotal()) {
                     message.append(',').append(base + equipment);
+                } else if (s.scrolled(line) > 0) {
+                    message.append(',').append(s.scrolled(line));
                 }
                 message.append('|');
                 if (line == CharacteristicsSheet.Line.PHYSICAL_DAMAGE) {

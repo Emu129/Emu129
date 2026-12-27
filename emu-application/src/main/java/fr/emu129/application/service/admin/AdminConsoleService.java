@@ -303,7 +303,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("LEARNSPELL", "LEARNSPELL <sort> [niveau] [personnage]",
                 "apprendre un sort, de sa classe ou non, à un niveau (1 par défaut)", characters::learnSpell));
         register(new Command("RESTAT", "RESTAT [personnage]",
-                "remettre à zéro les caractéristiques (parchemins compris) et rendre tous les points du niveau",
+                "remettre à zéro les caractéristiques (sauf parchemins) et rendre tous les points du niveau",
                 characters::resetCharacteristics));
         register(new Command("SPELLRESTAT", "SPELLRESTAT [personnage]",
                 "remettre les sorts de la classe au niveau 1 et rendre tous les points de sorts du niveau",

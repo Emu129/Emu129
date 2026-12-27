@@ -124,6 +124,7 @@ public final class FightService implements FightUseCase {
     private final HonourSpoils honour;
     private final FightSpectators spectators;
     private final TaxCollectorSieges sieges;
+    private final MonsterAggressions aggressions;
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
     private volatile TrialSource trialSource = (monsterId, players) -> Map.of();
     private final List<Consumer<CharacterId>> participationListeners = new CopyOnWriteArrayList<>();
@@ -171,12 +172,18 @@ public final class FightService implements FightUseCase {
         fighterFactory = new FighterFactory(combatData, monsters, inventories, spellbooks);
         this.spoils = new FightSpoils(presence, combatData, inventories, progressions, gifts, riderExperience, random);
         spectators = new FightSpectators(presence, fightsByCharacter);
+        aggressions = new MonsterAggressions(monsters, populations, allegiances);
         sieges = new TaxCollectorSieges(this, presence, maps, fighterFactory, scheduler, clock);
     }
 
     /** Ceux qui regardent les combats. */
     public FightSpectators spectators() {
         return spectators;
+    }
+
+    /** Les monstres qui attaquent d'eux-mêmes. */
+    public MonsterAggressions aggressions() {
+        return aggressions;
     }
 
     /** Les attaques de percepteurs. */
@@ -272,7 +279,8 @@ public final class FightService implements FightUseCase {
                 .flatMap(population -> population.monsterGroups().stream())
                 .filter(group -> group.cellId() == player.cellId()
                         || layout.areNeighbours(group.cellId(), player.cellId()))
-                .findFirst();
+                .findFirst()
+                .or(() -> aggressions.attackerOf(player, layout, player.cellId()));
         Optional<MonsterGroup> group = target.flatMap(wanted -> populations.takeGroup(player.mapId(),
                 wanted.actorId()));
         if (group.isEmpty()) {

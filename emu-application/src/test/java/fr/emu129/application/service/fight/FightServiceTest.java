@@ -78,6 +78,7 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.SoulStone;
+import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.fight.challenge.ChallengeType;
@@ -93,7 +94,9 @@ import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.DungeonRoom;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
 
@@ -1058,6 +1061,57 @@ class FightServiceTest {
         assertThat(received(witnessConnection, GameNotification.FightFlagRemoved.class)).hasSize(1);
         assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).as("already started").isFalse();
         assertThat(fights.showFightsOnMap(witness.id())).isEqualTo(1);
+    }
+
+    /** Le spectateur est cellule 400 ; un pas vers le sud-est ajoute 15. */
+    @Test
+    void anAggressiveGroupAttacksWhoStopsInItsZone() {
+        populations.addMonsterGroup(MAP, 445, Orientation.SOUTH_WEST,
+                List.of(new MonsterGroup.Member(LARVA, 2)), false);
+        assertThat(fights.engageMonsters(witness.id())).as("a peaceful group").isFalse();
+
+        monsters.saveAggression(LARVA.id(), new Aggression(2, Alignment.NEUTRAL));
+        FightService wary = newFights();
+        assertThat(wary.engageMonsters(witness.id())).as("three cells away").isFalse();
+        presence.place(presence.find(witness.id()).orElseThrow().standingAt(new MapPosition(ASTRUB, 415),
+                Orientation.SOUTH_EAST));
+        assertThat(wary.engageMonsters(witness.id())).as("two cells away").isTrue();
+    }
+
+    @Test
+    void aGroupOfACampOnlyAttacksItsEnemies() {
+        populations.addMonsterGroup(MAP, 430, Orientation.SOUTH_WEST,
+                List.of(new MonsterGroup.Member(LARVA, 2)), false);
+        monsters.saveAggression(LARVA.id(), new Aggression(2, Alignment.BONTA));
+        FightService wary = newFights();
+
+        assertThat(wary.engageMonsters(witness.id())).as("a neutral player").isFalse();
+        allegiances.join(witness.id(), Alignment.BRAKMAR);
+        assertThat(wary.engageMonsters(witness.id())).isTrue();
+    }
+
+    @Test
+    void aWalkStopsWhereAnAggressiveGroupReaches() {
+        populations.addMonsterGroup(MAP, 445, Orientation.SOUTH_WEST,
+                List.of(new MonsterGroup.Member(LARVA, 2)), false);
+        monsters.saveAggression(LARVA.id(), new Aggression(2, Alignment.NEUTRAL));
+        MapLayout layout = MapLayout.of(MAP);
+        MovementPath path = MovementPath.validate(layout, 400,
+                List.of(new PathStep(Orientation.SOUTH_EAST, 430))).orElseThrow();
+
+        assertThat(newFights().aggressions().stopNearMonsters(presence.find(witness.id()).orElseThrow(), layout, path)
+                .destination()).isEqualTo(415);
+        PathStep away = new PathStep(Orientation.NORTH_WEST, 370);
+        MovementPath leaving = MovementPath.validate(layout, 400, List.of(away)).orElseThrow();
+        assertThat(newFights().aggressions().stopNearMonsters(presence.find(witness.id()).orElseThrow(), layout,
+                leaving)).isEqualTo(leaving);
+    }
+
+    /** Les monstres agressifs d'une carte ne sont lus qu'une fois. */
+    private FightService newFights() {
+        return new FightService(presence, maps, populations, combatData, monsters, inventories, spellbooks, lives,
+                progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), clock,
+                new SplittableRandom(2));
     }
 
     @Test

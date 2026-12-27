@@ -95,6 +95,7 @@ import fr.emu129.application.service.encyclopedia.EncyclopediaService;
 import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.exchange.JointCraftService;
+import fr.emu129.application.service.exchange.JointForgeService;
 import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.exchange.MountBagService;
 import fr.emu129.application.service.fight.FightService;
@@ -551,6 +552,12 @@ class ApplicationConfiguration {
                                         Jobs jobs, Workshops workshops, MapRepository maps,
                                         InteractiveObjectRepository objects, FightScheduler scheduler) {
         return new JointCraftService(exchanges, presence, inventories, jobs, workshops, maps, objects, scheduler);
+    }
+
+    @Bean
+    JointForgeService jointForgeService(ExchangeService exchanges, PresenceRegistry presence, Inventories inventories,
+                                        Workshops workshops, FightScheduler scheduler) {
+        return new JointForgeService(exchanges, presence, inventories, workshops, scheduler);
     }
 
     @Bean

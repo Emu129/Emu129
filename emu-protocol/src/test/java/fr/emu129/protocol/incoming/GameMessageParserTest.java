@@ -247,6 +247,15 @@ class GameMessageParserTest {
         assertThat(parser.parse("EMR4")).isEqualTo(new GameRequest.CraftRepeat(4));
         assertThat(parser.parse("Ec12")).isEqualTo(new GameRequest.CraftQuantity(12));
         assertThat(parser.parse("Em1")).isEqualTo(new GameRequest.CraftSignature(true));
+        assertThat(parser.parse("EFa7;3")).isEqualTo(new GameRequest.ForgeBagChange(7, 3, true));
+        assertThat(parser.parse("EFr7;1")).isEqualTo(new GameRequest.ForgeBagChange(7, 1, false));
+        assertThat(parser.parse("EFm1;7;2")).isEqualTo(new GameRequest.ForgeBenchMove(7, 2, true));
+        assertThat(parser.parse("EFm0;7;2")).isEqualTo(new GameRequest.ForgeBenchMove(7, 2, false));
+        assertThat(parser.parse("EFb1")).isEqualTo(new GameRequest.ForgeBagLock(true));
+        assertThat(parser.parse("EFl0")).isEqualTo(new GameRequest.ForgeAll(false));
+        assertThat(parser.parse("EFa7")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("EFm2;7;1")).isInstanceOf(ClientMessage.Unknown.class);
+        assertThat(parser.parse("EF")).isInstanceOf(ClientMessage.Unknown.class);
         assertThat(parser.parse("EMr")).isEqualTo(new GameRequest.CraftRepeatStop());
         assertThat(parser.parse("EL")).isEqualTo(new GameRequest.CraftReplay());
         assertThat(parser.parse("EMRx")).isInstanceOf(ClientMessage.Malformed.class);

@@ -178,6 +178,7 @@ public final class GameMessageParser {
             case "EH" -> AuctionMessageParser.parse(raw, body);
             case "EM" -> parseExchangeMove(raw, body);
             case "EP" -> parseCraftPayment(raw, body);
+            case "EF" -> parseForge(raw, body);
             case "EJ" -> body.startsWith("F") ? Numbers.parseInt(body.substring(1))
                     .<ClientMessage>map(GameRequest.CraftersOfJob::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "job is not a number"))
@@ -427,6 +428,33 @@ public final class GameMessageParser {
             case GameRequest.ExchangeKamas kamas -> new GameRequest.CraftPaymentKamas(onSuccess, kamas.amount());
             default -> new ClientMessage.Malformed(raw, "expected an item or kamas");
         };
+    }
+
+    /** EFa, EFr, EFm, EFb et EFl : la forgemagie pour un client. */
+    private static ClientMessage parseForge(String raw, String body) {
+        switch (body) {
+            case "b0", "b1" -> {
+                return new GameRequest.ForgeBagLock(body.equals("b1"));
+            }
+            case "l0", "l1" -> {
+                return new GameRequest.ForgeAll(body.equals("l1"));
+            }
+            default -> {
+                // Un déplacement d'objet.
+            }
+        }
+        boolean onBench = body.startsWith("m0;") || body.startsWith("m1;");
+        if (!onBench && !body.startsWith("a") && !body.startsWith("r")) {
+            return new ClientMessage.Unknown(raw);
+        }
+        String[] fields = body.substring(onBench ? 3 : 1).split(";");
+        Optional<Long> item = Numbers.parseLong(fields[0]);
+        Optional<Integer> quantity = fields.length == 2 ? Numbers.parseInt(fields[1]) : Optional.empty();
+        if (item.isEmpty() || quantity.isEmpty()) {
+            return new ClientMessage.Malformed(raw, "expected item;quantity");
+        }
+        return onBench ? new GameRequest.ForgeBenchMove(item.get(), quantity.get(), body.startsWith("m1"))
+                : new GameRequest.ForgeBagChange(item.get(), quantity.get(), body.startsWith("a"));
     }
 
     private static ClientMessage parseExchangeMove(String raw, String body) {

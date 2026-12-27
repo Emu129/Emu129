@@ -460,6 +460,22 @@ public sealed interface GameRequest extends ClientMessage {
     record CraftSignature(boolean signed) implements GameRequest {
     }
 
+    /** EFa objet;quantité ou EFr objet;quantité : le client remplit le sac d'une forgemagie, ou en reprend. */
+    record ForgeBagChange(long itemId, int quantity, boolean added) implements GameRequest {
+    }
+
+    /** EFm1;objet;quantité ou EFm0;objet;quantité : l'artisan pose sur l'établi ce que le sac contient, ou l'y remet. */
+    record ForgeBenchMove(long itemId, int quantity, boolean placed) implements GameRequest {
+    }
+
+    /** EFb1 ou EFb0 : valider le sac d'une forgemagie, ou le rouvrir. */
+    record ForgeBagLock(boolean locked) implements GameRequest {
+    }
+
+    /** EFl1 ou EFl0 : passer toutes les runes posées, ou s'arrêter. */
+    record ForgeAll(boolean started) implements GameRequest {
+    }
+
     /** EMR nombre : refaire la dernière recette de l'atelier autant de fois de plus. */
     record CraftRepeat(int times) implements GameRequest {
     }

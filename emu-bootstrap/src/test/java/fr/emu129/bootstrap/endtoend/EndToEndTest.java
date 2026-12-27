@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +28,7 @@ import org.sqlite.SQLiteDataSource;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.service.fight.FightService;
+import fr.emu129.application.service.game.RollDiceService;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.bootstrap.config.ServersLifecycle;
 import fr.emu129.domain.account.AccountDraft;
@@ -55,6 +57,9 @@ abstract class EndToEndTest {
     @TestConfiguration(proxyBeanMethods = false)
     static class PredictableFights {
 
+        /** Les services qui jouent avec les dés pipés. */
+        private static final Set<Class<?>> LOADED = Set.of(FightService.class, RollDiceService.class);
+
         @Bean
         LoadedDice loadedDice() {
             return new LoadedDice();
@@ -63,7 +68,7 @@ abstract class EndToEndTest {
         @Bean
         @Primary
         RandomSource predictableRandomSource(LoadedDice dice) {
-            return user -> user == FightService.class ? dice : new SplittableRandom();
+            return user -> LOADED.contains(user) ? dice : new SplittableRandom();
         }
     }
 
@@ -226,7 +231,7 @@ abstract class EndToEndTest {
         assertThat(game.read()).startsWith("ASK|" + id + "|" + name + "|");
         // Les canaux @ et ¤ ne s'ouvrent qu'aux maîtres du jeu.
         assertThat(readUntil(game, "ILS2000")).contains("Rx0", "ZS0", "eL7667711|0", "Im189")
-                .containsAnyOf("cC+*#%!pi$:?^@¤", "cC+*#%!pi$:?^");
+                .containsAnyOf("cC+*#%!pi$:?^e@¤", "cC+*#%!pi$:?^e");
 
         game.send("GC1");
         assertThat(game.read()).isEqualTo("GCK|1|" + name);

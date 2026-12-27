@@ -46,6 +46,28 @@ public sealed interface ChatResponse extends ServerMessage {
         }
     }
 
+    /**
+     * YdK : résultat d'un lancer de dés.
+     *
+     * @param channelKey texte du fichier lang qui nomme le canal ; vide pour le canal général
+     */
+    record DiceRolled(long rollerId, String rollerName, int count, int faces, int total, String channelKey)
+            implements ChatResponse {
+        @Override
+        public String encode() {
+            return "YdK|" + rollerId + '|' + rollerName + '|' + count + '|' + faces + '|' + total
+                    + (channelKey.isEmpty() ? "" : "|" + channelKey);
+        }
+    }
+
+    /** YdE : lancer de dés refusé, avec le texte du fichier lang et sa limite. */
+    record DiceRefused(String textKey, int limit) implements ChatResponse {
+        @Override
+        public String encode() {
+            return "YdE|" + textKey + '|' + limit;
+        }
+    }
+
     /** Im : message d'information du fichier lang (ex. 189 = bienvenue), avec ses paramètres. */
     record InfoMessage(String id, String parameters) implements ChatResponse {
         @Override

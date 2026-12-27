@@ -29,6 +29,7 @@ import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
+import fr.emu129.application.port.in.game.RollDiceUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
@@ -69,7 +70,8 @@ class NetworkConfiguration {
                           DeleteCharacterUseCase deleteCharacter, SelectCharacterUseCase selectCharacter,
                           SuggestCharacterNameUseCase suggestCharacterName, EnterGameUseCase enterGame,
                           DescribeMapUseCase describeMap, LeaveGameUseCase leaveGame, SpeakUseCase speak,
-                          MoveUseCase move, AdminConsoleUseCase adminConsole, TalkToNpcUseCase talkToNpc,
+                          RollDiceUseCase rollDice, MoveUseCase move, AdminConsoleUseCase adminConsole,
+                          TalkToNpcUseCase talkToNpc,
                           UseZaapUseCase useZaap, UseInteractiveObjectUseCase useInteractiveObject,
                           ManageContactsUseCase manageContacts,
                           ExpressUseCase express, ManageInventoryUseCase manageInventory,
@@ -84,7 +86,7 @@ class NetworkConfiguration {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
-                selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, move,
+                selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, rollDice, move,
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
                 livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,

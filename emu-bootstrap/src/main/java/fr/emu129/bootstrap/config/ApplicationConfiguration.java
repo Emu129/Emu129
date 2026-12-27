@@ -94,11 +94,13 @@ import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.fight.FightService;
+import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
+import fr.emu129.application.service.game.RollDiceService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Boosts;
@@ -295,8 +297,18 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    SpeakService speakService(PresenceRegistry presence, DomainEventPublisher events, PartyService parties) {
-        return new SpeakService(presence, events, parties::partyOf);
+    ChatAudience chatAudience(PresenceRegistry presence, PartyService parties, FightService fights) {
+        return new ChatAudience(presence, parties::partyOf, fights::teammatesOf);
+    }
+
+    @Bean
+    SpeakService speakService(PresenceRegistry presence, DomainEventPublisher events, ChatAudience audience) {
+        return new SpeakService(presence, events, audience);
+    }
+
+    @Bean
+    RollDiceService rollDiceService(PresenceRegistry presence, ChatAudience audience) {
+        return new RollDiceService(presence, audience, randoms.forUser(RollDiceService.class), Clock.systemUTC());
     }
 
     @Bean

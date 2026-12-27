@@ -418,6 +418,17 @@ public final class FightService implements FightUseCase {
         return fightsByCharacter.containsKey(characterId);
     }
 
+    /** Les joueurs de l'équipe de ce joueur, lui compris ; vide s'il ne combat pas. */
+    public List<CharacterId> teammatesOf(CharacterId characterId) {
+        List<CharacterId> teammates = new ArrayList<>();
+        withFight(characterId, running -> running.fight().fighter(characterId.value()).ifPresent(self ->
+                running.fight().fighters().stream()
+                        .filter(fighter -> fighter.isPlayer() && fighter.team() == self.team()
+                                && !running.departed(fighter.id()))
+                        .forEach(fighter -> teammates.add(new CharacterId(fighter.id())))));
+        return teammates;
+    }
+
     @Override
     public void changePlace(CharacterId characterId, int cellId) {
         withFight(characterId, running -> {

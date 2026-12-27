@@ -2,6 +2,7 @@ package fr.emu129.application.service.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -21,6 +22,7 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
+import fr.emu129.application.port.in.game.RollDiceResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.out.GameNotification;
@@ -40,6 +42,7 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatMessageSending;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.chat.Dice;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -76,7 +79,8 @@ class GameServicesTest {
     private final DescribeMapService describeMap = new DescribeMapService(presence, maps,
             new MapPopulations(npcs, monsters, teleporters, new MapPopulator(new SplittableRandom(7))));
     private final LeaveGameService leaveGame = new LeaveGameService(presence, events, lives);
-    private final SpeakService speak = new SpeakService(presence, events);
+    private final SpeakService speak = new SpeakService(presence, events, new ChatAudience(presence,
+            id -> List.of(), id -> id.value() <= 2 ? List.of(new CharacterId(1), new CharacterId(2)) : List.of()));
 
     GameServicesTest() {
         maps.saveAll(List.of(map(MAP_ID), map(OTHER_MAP_ID)));
@@ -272,5 +276,54 @@ class GameServicesTest {
 
         assertThat(speak.speak(new SpeakCommand(speakerCharacter.id(), ChatChannel.GUILD, "allo ?", "")))
                 .isInstanceOf(SpeakResult.Unavailable.class);
+    }
+
+    @Test
+    void theTeamChannelReachesOnlyTheFightersOfTheTeam() {
+        RecordingConnection teammate = new RecordingConnection();
+        RecordingConnection opponent = new RecordingConnection();
+        PlayerCharacter speakerCharacter = character(1, "Meneur", MAP_ID);
+        enterGame.enterGame(speakerCharacter, new RecordingConnection());
+        enterGame.enterGame(character(2, "Allie", MAP_ID), teammate);
+        PlayerCharacter opponentCharacter = character(3, "Rival", MAP_ID);
+        enterGame.enterGame(opponentCharacter, opponent);
+        opponent.received().clear();
+
+        assertThat(speak.speak(new SpeakCommand(speakerCharacter.id(), ChatChannel.TEAM, "à gauche", "")))
+                .isEqualTo(new SpeakResult.Sent(2));
+        assertThat(teammate.received()).last().isEqualTo(new GameNotification.ChatMessageReceived(
+                ChatChannel.TEAM, speakerCharacter, new ChatText("à gauche"), ""));
+        assertThat(opponent.received()).isEmpty();
+        assertThat(speak.speak(new SpeakCommand(opponentCharacter.id(), ChatChannel.TEAM, "seul", "")))
+                .as("not fighting").isInstanceOf(SpeakResult.Unavailable.class);
+    }
+
+    @Test
+    void diceAreShownToTheChannelOneRollAtATime() {
+        RecordingConnection neighbour = new RecordingConnection();
+        PlayerCharacter roller = character(1, "Joueur", MAP_ID);
+        enterGame.enterGame(roller, new RecordingConnection());
+        enterGame.enterGame(character(2, "Voisin", MAP_ID), neighbour);
+        RollDiceService dice = new RollDiceService(presence, new ChatAudience(presence, id -> List.of(),
+                id -> List.of()), new SplittableRandom(7), clock);
+
+        RollDiceResult result = dice.rollDice(roller.id(), ChatChannel.MAP, 2, 6);
+
+        assertThat(result).isInstanceOfSatisfying(RollDiceResult.Rolled.class, rolled -> {
+            assertThat(rolled.total()).isBetween(2, 12);
+            assertThat(neighbour.received()).last().isEqualTo(
+                    new GameNotification.DiceRolled(ChatChannel.MAP, roller, new Dice(2, 6), rolled.total()));
+        });
+        clock.advance(Duration.ofSeconds(1));
+        assertThat(dice.rollDice(roller.id(), ChatChannel.MAP, 1, 6))
+                .isEqualTo(new RollDiceResult.Refused(RollDiceResult.Reason.TOO_SOON, 2));
+        clock.advance(RollDiceService.DELAY);
+        assertThat(dice.rollDice(roller.id(), ChatChannel.MAP, 1, 6)).isInstanceOf(RollDiceResult.Rolled.class);
+        assertThat(dice.rollDice(roller.id(), ChatChannel.MAP, 0, 6))
+                .isEqualTo(new RollDiceResult.Refused(RollDiceResult.Reason.TOO_FEW_DICE, 1));
+        assertThat(dice.rollDice(roller.id(), ChatChannel.MAP, 1, 1001))
+                .isEqualTo(new RollDiceResult.Refused(RollDiceResult.Reason.TOO_MANY_FACES, 1000));
+        clock.advance(RollDiceService.DELAY);
+        assertThat(dice.rollDice(roller.id(), ChatChannel.GUILD, 1, 6)).isEqualTo(new RollDiceResult.Unavailable());
     }
 }

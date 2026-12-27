@@ -46,6 +46,7 @@ import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.MovementResult;
+import fr.emu129.application.port.in.game.RollDiceResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.game.TeleportResult;
@@ -93,6 +94,7 @@ import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.character.Title;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.chat.Dice;
 import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Element;
@@ -202,6 +204,7 @@ class GameSessionTest {
                     spoken.add(command);
                     return new SpeakResult.Sent(1);
                 },
+                (roller, channel, count, faces) -> new RollDiceResult.Refused(RollDiceResult.Reason.TOO_SOON, 2),
                 new MoveUseCase() {
                     @Override
                     public MovementResult startMovement(CharacterId characterId, List<PathStep> requestedPath) {
@@ -1233,7 +1236,7 @@ class GameSessionTest {
 
         session.onMessage("AS9");
         assertThat(sink.sent()).containsSubsequence("ASK|9|Archer|1|9|0|90|-1|-1|-1|", "Rx0", "ZS0",
-                "cC+*#%!pi$:?^", "SL161~1~b;169~1~c;164~1~d;", "Au0", "eL7667711|0", "AR6bk", "Ow0|1000", "FO+",
+                "cC+*#%!pi$:?^e", "SL161~1~b;169~1~c;164~1~d;", "Au0", "eL7667711|0", "AR6bk", "Ow0|1000", "FO+",
                 "Im189", "Im0153;test", "cs<font color='#00ff00'>Bienvenue !</font>", "ILS2000");
 
         session.onMessage("GC1");
@@ -1261,6 +1264,11 @@ class GameSessionTest {
                         new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2)), 2)), true))));
         connection.notify(new GameNotification.InhabitantRemoved(-5));
         assertThat(sink.sent()).endsWith("GM|+200;3;0;-5;31;-3;1563^100;2;-1,-1,-1;0,0,0,0;", "GM|--5");
+
+        session.onMessage("Yd1|6|*");
+        assertThat(sink.last()).isEqualTo("YdE|DICE_ERROR_RATE_LIMITED|2");
+        connection.notify(new GameNotification.DiceRolled(ChatChannel.GUILD, CRA, new Dice(2, 6), 9));
+        assertThat(sink.last()).isEqualTo("YdK|9|Archer|2|6|9|GUILD");
 
         session.onMessage("cC-:");
         connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.TRADE, CRA, new ChatText("Pub"), ""));

@@ -21,7 +21,7 @@ class GroundItemsJourneyTest extends EndToEndTest {
 
     @Test
     void aDroppedItemGoesToWhoeverWalksOnIt() throws Exception {
-        try (TestPlayer thrower = newPlayer("Semeur", 8); TestPlayer passerBy = newPlayer("Passant", 8)) {
+        try (TestPlayer thrower = newPlayer("Semeur", 8); TestPlayer passerBy = newPlayer("Glaneur", 8)) {
             thrower.command("ITEM " + BREAD + " 5");
             long bread = save.queryForObject("SELECT id FROM character_items WHERE character_id = ? AND template_id = ?",
                     Long.class, thrower.id(), BREAD);

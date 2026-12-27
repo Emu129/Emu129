@@ -23,6 +23,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.quest.Quests;
+import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.ItemConditions;
@@ -261,6 +262,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     allegiances.ifPresent(known -> known.join(characterId, camp.alignment()));
             case AnswerAction.RaiseAlignment raise ->
                     allegiances.ifPresent(known -> known.raiseLevel(characterId, raise.alignment(), raise.level()));
+            case AnswerAction.LeaveOrder left ->
+                    allegiances.ifPresent(known -> known.change(characterId, Allegiance::leavingOrder));
             case AnswerAction.StartQuest start -> quests.ifPresent(known -> known.start(characterId, start.questId()));
             case AnswerAction.StartNextQuest next ->
                     quests.ifPresent(known -> known.startNext(characterId, next.questIds()));

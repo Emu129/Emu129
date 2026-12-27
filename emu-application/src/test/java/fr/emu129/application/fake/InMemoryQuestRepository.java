@@ -10,6 +10,7 @@ import java.util.Set;
 
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.domain.quest.CityQuest;
+import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
 
@@ -19,6 +20,7 @@ public final class InMemoryQuestRepository implements QuestRepository {
     private final Map<Integer, List<QuestGreeting>> greetings = new HashMap<>();
     private final Set<Integer> completedByDialog = new HashSet<>();
     private final List<CityQuest> cityQuests = new ArrayList<>();
+    private final List<OrderQuest> orderQuests = new ArrayList<>();
 
     @Override
     public Optional<Quest> findQuest(int questId) {
@@ -52,6 +54,16 @@ public final class InMemoryQuestRepository implements QuestRepository {
 
     public InMemoryQuestRepository rewardLoyalty(CityQuest quest) {
         cityQuests.add(quest);
+        return this;
+    }
+
+    @Override
+    public List<OrderQuest> findOrderQuests() {
+        return List.copyOf(orderQuests);
+    }
+
+    public InMemoryQuestRepository promote(OrderQuest trial) {
+        orderQuests.add(trial);
         return this;
     }
 

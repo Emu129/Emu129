@@ -34,6 +34,17 @@ CREATE TABLE open_workshop_recipes (
     PRIMARY KEY (skill_id, item_template_id)
 );
 """),
+    'orders': (('orders',), 'Ordres de Bonta et de Brâkmar, et leurs apprentissages (EMU129-193)', """\
+-- Place dans un ordre que donne la fin d'une quête, telle que le client la numérote.
+CREATE TABLE quest_specializations (
+    quest_id          INTEGER NOT NULL PRIMARY KEY REFERENCES quests (id),
+    specialization_id INTEGER NOT NULL UNIQUE CHECK (specialization_id BETWEEN 1 AND 40)
+);
+-- Réponses par lesquelles on quitte son ordre.
+CREATE TABLE dialog_answer_order_exits (
+    answer_id INTEGER NOT NULL PRIMARY KEY REFERENCES dialog_answers (id)
+);
+"""),
 }
 
 

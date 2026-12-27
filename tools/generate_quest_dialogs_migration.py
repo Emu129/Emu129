@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Génère les migrations des dialogues de quêtes : V75 (groupe world) et V83 (groupe cities).
+"""Génère les migrations des dialogues de quêtes : V75 (groupe world), V83 (cities) et V85 (orders).
 
 Les scripts de quête sont écrits à la main dans tools/quest_dialogs, d'après les textes du client et les quelques
 scripts publics StarLoco. Le générateur ajoute les questions et réponses manquantes, place les PNJ, puis vérifie que
 chaque quête peut aller de son premier dialogue à sa fin.
 
-Usage : python3 generate_quest_dialogs_migration.py <world|cities> <world.db migré juste avant> <lang/text> <sortie.sql>
+Usage : python3 generate_quest_dialogs_migration.py <world|cities|orders> <world.db migré juste avant> <lang/text> <sortie.sql>
 """
 import json
 import re
@@ -24,7 +24,8 @@ sqlite3.connect(WORLD_DB).backup(conn)
 q = lambda sql, *args: conn.execute(sql, args).fetchall()
 has_column = lambda table, column: any(row[1] == column for row in q(f'PRAGMA table_info({table})'))
 conn.executescript(SCHEMA)
-TALK, SHOW, BRING, MAP, AREA, ONE_FIGHT, DEFEAT, RETURN = 1, 2, 3, 4, 5, 6, 7, 9
+conn.execute('PRAGMA foreign_keys = ON')
+TALK, SHOW, BRING, MAP, AREA, ONE_FIGHT, DEFEAT, RETURN, ESCORT = 1, 2, 3, 4, 5, 6, 7, 9, 10
 lines, problems = [], []
 
 
@@ -59,7 +60,7 @@ for question, answer in q('SELECT question_id, answer_id FROM dialog_question_an
 known_questions = {row[0] for row in q('SELECT id FROM dialog_questions')}
 known_answers = {row[0] for row in q('SELECT id FROM dialog_answers')}
 known_npcs = dict(q('SELECT id, greeting_question_id FROM npc_templates'))
-names = dict(q('SELECT id, name FROM npc_templates'))
+names = dict(q('SELECT id, name FROM npc_templates')) | {found[0]: found[1] for found in script.new_npcs}
 with_effects = {row[0] for row in q('SELECT answer_id FROM dialog_answer_effects')}
 with_effects |= {row[0] for row in q('SELECT answer_id FROM dialog_passages')}
 taken = set(q('SELECT map_id, cell_id FROM npc_placements')) | set(q('SELECT map_id, cell_id FROM map_exits'))
@@ -102,6 +103,7 @@ greeted = {question for entries in script.greetings.values() for _, _, _, questi
 asked = greeted | set(script.answers) | {found['then'] for found in script.effects.values() if found['then']}
 asked |= {found['refused'] for found in script.effects.values() if found['refused']}
 asked |= {target for targets in script.redirects.values() for _, target in targets}
+asked |= set(script.base_questions.values()) | {found[4] for found in script.new_npcs if found[4]}
 final_answers = {}
 for question, (replies, only) in script.answers.items():
     kept = [] if only else [answer for answer in old_answers[question]
@@ -127,14 +129,18 @@ lines += [f'-- {TITLE}, générés par tools/generate_quest_dialogs_migration.py
 if SCHEMA:
     lines.append(SCHEMA)
 quest_rows, step_rows, objective_rows = script.new_quests, script.new_steps, script.new_objectives
-insert('quests', 'id, name', quest_rows)
-insert('quest_steps', 'id, quest_id, position, name, experience, kamas', step_rows)
-insert('quest_objectives', 'id, step_id, position, type, npc_template_id, item_template_id, monster_id, quantity',
-       objective_rows)
 insert('dialog_questions', 'id, text', [(i, question_text[i]) for i in sorted(asked - known_questions)
                                         if i in question_text])
 insert('dialog_answers', 'id, text', [(i, answer_text[i]) for i in sorted((offered | set(script.effects)) - known_answers)
                                       if i in answer_text])
+insert('npc_templates', 'id, name, gfx_id, scale_x, scale_y, gender, greeting_question_id',
+       [(npc, name, gfx, 100, 100, gender, greeting) for npc, name, gfx, gender, greeting in script.new_npcs])
+insert('quests', 'id, name', quest_rows)
+insert('quest_steps', 'id, quest_id, position, name, experience, kamas', step_rows)
+insert('quest_objectives', 'id, step_id, position, type, npc_template_id, item_template_id, monster_id, quantity',
+       objective_rows)
+for npc, question in sorted(script.base_questions.items()):
+    lines.append(f'UPDATE npc_templates SET greeting_question_id = {question} WHERE id = {npc};')
 named = {row[0] for row in q('SELECT question_id FROM dialog_question_parameters')}
 if GROUP != 'world':
     insert('dialog_question_parameters', 'question_id, position, parameter',
@@ -177,9 +183,12 @@ if script.redirects:
             for rank, target in enumerate(targets)])
 insert('dialog_answer_alignments', 'answer_id, alignment, level', [(a,) + e['raise_to'] for a, e in rows if e['raise_to']])
 insert('dialog_answer_quest_steps', 'answer_id, step_id', [(a, e['move_to']) for a, e in rows if e['move_to']])
+insert('dialog_answer_order_exits', 'answer_id', [(a,) for a, e in rows if e['leave_order']])
 insert('dialog_answer_compasses', 'answer_id, map_id', [(a, e['compass']) for a, e in rows if e['compass']])
 insert('quest_alignment_levels', 'quest_id, alignment, level',
        [(quest,) + found for quest, found in sorted(script.city_levels.items())])
+
+insert('quest_specializations', 'quest_id, specialization_id', sorted(script.trials.items()))
 
 # ---------------------------------------------------------------- accueils
 conditions = [name for name in script.GREETING_CONDITIONS if has_column('npc_quest_greetings', name)]
@@ -291,7 +300,9 @@ for quest in sorted(scripted):
                 problems.append(f'{what} : {names.get(npc)} ({npc}) n\'est sur aucune carte')
             if item and item not in sources:
                 problems.append(f'{what} : objet {item} introuvable')
-        elif kind in (MAP, AREA):
+        elif kind in (MAP, AREA) or kind == ESCORT and item:
+            if item and item not in sources:
+                problems.append(f'{what} : objet {item} introuvable')
             if not q('SELECT 1 FROM quest_objective_maps WHERE objective_id = ?', objective):
                 problems.append(f'{what} : aucune carte')
         elif kind in (ONE_FIGHT, DEFEAT) or monster:

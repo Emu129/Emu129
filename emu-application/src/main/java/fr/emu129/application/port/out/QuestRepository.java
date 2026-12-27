@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import fr.emu129.domain.quest.CityQuest;
+import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
 
@@ -41,6 +42,11 @@ public interface QuestRepository {
         public List<CityQuest> findCityQuests() {
             return List.of();
         }
+
+        @Override
+        public List<OrderQuest> findOrderQuests() {
+            return List.of();
+        }
     };
 
     Optional<Quest> findQuest(int questId);
@@ -59,4 +65,7 @@ public interface QuestRepository {
 
     /** Les quêtes des cités, qui font monter le niveau d'alignement de leurs citoyens. */
     List<CityQuest> findCityQuests();
+
+    /** Les épreuves des ordres, qui y font entrer ou monter en rang. */
+    List<OrderQuest> findOrderQuests();
 }

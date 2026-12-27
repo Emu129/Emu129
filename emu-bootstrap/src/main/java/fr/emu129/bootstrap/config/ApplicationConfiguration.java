@@ -503,7 +503,7 @@ class ApplicationConfiguration {
         created.checkConditionsWith(new DialogConditions(inventories, new Wearers(progress), allegiances)::areMetBy);
         CityLoyalty loyalty = new CityLoyalty(quests, progress, allegiances);
         created.onDeed(loyalty::witness);
-        allegiances.onChange(loyalty::joined);
+        allegiances.onChange(loyalty::changed);
         maps.onMapDescribed(created::mapEntered);
         return created;
     }

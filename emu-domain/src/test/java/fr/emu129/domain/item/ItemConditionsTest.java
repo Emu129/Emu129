@@ -100,7 +100,8 @@ class ItemConditionsTest {
 
     private static ConditionSubject aligned(AllegianceView allegiance) {
         Stats none = Stats.of(Map.of());
-        return new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(), allegiance);
+        return new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(), Set.of(),
+                allegiance);
     }
 
     @Test
@@ -113,6 +114,27 @@ class ItemConditionsTest {
         assertThat(ItemConditions.parse("Qa=166").isMetBy(idle)).isFalse();
         assertThat(ItemConditions.parse("Qa!166").isMetBy(idle)).isTrue();
         assertThat(ItemConditions.parse("Qa=439").isMetBy(onQuest)).isFalse();
+    }
+
+    @Test
+    void dialogsLookAtTheObjectivesAlreadyFulfilled() {
+        Stats none = Stats.of(Map.of());
+        ConditionSubject halfway = new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(112),
+                Set.of(2950), AllegianceView.of(Allegiance.NEUTRAL));
+
+        assertThat(ItemConditions.parse("Qo=2950").isMetBy(halfway)).isTrue();
+        assertThat(ItemConditions.parse("Qo=2950&Qo=2951").isMetBy(halfway)).isFalse();
+        assertThat(ItemConditions.parse("Qo!2951").isMetBy(halfway)).isTrue();
+    }
+
+    @Test
+    void dialogsLookAtTheOrderAndItsRank() {
+        Allegiance recruit = Allegiance.joining(Alignment.BONTA);
+        ConditionSubject squire = aligned(AllegianceView.of(recruit.specializing(3)));
+
+        assertThat(ItemConditions.parse("AO=2&AR=2").isMetBy(squire)).isTrue();
+        assertThat(ItemConditions.parse("AO=0").isMetBy(squire)).isFalse();
+        assertThat(ItemConditions.parse("AO=0&AR=0").isMetBy(aligned(AllegianceView.of(recruit)))).isTrue();
     }
 
     @Test

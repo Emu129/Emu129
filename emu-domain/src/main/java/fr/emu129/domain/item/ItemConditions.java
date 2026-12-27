@@ -5,6 +5,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+
+import fr.emu129.domain.alignment.Specialization;
 
 /**
  * Conditions pour porter (ou utiliser) un objet, écrites comme le client 1.29.1 les affiche : des critères
@@ -21,7 +24,9 @@ import java.util.Optional;
  *       {@code PP} grade affiché (0 ailes rangées), {@code Pg} don d'un ordre : {@code Pg=10} pour l'avoir,
  *       {@code Pg>10,3} pour l'avoir au-dessus du niveau 3 ;</li>
  *   <li>pour les dialogues seulement, et inconnus du client : {@code AG} grade même ailes rangées, {@code AD} jours
- *       depuis son dernier changement de camp, {@code AM} cité qui compte le moins de citoyens ;</li>
+ *       depuis son dernier changement de camp, {@code AM} cité qui compte le moins de citoyens, {@code AO} ordre
+ *       (numéroté comme le client, 0 sans ordre), {@code AR} rang dans cet ordre, {@code Qo} objectif déjà rempli
+ *       d'une quête en cours ;</li>
  *   <li>{@code BI} : objet qu'on ne peut jamais porter.</li>
  * </ul>
  * Les critères qui portent sur ce que le serveur ne gère pas encore (métiers, étapes de quête, rang de
@@ -118,7 +123,8 @@ public final class ItemConditions {
                 case "PK" -> compare(subject.kamas());
                 case "PN" -> compareName(subject.name());
                 case "PO" -> owns(subject);
-                case "Qa" -> questOngoing(subject);
+                case "Qa" -> includes(subject.ongoingQuestIds());
+                case "Qo" -> includes(subject.fulfilledObjectiveIds());
                 case "Ps" -> compare(subject.allegiance().allegiance().alignment().id());
                 case "Pa" -> compare(subject.allegiance().allegiance().level());
                 case "PP" -> compare(subject.allegiance().allegiance().shownGrade());
@@ -126,6 +132,8 @@ public final class ItemConditions {
                 case "AG" -> compare(subject.allegiance().allegiance().grade());
                 case "AD" -> compare(subject.allegiance().daysSinceChange());
                 case "AM" -> compare(subject.allegiance().minority().id());
+                case "AO" -> compare(specialization(subject).order().map(Specialization.Order::clientId).orElse(0));
+                case "AR" -> compare(specialization(subject).rank());
                 default -> characteristic(subject);
             };
         }
@@ -165,15 +173,19 @@ public final class ItemConditions {
             };
         }
 
-        private boolean questOngoing(ConditionSubject subject) {
-            Optional<Long> questId = number();
-            if (questId.isEmpty()) {
+        private static Specialization specialization(ConditionSubject subject) {
+            return Specialization.of(subject.allegiance().allegiance().specialization());
+        }
+
+        private boolean includes(Set<Integer> known) {
+            Optional<Long> id = number();
+            if (id.isEmpty()) {
                 return true;
             }
-            boolean ongoing = subject.ongoingQuestIds().contains(questId.get().intValue());
+            boolean included = known.contains(id.get().intValue());
             return switch (operator) {
-                case '=' -> ongoing;
-                case '!' -> !ongoing;
+                case '=' -> included;
+                case '!' -> !included;
                 default -> true;
             };
         }

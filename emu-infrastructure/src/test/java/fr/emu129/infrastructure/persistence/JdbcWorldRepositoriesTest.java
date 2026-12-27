@@ -74,6 +74,7 @@ import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.ObjectiveType;
+import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.Spell;
@@ -501,6 +502,19 @@ class JdbcWorldRepositoriesTest {
                 new NpcBarter(782, 1, Map.of(434, 10, 435, 10)));
         assertThat(templates.findBartersOf(913)).as("mount certificates").hasSize(57);
         assertThat(templates.findBartersOf(100)).isEmpty();
+    }
+
+    @Test
+    void theTrialsOfTheOrdersGiveARank() {
+        JdbcQuestRepository quests = new JdbcQuestRepository(jdbc);
+
+        assertThat(quests.findOrderQuests()).hasSize(18)
+                .contains(new OrderQuest(433, 2), new OrderQuest(109, 3), new OrderQuest(125, 31));
+        assertThat(quests.findQuest(120).orElseThrow().steps().getFirst().objectives())
+                .filteredOn(objective -> objective.id() == 2963).singleElement()
+                .isEqualTo(new QuestObjective(2963, ObjectiveType.ESCORT, 0, 10077, 0, 1, Set.of(45), 0));
+        assertThat(new JdbcNpcRepository(jdbc).findAnswer(4661).orElseThrow().actions())
+                .contains(new AnswerAction.LeaveOrder());
     }
 
     @Test

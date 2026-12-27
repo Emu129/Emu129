@@ -104,6 +104,10 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Il quitte son ordre et redevient une simple recrue de sa cité ; le dialogue continue avec l'effet suivant. */
+    record LeaveOrder() implements Gift {
+    }
+
     /** Le PNJ donne de l'expérience ; le dialogue continue avec l'effet suivant. */
     record GiveExperience(long amount) implements Gift {
         public GiveExperience {

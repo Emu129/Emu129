@@ -269,8 +269,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   gratuitement à la cité qui compte le moins de citoyens, quatorze jours au moins après le dernier changement.
   Les quêtes d'Amayiro (57 à 94) et d'Oto Mustam (375 à 414) rapportent chacune un niveau d'alignement, jusqu'au 41 ;
   qui change de cité puis revient y retrouve le niveau de ses quêtes. Dans la cuisine de chaque milice, un tas de patates
-  et un épluche-patates servent à tous, sans métier. Pas encore : ordres, apprentissages et quêtes
-  suivantes, prismes et conquête.
+  et un épluche-patates servent à tous, sans métier.
+  Au niveau d'alignement 20, un citoyen peut entrer dans l'un des trois ordres de sa cité, puis y monter en rang aux
+  niveaux 40 et 60 par les épreuves de son maître (quêtes 109 à 125 et 433 à 438, V85). Une guildalogemme suffit pour
+  en sortir ; les épreuves se refont alors depuis la première. Faute de donnée connue, des marchands de fruits vendent
+  les aubergines, et l'âme du Tournesol Affamé (112) se remplace par une victoire tant que la capture d'âmes n'existe
+  pas. Pas encore : quêtes avancées des cités, prismes et conquête de territoires.
 - Trocs : 51 PNJ échangent des objets contre d'autres (« Échanger » dans leur menu). Le PNJ montre ce qu'il donne dès que le
   compte exact, ou un multiple, est posé. Garde Montay prend un certificat de dragodinde contre un parchemin, et Oshimo
   rend la vie à un fantôme de familier contre une poudre d'Eniripsa. Trocs en base par
@@ -294,7 +298,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   importées par `tools/generate_quest_migrations.py` (V47). Toutes celles d'Incarnam (172 à 200) se jouent de bout
   en bout, sauf 177 (son PNJ n'est pas posé) et 187 (absente du client) : leurs dialogues viennent de
   `tools/generate_incarnam_quest_migration.py` (V57). Celles du monde et des deux cités ont leurs dialogues écrits dans
-  `tools/quest_dialogs/`, dont `tools/generate_quest_dialogs_migration.py <world|cities>` tire les migrations V75 et V83.
+  `tools/quest_dialogs/`, dont `tools/generate_quest_dialogs_migration.py <world|cities|orders>` tire les migrations
+  V75, V83 et V85.
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
   récompense, quêtes de compte ou répétables, conditions pour prendre une quête.

@@ -133,6 +133,8 @@ public final class JdbcNpcRepository implements NpcRepository {
                     return level > 0 ? new AnswerAction.RaiseAlignment(alignment, level)
                             : new AnswerAction.JoinAlignment(alignment);
                 }, id));
+        actions.addAll(jdbc.query("SELECT answer_id FROM dialog_answer_order_exits WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.LeaveOrder(), id));
         actions.addAll(jdbc.query("SELECT experience FROM dialog_answer_experience WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.GiveExperience(row.getLong("experience")), id));
         actions.addAll(jdbc.query("SELECT spell_id FROM dialog_answer_spells WHERE answer_id = ?",

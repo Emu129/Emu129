@@ -21,22 +21,29 @@ public record Specialization(int id, Optional<Order> order, int rank) {
 
     /** Les ordres de chaque camp. Leurs rangs portent cinq numéros qui se suivent. */
     public enum Order {
-        VALIANT_HEART(Alignment.BONTA, 2, Set.of(Feat.WEAKENING, Feat.GUARD)),
-        SAVING_SPIRIT(Alignment.BONTA, 7, Set.of(Feat.POTION_LORE)),
-        ATTENTIVE_EYE(Alignment.BONTA, 13, Set.of(Feat.CAMOUFLAGE)),
-        BLEEDING_HEART(Alignment.BRAKMAR, 19, Set.of(Feat.WEAKENING, Feat.GUARD)),
-        SICKLY_SPIRIT(Alignment.BRAKMAR, 24, Set.of(Feat.POTION_LORE)),
-        PUTRID_EYE(Alignment.BRAKMAR, 29, Set.of(Feat.CAMOUFLAGE)),
-        SERIANE_KERM(Alignment.MERCENARY, 36, Set.of());
+        VALIANT_HEART(2, Alignment.BONTA, 2, Set.of(Feat.WEAKENING, Feat.GUARD)),
+        SAVING_SPIRIT(3, Alignment.BONTA, 7, Set.of(Feat.POTION_LORE)),
+        ATTENTIVE_EYE(4, Alignment.BONTA, 13, Set.of(Feat.CAMOUFLAGE)),
+        BLEEDING_HEART(6, Alignment.BRAKMAR, 19, Set.of(Feat.WEAKENING, Feat.GUARD)),
+        SICKLY_SPIRIT(7, Alignment.BRAKMAR, 24, Set.of(Feat.POTION_LORE)),
+        PUTRID_EYE(8, Alignment.BRAKMAR, 29, Set.of(Feat.CAMOUFLAGE)),
+        SERIANE_KERM(9, Alignment.MERCENARY, 36, Set.of());
 
+        private final int clientId;
         private final Alignment alignment;
         private final int firstId;
         private final Set<Feat> feats;
 
-        Order(Alignment alignment, int firstId, Set<Feat> feats) {
+        Order(int clientId, Alignment alignment, int firstId, Set<Feat> feats) {
+            this.clientId = clientId;
             this.alignment = alignment;
             this.firstId = firstId;
             this.feats = feats;
+        }
+
+        /** Numéro de l'ordre dans les textes du client. */
+        public int clientId() {
+            return clientId;
         }
 
         public Alignment alignment() {

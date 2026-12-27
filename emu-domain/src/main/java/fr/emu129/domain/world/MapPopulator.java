@@ -59,7 +59,8 @@ public final class MapPopulator {
         for (FixedMonsterGroup fixed : fixedGroups) {
             List<MonsterGroup.Member> members = fixedMembers(fixed, monsters);
             if (!members.isEmpty() && taken.add(fixed.position().cellId())) {
-                groups.add(new MonsterGroup(nextId[0]--, fixed.position().cellId(), randomOrientation(), members));
+                groups.add(new MonsterGroup(nextId[0]--, fixed.position().cellId(), randomOrientation(), members)
+                        .withFixedPlace());
             }
         }
 

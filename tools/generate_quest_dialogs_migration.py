@@ -77,6 +77,7 @@ names = dict(q('SELECT id, name FROM npc_templates')) | {found[0]: found[1] for 
 with_effects = {row[0] for row in q('SELECT answer_id FROM dialog_answer_effects')}
 with_effects |= {row[0] for row in q('SELECT answer_id FROM dialog_passages')}
 taken = set(q('SELECT map_id, cell_id FROM npc_placements')) | set(q('SELECT map_id, cell_id FROM map_exits'))
+taken |= set(q('SELECT map_id, cell_id FROM fixed_monster_groups'))
 placed = defaultdict(set)
 for npc, map_id in q('SELECT template_id, map_id FROM npc_placements'):
     placed[npc].add(map_id)

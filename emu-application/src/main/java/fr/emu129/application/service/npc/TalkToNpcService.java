@@ -263,7 +263,10 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         int mapId = presence.find(characterId).map(OnlinePlayer::mapId).orElse(player.mapId());
         List<DialogPassage> offered = passages.map(known -> known.offeredTo(characterId, mapId, questionId))
                 .orElse(List.of());
-        Conversation conversation = new Conversation(npcActorId, question.get(), offered);
+        List<Integer> replies = question.get().answers().stream()
+                .filter(answerId -> !lacksFollower(characterId, answerId))
+                .toList();
+        Conversation conversation = new Conversation(npcActorId, question.get(), replies, offered);
         conversations.put(characterId, conversation);
         long bankCost = question.get().mentionsBankCost()
                 ? banks.load(player.character().accountId()).openingCost()
@@ -272,11 +275,22 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 question.get().parametersFor(player.character().name().value(), bankCost), conversation.answers());
     }
 
-    /** @param passages passages que le joueur peut payer, proposés avant les autres réponses */
-    private record Conversation(int npcActorId, NpcQuestion question, List<DialogPassage> passages) {
+    private boolean lacksFollower(CharacterId characterId, int answerId) {
+        return passages.isPresent() && npcs.findAnswer(answerId).stream()
+                .flatMap(answer -> answer.actions().stream())
+                .filter(AnswerAction.Pay.class::isInstance).map(AnswerAction.Pay.class::cast)
+                .anyMatch(cost -> passages.get().lacksFollower(characterId, cost));
+    }
+
+    /**
+     * @param replies  réponses de la question qui s'adressent à ce joueur
+     * @param passages passages que le joueur peut payer, proposés avant les autres réponses
+     */
+    private record Conversation(int npcActorId, NpcQuestion question, List<Integer> replies,
+                                List<DialogPassage> passages) {
 
         List<Integer> answers() {
-            return Stream.concat(passages.stream().map(DialogPassage::answerId), question.answers().stream())
+            return Stream.concat(passages.stream().map(DialogPassage::answerId), replies.stream())
                     .distinct()
                     .toList();
         }

@@ -10,11 +10,12 @@ import java.util.Objects;
  * @param title     titre porté, « numéro » ou « numéro*paramètre » ; vide sans titre
  * @param restrictions   ce que les autres ne peuvent pas faire avec lui, bits du client (tombe, fantôme)
  * @param chameleonMount la dragodinde chevauchée est caméléone : elle prend les couleurs du personnage
+ * @param follower       dessin du personnage qui marche derrière lui, 0 pour personne
  */
 public record PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                         int genderId, int alignment, int level, int primaryColor, int secondaryColor,
                         int tertiaryColor, ItemView.Accessories accessories, int mount, String title,
-                        boolean chameleonMount, int restrictions)
+                        boolean chameleonMount, int restrictions, int follower)
         implements ActorView {
 
     private static final int RESTRICTIONS_RADIX = 36;
@@ -25,13 +26,13 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
         Objects.requireNonNull(title, "title");
     }
 
-    /** Sans restriction. */
+    /** Sans restriction ni suiveur. */
     public PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                       int genderId, int alignment, int level, int primaryColor, int secondaryColor,
                       int tertiaryColor, ItemView.Accessories accessories, int mount, String title,
                       boolean chameleonMount) {
         this(cellId, orientation, id, name, breedId, skin, scale, genderId, alignment, level, primaryColor,
-                secondaryColor, tertiaryColor, accessories, mount, title, chameleonMount, 0);
+                secondaryColor, tertiaryColor, accessories, mount, title, chameleonMount, 0, 0);
     }
 
     /** Sur une dragodinde ordinaire. */
@@ -59,7 +60,8 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
     }
 
     /**
-     * cellule;orientation;0;id;nom;classe[,titre];apparence^taille;genre;alignement,0,0,niveau+id;c1;c2;c3;équipement;
+     * cellule;orientation;0;id;nom;classe[,titre];apparence^taille[,suiveur^taille];
+     * genre;alignement,0,0,niveau+id;c1;c2;c3;équipement;
      * aura;émote;durée;guilde;blason;restrictions;dragodinde;.
      */
     @Override
@@ -68,6 +70,7 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
                 .append(';').append(name)
                 .append(';').append(breedId).append(title.isEmpty() ? "" : "," + title)
                 .append(';').append(skin).append('^').append(scale)
+                .append(follower > 0 ? "," + follower + "^100" : "")
                 .append(';').append(genderId)
                 .append(';').append(alignment).append(",0,0,").append(level + id)
                 .append(';').append(CharacterSummary.color(primaryColor))

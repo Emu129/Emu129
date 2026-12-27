@@ -73,7 +73,16 @@ public final class Inventory {
     public Accessories accessories() {
         return new Accessories(templateIn(EquipmentSlot.WEAPON), templateIn(EquipmentSlot.HAT),
                 templateIn(EquipmentSlot.CAPE), templateIn(EquipmentSlot.PET), templateIn(EquipmentSlot.SHIELD),
-                livingLookIn(EquipmentSlot.HAT), livingLookIn(EquipmentSlot.CAPE));
+                livingLookIn(EquipmentSlot.HAT), livingLookIn(EquipmentSlot.CAPE), follower());
+    }
+
+    /** Le dernier prisonnier pris : un seul marche derrière son geôlier. */
+    private OptionalInt follower() {
+        return items.stream()
+                .map(item -> Followers.spriteOf(item.template().id()))
+                .filter(OptionalInt::isPresent)
+                .reduce((earlier, later) -> later)
+                .orElse(OptionalInt.empty());
     }
 
     public int usedPods() {

@@ -354,6 +354,29 @@ class QuestsTest {
         assertThat(carried(WHEAT)).as("lost").isEqualTo(2);
     }
 
+    @Test
+    void aLockedItemIsOnlyFoundByWhoCarriesTheKeyAndStaysFoundOnceTheKeyIsLeft() {
+        questData.save(new Quest(962, List.of(new QuestStep(963, List.of(
+                new QuestObjective(9631, ObjectiveType.DISCOVER_MAP, 0, FEATHER, 0, 1, Set.of(OTHER_MAP), 0, WHEAT),
+                QuestObjective.talkTo(9632, PIOU_NPC)), QuestReward.NONE))));
+        quests.start(player.id(), 962);
+        inventories.take(player.id(), FEATHER, carried(FEATHER));
+
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(carried(WHEAT)).as("no key").isZero();
+        assertThat(quests.find(player.id(), 962).orElseThrow().completedObjectives()).isEmpty();
+
+        gifts.giveItem(player.id(), FEATHER, 1, false);
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(carried(WHEAT)).isEqualTo(1);
+        assertThat(carried(FEATHER)).as("key left there").isZero();
+        assertThat(quests.find(player.id(), 962).orElseThrow().completedObjectives()).containsExactly(9631);
+
+        inventories.take(player.id(), WHEAT, 1);
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(carried(WHEAT)).as("lost").isEqualTo(1);
+    }
+
     private void saveQuestWithAChoice() {
         questData.save(new Quest(920, List.of(
                 new QuestStep(921, List.of(new QuestObjective(9211, ObjectiveType.DISCOVER_MAP, 0, WHEAT, 0, 1,

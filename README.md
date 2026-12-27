@@ -307,7 +307,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   d'alignement 71. Un objet à dérober se trouve en arrivant sur sa carte, et s'y retrouve tant que l'étape dure. Ce que
   le client ne disait pas a été choisi : l'allure de quatorze PNJ et leur place, et la force des monstres que la base
   laissait à dix points de vie. Un joueur seul suffit là où l'histoire demande des complices.
-  Pas encore : quêtes avancées de Brâkmar, prismes et conquête de territoires.
+  La suite d'Oto Mustam (36 quêtes, de 246 à 446, V90) mène de même jusqu'au niveau 71, dont on ne joue que 33 : perdre
+  contre les voleurs de Milone (253) ou les vaincre, et payer, jouer ou vaincre le tacticien de Bonta (271), ouvre à
+  chaque fois une quête différente. Les mêmes choix s'y ajoutent : une victoire vaut une âme tant que leur capture
+  n'existe pas, et rien n'attend la nuit. La quête 312, que rien n'ouvre dans les textes du client, n'est pas donnée.
+  Pas encore : prismes et conquête de territoires.
 - Trocs : 51 PNJ échangent des objets contre d'autres (« Échanger » dans leur menu). Le PNJ montre ce qu'il donne dès que le
   compte exact, ou un multiple, est posé. Garde Montay prend un certificat de dragodinde contre un parchemin, et Oshimo
   rend la vie à un fantôme de familier contre une poudre d'Eniripsa. Trocs en base par
@@ -331,8 +335,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   importées par `tools/generate_quest_migrations.py` (V47). Toutes celles d'Incarnam (172 à 200) se jouent de bout
   en bout, sauf 177 (son PNJ n'est pas posé) et 187 (absente du client) : leurs dialogues viennent de
   `tools/generate_incarnam_quest_migration.py` (V57). Celles du monde et des deux cités ont leurs dialogues écrits dans
-  `tools/quest_dialogs/`, dont `tools/generate_quest_dialogs_migration.py <world|cities|orders>` tire les migrations
-  V75, V83 et V85.
+  `tools/quest_dialogs/`, dont `tools/generate_quest_dialogs_migration.py <groupe>` tire les migrations
+  V75, V83, V85, V88 et V90.
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
   récompense, quêtes de compte ou répétables, conditions pour prendre une quête.

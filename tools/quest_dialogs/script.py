@@ -198,9 +198,14 @@ def recipe(skill, item_id, ingredients):
     recipes.append((skill, item_id, ingredients))
 
 
-def find(objective, item_id, *maps, quantity=1):
-    """L'objectif est rempli en arrivant sur l'une de ces cartes, où l'on trouve l'objet."""
+def find(objective, item_id, *maps, quantity=1, leaving=None):
+    """
+    L'objectif est rempli en arrivant sur l'une de ces cartes, où l'on trouve l'objet. leaving : objet qu'il faut porter
+    pour le trouver, une clef par exemple, et que l'on y laisse.
+    """
     objective_changes[objective] = {'type': 4, 'found_item_id': item_id, 'quantity': quantity}
+    if leaving:
+        objective_changes[objective]['item_template_id'] = leaving
     objective_maps[objective] += maps
 
 

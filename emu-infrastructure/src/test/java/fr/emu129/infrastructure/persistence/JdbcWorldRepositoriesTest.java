@@ -544,9 +544,9 @@ class JdbcWorldRepositoriesTest {
     void theQuestsOfBothCitiesRaiseTheAlignmentLevel() {
         JdbcQuestRepository quests = new JdbcQuestRepository(jdbc);
 
-        assertThat(quests.findCityQuests()).hasSize(108)
+        assertThat(quests.findCityQuests()).hasSize(144)
                 .contains(new CityQuest(57, Alignment.BONTA, 4), new CityQuest(414, Alignment.BRAKMAR, 41),
-                        new CityQuest(333, Alignment.BONTA, 71));
+                        new CityQuest(333, Alignment.BONTA, 71), new CityQuest(317, Alignment.BRAKMAR, 71));
         assertThat(quests.findQuest(263).orElseThrow().steps().get(2).objectives()).as("poison to steal").containsExactly(
                 new QuestObjective(2789, ObjectiveType.DISCOVER_MAP, 0, 0, 0, 10, Set.of(12075), 0, 10007));
         assertThat(quests.findQuest(84).orElseThrow().steps().getFirst().objectives()).singleElement()

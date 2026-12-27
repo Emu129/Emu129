@@ -243,11 +243,20 @@ abstract class EndToEndTest {
         assertThat(game.read()).isEqualTo("fC0");
 
         game.send("GI");
-        String actors = game.read();
+        String actors = readAfterAchievements(game);
         // La maison d'Astrub dont la porte est sur la carte : le client en a besoin pour le menu de la porte.
-        assertThat(game.read()).isEqualTo("hP654|?;0");
+        assertThat(readAfterAchievements(game)).isEqualTo("hP654|?;0");
         assertThat(game.read()).isEqualTo("GDK");
         assertThat(game.read()).isEqualTo("fC0");
         return actors;
+    }
+
+    /** Une zone découverte à l'entrée sur la carte donne aussitôt son succès. */
+    private static String readAfterAchievements(FakeClient game) throws Exception {
+        String message = game.read();
+        while (message.startsWith("j")) {
+            message = game.read();
+        }
+        return message;
     }
 }

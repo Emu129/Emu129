@@ -9,17 +9,18 @@ import fr.emu129.application.port.in.account.AuthenticateAccountUseCase;
 import fr.emu129.application.port.in.account.IssueGameTicketUseCase;
 import fr.emu129.application.port.in.account.LoginTokenUseCase;
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
+import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.character.AfterlifeUseCase;
-import fr.emu129.application.port.in.chat.ChatCommandUseCase;
-import fr.emu129.application.port.in.character.CountCharactersUseCase;
 import fr.emu129.application.port.in.character.ChooseTitleUseCase;
+import fr.emu129.application.port.in.character.CountCharactersUseCase;
 import fr.emu129.application.port.in.character.CreateCharacterUseCase;
 import fr.emu129.application.port.in.character.DeleteCharacterUseCase;
 import fr.emu129.application.port.in.character.ListCharactersUseCase;
 import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
 import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
+import fr.emu129.application.port.in.chat.ChatCommandUseCase;
 import fr.emu129.application.port.in.exchange.AuctionUseCase;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.JointCraftUseCase;
@@ -31,14 +32,14 @@ import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.RollDiceUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
-import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
-import fr.emu129.application.port.in.quest.QuestJournalUseCase;
-import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.item.ManageItemShortcutsUseCase;
 import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
 import fr.emu129.application.port.in.mount.MountUseCase;
+import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
+import fr.emu129.application.port.in.quest.QuestJournalUseCase;
+import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
@@ -82,7 +83,8 @@ class NetworkConfiguration {
                           ChooseTitleUseCase titles, ManageEquipmentSetsUseCase equipmentSets,
                           ManageItemShortcutsUseCase itemShortcuts, AuctionUseCase auctions,
                           MerchantUseCase merchants, UseZaapiUseCase useZaapi,
-                          AfterlifeUseCase afterlife, JointCraftUseCase jointCrafts) {
+                          AfterlifeUseCase afterlife, JointCraftUseCase jointCrafts,
+                          AchievementsUseCase achievements) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
@@ -90,7 +92,7 @@ class NetworkConfiguration {
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
                 livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
-                jointCrafts);
+                jointCrafts, achievements);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

@@ -4,20 +4,24 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.BiConsumer;
 
 import fr.emu129.application.port.out.CharacterJobRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.job.Job;
-import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.job.JobExperienceTable;
+import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.job.JobProgress;
+import fr.emu129.domain.job.JobSkill;
 
 /**
  * Les métiers des personnages : apprendre (chez un maître de métier ou par un maître du jeu), oublier, gagner de
@@ -30,6 +34,7 @@ public final class Jobs {
     private final PresenceRegistry presence;
     private final Inventories inventories;
     private final double experienceRate;
+    private final DeedAnnouncer deeds = new DeedAnnouncer();
 
     /**
      * @param experienceRate multiplicateur de l'expérience de métier gagnée (1 : celle de la 1.29)
@@ -45,6 +50,11 @@ public final class Jobs {
         }
         this.experienceRate = experienceRate;
         inventories.onWeaponChanged(this::showCurrentJob);
+    }
+
+    /** Prévient listener de ce que font les personnages, pour leurs succès. */
+    public void onDeed(BiConsumer<CharacterId, Deed> listener) {
+        deeds.listen(listener);
     }
 
     public JobCatalog catalog() {
@@ -109,6 +119,7 @@ public final class Jobs {
         notify(characterId, new GameNotification.JobLearned(jobId));
         showBook(characterId);
         showCurrentJob(characterId);
+        announceLevels(characterId);
         return new Learning.Learned(job.get());
     }
 
@@ -129,6 +140,7 @@ public final class Jobs {
                 notify(characterId, new GameNotification.JobLevelReached(jobId, clamped));
             }
             showBook(characterId);
+            announceLevels(characterId);
         }
         return learning;
     }
@@ -173,6 +185,12 @@ public final class Jobs {
         return addExperience(characterId, jobId, Math.round(experience * experienceRate));
     }
 
+    /** Il a fini une récolte : il gagne l'expérience de la compétence. */
+    public void harvested(CharacterId characterId, JobSkill skill) {
+        gainExperience(characterId, skill.jobId(), skill.experience());
+        deeds.announce(characterId, new Deed.ResourceHarvested());
+    }
+
     /**
      * Donne de l'expérience à un métier exercé, telle quelle, sans le taux du serveur (maîtres du jeu).
      *
@@ -195,10 +213,16 @@ public final class Jobs {
         if (after.level() > current.get().level()) {
             notify(characterId, new GameNotification.JobLevelReached(jobId, after.level()));
             showBook(characterId);
+            announceLevels(characterId);
         } else {
             notify(characterId, new GameNotification.JobExperienceChanged(bookOf(characterId)));
         }
         return Optional.of(after);
+    }
+
+    private void announceLevels(CharacterId characterId) {
+        deeds.announce(characterId, new Deed.JobsPractised(
+                of(characterId).all().stream().map(CharacterJob::level).toList()));
     }
 
     /** Envoie au joueur en jeu tout son livre des métiers, puis ses pods. */

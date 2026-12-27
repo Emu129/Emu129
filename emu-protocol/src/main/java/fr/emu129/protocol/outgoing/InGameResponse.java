@@ -2,11 +2,14 @@ package fr.emu129.protocol.outgoing;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.incoming.GameRequest;
@@ -1256,6 +1259,66 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** jS : le total de ses points de succès. */
+    record AchievementScore(int score) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "jS" + score;
+        }
+    }
+
+    /**
+     * jI : où il en est de ses succès, séparés par « | ». Un succès obtenu : « numéro;moment en millisecondes;1 si sa
+     * récompense a été reçue, sinon 0 ». Un succès commencé : « numéro;-1;0;objectif:progression,… ».
+     */
+    record AchievementList(List<Earned> earned, Map<Integer, Map<Integer, Integer>> started)
+            implements InGameResponse {
+
+        public AchievementList {
+            earned = List.copyOf(earned);
+            started = Map.copyOf(started);
+        }
+
+        @Override
+        public String encode() {
+            Stream<String> done = earned.stream().map(achievement -> achievement.achievementId() + ";"
+                    + achievement.at() + ';' + (achievement.claimed() ? 1 : 0));
+            Stream<String> ongoing = new TreeMap<>(started).entrySet().stream().map(achievement ->
+                    achievement.getKey() + ";-1;0;" + new TreeMap<>(achievement.getValue()).entrySet().stream()
+                            .map(objective -> objective.getKey() + ":" + objective.getValue())
+                            .collect(Collectors.joining(",")));
+            return "jI" + Stream.concat(done, ongoing).collect(Collectors.joining("|"));
+        }
+
+        /** @param at moment où il a été obtenu, en millisecondes depuis 1970 */
+        public record Earned(int achievementId, long at, boolean claimed) {
+        }
+    }
+
+    /** jO : un objectif de succès avance. */
+    record AchievementProgress(int achievementId, int objectiveId, int progress) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "jO" + achievementId + ';' + objectiveId + ';' + progress;
+        }
+    }
+
+    /** jC : un succès vient d'être obtenu, à ce moment (en millisecondes depuis 1970). */
+    record AchievementCompleted(int achievementId, long at) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "jC" + achievementId + ';' + at;
+        }
+    }
+
+    /** jR : la récompense d'un succès a été reçue (1), ou attend de l'être (0). */
+    record AchievementReward(int achievementId, boolean claimed) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "jR" + achievementId + ';' + (claimed ? 1 : 0);
+        }
+    }
+
     /**
      * QL|quête;terminée;ordre|… : les quêtes du journal (le client saute le caractère qui suit QL). L'ordre trie la
      * liste du journal.
@@ -1559,6 +1622,23 @@ public sealed interface InGameResponse extends ServerMessage {
             return "Gd" + challengeId + ';' + (targetId.isPresent() ? '1' : '0') + ';'
                     + (targetId.isPresent() ? String.valueOf(targetId.getAsLong()) : "") + ';'
                     + experienceBonus + ";0;" + dropBonus + ";0";
+        }
+    }
+
+    /**
+     * Gd : un challenge de succès contre un gardien de donjon, comme dans le client Retro : « numéro;cible montrée
+     * (1/0);cible;2;0;succès ». La catégorie 2 est celle des challenges de succès ; il n'a pas de bonus.
+     */
+    record FightTrialShown(int challengeId, OptionalLong targetId, int achievementId) implements InGameResponse {
+
+        public FightTrialShown {
+            Objects.requireNonNull(targetId, "targetId");
+        }
+
+        @Override
+        public String encode() {
+            return "Gd" + challengeId + ';' + (targetId.isPresent() ? '1' : '0') + ';'
+                    + (targetId.isPresent() ? String.valueOf(targetId.getAsLong()) : "") + ";2;0;" + achievementId;
         }
     }
 

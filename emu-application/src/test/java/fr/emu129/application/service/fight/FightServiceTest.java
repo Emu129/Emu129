@@ -1,10 +1,12 @@
 package fr.emu129.application.service.fight;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
@@ -43,6 +45,7 @@ import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
@@ -806,4 +809,27 @@ class FightServiceTest {
         assertThat(ended.results()).filteredOn(result -> result.fighter().id() == witness.id().value())
                 .allMatch(result -> result.reward().experience() == 0);
     }
+
+    @Test
+    void aGuardianBringsTheTrialsOfTheAchievementsAndTheVictoryTellsThem() {
+        List<Deed> deeds = new ArrayList<>();
+        fights.onDeed((id, deed) -> deeds.add(deed));
+        fights.onGuardianFought((monsterId, players) -> players.equals(Set.of(player.id())) && monsterId == 31
+                ? Map.of(113, 7, 91, 8) : Map.of());
+        startOnStoredPlaces();
+
+        assertThat(received(connection, GameNotification.TrialShown.class))
+                .extracting(GameNotification.TrialShown::challengeId, GameNotification.TrialShown::achievementId)
+                .containsExactlyInAnyOrder(tuple(113, 7), tuple(91, 8));
+
+        fights.winFight(player.id());
+
+        assertThat(received(connection, GameNotification.ChallengeResolved.class))
+                .extracting(GameNotification.ChallengeResolved::challengeId).contains(113, 91);
+        assertThat(deeds).singleElement().isInstanceOfSatisfying(Deed.MonstersDefeated.class, victory -> {
+            assertThat(victory.defeated()).containsExactly(Map.entry(31, 2));
+            assertThat(victory.trials()).containsExactlyInAnyOrder(91, 113);
+        });
+    }
+
 }

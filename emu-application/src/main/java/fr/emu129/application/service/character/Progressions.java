@@ -3,13 +3,16 @@ package fr.emu129.application.service.character;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.BreedProgression;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
@@ -18,8 +21,8 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.SpellTemplate;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
-import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.InventoryChange;
+import fr.emu129.domain.item.Item;
 
 /**
  * Enregistre la progression d'un personnage, en jeu ou non, et la montre au joueur s'il est connecté.
@@ -32,6 +35,7 @@ public final class Progressions {
     private final ExperienceRepository experience;
     private final Spellbooks spellbooks;
     private final Inventories inventories;
+    private final DeedAnnouncer deeds = new DeedAnnouncer();
 
     public Progressions(CharacterRepository characters, PresenceRegistry presence, ExperienceRepository experience,
                         Spellbooks spellbooks, Inventories inventories) {
@@ -40,6 +44,11 @@ public final class Progressions {
         this.experience = Objects.requireNonNull(experience, "experience");
         this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
+    }
+
+    /** Prévient listener de ce que font les personnages, pour leurs succès. */
+    public void onDeed(BiConsumer<CharacterId, Deed> listener) {
+        deeds.listen(listener);
     }
 
     /** Le personnage, à jour s'il est en jeu. */
@@ -90,6 +99,7 @@ public final class Progressions {
                     .notify(new GameNotification.SpellLearned(spell.id())));
             showSheet(player);
         });
+        deeds.announce(id, new Deed.LevelReached(level.value()));
         return Optional.of(new LevelChange(before, after, learning.learned(), unequipped));
     }
 

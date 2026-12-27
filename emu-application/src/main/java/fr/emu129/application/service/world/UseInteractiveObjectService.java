@@ -238,7 +238,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
             gifts.giveItem(characterId, resource.getAsInt(), quantity, false);
             presence.find(characterId).ifPresent(harvester -> harvester.connection()
                     .notify(new GameNotification.HarvestedQuantityShown(characterId, quantity)));
-            jobs.gainExperience(characterId, skill.jobId(), skill.experience());
+            jobs.harvested(characterId, skill);
             refillLater(mapId, cellId, RESOURCE_REGROWTH_TIME);
         });
         return new Started(duration);

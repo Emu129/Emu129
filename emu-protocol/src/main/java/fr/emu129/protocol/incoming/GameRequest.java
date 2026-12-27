@@ -1,6 +1,7 @@
 package fr.emu129.protocol.incoming;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -145,6 +146,13 @@ public sealed interface GameRequest extends ClientMessage {
 
     /** DV : le joueur ferme le dialogue. */
     record DialogLeave() implements GameRequest {
+    }
+
+    /** jR : recevoir la récompense d'un succès, ou de tous ceux qui en attendent une (jR-1). */
+    record AchievementRewardClaim(OptionalInt achievementId) implements GameRequest {
+        public AchievementRewardClaim {
+            Objects.requireNonNull(achievementId, "achievementId");
+        }
     }
 
     /** QL : le journal de quêtes s'ouvre et demande la liste des quêtes. */

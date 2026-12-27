@@ -47,6 +47,8 @@ public final class FightChallenges {
     private static final int MULE_LEVEL_GAP = 10;
     /** Tours laissés pour achever un allié contaminé. */
     private static final int CONTAMINATION_TURNS = 3;
+    /** Un duo ou un trio doit gagner avant ce tour. */
+    private static final int TRIAL_ROUNDS = 20;
 
     private final Map<ChallengeType, Tracked> tracked = new EnumMap<>(ChallengeType.class);
     private final RandomGenerator random;
@@ -62,6 +64,10 @@ public final class FightChallenges {
     private final Map<Long, Integer> contaminated = new HashMap<>();
     private Element element;
     private Long focused;
+    /** Numéro de chaque challenge dans le client, quand ce n'est pas celui de son type. */
+    private final Map<ChallengeType, Integer> numbers = new EnumMap<>(ChallengeType.class);
+    /** Le gardien de donjon, seule cible possible des challenges de succès ; vide pour les autres challenges. */
+    private Long guardian;
 
     // Le tour en cours.
     private long turnFighter;
@@ -120,6 +126,44 @@ public final class FightChallenges {
             }
         }
         return challenges;
+    }
+
+    /**
+     * Les challenges de succès d'un combat contre un gardien de donjon : ceux du client qui portent un autre numéro,
+     * visent toujours le gardien et ne donnent pas de bonus.
+     *
+     * @param numbers    numéros dans le client ; ceux que le serveur ne sait pas suivre sont ignorés
+     * @param guardianId le gardien, parmi les combattants
+     */
+    public static FightChallenges trials(Fight fight, Set<Integer> numbers, long guardianId, RandomGenerator random) {
+        Map<ChallengeType, Integer> types = new EnumMap<>(ChallengeType.class);
+        numbers.forEach(number -> Trials.typeOf(number).ifPresent(type -> types.put(type, number)));
+        FightChallenges challenges = of(fight, List.of(), random);
+        challenges.guardian = guardianId;
+        challenges.numbers.putAll(types);
+        types.keySet().forEach(type -> {
+            challenges.tracked.put(type, new Tracked(0));
+            if (type.designatesTarget()) {
+                challenges.designate(fight, type, new ArrayList<>());
+            }
+        });
+        return challenges;
+    }
+
+    /** Numéro de ce challenge dans le client. */
+    public int numberOf(ChallengeType type) {
+        return numbers.getOrDefault(type, type.id());
+    }
+
+    /** Numéros, dans le client, des challenges réussis. */
+    public Set<Integer> succeeded() {
+        Set<Integer> succeeded = new HashSet<>();
+        tracked.forEach((type, state) -> {
+            if (state.status == Challenge.Status.SUCCEEDED) {
+                succeeded.add(numberOf(type));
+            }
+        });
+        return succeeded;
     }
 
     /** Les challenges du combat, par numéro. */
@@ -448,6 +492,13 @@ public final class FightChallenges {
         if (killsThisTurn == 1) {
             fail(ChallengeType.TWO_FOR_ONE, updates);
         }
+        int allies = allies(fight).size();
+        if (allies > 2 || fight.round() >= TRIAL_ROUNDS) {
+            fail(ChallengeType.DUO, updates);
+        }
+        if (allies > 3 || fight.round() >= TRIAL_ROUNDS) {
+            fail(ChallengeType.TRIO, updates);
+        }
         List.copyOf(tracked.keySet()).forEach(type -> succeed(type, updates));
         return updates;
     }
@@ -489,6 +540,9 @@ public final class FightChallenges {
         Fighter chosen = switch (type) {
             case CRUEL -> alive.stream().min((a, b) -> Integer.compare(a.level(), b.level())).orElseThrow();
             case ORDERED -> alive.stream().max((a, b) -> Integer.compare(a.level(), b.level())).orElseThrow();
+            case REPRIEVE, DESIGNATED_VOLUNTEER -> alive.stream()
+                    .filter(enemy -> guardian != null && guardian == enemy.id()).findFirst()
+                    .orElseGet(() -> alive.get(random.nextInt(alive.size())));
             default -> alive.get(random.nextInt(alive.size()));
         };
         state.target = chosen.id();

@@ -285,7 +285,8 @@ class FightChallengesTest {
 
     @Test
     void everyChallengeOfTheClientIsTracked() {
-        assertThat(ChallengeType.values()).hasSize(46);
+        // Les 46 challenges ordinaires, puis le duo et le trio des succès.
+        assertThat(ChallengeType.values()).hasSize(48);
         assertThat(ChallengeType.values()).extracting(ChallengeType::id).doesNotHaveDuplicates();
     }
 
@@ -294,7 +295,8 @@ class FightChallengesTest {
         Fighter player = player(PLAYER, Gender.MALE, 10, 200);
 
         assertThat(drawable(player, monster(-1, 2, 260))).doesNotContain(ChallengeType.GARDENER,
-                ChallengeType.GRAVEDIGGER, ChallengeType.CASINO_ROYAL, ChallengeType.ARACHNOPHILE);
+                ChallengeType.GRAVEDIGGER, ChallengeType.CASINO_ROYAL, ChallengeType.ARACHNOPHILE,
+                ChallengeType.DUO, ChallengeType.TRIO);
         assertThat(drawable(knowing(player, CARROT), monster(-1, 2, 260))).contains(ChallengeType.GARDENER)
                 .doesNotContain(ChallengeType.GRAVEDIGGER);
     }
@@ -527,4 +529,33 @@ class FightChallengesTest {
         assertThat(updates).containsExactly(new ChallengeUpdate.Failed(ChallengeType.UNTOUCHABLE));
         assertThat(failed.bonus()).isZero();
     }
+
+    @Test
+    void theTrialsOfAGuardianBearTheirOwnNumbersAndAimAtHim() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 2, 262));
+        FightChallenges trials = FightChallenges.trials(fight, Set.of(112, 89, 113, 9999), -2,
+                new SplittableRandom(3));
+
+        assertThat(trials.challenges()).extracting(challenge -> trials.numberOf(challenge.type()))
+                .containsExactlyInAnyOrder(112, 89, 113);
+        assertThat(trials.challenges()).filteredOn(challenge -> challenge.target().isPresent())
+                .extracting(challenge -> challenge.target().getAsLong()).containsExactly(-2L);
+
+        trials.effectsApplied(fight, PLAYER, kill(fight, -1));
+        trials.fightEnded(fight, FightTeam.CHALLENGERS);
+        assertThat(trials.succeeded()).as("the guardian did not fall first").containsExactlyInAnyOrder(89, 113);
+        assertThat(trials.bonus()).isZero();
+    }
+
+    @Test
+    void aDuoIsNoMoreThanTwoCharacters() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), player(FRIEND, Gender.MALE, 10, 202),
+                player(9, Gender.MALE, 10, 204), monster(-1, 2, 260));
+        FightChallenges trials = FightChallenges.trials(fight, Set.of(113, 114), -1, new SplittableRandom(3));
+
+        trials.fightEnded(fight, FightTeam.CHALLENGERS);
+
+        assertThat(trials.succeeded()).containsExactly(114);
+    }
+
 }

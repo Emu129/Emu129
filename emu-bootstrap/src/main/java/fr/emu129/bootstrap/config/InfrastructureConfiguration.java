@@ -14,52 +14,54 @@ import org.springframework.util.function.SingletonSupplier;
 
 import fr.emu129.application.port.out.LoginScreenRepository;
 import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
-import fr.emu129.infrastructure.persistence.JdbcAuctionHouseRepository;
-import fr.emu129.infrastructure.persistence.JdbcAuctionRepository;
-import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
-import fr.emu129.infrastructure.persistence.JdbcPhoenixStatueRepository;
-import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
-import fr.emu129.infrastructure.persistence.JdbcRestPlaceRepository;
-import fr.emu129.infrastructure.persistence.JdbcZaapiRepository;
-import fr.emu129.infrastructure.schedule.ExecutorFightScheduler;
 import fr.emu129.infrastructure.client.RssLoginNewsFeed;
 import fr.emu129.infrastructure.client.SwfClientMapLibrary;
 import fr.emu129.infrastructure.event.InMemoryEventBus;
-import fr.emu129.infrastructure.lang.LangFiles;
+import fr.emu129.infrastructure.lang.LangAchievementCatalog;
 import fr.emu129.infrastructure.lang.LangEncyclopediaTexts;
+import fr.emu129.infrastructure.lang.LangFiles;
 import fr.emu129.infrastructure.lang.LangTitleCatalog;
 import fr.emu129.infrastructure.lang.ServerIdentity;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
+import fr.emu129.infrastructure.persistence.JdbcAchievementRepository;
+import fr.emu129.infrastructure.persistence.JdbcAuctionHouseRepository;
+import fr.emu129.infrastructure.persistence.JdbcAuctionRepository;
 import fr.emu129.infrastructure.persistence.JdbcBankRepository;
 import fr.emu129.infrastructure.persistence.JdbcBestiaryText;
 import fr.emu129.infrastructure.persistence.JdbcBreedRepository;
+import fr.emu129.infrastructure.persistence.JdbcCharacterJobRepository;
+import fr.emu129.infrastructure.persistence.JdbcCharacterQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcCombatDataRepository;
 import fr.emu129.infrastructure.persistence.JdbcContactRepository;
-import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
-import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
 import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
+import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
+import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcInteractiveObjectRepository;
 import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
-import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
-import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
-import fr.emu129.infrastructure.persistence.JdbcMapRepository;
-import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
-import fr.emu129.infrastructure.persistence.JdbcCharacterJobRepository;
-import fr.emu129.infrastructure.persistence.JdbcCharacterQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemShortcutRepository;
-import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
+import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcJobCatalog;
+import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
+import fr.emu129.infrastructure.persistence.JdbcMapRepository;
+import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
+import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
 import fr.emu129.infrastructure.persistence.JdbcMountCatalog;
 import fr.emu129.infrastructure.persistence.JdbcMountRepository;
 import fr.emu129.infrastructure.persistence.JdbcNpcRepository;
+import fr.emu129.infrastructure.persistence.JdbcPhoenixStatueRepository;
+import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
+import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
+import fr.emu129.infrastructure.persistence.JdbcRestPlaceRepository;
 import fr.emu129.infrastructure.persistence.JdbcSpellbookRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.persistence.JdbcTitleRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
+import fr.emu129.infrastructure.persistence.JdbcZaapiRepository;
 import fr.emu129.infrastructure.persistence.TransactionalUnitOfWork;
 import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
+import fr.emu129.infrastructure.schedule.ExecutorFightScheduler;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
 import fr.emu129.infrastructure.ticket.InMemoryGameTicketStore;
 import fr.emu129.infrastructure.ticket.InMemoryLoginTokenStore;
@@ -122,6 +124,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcTitleRepository titleRepository(JdbcClient jdbc) {
         return new JdbcTitleRepository(jdbc);
+    }
+
+    @Bean
+    LangAchievementCatalog achievementCatalog(EmuProperties properties) {
+        return LangAchievementCatalog.french(Path.of(properties.lang().directory()).toAbsolutePath().normalize());
     }
 
     @Bean
@@ -240,6 +247,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcCharacterJobRepository characterJobRepository(JdbcClient jdbc) {
         return new JdbcCharacterJobRepository(jdbc);
+    }
+
+    @Bean
+    JdbcAchievementRepository achievementRepository(JdbcClient jdbc) {
+        return new JdbcAchievementRepository(jdbc);
     }
 
     @Bean

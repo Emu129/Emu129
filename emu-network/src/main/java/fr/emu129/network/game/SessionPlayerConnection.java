@@ -172,6 +172,18 @@ final class SessionPlayerConnection implements PlayerConnection {
                     InGameHandler.FAVORITE_ITEM_MESSAGE_ID, ""));
             case GameNotification.ItemsGiven given -> sink.send(new ChatResponse.InfoMessage(ITEMS_GIVEN,
                     given.quantity() + "~" + given.templateId()));
+            case GameNotification.AchievementAdvanced advanced -> sink.send(new InGameResponse.AchievementProgress(
+                    advanced.achievementId(), advanced.objectiveId(), advanced.progress()));
+            case GameNotification.AchievementCompleted completed -> {
+                sink.send(new InGameResponse.AchievementScore(completed.score()));
+                sink.send(new InGameResponse.AchievementCompleted(completed.achievementId(),
+                        completed.at().toEpochMilli()));
+                if (completed.rewardAvailable()) {
+                    sink.send(new InGameResponse.AchievementReward(completed.achievementId(), false));
+                }
+            }
+            case GameNotification.AchievementRewarded rewarded ->
+                    sink.send(new InGameResponse.AchievementReward(rewarded.achievementId(), true));
             case GameNotification.QuestStarted started ->
                     sink.send(new ChatResponse.InfoMessage(QUEST_STARTED, String.valueOf(started.questId())));
             case GameNotification.QuestUpdated updated ->
@@ -361,10 +373,12 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.ChallengeShown shown -> sink.send(new InGameResponse.FightChallengeShown(
                     shown.challenge().type().id(), shown.challenge().target(), shown.challenge().bonus(),
                     shown.challenge().bonus()));
+            case GameNotification.TrialShown trial -> sink.send(new InGameResponse.FightTrialShown(
+                    trial.challengeId(), trial.target(), trial.achievementId()));
             case GameNotification.ChallengeTargetShown target ->
                     sink.send(new InGameResponse.ChallengeTargetShown(target.fighterId(), target.cellId()));
             case GameNotification.ChallengeResolved resolved ->
-                    sink.send(new InGameResponse.FightChallengeResolved(resolved.type().id(), resolved.succeeded()));
+                    sink.send(new InGameResponse.FightChallengeResolved(resolved.challengeId(), resolved.succeeded()));
             case GameNotification.FightLeft left -> sink.send(new InGameResponse.FightLeft());
             case GameNotification.FightFlagShown shown -> {
                 sink.send(new InGameResponse.FightFlagShown(shown.fightId(), shown.type().code(), shown.flags().stream()

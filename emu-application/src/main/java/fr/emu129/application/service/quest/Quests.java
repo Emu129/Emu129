@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.quest.QuestJournalEntry;
@@ -19,10 +20,12 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.QuestRepository;
+import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
@@ -48,6 +51,7 @@ public final class Quests implements QuestJournalUseCase {
     private final Gifts gifts;
     private final Inventories inventories;
     private final Spellbooks spellbooks;
+    private final DeedAnnouncer deeds = new DeedAnnouncer();
 
     public Quests(QuestRepository quests, CharacterQuestRepository progress, PresenceRegistry presence,
                   Progressions progressions, Gifts gifts, Inventories inventories, Spellbooks spellbooks) {
@@ -58,6 +62,11 @@ public final class Quests implements QuestJournalUseCase {
         this.gifts = Objects.requireNonNull(gifts, "gifts");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
+    }
+
+    /** Prévient listener de ce que font les personnages, pour leurs succès. */
+    public void onDeed(BiConsumer<CharacterId, Deed> listener) {
+        deeds.listen(listener);
     }
 
     @Override
@@ -303,6 +312,9 @@ public final class Quests implements QuestJournalUseCase {
         notify(characterId, advance.get().questFinished()
                 ? new GameNotification.QuestFinished(quest.id())
                 : new GameNotification.QuestUpdated(quest.id()));
+        if (advance.get().questFinished()) {
+            deeds.announce(characterId, new Deed.QuestFinished(quest.id()));
+        }
         return true;
     }
 

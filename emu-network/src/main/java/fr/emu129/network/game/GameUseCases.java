@@ -3,16 +3,17 @@ package fr.emu129.network.game;
 import java.util.Objects;
 
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
+import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.character.AfterlifeUseCase;
 import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.in.character.CreateCharacterUseCase;
-import fr.emu129.application.port.in.chat.ChatCommandUseCase;
 import fr.emu129.application.port.in.character.DeleteCharacterUseCase;
 import fr.emu129.application.port.in.character.ListCharactersUseCase;
 import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
 import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
+import fr.emu129.application.port.in.chat.ChatCommandUseCase;
 import fr.emu129.application.port.in.exchange.AuctionUseCase;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.JointCraftUseCase;
@@ -72,7 +73,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            AuctionUseCase auctions,
                            MerchantUseCase merchants,
                            UseZaapiUseCase useZaapi, AfterlifeUseCase afterlife,
-                           JointCraftUseCase jointCrafts) {
+                           JointCraftUseCase jointCrafts, AchievementsUseCase achievements) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -110,5 +111,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(useZaapi, "useZaapi");
         Objects.requireNonNull(afterlife, "afterlife");
         Objects.requireNonNull(jointCrafts, "jointCrafts");
+        Objects.requireNonNull(achievements, "achievements");
     }
 }

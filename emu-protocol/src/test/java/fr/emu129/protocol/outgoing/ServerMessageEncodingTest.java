@@ -400,6 +400,25 @@ class ServerMessageEncodingTest {
     }
 
     @Test
+    void achievements() {
+        assertThat(new InGameResponse.AchievementScore(120).encode()).isEqualTo("jS120");
+        assertThat(new InGameResponse.AchievementList(List.of(
+                new InGameResponse.AchievementList.Earned(543, 1_800_000_000_000L, false),
+                new InGameResponse.AchievementList.Earned(544, 5, true)),
+                Map.of(8, Map.of(21, 3, 20, 1))).encode())
+                .isEqualTo("jI543;1800000000000;0|544;5;1|8;-1;0;20:1,21:3");
+        assertThat(new InGameResponse.AchievementProgress(8, 20, 2).encode()).isEqualTo("jO8;20;2");
+        assertThat(new InGameResponse.AchievementCompleted(8, 1_800_000_000_000L).encode())
+                .isEqualTo("jC8;1800000000000");
+        assertThat(new InGameResponse.AchievementReward(8, false).encode()).isEqualTo("jR8;0");
+        assertThat(new InGameResponse.AchievementReward(8, true).encode()).isEqualTo("jR8;1");
+        assertThat(new InGameResponse.FightTrialShown(112, OptionalLong.of(-2), 7).encode())
+                .isEqualTo("Gd112;1;-2;2;0;7");
+        assertThat(new InGameResponse.FightTrialShown(113, OptionalLong.empty(), 9).encode())
+                .isEqualTo("Gd113;0;;2;0;9");
+    }
+
+    @Test
     void aQuestionWithoutAnswerHasNoAnswerField() {
         assertThat(new InGameResponse.DialogQuestion(2449, List.of(), List.of()).encode()).isEqualTo("DQ2449");
         assertThat(new InGameResponse.DialogQuestion(2449, List.of("a", "b"), List.of(3, 4)).encode())

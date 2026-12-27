@@ -62,6 +62,15 @@ public final class Titles implements ChooseTitleUseCase {
         show(characterId, Optional.of(title));
     }
 
+    /** Donne un titre au personnage, sans changer celui qu'il porte. */
+    public void earn(CharacterId characterId, Title title) {
+        if (owned(characterId).stream().noneMatch(owned -> owned.id() == title.id())) {
+            Optional<Integer> worn = worn(characterId).map(Title::id);
+            titles.grantAndWear(characterId, title);
+            titles.wear(characterId, worn);
+        }
+    }
+
     /**
      * Lui fait porter un de ses titres, ou plus aucun si vide.
      *

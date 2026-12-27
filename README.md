@@ -189,7 +189,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   si un butin est permanent (`PERMANENT`) ou réservé au mode Temporis (`ALL_ITEMS`) : avec
   `emu.drops.all-items: true` (variable `EMU_DROPS_ALLITEMS`, faux par défaut), les équipements tombent aussi sur
   les monstres de leur niveau (plus ou moins 5) et ceux d'une panoplie de monstre sur sa famille, de 0,2 à 2 %, sans
-  seuil. Les encyclopédies du site et du client suivent ce réglage. Trente secondes après
+  seuil ; les familiers tombent partout et les Dofus sur les monstres de niveau 150 et plus, à 0,02 %. Les encyclopédies du site et du client suivent ce réglage. Trente secondes après
   une défaite, un nouveau groupe apparaît sur la carte (le même pour un groupe fixe ; jamais pour un groupe
   posé par un maître du jeu). Étoiles : un groupe gagne une étoile (+20 %) par heure passée sur la carte sans être
   vaincu, jusqu'à dix (200 %) ; il les garde en se promenant ou après une fuite, et repart de zéro quand il

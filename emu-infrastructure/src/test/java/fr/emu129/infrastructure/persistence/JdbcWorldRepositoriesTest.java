@@ -943,8 +943,34 @@ class JdbcWorldRepositoriesTest {
                 WHERE d.item_template_id = 6713 AND d.availability = 'ALL_ITEMS' GROUP BY g.monster_id""",
                 Integer.class)).isNotEmpty().allSatisfy(level -> assertThat(level).isBetween(95, 105));
         assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*) FROM monster_drops WHERE availability = 'ALL_ITEMS'
+                SELECT COUNT(*) FROM monster_drops d JOIN item_templates i ON i.id = d.item_template_id
+                WHERE d.availability = 'ALL_ITEMS' AND i.type_id NOT IN (18, 23)
                 AND (percent < 0.2 OR percent > 2 OR threshold > 0 OR max_per_fight <> 1)""", Integer.class)).isZero();
+    }
+
+    @Test
+    void petsDropEverywhereAndDofusOnStrongMonstersWhenAllItemsDrop() {
+        String added = """
+                SELECT DISTINCT i.id FROM item_templates i JOIN monster_drops d ON d.item_template_id = i.id
+                WHERE i.type_id = ? AND d.availability = 'ALL_ITEMS'""";
+        int pet = 18;
+        int dofus = 23;
+
+        // Les onze Dofus, et tous les familiers qu'on élève, sans ceux d'apparat ni ceux des maîtres du jeu.
+        assertThat(jdbc.queryForList(added, Integer.class, dofus)).hasSize(11);
+        assertThat(jdbc.queryForList(added, Integer.class, pet)).doesNotContain(6894, 6895)
+                .containsAll(jdbc.queryForList("""
+                        SELECT p.template_id FROM pets p JOIN item_templates i ON i.id = p.template_id
+                        WHERE i.type_id = 18""", Integer.class))
+                .doesNotContainAnyElementsOf(jdbc.queryForList("SELECT template_id FROM item_cosmetics", Integer.class));
+        assertThat(jdbc.queryForObject("""
+                SELECT MIN(m.level) FROM (SELECT monster_id, (MIN(level) + MAX(level)) / 2 AS level
+                                          FROM monster_grades GROUP BY monster_id) m
+                JOIN monster_drops d ON d.monster_id = m.monster_id JOIN item_templates i ON i.id = d.item_template_id
+                WHERE i.type_id = 23 AND d.availability = 'ALL_ITEMS'""", Integer.class)).isEqualTo(150);
+        // Le Dofus Pourpre du Minotoror garde son taux et son seuil.
+        MonsterLoot minotoror = new JdbcCombatDataRepository(jdbc, DropScope.ALL_ITEMS).findMonsterLoot(121);
+        assertThat(minotoror.drops()).contains(new MonsterLoot.Drop(694, 0.02, 800, 1));
     }
 
     /** Aucun équipement fabriqué ou de panoplie n'est oublié, hors apparat et armes éthérées. */

@@ -30,10 +30,12 @@ public final class JdbcTeleporterRepository implements TeleporterRepository {
 
     @Override
     public Optional<Teleporter> findAt(MapPosition location) {
+        // Lus d'abord : une requête dans une autre se bloquerait, la base monde n'a qu'une connexion.
+        List<Teleporter.Toll> tolls = tollsOf(location);
         List<Teleporter> found = jdbc.query("""
                 SELECT target_map_id, target_cell_id FROM map_exits WHERE map_id = ? AND cell_id = ?""",
                 (row, rowNumber) -> new Teleporter(location,
-                        new MapPosition(row.getInt("target_map_id"), row.getInt("target_cell_id")), tollsOf(location)),
+                        new MapPosition(row.getInt("target_map_id"), row.getInt("target_cell_id")), tolls),
                 location.mapId(), location.cellId());
         return found.stream().findFirst();
     }

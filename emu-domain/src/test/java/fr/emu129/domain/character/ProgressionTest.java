@@ -127,4 +127,17 @@ class ProgressionTest {
         assertThat(lowered.progress()).isEqualTo(new Progress(110, 5, 1));
         assertThat(lowered.baseCharacteristics()).isEqualTo(BaseCharacteristics.NONE);
     }
+
+    @Test
+    void scrollPointsSurviveAResetOfTheInvestments() {
+        PlayerCharacter scrolled = character(Breed.IOP, 1).atLevel(new Level(3), TABLE)
+                .gainingCharacteristic(Characteristic.AGILITY, 12)
+                .boost(Characteristic.AGILITY, BoostCosts.DEFAULT).orElseThrow();
+        assertThat(scrolled.baseCharacteristics().get(Characteristic.AGILITY)).isEqualTo(13);
+        assertThat(scrolled.baseCharacteristics().scrolled(Characteristic.AGILITY)).isEqualTo(12);
+
+        BaseCharacteristics onlyScrolls = BaseCharacteristics.NONE.plusScrolled(Characteristic.AGILITY, 12);
+        assertThat(scrolled.withCharacteristicsReset().baseCharacteristics()).isEqualTo(onlyScrolls);
+        assertThat(scrolled.atLevel(new Level(2), TABLE).baseCharacteristics()).isEqualTo(onlyScrolls);
+    }
 }

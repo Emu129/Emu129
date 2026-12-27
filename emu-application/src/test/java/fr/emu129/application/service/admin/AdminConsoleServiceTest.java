@@ -242,7 +242,7 @@ class AdminConsoleServiceTest {
     }
 
     @Test
-    void restatGivesBackEveryCharacteristicPointOfTheLevel() {
+    void restatGivesBackEveryCharacteristicPointOfTheLevelAndKeepsTheScrolls() {
         console.execute(admin.id(), "LEVEL 10 joueur");
         progressions.save(presence.find(player.id()).orElseThrow().character()
                 .gainingCharacteristic(Characteristic.STRENGTH, 30).gainingPoints(-20, 0));
@@ -251,7 +251,8 @@ class AdminConsoleServiceTest {
                 .extracting(ConsoleLine::text)
                 .isEqualTo("Caractéristiques de Joueur remises à zéro : 45 points de caractéristiques à répartir.");
         PlayerCharacter reset = presence.find(player.id()).orElseThrow().character();
-        assertThat(reset.baseCharacteristics()).isEqualTo(BaseCharacteristics.NONE);
+        assertThat(reset.baseCharacteristics())
+                .isEqualTo(BaseCharacteristics.NONE.plusScrolled(Characteristic.STRENGTH, 30));
         assertThat(reset.progress().characteristicPoints()).isEqualTo(45);
         assertThat(characters.findById(player.id()).orElseThrow().progress().characteristicPoints()).isEqualTo(45);
         assertThat(neighbour.received()).hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);

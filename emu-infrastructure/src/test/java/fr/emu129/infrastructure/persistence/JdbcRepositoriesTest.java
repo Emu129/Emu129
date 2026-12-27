@@ -166,11 +166,13 @@ class JdbcRepositoriesTest {
         PlayerCharacter progressed = created.atLevel(new Level(20), ExperienceTable.empty())
                 .boost(Characteristic.CHANCE, BoostCosts.DEFAULT).orElseThrow()
                 .boost(Characteristic.CHANCE, BoostCosts.DEFAULT).orElseThrow()
-                .boost(Characteristic.WISDOM, BoostCosts.DEFAULT).orElseThrow();
+                .boost(Characteristic.WISDOM, BoostCosts.DEFAULT).orElseThrow()
+                .gainingCharacteristic(Characteristic.WISDOM, 5);
         characters.updateProgression(progressed);
         PlayerCharacter read = characters.findById(created.id()).orElseThrow();
         assertThat(read).isEqualTo(progressed);
         assertThat(read.baseCharacteristics().get(Characteristic.CHANCE)).isEqualTo(2);
+        assertThat(read.baseCharacteristics().scrolled(Characteristic.WISDOM)).isEqualTo(5);
 
         Spellbook spellbook = new Spellbook(List.of(new SpellSlot(183, 3, 1), new SpellSlot(200, 1, 0)));
         spellbooks.save(created.id(), spellbook);

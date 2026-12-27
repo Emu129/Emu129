@@ -146,8 +146,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   et revient à la vie avec 1 000 points d'énergie en touchant la statue. `ENERGY <points>` fixe l'énergie pour essayer.
 - Consommables : pains, bières, potions de soin, poissons et viandes rendent de la vie (on mange le pain et on
   boit la bière, attitudes 17 et 18 vues par toute la carte) ; parchemins de caractéristique (points de base
-  définitifs), d'expérience, de points de sorts et de sorts ; bourses de kamas ; cadeaux ; potion de rappel
-  (point de sauvegarde) et potions de cité ; fées d'artifice lancées sur la cellule visée. Un objet qui ne
+  définitifs, comptés à part dans la fiche : « Additionnel »), d'expérience, de points de sorts et de sorts ;
+  bourses de kamas ; cadeaux ; potion de rappel (point de sauvegarde) et potions de cité ; fées d'artifice lancées sur la cellule visée. Un objet qui ne
   servirait à rien reste dans le sac : pain à vie pleine, sort déjà connu, potion de rappel sur la carte de
   sauvegarde, potion d'énergie quand elle est pleine. Là où le client interdit la téléportation
   (capacités de la carte, donjons…), rappel et potions de cité sont refusés (« Cette action n'est pas autorisée
@@ -291,7 +291,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `SIZE <10 à 500> [personnage]` | taille du personnage en pourcentage (100 : normale), jusqu'à la déconnexion |
 | `CAPITAL <points> [personnage]` / `SPELLPOINT <points> [personnage]` | donner des points de caractéristiques / de sorts ; un nombre négatif en retire (sans descendre sous zéro) |
 | `LEARNSPELL <sort> [niveau] [personnage]` | apprendre un sort, de sa classe ou non, à un niveau (1 par défaut) ; un sort déjà connu change de niveau |
-| `RESTAT [personnage]` | remettre à zéro les caractéristiques d'un personnage (toi par défaut, en jeu ou non) : il récupère tous les points de caractéristiques de son niveau. Les points des parchemins sont perdus aussi |
+| `RESTAT [personnage]` | remettre à zéro les caractéristiques d'un personnage (toi par défaut, en jeu ou non) : il récupère tous les points de caractéristiques de son niveau. Les points des parchemins sont gardés |
 | `SPELLRESTAT [personnage]` | remettre les sorts de sa classe au niveau 1 (ils gardent leur case) et rendre tous les points de sorts de son niveau ; les sorts hors de sa classe ne changent pas |
 | `DDLEVEL <niveau> [personnage]` | placer la dragodinde équipée d'un personnage (toi par défaut) à un niveau, de 1 à 100, au début de son expérience ; si elle est chevauchée, ses bonus suivent aussitôt |
 | `DDCHAMELEON [ON\|OFF] [personnage]` | rendre caméléone la dragodinde équipée d'un personnage (toi par défaut) : chevauchée, elle prend les couleurs du cavalier, vue par toute la carte et en combat ; `OFF` lui rend ses propres couleurs. Alias `CAMELEONE` |

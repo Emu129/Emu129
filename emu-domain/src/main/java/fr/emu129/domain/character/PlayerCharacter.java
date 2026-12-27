@@ -136,21 +136,20 @@ public record PlayerCharacter(
                 lifeLost, energy);
     }
 
-    /** Points de base en plus dans une caractéristique, sans dépenser de points (parchemins…). */
+    /** Points de base en plus dans une caractéristique, gagnés par parchemin : il ne dépense aucun point. */
     public PlayerCharacter gainingCharacteristic(Characteristic characteristic, int points) {
         return new PlayerCharacter(id, accountId, name, breed, gender, level, progress, colors, kamas, position,
-                baseCharacteristics.plus(characteristic, points), lifeLost, energy);
+                baseCharacteristics.plusScrolled(characteristic, points), lifeLost, energy);
     }
 
     /**
-     * Caractéristiques remises à zéro : il récupère tous les points de caractéristiques de son niveau. Les points
-     * donnés sans en dépenser (parchemins) font partie des caractéristiques de base et sont perdus aussi. Comme sa
-     * vie maximale change, il retrouve toute sa vie.
+     * Caractéristiques remises à zéro : il récupère tous les points de caractéristiques de son niveau. Il garde les
+     * points de ses parchemins, qu'il n'a pas payés en points. Comme sa vie maximale change, il retrouve toute sa vie.
      */
     public PlayerCharacter withCharacteristicsReset() {
         return new PlayerCharacter(id, accountId, name, breed, gender, level,
-                progress.resettingCharacteristicPoints(level), colors, kamas, position, BaseCharacteristics.NONE, 0,
-                energy);
+                progress.resettingCharacteristicPoints(level), colors, kamas, position,
+                baseCharacteristics.onlyScrolled(), 0, energy);
     }
 
     /** Points de sorts remis à zéro : il récupère tous ceux de son niveau (ses sorts sont remis au niveau 1 à part). */
@@ -173,8 +172,8 @@ public record PlayerCharacter(
 
     /**
      * Place le personnage à un autre niveau, au début de son expérience. En montant, il gagne les points de
-     * chaque niveau ; en descendant, ses caractéristiques sont remises à zéro et il récupère tous les points
-     * de son nouveau niveau, et il retrouve toute sa vie.
+     * chaque niveau ; en descendant, ses caractéristiques sont remises à zéro (sauf les points de ses parchemins),
+     * il récupère tous les points de son nouveau niveau et retrouve toute sa vie.
      */
     public PlayerCharacter atLevel(Level newLevel, ExperienceTable experienceTable) {
         Objects.requireNonNull(newLevel, "newLevel");
@@ -184,8 +183,8 @@ public record PlayerCharacter(
                     colors, kamas, position, baseCharacteristics, lifeLost, energy);
         }
         return new PlayerCharacter(id, accountId, name, breed, gender, newLevel,
-                Progress.startingAt(newLevel, experienceTable), colors, kamas, position, BaseCharacteristics.NONE,
-                0, energy);
+                Progress.startingAt(newLevel, experienceTable), colors, kamas, position,
+                baseCharacteristics.onlyScrolled(), 0, energy);
     }
 
     /** Le personnage tel que son inventaire le voit pour vérifier le niveau et les conditions des objets. */

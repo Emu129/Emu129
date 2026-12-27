@@ -324,6 +324,7 @@ class ConsumablesTest {
         assertThat(current().baseCharacteristics().get(Characteristic.WISDOM)).isEqualTo(1);
         assertThat(characters.findById(player.id()).orElseThrow().baseCharacteristics().get(Characteristic.WISDOM))
                 .isEqualTo(1);
+        assertThat(current().baseCharacteristics().scrolled(Characteristic.WISDOM)).isEqualTo(1);
         assertThat(current().progress().characteristicPoints()).isZero();
     }
 

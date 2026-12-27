@@ -8,19 +8,25 @@ import java.util.Map;
  * bonus temporaires valent 0 pour l'instant.
  *
  * @param experienceCeiling expérience du niveau suivant, -1 au niveau maximal
+ * @param scrolled          part de la base gagnée par parchemin (« Additionnel » du client Retro)
  */
 public record CharacteristicsSheet(long experience, long experienceFloor, long experienceCeiling, long kamas,
                                    int characteristicPoints, int spellPoints, int life, int maxLife, int energy,
                                    int maxEnergy, int initiative, int prospection, Map<Line, Integer> base,
-                                   Map<Line, Integer> equipment) {
+                                   Map<Line, Integer> scrolled, Map<Line, Integer> equipment) {
 
     public CharacteristicsSheet {
         base = copy(base);
+        scrolled = copy(scrolled);
         equipment = copy(equipment);
     }
 
     public int base(Line line) {
         return base.getOrDefault(line, 0);
+    }
+
+    public int scrolled(Line line) {
+        return scrolled.getOrDefault(line, 0);
     }
 
     public int equipment(Line line) {

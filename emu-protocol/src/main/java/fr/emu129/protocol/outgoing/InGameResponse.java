@@ -1068,6 +1068,44 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** GA;617;fiancé;fiancé,l'autre,prêtre : le prêtre demande au fiancé s'il veut épouser l'autre. */
+    record MarriageAsked(long askedId, long otherId, int priestActorId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;617;" + askedId + ';' + askedId + ',' + otherId + ',' + priestActorId;
+        }
+    }
+
+    /** GA;618;fiancé;fiancé,l'autre,prêtre (mariés) ou GA;619;… (l'un des deux a dit non). */
+    record MarriageConcluded(long firstId, long secondId, int priestActorId, boolean married)
+            implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;" + (married ? "618" : "619") + ';' + firstId + ';' + firstId + ',' + secondId + ','
+                    + priestActorId;
+        }
+    }
+
+    /**
+     * FS nom|apparence|couleurs|carte|niveau|en combat|suivi|identifiant : le conjoint, dans la fenêtre des amis.
+     * Sans carte ni la suite, il n'est pas en jeu.
+     */
+    record Spouse(long id, String name, int gfxId, List<Integer> colors, int level, OptionalInt mapId,
+                  boolean fighting, boolean followed) implements InGameResponse {
+        public Spouse {
+            colors = List.copyOf(colors);
+        }
+
+        @Override
+        public String encode() {
+            String look = "FS" + name + '|' + gfxId + '|'
+                    + colors.stream().map(String::valueOf).collect(Collectors.joining("|")) + '|';
+            return mapId.isEmpty() ? look
+                    : look + mapId.getAsInt() + '|' + level + '|' + (fighting ? 1 : 0) + '|' + (followed ? 1 : 0)
+                            + '|' + id;
+        }
+    }
+
     /** GA;900;celui qui défie;défié : un défi est lancé, le défié peut accepter ou refuser. */
     record ChallengeProposed(long challengerId, long targetId) implements InGameResponse {
         @Override

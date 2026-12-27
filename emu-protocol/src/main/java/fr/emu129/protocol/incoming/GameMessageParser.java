@@ -24,6 +24,8 @@ public final class GameMessageParser {
     private static final String INDOOR_ACTION = "507";
     private static final String SPELL_ACTION = "300";
     private static final String CLOSE_COMBAT_ACTION = "303";
+    private static final String ACCEPT_MARRIAGE_ACTION = "618";
+    private static final String REFUSE_MARRIAGE_ACTION = "619";
     private static final String CHALLENGE_ACTION = "900";
     private static final String ACCEPT_CHALLENGE_ACTION = "901";
     private static final String REFUSE_CHALLENGE_ACTION = "902";
@@ -123,6 +125,7 @@ public final class GameMessageParser {
                     GameRequest.ContactListKind.FRIENDS, name));
             case "iD" -> contactName(raw, body, name -> new GameRequest.ContactRemoval(
                     GameRequest.ContactListKind.ENEMIES, name));
+            case "FJ" -> parseSpouse(raw, body);
             case "FO" -> body.equals("+") || body.equals("-")
                     ? new GameRequest.FriendConnectionNotice(body.equals("+"))
                     : new ClientMessage.Malformed(raw, "expected + or -");
@@ -715,6 +718,9 @@ public final class GameMessageParser {
         if (body.startsWith(SPELL_ACTION)) {
             return parseSpellCast(raw, body);
         }
+        if (body.startsWith(ACCEPT_MARRIAGE_ACTION) || body.startsWith(REFUSE_MARRIAGE_ACTION)) {
+            return new GameRequest.SpouseRequest.PriestAnswer(body.startsWith(ACCEPT_MARRIAGE_ACTION));
+        }
         if (body.startsWith(CLOSE_COMBAT_ACTION)) {
             return Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH))
                     .<ClientMessage>map(GameRequest.CloseCombatRequest::new)
@@ -750,6 +756,15 @@ public final class GameMessageParser {
         return PathCodec.decode(body.substring(ACTION_TYPE_LENGTH))
                 .<ClientMessage>map(GameRequest.MovementRequest::new)
                 .orElseGet(() -> new ClientMessage.Malformed(raw, "invalid path"));
+    }
+
+    /** FJS : rejoindre son conjoint ; FJC+ ou FJC- : le suivre à la boussole ou non. */
+    private static ClientMessage parseSpouse(String raw, String body) {
+        return switch (body) {
+            case "S" -> new GameRequest.SpouseRequest.Join();
+            case "C+", "C-" -> new GameRequest.SpouseRequest.Follow(body.equals("C+"));
+            default -> new ClientMessage.Malformed(raw, "expected S, C+ or C-");
+        };
     }
 
     /** GKK id, ou GKE id|cellule. */

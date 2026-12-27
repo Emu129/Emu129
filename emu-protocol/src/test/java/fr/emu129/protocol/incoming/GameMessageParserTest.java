@@ -198,6 +198,12 @@ class GameMessageParserTest {
 
     @Test
     void parsesSpellBarGestures() {
+        assertThat(parser.parse("GA61812")).isEqualTo(new GameRequest.SpouseRequest.PriestAnswer(true));
+        assertThat(parser.parse("GA61912")).isEqualTo(new GameRequest.SpouseRequest.PriestAnswer(false));
+        assertThat(parser.parse("FJS")).isEqualTo(new GameRequest.SpouseRequest.Join());
+        assertThat(parser.parse("FJC+")).isEqualTo(new GameRequest.SpouseRequest.Follow(true));
+        assertThat(parser.parse("FJC-")).isEqualTo(new GameRequest.SpouseRequest.Follow(false));
+        assertThat(parser.parse("FJ")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("SF169")).isEqualTo(new GameRequest.SpellForgetting(OptionalInt.of(169)));
         assertThat(parser.parse("SF-1")).isEqualTo(new GameRequest.SpellForgetting(OptionalInt.empty()));
         assertThat(parser.parse("SM169|5")).isEqualTo(new GameRequest.SpellMove(169, 5));

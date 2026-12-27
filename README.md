@@ -334,7 +334,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   en bout, sauf 177 (son PNJ n'est pas posé) et 187 (absente du client) : leurs dialogues viennent de
   `tools/generate_incarnam_quest_migration.py` (V57). Celles du monde et des deux cités ont leurs dialogues écrits dans
   `tools/quest_dialogs/`, dont `tools/generate_quest_dialogs_migration.py <groupe>` tire les migrations
-  V75, V83, V85, V88, V90, V91, V92 et V93.
+  V75, V83, V85, V88, V90, V91, V92, V93 et V94.
   Une quête peut se refaire après un délai (`quest_repeats`) : les Dopeuls des douze temples se combattent une fois par
   jour (23 h après la victoire), au grade qui convient au niveau du joueur. Ils rapportent expérience et kamas selon ce
   niveau (`quest_step_level_rewards`) et un doplon, monnaie propre à chaque maître (`npc_currencies`) contre laquelle il
@@ -350,6 +350,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   ses caractéristiques, parchemins compris, et apprennent le sort de dopeul de sa classe. Otomaï vend les mêmes oublis, et
   un troisième qui garde 101 points partout, contre des reliques de plus en plus nombreuses selon le niveau et l'aide
   apportée à ses confrères. En Incarnam, Risette le fait gratuitement jusqu'au niveau 30.
+  Mariage (V94) : Azra Lazarus vend l'alliance (25 or et 1 000 kamas). Les fiancés, alliance au doigt, se placent sur les
+  deux cases devant l'autel de l'église (6,3), et le prêtre demande leur accord à l'un puis à l'autre. Mariés
+  (`marriages`), ils se voient dans la fenêtre des amis, se suivent à la boussole et se rejoignent à dix cartes de distance
+  au plus. Le divorce coûte 50 000 kamas.
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
   récompense, quêtes de compte, conditions pour prendre une quête.

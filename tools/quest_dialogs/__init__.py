@@ -105,6 +105,16 @@ CREATE TABLE dialog_answer_breed_spells (
     PRIMARY KEY (answer_id, breed_id)
 );
 """),
+    'weddings': (('weddings',), 'Mariage des joueurs (EMU129-196)', """\
+-- Les services possibles sont ceux que connaît le serveur : MARRY et DIVORCE s'ajoutent.
+CREATE TABLE new_dialog_answer_services (
+    answer_id INTEGER     NOT NULL PRIMARY KEY REFERENCES dialog_answers (id),
+    service   VARCHAR(30) NOT NULL
+);
+INSERT INTO new_dialog_answer_services SELECT answer_id, service FROM dialog_answer_services;
+DROP TABLE dialog_answer_services;
+ALTER TABLE new_dialog_answer_services RENAME TO dialog_answer_services;
+"""),
 }
 
 

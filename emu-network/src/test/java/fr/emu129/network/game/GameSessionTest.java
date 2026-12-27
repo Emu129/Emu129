@@ -59,6 +59,7 @@ import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
+import fr.emu129.application.port.in.social.MarriageUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
@@ -181,6 +182,7 @@ class GameSessionTest {
     private Optional<EquipmentSet> equipmentSet = Optional.empty();
     private final Map<Integer, ItemShortcut> itemShortcuts = new TreeMap<>();
     private final FakeHouses houses = new FakeHouses();
+    private final FakeMarriages marriages = new FakeMarriages();
     private final FakeMerchants merchants = new FakeMerchants();
     private final FakeMountBags mountBags = new FakeMountBags();
     /** Un déplacement finit sur la carte, au lieu d'en changer. */
@@ -916,7 +918,7 @@ class GameSessionTest {
                         allegiance = shown ? allegiance.showingWings() : allegiance.hidingWings();
                         return changes;
                     }
-                }, houses),
+                }, houses, marriages),
                 connections);
     }
 
@@ -1769,6 +1771,35 @@ class GameSessionTest {
 
         assertThat(houses.calls).containsExactly("welcome", "indoors 98", "buy 1000", "price 2000", "close sale",
                 "kick 12", "code 12______", "code ", "close code", "leave");
+    }
+
+    @Test
+    void marriedPlayersSeeTheirSpouseAmongTheirFriends() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        marriages.spouse = Optional.of(new MarriageUseCase.Spouse(CRA,
+                Optional.of(new MarriageUseCase.Presence(7411, false)), true));
+        int start = sink.sent().size();
+
+        for (String message : List.of("FL", "GA6189", "GA6199", "FJC+", "FJS")) {
+            session.onMessage(message);
+        }
+        session.onDisconnected();
+
+        assertThat(marriages.calls).contains("answer true", "answer false", "follow true", "join", "leave");
+        assertThat(sink.sent().subList(start, sink.sent().size())).filteredOn(sent -> sent.startsWith("FS"))
+                .hasSize(2).first().asString().startsWith("FSArcher|90|").endsWith("|7411|1|0|1|9");
+        assertThat(sink.sent()).as("the spouse is out of reach").anyMatch(sent -> sent.startsWith("Im179"));
+
+        connection.notify(new GameNotification.MarriageAsked(9, 4, -3));
+        connection.notify(new GameNotification.MarriageConcluded(9, 4, -3, true));
+        connection.notify(new GameNotification.MarriageConcluded(9, 4, -3, false));
+        connection.notify(new GameNotification.Divorced("Ami"));
+        assertThat(sink.sent().subList(sink.sent().size() - 4, sink.sent().size())).containsExactly(
+                "GA;617;9;9,4,-3", "GA;618;9;9,4,-3", "GA;619;9;9,4,-3", "Im047;Ami");
     }
 
     @Test

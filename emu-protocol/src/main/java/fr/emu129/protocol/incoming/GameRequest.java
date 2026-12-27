@@ -228,6 +228,22 @@ public sealed interface GameRequest extends ClientMessage {
     record ContactNoteChange(ContactListKind kind, String accountNickname, String note) implements GameRequest {
     }
 
+    /** Ce que demande un personnage marié, ou sur le point de l'être. */
+    sealed interface SpouseRequest extends GameRequest {
+
+        /** GA618 ou GA619 : dire oui ou non au prêtre. */
+        record PriestAnswer(boolean accepted) implements SpouseRequest {
+        }
+
+        /** FJS : rejoindre son conjoint. */
+        record Join() implements SpouseRequest {
+        }
+
+        /** FJC+ ou FJC- : suivre son conjoint à la boussole, ou arrêter. */
+        record Follow(boolean following) implements SpouseRequest {
+        }
+    }
+
     /** FO+ ou FO- : être prévenu, ou non, quand un ami se connecte. */
     record FriendConnectionNotice(boolean enabled) implements GameRequest {
     }

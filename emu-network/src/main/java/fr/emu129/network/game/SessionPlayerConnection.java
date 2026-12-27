@@ -93,6 +93,7 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String SPELL_LEVEL_FORGOTTEN = "0154";
     /** « Cette action n'est pas autorisée sur cette carte. » */
     static final String FORBIDDEN_ON_MAP = "113";
+    static final String DIVORCED = "047";
     /** Couleur des messages du serveur (combat, objets d'apparat…). */
     private static final String NOTICE_COLOR = "888888";
     /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
@@ -455,6 +456,14 @@ final class SessionPlayerConnection implements PlayerConnection {
             }
             case GameNotification.FollowedMemberMoved moved -> sink.send(new InGameResponse.CompassPointed(
                     Optional.of(InGameMapper.toPoint(moved.position()))));
+            case GameNotification.CompassCleared cleared -> sink.send(new InGameResponse.CompassPointed(
+                    Optional.empty()));
+            case GameNotification.MarriageAsked asked -> sink.send(new InGameResponse.MarriageAsked(asked.askedId(),
+                    asked.otherId(), asked.priestActorId()));
+            case GameNotification.MarriageConcluded concluded -> sink.send(new InGameResponse.MarriageConcluded(
+                    concluded.firstId(), concluded.secondId(), concluded.priestActorId(), concluded.married()));
+            case GameNotification.Divorced divorced ->
+                    sink.send(new ChatResponse.InfoMessage(DIVORCED, divorced.formerSpouse()));
             case GameNotification.CompassPointed compass -> sink.send(new InGameResponse.CompassPointed(
                     Optional.of(InGameMapper.toPoint(compass.position()))));
             case GameNotification.PartyLocated located -> sink.send(new InGameResponse.PartyLocated(

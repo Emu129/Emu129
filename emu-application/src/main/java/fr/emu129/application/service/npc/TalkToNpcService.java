@@ -24,6 +24,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.quest.Quests;
+import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
@@ -67,6 +68,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private final Optional<Allegiances> allegiances;
     private volatile BiConsumer<CharacterId, AnswerAction.Reset.Kind> resets = (character, kind) -> { };
     private volatile Optional<SpellForgetting> forgetting = Optional.empty();
+    private volatile Optional<MarriageService> marriages = Optional.empty();
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
 
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
@@ -135,6 +137,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     public void resetWith(BiConsumer<CharacterId, AnswerAction.Reset.Kind> reset, SpellForgetting spells) {
         this.resets = Objects.requireNonNull(reset, "reset");
         this.forgetting = Optional.of(spells);
+    }
+
+    /** @param weddings les mariages, que célèbre et défait un prêtre */
+    public void marryWith(MarriageService weddings) {
+        this.marriages = Optional.of(weddings);
     }
 
     @Override
@@ -238,6 +245,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 case AnswerAction.ForgetSpell forget -> {
                     // La fenêtre s'est ouverte plus haut, sans rien prendre au joueur.
                 }
+                case AnswerAction.Marry marry -> {
+                    conversations.remove(characterId);
+                    marriages.ifPresent(known -> known.beginCeremony(characterId, conversation.npcActorId()));
+                    return new DialogStep.Ended();
+                }
                 case AnswerAction.EndDialog end -> {
                     conversations.remove(characterId);
                     return new DialogStep.Ended();
@@ -301,6 +313,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     .map(player -> spells.spellIdsByBreed().get(player.character().breed().id()))
                     .ifPresent(spellId -> quests.ifPresent(known -> known.learnSpells(characterId, List.of(spellId))));
             case AnswerAction.Reset reset -> resets.accept(characterId, reset.kind());
+            case AnswerAction.Divorce divorce -> marriages.ifPresent(known -> known.divorce(characterId));
             case AnswerAction.JoinAlignment camp ->
                     allegiances.ifPresent(known -> known.join(characterId, camp.alignment()));
             case AnswerAction.RaiseAlignment raise ->
@@ -355,6 +368,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         List<Integer> replies = question.get().answers().stream()
                 .filter(answerId -> !takesNoCurrency || !asksForCurrency(answerId))
                 .filter(answerId -> !lacksFollower(characterId, answerId))
+                .filter(answerId -> suitsMarriage(characterId, answerId))
                 .filter(answerId -> concerns(player, question.get().conditionsOf(answerId)))
                 .toList();
         Conversation conversation = new Conversation(npcActorId, question.get(), replies, offered);
@@ -376,6 +390,20 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private boolean asksForCurrency(int answerId) {
         return npcs.findAnswer(answerId).stream().flatMap(answer -> answer.actions().stream())
                 .anyMatch(action -> action instanceof AnswerAction.Pay cost && cost.ownCurrency() > 0);
+    }
+
+    /** On ne marie que les célibataires, et l'on ne divorce que marié. */
+    private boolean suitsMarriage(CharacterId characterId, int answerId) {
+        return npcs.findAnswer(answerId).stream().flatMap(answer -> answer.actions().stream())
+                .allMatch(action -> switch (action) {
+                    case AnswerAction.Marry marry -> !isMarried(characterId);
+                    case AnswerAction.Divorce divorce -> isMarried(characterId);
+                    default -> true;
+                });
+    }
+
+    private boolean isMarried(CharacterId characterId) {
+        return marriages.map(known -> known.isMarried(characterId)).orElse(false);
     }
 
     private boolean lacksFollower(CharacterId characterId, int answerId) {

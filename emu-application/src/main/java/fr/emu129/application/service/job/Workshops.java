@@ -308,17 +308,16 @@ public final class Workshops {
     }
 
     /**
-     * Forgemagie : un objet du type de l'atelier et une rune ou une potion, un exemplaire de chaque, avec une rune de
-     * signature si l'artisan veut signer une réussite. Une combinaison qui ne convient pas ne consomme rien.
+     * Forgemagie : un objet du type de l'atelier et une rune ou une potion, avec une rune de signature si l'artisan
+     * veut signer une réussite. Une tentative n'use qu'un exemplaire de chaque ; une combinaison qui ne convient pas
+     * ne consomme rien.
      */
-    private Outcome forge(Order order, JobSkill skill, int level, int itemType, List<Placed> placed) {
+    private Outcome forge(Order order, JobSkill skill, int level, int itemType, List<Placed> stacks) {
+        List<Placed> placed = stacks.stream().map(stack -> new Placed(stack.owner(), stack.item(), 1)).toList();
         Optional<Placed> target = placed.stream().filter(found -> found.item().template().typeId() == itemType)
                 .findFirst();
         List<Placed> magic = placed.stream()
                 .filter(found -> !found.isSignature() && !target.equals(Optional.of(found))).toList();
-        if (placed.stream().anyMatch(found -> found.quantity() != 1)) {
-            return new Outcome.MissingIngredients();
-        }
         if (target.isEmpty() || magic.size() != 1) {
             return new Outcome.NoRecipe(false);
         }

@@ -297,7 +297,8 @@ class WorkshopsTest {
         Item runes = give(InMemoryJobCatalog.FO.templateId(), 2);
 
         exchanges.offerItem(player.id(), dagger.id().value(), 1);
-        exchanges.offerItem(player.id(), runes.id().value(), 1);
+        exchanges.offerItem(player.id(), runes.id().value(), 2);
+        connection.received().clear();
         exchanges.toggleReady(player.id());
 
         Item forged = inventories.of(player.id()).items().stream()
@@ -307,6 +308,10 @@ class WorkshopsTest {
         assertThat(connection.received()).contains(new GameNotification.TradeItemChanged(false, forged, 1),
                 new GameNotification.ForgemagicApplied(Forgemagic.Outcome.CRITICAL_SUCCESS, false),
                 new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED, DAGGER.id()));
+        Item left = inventories.of(player.id()).find(runes.id()).orElseThrow();
+        assertThat(connection.received()).as("the item and the other rune are ready for the next attempt").endsWith(
+                new GameNotification.TradeItemChanged(true, forged, 1),
+                new GameNotification.TradeItemChanged(true, left, 1));
         assertThat(jobs.of(player.id()).find(InMemoryJobCatalog.DAGGER_SMITHMAGUS).orElseThrow().experience())
                 .isEqualTo(Workshops.FORGE_EXPERIENCE);
 

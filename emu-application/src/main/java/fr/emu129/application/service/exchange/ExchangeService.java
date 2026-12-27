@@ -490,15 +490,24 @@ public final class ExchangeService implements ExchangeUseCase {
                         crafted.item().template().id()));
             }
             case Workshops.Outcome.Forged forged -> {
-                Map<ItemId, Integer> again = new LinkedHashMap<>(ingredients);
-                again.remove(forged.replaced());
+                Map<ItemId, Integer> again = new LinkedHashMap<>();
                 again.put(forged.item().id(), 1);
+                // Une tentative n'use qu'une rune de chaque pile.
+                ingredients.forEach((id, quantity) -> {
+                    if (!id.equals(forged.replaced()) && quantity > 1) {
+                        again.put(id, quantity - 1);
+                    }
+                });
                 workshop.last = again;
                 notify(characterId, new GameNotification.TradeItemChanged(false, forged.item(), 1));
                 notify(characterId, new GameNotification.ForgemagicApplied(forged.outcome(), forged.lostPower()));
                 notify(characterId, new GameNotification.CraftEnded(forged.outcome() == Forgemagic.Outcome.FAILURE
                         ? GameNotification.CraftResult.FAILED : GameNotification.CraftResult.CRAFTED,
                         forged.item().template().id()));
+                if (!repeating) {
+                    // L'objet et les runes qui restent sont prêts pour la tentative suivante.
+                    replayCraft(characterId);
+                }
             }
             case Workshops.Outcome.Crushed crushed -> {
                 workshop.last = Map.of();

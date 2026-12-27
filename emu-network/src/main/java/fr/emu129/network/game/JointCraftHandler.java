@@ -52,6 +52,8 @@ final class JointCraftHandler {
 
     void showCrafters(int jobId) {
         crafts.showCrafters(characterId, jobId);
+        // Une liste vide n'envoie rien d'autre : sans réponse, le client garde son sablier.
+        sink.send(new InGameResponse.Acknowledged());
     }
 
     /** ER12 : l'artisan invite un client ; ER13 : un client sollicite un artisan. */

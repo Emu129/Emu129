@@ -24,7 +24,8 @@ final class ItemConditionText {
             Map.entry("CW", "Sagesse"), Map.entry("Cw", "Sagesse de base"),
             Map.entry("CP", "PA"), Map.entry("CM", "PM"),
             Map.entry("PL", "Niveau"), Map.entry("PK", "Kamas"),
-            Map.entry("Pa", "Niveau d'alignement"), Map.entry("PP", "Grade (ailes déployées)"), Map.entry("PJ", "Métier"));
+            Map.entry("Pa", "Niveau d'alignement"), Map.entry("PP", "Grade (ailes déployées)"), Map.entry("PJ", "Métier"),
+            Map.entry("Pj", "Métier exercé"), Map.entry("PX", "Maître du jeu"));
     private static final Map<Integer, String> ALIGNMENTS = Map.of(0, "neutre", 1, "Bonta", 2, "Brâkmar", 3, "mercenaire");
     private static final Map<Integer, String> BREEDS = Map.ofEntries(
             Map.entry(1, "Féca"), Map.entry(2, "Osamodas"), Map.entry(3, "Enutrof"), Map.entry(4, "Sram"),
@@ -77,6 +78,9 @@ final class ItemConditionText {
             case "Ps" -> {
                 String alignment = integer(value).map(ALIGNMENTS::get).orElse(value);
                 return operator.equals("!") ? "Alignement autre que " + alignment : "Alignement : " + alignment;
+            }
+            case "PR" -> {
+                return value.equals("0") == operator.equals("=") ? "Ne pas être marié" : "Être marié";
             }
             case "PO" -> {
                 String name = integer(value).map(itemName::apply).orElse(value);

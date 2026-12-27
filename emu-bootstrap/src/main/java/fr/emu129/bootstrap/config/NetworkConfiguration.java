@@ -39,6 +39,7 @@ import fr.emu129.application.port.in.game.SpeakUseCase;
 import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase;
 import fr.emu129.application.port.in.house.HouseUseCase;
+import fr.emu129.application.port.in.item.DropItemsUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.item.ManageItemShortcutsUseCase;
@@ -85,6 +86,7 @@ class NetworkConfiguration {
                           UseZaapUseCase useZaap, UseInteractiveObjectUseCase useInteractiveObject,
                           ManageContactsUseCase manageContacts,
                           ExpressUseCase express, ManageInventoryUseCase manageInventory,
+                          DropItemsUseCase dropItems,
                           ManageLivingItemsUseCase livingItems,
                           ExchangeUseCase exchange, ProgressCharacterUseCase progressCharacter,
                           FightUseCase fight, PartyUseCase party, MountUseCase mounts,
@@ -103,7 +105,7 @@ class NetworkConfiguration {
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, rollDice, move,
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
-                livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
+                dropItems, livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
                 jointCrafts, jointForges, achievements, mountBags, watchFights, documents, guilds,
                 taxCollectors, showWings, houses, marriages);

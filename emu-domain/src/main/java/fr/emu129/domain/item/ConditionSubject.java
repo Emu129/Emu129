@@ -19,11 +19,23 @@ import fr.emu129.domain.alignment.AllegianceView;
  * @param knownSpellIds    sorts connus
  * @param carriedSouls     nombre d'âmes de chaque espèce dans ses pierres
  * @param allegiance       son camp
+ * @param civilStatus      ses métiers, son mariage et son rang
  */
 public record ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
                                Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds,
                                Set<Integer> fulfilledObjectiveIds, Set<Integer> finishedQuestIds,
-                               Set<Integer> knownSpellIds, Map<Integer, Integer> carriedSouls, AllegianceView allegiance) {
+                               Set<Integer> knownSpellIds, Map<Integer, Integer> carriedSouls, AllegianceView allegiance,
+                               CivilStatus civilStatus) {
+
+    /** Sans métier ni conjoint. */
+    public ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
+                            Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds,
+                            Set<Integer> fulfilledObjectiveIds, Set<Integer> finishedQuestIds,
+                            Set<Integer> knownSpellIds, Map<Integer, Integer> carriedSouls,
+                            AllegianceView allegiance) {
+        this(level, breedId, genderId, kamas, name, baseStats, totalStats, ownedTemplateIds, ongoingQuestIds,
+                fulfilledObjectiveIds, finishedQuestIds, knownSpellIds, carriedSouls, allegiance, CivilStatus.NONE);
+    }
 
     /** Personnage neutre. */
     public ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
@@ -43,6 +55,7 @@ public record ConditionSubject(int level, int breedId, int genderId, long kamas,
         Objects.requireNonNull(baseStats, "baseStats");
         Objects.requireNonNull(totalStats, "totalStats");
         Objects.requireNonNull(allegiance, "allegiance");
+        Objects.requireNonNull(civilStatus, "civilStatus");
         ownedTemplateIds = Set.copyOf(ownedTemplateIds);
         ongoingQuestIds = Set.copyOf(ongoingQuestIds);
         fulfilledObjectiveIds = Set.copyOf(fulfilledObjectiveIds);

@@ -40,6 +40,7 @@ import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.fight.TeamOption;
+import fr.emu129.domain.item.GroundItem;
 import fr.emu129.domain.social.ContactKind;
 import fr.emu129.domain.social.Emotes;
 import fr.emu129.domain.world.GameMap;
@@ -425,6 +426,8 @@ final class InGameHandler {
                     useCases.livingItems().changeSkin(character.id(), change.itemId(), change.skin()));
             case GameRequest.ItemDestruction destruction -> refuseIfNeeded(
                     useCases.manageInventory().destroyItem(character.id(), destruction.itemId(), destruction.quantity()));
+            case GameRequest.ItemDrop drop -> refuseIfNeeded(
+                    useCases.dropItems().drop(character.id(), drop.itemId(), drop.quantity()));
             case GameRequest.ItemFavorite mark -> refuseIfNeeded(
                     useCases.manageInventory().markFavorite(character.id(), mark.itemId(), mark.favorite()));
             case GameRequest.ItemUse use -> {
@@ -683,12 +686,19 @@ final class InGameHandler {
                 sink.send(new ChatResponse.InfoMessage(errorMessage.get(), ""));
                 return;
             }
+            if (refused.reason() == InventoryResult.Reason.NOT_DROPPABLE
+                    || refused.reason() == InventoryResult.Reason.NO_ROOM_ON_GROUND) {
+                sink.send(new InGameResponse.DropRefused(
+                        refused.reason() == InventoryResult.Reason.NO_ROOM_ON_GROUND));
+                return;
+            }
             sink.send(new InGameResponse.ItemRefused(switch (refused.reason()) {
                 case LEVEL_TOO_LOW -> InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
                 case ALREADY_EQUIPPED -> InGameResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
+                case INVENTORY_FULL -> InGameResponse.ItemRefused.Reason.INVENTORY_FULL;
                 case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE, USELESS, FORBIDDEN_ON_MAP,
                      LIVING_ITEM_NEEDS_HOST, LIVING_ITEM_HOST_NOT_EXCHANGEABLE, LIVING_ITEM_NOT_HUNGRY,
-                     PET_DISLIKES_FOOD, FAVORITE_ITEM ->
+                     PET_DISLIKES_FOOD, FAVORITE_ITEM, NOT_DROPPABLE, NO_ROOM_ON_GROUND ->
                         InGameResponse.ItemRefused.Reason.OTHER;
             }));
         }
@@ -858,6 +868,10 @@ final class InGameHandler {
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));
         mounts.showPark();
+        List<GroundItem> groundItems = useCases.dropItems().itemsAround(character.id());
+        if (!groundItems.isEmpty()) {
+            sink.send(InGameMapper.toGroundItems(groundItems));
+        }
     }
 
     /** Maisons de la carte (pour le menu de leurs portes), puis objets du décor qui ne sont pas pleins. */
@@ -1222,6 +1236,7 @@ final class InGameHandler {
                 sink.send(new InGameResponse.Acknowledged());
                 afterlife.arrived();
                 jointCrafts.arrived();
+                refuseIfNeeded(useCases.dropItems().pickUp(character.id()));
                 if (useCases.fight().engageMonsters(character.id())) {
                     LOGGER.info("{} attacked a monster group", character.name().value());
                 } else if (pending != null) {

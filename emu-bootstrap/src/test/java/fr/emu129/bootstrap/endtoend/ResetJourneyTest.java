@@ -115,9 +115,4 @@ class ResetJourneyTest extends QuestPlaythroughTest {
         return database("test.db").queryForObject("SELECT level FROM character_spells WHERE character_id = ? "
                 + "AND spell_id = ?", Integer.class, Long.valueOf(player.id()), spell);
     }
-
-    private int carried(TestPlayer player, int item) {
-        return database("test.db").queryForObject("SELECT COALESCE(SUM(quantity), 0) FROM character_items "
-                + "WHERE character_id = ? AND template_id = ?", Integer.class, Long.valueOf(player.id()), item);
-    }
 }

@@ -227,14 +227,4 @@ class NpcServicesJourneyTest extends QuestPlaythroughTest {
         return database("test.db").queryForObject("SELECT alignment FROM characters WHERE id = ?", Integer.class,
                 Long.valueOf(player.id()));
     }
-
-    private int kamas(TestPlayer player) {
-        return database("test.db").queryForObject("SELECT kamas FROM characters WHERE id = ?", Integer.class,
-                Long.valueOf(player.id()));
-    }
-
-    private int carried(TestPlayer player, int item) {
-        return database("test.db").queryForObject("SELECT COALESCE(SUM(quantity), 0) FROM character_items "
-                + "WHERE character_id = ? AND template_id = ?", Integer.class, Long.valueOf(player.id()), item);
-    }
 }

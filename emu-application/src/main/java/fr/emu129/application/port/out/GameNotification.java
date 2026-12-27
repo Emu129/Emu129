@@ -35,6 +35,7 @@ import fr.emu129.domain.guild.TaxCollector;
 import fr.emu129.domain.guild.TaxCollectorId;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.GroundItem;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
@@ -1149,5 +1150,16 @@ public sealed interface GameNotification {
 
     /** La table où ressusciter un familier s'ouvre auprès de ce PNJ. */
     record PetResurrectionOpened(int npcActorId) implements GameNotification {
+    }
+
+    /** Des objets sont posés au sol. */
+    record GroundItemsShown(List<GroundItem> items) implements GameNotification {
+        public GroundItemsShown {
+            items = List.copyOf(items);
+        }
+    }
+
+    /** Ce qui était au sol sur cette cellule n'y est plus. */
+    record GroundItemGone(int cellId) implements GameNotification {
     }
 }

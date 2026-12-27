@@ -718,6 +718,8 @@ public sealed interface InGameResponse extends ServerMessage {
             LEVEL_TOO_LOW("L"),
             /** Objet déjà porté (Dofus en double…). */
             ALREADY_EQUIPPED("A"),
+            /** Plus assez de pods. */
+            INVENTORY_FULL("F"),
             /** Toute autre impossibilité. */
             OTHER("");
 
@@ -735,6 +737,39 @@ public sealed interface InGameResponse extends ServerMessage {
         @Override
         public String encode() {
             return "OAE" + reason.code;
+        }
+    }
+
+    /** ODE : l'objet ne se pose pas au sol. */
+    record DropRefused(boolean noRoom) implements InGameResponse {
+        @Override
+        public String encode() {
+            return noRoom ? "ODEF" : "ODEE";
+        }
+    }
+
+    /** GDO+cellule;modèle;0|… : des objets posés au sol. */
+    record GroundItemsShown(List<GroundItemView> items) implements InGameResponse {
+
+        public GroundItemsShown {
+            items = List.copyOf(items);
+        }
+
+        public record GroundItemView(int cellId, int templateId) {
+        }
+
+        @Override
+        public String encode() {
+            return "GDO+" + items.stream().map(item -> item.cellId() + ";" + item.templateId() + ";0")
+                    .collect(Collectors.joining("|"));
+        }
+    }
+
+    /** GDO-cellule : l'objet n'est plus au sol. */
+    record GroundItemGone(int cellId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GDO-" + cellId;
         }
     }
 

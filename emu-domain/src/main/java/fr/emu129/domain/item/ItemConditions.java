@@ -6,6 +6,9 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntUnaryOperator;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.emu129.domain.alignment.Specialization;
 
@@ -28,14 +31,26 @@ import fr.emu129.domain.alignment.Specialization;
  *       (numéroté comme le client, 0 sans ordre), {@code AR} rang dans cet ordre, {@code Qo} objectif déjà rempli
  *       d'une quête en cours, {@code Qf} quête terminée, {@code SK} sort connu, {@code SC=153,3} porte trois
  *       âmes de ce monstre (une seule sans deuxième nombre) ;</li>
+ *   <li>{@code PJ} métier appris ({@code PJ=43}, ou {@code PJ>2,20} au-dessus du niveau 20), {@code Pj} métier dont
+ *       il porte l'outil, {@code PR} marié (1) ou non (0), {@code PX} réservé aux maîtres du jeu ;</li>
  *   <li>{@code BI} : objet qu'on ne peut jamais porter.</li>
  * </ul>
- * Les critères qui portent sur ce que le serveur ne gère pas encore (métiers, étapes de quête, rang de
- * maître du jeu, mariage…) sont considérés comme remplis.
+ * Les autres critères du client ({@link #NOT_APPLICABLE}) n'ont pas de sens ici et sont toujours remplis.
  */
 public final class ItemConditions {
 
     public static final ItemConditions NONE = new ItemConditions("", Optional.empty());
+
+    /**
+     * Critères des données toujours remplis : {@code PZ} abonnement (tout le monde l'est), {@code SI} numéro du
+     * serveur d'un événement étranger, {@code MK} nombre de monstres des potions « vers un monstre », {@code PM}
+     * décor du parchemin de camouflage, {@code PW} pods des fiches de recrutement (objets qui ne se portent ni ne
+     * s'utilisent).
+     */
+    public static final Set<String> NOT_APPLICABLE = Set.of("PZ", "SI", "MK", "PM", "PW");
+    private static final Set<String> CHECKED = Set.of("BI", "PL", "PG", "PS", "PK", "PN", "PO", "Qa", "Qo", "Qf", "SK",
+            "SC", "Ps", "Pa", "PP", "Pg", "AG", "AD", "AM", "AO", "AR", "PJ", "Pj", "PR", "PX", "CS", "Cs", "CI", "Ci",
+            "CA", "Ca", "CW", "Cw", "CC", "Cc", "CV", "Cv", "CM", "CP");
 
     private final String expression;
     private final Optional<Node> root;
@@ -72,6 +87,13 @@ public final class ItemConditions {
         return root.isEmpty();
     }
 
+    /** Critères écrits ici que rien ne vérifie, et qui ne sont pas non plus connus comme sans objet. */
+    public Set<String> unknownCriteria() {
+        return root.stream().flatMap(Node::names)
+                .filter(name -> !CHECKED.contains(name) && !NOT_APPLICABLE.contains(name))
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
     public boolean isMetBy(ConditionSubject subject) {
         Objects.requireNonNull(subject, "subject");
         return root.map(node -> node.isMetBy(subject)).orElse(true);
@@ -96,9 +118,16 @@ public final class ItemConditions {
 
     private sealed interface Node {
         boolean isMetBy(ConditionSubject subject);
+
+        Stream<String> names();
     }
 
     private record All(List<Node> nodes) implements Node {
+        @Override
+        public Stream<String> names() {
+            return nodes.stream().flatMap(Node::names);
+        }
+
         @Override
         public boolean isMetBy(ConditionSubject subject) {
             return nodes.stream().allMatch(node -> node.isMetBy(subject));
@@ -107,12 +136,22 @@ public final class ItemConditions {
 
     private record AnyOf(List<Node> nodes) implements Node {
         @Override
+        public Stream<String> names() {
+            return nodes.stream().flatMap(Node::names);
+        }
+
+        @Override
         public boolean isMetBy(ConditionSubject subject) {
             return nodes.stream().anyMatch(node -> node.isMetBy(subject));
         }
     }
 
     private record Criterion(String name, char operator, String value) implements Node {
+
+        @Override
+        public Stream<String> names() {
+            return Stream.of(name);
+        }
 
         @Override
         public boolean isMetBy(ConditionSubject subject) {
@@ -132,7 +171,11 @@ public final class ItemConditions {
                 case "Ps" -> compare(subject.allegiance().allegiance().alignment().id());
                 case "Pa" -> compare(subject.allegiance().allegiance().level());
                 case "PP" -> compare(subject.allegiance().allegiance().shownGrade());
-                case "Pg" -> hasFeat(subject);
+                case "Pg" -> reaches(subject.allegiance()::featLevel);
+                case "PJ" -> reaches(subject.civilStatus()::jobLevel);
+                case "Pj" -> reaches(subject.civilStatus()::currentJobLevel);
+                case "PR" -> compare(subject.civilStatus().married() ? 1 : 0);
+                case "PX" -> subject.civilStatus().staff();
                 case "AG" -> compare(subject.allegiance().allegiance().grade());
                 case "AD" -> compare(subject.allegiance().daysSinceChange());
                 case "AM" -> compare(subject.allegiance().minority().id());
@@ -206,13 +249,16 @@ public final class ItemConditions {
             };
         }
 
-        /** Pg=don, Pg!don, ou Pg&gt;don,niveau (et &lt;) : un don que le personnage n'a pas est au niveau 0. */
-        private boolean hasFeat(ConditionSubject subject) {
-            Optional<Long> featId = number();
-            if (featId.isEmpty()) {
+        /**
+         * Pg=don, Pg!don, ou Pg&gt;don,niveau (et &lt;), et de même pour un métier (PJ, Pj) : ce que le personnage
+         * n'a pas est au niveau 0.
+         */
+        private boolean reaches(IntUnaryOperator levelOf) {
+            Optional<Long> id = number();
+            if (id.isEmpty()) {
                 return true;
             }
-            int level = subject.allegiance().featLevel(featId.get().intValue());
+            int level = levelOf.applyAsInt(id.get().intValue());
             String[] parts = value.split(",", 2);
             long threshold = parts.length > 1 ? parse(parts[1]).orElse(0L) : 0;
             return switch (operator) {
@@ -249,7 +295,7 @@ public final class ItemConditions {
             };
         }
 
-        /** Première valeur numérique ({@code PJ>2,20} : métier 2, niveau 20 ; seul le premier nombre compte ici). */
+        /** Première valeur numérique ({@code PJ>2,20} : le métier 2). */
         private Optional<Long> number() {
             return parse(value.split(",", 2)[0]);
         }

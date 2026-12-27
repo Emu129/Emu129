@@ -33,6 +33,8 @@ class WorldQuestsTest extends QuestPlaythroughTest {
 
     private static final Pattern OWNED_ITEM = Pattern.compile("PO=(\\d+)");
     private static final Pattern FULFILLED_OBJECTIVE = Pattern.compile("Qo=(\\d+)");
+    /** Niveau d'alignement que donne la dernière quête de la première série. */
+    private static final int VETERAN_LEVEL = 41;
     private static final int IOP = 8;
     private static final int LAST_INCARNAM_QUEST = 200;
     private static final int FIRST_INCARNAM_QUEST = 171;
@@ -55,6 +57,10 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     private static final int JERHYN = 305;
     private static final int DIVAD = 684;
     private static final int GUILDALOGEM = 1575;
+    private static final int MILONE = 277;
+    private static final int TACTICIAN = 969;
+    private static final int THIEF = 1117;
+    private static final int LETTER_OF_THE_THIEF = 9066;
 
     @ParameterizedTest
     @CsvSource({"Astrubien, 1, 60", "Pandaliste, 61, 125", "Chatelain, 126, 150", "Clefeur, 151, 160",
@@ -85,23 +91,80 @@ class WorldQuestsTest extends QuestPlaythroughTest {
 
     /** La suite s'offre à qui a fini la première série, dont la dernière quête donne le niveau 41. */
     @ParameterizedTest
-    @CsvSource({"Enquetrice, 1, 94, 257, 333, 71"})
-    void eachCityHasFurtherQuestsForItsVeterans(String name, int city, int previous, int first, int last,
-                                                int finalLevel) throws Exception {
+    @CsvSource({"Enquetrice, 1, 94",
+        "Corneuse, 2, 414"})
+    void eachCityHasFurtherQuestsForItsVeterans(String name, int city, int previous) throws Exception {
         try (TestPlayer player = newPlayer(name, IOP)) {
             prepare(player);
-            player.command("ALIGN " + city).command("ALIGNLEVEL 41").command("QUEST " + previous)
+            player.command("ALIGN " + city).command("ALIGNLEVEL " + VETERAN_LEVEL).command("QUEST " + previous)
                     .command("QUESTNEXT " + previous);
             Map<Integer, List<Integer>> left = new LinkedHashMap<>();
             for (int quest : world.queryForList("SELECT quest_id FROM quest_alignment_levels WHERE alignment = ? "
-                    + "AND quest_id BETWEEN ? AND ? ORDER BY level", Integer.class, city, first, last)) {
-                if (!play(player, quest)) {
+                    + "AND level > ? ORDER BY level, quest_id", Integer.class, city, VETERAN_LEVEL)) {
+                if (!play(player, quest) && !anotherWasChosen(player, quest)) {
                     left.put(quest, leftOf(player, quest));
                     skip(player, quest);
                 }
             }
             assertThat(left).as("objectives left, by quest").isEmpty();
-            assertThat(alignmentLevel(player)).isEqualTo(finalLevel);
+            assertThat(alignmentLevel(player)).isEqualTo(71);
+        }
+    }
+
+    /** De plusieurs quêtes au même rang, ce que fait le joueur n'en ouvre qu'une. */
+    private boolean anotherWasChosen(TestPlayer player, int quest) throws Exception {
+        if (isStarted(player, quest)) {
+            return false;
+        }
+        for (int other : world.queryForList("SELECT o.quest_id FROM quest_alignment_levels o "
+                + "JOIN quest_alignment_levels q ON q.alignment = o.alignment AND q.level = o.level "
+                + "WHERE q.quest_id = ? AND o.quest_id <> q.quest_id", Integer.class, quest)) {
+            if (isStarted(player, other)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Vaincre les voleurs de Milone ou perdre contre eux : chaque issue ouvre sa propre quête. */
+    @Test
+    void theThievesRewardOrPunish() throws Exception {
+        try (TestPlayer player = newPlayer("Indecise", IOP)) {
+            prepare(player);
+            player.command("ALIGN 2").command("ALIGNLEVEL 47").command("QUEST 253")
+                    .command("ITEM " + LETTER_OF_THE_THIEF + " 1");
+            talk(player, MILONE, 4320);
+            leave(player, 4320, 5464);
+            assertFinished(player, 253);
+            assertThat(play(player, 249)).as("the reward of the skilled").isTrue();
+
+            player.command("UNQUEST 253").command("QUEST 253");
+            sayOneOf(player, fightAnswers(THIEF), false);
+            talk(player, MILONE, 4321);
+            leave(player, 4321, 5629);
+            assertFinished(player, 253);
+            assertThat(play(player, 254)).as("the punishment of the unskilled").isTrue();
+        }
+    }
+
+    /** Le tacticien de Bonta se bat aux échecs, se laisse payer, ou se fait vaincre. */
+    @ParameterizedTest
+    @CsvSource({"Joueuse, 3867, 4452, 273", "Payeuse, 3868, 4453, 274", "Cogneuse, 3869, 0, 272"})
+    void theTacticianIsPlayedPaidOrBeaten(String name, int answer, int next, int quest) throws Exception {
+        try (TestPlayer player = newPlayer(name, IOP)) {
+            prepare(player);
+            player.command("ALIGN 2").command("ALIGNLEVEL 55").command("QUEST 271").command("QUESTNEXT 271")
+                    .command("KAMAS 50000");
+            talk(player, TACTICIAN, 4449);
+            answer(player, 4449, 3865, 4450);
+            if (next > 0) {
+                answer(player, 4450, answer, next);
+            } else {
+                fightFrom(player, 4450, answer, true);
+            }
+            assertFinished(player, 271);
+            assertThat(play(player, quest)).as(() -> "left " + leftOf(player, quest)).isTrue();
+            assertThat(alignmentLevel(player)).isEqualTo(56);
         }
     }
 

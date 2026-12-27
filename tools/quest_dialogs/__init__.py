@@ -49,6 +49,7 @@ CREATE TABLE dialog_answer_order_exits (
 -- Objet que l'on trouve en arrivant sur la carte de l'objectif.
 ALTER TABLE quest_objectives ADD COLUMN found_item_id INTEGER REFERENCES item_templates (id);
 """),
+    'advanced_brakmar': (('advanced_brakmar',), "Suite des quêtes de la milice de Brâkmar (EMU129-200)", ''),
 }
 
 

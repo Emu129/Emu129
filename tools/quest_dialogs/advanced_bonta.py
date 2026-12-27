@@ -1,4 +1,5 @@
 """Suite des quêtes d'Amayiro : l'enquête sur les bandits, le nouvel équipement de la milice et la Corne Edfrit."""
+from .missions import Missions, ask
 from .script import (bring, city_quest, client_quest, come_back, defeat, defeat_there, discover, drop, fighter, find,
                      greet, item, leave, npc, place, recipe, redirect, reply, say, say_only, show_items, state, talk, visit,
                      STEP, VISITED)
@@ -75,27 +76,9 @@ for rank, quest_id in enumerate(ORDER):
 reply(ACCEPT, start=list(ORDER), when='&'.join(f'Qa!{quest_id}' for quest_id in ORDER))
 
 
-def mission(quest_id, question, *steps, waiting=None, giver=AMAYIRO, accept=ACCEPT):
-    """La quête s'offre à qui a fini la précédente ; pendant ces étapes, il redit la mission ou attend des nouvelles."""
-    rank = ORDER.index(quest_id)
-    talk(giver, quest_id, offer=question, after=ORDER[rank - 1] if rank else PREVIOUS, when='Ps=1',
-         steps={step: waiting or question for step in steps})
-    say_only(question, accept)
-
-
-def report(quest_id, step, question, answer, thanks, *objectives, needs='', npc_id=AMAYIRO, **effects):
-    """Compte rendu : la question se pose une fois ces conditions remplies, et sa réponse remplit les objectifs."""
-    when = f'Qa={quest_id}&{needs}' if needs else f'Qa={quest_id}'
-    state(npc_id, quest_id, step, (when, question))
-    say(question, answer)
-    reply(answer, thanks, complete=objectives, when=when, **effects)
-
-
-def ask(quest_id, question, answer, then, *objectives, needs='', **effects):
-    """Question du joueur à quelqu'un, le temps de la quête."""
-    say(question, answer)
-    reply(answer, then, complete=objectives, when=f'Qa={quest_id}&{needs}' if needs else f'Qa={quest_id}', **effects)
-
+AMAYIRO_MISSIONS = Missions(BONTA, AMAYIRO, ACCEPT, {quest_id: (previous,) for previous, quest_id
+                                                     in zip((PREVIOUS,) + ORDER, ORDER)})
+mission, report = AMAYIRO_MISSIONS.mission, AMAYIRO_MISSIONS.report
 
 # ---------------------------------------------------------------- 257 « Vin diou. »
 STRANGE_SWORD = 9070

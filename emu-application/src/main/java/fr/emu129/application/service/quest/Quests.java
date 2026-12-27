@@ -279,8 +279,8 @@ public final class Quests implements QuestJournalUseCase {
     /**
      * Il vient d'arriver sur cette carte : les objectifs qui demandaient de la découvrir, ou sa zone, sont remplis. Si
      * l'objectif demande d'y laisser un objet, il attend que le joueur le porte. Une escorte arrive avec le joueur qui
-     * porte l'objet de son protégé, et ne le quitte pas. S'il y a un objet à trouver, il le ramasse ; perdu, il le
-     * retrouve en revenant tant que l'étape dure.
+     * porte l'objet de son protégé, et ne le quitte pas. S'il y a un objet à trouver, il le ramasse, pourvu qu'il porte
+     * celui qu'il doit y laisser, une clef par exemple ; perdu, il le retrouve en revenant tant que l'étape dure.
      */
     public void mapEntered(CharacterId characterId, int mapId) {
         progress.load(characterId).stream().filter(QuestProgress::ongoing)
@@ -288,6 +288,10 @@ public final class Quests implements QuestJournalUseCase {
                         .flatMap(quest -> quest.step(current.stepId()))
                         .ifPresent(step -> step.objectives().stream()
                                 .filter(objective -> objective.foundItemId() > 0 && objective.mapIds().contains(mapId))
+                                .filter(objective -> objective.itemTemplateId() == 0
+                                        || current.completedObjectives().contains(objective.id())
+                                        || inventories.of(characterId).carried(objective.itemTemplateId())
+                                        >= objective.quantity())
                                 .forEach(objective -> find(characterId, objective))));
         forEachOngoing(characterId, (quest, current) -> current.pendingObjectives(quest).stream()
                 .filter(objective -> objective.mapIds().contains(mapId))

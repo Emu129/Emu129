@@ -27,6 +27,7 @@ public final class GameMessageParser {
     private static final String ACCEPT_CHALLENGE_ACTION = "901";
     private static final String REFUSE_CHALLENGE_ACTION = "902";
     private static final String AGGRESSION_ACTION = "906";
+    private static final String ATTACK_TAX_COLLECTOR_ACTION = "909";
     private static final String JOIN_FIGHT_ACTION = "903";
     private static final String WATCH_FIGHT_ACTION = "976";
     private static final String DOCUMENT_QUEST_ACTION = "034";
@@ -683,7 +684,7 @@ public final class GameMessageParser {
 
     /**
      * GA + type d'action sur 3 chiffres + arguments : déplacement (001), sort (300), coup d'arme (303), objets interactifs
-     * (500), défis (900 à 902) et agression (906).
+     * (500), défis (900 à 902), agression (906) et attaque d'un percepteur (909).
      */
     private static ClientMessage parseGameAction(String raw, String body) {
         if (body.startsWith(INTERACTION_ACTION)) {
@@ -712,6 +713,11 @@ public final class GameMessageParser {
         }
         if (body.startsWith(WATCH_FIGHT_ACTION)) {
             return parseFight(raw, body, "fight;player", GameRequest.FriendFightWatching::new);
+        }
+        if (body.startsWith(ATTACK_TAX_COLLECTOR_ACTION)) {
+            return Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH))
+                    .<ClientMessage>map(GameRequest.TaxCollectorRequest.Attack::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "tax collector is not a number"));
         }
         if (body.length() > ACTION_TYPE_LENGTH && body.charAt(0) == '9') {
             return parsePlayerAction(raw, body);

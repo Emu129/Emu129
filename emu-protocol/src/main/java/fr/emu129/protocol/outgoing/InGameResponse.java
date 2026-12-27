@@ -951,6 +951,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** ECK8|percepteur : la fenêtre de sa récolte s'ouvre. */
+    record TaxCollectorChestOpened(long actorId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ECK8|" + actorId;
+        }
+    }
+
     /** EL Oobjet;…;Gkamas : contenu du coffre (objets au format de l'inventaire, kamas s'il y en a). */
     record StorageContent(List<ItemView> items, long kamas) implements InGameResponse {
 
@@ -1073,6 +1081,14 @@ public sealed interface InGameResponse extends ServerMessage {
         @Override
         public String encode() {
             return "GA;906;" + attackerId + ';' + targetId;
+        }
+    }
+
+    /** GA;909 : un joueur attaque un percepteur de la carte. */
+    record TaxCollectorAttacked(long attackerId, long targetId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GA;909;" + attackerId + ';' + targetId;
         }
     }
 
@@ -1762,13 +1778,24 @@ public sealed interface InGameResponse extends ServerMessage {
      * 2 (gagnant) ou 0 (perdant);id;nom;niveau;hors de combat;expérience du niveau;expérience;expérience du
      * niveau suivant;gains (expérience, guilde, monture, objets « modèle~quantité » séparés par des virgules,
      * kamas), puis l'apparence, le multiplicateur d'expérience (toujours 1) et 1 si son expérience est verrouillée.
-     * Un monstre est nommé par son numéro.
+     * Un monstre est nommé par son numéro. L'entrée 5 est ce qu'a récolté le percepteur de la carte.
      */
-    record FightEnded(long durationMillis, int starBonus, int rounds, long initiatorId, List<FightResultLine> lines)
-            implements InGameResponse {
+    record FightEnded(long durationMillis, int starBonus, int rounds, long initiatorId, List<FightResultLine> lines,
+                      Optional<FightResultLine> harvest) implements InGameResponse {
+
+        private static final char WINNER = '2';
+        private static final char LOSER = '0';
+        private static final char HARVESTER = '5';
 
         public FightEnded {
             lines = List.copyOf(lines);
+            Objects.requireNonNull(harvest, "harvest");
+        }
+
+        /** Sans percepteur sur la carte. */
+        public FightEnded(long durationMillis, int starBonus, int rounds, long initiatorId,
+                          List<FightResultLine> lines) {
+            this(durationMillis, starBonus, rounds, initiatorId, lines, Optional.empty());
         }
 
         @Override
@@ -1776,26 +1803,29 @@ public sealed interface InGameResponse extends ServerMessage {
             StringBuilder message = new StringBuilder("GE").append(durationMillis).append(';').append(starBonus)
                     .append(';').append(rounds).append('|')
                     .append(initiatorId).append("|0|");
-            for (FightResultLine line : lines) {
-                message.append(line.winner() ? '2' : '0').append(';').append(line.id()).append(';')
-                        .append(line.name()).append(';').append(line.level()).append(';')
-                        .append(line.dead() ? '1' : '0').append(';').append(line.experienceFloor()).append(';')
-                        .append(line.experience()).append(';').append(line.experienceCeiling());
-                if (line.winner()) {
-                    message.append(';').append(line.experienceWon() > 0 ? String.valueOf(line.experienceWon()) : "")
-                            .append(';')
-                            .append(line.guildExperience() > 0 ? String.valueOf(line.guildExperience()) : "")
-                            .append(';')
-                            .append(line.mountExperience() > 0 ? String.valueOf(line.mountExperience()) : "")
-                            .append(';').append(line.items()).append(';')
-                            .append(line.kamasWon() > 0 ? String.valueOf(line.kamasWon()) : "");
-                } else {
-                    message.append(";;;;;");
-                }
-                message.append(';').append(line.gfxId()).append(";1;").append(line.experienceLocked() ? '1' : '0')
-                        .append('|');
-            }
+            lines.forEach(line -> append(message, line.winner() ? WINNER : LOSER, line));
+            harvest.ifPresent(line -> append(message, HARVESTER, line));
             return message.toString();
+        }
+
+        private static void append(StringBuilder message, char code, FightResultLine line) {
+            message.append(code).append(';').append(line.id()).append(';')
+                    .append(line.name()).append(';').append(line.level()).append(';')
+                    .append(line.dead() ? '1' : '0').append(';').append(line.experienceFloor()).append(';')
+                    .append(line.experience()).append(';').append(line.experienceCeiling());
+            if (line.winner()) {
+                message.append(';').append(line.experienceWon() > 0 ? String.valueOf(line.experienceWon()) : "")
+                        .append(';')
+                        .append(line.guildExperience() > 0 ? String.valueOf(line.guildExperience()) : "")
+                        .append(';')
+                        .append(line.mountExperience() > 0 ? String.valueOf(line.mountExperience()) : "")
+                        .append(';').append(line.items()).append(';')
+                        .append(line.kamasWon() > 0 ? String.valueOf(line.kamasWon()) : "");
+            } else {
+                message.append(";;;;;");
+            }
+            message.append(';').append(line.gfxId()).append(";1;").append(line.experienceLocked() ? '1' : '0')
+                    .append('|');
         }
 
         /** @param items objets gagnés, « modèle~quantité » séparés par des virgules, vide sans objet */
@@ -2028,7 +2058,7 @@ public sealed interface InGameResponse extends ServerMessage {
 
     /**
      * Gc+combat;type|meneur;cellule;genre;alignement|… : les épées d'un combat sur la carte, une par équipe (genre 0 pour
-     * des joueurs, 1 pour des monstres).
+     * des joueurs, 1 pour des monstres, 3 pour un percepteur).
      */
     record FightFlagShown(int fightId, int fightType, List<Flag> flags) implements InGameResponse {
 
@@ -2038,8 +2068,21 @@ public sealed interface InGameResponse extends ServerMessage {
             flags = List.copyOf(flags);
         }
 
+        /** Qui se bat sous ces épées, avec son numéro pour le client. */
+        public enum Side {
+            PLAYERS(0),
+            MONSTERS(1),
+            TAX_COLLECTOR(3);
+
+            private final int code;
+
+            Side(int code) {
+                this.code = code;
+            }
+        }
+
         /** @param alignment camp de l'équipe dans une agression ; vide sinon */
-        public record Flag(long leaderId, int cellId, boolean monsters, OptionalInt alignment) {
+        public record Flag(long leaderId, int cellId, Side side, OptionalInt alignment) {
         }
 
         @Override
@@ -2047,7 +2090,7 @@ public sealed interface InGameResponse extends ServerMessage {
             StringBuilder packet = new StringBuilder("Gc+").append(fightId).append(';').append(fightType);
             for (Flag flag : flags) {
                 packet.append('|').append(flag.leaderId()).append(';').append(flag.cellId()).append(';')
-                        .append(flag.monsters() ? 1 : 0).append(';').append(flag.alignment().orElse(NO_ALIGNMENT));
+                        .append(flag.side().code).append(';').append(flag.alignment().orElse(NO_ALIGNMENT));
             }
             return packet.toString();
         }

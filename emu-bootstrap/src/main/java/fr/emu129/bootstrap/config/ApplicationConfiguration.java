@@ -50,6 +50,7 @@ import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.RememberedLoginStore;
 import fr.emu129.application.port.out.RestPlaceRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
+import fr.emu129.application.port.out.TaxCollectorRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
@@ -102,6 +103,7 @@ import fr.emu129.application.service.exchange.JointCraftService;
 import fr.emu129.application.service.exchange.JointForgeService;
 import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.exchange.MountBagService;
+import fr.emu129.application.service.exchange.TaxCollectorChests;
 import fr.emu129.application.service.fight.DropConditions;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.fight.FightSpectators;
@@ -114,10 +116,11 @@ import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.RollDiceService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.guild.GuildService;
+import fr.emu129.application.service.guild.TaxCollectorService;
 import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.EquipmentSetsService;
-import fr.emu129.application.service.guild.GuildService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ItemShortcutsService;
@@ -306,6 +309,22 @@ class ApplicationConfiguration {
                 achievements::scoreOf, unitOfWork, Clock.systemUTC());
         fights.shareExperienceWith(created);
         merchants.showGuildsWith(created::identityOf);
+        return created;
+    }
+
+    /** Les percepteurs récoltent sur les combats de leur carte, et disparaissent avec leur guilde. */
+    @Bean
+    TaxCollectorService taxCollectorService(PresenceRegistry presence, GuildRepository guilds,
+                                            TaxCollectorRepository collectors, MapRepository maps,
+                                            ExperienceRepository experience, ExchangeService exchanges,
+                                            ItemTemplateRepository templates, Inventories inventories,
+                                            FightService fights, GuildService guildService) {
+        TaxCollectorChests chests = new TaxCollectorChests(exchanges, presence, collectors, templates, inventories,
+                randoms.forUser(TaxCollectorChests.class));
+        TaxCollectorService created = new TaxCollectorService(presence, guilds, collectors, maps, experience, chests,
+                fights.sieges(), guildService, Clock.systemUTC(), randoms.forUser(TaxCollectorService.class));
+        fights.sieges().reportTo(created);
+        guildService.onDisbanded(created::dismissAll);
         return created;
     }
 

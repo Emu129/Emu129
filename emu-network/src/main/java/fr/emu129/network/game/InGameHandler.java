@@ -132,6 +132,7 @@ final class InGameHandler {
     private final AllegianceHandler allegiance;
     private final AchievementHandler achievements;
     private final GuildHandler guilds;
+    private final TaxCollectorHandler taxCollectors;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -157,7 +158,8 @@ final class InGameHandler {
         this.jointCrafts = new JointCraftHandler(sink, useCases.jointCrafts(), useCases.jointForges(), character.id());
         this.allegiance = new AllegianceHandler(sink, useCases.showWings(), character.id());
         this.achievements = new AchievementHandler(sink, useCases.achievements(), character.id());
-        this.guilds = new GuildHandler(sink, useCases.guilds(), character.id());
+        this.taxCollectors = new TaxCollectorHandler(sink, useCases.taxCollectors(), character.id());
+        this.guilds = new GuildHandler(sink, useCases.guilds(), taxCollectors, character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -437,7 +439,9 @@ final class InGameHandler {
             case GameRequest.CraftersOfJob crafters -> jointCrafts.showCrafters(crafters.jobId());
             case GameRequest.ExchangeLeave leaveExchange -> {
                 mounts.leavePark();
-                useCases.exchange().leave(character.id());
+                if (!useCases.taxCollectors().closeCollection(character.id())) {
+                    useCases.exchange().leave(character.id());
+                }
             }
             case GameRequest.MountRequest mount -> {
                 if (inGame) {
@@ -466,7 +470,12 @@ final class InGameHandler {
             case GameRequest.MerchantStart start -> becomeMerchant();
             case GameRequest.AuctionRequest auction -> auctions.handle(auction);
             case GameRequest.GuildRequest guild -> guilds.handle(guild);
-            case GameRequest.ExchangeKamas kamas -> useCases.exchange().offerKamas(character.id(), kamas.amount());
+            case GameRequest.ExchangeKamas kamas -> {
+                // Prendre des kamas à un percepteur s'écrit comme en prendre au coffre : un montant négatif.
+                if (!useCases.taxCollectors().withdrawKamas(character.id(), -kamas.amount())) {
+                    useCases.exchange().offerKamas(character.id(), kamas.amount());
+                }
+            }
             case GameRequest.CraftRepeat repeat -> useCases.exchange().repeatCraft(character.id(), repeat.times());
             case GameRequest.CraftRepeatStop stop -> {
                 if (!jointCrafts.stop()) {
@@ -580,6 +589,11 @@ final class InGameHandler {
                     sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                 }
             }
+            case GameRequest.ExchangeRequest.TAX_COLLECTOR -> {
+                if (!taxCollectors.collect(request.targetId())) {
+                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                }
+            }
             case GameRequest.ExchangeRequest.OWN_SHOP -> {
                 if (!merchants.organize()) {
                     sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_BUSY));
@@ -681,6 +695,7 @@ final class InGameHandler {
         if (inGame) {
             inGame = false;
             attempt("fight", () -> useCases.fight().disconnect(character.id()));
+            attempt("tax collector", () -> useCases.taxCollectors().leaveGame(character.id()));
             attempt("exchange", () -> useCases.exchange().leave(character.id()));
             attempt("public workshop", () -> jointCrafts.setPublic(false));
             attempt("mount park", mounts::leavePark);
@@ -780,6 +795,7 @@ final class InGameHandler {
         List<ActorView> actors = new ArrayList<>(
                 InGameMapper.toActors(useCases.describeMap().describeMapOf(character.id())));
         actors.addAll(merchants.merchantsAround());
+        actors.addAll(taxCollectors.collectorsAround());
         sink.send(new InGameResponse.ActorsAdded(actors));
         afterlife.describe();
         jointCrafts.describe();
@@ -851,6 +867,9 @@ final class InGameHandler {
     }
 
     private void startDialog(int npcActorId) {
+        if (taxCollectors.talkTo(npcActorId)) {
+            return;
+        }
         DialogStep step = useCases.talkToNpc().startDialog(character.id(), npcActorId);
         if (step instanceof DialogStep.Question) {
             sink.send(new InGameResponse.DialogOpened(npcActorId));
@@ -996,6 +1015,8 @@ final class InGameHandler {
             LOGGER.trace("Mount bag changed");
         } else if (move.added()) {
             useCases.exchange().offerItem(character.id(), move.itemId(), move.quantity());
+        } else if (useCases.taxCollectors().withdrawItem(character.id(), move.itemId(), move.quantity())) {
+            LOGGER.trace("Tax collector changed");
         } else if (!auctions.withdraw(move.itemId()) && !merchants.withdraw(move.itemId(), move.quantity())) {
             useCases.exchange().withdrawItem(character.id(), move.itemId(), move.quantity());
         }

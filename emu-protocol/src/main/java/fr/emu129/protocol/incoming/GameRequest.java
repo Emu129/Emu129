@@ -348,6 +348,8 @@ public sealed interface GameRequest extends ClientMessage {
         /** « Inviter à » puis « Demander à » fabriquer, dans le menu d'un joueur : la compétence suit la cible. */
         public static final int CRAFT_FOR_CLIENT = 12;
         public static final int ASK_CRAFTER = 13;
+        /** « Relever la collecte », dans le menu d'un percepteur. */
+        public static final int TAX_COLLECTOR = 8;
         /** Inventaire de la dragodinde équipée : sans cible. */
         public static final int MOUNT_BAG = 15;
         /** « Ressusciter un familier », dans le menu d'un PNJ. */
@@ -444,10 +446,6 @@ public sealed interface GameRequest extends ClientMessage {
         record Consultation(Tab tab) implements GuildRequest {
         }
 
-        /** gITV : l'onglet des percepteurs se ferme. */
-        record TaxCollectorsClosed() implements GuildRequest {
-        }
-
         /** gJR nom : inviter un joueur. */
         record Invite(String name) implements GuildRequest {
         }
@@ -495,8 +493,33 @@ public sealed interface GameRequest extends ClientMessage {
         record SpellImprovement(int spellId) implements GuildRequest {
         }
 
+    }
+
+    /** Percepteurs de guilde. */
+    sealed interface TaxCollectorRequest extends GuildRequest {
+
+        /** gITV : l'onglet des percepteurs se ferme. */
+        record ListClosed() implements TaxCollectorRequest {
+        }
+
         /** gH : poser un percepteur sur la carte. */
-        record TaxCollectorHire() implements GuildRequest {
+        record Hire() implements TaxCollectorRequest {
+        }
+
+        /** gF acteur : retirer un percepteur de la carte. */
+        record Dismissal(int actorId) implements TaxCollectorRequest {
+        }
+
+        /** gTJ percepteur|défenseur : venir le défendre, à la place d'un autre ou (-1) sur une place libre. */
+        record Defence(int collectorId, int replacedId) implements TaxCollectorRequest {
+        }
+
+        /** gTV percepteur : ne plus aller le défendre. */
+        record DefenceEnd(int collectorId) implements TaxCollectorRequest {
+        }
+
+        /** GA909 acteur : attaquer un percepteur de la carte. */
+        record Attack(int actorId) implements TaxCollectorRequest {
         }
     }
 

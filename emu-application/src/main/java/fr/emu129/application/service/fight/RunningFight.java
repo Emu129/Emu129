@@ -42,6 +42,8 @@ final class RunningFight {
     /** Joueurs qui regardent sans combattre, dans l'ordre de leur arrivée. */
     private final Set<CharacterId> spectators = new LinkedHashSet<>();
     private boolean closedToSpectators;
+    /** Attaque d'un percepteur ; nul pour les autres combats. */
+    private Siege siege;
     /** Agression entre ennemis aux ailes déployées. */
     private boolean honourAtStake;
     /** Énergie que les vaincus perdent en plus de l'ordinaire. */
@@ -131,6 +133,19 @@ final class RunningFight {
 
     int achievementOf(int trialNumber) {
         return trialAchievements.getOrDefault(trialNumber, 0);
+    }
+
+    Optional<Siege> siege() {
+        return Optional.ofNullable(siege);
+    }
+
+    void besiege(Siege started) {
+        siege = started;
+    }
+
+    /** Des défenseurs peuvent encore venir : le combat ne commence pas avant. */
+    boolean recruiting() {
+        return siege != null && siege.recruiting();
     }
 
     Set<CharacterId> spectators() {

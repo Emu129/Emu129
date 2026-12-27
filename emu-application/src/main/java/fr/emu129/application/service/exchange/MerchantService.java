@@ -3,6 +3,7 @@ package fr.emu129.application.service.exchange;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.exchange.MerchantUseCase;
@@ -17,6 +18,7 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
@@ -24,6 +26,7 @@ import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.merchant.MerchantStand;
 import fr.emu129.domain.merchant.Shop;
 import fr.emu129.domain.merchant.ShopItem;
+import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.Orientation;
 
@@ -44,6 +47,7 @@ public final class MerchantService implements MerchantUseCase {
     private final MapRepository maps;
     private final MapPopulations populations;
     private final RandomGenerator random;
+    private volatile Function<CharacterId, Optional<GuildIdentity>> guildOf = owner -> Optional.empty();
 
     public MerchantService(ExchangeService exchanges, PresenceRegistry presence, MerchantRepository merchants,
                            CharacterRepository characters, Inventories inventories, MapRepository maps,
@@ -56,6 +60,11 @@ public final class MerchantService implements MerchantUseCase {
         this.maps = Objects.requireNonNull(maps, "maps");
         this.populations = Objects.requireNonNull(populations, "populations");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    /** @param guilds la guilde d'un personnage, dont l'étal porte le blason */
+    public void showGuildsWith(Function<CharacterId, Optional<GuildIdentity>> guilds) {
+        this.guildOf = Objects.requireNonNull(guilds, "guilds");
     }
 
     // ------------------------------------------------------------------ son magasin
@@ -349,6 +358,7 @@ public final class MerchantService implements MerchantUseCase {
 
     private Optional<MapActor> toActor(MerchantStand stand) {
         return characters.findById(stand.owner()).map(owner -> new MapActor(owner.movedTo(stand.position()),
-                stand.orientation(), inventories.of(stand.owner()).accessories()));
+                stand.orientation(), inventories.of(stand.owner()).accessories(), Optional.empty(), Appearance.NORMAL,
+                Optional.empty(), guildOf.apply(stand.owner())));
     }
 }

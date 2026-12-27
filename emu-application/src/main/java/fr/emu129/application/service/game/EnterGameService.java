@@ -2,6 +2,7 @@ package fr.emu129.application.service.game;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
@@ -18,6 +19,7 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.world.Appearance;
@@ -34,19 +36,26 @@ public final class EnterGameService implements EnterGameUseCase {
     private final CharacterRepository characters;
     private final MapPosition fallback;
     private final Optional<TitleRepository> titles;
+    private final Function<CharacterId, Optional<GuildIdentity>> guildOf;
 
     /**
      * @param fallback où ramener un personnage dont la carte n'existe plus (retirée de la base monde)
      */
     public EnterGameService(MapRepository maps, Inventories inventories, PresenceRegistry presence,
                             DomainEventPublisher events, CharacterRepository characters, MapPosition fallback) {
-        this(maps, inventories, presence, events, characters, fallback, Optional.empty());
+        this(maps, inventories, presence, events, characters, fallback, Optional.empty(),
+                characterId -> Optional.empty());
     }
 
-    /** @param titles titres des personnages, pour celui qu'il porte en entrant ; vide pour aucun */
+    /**
+     * @param titles  titres des personnages, pour celui qu'il porte en entrant ; vide pour aucun
+     * @param guildOf la guilde d'un personnage, dont tous voient le blason
+     */
     public EnterGameService(MapRepository maps, Inventories inventories, PresenceRegistry presence,
                             DomainEventPublisher events, CharacterRepository characters, MapPosition fallback,
-                            Optional<TitleRepository> titles) {
+                            Optional<TitleRepository> titles,
+                            Function<CharacterId, Optional<GuildIdentity>> guildOf) {
+        this.guildOf = Objects.requireNonNull(guildOf, "guildOf");
         this.titles = Objects.requireNonNull(titles, "titles");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
@@ -87,7 +96,7 @@ public final class EnterGameService implements EnterGameUseCase {
         Optional<MountLook> mount = inventories.riddenMount(character.id()).map(MountLook::of);
         OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, connection, Optional.empty(), gameMaster,
                 inventory.accessories(), false, mount, Appearance.NORMAL,
-                titles.flatMap(repository -> repository.worn(character.id())));
+                titles.flatMap(repository -> repository.worn(character.id())), guildOf.apply(character.id()));
         GameNotification appeared = new GameNotification.PlayerAppeared(player.toActor());
         presence.playersOn(map.id()).stream()
                 .filter(other -> !other.character().id().equals(character.id()))

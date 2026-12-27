@@ -433,4 +433,16 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.DialogQuestion(2449, List.of("a", "b"), List.of(3, 4)).encode())
                 .isEqualTo("DQ2449;a,b|3;4");
     }
+
+    @Test
+    void encodesTheMembersOfAGuild() {
+        assertThat(new GuildResponse.Members(List.of(new GuildResponse.MemberView(7, "Bou-Tal", 42, 80, 1, 1500, 50, 1,
+                2, 0, 3, 255, -1, 0, ItemView.Accessories.NONE, 20))).encode())
+                .isEqualTo("gIM+7;Bou-Tal;42;80;1;1500;50;1;2;0;3;;255,-1,0;,,,,;20");
+        assertThat(new GuildResponse.MemberRemoved(7).encode()).isEqualTo("gIM-7");
+        assertThat(new GuildResponse.InvitationReceived(7, "Bou-Tal", "Les Bouftous").encode())
+                .isEqualTo("gJr7|Bou-Tal|Les Bouftous");
+        assertThat(new GuildResponse.RankNames(Map.of(3, "", 2, "Chevalier")).encode())
+                .isEqualTo("gRE2;Chevalier|3;0");
+    }
 }

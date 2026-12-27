@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.random.RandomGenerator;
 
+import fr.emu129.domain.guild.GuildExperienceShare;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterLoot;
 
@@ -185,15 +186,22 @@ public final class FightRewards {
      * Le gain d'un joueur.
      *
      * @param mountExperience part de l'expérience prise par la dragodinde qu'il chevauche
+     * @param guildExperience ce que sa guilde reçoit de lui
      * @param items           quantité de chaque objet, par numéro de modèle
      */
-    public record Reward(long experience, long mountExperience, long kamas, Map<Integer, Integer> items) {
+    public record Reward(long experience, long mountExperience, long guildExperience, long kamas,
+                         Map<Integer, Integer> items) {
 
         public static final Reward NONE = new Reward(0, 0, Map.of());
 
         /** Un gain sans part pour la monture. */
         public Reward(long experience, long kamas, Map<Integer, Integer> items) {
-            this(experience, 0, kamas, items);
+            this(experience, 0, 0, kamas, items);
+        }
+
+        /** Un gain sans part pour la guilde. */
+        public Reward(long experience, long mountExperience, long kamas, Map<Integer, Integer> items) {
+            this(experience, mountExperience, 0, kamas, items);
         }
 
         public Reward {
@@ -202,12 +210,17 @@ public final class FightRewards {
 
         /** Le même gain, pour un joueur qui a verrouillé son expérience. */
         public Reward withoutExperience() {
-            return new Reward(0, mountExperience, kamas, items);
+            return new Reward(0, mountExperience, guildExperience, kamas, items);
         }
 
         /** Le même gain, pour un cavalier : il garde une part de l'expérience, sa monture prend le reste. */
         public Reward sharedWithMount(long kept) {
-            return new Reward(kept, experience - kept, kamas, items);
+            return new Reward(kept, experience - kept, guildExperience, kamas, items);
+        }
+
+        /** Le même gain, pour un membre d'une guilde : il garde une part de l'expérience, sa guilde en reçoit une. */
+        public Reward sharedWithGuild(GuildExperienceShare share) {
+            return new Reward(share.kept(), mountExperience, share.toGuild(), kamas, items);
         }
 
         /** Les objets dans un ordre stable, pour l'affichage. */

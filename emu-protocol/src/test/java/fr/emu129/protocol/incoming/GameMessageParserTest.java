@@ -3,6 +3,7 @@ package fr.emu129.protocol.incoming;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
@@ -280,5 +281,35 @@ class GameMessageParserTest {
                 "GK", "GK|", "GK||", "GK|||", "GK1|", "GKK", "GKE", "GKE|", "GKE1|")) {
             assertThat(parser.parse(raw)).as(raw).isInstanceOf(ClientMessage.Malformed.class);
         }
+    }
+
+    @Test
+    void parsesGuildMessages() {
+        assertThat(parser.parse("gC9|255|36|0|Les Bouftous"))
+                .isEqualTo(new GameRequest.GuildRequest.Creation(9, 255, 36, 0, "Les Bouftous"));
+        assertThat(parser.parse("gV")).isEqualTo(new GameRequest.GuildRequest.CreationCancel());
+        assertThat(parser.parse("gIM"))
+                .isEqualTo(new GameRequest.GuildRequest.Consultation(GameRequest.GuildRequest.Tab.MEMBERS));
+        assertThat(parser.parse("gITV")).isEqualTo(new GameRequest.GuildRequest.TaxCollectorsClosed());
+        assertThat(parser.parse("gJRCompere")).isEqualTo(new GameRequest.GuildRequest.Invite("Compere"));
+        assertThat(parser.parse("gJK12")).isEqualTo(new GameRequest.GuildRequest.Accept());
+        assertThat(parser.parse("gJE12")).isEqualTo(new GameRequest.GuildRequest.Refuse());
+        assertThat(parser.parse("gKCompere")).isEqualTo(new GameRequest.GuildRequest.Dismissal("Compere"));
+        assertThat(parser.parse("gP12|2|50|29694"))
+                .isEqualTo(new GameRequest.GuildRequest.MemberProfile(12, 2, 50, 29694));
+        assertThat(parser.parse("gENCe soir | donjon"))
+                .isEqualTo(new GameRequest.GuildRequest.NoteEdition("Ce soir | donjon"));
+        assertThat(parser.parse("gEI")).isEqualTo(new GameRequest.GuildRequest.InformationEdition(""));
+        assertThat(parser.parse("gER2;Chevalier|3;0"))
+                .isEqualTo(new GameRequest.GuildRequest.RankNamesEdition(Map.of(2, "Chevalier", 3, "")));
+        assertThat(parser.parse("gER-1;0")).isEqualTo(new GameRequest.GuildRequest.RankNamesReset());
+        assertThat(parser.parse("gBk")).isEqualTo(new GameRequest.GuildRequest.Improvement('k'));
+        assertThat(parser.parse("gb451")).isEqualTo(new GameRequest.GuildRequest.SpellImprovement(451));
+        assertThat(parser.parse("gH")).isEqualTo(new GameRequest.GuildRequest.TaxCollectorHire());
+        for (String malformed : List.of("gC9|x|36|0|Nom", "gC9|1|2|3", "gK", "gJ", "gJR", "gP1|2|3", "gP0|1|2|3",
+                "gE", "gER2", "gB", "gbx")) {
+            assertThat(parser.parse(malformed)).as(malformed).isInstanceOf(ClientMessage.Malformed.class);
+        }
+        assertThat(parser.parse("gIZ")).isInstanceOf(ClientMessage.Unknown.class);
     }
 }

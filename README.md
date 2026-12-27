@@ -234,6 +234,13 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Fin de combat : après une défaite ou une fuite contre des monstres, le joueur revient à son point de sauvegarde
   (zaap sauvegardé, « Sauvegarder » sur un zaap) avec la vie qui lui reste. Une déconnexion en plein combat le
   laisse dans le combat, ses tours passent ; il le retrouve en se reconnectant, et tombe au-delà de 20 tours manqués.
+- Guildes : au temple des guildes (carte 2196), cliquer l'objet de la seconde salle avec une guildalogemme ouvre la
+  création (nom et blason uniques). Invitation, départ, exclusion, rangs (renommables par le meneur) et droits, canal
+  de guilde (`%`), message du jour, page d'informations, nom et blason visibles sur la carte et sur les étals. Chaque
+  membre donne une part de son expérience de combat (0 à 90 %) ; la guilde en reçoit le dixième, moins si son niveau
+  est loin de celui du membre. Chaque niveau rapporte 5 points pour les percepteurs et une place de plus (40 membres
+  plus le niveau). Les points se dépensent à partir de 10 membres, comme en 1.29.
+  Pas encore : percepteurs, enclos et maisons de guilde.
 - Groupes de joueurs (jusqu'à 8) : invitation, chef, exclusion, canal de groupe (`$`). En combat contre des
   monstres, les épées du combat restent sur la carte pendant le placement et les autres joueurs peuvent rejoindre
   l'équipe ; expérience, kamas et butin sont partagés.
@@ -288,6 +295,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `ITEMSETOF <objet> [exemplaires] [MAX] [personnage]` | donner la panoplie dont fait partie un objet ; dans le panel, l'objet se choisit dans la liste du client |
 | `FM <emplacement> <caractéristique> <points> [personnage]` | forgemagie réussie à coup sûr sur un objet porté : ajouter des points à une caractéristique, même au-delà du maximum de l'objet, ex. `FM COIFFE VITA 50`, `FM ANNEAU1 PA 1`. Emplacements : ARME, COIFFE, CAPE, AMULETTE, CEINTURE, BOTTES, ANNEAU1, ANNEAU2, BOUCLIER, FAMILIER, DOFUS1 à DOFUS6 ; caractéristiques : VITA, SAGESSE, FORCE, INTEL, CHANCE, AGI, PA, PM, PO, INVO, DO, %DO, SOINS, CC, INI, PP, PODS, RETERRE, %RETERRE… ou le numéro d'un effet |
 | `FM ARME <TERRE\|FEU\|EAU\|AIR> [1\|25\|50] [personnage]` | rendre élémentaire l'arme portée, comme une potion de forgemagie de ce niveau (50 par défaut : 85 % des dégâts gardés) |
+| `GUILD CREATE [personnage]` | ouvrir la création d'une guilde, sans temple ni guildalogemme |
+| `GUILD LEVEL <niveau> [personnage]` | porter la guilde du personnage à un niveau, de 1 à 200 |
+| `GUILD FREE [personnage]`, `GUILD STRICT [personnage]` | dispenser la guilde des 10 membres nécessaires aux percepteurs, ou plus |
 | `KAMAS <montant> [personnage]` | donner des kamas (à toi par défaut) |
 | `LEVEL <niveau> [personnage]` | passer un personnage (toi par défaut, sinon par son nom, en jeu ou non) à un niveau. En montant, il gagne les points des niveaux passés et apprend ses sorts ; en baissant, tout son équipement retourne dans le sac, ses caractéristiques et ses sorts repartent de zéro avec tous les points de son nouveau niveau |
 | `LIFE <points\|MAX> [personnage]` | fixer la vie actuelle d'un personnage (toi par défaut), pour essayer la régénération ou le pain, ex. `LIFE 10` |
@@ -439,7 +449,7 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- alignement et grades, guildes.
+- alignement et grades, percepteurs, enclos et maisons de guilde.
 
 ## Lancer
 

@@ -40,6 +40,7 @@ import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
 import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
 import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
+import fr.emu129.infrastructure.persistence.JdbcGuildRepository;
 import fr.emu129.infrastructure.persistence.JdbcInteractiveObjectRepository;
 import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemShortcutRepository;
@@ -255,6 +256,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcCharacterJobRepository characterJobRepository(JdbcClient jdbc) {
         return new JdbcCharacterJobRepository(jdbc);
+    }
+
+    @Bean
+    JdbcGuildRepository guildRepository(JdbcClient jdbc) {
+        return new JdbcGuildRepository(jdbc);
     }
 
     @Bean

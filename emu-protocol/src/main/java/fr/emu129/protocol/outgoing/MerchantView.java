@@ -1,10 +1,12 @@
 package fr.emu129.protocol.outgoing;
 
 import java.util.Objects;
+import java.util.Optional;
 
 /** Un marchand déconnecté tel qu'il apparaît dans GM. Couleurs en RGB, -1 pour la couleur par défaut. */
 public record MerchantView(int cellId, int orientation, long id, String name, int skin, int scale, int primaryColor,
-                           int secondaryColor, int tertiaryColor, ItemView.Accessories accessories)
+                           int secondaryColor, int tertiaryColor, ItemView.Accessories accessories,
+                           Optional<GuildBadge> guild)
         implements ActorView {
 
     private static final int MERCHANT_TYPE = -5;
@@ -14,6 +16,14 @@ public record MerchantView(int cellId, int orientation, long id, String name, in
     public MerchantView {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(accessories, "accessories");
+        Objects.requireNonNull(guild, "guild");
+    }
+
+    /** Sans guilde. */
+    public MerchantView(int cellId, int orientation, long id, String name, int skin, int scale, int primaryColor,
+                        int secondaryColor, int tertiaryColor, ItemView.Accessories accessories) {
+        this(cellId, orientation, id, name, skin, scale, primaryColor, secondaryColor, tertiaryColor, accessories,
+                Optional.empty());
     }
 
     /** cellule;orientation;0;id;nom;-5;apparence^taille;c1;c2;c3;équipement;guilde;blason;dessin. */
@@ -27,6 +37,6 @@ public record MerchantView(int cellId, int orientation, long id, String name, in
                 .append(';').append(CharacterSummary.color(secondaryColor))
                 .append(';').append(CharacterSummary.color(tertiaryColor))
                 .append(';').append(accessories.encode())
-                .append(";;;").append(SHOP_CLIP);
+                .append(';').append(GuildBadge.encode(guild)).append(';').append(SHOP_CLIP);
     }
 }

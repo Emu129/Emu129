@@ -1,6 +1,7 @@
 package fr.emu129.protocol.incoming;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
@@ -422,6 +423,81 @@ public sealed interface GameRequest extends ClientMessage {
 
     /** EQ : passer en mode marchand, une fois la taxe acceptée. */
     record MerchantStart() implements GameRequest {
+    }
+
+    /** Guilde. */
+    sealed interface GuildRequest extends GameRequest {
+
+        /** Onglets de la fenêtre de guilde. */
+        enum Tab { GENERAL, MEMBERS, INFORMATION, BOOSTS, TAX_COLLECTORS, MOUNT_PARKS, HOUSES }
+
+        /** gC : fonder une guilde. */
+        record Creation(int background, int backgroundColor, int symbol, int symbolColor, String name)
+                implements GuildRequest {
+        }
+
+        /** gV : fermer la fenêtre de création. */
+        record CreationCancel() implements GuildRequest {
+        }
+
+        /** gI… : remplir un onglet. */
+        record Consultation(Tab tab) implements GuildRequest {
+        }
+
+        /** gITV : l'onglet des percepteurs se ferme. */
+        record TaxCollectorsClosed() implements GuildRequest {
+        }
+
+        /** gJR nom : inviter un joueur. */
+        record Invite(String name) implements GuildRequest {
+        }
+
+        /** gJK : accepter une invitation. */
+        record Accept() implements GuildRequest {
+        }
+
+        /** gJE : refuser une invitation, ou annuler la sienne. */
+        record Refuse() implements GuildRequest {
+        }
+
+        /** gK nom : exclure un membre, ou partir si c'est son propre nom. */
+        record Dismissal(String name) implements GuildRequest {
+        }
+
+        /** gP : changer le rang, la part d'expérience et les droits d'un membre. */
+        record MemberProfile(long memberId, int rank, int experiencePercent, int rights) implements GuildRequest {
+        }
+
+        /** gEN texte : le message du jour. */
+        record NoteEdition(String text) implements GuildRequest {
+        }
+
+        /** gEI texte : la page d'informations. */
+        record InformationEdition(String text) implements GuildRequest {
+        }
+
+        /** gER rang;nom|… : renommer des rangs ; un nom vide rend celui d'origine. */
+        record RankNamesEdition(Map<Integer, String> names) implements GuildRequest {
+            public RankNamesEdition {
+                names = Map.copyOf(names);
+            }
+        }
+
+        /** gER-1;0 : rendre à tous les rangs leur nom d'origine. */
+        record RankNamesReset() implements GuildRequest {
+        }
+
+        /** gB lettre : améliorer une caractéristique des percepteurs. */
+        record Improvement(char characteristic) implements GuildRequest {
+        }
+
+        /** gb sort : améliorer un sort des percepteurs. */
+        record SpellImprovement(int spellId) implements GuildRequest {
+        }
+
+        /** gH : poser un percepteur sur la carte. */
+        record TaxCollectorHire() implements GuildRequest {
+        }
     }
 
     /** Fenêtre d'achat des hôtels de vente. */

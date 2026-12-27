@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.domain.item.WeaponStats;
+import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
@@ -129,13 +130,33 @@ public final class JdbcCombatDataRepository implements CombatDataRepository {
         if (kamas.isEmpty()) {
             return MonsterLoot.none(monsterId);
         }
+        Map<Integer, Set<Integer>> maps = new HashMap<>();
+        jdbc.query("SELECT item_template_id, map_id FROM monster_drop_maps WHERE monster_id = ?",
+                row -> {
+                    maps.computeIfAbsent(row.getInt("item_template_id"), item -> new HashSet<>())
+                            .add(row.getInt("map_id"));
+                }, monsterId);
         List<MonsterLoot.Drop> drops = jdbc.query("""
-                        SELECT item_template_id, percent, threshold, max_per_fight FROM monster_drops
+                        SELECT item_template_id, percent, threshold, max_per_fight, drop_condition, condition_value
+                        FROM monster_drops
                         WHERE monster_id = ? AND\040""" + dropScope.condition() + " ORDER BY item_template_id",
                 (row, rowNumber) -> new MonsterLoot.Drop(row.getInt("item_template_id"), row.getDouble("percent"),
-                        row.getInt("threshold"), row.getInt("max_per_fight")), monsterId);
+                        row.getInt("threshold"), row.getInt("max_per_fight"), toCondition(row),
+                        maps.getOrDefault(row.getInt("item_template_id"), Set.of())), monsterId);
         long min = Math.max(0, kamas.getFirst()[0]);
         return new MonsterLoot(monsterId, min, Math.max(min, kamas.getFirst()[1]), drops);
+    }
+
+    private static DropCondition toCondition(ResultSet row) throws SQLException {
+        int value = row.getInt("condition_value");
+        return switch (row.getString("drop_condition")) {
+            case "NONE" -> new DropCondition.None();
+            case "HUNTER_LEVEL" -> new DropCondition.HunterLevel(value);
+            case "ONGOING_QUEST" -> new DropCondition.OngoingQuest(value);
+            case "CARRIED_ITEM" -> new DropCondition.CarriedItem(value);
+            case "FIRST_COPY" -> new DropCondition.FirstCopy();
+            default -> throw new IllegalStateException("Unknown drop condition " + row.getString("drop_condition"));
+        };
     }
 
     @Override

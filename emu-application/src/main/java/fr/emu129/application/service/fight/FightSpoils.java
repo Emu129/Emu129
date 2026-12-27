@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
@@ -50,6 +51,7 @@ final class FightSpoils {
     /** Prévenus des monstres vaincus par chaque joueur vainqueur (objectifs de quête). */
     private final List<BiConsumer<CharacterId, Map<Integer, Integer>>> victoryListeners =
             new CopyOnWriteArrayList<>();
+    private volatile BiPredicate<CharacterId, MonsterLoot.Drop> dropConditions = (character, drop) -> false;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
 
     /** @param riderExperience part de l'expérience des vainqueurs que prend la dragodinde qu'ils chevauchent */
@@ -70,6 +72,11 @@ final class FightSpoils {
 
     void onMonstersDefeated(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
         victoryListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** @param conditions vrai si ce joueur remplit la condition de ce butin personnel (viande, objet de quête) */
+    void checkDropsWith(BiPredicate<CharacterId, MonsterLoot.Drop> conditions) {
+        this.dropConditions = Objects.requireNonNull(conditions, "conditions");
     }
 
     /**
@@ -96,12 +103,12 @@ final class FightSpoils {
                         .filter(grade -> grade.level() == fighter.level())
                         .mapToLong(MonsterGradeStats::experience).findFirst().orElse(0);
                 defeated.add(new FightRewards.Defeated(monsterId, fighter.level(), experience));
-                loot.computeIfAbsent(monsterId, combatData::findMonsterLoot);
+                loot.computeIfAbsent(monsterId, id -> lootOn(running.map().id(), id));
             }
         }
         int bonus = running.starBonus() + running.challenges().map(FightChallenges::bonus).orElse(0);
         Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, defeated, loot, EXPERIENCE_RATE,
-                bonus, random);
+                bonus, (winner, drop) -> dropConditions.test(new CharacterId(winner.id()), drop), random);
         Map<Long, FightRewards.Reward> shown = new HashMap<>(rewards);
         rewards.forEach((fighterId, reward) -> FightSteps.attempt("reward of fighter " + fighterId, () -> {
             CharacterId id = new CharacterId(fighterId);
@@ -125,6 +132,12 @@ final class FightSpoils {
                     running.trials().map(FightChallenges::succeeded).orElse(Set.of()), wornBy(id)));
         }));
         return Map.copyOf(shown);
+    }
+
+    private MonsterLoot lootOn(int mapId, int monsterId) {
+        MonsterLoot loot = combatData.findMonsterLoot(monsterId);
+        return new MonsterLoot(monsterId, loot.minKamas(), loot.maxKamas(),
+                loot.drops().stream().filter(drop -> drop.fallsOn(mapId)).toList());
     }
 
     private Set<Integer> wornBy(CharacterId id) {

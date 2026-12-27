@@ -58,6 +58,7 @@ import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.ReadableDocument;
 
 /** Pains, bières, potions, parchemins et fées d'artifice : ce qu'ils font, et quand ils restent dans le sac. */
 class ConsumablesTest {
@@ -76,6 +77,9 @@ class ConsumablesTest {
     private static final int GIFT = 7521;
     private static final int PET = 7518;
     private static final int FIREWORK = 2240;
+    private static final int BOOK = 1512;
+    private static final ReadableDocument BOOK_DOCUMENT = new ReadableDocument(17, "0707021529",
+            OptionalInt.empty());
     private static final int FISH = 1769;
     private static final int HAT = 8243;
     private static final int FLAMICHE = 350;
@@ -109,6 +113,7 @@ class ConsumablesTest {
                     consumable(SPELL_SCROLL, "Parchemin de Sort Flamiche", 75, ItemEffect.fixed(604, 0)),
                     consumable(GIFT, "Cadeau Fotome", 87),
                     consumable(PET, "Fotome", 18),
+                    consumable(BOOK, "La Légende de Crocoburio", 25),
                     consumable(FIREWORK, "Petite Fée d'Artifice Rouge", 74),
                     consumable(FISH, "Poisson-Tigre fumé ****", 49, new ItemEffect(110, 30, 30),
                             ItemEffect.fixed(124, 1)),
@@ -123,7 +128,8 @@ class ConsumablesTest {
             .targetables(BREAD, FIREWORK)
             .useActions(SPELL_POTION, new UseAction.ForgetSpellLevel(FLAMICHE))
             .useActions(JOB_POTION, new UseAction.ForgetJob(LUMBERJACK))
-            .useActions(FIREWORK, new UseAction.LaunchFirework(2900, 1));
+            .useActions(FIREWORK, new UseAction.LaunchFirework(2900, 1))
+            .useActions(BOOK, new UseAction.ReadDocument(BOOK_DOCUMENT));
     private final Jobs jobs = new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence,
             inventories, 1);
     private final Boosts boosts = new Boosts(inventories);
@@ -371,6 +377,17 @@ class ConsumablesTest {
 
         assertThat(neighbour.received()).contains(new GameNotification.FireworkLaunched(player.id(), 250, 2900, 1));
         assertThat(quantityOf(FIREWORK)).isZero();
+    }
+
+    @Test
+    void aBookOpensOnceAndStaysInTheBag() {
+        Item book = give(BOOK, 3);
+
+        assertThat(manage.useItems(player.id(), book.id().value(), OptionalLong.empty(), OptionalInt.empty(), 3))
+                .isEqualTo(new InventoryResult.Read());
+
+        assertThat(connection.received()).containsOnlyOnce(new GameNotification.DocumentOpened(BOOK_DOCUMENT));
+        assertThat(quantityOf(BOOK)).isEqualTo(3);
     }
 
     @Test

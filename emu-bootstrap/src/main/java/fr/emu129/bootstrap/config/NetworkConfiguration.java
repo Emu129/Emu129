@@ -44,6 +44,7 @@ import fr.emu129.application.port.in.quest.QuestJournalUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
+import fr.emu129.application.port.in.world.ReadDocumentUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
@@ -87,7 +88,7 @@ class NetworkConfiguration {
                           MerchantUseCase merchants, UseZaapiUseCase useZaapi,
                           AfterlifeUseCase afterlife, JointCraftUseCase jointCrafts,
                           AchievementsUseCase achievements, MountBagUseCase mountBags,
-                          WatchFightUseCase watchFights) {
+                          WatchFightUseCase watchFights, ReadDocumentUseCase documents) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
@@ -95,7 +96,7 @@ class NetworkConfiguration {
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
                 livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
-                jointCrafts, achievements, mountBags, watchFights);
+                jointCrafts, achievements, mountBags, watchFights, documents);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

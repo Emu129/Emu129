@@ -141,6 +141,7 @@ import fr.emu129.domain.world.MapPopulation;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
+import fr.emu129.domain.world.ReadableDocument;
 import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.transport.RecordingSink;
 
@@ -167,6 +168,9 @@ class GameSessionTest {
     private final Map<Integer, ItemShortcut> itemShortcuts = new TreeMap<>();
     private final FakeMerchants merchants = new FakeMerchants();
     private final FakeMountBags mountBags = new FakeMountBags();
+    /** Un déplacement finit sur la carte, au lieu d'en changer. */
+    private boolean staysOnMap;
+    private final FakeDocuments documents = new FakeDocuments();
     private final FakeFightsToWatch fightsToWatch = new FakeFightsToWatch();
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
@@ -232,7 +236,7 @@ class GameSessionTest {
 
                     @Override
                     public MovementResult finishMovement(CharacterId characterId) {
-                        return new MovementResult.ChangedMap(NEXT_MAP, 36);
+                        return staysOnMap ? new MovementResult.Arrived(337) : new MovementResult.ChangedMap(NEXT_MAP, 36);
                     }
 
                     @Override
@@ -877,7 +881,7 @@ class GameSessionTest {
                     public void approachPhoenix(CharacterId characterId) {
                         // Bien vivant.
                     }
-                }, new NoJointCrafts(), new FakeAchievements(), mountBags, fightsToWatch),
+                }, new NoJointCrafts(), new FakeAchievements(), mountBags, fightsToWatch, documents),
                 connections);
     }
 
@@ -1636,6 +1640,32 @@ class GameSessionTest {
 
         assertThat(sink.last()).contains("Carte 7411 introuvable");
         assertThat(left).isEmpty();
+    }
+
+    @Test
+    void signsAndPostersAreReadOnArrivalOrFromWhereOneStands() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        session.onMessage("GA001bfr");
+        assertThat(documents.calls).isEmpty();
+        staysOnMap = true;
+        session.onMessage("GKK0");
+        session.onMessage("GA001baa");
+        assertThat(documents.calls).containsExactly("read 337", "read 0");
+
+        session.onMessage("GA001bfr");
+        session.onMessage("GKE0|330");
+        session.onMessage("GA03429");
+        session.onMessage("dV");
+        assertThat(sink.last()).isEqualTo("dV");
+        assertThat(documents.calls).as("an interrupted walk reads nothing").hasSize(3).endsWith("quest 29");
+
+        connection.notify(new GameNotification.DocumentOpened(
+                new ReadableDocument(61, "0802081743", OptionalInt.of(29))));
+        assertThat(sink.last()).isEqualTo("dCK61_0802081743");
     }
 
     @Test

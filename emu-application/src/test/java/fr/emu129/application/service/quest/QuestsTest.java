@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.SplittableRandom;
 
@@ -48,6 +49,7 @@ import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.npc.TalkToNpcService;
+import fr.emu129.application.service.world.ReadDocumentService;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -79,6 +81,7 @@ import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.ReadableDocument;
 
 /**
  * Les quêtes d'Incarnam de la base (183 « Bienvenue ! », 184 « Piou ») et une quête en deux étapes : se prendre au
@@ -179,6 +182,27 @@ class QuestsTest {
                 new MapPosition(MAP, 100)));
         enterGame.enterGame(player, connection, true);
         connection.received().clear();
+    }
+
+    @Test
+    void aWantedPosterIsReadUpCloseAndStartsItsQuestOnce() {
+        ReadableDocument poster = new ReadableDocument(61, "0802081743", OptionalInt.of(900));
+        ReadableDocument farPoster = new ReadableDocument(63, "0706251124", OptionalInt.of(910));
+        ReadDocumentService documents = new ReadDocumentService(presence, maps,
+                mapId -> mapId == MAP ? Map.of(101, poster, 400, farPoster) : Map.of(), quests);
+
+        assertThat(documents.read(player.id(), 102)).as("nothing there").isFalse();
+        assertThat(documents.read(player.id(), 400)).as("too far").isFalse();
+        assertThat(documents.acceptQuest(player.id(), 910)).as("too far").isFalse();
+        assertThat(connection.received()).isEmpty();
+
+        assertThat(documents.read(player.id(), 101)).isTrue();
+        assertThat(connection.received()).containsExactly(new GameNotification.DocumentOpened(poster));
+
+        assertThat(documents.acceptQuest(player.id(), 183)).as("no poster offers it").isFalse();
+        assertThat(documents.acceptQuest(player.id(), 900)).isTrue();
+        assertThat(connection.received()).contains(new GameNotification.QuestStarted(900));
+        assertThat(documents.acceptQuest(player.id(), 900)).as("already started").isFalse();
     }
 
     @Test

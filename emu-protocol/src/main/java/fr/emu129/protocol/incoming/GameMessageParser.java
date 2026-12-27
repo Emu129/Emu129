@@ -29,6 +29,7 @@ public final class GameMessageParser {
     private static final String AGGRESSION_ACTION = "906";
     private static final String JOIN_FIGHT_ACTION = "903";
     private static final String WATCH_FIGHT_ACTION = "976";
+    private static final String DOCUMENT_QUEST_ACTION = "034";
 
     public ClientMessage parse(String raw) {
         if (raw.equals("ping") || raw.equals("qping")) {
@@ -70,6 +71,7 @@ public final class GameMessageParser {
                     .<ClientMessage>map(GameRequest.DialogStart::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "NPC id is not a number"));
             case "DR" -> parseDialogAnswer(raw, body);
+            case "dV" -> new GameRequest.DocumentClose();
             case "DV" -> new GameRequest.DialogLeave();
             case "jR" -> Numbers.parseInt(body)
                     .<ClientMessage>map(id -> new GameRequest.AchievementRewardClaim(
@@ -669,6 +671,11 @@ public final class GameMessageParser {
                         .orElseGet(() -> new ClientMessage.Malformed(raw, "fight id is not a number"));
             }
             return parseFight(raw, body, "fight;team", GameRequest.FightJoin::new);
+        }
+        if (body.startsWith(DOCUMENT_QUEST_ACTION)) {
+            return Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH))
+                    .<ClientMessage>map(GameRequest.DocumentQuest::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "quest id is not a number"));
         }
         if (body.startsWith(WATCH_FIGHT_ACTION)) {
             return parseFight(raw, body, "fight;player", GameRequest.FriendFightWatching::new);

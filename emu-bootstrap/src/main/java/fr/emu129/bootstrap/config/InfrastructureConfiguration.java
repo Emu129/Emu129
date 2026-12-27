@@ -34,6 +34,7 @@ import fr.emu129.infrastructure.persistence.JdbcCharacterQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcCombatDataRepository;
 import fr.emu129.infrastructure.persistence.JdbcContactRepository;
+import fr.emu129.infrastructure.persistence.JdbcDocumentRepository;
 import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
 import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
 import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
@@ -193,6 +194,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcZaapRepository zaapRepository(WorldDatabase world) {
         return new JdbcZaapRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcDocumentRepository documentRepository(WorldDatabase world) {
+        return new JdbcDocumentRepository(world.jdbc());
     }
 
     @Bean

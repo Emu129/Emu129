@@ -538,6 +538,14 @@ public sealed interface GameRequest extends ClientMessage {
     record FightWatching(int fightId) implements GameRequest {
     }
 
+    /** GA034 quête : le lien au bas d'un avis de recherche. */
+    record DocumentQuest(int questId) implements GameRequest {
+    }
+
+    /** dV : fermer le document. */
+    record DocumentClose() implements GameRequest {
+    }
+
     /** fL : les combats de la carte. */
     record FightList() implements GameRequest {
     }

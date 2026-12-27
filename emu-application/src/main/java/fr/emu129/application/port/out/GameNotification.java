@@ -48,6 +48,7 @@ import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.domain.world.ReadableDocument;
 
 /** Ce qu'un joueur en jeu doit apprendre de ce qui se passe autour de lui. */
 public sealed interface GameNotification {
@@ -890,6 +891,13 @@ public sealed interface GameNotification {
         public PartyMember {
             Objects.requireNonNull(character, "character");
             Objects.requireNonNull(accessories, "accessories");
+        }
+    }
+
+    /** Un livre, un avis ou un panneau s'ouvre à l'écran. */
+    record DocumentOpened(ReadableDocument document) implements GameNotification {
+        public DocumentOpened {
+            Objects.requireNonNull(document, "document");
         }
     }
 

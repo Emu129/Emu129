@@ -1012,6 +1012,22 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** dCK document_version : ouvre le fichier data/docs du client qui porte ce nom. */
+    record DocumentOpened(int documentId, String version) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "dCK" + documentId + '_' + version;
+        }
+    }
+
+    /** dV : ferme le document. */
+    record DocumentClosed() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "dV";
+        }
+    }
+
     /** Go : les épées de ce meneur montrent, ou non, que le combat est fermé aux spectateurs. */
     record SpectatorsBlocked(long leaderId, boolean blocked) implements InGameResponse {
         @Override

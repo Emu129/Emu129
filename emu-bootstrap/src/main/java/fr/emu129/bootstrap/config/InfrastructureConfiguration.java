@@ -31,6 +31,7 @@ import fr.emu129.infrastructure.lang.LangTitleCatalog;
 import fr.emu129.infrastructure.lang.ServerIdentity;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
 import fr.emu129.infrastructure.persistence.JdbcBankRepository;
+import fr.emu129.infrastructure.persistence.JdbcBestiaryText;
 import fr.emu129.infrastructure.persistence.JdbcBreedRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcCombatDataRepository;
@@ -292,12 +293,13 @@ class InfrastructureConfiguration {
     }
 
     @Bean
-    LangFiles langFiles(EmuProperties properties, JdbcItemTemplateRepository templates) {
+    LangFiles langFiles(EmuProperties properties, JdbcItemTemplateRepository templates, WorldDatabase world) {
         return new LangFiles(Path.of(properties.lang().directory()).toAbsolutePath().normalize(),
                 new ServerIdentity(properties.login().serverId(), properties.server().name(),
                         properties.server().description(), properties.server().website()),
                 Map.of(ItemStatisticsText.FILE, SingletonSupplier.of(
-                        () -> ItemStatisticsText.write(templates.findAll()))));
+                        () -> ItemStatisticsText.write(templates.findAll())),
+                        JdbcBestiaryText.FILE, SingletonSupplier.of(new JdbcBestiaryText(world.jdbc())::write)));
     }
 
     @Bean

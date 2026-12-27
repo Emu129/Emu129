@@ -89,6 +89,7 @@ import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PhoenixStatue;
 import fr.emu129.domain.world.Skill;
 import fr.emu129.domain.world.Teleporter;
+import fr.emu129.infrastructure.lang.LangSource;
 
 /** Les migrations de la base monde (schéma et contenu) et les dépôts qui la lisent, sur une vraie base SQLite. */
 class JdbcWorldRepositoriesTest {
@@ -894,6 +895,59 @@ class JdbcWorldRepositoriesTest {
         assertThat(snapshot.ingredients()).isNotEmpty();
         assertThat(snapshot.recipeJobs()).isNotEmpty();
         assertThat(snapshot.spawns()).anySatisfy(spawn -> assertThat(spawn.monsterId()).isEqualTo(101));
+    }
+
+    /** L'encyclopédie du client montre les butins que tirent les combats, ni plus ni moins. */
+    @Test
+    void theClientEncyclopediaShowsTheLootOfTheFights() {
+        String text = new JdbcBestiaryText(jdbc).write();
+        JdbcCombatDataRepository fights = new JdbcCombatDataRepository(jdbc);
+
+        assertThat(LangSource.compile(text, 1)).isNotEmpty();
+        Map<Integer, Set<Integer>> owners = new HashMap<>();
+        Matcher monster = Pattern.compile("BST\\[(\\d+)] = \\{(.*)};").matcher(text);
+        int monsters = 0;
+        while (monster.find()) {
+            int id = Integer.parseInt(monster.group(1));
+            monsters++;
+            Matcher loot = Pattern.compile("\\bd: \"([^\"]*)\"").matcher(monster.group(2));
+            List<MonsterLoot.Drop> shown = new ArrayList<>();
+            if (loot.find()) {
+                for (String drop : loot.group(1).split(",")) {
+                    String[] values = drop.split(":");
+                    shown.add(new MonsterLoot.Drop(Integer.parseInt(values[0]), Double.parseDouble(values[1]),
+                            Integer.parseInt(values[2]), Integer.parseInt(values[3])));
+                    owners.computeIfAbsent(Integer.parseInt(values[0]), key -> new HashSet<>()).add(id);
+                }
+            }
+            assertThat(shown).as("drops of monster %d", id)
+                    .containsExactlyInAnyOrderElementsOf(fights.findMonsterLoot(id).drops());
+        }
+        assertThat(monsters).isGreaterThan(500);
+
+        Map<Integer, Set<Integer>> shownOwners = new HashMap<>();
+        Matcher item = Pattern.compile("BSD\\[(\\d+)] = \"([^\"]*)\";").matcher(text);
+        while (item.find()) {
+            Set<Integer> ids = new HashSet<>();
+            for (String id : item.group(2).split(",")) {
+                ids.add(Integer.parseInt(id));
+            }
+            shownOwners.put(Integer.parseInt(item.group(1)), ids);
+        }
+        assertThat(shownOwners).isEqualTo(owners);
+    }
+
+    @Test
+    void theClientEncyclopediaDescribesTheMonsters() {
+        String text = new JdbcBestiaryText(jdbc).write();
+
+        String gobball = text.lines().filter(line -> line.startsWith("BST[101] =")).findFirst().orElseThrow();
+        MonsterGradeStats stats = new JdbcCombatDataRepository(jdbc).findMonsterGrades(101).getFirst();
+        assertThat(gobball).contains("g1: \"").contains("s1: \"").contains("{a: \"");
+        Matcher grade = Pattern.compile("g1: \"([^\"]*)\"").matcher(gobball);
+        assertThat(grade.find()).isTrue();
+        assertThat(grade.group(1).split(",")).hasSize(12)
+                .startsWith(Integer.toString(stats.level()), Integer.toString(stats.life()));
     }
 
     @Test

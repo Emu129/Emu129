@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
@@ -107,6 +109,21 @@ class FightRewardsTest {
         int dropped = rewards.values().stream().mapToInt(reward -> reward.items().getOrDefault(287, 0)).sum();
         assertThat(dropped).as("always drops at 200 prospection, once per monster").isEqualTo(2);
         assertThat(rewards.values()).allMatch(reward -> !reward.items().containsKey(373));
+    }
+
+    @Test
+    void meatAndQuestItemsGoToEveryEntitledWinnerAndToNobodyElse() {
+        MonsterLoot loot = new MonsterLoot(31, 0, 0, List.of(
+                new MonsterLoot.Drop(1898, 100, 0, 1, new DropCondition.HunterLevel(1), Set.of()),
+                new MonsterLoot.Drop(1016, 100, 0, 1, new DropCondition.FirstCopy(), Set.of())));
+        List<Fighter> winners = List.of(winner(1, 10, 0, 100), winner(2, 10, 0, 100), winner(3, 10, 0, 100));
+
+        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, twoMonsters(1, 0),
+                Map.of(31, loot), 1.0, 0, (winner, drop) -> winner.id() != 3, new SplittableRandom(4));
+
+        assertThat(rewards.get(1L).items()).isEqualTo(Map.of(1898, 2, 1016, 1));
+        assertThat(rewards.get(2L).items()).isEqualTo(Map.of(1898, 2, 1016, 1));
+        assertThat(rewards.get(3L).items()).isEmpty();
     }
 
     @Test

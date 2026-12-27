@@ -98,6 +98,7 @@ import fr.emu129.application.service.exchange.JointCraftService;
 import fr.emu129.application.service.exchange.JointForgeService;
 import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.exchange.MountBagService;
+import fr.emu129.application.service.fight.DropConditions;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.fight.FightSpectators;
 import fr.emu129.application.service.game.ChatAudience;
@@ -421,9 +422,10 @@ class ApplicationConfiguration {
     @Bean
     Quests quests(QuestRepository quests, CharacterQuestRepository progress, PresenceRegistry presence,
                   Progressions progressions, Gifts gifts, Inventories inventories, Spellbooks spellbooks,
-                  FightService fights, DescribeMapService maps) {
+                  FightService fights, DescribeMapService maps, Jobs jobs) {
         Quests created = new Quests(quests, progress, presence, progressions, gifts, inventories, spellbooks);
         fights.onMonstersDefeated(created::monstersDefeated);
+        fights.checkDropsWith(new DropConditions(jobs, created, inventories));
         maps.onMapDescribed(created::mapEntered);
         return created;
     }

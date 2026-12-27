@@ -14,11 +14,13 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryBankRepository;
+import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterQuestRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryJobCatalog;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
@@ -43,11 +45,13 @@ import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.fight.DropConditions;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.world.ReadDocumentService;
 import fr.emu129.domain.account.AccountId;
@@ -61,9 +65,16 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.JobOptions;
+import fr.emu129.domain.monster.DropCondition;
+import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcAnswer;
@@ -317,6 +328,41 @@ class QuestsTest {
         talk.startDialog(player.id(), actorOf(PIOU_NPC));
         assertThat(quests.find(player.id(), 910).orElseThrow().finished()).isTrue();
         assertThat(characters.findById(player.id()).orElseThrow().kamas()).isEqualTo(new Kamas(15));
+    }
+
+    @Test
+    void personalDropsAskForTheQuestTheItemOrTheHuntingSkill() {
+        InMemoryCharacterJobRepository trades = new InMemoryCharacterJobRepository();
+        DropConditions conditions = new DropConditions(
+                new Jobs(new InMemoryJobCatalog(), trades, presence, inventories, 1), quests, inventories);
+        MonsterLoot.Drop head = new MonsterLoot.Drop(FEATHER, 100, 0, 1, new DropCondition.OngoingQuest(900), Set.of());
+        MonsterLoot.Drop proof = new MonsterLoot.Drop(FEATHER, 100, 0, 1, new DropCondition.CarriedItem(WHEAT), Set.of());
+        MonsterLoot.Drop mask = new MonsterLoot.Drop(WHEAT, 100, 0, 1, new DropCondition.FirstCopy(), Set.of());
+        MonsterLoot.Drop meat = new MonsterLoot.Drop(FLAX, 60, 0, 1, new DropCondition.HunterLevel(10), Set.of());
+
+        assertThat(conditions.areMetBy(player.id(), head)).isFalse();
+        quests.start(player.id(), 900);
+        assertThat(conditions.areMetBy(player.id(), head)).isTrue();
+
+        assertThat(conditions.areMetBy(player.id(), proof)).isFalse();
+        assertThat(conditions.areMetBy(player.id(), mask)).isTrue();
+        gifts.giveItem(player.id(), WHEAT, 1, false);
+        assertThat(conditions.areMetBy(player.id(), proof)).isTrue();
+        assertThat(conditions.areMetBy(player.id(), mask)).isFalse();
+
+        trades.save(player.id(), new CharacterJob(41, 10, 0, JobOptions.DEFAULT));
+        assertThat(conditions.areMetBy(player.id(), meat)).as("a hunter without a hunting weapon").isFalse();
+        ItemTemplate knife = new ItemTemplate(1934, "Couteau de Chasse", 5, ItemSuperType.WEAPON, 1, 1, 10,
+                List.of(ItemEffect.fixed(795, 1)));
+        inventories.give(player.id(), knife, 1, knife.effects());
+        Inventory bag = inventories.of(player.id());
+        Item carried = bag.items().stream().filter(item -> item.template().id() == 1934).findFirst().orElseThrow();
+        Inventory.MoveResult.Moved worn = (Inventory.MoveResult.Moved) bag.move(carried.id(),
+                Optional.of(EquipmentSlot.WEAPON), new Level(1));
+        inventories.apply(player.id(), bag, worn.changes());
+        assertThat(conditions.areMetBy(player.id(), meat)).isTrue();
+        trades.save(player.id(), new CharacterJob(41, 9, 0, JobOptions.DEFAULT));
+        assertThat(conditions.areMetBy(player.id(), meat)).as("not skilled enough").isFalse();
     }
 
     @Test

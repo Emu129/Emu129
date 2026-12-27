@@ -209,6 +209,11 @@ public final class FightService implements FightUseCase {
         spoils.onMonstersDefeated(listener);
     }
 
+    /** Viandes et objets de quête ne reviennent qu'aux joueurs qui en remplissent la condition. */
+    public void checkDropsWith(DropConditions conditions) {
+        spoils.checkDropsWith(conditions::areMetBy);
+    }
+
     // ------------------------------------------------------------------ engagement
 
     @Override

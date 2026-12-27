@@ -5,8 +5,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiPredicate;
 import java.util.random.RandomGenerator;
 
+import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterLoot;
 
 /**
@@ -27,7 +29,8 @@ import fr.emu129.domain.monster.MonsterLoot;
  * Chaque étape est tronquée. Kamas : un tirage par monstre, partagé
  * selon la prospection. Objets : un tirage par objet possible de chaque monstre, si la prospection de
  * l'équipe (augmentée du même bonus des étoiles et des challenges) atteint son seuil ; la chance grandit avec
- * cette prospection, et l'objet va à un joueur tiré selon sa prospection.
+ * cette prospection, et l'objet va à un joueur tiré selon sa prospection. La viande et les objets de quête sont
+ * personnels : chaque gagnant qui remplit la condition tente sa chance.
  */
 public final class FightRewards {
 
@@ -47,6 +50,13 @@ public final class FightRewards {
     private FightRewards() {
     }
 
+    /** Le même partage, quand personne ne remplit de condition particulière. */
+    public static Map<Long, Reward> distribute(List<Fighter> winners, List<Defeated> defeated,
+                                               Map<Integer, MonsterLoot> loot, double rate,
+                                               int experienceBonus, RandomGenerator random) {
+        return distribute(winners, defeated, loot, rate, experienceBonus, (winner, drop) -> false, random);
+    }
+
     /**
      * @param winners   joueurs de l'équipe gagnante, morts compris
      * @param defeated  monstres vaincus et l'expérience que rapporte chacun
@@ -54,11 +64,13 @@ public final class FightRewards {
      * @param rate      multiplicateur d'expérience du serveur (1 : officiel)
      * @param experienceBonus bonus en pour cent des étoiles du groupe et des challenges réussis : il s'applique à
      *                        l'expérience et à la prospection de l'équipe pour le butin (seuils et chances)
+     * @param entitled        vrai si ce gagnant remplit la condition de ce butin personnel
      * @return le gain de chaque joueur, par identifiant de combattant, dans l'ordre des gagnants
      */
     public static Map<Long, Reward> distribute(List<Fighter> winners, List<Defeated> defeated,
-                                               Map<Integer, MonsterLoot> loot, double rate,
-                                               int experienceBonus, RandomGenerator random) {
+                                               Map<Integer, MonsterLoot> loot, double rate, int experienceBonus,
+                                               BiPredicate<Fighter, MonsterLoot.Drop> entitled,
+                                               RandomGenerator random) {
         Objects.requireNonNull(random, "random");
         Map<Long, Reward> rewards = new LinkedHashMap<>();
         if (winners.isEmpty()) {
@@ -89,6 +101,11 @@ public final class FightRewards {
                     continue;
                 }
                 double chance = drop.percent() * Math.max(dropProspection, 1) / PERCENT;
+                if (drop.condition().isPersonal()) {
+                    winners.stream().filter(winner -> entitled.test(winner, drop))
+                            .forEach(winner -> tryPersonalDrop(drop, chance, items.get(winner.id()), random));
+                    continue;
+                }
                 if (random.nextDouble() * PERCENT < chance) {
                     dropped.merge(drop.itemTemplateId(), 1, Integer::sum);
                     long receiver = pickByProspection(winners, teamProspection, random);
@@ -109,6 +126,15 @@ public final class FightRewards {
             rewards.put(winner.id(), new Reward(Math.max(0, experience), kamasShare, items.get(winner.id())));
         }
         return rewards;
+    }
+
+    private static void tryPersonalDrop(MonsterLoot.Drop drop, double chance, Map<Integer, Integer> won,
+                                        RandomGenerator random) {
+        boolean alreadyWon = drop.condition() instanceof DropCondition.FirstCopy
+                && won.containsKey(drop.itemTemplateId());
+        if (!alreadyWon && random.nextDouble() * PERCENT < chance) {
+            won.merge(drop.itemTemplateId(), 1, Integer::sum);
+        }
     }
 
     /** Seuls les gagnants dont le niveau atteint le tiers du plus haut niveau comptent pour le coefficient. */

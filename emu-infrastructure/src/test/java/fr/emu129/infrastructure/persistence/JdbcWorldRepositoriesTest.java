@@ -61,6 +61,7 @@ import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.AnswerAction;
@@ -344,9 +345,7 @@ class JdbcWorldRepositoriesTest {
                 });
             }
         }
-        // Le chasseur a son épreuve à part.
-        assertThat(jdbc.queryForList("SELECT id FROM jobs WHERE id <> 41", Integer.class))
-                .allMatch(taught::contains);
+        assertThat(jdbc.queryForList("SELECT id FROM jobs", Integer.class)).allMatch(taught::contains);
 
         assertThat(npcs.findAnswer(2773).orElseThrow().actions()).containsExactly(new AnswerAction.LearnJob(65),
                 new AnswerAction.Pay(0, List.of(new DialogPassage.RequiredItem(459, 20, true),
@@ -481,14 +480,37 @@ class JdbcWorldRepositoriesTest {
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(81);
-        // Larve Bleue : sa peau, mais pas sa chair, réservée aux chasseurs.
-        assertThat(jdbc.queryForList("SELECT item_template_id FROM monster_drops WHERE monster_id = 31",
-                Integer.class)).contains(362).doesNotContain(1898);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(77);
+        // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
+        assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
+                .contains(new MonsterLoot.Drop(362, 30, 100, 1),
+                        new MonsterLoot.Drop(1898, 60, 0, 1, new DropCondition.HunterLevel(1), Set.of()));
         // Les Zoths du village laissent la même chose que ceux de la savane.
         String zoth = "SELECT item_template_id FROM monster_drops WHERE monster_id = ? ORDER BY item_template_id";
         assertThat(jdbc.queryForList(zoth, Integer.class, 1106)).isNotEmpty()
                 .isEqualTo(jdbc.queryForList(zoth, Integer.class, 1056));
+    }
+
+    @Test
+    void questItemsFallOnlyWhereAndWhenTheyAreNeeded() {
+        JdbcCombatDataRepository combat = new JdbcCombatDataRepository(jdbc);
+        // La cuisse que demande Unterix, dans le combat qu'il lance.
+        assertThat(combat.findMonsterLoot(101).drops())
+                .contains(new MonsterLoot.Drop(2041, 100, 100, 1, new DropCondition.CarriedItem(2039), Set.of(7388)));
+        // Masque de Kanniboul : un seul à la fois. Padgref Demoël : pendant sa quête.
+        assertThat(combat.findMonsterLoot(211).drops())
+                .contains(new MonsterLoot.Drop(1016, 50, 0, 1, new DropCondition.FirstCopy(), Set.of()));
+        assertThat(combat.findMonsterLoot(459).drops())
+                .contains(new MonsterLoot.Drop(6870, 100, 0, 1, new DropCondition.OngoingQuest(29), Set.of()));
+        // Flaques de gelée : seulement dans la dimension des gelées.
+        MonsterLoot.Drop puddle = combat.findMonsterLoot(55).drops().stream()
+                .filter(drop -> drop.itemTemplateId() == 2430).findFirst().orElseThrow();
+        assertThat(puddle.fallsOn(6817)).isTrue();
+        assertThat(puddle.fallsOn(1371)).isFalse();
+        // Le chasseur : la marque, le combat, puis le métier.
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+        assertThat(npcs.findAnswer(1966).orElseThrow().actions()).contains(new AnswerAction.StartFight(101, 4));
+        assertThat(npcs.findAnswer(1968).orElseThrow().actions()).first().isEqualTo(new AnswerAction.LearnJob(41));
     }
 
     @Test
@@ -1109,7 +1131,9 @@ class JdbcWorldRepositoriesTest {
                 }
             }
             assertThat(shown).as("drops of monster %d", id)
-                    .containsExactlyInAnyOrderElementsOf(fights.findMonsterLoot(id).drops());
+                    .containsExactlyInAnyOrderElementsOf(fights.findMonsterLoot(id).drops().stream()
+                            .map(drop -> new MonsterLoot.Drop(drop.itemTemplateId(), drop.percent(), drop.threshold(),
+                                    drop.max())).toList());
         }
         assertThat(monsters).isGreaterThan(500);
 

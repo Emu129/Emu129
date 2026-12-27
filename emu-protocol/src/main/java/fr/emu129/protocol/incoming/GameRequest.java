@@ -558,6 +558,30 @@ public sealed interface GameRequest extends ClientMessage {
         /** KV : fermer la fenêtre des codes. */
         record CodeClose() implements HouseRequest {
         }
+
+        /** hG : la maison où il se trouve est-elle partagée avec sa guilde ? */
+        record ShareQuery() implements HouseRequest {
+        }
+
+        /** hG+ ou hG- : la partager avec sa guilde, ou ne plus la partager. */
+        record Sharing(boolean shared) implements HouseRequest {
+        }
+
+        /** hG droits : ce que sa guilde peut y faire, en somme de bits. */
+        record ShareRights(int rights) implements HouseRequest {
+        }
+    }
+
+    /** Enclos et maisons de guilde, depuis la fenêtre de guilde. */
+    sealed interface GuildTravelRequest extends GuildRequest {
+
+        /** gf carte : se téléporter dans un enclos de sa guilde. */
+        record ToMountPark(int mapId) implements GuildTravelRequest {
+        }
+
+        /** gh maison : se téléporter dans une maison de sa guilde. */
+        record ToHouse(int houseId) implements GuildTravelRequest {
+        }
     }
 
     /** Percepteurs de guilde. */
@@ -786,6 +810,22 @@ public sealed interface GameRequest extends ClientMessage {
 
         /** Rp acteur : la fiche d'une dragodinde en liberté dans l'enclos de la carte. */
         record ParkedDescription(long actorId) implements MountRequest {
+        }
+
+        /** Rb prix : acheter pour sa guilde l'enclos de la carte, au prix affiché. */
+        record ParkPurchase(long price) implements MountRequest {
+        }
+
+        /** Rs prix : le mettre en vente à ce prix ; 0 pour ne plus le vendre. */
+        record ParkPriceChange(long price) implements MountRequest {
+        }
+
+        /** Rv : fermer la fenêtre de vente de l'enclos. */
+        record ParkSaleClose() implements MountRequest {
+        }
+
+        /** Ro cellule : reprendre un objet d'élevage de l'enclos de sa guilde. */
+        record LaidObjectRemoval(int cellId) implements MountRequest {
         }
 
         /** Rc : castrer sa dragodinde équipée. */

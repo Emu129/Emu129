@@ -65,8 +65,10 @@ import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.GuildEvent;
 import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
+import fr.emu129.application.port.out.ParkSign;
 import fr.emu129.application.port.out.ParkedMount;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.account.Account;
@@ -108,6 +110,7 @@ import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.fight.Weapon;
+import fr.emu129.domain.guild.GuildEstate;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSet;
 import fr.emu129.domain.item.EquipmentSlot;
@@ -201,6 +204,8 @@ class GameSessionTest {
     private final List<String> notes = new ArrayList<>();
     private final List<String> objectCalls = new ArrayList<>();
     private final FakeMountUseCase mounts = new FakeMountUseCase();
+    private final FakeGuildParks guildParks = new FakeGuildParks();
+    private final FakeGuildHouses guildHouses = new FakeGuildHouses();
     private boolean inFight;
     private Allegiance allegiance = Allegiance.NEUTRAL;
     private static final Spellbook SPELLS = new Spellbook(List.of(new SpellSlot(161, 1, 1), new SpellSlot(169, 1, 2),
@@ -920,7 +925,7 @@ class GameSessionTest {
                         allegiance = shown ? allegiance.showingWings() : allegiance.hidingWings();
                         return changes;
                     }
-                }, houses, marriages),
+                }, houses, marriages, guildParks, guildHouses),
                 connections);
     }
 
@@ -1501,12 +1506,38 @@ class GameSessionTest {
     }
 
     @Test
+    void guildEstatesAreBoughtSharedAndJoined() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("gf8743");
+        assertThat(guildParks.calls).as("not in game yet").isEmpty();
+        session.onMessage("GC1");
+        session.onMessage("GI");
+
+        for (String message : List.of("GA500605;176", "Rb785000", "Rs1000000", "Rv", "gf8743", "Ro320", "hG", "hG+",
+                "hG10", "hG-", "gh68")) {
+            session.onMessage(message);
+        }
+        connection.notify(new GameNotification.GuildChanged(new GuildEvent.EstatesOpened(GuildEstate.MOUNT_PARKS)));
+        assertThat(sink.last()).isEqualTo("gUF");
+        session.onDisconnected();
+
+        assertThat(guildParks.calls).containsExactly("welcome", "use 176", "buy 785000", "price 1000000", "close",
+                "travel 8743", "leave");
+        assertThat(guildHouses.calls).containsExactly("query", "share", "grant 10", "unshare", "travel 68");
+        assertThat(mounts.calls).contains("remove 320");
+    }
+
+    @Test
     void mountsAndPublicMountPark() {
         Mount mount = new Mount(new MountId(7), CRA.id(), new MountModel(3, "Dragodinde Ebène", 7808,
                 List.of(new ItemEffect(125, 1, 50), new ItemEffect(119, 1, 80))), "Fulgur", Gender.FEMALE, 50, 600,
                 MountPlace.EQUIPPED, OptionalInt.empty(), false);
         mounts.equipped = Optional.of(new MountSheet(mount, 500, 700));
         mounts.park = Optional.of(new MountPark(8743, 605, 5, 567, Map.of()));
+        guildParks.sign = mounts.park.map(park -> new ParkSign(park, Optional.empty(), 0));
         mounts.share = new ExperienceShare(10);
         GameSession session = session(Optional.of(CRA), true);
         session.onConnected();
@@ -1581,6 +1612,7 @@ class GameSessionTest {
                 .startsWith("Re+7:3:10,20,,,,,,,,,,,,::").contains(":12:0:").endsWith(":-1,20:1:-1");
         BreedingItem slapper = new BreedingItem(7761, BreedingItemKind.SLAPPER, 1500);
         mounts.park = Optional.of(new MountPark(8743, 605, 10, 567, Map.of()));
+        guildParks.sign = mounts.park.map(park -> new ParkSign(park, Optional.empty(), 0));
         mounts.parked = List.of(new MountSheet(mount, 500, 700));
         mounts.view = new MountUseCase.ParkView(
                 List.of(new ParkedMount(mount, 320, Orientation.SOUTH_WEST, "Alinea")),

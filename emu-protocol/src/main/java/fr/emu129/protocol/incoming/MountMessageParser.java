@@ -2,11 +2,14 @@ package fr.emu129.protocol.incoming;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.LongFunction;
 
-/** Lit les messages des dragodindes (Rd, Rn, Rr, Rx, Rf, Rc, Rp) et de l'étable (Efm, Efr, Eff, Efc, EfF). */
+/** Lit les messages des dragodindes (Rd, Rn, Rr, Rx, Rf, Rc, Rp), de la
+ * vente des enclos (Rb, Rs, Rv, Ro) et de l'étable (Efm, Efr, Eff, Efc, EfF). */
 final class MountMessageParser {
 
-    private static final Set<String> PREFIXES = Set.of("Rd", "Rn", "Rr", "Rx", "Rf", "Rp", "Rc", "Ef");
+    private static final Set<String> PREFIXES = Set.of("Rd", "Rn", "Rr", "Rx", "Rf", "Rp", "Rc", "Rb", "Rs", "Rv",
+            "Ro", "Ef");
 
     private MountMessageParser() {
     }
@@ -30,9 +33,21 @@ final class MountMessageParser {
             case "Rp" -> Numbers.parseLong(body)
                     .<ClientMessage>map(GameRequest.MountRequest.ParkedDescription::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "actor id is not a number"));
+            case "Rb" -> parsePrice(raw, body, GameRequest.MountRequest.ParkPurchase::new);
+            case "Rs" -> parsePrice(raw, body, GameRequest.MountRequest.ParkPriceChange::new);
+            case "Rv" -> new GameRequest.MountRequest.ParkSaleClose();
+            case "Ro" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.MountRequest.LaidObjectRemoval::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "cell is not a number"));
             case "Ef" -> parseStorage(raw, body);
             default -> new ClientMessage.Unknown(raw);
         };
+    }
+
+    private static ClientMessage parsePrice(String raw, String body, LongFunction<ClientMessage> request) {
+        Optional<Long> price = Numbers.parseLong(body);
+        return price.isPresent() ? request.apply(price.get())
+                : new ClientMessage.Malformed(raw, "price is not a number");
     }
 
     /** Efm départ|arrivée|id, Efr lieu|id|nom, Eff lieu|id, Efc lieu|id ou EfF lieu|id|nourriture|quantité. */

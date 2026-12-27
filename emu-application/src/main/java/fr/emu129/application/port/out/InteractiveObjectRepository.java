@@ -1,5 +1,6 @@
 package fr.emu129.application.port.out;
 
+import java.util.List;
 import java.util.Optional;
 
 import fr.emu129.domain.world.Skill;
@@ -11,4 +12,7 @@ public interface InteractiveObjectRepository {
     Optional<Integer> findTypeOfGraphic(int gfxId);
 
     Optional<Skill> findSkill(int skillId);
+
+    /** Les compétences qui s'exercent sur ce type d'objet, par numéro. */
+    List<Skill> findSkillsOn(int objectTypeId);
 }

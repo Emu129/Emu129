@@ -15,6 +15,7 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryAuctionRepository;
 import fr.emu129.application.fake.InMemoryBankRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryGuildRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryLaidObjectRepository;
@@ -22,6 +23,7 @@ import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMountBagRepository;
 import fr.emu129.application.fake.InMemoryMountCatalog;
 import fr.emu129.application.fake.InMemoryMountRepository;
+import fr.emu129.application.fake.InMemoryOwnedParks;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
@@ -33,6 +35,7 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.auction.AuctionListing;
@@ -94,10 +97,12 @@ class MountServiceTest {
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
             new RecordingEventPublisher(), characters, new MapPosition(PARK_MAP, 311));
     private final InMemoryMountBagRepository bags = new InMemoryMountBagRepository();
+    private final ParkAccess access = new ParkAccess(new InMemoryOwnedParks(),
+            new GuildDirectory(new InMemoryGuildRepository(), characters, new FixedExperience(), 1));
     private final MountService mounts = new MountService(presence, mountRepository, catalog,
             new InMemoryItemTemplates().save(EBONY_CERTIFICATE, PET), inventories, bank, auctions, bags,
             new SplittableRandom(3), new Paddocks(presence, maps, characters, mountRepository, catalog,
-            new InMemoryLaidObjectRepository(), new SplittableRandom(4), new TestClock()), new TestClock());
+            new InMemoryLaidObjectRepository(), new SplittableRandom(4), new TestClock()), access, new TestClock());
     private final RecordingConnection riderConnection = new RecordingConnection();
     private final RecordingConnection neighbourConnection = new RecordingConnection();
     private final PlayerCharacter rider;

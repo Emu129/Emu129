@@ -9,13 +9,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Predicate;
 
 import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.InventoryRepository;
-import fr.emu129.application.port.out.RestPlaceRepository;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.account.AccountId;
@@ -41,7 +41,7 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
     private final Spellbooks spellbooks;
     private final Optional<Jobs> jobs;
     private final Clock clock;
-    private final RestPlaceRepository restPlaces;
+    private final Predicate<PlayerCharacter> comfort;
 
     /**
      * @param bonuses bonus du personnage : équipement, dragodinde chevauchée, métiers
@@ -57,14 +57,14 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
     public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
                                   Inventories bonuses, DomainEventPublisher events, Spellbooks spellbooks,
                                   Optional<Jobs> jobs, Clock clock) {
-        this(characters, inventories, bonuses, events, spellbooks, jobs, clock, mapId -> false);
+        this(characters, inventories, bonuses, events, spellbooks, jobs, clock, character -> false);
     }
 
-    /** @param restPlaces où l'énergie revient deux fois plus vite pendant une déconnexion */
+    /** @param comfort vrai si le personnage est là où l'énergie revient deux fois plus vite pendant une déconnexion */
     public SelectCharacterService(CharacterRepository characters, InventoryRepository inventories,
                                   Inventories bonuses, DomainEventPublisher events, Spellbooks spellbooks,
-                                  Optional<Jobs> jobs, Clock clock, RestPlaceRepository restPlaces) {
-        this.restPlaces = Objects.requireNonNull(restPlaces, "restPlaces");
+                                  Optional<Jobs> jobs, Clock clock, Predicate<PlayerCharacter> comfort) {
+        this.comfort = Objects.requireNonNull(comfort, "comfort");
         this.bonuses = Objects.requireNonNull(bonuses, "bonuses");
         this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.clock = Objects.requireNonNull(clock, "clock");
@@ -97,7 +97,7 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
         long minutes = characters.findRestStart(saved.id())
                 .map(since -> Duration.between(since, clock.instant()).toMinutes()).orElse(0L);
         Energy energy = saved.energy().plus(
-                restPlaces.isComfortable(saved.position().mapId()) ? minutes * COMFORTABLE_REST : minutes);
+                comfort.test(saved) ? minutes * COMFORTABLE_REST : minutes);
         if (energy.equals(saved.energy())) {
             return saved;
         }

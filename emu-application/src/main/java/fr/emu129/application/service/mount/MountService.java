@@ -61,10 +61,13 @@ import fr.emu129.domain.mount.Pregnancy;
 import fr.emu129.domain.mount.WildMount;
 
 /**
- * Dragodindes comme en 1.29 : l'enclos public garde à l'étable les dragodindes de chacun, les range dans des
+ * Dragodindes comme en 1.29 : un enclos garde à l'étable les dragodindes de chacun, les range dans des
  * certificats (des objets qui s'échangent) et les équipe ; la dragodinde équipée se monte dès le niveau 60 et
  * donne alors ses bonus, et elle prend une part de l'expérience de combat de son cavalier. En liberté dans l'enclos,
  * elle s'élève avec les objets qui s'y trouvent (voir {@link Paddocks}).
+ *
+ * <p>Une étable est propre à son enclos. Quand un enclos de guilde se ferme à un joueur, celles de ses dragodindes qui
+ * y sont restées le rejoignent à la prochaine étable qu'il ouvre.
  */
 public final class MountService implements MountUseCase {
 
@@ -92,6 +95,7 @@ public final class MountService implements MountUseCase {
     private final MountBagRepository bags;
     private final RandomGenerator random;
     private final Paddocks paddocks;
+    private final ParkAccess access;
     private final Clock clock;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
     /** Étable ouverte par chaque personnage : la carte de son enclos. */
@@ -100,7 +104,7 @@ public final class MountService implements MountUseCase {
     public MountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
                         ItemTemplateRepository templates, Inventories inventories, BankRepository bank,
                         AuctionRepository auctions, MountBagRepository bags, RandomGenerator random,
-                        Paddocks paddocks, Clock clock) {
+                        Paddocks paddocks, ParkAccess access, Clock clock) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.mounts = Objects.requireNonNull(mounts, "mounts");
         this.catalog = Objects.requireNonNull(catalog, "catalog");
@@ -111,6 +115,7 @@ public final class MountService implements MountUseCase {
         this.bags = Objects.requireNonNull(bags, "bags");
         this.random = Objects.requireNonNull(random, "random");
         this.paddocks = Objects.requireNonNull(paddocks, "paddocks");
+        this.access = Objects.requireNonNull(access, "access");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
 
@@ -139,14 +144,69 @@ public final class MountService implements MountUseCase {
         int mapId = found.get().mapId();
         Optional<MountPark> park = catalog.findPark(mapId);
         if (park.isEmpty()) {
-            return new ParkOpening.Refused("no public mount park on map " + mapId);
+            return new ParkOpening.Refused("no mount park on map " + mapId);
         }
+        Optional<MountMessage> refusal = access.refusal(characterId, park.get());
+        if (refusal.isPresent()) {
+            notify(characterId, new MountNotice.Told(refusal.get()));
+            return new ParkOpening.Refused("mount park " + mapId + " refused: " + refusal.get());
+        }
+        gatherStranded(characterId, park.get());
         openParks.put(characterId, mapId);
         assistBirths(characterId, park.get(), Stream.concat(mounts.findStabled(characterId, mapId).stream(),
                 parked(characterId, mapId).stream()).toList());
         fillBlankCertificates(characterId);
         return new ParkOpening.Opened(park.get(), sheets(mounts.findStabled(characterId, mapId)),
-                sheets(parked(characterId, mapId)), sheets(certified(characterId)), count(found.get(), park.get()));
+                sheets(shownParked(characterId, park.get())), sheets(certified(characterId)),
+                count(found.get(), park.get()));
+    }
+
+    /** Ses dragodindes restées dans des enclos qui lui sont fermés le rejoignent à l'étable qu'il ouvre. */
+    private void gatherStranded(CharacterId owner, MountPark opened) {
+        List<Mount> stranded = mounts.findLeftInParks(owner).stream()
+                .filter(mount -> mount.parkMapId().orElseThrow() != opened.mapId() && isStranded(mount)).toList();
+        stranded.forEach(mount -> returnToStable(mount, opened));
+        if (!stranded.isEmpty()) {
+            inform(owner, stranded.size() == 1
+                    ? "La dragodinde que tu avais laissée dans un enclos de guilde t'attend dans cette étable."
+                    : "Les " + stranded.size() + " dragodindes que tu avais laissées dans des enclos de guilde "
+                            + "t'attendent dans cette étable.");
+        }
+    }
+
+    /** Elle est dans un enclos dont son propriétaire ne peut plus ouvrir l'étable. */
+    private boolean isStranded(Mount mount) {
+        return catalog.findPark(mount.parkMapId().orElseThrow())
+                .filter(park -> access.opensTo(mount.owner(), park)).isEmpty();
+    }
+
+    private Mount returnToStable(Mount mount, MountPark park) {
+        if (mount.place() == MountPlace.PARK) {
+            paddocks.release(mount);
+        }
+        Mount stabled = mount.stabledIn(park.mapId(), mount.owner());
+        mounts.update(stabled);
+        return stabled;
+    }
+
+    /** L'enclos change de guilde : les dragodindes en liberté rentrent à l'étable, et leurs propriétaires le savent. */
+    synchronized void empty(MountPark park) {
+        mounts.findParked(park.mapId()).forEach(mount -> {
+            returnToStable(mount, park);
+            notify(mount.owner(), new MountNotice.Told(MountMessage.STABLED_BY_SALE, mount.name()));
+        });
+    }
+
+    /** Il a quitté sa guilde : ses dragodindes ne restent pas en liberté dans les enclos qu'elle garde. */
+    synchronized void leaveGuildParks(CharacterId owner) {
+        List<Mount> leaving = mounts.findLeftInParks(owner).stream()
+                .filter(mount -> mount.place() == MountPlace.PARK && isStranded(mount)).toList();
+        leaving.forEach(mount -> catalog.findPark(mount.parkMapId().orElseThrow())
+                .ifPresent(park -> returnToStable(mount, park)));
+        if (!leaving.isEmpty()) {
+            inform(owner, "Tes dragodindes ont quitté les enclos de la guilde : tu les retrouveras dans la prochaine "
+                    + "étable que tu ouvriras.");
+        }
     }
 
     /**
@@ -242,6 +302,21 @@ public final class MountService implements MountUseCase {
         return mounts.findParked(mapId).stream().filter(mount -> mount.owner().equals(owner)).toList();
     }
 
+    /** Celles qu'il voit dans l'enclos depuis l'étable : les siennes, et toutes s'il s'occupe de celles des autres. */
+    private List<Mount> shownParked(CharacterId viewer, MountPark park) {
+        return access.managesOthersIn(viewer, park) ? mounts.findParked(park.mapId()) : parked(viewer, park.mapId());
+    }
+
+    /** Les places prises dans l'enclos : chacun a les siennes dans un enclos public, une guilde se les partage. */
+    private int placesTakenIn(CharacterId owner, MountPark park) {
+        return park.isPublic() ? parked(owner, park.mapId()).size() : mounts.findParked(park.mapId()).size();
+    }
+
+    /** Ce qui se trouve dans un enclos, où que soit celui qui regarde. */
+    synchronized ParkView lookAt(MountPark park) {
+        return new ParkView(paddocks.mountsOn(park.mapId()), paddocks.objectsOn(park.mapId()));
+    }
+
     @Override
     public synchronized ParkView lookAtPark(CharacterId characterId) {
         return presence.find(characterId)
@@ -271,7 +346,13 @@ public final class MountService implements MountUseCase {
 
     @Override
     public synchronized MoveResult move(CharacterId characterId, MountPlace from, MountPlace to, MountId mountId) {
-        Optional<Mount> found = inOpenPark(characterId).flatMap(player -> findIn(characterId, from, mountId));
+        Optional<OnlinePlayer> player = inOpenPark(characterId);
+        Optional<Mount> others = from == MountPlace.PARK && to == MountPlace.STABLE
+                ? player.flatMap(manager -> mountOfAnother(manager, mountId)) : Optional.empty();
+        if (others.isPresent()) {
+            return stableForOwner(player.orElseThrow(), others.get());
+        }
+        Optional<Mount> found = player.flatMap(present -> findIn(characterId, from, mountId));
         if (found.isEmpty() || from == to) {
             return MoveResult.REFUSED;
         }
@@ -319,6 +400,36 @@ public final class MountService implements MountUseCase {
         return MoveResult.MOVED;
     }
 
+    /** Une dragodinde en liberté sur sa carte, que sa guilde lui permet de gérer sans qu'elle soit à lui. */
+    private Optional<Mount> mountOfAnother(OnlinePlayer manager, MountId mountId) {
+        CharacterId managerId = manager.character().id();
+        return catalog.findPark(manager.mapId()).filter(park -> access.managesOthersIn(managerId, park))
+                .flatMap(park -> mounts.findById(mountId))
+                .filter(mount -> mount.isParkedIn(manager.mapId()) && !mount.owner().equals(managerId));
+    }
+
+    /** Il remet la dragodinde d'un autre membre à l'étable de son propriétaire, qui en est prévenu. */
+    private MoveResult stableForOwner(OnlinePlayer manager, Mount mount) {
+        CharacterId managerId = manager.character().id();
+        CharacterId owner = mount.owner();
+        MountPark park = catalog.findPark(manager.mapId()).orElseThrow();
+        if (mounts.findStabled(owner, park.mapId()).size() >= MountPark.STABLE_CAPACITY) {
+            tellFull(managerId, MountMessage.STABLE_FULL);
+            return MoveResult.REFUSED;
+        }
+        Mount stabled = returnToStable(mount, park);
+        notify(managerId, new MountNotice.Left(MountPlace.PARK, mount.id()));
+        tellCounts(managerId);
+        notify(owner, new MountNotice.Told(MountMessage.STABLED_BY_GUILDMATE, mount.name(), paddocks.placeOf(park),
+                manager.character().name().value()));
+        if (inOpenPark(owner).filter(present -> present.mapId() == park.mapId()).isPresent()) {
+            notify(owner, new MountNotice.Left(MountPlace.PARK, mount.id()));
+            notify(owner, new MountNotice.Arrived(MountPlace.STABLE, sheet(stabled)));
+            tellCounts(owner);
+        }
+        return MoveResult.MOVED;
+    }
+
     /** Une dragodinde chargée ne quitte pas son cavalier ; il en est prévenu. */
     private boolean isLoaded(CharacterId owner, Mount mount) {
         if (bags.load(mount.id()).items().isEmpty()) {
@@ -333,7 +444,7 @@ public final class MountService implements MountUseCase {
             case EQUIPPED -> true;
             case STABLE -> mounts.findStabled(owner, parkMapId).size() < MountPark.STABLE_CAPACITY
                     || tellFull(owner, MountMessage.STABLE_FULL);
-            case PARK -> parked(owner, parkMapId).size() < catalog.findPark(parkMapId).map(MountPark::size).orElse(0)
+            case PARK -> catalog.findPark(parkMapId).filter(park -> placesTakenIn(owner, park) < park.size()).isPresent()
                     || tellFull(owner, MountMessage.PARK_FULL);
             case CERTIFICATE -> templates.findById(mount.model().certificateTemplateId()).isPresent();
         };
@@ -381,10 +492,12 @@ public final class MountService implements MountUseCase {
         return true;
     }
 
-    /** Le personnage, s'il est encore devant l'enclos dont il a ouvert l'étable. */
+    /** Le personnage, s'il est encore devant l'enclos dont il a ouvert l'étable et qu'elle ne s'est pas fermée à lui. */
     private Optional<OnlinePlayer> inOpenPark(CharacterId characterId) {
         Integer parkMapId = openParks.get(characterId);
-        return presence.find(characterId).filter(player -> parkMapId != null && player.mapId() == parkMapId);
+        return presence.find(characterId).filter(player -> parkMapId != null && player.mapId() == parkMapId)
+                .filter(player -> catalog.findPark(parkMapId).filter(park -> access.opensTo(characterId, park))
+                        .isPresent());
     }
 
     private Optional<Mount> findIn(CharacterId owner, MountPlace place, MountId mountId) {
@@ -471,7 +584,7 @@ public final class MountService implements MountUseCase {
         CharacterId characterId = player.character().id();
         AccountId accountId = player.character().accountId();
         return new MountStorageCounts(mounts.findStabled(characterId, park.mapId()).size(),
-                parked(characterId, park.mapId()).size(), park.size(),
+                placesTakenIn(characterId, park), park.size(),
                 countCertificates(inventories.of(characterId)), countCertificates(bank.load(accountId).items()),
                 Math.toIntExact(auctions.findBySeller(accountId).stream()
                         .filter(listing -> listing.template().typeId() == CERTIFICATE_TYPE).count()));
@@ -505,7 +618,8 @@ public final class MountService implements MountUseCase {
 
     @Override
     public Optional<MountSheet> describeParked(CharacterId characterId, MountId mountId) {
-        return presence.find(characterId).flatMap(player -> parkedMount(characterId, player.mapId(), mountId))
+        return presence.find(characterId).flatMap(player -> parkedMount(characterId, player.mapId(), mountId)
+                        .or(() -> mountOfAnother(player, mountId)))
                 .map(this::sheet);
     }
 
@@ -642,14 +756,49 @@ public final class MountService implements MountUseCase {
         return true;
     }
 
+    @Override
+    public synchronized void removeLaidObject(CharacterId characterId, int cellId) {
+        presence.find(characterId).filter(player -> !player.fighting())
+                .flatMap(player -> catalog.findPark(player.mapId())).ifPresent(park -> {
+                    if (park.isPublic()) {
+                        notify(characterId, new MountNotice.Told(MountMessage.PUBLIC_PARK_UNCHANGEABLE));
+                    } else {
+                        pickUp(characterId, park, cellId);
+                    }
+                });
+    }
+
+    /** Vrai, et il en est prévenu, s'il n'a pas le droit d'arranger cet enclos de guilde. */
+    private boolean isArrangingRefused(CharacterId characterId, MountPark park) {
+        Optional<MountMessage> refusal = park.isPublic() ? Optional.empty()
+                : access.arrangingRefusal(characterId, park);
+        refusal.ifPresent(message -> notify(characterId, new MountNotice.Told(message)));
+        return refusal.isPresent();
+    }
+
+    /** Vrai, et il en est prévenu, s'il ne peut plus poser d'objet dans cet enclos. */
+    private boolean isFullyArranged(CharacterId characterId, MountPark park) {
+        if (park.isPublic() && paddocks.countObjectsOf(characterId, park) >= MountPark.LAID_OBJECTS_PER_PLAYER) {
+            inform(characterId, "Tu as déjà posé " + MountPark.LAID_OBJECTS_PER_PLAYER
+                    + " objets d'élevage dans cet enclos.");
+            return true;
+        }
+        if (!park.isPublic() && paddocks.countLaidObjects(park) >= park.maxLaidObjects()) {
+            inform(characterId, "Cet enclos contient déjà ses " + park.maxLaidObjects() + " objets d'élevage.");
+            return true;
+        }
+        return false;
+    }
+
     private void lay(CharacterId characterId, MountPark park, Item item, BreedingItem breedingItem, int cellId) {
+        if (isArrangingRefused(characterId, park)) {
+            return;
+        }
         if (!paddocks.hasRoomAt(park, cellId)) {
             inform(characterId, "Impossible de poser cet objet ici : choisis une case libre de l'enclos.");
             return;
         }
-        if (paddocks.countObjectsOf(characterId, park) >= MountPark.LAID_OBJECTS_PER_PLAYER) {
-            inform(characterId, "Tu as déjà posé " + MountPark.LAID_OBJECTS_PER_PLAYER
-                    + " objets d'élevage dans cet enclos.");
+        if (isFullyArranged(characterId, park)) {
             return;
         }
         Inventory inventory = inventories.of(characterId);
@@ -662,12 +811,15 @@ public final class MountService implements MountUseCase {
     }
 
     private void pickUp(CharacterId characterId, MountPark park, int cellId) {
+        if (isArrangingRefused(characterId, park)) {
+            return;
+        }
         Optional<LaidObject> object = paddocks.objectAt(park, cellId);
         if (object.isEmpty()) {
             inform(characterId, "Il n'y a pas d'objet d'élevage sur cette case.");
         } else if (object.get().owner().isEmpty()) {
             notify(characterId, new MountNotice.Told(MountMessage.PUBLIC_PARK_UNCHANGEABLE));
-        } else if (!object.get().belongsTo(characterId)) {
+        } else if (park.isPublic() && !object.get().belongsTo(characterId)) {
             inform(characterId, "Cet objet d'élevage n'est pas à toi.");
         } else {
             ItemTemplate template = templates.findById(object.get().item().templateId()).orElseThrow();

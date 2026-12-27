@@ -16,7 +16,7 @@ import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountStorageCounts;
 
 /**
- * Dragodindes : l'enclos public (étable, certificats), la dragodinde équipée, la monter et en descendre, la
+ * Dragodindes : les enclos (étable, certificats), la dragodinde équipée, la monter et en descendre, la
  * part d'expérience qu'on lui donne.
  */
 public interface MountUseCase {
@@ -24,7 +24,7 @@ public interface MountUseCase {
     /** Sa dragodinde équipée et la part d'expérience qu'il lui donne, à envoyer à l'entrée en jeu. */
     Status status(CharacterId characterId);
 
-    /** L'enclos public de la carte où il se trouve. */
+    /** L'enclos de la carte où il se trouve. */
     Optional<MountPark> parkHere(CharacterId characterId);
 
     /** Ouvre l'étable de l'enclos de sa carte : il y voit ses dragodindes. */
@@ -48,11 +48,14 @@ public interface MountUseCase {
     /** Une de ses dragodindes en liberté sur sa carte répond à son attitude. */
     void callParkedMount(CharacterId characterId, int emoteId);
 
-    /** La fiche d'une de ses dragodindes en liberté sur sa carte. */
+    /** La fiche d'une dragodinde en liberté sur sa carte : la sienne, ou celle d'un autre s'il en a le droit. */
     Optional<MountSheet> describeParked(CharacterId characterId, MountId mountId);
 
     /** Pose un objet d'élevage de son sac dans l'enclos, ou en récupère un ; faux si l'objet n'y sert pas. */
     boolean useBreedingItem(CharacterId characterId, long itemId, OptionalInt cellId);
+
+    /** Reprend un objet d'élevage de l'enclos de sa guilde, depuis le menu de l'objet. */
+    void removeLaidObject(CharacterId characterId, int cellId);
 
     /** Nourrit sa dragodinde équipée ; faux si elle ou l'aliment n'est pas là. */
     boolean feedEquipped(CharacterId characterId, long foodId, int quantity);

@@ -8,6 +8,7 @@ import fr.emu129.application.port.in.guild.TaxCollectorCount;
 import fr.emu129.application.port.in.guild.TaxCollectorSheet;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.guild.GuildEstate;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.guild.GuildRights;
 import fr.emu129.domain.guild.TaxCollectorId;
@@ -15,6 +16,13 @@ import fr.emu129.domain.guild.TaxCollectorName;
 
 /** Ce que le client d'un joueur apprend de sa guilde sans l'avoir demandé. */
 public sealed interface GuildEvent {
+
+    /** Une potion ouvre la fenêtre de guilde à ses enclos ou à ses maisons. */
+    record EstatesOpened(GuildEstate estate) implements GuildEvent {
+        public EstatesOpened {
+            Objects.requireNonNull(estate, "estate");
+        }
+    }
 
     /** La fenêtre de création s'ouvre. */
     record CreationOpened() implements GuildEvent {

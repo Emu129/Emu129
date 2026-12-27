@@ -141,6 +141,11 @@ final class FakeMountUseCase implements MountUseCase {
     }
 
     @Override
+    public void removeLaidObject(CharacterId characterId, int cellId) {
+        calls.add("remove " + cellId);
+    }
+
+    @Override
     public boolean free(CharacterId characterId) {
         calls.add("free");
         return true;

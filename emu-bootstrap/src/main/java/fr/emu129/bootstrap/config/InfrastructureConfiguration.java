@@ -59,6 +59,7 @@ import fr.emu129.infrastructure.persistence.JdbcMountCatalog;
 import fr.emu129.infrastructure.persistence.JdbcMountRepository;
 import fr.emu129.infrastructure.persistence.JdbcNpcRepository;
 import fr.emu129.infrastructure.persistence.JdbcOwnedHouseRepository;
+import fr.emu129.infrastructure.persistence.JdbcOwnedParkRepository;
 import fr.emu129.infrastructure.persistence.JdbcPhoenixStatueRepository;
 import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
@@ -277,6 +278,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcOwnedHouseRepository ownedHouseRepository(JdbcClient jdbc) {
         return new JdbcOwnedHouseRepository(jdbc);
+    }
+
+    @Bean
+    JdbcOwnedParkRepository ownedParkRepository(JdbcClient jdbc) {
+        return new JdbcOwnedParkRepository(jdbc);
     }
 
     @Bean

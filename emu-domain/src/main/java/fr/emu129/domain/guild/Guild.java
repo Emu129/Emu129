@@ -24,6 +24,7 @@ public record Guild(GuildId id, GuildName name, GuildEmblem emblem, long experie
     private static final int BASE_HIRE_COST = 1000;
     private static final int HIRE_COST_PER_LEVEL = 10;
     private static final int LEVELS_PER_PARK = 10;
+    private static final int LEVELS_PER_HOUSE = 10;
     /** Lettres, espaces, apostrophes et tirets, de 3 à 20 caractères : ce que la fenêtre du client laisse écrire. */
     private static final String RANK_NAME = "[\\p{L} '\\-]{3,20}";
 
@@ -47,6 +48,11 @@ public record Guild(GuildId id, GuildName name, GuildEmblem emblem, long experie
 
     public static int maxParksAt(int level) {
         return level / LEVELS_PER_PARK;
+    }
+
+    /** Maisons que ses membres peuvent partager avec elle. */
+    public static int maxHousesAt(int level) {
+        return level / LEVELS_PER_HOUSE;
     }
 
     /** Kamas que coûte la pose d'un percepteur. */

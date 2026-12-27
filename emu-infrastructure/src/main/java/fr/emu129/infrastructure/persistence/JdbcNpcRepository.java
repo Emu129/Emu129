@@ -139,6 +139,14 @@ public final class JdbcNpcRepository implements NpcRepository {
                 (row, rowNumber) -> new AnswerAction.GiveExperience(row.getLong("experience")), id));
         actions.addAll(jdbc.query("SELECT spell_id FROM dialog_answer_spells WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.LearnSpell(row.getInt("spell_id")), id));
+        Map<Integer, Integer> breedSpells = new HashMap<>();
+        jdbc.query("SELECT breed_id, spell_id FROM dialog_answer_breed_spells WHERE answer_id = ?",
+                row -> {
+                    breedSpells.put(row.getInt("breed_id"), row.getInt("spell_id"));
+                }, id);
+        if (!breedSpells.isEmpty()) {
+            actions.add(new AnswerAction.LearnBreedSpell(breedSpells));
+        }
         actions.addAll(jdbc.query("SELECT map_id FROM dialog_answer_compasses WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.PointCompass(row.getInt("map_id")), id));
         actions.addAll(jdbc.query("SELECT npc_template_id FROM dialog_answer_soul_deliveries WHERE answer_id = ?",
@@ -175,6 +183,11 @@ public final class JdbcNpcRepository implements NpcRepository {
         actions.addAll(jdbc.query("SELECT service FROM dialog_answer_services WHERE answer_id = ?",
                 (row, rowNumber) -> switch (row.getString("service")) {
                     case "OPEN_BANK" -> new AnswerAction.OpenBank();
+                    case "FORGET_SPELL" -> new AnswerAction.ForgetSpell();
+                    case "RESET_CHARACTERISTICS" -> new AnswerAction.Reset(AnswerAction.Reset.Kind.CHARACTERISTICS);
+                    case "RESET_HIGH_CHARACTERISTICS" ->
+                            new AnswerAction.Reset(AnswerAction.Reset.Kind.HIGH_CHARACTERISTICS);
+                    case "RESET_SPELLS" -> new AnswerAction.Reset(AnswerAction.Reset.Kind.SPELLS);
                     default -> throw new IllegalStateException("Unknown dialog service " + row.getString("service"));
                 },
                 id));
@@ -194,10 +207,10 @@ public final class JdbcNpcRepository implements NpcRepository {
 
     private Optional<AnswerAction> findCost(int answerId) {
         List<DialogPassage.RequiredItem> items = jdbc.query("""
-                SELECT item_template_id, quantity, consumed
+                SELECT item_template_id, quantity, consumed, from_level
                 FROM dialog_answer_cost_items WHERE answer_id = ? ORDER BY item_template_id""",
                 (row, rowNumber) -> new DialogPassage.RequiredItem(row.getInt("item_template_id"),
-                        row.getInt("quantity"), row.getInt("consumed") == 1),
+                        row.getInt("quantity"), row.getInt("consumed") == 1, row.getInt("from_level")),
                 answerId);
         return jdbc.query("""
                         SELECT kamas, unless_owned_item_id, refused_question_id, own_currency

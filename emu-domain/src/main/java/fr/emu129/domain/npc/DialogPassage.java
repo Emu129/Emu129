@@ -42,8 +42,15 @@ public record DialogPassage(int answerId, Toll toll, OptionalInt key, List<Requi
         SHOWN
     }
 
-    /** @param consumed faux si le gardien se contente de voir l'objet */
-    public record RequiredItem(int templateId, int quantity, boolean consumed) {
+    /**
+     * @param consumed  faux si le gardien se contente de voir l'objet
+     * @param fromLevel niveau à partir duquel il est demandé au joueur
+     */
+    public record RequiredItem(int templateId, int quantity, boolean consumed, int fromLevel) {
+
+        public RequiredItem(int templateId, int quantity, boolean consumed) {
+            this(templateId, quantity, consumed, 1);
+        }
 
         public RequiredItem {
             if (quantity <= 0) {

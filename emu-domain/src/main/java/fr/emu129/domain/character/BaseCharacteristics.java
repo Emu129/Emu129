@@ -80,6 +80,17 @@ public final class BaseCharacteristics {
         return of(scrolled, scrolled);
     }
 
+    /** Aucune caractéristique au-dessus de cette valeur. */
+    public BaseCharacteristics cappedAt(int highest) {
+        return of(capped(values, highest), capped(scrolled, highest));
+    }
+
+    private static Map<Characteristic, Integer> capped(Map<Characteristic, Integer> values, int highest) {
+        EnumMap<Characteristic, Integer> capped = new EnumMap<>(Characteristic.class);
+        values.forEach((characteristic, value) -> capped.put(characteristic, Math.min(value, highest)));
+        return capped;
+    }
+
     private static Map<Characteristic, Integer> sum(Map<Characteristic, Integer> values,
                                                     Characteristic characteristic, int amount) {
         EnumMap<Characteristic, Integer> sum = new EnumMap<>(Characteristic.class);

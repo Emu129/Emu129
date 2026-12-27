@@ -652,6 +652,10 @@ public sealed interface GameRequest extends ClientMessage {
     record SpellMove(int spellId, int position) implements GameRequest {
     }
 
+    /** SF sort : oublier ce sort chez un PNJ ; SF-1 : la fenêtre se ferme sans choix. */
+    record SpellForgetting(OptionalInt spellId) implements GameRequest {
+    }
+
     /** SR case : vider une case de la barre de sorts (Dofus Retro). */
     record SpellRemoval(int position) implements GameRequest {
     }

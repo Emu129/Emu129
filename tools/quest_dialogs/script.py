@@ -27,13 +27,16 @@ repeats = {}                    # quête : heures à attendre, une fois finie, p
 level_rewards = {}              # étape : [(niveau minimum, expérience, kamas)]
 currencies = {}                 # PNJ : objet qui lui sert de monnaie
 graded = {}                     # monstre : [caractéristiques de chaque grade]
+breed_spells = {}               # réponse : {classe: sort appris}
+# Objets demandés que la boutique vendait : aucun joueur ne peut encore se les procurer.
+shop_items = set()
 mingling = set()                # PNJ dont les nouveaux accueils se glissent parmi les anciens
 soul_powers = {}                # pierre d'âme vide : (chances sur 100, puissance)
 uncapturable = []               # monstres dont l'âme ne se capture pas
 fighters = []                   # (monstre, points de vie par niveau)
 PLAIN = {'then': None, 'start': None, 'complete': (), 'give': (), 'take': (), 'kamas': 0, 'earn': 0, 'unless': None,
          'refused': None, 'fight': (), 'go': None, 'raise_to': None, 'move_to': None, 'compass': None, 'leave_order': False,
-         'own': 0, 'matching': None, 'souls': None}
+         'own': 0, 'matching': None, 'souls': None, 'service': None}
 CRAFTED = ('SELECT item_template_id FROM skills WHERE item_template_id IS NOT NULL UNION '
            'SELECT item_template_id FROM skill_recipes')
 
@@ -92,15 +95,16 @@ def say_only(question, *replies):
 
 def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0, earn=0, unless=None, refused=None,
           fight=(), go=None, raise_to=None, move_to=None, compass=None, leave_order=False, own=0,
-          matching=None, souls=None, when=None):
+          matching=None, souls=None, service=None, when=None):
     """
     Effets d'une réponse, qui ferme le dialogue sauf si une question la suit (then).
 
-    give, take : [(objet, quantité)] ; kamas : prix ; earn : kamas donnés ; unless : objet qui, déjà porté, la fait
+    give, take : [(objet, quantité)], take acceptant un niveau à partir duquel l'objet est demandé ; kamas : prix ; earn : kamas donnés ; unless : objet qui, déjà porté, la fait
     refuser ; refused : question posée à qui ne peut pas payer ; fight : [(monstre, grade)] ; go : (carte, cellule) ;
     start : une quête, ou plusieurs dont la première jamais commencée commence ; raise_to : (camp, niveau d'alignement) ;
     leave_order : vrai pour quitter son ordre ;
     own : nombre de pièces à payer dans la monnaie du PNJ ; matching : monstre à combattre, au niveau du joueur ;
+    service : ce que le PNJ rend possible (FORGET_SPELL, RESET_CHARACTERISTICS…) ;
     souls : PNJ à qui l'on donne les pierres d'âme que ses quêtes demandent ;
     move_to : étape où passe la quête en cours ; compass : carte montrée à la boussole ; when : condition pour la
     proposer
@@ -110,7 +114,8 @@ def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0,
     effects[answer] = {'then': then, 'start': start, 'complete': tuple(complete), 'give': tuple(give),
                        'take': tuple(take), 'kamas': kamas, 'earn': earn, 'unless': unless, 'refused': refused,
                        'fight': tuple(fight), 'go': go, 'raise_to': raise_to, 'move_to': move_to, 'compass': compass,
-                       'leave_order': leave_order, 'own': own, 'matching': matching, 'souls': souls}
+                       'leave_order': leave_order, 'own': own, 'matching': matching, 'souls': souls,
+                       'service': service}
     if when:
         answer_conditions[answer] = when
 

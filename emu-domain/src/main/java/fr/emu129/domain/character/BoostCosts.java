@@ -39,6 +39,17 @@ public final class BoostCosts {
         return found;
     }
 
+    /** Ce qu'il a fallu de points de caractéristiques pour monter de from à to. */
+    public int between(Characteristic characteristic, int from, int to) {
+        int cost = 0;
+        for (int value = from; value < to;) {
+            Tier tier = tierFor(characteristic, value);
+            cost += tier.cost();
+            value += tier.gain();
+        }
+        return cost;
+    }
+
     /**
      * À partir de from points investis, cost points de caractéristiques donnent gain points.
      */

@@ -334,7 +334,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   en bout, sauf 177 (son PNJ n'est pas posé) et 187 (absente du client) : leurs dialogues viennent de
   `tools/generate_incarnam_quest_migration.py` (V57). Celles du monde et des deux cités ont leurs dialogues écrits dans
   `tools/quest_dialogs/`, dont `tools/generate_quest_dialogs_migration.py <groupe>` tire les migrations
-  V75, V83, V85, V88, V90, V91 et V92.
+  V75, V83, V85, V88, V90, V91, V92 et V93.
   Une quête peut se refaire après un délai (`quest_repeats`) : les Dopeuls des douze temples se combattent une fois par
   jour (23 h après la victoire), au grade qui convient au niveau du joueur. Ils rapportent expérience et kamas selon ce
   niveau (`quest_step_level_rewards`) et un doplon, monnaie propre à chaque maître (`npc_currencies`) contre laquelle il
@@ -346,6 +346,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   (cartes 10131 à 10138), ou se donne à qui demande ces âmes : Otomaï apprend où trouver le sort (440) puis réclame les
   trente-quatre récoltes et le Kralamoure de « L'éternelle moisson » (439), qui rapporte le Dofus Ocre. Le mentor de
   chaque classe envoie aussi visiter son temple (471).
+  Repartir de zéro (V93) : contre des doplons, les maîtres des temples font oublier un sort choisi par le joueur ou toutes
+  ses caractéristiques, parchemins compris, et apprennent le sort de dopeul de sa classe. Otomaï vend les mêmes oublis, et
+  un troisième qui garde 101 points partout, contre des reliques de plus en plus nombreuses selon le niveau et l'aide
+  apportée à ses confrères. En Incarnam, Risette le fait gratuitement jusqu'au niveau 30.
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
   récompense, quêtes de compte, conditions pour prendre une quête.

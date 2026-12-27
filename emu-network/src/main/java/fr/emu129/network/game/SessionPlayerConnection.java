@@ -232,6 +232,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new ChatResponse.InfoMessage(SPELL_POINTS_GAINED, String.valueOf(gained.points())));
             case GameNotification.SpellLevelForgotten forgotten -> sink.send(new ChatResponse.InfoMessage(
                     SPELL_LEVEL_FORGOTTEN, forgotten.level() + "~" + forgotten.points()));
+            case GameNotification.SpellForgettingOpened opened ->
+                    sink.send(new InGameResponse.SpellForgettingOpened());
             case GameNotification.ForbiddenOnMap forbidden ->
                     sink.send(new ChatResponse.InfoMessage(FORBIDDEN_ON_MAP, ""));
             case GameNotification.FireworkLaunched launched -> sink.send(new InGameResponse.FireworkLaunched(

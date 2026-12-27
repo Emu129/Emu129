@@ -1992,6 +1992,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** SF+ : la fenêtre « Oublier un sort » s'ouvre ; le client y montre les sorts de sa classe au-dessus du niveau 1. */
+    record SpellForgettingOpened() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "SF+";
+        }
+    }
+
     /** IC x|y : la boussole montre cette carte ; IC| : elle ne montre plus rien. */
     record CompassPointed(Optional<MapPoint> target) implements InGameResponse {
         @Override

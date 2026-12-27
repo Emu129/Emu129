@@ -23,12 +23,16 @@ import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.npc.AnswerAction;
 
 /**
  * Enregistre la progression d'un personnage, en jeu ou non, et la montre au joueur s'il est connecté.
  * Partagé par les cas d'usage qui touchent au niveau, aux points et aux sorts.
  */
 public final class Progressions {
+
+    /** Ce qui reste d'une caractéristique plus haute quand un joueur ne veut perdre aucun point de parchemin. */
+    private static final int KEPT_CHARACTERISTIC = 101;
 
     private final CharacterRepository characters;
     private final PresenceRegistry presence;
@@ -115,6 +119,46 @@ public final class Progressions {
             showSheet(id);
         });
         return reset;
+    }
+
+    /** Un PNJ lui permet de répartir de nouveau ses points. */
+    public void reset(CharacterId id, AnswerAction.Reset.Kind kind) {
+        if (kind == AnswerAction.Reset.Kind.SPELLS) {
+            resetSpells(id);
+            return;
+        }
+        find(id).map(character -> kind == AnswerAction.Reset.Kind.CHARACTERISTICS
+                ? character.withCharacteristicsForgotten()
+                : character.withCharacteristicsCappedAt(KEPT_CHARACTERISTIC, spellbooks.progressionOf(character).costs()))
+                .ifPresent(character -> {
+                    save(character);
+                    showSheet(id);
+                });
+    }
+
+    /**
+     * Fait oublier à ce joueur tous les niveaux d'un sort : il récupère les points de sorts qu'ils lui ont coûtés.
+     *
+     * @return faux si le sort lui est inconnu, ou est déjà au niveau 1
+     */
+    public boolean forgetSpell(CharacterId id, int spellId) {
+        Spellbook before = spellbooks.load(id);
+        Optional<Spellbook> after = before.forget(spellId);
+        Optional<PlayerCharacter> character = find(id);
+        if (after.isEmpty() || character.isEmpty()) {
+            return false;
+        }
+        int level = before.find(spellId).orElseThrow().level();
+        // Passer du niveau n - 1 au niveau n coûte n - 1 points.
+        int points = level * (level - 1) / 2;
+        spellbooks.save(id, after.get());
+        save(character.get().gainingPoints(0, points));
+        presence.find(id).ifPresent(player -> {
+            player.connection().notify(new GameNotification.SpellsChanged(after.get()));
+            player.connection().notify(new GameNotification.SpellLevelForgotten(level, points));
+        });
+        showSheet(id);
+        return true;
     }
 
     /**

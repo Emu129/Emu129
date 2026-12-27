@@ -146,6 +146,7 @@ import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.mount.Paddocks;
 import fr.emu129.application.service.npc.DialogConditions;
 import fr.emu129.application.service.npc.Passages;
+import fr.emu129.application.service.npc.SpellForgetting;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.quest.CityLoyalty;
 import fr.emu129.application.service.quest.Quests;
@@ -499,11 +500,14 @@ class ApplicationConfiguration {
                                       NpcRepository npcs, TeleportService teleport, Gifts gifts,
                                       BankRepository banks, Jobs jobs, Quests quests, Inventories inventories,
                                       CharacterQuestRepository progress, Allegiances allegiances,
-                                      Spellbooks spellbooks) {
-        return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks, Optional.of(jobs),
-                Optional.of(quests), Optional.of(new Passages(npcs, inventories, Clock.systemUTC())),
+                                      Spellbooks spellbooks, Progressions progressions) {
+        Passages passages = new Passages(npcs, inventories, Clock.systemUTC());
+        TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks,
+                Optional.of(jobs), Optional.of(quests), Optional.of(passages),
                 Optional.of(new DialogConditions(inventories, new Wearers(progress), allegiances, spellbooks)),
                 Optional.of(allegiances));
+        talk.resetWith(progressions::reset, new SpellForgetting(presence, progressions, passages));
+        return talk;
     }
 
     @Bean

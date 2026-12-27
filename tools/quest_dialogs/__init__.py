@@ -85,6 +85,26 @@ CREATE TABLE dialog_answer_soul_deliveries (
     npc_template_id INTEGER NOT NULL REFERENCES npc_templates (id)
 );
 """),
+    'resets': (('resets',), 'Oublier ses sorts et ses caractéristiques, services des temples (EMU129-197)', """\
+-- Objet demandé seulement à partir de ce niveau du joueur.
+ALTER TABLE dialog_answer_cost_items ADD COLUMN from_level INTEGER NOT NULL DEFAULT 1;
+-- FORGET_SPELL : le joueur choisit un sort à oublier, et paie alors le prix de la réponse.
+CREATE TABLE new_dialog_answer_services (
+    answer_id INTEGER     NOT NULL PRIMARY KEY REFERENCES dialog_answers (id),
+    service   VARCHAR(30) NOT NULL CHECK (service IN ('OPEN_BANK', 'FORGET_SPELL', 'RESET_CHARACTERISTICS',
+                                                      'RESET_HIGH_CHARACTERISTICS', 'RESET_SPELLS'))
+);
+INSERT INTO new_dialog_answer_services SELECT answer_id, service FROM dialog_answer_services;
+DROP TABLE dialog_answer_services;
+ALTER TABLE new_dialog_answer_services RENAME TO dialog_answer_services;
+-- Sort appris selon la classe du joueur.
+CREATE TABLE dialog_answer_breed_spells (
+    answer_id INTEGER NOT NULL REFERENCES dialog_answers (id),
+    breed_id  INTEGER NOT NULL CHECK (breed_id BETWEEN 1 AND 12),
+    spell_id  INTEGER NOT NULL REFERENCES spells (id),
+    PRIMARY KEY (answer_id, breed_id)
+);
+"""),
 }
 
 

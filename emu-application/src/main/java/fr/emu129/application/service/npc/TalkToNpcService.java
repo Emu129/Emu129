@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.game.TeleportResult;
@@ -64,6 +65,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private final Optional<Passages> passages;
     private final Optional<DialogConditions> conditions;
     private final Optional<Allegiances> allegiances;
+    private volatile BiConsumer<CharacterId, AnswerAction.Reset.Kind> resets = (character, kind) -> { };
+    private volatile Optional<SpellForgetting> forgetting = Optional.empty();
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
 
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
@@ -125,6 +128,15 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         this.banks = Objects.requireNonNull(banks, "banks");
     }
 
+    /**
+     * @param reset  rend à un joueur les points de ses caractéristiques ou de ses sorts
+     * @param spells laisse un joueur choisir un sort à oublier
+     */
+    public void resetWith(BiConsumer<CharacterId, AnswerAction.Reset.Kind> reset, SpellForgetting spells) {
+        this.resets = Objects.requireNonNull(reset, "reset");
+        this.forgetting = Optional.of(spells);
+    }
+
     @Override
     public DialogStep startDialog(CharacterId characterId, int npcActorId) {
         conversations.remove(characterId);
@@ -158,9 +170,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 .findFirst());
     }
 
-    /** Les effets de la réponse, dont le prix en monnaie du PNJ est compté dans la sienne. */
+    /** Les effets de la réponse, dont le prix est celui de ce joueur, compté dans la monnaie du PNJ. */
     private List<AnswerAction> actionsOf(NpcAnswer answer, OnlinePlayer player, int npcActorId) {
         return answer.actions().stream()
+                .map(action -> action instanceof AnswerAction.Pay cost
+                        ? cost.forLevel(player.character().level()) : action)
                 .map(action -> action instanceof AnswerAction.Pay cost && cost.ownCurrency() > 0
                         ? npcOn(player.mapId(), npcActorId).map(npc -> npcs.findCurrency(npc.template().id()))
                                 .filter(OptionalInt::isPresent)
@@ -198,6 +212,12 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         if (unpaid.isPresent()) {
             return refuse(player.get(), conversation.npcActorId(), unpaid.get());
         }
+        if (actions.stream().anyMatch(AnswerAction.ForgetSpell.class::isInstance)) {
+            conversations.remove(characterId);
+            forgetting.ifPresent(known -> known.open(characterId, actions.stream()
+                    .filter(AnswerAction.Pay.class::isInstance).map(AnswerAction.Pay.class::cast).findFirst()));
+            return new DialogStep.Ended();
+        }
         for (AnswerAction action : actions) {
             switch (action) {
                 case AnswerAction.AskQuestion next -> {
@@ -214,6 +234,9 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 case AnswerAction.StartFight fight -> {
                     conversations.remove(characterId);
                     return new DialogStep.FightRequested(fight.monsters());
+                }
+                case AnswerAction.ForgetSpell forget -> {
+                    // La fenêtre s'est ouverte plus haut, sans rien prendre au joueur.
                 }
                 case AnswerAction.EndDialog end -> {
                     conversations.remove(characterId);
@@ -274,6 +297,10 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     quests.ifPresent(known -> known.giveExperience(characterId, experience.amount()));
             case AnswerAction.LearnSpell spell ->
                     quests.ifPresent(known -> known.learnSpells(characterId, List.of(spell.spellId())));
+            case AnswerAction.LearnBreedSpell spells -> presence.find(characterId)
+                    .map(player -> spells.spellIdsByBreed().get(player.character().breed().id()))
+                    .ifPresent(spellId -> quests.ifPresent(known -> known.learnSpells(characterId, List.of(spellId))));
+            case AnswerAction.Reset reset -> resets.accept(characterId, reset.kind());
             case AnswerAction.JoinAlignment camp ->
                     allegiances.ifPresent(known -> known.join(characterId, camp.alignment()));
             case AnswerAction.RaiseAlignment raise ->
@@ -300,6 +327,12 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         conversations.remove(characterId);
     }
 
+    @Override
+    public void forgetSpell(CharacterId characterId, OptionalInt spellId) {
+        forgetting.ifPresent(known -> spellId.ifPresentOrElse(spell -> known.forgetSpell(characterId, spell),
+                () -> known.cancel(characterId)));
+    }
+
     /** Pose cette question, ou celle qui la remplace pour ce joueur. */
     private DialogStep ask(OnlinePlayer player, int npcActorId, int askedQuestionId) {
         int questionId = npcs.findQuestion(askedQuestionId).stream()
@@ -317,7 +350,10 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         int mapId = presence.find(characterId).map(OnlinePlayer::mapId).orElse(player.mapId());
         List<DialogPassage> offered = passages.map(known -> known.offeredTo(characterId, mapId, questionId))
                 .orElse(List.of());
+        boolean takesNoCurrency = npcOn(mapId, npcActorId)
+                .map(npc -> npcs.findCurrency(npc.template().id()).isEmpty()).orElse(true);
         List<Integer> replies = question.get().answers().stream()
+                .filter(answerId -> !takesNoCurrency || !asksForCurrency(answerId))
                 .filter(answerId -> !lacksFollower(characterId, answerId))
                 .filter(answerId -> concerns(player, question.get().conditionsOf(answerId)))
                 .toList();
@@ -334,6 +370,12 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private boolean concerns(OnlinePlayer player, ItemConditions asked) {
         OnlinePlayer current = presence.find(player.character().id()).orElse(player);
         return conditions.map(known -> known.areMetBy(current, asked)).orElse(true);
+    }
+
+    /** Une réponse payée dans la monnaie du PNJ ne se propose que chez ceux qui en ont une. */
+    private boolean asksForCurrency(int answerId) {
+        return npcs.findAnswer(answerId).stream().flatMap(answer -> answer.actions().stream())
+                .anyMatch(action -> action instanceof AnswerAction.Pay cost && cost.ownCurrency() > 0);
     }
 
     private boolean lacksFollower(CharacterId characterId, int answerId) {

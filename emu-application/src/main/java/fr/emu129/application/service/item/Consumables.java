@@ -51,6 +51,7 @@ public final class Consumables {
     private final MapRepository maps;
     private final RandomGenerator random;
     private BiConsumer<OnlinePlayer, List<SoulStone.Soul>> soulRelease = (player, souls) -> { };
+    private BiConsumer<CharacterId, Integer> looks = (characterId, gfxId) -> { };
 
     public Consumables(PresenceRegistry presence, Lives lives, Energies energies, Progressions progressions,
                        Spellbooks spellbooks, Jobs jobs, Inventories inventories, Gifts gifts,
@@ -74,6 +75,11 @@ public final class Consumables {
     /** @param release fait apparaître, là où se tient le joueur, les monstres d'une pierre d'âme */
     public void releaseSoulsWith(BiConsumer<OnlinePlayer, List<SoulStone.Soul>> release) {
         this.soulRelease = Objects.requireNonNull(release, "release");
+    }
+
+    /** @param change donne ce dessin à ce joueur */
+    public void changeLooksWith(BiConsumer<CharacterId, Integer> change) {
+        this.looks = Objects.requireNonNull(change, "change");
     }
 
     /** Ce qu'il advient de l'objet. */
@@ -141,6 +147,8 @@ public final class Consumables {
             case UseAction.ForgetJob forget -> jobs.of(character.id()).find(forget.jobId()).isPresent()
                     ? Verdict.USEFUL : Verdict.USELESS;
             case UseAction.StartBoost boost -> Verdict.USEFUL;
+            case UseAction.ChangeLook look -> player.appearance().morph().equals(OptionalInt.of(look.gfxId()))
+                    ? Verdict.USELESS : Verdict.USEFUL;
             case UseAction.LaunchFirework firework -> cell.isPresent() && cell.getAsInt() >= 0 ? Verdict.USEFUL
                     : Verdict.USELESS;
             case UseAction.Ranged ranged -> ranged.max() > 0 ? Verdict.USEFUL : Verdict.USELESS;
@@ -221,6 +229,7 @@ public final class Consumables {
                 Inventory inventory = inventories.of(id);
                 inventories.apply(id, inventory, inventory.startBoost(boost.template(), boost.effects()));
             }
+            case UseAction.ChangeLook look -> looks.accept(id, look.gfxId());
             case UseAction.ReleaseSouls released -> soulRelease.accept(player, released.souls());
             case UseAction.GiveItem gift -> gifts.giveItem(id, gift.templateId(), gift.quantity(), false);
             case UseAction.ReadDocument reading -> notify(id, new GameNotification.DocumentOpened(reading.document()));

@@ -75,6 +75,15 @@ public sealed interface UseAction {
         }
     }
 
+    /** Transforme celui qui la boit, jusqu'à sa déconnexion (potion de transformation). */
+    record ChangeLook(int gfxId) implements UseAction {
+        public ChangeLook {
+            if (gfxId <= 0) {
+                throw new IllegalArgumentException("Invalid look: " + gfxId);
+            }
+        }
+    }
+
     /** Ramène dans sa maison (Potion de Foyer). */
     record ReturnHome() implements UseAction {
     }

@@ -19,6 +19,7 @@ import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.world.Disguises;
 import fr.emu129.domain.world.Appearance;
 
 /**
@@ -149,12 +150,7 @@ public final class PlayerCommands {
         if (target.isEmpty()) {
             return error(name.orElseThrow() + " n'est pas en jeu.");
         }
-        OnlinePlayer changed = target.get().appearing(change.apply(target.get().appearance()));
-        presence.place(changed);
-        if (!changed.fighting()) {
-            GameNotification notification = new GameNotification.AppearanceChanged(changed.toActor());
-            presence.playersOn(changed.mapId()).forEach(player -> player.connection().notify(notification));
-        }
-        return success(changed.character().name().value() + " " + done + ".");
+        new Disguises(presence).change(target.get(), change);
+        return success(target.get().character().name().value() + " " + done + ".");
     }
 }

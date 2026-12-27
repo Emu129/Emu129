@@ -54,6 +54,36 @@ public sealed interface AnswerAction {
         }
     }
 
+    /**
+     * Le joueur change d'allure.
+     *
+     * @param gfxId dessin qu'il prend ; 0 pour retrouver le sien
+     */
+    record ChangeLook(int gfxId) implements Gift {
+
+        public ChangeLook {
+            if (gfxId < 0) {
+                throw new IllegalArgumentException("Invalid look: " + gfxId);
+            }
+        }
+    }
+
+    /**
+     * Le joueur tente sa chance. S'il gagne, il empoche son gain et la réponse continue avec l'effet suivant.
+     *
+     * @param oneIn        il gagne une fois sur ce nombre
+     * @param prize        kamas gagnés
+     * @param lostQuestion ce que lui dit le PNJ quand il perd
+     */
+    record Gamble(int oneIn, long prize, int lostQuestion) implements AnswerAction {
+
+        public Gamble {
+            if (oneIn <= 0 || prize < 0) {
+                throw new IllegalArgumentException("Invalid gamble: 1 in " + oneIn + " for " + prize);
+            }
+        }
+    }
+
     /** Le banquier ouvre le coffre du joueur ; le dialogue se ferme. */
     record OpenBank() implements AnswerAction {
     }

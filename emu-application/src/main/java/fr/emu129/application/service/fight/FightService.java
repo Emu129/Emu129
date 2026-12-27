@@ -215,6 +215,11 @@ public final class FightService implements FightUseCase {
         spoils.onMonstersDefeated(listener);
     }
 
+    /** Appelle listener pour chaque joueur battu par des monstres, avec leurs espèces (invocations exclues). */
+    public void onDefeat(BiConsumer<CharacterId, Set<Integer>> listener) {
+        spoils.onDefeat(listener);
+    }
+
     /** Viandes et objets de quête ne reviennent qu'aux joueurs qui en remplissent la condition. */
     public void checkDropsWith(DropConditions conditions) {
         spoils.checkDropsWith(conditions::areMetBy);
@@ -981,6 +986,9 @@ public final class FightService implements FightUseCase {
             }
             Optional<OnlinePlayer> player = presence.find(characterId);
             player.ifPresent(found -> found.connection().notify(new GameNotification.FightLeft()));
+            if (fight.state() == Fight.State.ACTIVE) {
+                spoils.announceDefeat(fight);
+            }
             close(running, Optional.empty());
         });
     }
@@ -1203,6 +1211,9 @@ public final class FightService implements FightUseCase {
         watchChallenges(running, challenges -> challenges.fightEnded(fight, winner));
         Map<Long, FightRewards.Reward> rewards = winner == FightTeam.CHALLENGERS && fight.type() == FightType.PVM
                 ? spoils.share(running) : Map.of();
+        if (winner == FightTeam.DEFENDERS && fight.type() == FightType.PVM) {
+            spoils.announceDefeat(fight);
+        }
         Map<Long, GameNotification.HonourResult> honours = Map.of();
         if (fight.type() == FightType.AGGRESSION) {
             running.extraEnergyLoss(honour.extraEnergyLoss(running, winner));

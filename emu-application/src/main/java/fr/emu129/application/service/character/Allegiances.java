@@ -113,6 +113,13 @@ public final class Allegiances implements ShowWingsUseCase {
         return after;
     }
 
+    /** Porte son niveau d'alignement à celui-ci, s'il est de ce camp et que son niveau est plus bas. */
+    public synchronized void raiseLevel(CharacterId id, Alignment alignment, int level) {
+        if (of(id).alignment() == alignment) {
+            raiseLevel(id, level);
+        }
+    }
+
     /** Porte son niveau d'alignement à celui-ci, s'il est plus bas. */
     public synchronized void raiseLevel(CharacterId id, int level) {
         Allegiance before = of(id);

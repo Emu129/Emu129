@@ -23,7 +23,7 @@ public final class DialogConditions {
         this.allegiances = Objects.requireNonNull(allegiances, "allegiances");
     }
 
-    boolean areMetBy(OnlinePlayer player, ItemConditions conditions) {
+    public boolean areMetBy(OnlinePlayer player, ItemConditions conditions) {
         if (conditions.isEmpty()) {
             return true;
         }

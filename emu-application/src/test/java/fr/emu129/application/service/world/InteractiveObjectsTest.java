@@ -78,6 +78,7 @@ class InteractiveObjectsTest {
     private static final int CAULDRON_CELL = 126;
     private static final int LEVER_CELL = 127;
     private static final int CHESTNUT_CELL = 128;
+    private static final int HEAP_CELL = 129;
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -88,12 +89,14 @@ class InteractiveObjectsTest {
             new FixedExperience(), lives);
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(
             new ItemTemplate(311, "Eau", 48, ItemSuperType.RESOURCE, 1, 1, 2, List.of()))
+            .save(new ItemTemplate(537, "Patate", 48, ItemSuperType.RESOURCE, 1, 1, 2, List.of()))
             .save(new ItemTemplate(InMemoryJobCatalog.ASH_WOOD, "Bois de Frêne", 38, ItemSuperType.RESOURCE, 1, 5,
                     10, List.of()))
             .save(new ItemTemplate(InMemoryJobCatalog.LUMBERJACK_AXE, "Hache de l'apprenti bûcheron", 19,
                     ItemSuperType.WEAPON, 1, 10, 50, List.of()));
     private final InMemoryInteractiveObjects objects = new InMemoryInteractiveObjects()
             .graphic(7519, 84).skill(new Skill(102, 84, Skill.BASIC_JOB_ID))
+            .graphic(7510, 48).skill(new Skill(42, 48, Skill.BASIC_JOB_ID))
             .graphic(7500, 1).skill(new Skill(6, 1, 2))
             .graphic(7501, 33).skill(new Skill(39, 33, 2))
             .graphic(6700, 70).skill(new Skill(84, 70, Skill.BASIC_JOB_ID)).skill(new Skill(97, 70, 1))
@@ -126,6 +129,7 @@ class InteractiveObjectsTest {
         StringBuilder cells = new StringBuilder(PLAIN_CELL.repeat(CELLS));
         placeObject(cells, WELL_CELL, 7519);
         placeObject(cells, ASH_CELL, 7500);
+        placeObject(cells, HEAP_CELL, 7510);
         placeObject(cells, DOOR_CELL, 6700);
         placeObject(cells, CLOSED_DOOR_CELL, 6700);
         placeObject(cells, STATUE_CELL, 1853);
@@ -164,6 +168,15 @@ class InteractiveObjectsTest {
     private int water() {
         return inventories.of(player.id()).items().stream().filter(item -> item.template().id() == 311)
                 .mapToInt(Item::quantity).sum();
+    }
+
+    @Test
+    void potatoesArePickedFromTheHeapOfAMilitia() {
+        assertThat(service.use(player.id(), HEAP_CELL, 42)).isEqualTo(new Started(1500));
+        scheduler.runNext();
+
+        assertThat(inventories.of(player.id()).carried(537)).isBetween(1, 10);
+        assertThat(scheduler.delays()).containsExactly(Duration.ofSeconds(5));
     }
 
     @Test

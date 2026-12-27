@@ -25,6 +25,11 @@ public record QuestProgress(int questId, int stepId, Set<Integer> completedObjec
         return !finished;
     }
 
+    /** Le joueur a fait un autre choix : la quête reprend au début de cette étape. */
+    public QuestProgress movedTo(int newStepId) {
+        return new QuestProgress(questId, newStepId, Set.of(), false);
+    }
+
     /** Objectifs de l'étape en cours qui restent à remplir ; aucun une fois la quête terminée. */
     public List<QuestObjective> pendingObjectives(Quest quest) {
         if (finished) {

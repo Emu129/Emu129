@@ -64,6 +64,11 @@ public final class JdbcJobCatalog implements JobCatalog {
     }
 
     @Override
+    public boolean isOpenToAll(int skillId) {
+        return catalog().openToAll().contains(skillId);
+    }
+
+    @Override
     public OptionalInt forgedItemType(int skillId) {
         Integer type = catalog().forge().itemTypes().get(skillId);
         return type == null ? OptionalInt.empty() : OptionalInt.of(type);
@@ -136,11 +141,15 @@ public final class JdbcJobCatalog implements JobCatalog {
                     .put(row.getInt("ingredient_template_id"), row.getInt("quantity"));
         });
         Map<Integer, Map<Map<Integer, Integer>, Integer>> recipes = new HashMap<>();
-        jdbc.query("SELECT skill_id, item_template_id FROM skill_recipes", row -> {
+        jdbc.query("""
+                SELECT skill_id, item_template_id FROM skill_recipes
+                UNION ALL SELECT skill_id, item_template_id FROM open_workshop_recipes""", row -> {
             int item = row.getInt("item_template_id");
             recipes.computeIfAbsent(row.getInt("skill_id"), skill -> new HashMap<>())
                     .putIfAbsent(Map.copyOf(ingredients.getOrDefault(item, Map.of())), item);
         });
+        Set<Integer> openToAll = Set.copyOf(jdbc.queryForList(
+                "SELECT DISTINCT skill_id FROM open_workshop_recipes", Integer.class));
         Map<Integer, List<JobSkill>> sorted = new HashMap<>();
         skills.forEach((jobId, list) -> sorted.put(jobId, list.stream()
                 .sorted(Comparator.comparing(JobSkill::kind).thenComparingInt(JobSkill::minLevel)
@@ -150,8 +159,8 @@ public final class JdbcJobCatalog implements JobCatalog {
                 (row, rowNumber) -> row.getLong("experience"));
         Set<Tool> tools = new HashSet<>(jdbc.query("SELECT job_id, item_template_id FROM job_tools",
                 (row, rowNumber) -> new Tool(row.getInt("job_id"), row.getInt("item_template_id"))));
-        return new Catalog(jobs, sorted, skillsById, resources, recipes, loadForge(), new JobExperienceTable(floors),
-                tools);
+        return new Catalog(jobs, sorted, skillsById, resources, recipes, openToAll, loadForge(),
+                new JobExperienceTable(floors), tools);
     }
 
     private Forge loadForge() {
@@ -186,7 +195,7 @@ public final class JdbcJobCatalog implements JobCatalog {
 
     private record Catalog(Map<Integer, Job> jobs, Map<Integer, List<JobSkill>> skills,
                            Map<Integer, JobSkill> skillsById, Map<Integer, Integer> resources,
-                           Map<Integer, Map<Map<Integer, Integer>, Integer>> recipes, Forge forge,
-                           JobExperienceTable experience, Set<Tool> tools) {
+                           Map<Integer, Map<Map<Integer, Integer>, Integer>> recipes, Set<Integer> openToAll,
+                           Forge forge, JobExperienceTable experience, Set<Tool> tools) {
     }
 }

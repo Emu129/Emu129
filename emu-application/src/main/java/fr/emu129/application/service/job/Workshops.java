@@ -54,6 +54,8 @@ public final class Workshops {
 
     /** Expérience de forgemage de chaque tentative. */
     static final int FORGE_EXPERIENCE = 10;
+    /** Cases d'un atelier ouvert à tous. */
+    static final int OPEN_SLOTS = 8;
 
     public Workshops(Jobs jobs, Inventories inventories, ItemTemplateRepository templates, RandomGenerator random) {
         this(jobs, inventories, templates, random, 1);
@@ -84,6 +86,9 @@ public final class Workshops {
     public WorkshopOpening access(CharacterId characterId, int skillId) {
         if (skillId == Crushing.SKILL) {
             return new WorkshopOpening.Opened(skillId, Crushing.SLOTS);
+        }
+        if (jobs.catalog().isOpenToAll(skillId)) {
+            return new WorkshopOpening.Opened(skillId, OPEN_SLOTS);
         }
         Optional<JobSkill> skill = jobs.catalog().skill(skillId).filter(found -> !found.isHarvest());
         if (skill.isEmpty()) {
@@ -219,6 +224,9 @@ public final class Workshops {
                 || kinds > granted.slots()) {
             return new Outcome.MissingIngredients();
         }
+        if (jobs.catalog().isOpenToAll(order.skillId())) {
+            return makeWithoutJob(order, placed);
+        }
         JobSkill skill = jobs.catalog().skill(order.skillId()).orElseThrow();
         int level = jobs.of(crafter).find(skill.jobId()).orElseThrow().level();
         OptionalInt forgedType = jobs.catalog().forgedItemType(order.skillId());
@@ -314,15 +322,31 @@ public final class Workshops {
                 .orElseThrow();
     }
 
-    /** Une recette ; la rune de signature n'en fait pas partie. */
-    private Outcome make(Order order, JobSkill skill, int level, List<Placed> placed) {
+    /** Une recette d'un atelier ouvert à tous : elle réussit toujours et n'apprend aucun métier. */
+    private Outcome makeWithoutJob(Order order, List<Placed> placed) {
+        Optional<ItemTemplate> template = recipeOf(order, quantities(placed));
+        consume(placed);
+        return template.<Outcome>map(found -> new Outcome.Crafted(
+                handOver(order.receiver(), found, 1, found.roll(random)))).orElseGet(() -> new Outcome.NoRecipe(true));
+    }
+
+    private static Map<Integer, Integer> quantities(List<Placed> placed) {
         Map<Integer, Integer> byTemplate = new HashMap<>();
         placed.stream().filter(found -> !found.isSignature())
                 .forEach(found -> byTemplate.merge(found.item().template().id(), found.quantity(), Integer::sum));
-        consume(placed);
+        return byTemplate;
+    }
+
+    private Optional<ItemTemplate> recipeOf(Order order, Map<Integer, Integer> byTemplate) {
         OptionalInt recipe = jobs.catalog().recipe(order.skillId(), byTemplate);
-        Optional<ItemTemplate> template = recipe.isPresent() ? templates.findById(recipe.getAsInt())
-                : Optional.empty();
+        return recipe.isPresent() ? templates.findById(recipe.getAsInt()) : Optional.empty();
+    }
+
+    /** Une recette ; la rune de signature n'en fait pas partie. */
+    private Outcome make(Order order, JobSkill skill, int level, List<Placed> placed) {
+        Map<Integer, Integer> byTemplate = quantities(placed);
+        consume(placed);
+        Optional<ItemTemplate> template = recipeOf(order, byTemplate);
         if (template.isEmpty()) {
             return new Outcome.NoRecipe(true);
         }

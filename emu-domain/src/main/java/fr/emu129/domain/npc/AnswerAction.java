@@ -94,6 +94,16 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Son niveau d'alignement monte jusque-là, s'il est de ce camp ; le dialogue continue avec l'effet suivant. */
+    record RaiseAlignment(Alignment alignment, int level) implements Gift {
+        public RaiseAlignment {
+            Objects.requireNonNull(alignment, "alignment");
+            if (level <= 0) {
+                throw new IllegalArgumentException("Level must be positive: " + level);
+            }
+        }
+    }
+
     /** Le PNJ donne de l'expérience ; le dialogue continue avec l'effet suivant. */
     record GiveExperience(long amount) implements Gift {
         public GiveExperience {
@@ -112,6 +122,10 @@ public sealed interface AnswerAction {
         public StartNextQuest {
             questIds = List.copyOf(questIds);
         }
+    }
+
+    /** Sa quête en cours passe à cette étape : il vient de choisir un autre chemin ; le dialogue continue. */
+    record MoveToStep(int stepId) implements Gift {
     }
 
     /** La boussole du joueur pointe vers cette carte ; le dialogue continue. */

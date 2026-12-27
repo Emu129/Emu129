@@ -11,6 +11,9 @@ import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.QuestRepository;
+import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.item.ItemConditions;
+import fr.emu129.domain.quest.CityQuest;
 import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
@@ -30,8 +33,9 @@ public final class JdbcQuestRepository implements QuestRepository {
     @Override
     public Optional<Quest> findQuest(int questId) {
         List<QuestStep> steps = jdbc.query("""
-                        SELECT id, experience, kamas FROM quest_steps WHERE quest_id = ? ORDER BY position""",
-                (row, rowNumber) -> new StepRow(row.getInt("id"), row.getLong("experience"), row.getLong("kamas")),
+                        SELECT id, experience, kamas, ends_quest FROM quest_steps WHERE quest_id = ? ORDER BY position""",
+                (row, rowNumber) -> new StepRow(row.getInt("id"), row.getLong("experience"), row.getLong("kamas"),
+                        row.getInt("ends_quest") > 0),
                 questId).stream()
                 .map(this::step)
                 .toList();
@@ -52,14 +56,14 @@ public final class JdbcQuestRepository implements QuestRepository {
     public List<QuestGreeting> findGreetings(int npcTemplateId) {
         return jdbc.query("""
                         SELECT quest_id, situation, question_id, step_id, breed_id, min_level, item_template_id, map_id,
-                               finished_quest_id
+                               finished_quest_id, expression
                         FROM npc_quest_greetings
                         WHERE npc_template_id = ? ORDER BY position""",
                 (row, rowNumber) -> new QuestGreeting(row.getInt("quest_id"),
                         QuestGreeting.When.valueOf(row.getString("situation")), row.getInt("question_id"),
                         new QuestGreeting.Audience(row.getInt("step_id"), row.getInt("breed_id"),
                                 row.getInt("min_level"), row.getInt("item_template_id"), row.getInt("map_id"),
-                                row.getInt("finished_quest_id"))),
+                                row.getInt("finished_quest_id"), conditions(row.getString("expression")))),
                 npcTemplateId);
     }
 
@@ -71,13 +75,31 @@ public final class JdbcQuestRepository implements QuestRepository {
         return count != null && count > 0;
     }
 
+    @Override
+    public List<CityQuest> findCityQuests() {
+        return jdbc.query("SELECT quest_id, alignment, level FROM quest_alignment_levels ORDER BY quest_id",
+                (row, rowNumber) -> new CityQuest(row.getInt("quest_id"),
+                        Alignment.fromId(row.getInt("alignment")).orElseThrow(), row.getInt("level")));
+    }
+
+    private static ItemConditions conditions(String expression) {
+        return expression == null ? ItemConditions.NONE : ItemConditions.parse(expression);
+    }
+
+    @Override
+    public Optional<Integer> findQuestIdOfStep(int stepId) {
+        return jdbc.query("SELECT quest_id FROM quest_steps WHERE id = ?",
+                (row, rowNumber) -> row.getInt("quest_id"), stepId).stream().findFirst();
+    }
+
     private QuestStep step(StepRow row) {
         Map<Integer, Set<Integer>> places = placesOf(row.id());
         List<QuestObjective> objectives = jdbc.query("""
-                        SELECT id, type, npc_template_id, item_template_id, monster_id, quantity, breed_id
+                        SELECT id, type, to_lose, npc_template_id, item_template_id, monster_id, quantity, breed_id
                         FROM quest_objectives WHERE step_id = ? ORDER BY position""",
                 (objective, rowNumber) -> new QuestObjective(objective.getInt("id"),
-                        type(objective.getInt("type")), objective.getInt("npc_template_id"), objective.getInt("item_template_id"),
+                        objective.getInt("to_lose") > 0 ? ObjectiveType.LOSE_FIGHT : type(objective.getInt("type")),
+                        objective.getInt("npc_template_id"), objective.getInt("item_template_id"),
                         objective.getInt("monster_id"), objective.getInt("quantity"),
                         places.getOrDefault(objective.getInt("id"), Set.of()), objective.getInt("breed_id")),
                 row.id());
@@ -88,7 +110,8 @@ public final class JdbcQuestRepository implements QuestRepository {
                 row.id());
         List<Integer> spells = jdbc.query("SELECT spell_id FROM quest_step_reward_spells WHERE step_id = ? "
                 + "ORDER BY spell_id", (spell, rowNumber) -> spell.getInt("spell_id"), row.id());
-        return new QuestStep(row.id(), objectives, new QuestReward(row.experience(), row.kamas(), items, spells));
+        return new QuestStep(row.id(), objectives, new QuestReward(row.experience(), row.kamas(), items, spells),
+                row.endsQuest());
     }
 
     /** Cartes à découvrir de chaque objectif de l'étape. */
@@ -109,6 +132,6 @@ public final class JdbcQuestRepository implements QuestRepository {
                 .orElseThrow(() -> new IllegalStateException("Unknown objective type " + code));
     }
 
-    private record StepRow(int id, long experience, long kamas) {
+    private record StepRow(int id, long experience, long kamas, boolean endsQuest) {
     }
 }

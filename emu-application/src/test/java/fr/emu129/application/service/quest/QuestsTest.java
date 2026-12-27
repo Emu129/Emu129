@@ -68,6 +68,7 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
@@ -303,6 +304,69 @@ class QuestsTest {
         assertThat(quests.completeObjective(player.id(), 9021)).isTrue();
         assertThat(quests.find(player.id(), 900).orElseThrow().finished()).isTrue();
         assertThat(quests.ongoingQuestIds(player.id())).isEmpty();
+    }
+
+    @Test
+    void anotherChoiceMovesTheQuestToItsOwnSteps() {
+        saveQuestWithAChoice();
+        quests.start(player.id(), 920);
+        assertThat(quests.page(player.id(), 920).orElseThrow().nextSteps()).as("the other path stays hidden").isEmpty();
+
+        quests.moveToStep(player.id(), 922);
+
+        assertThat(quests.find(player.id(), 920)).contains(new QuestProgress(920, 922, Set.of(), false));
+        assertThat(connection.received()).contains(new GameNotification.QuestUpdated(920));
+        quests.completeObjective(player.id(), 9221);
+        quests.moveToStep(player.id(), 921);
+        assertThat(quests.find(player.id(), 920).orElseThrow().finished()).as("a finished quest stays so").isTrue();
+    }
+
+    @Test
+    void anItemIsLeftOnTheMapToDiscover() {
+        saveQuestWithAChoice();
+        quests.start(player.id(), 920);
+
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(quests.find(player.id(), 920).orElseThrow().finished()).as("empty-handed").isFalse();
+
+        gifts.giveItem(player.id(), WHEAT, 3, false);
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(carried(WHEAT)).isEqualTo(2);
+        assertThat(quests.find(player.id(), 920).orElseThrow().finished()).as("this step ends the quest").isTrue();
+    }
+
+    private void saveQuestWithAChoice() {
+        questData.save(new Quest(920, List.of(
+                new QuestStep(921, List.of(new QuestObjective(9211, ObjectiveType.DISCOVER_MAP, 0, WHEAT, 0, 1,
+                        Set.of(OTHER_MAP), 0)), QuestReward.NONE, true),
+                new QuestStep(922, List.of(QuestObjective.talkTo(9221, PIOU_NPC)), QuestReward.NONE))));
+    }
+
+    @Test
+    void someFightsAreMeantToBeLost() {
+        questData.save(new Quest(930, List.of(new QuestStep(931, List.of(
+                new QuestObjective(9311, ObjectiveType.LOSE_FIGHT, 0, 0, TOFU, 1)), QuestReward.NONE))));
+        quests.start(player.id(), 930);
+
+        quests.monstersDefeated(player.id(), Map.of(TOFU, 1));
+        quests.lostAgainst(player.id(), Set.of(WHEAT));
+        assertThat(quests.find(player.id(), 930).orElseThrow().finished()).isFalse();
+
+        quests.lostAgainst(player.id(), Set.of(TOFU));
+        assertThat(quests.find(player.id(), 930).orElseThrow().finished()).isTrue();
+    }
+
+    @Test
+    void aGreetingCanBeKeptForSomePlayers() {
+        ItemConditions bontarians = ItemConditions.parse("Ps=1");
+        questData.greet(TRAINER_NPC, new QuestGreeting(900, QuestGreeting.When.AVAILABLE, 3706,
+                new QuestGreeting.Audience(0, 0, 0, 0, 0, 0, bontarians)));
+
+        quests.checkConditionsWith((visitor, asked) -> !asked.equals(bontarians));
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).isEmpty();
+
+        quests.checkConditionsWith((visitor, asked) -> asked.equals(bontarians));
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).hasValue(3706);
     }
 
     @Test

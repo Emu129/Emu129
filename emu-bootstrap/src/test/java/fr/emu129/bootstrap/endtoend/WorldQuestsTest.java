@@ -9,13 +9,14 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -30,6 +31,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  */
 class WorldQuestsTest extends QuestPlaythroughTest {
 
+    private static final Pattern OWNED_ITEM = Pattern.compile("PO=(\\d+)");
     private static final int IOP = 8;
     private static final int LAST_INCARNAM_QUEST = 200;
     private static final int FIRST_INCARNAM_QUEST = 171;
@@ -37,6 +39,9 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     /** Caractéristique vitalité pour le client, et points que le maître du jeu lui donne à dépenser. */
     private static final int VITALITY = 11;
     private static final int CAPITAL = 9000;
+    private static final int AMAYIRO = 180;
+    private static final int DAME_CLOUDE = 185;
+    private static final int DANATHOR = 318;
     private static final int TALK = 1;
     private static final int SHOW = 2;
     private static final int BRING = 3;
@@ -54,6 +59,78 @@ class WorldQuestsTest extends QuestPlaythroughTest {
             prepare(player);
             assertThat(playAll(player, questsOf(first, last, 0))).as("quests left unfinished").isEmpty();
         }
+    }
+
+    /** Le maître d'arme élève au niveau 3 par ses deux premières épreuves, puis d'un niveau à chaque quête. */
+    @ParameterizedTest
+    @CsvSource({"Bontarienne, 1, 3, 57, 94, 41", "Brakmarienne, 2, 1, 375, 414, 41"})
+    void eachCityRaisesWhoServesIt(String name, int city, int level, int first, int last, int finalLevel)
+            throws Exception {
+        try (TestPlayer player = newPlayer(name, IOP)) {
+            prepare(player);
+            player.command("ALIGN " + city).command("ALIGNLEVEL " + level);
+            Set<Integer> quests = new TreeSet<>(world.queryForList(
+                    "SELECT quest_id FROM quest_alignment_levels WHERE quest_id BETWEEN ? AND ?", Integer.class, first,
+                    last));
+            assertThat(quests).hasSize(last - first + 1);
+            assertThat(playAll(player, quests)).as("quests left unfinished").isEmpty();
+            assertThat(alignmentLevel(player)).isEqualTo(finalLevel);
+        }
+    }
+
+    @Test
+    void amayiroTrainsHisRecruits() throws Exception {
+        try (TestPlayer player = newPlayer("Recrue", IOP)) {
+            prepare(player);
+            player.command("ALIGN 1").command("ITEM 1726 1");
+            talk(player, AMAYIRO, 712);
+            answer(player, 712, 666, 922);
+            assertThat(alignmentLevel(player)).isEqualTo(2);
+            talk(player, AMAYIRO, 713);
+            talk(player, DAME_CLOUDE, 924);
+            leave(player, 924, 668);
+            talk(player, AMAYIRO, 713);
+            answer(player, 713, 669, 926);
+            assertThat(alignmentLevel(player)).isEqualTo(3);
+            talk(player, AMAYIRO, 714);
+        }
+    }
+
+    /** Refuser d'empoisonner un milicien mène en cuisine ; le tuer oblige à fabriquer de fausses preuves. */
+    @Test
+    void someQuestsLeaveTheChoice() throws Exception {
+        try (TestPlayer player = newPlayer("Hesitant", IOP)) {
+            prepare(player);
+            player.command("ALIGN 1").command("ALIGNLEVEL 3");
+            assertThat(playAll(player, new TreeSet<>(IntStream.rangeClosed(57, 79).boxed().toList()))).isEmpty();
+            talk(player, AMAYIRO, 737);
+            leave(player, 737, 706);
+            player.command("ITEM 2139 1").command("ITEM 1773 3").command("ITEM 1732 1").command("ITEM 1734 2");
+            talk(player, DANATHOR, 1301);
+            answer(player, 1301, 972, 1303);
+            answer(player, 1303, 991, 1403);
+            answer(player, 1403, 1052, 1404);
+            talk(player, AMAYIRO, 1425);
+            assertThat(play(player, 80)).as("the cook is served").isTrue();
+
+            assertThat(playAll(player, new TreeSet<>(Set.of(81)))).isEmpty();
+            talk(player, AMAYIRO, 738);
+            leave(player, 738, 706);
+            player.command("ITEM 2176 1");
+            talk(player, DANATHOR, 1298);
+            answer(player, 1298, 1082, 1433);
+            answer(player, 1433, 1083, 1439);
+            player.command("ITEM 2149 1");
+            talk(player, AMAYIRO, 738);
+            answer(player, 738, 995, 1332);
+            assertFinished(player, 82);
+            assertThat(alignmentLevel(player)).isEqualTo(29);
+        }
+    }
+
+    private int alignmentLevel(TestPlayer player) {
+        return database("test.db").queryForObject("SELECT alignment_level FROM characters WHERE id = ?", Integer.class,
+                Long.valueOf(player.id()));
     }
 
     @Test
@@ -81,11 +158,12 @@ class WorldQuestsTest extends QuestPlaythroughTest {
         readUntilPrefix(player.client(), "As");
     }
 
-    /** Les quêtes que donne un dialogue, hors Incarnam ; breed : réservées à cette classe, ou 0 pour toutes. */
+    /** Les quêtes que donne un dialogue, hors Incarnam et cités ; breed : réservées à cette classe, ou 0 pour toutes. */
     private Set<Integer> questsOf(int first, int last, int breed) {
         return new TreeSet<>(world.queryForList("""
                 SELECT DISTINCT a.quest_id FROM dialog_answer_quests a
                 WHERE a.quest_id BETWEEN ? AND ? AND a.quest_id NOT BETWEEN ? AND ?
+                AND a.quest_id NOT IN (SELECT quest_id FROM quest_alignment_levels)
                 AND COALESCE((SELECT MAX(g.breed_id) FROM npc_quest_greetings g WHERE g.quest_id = a.quest_id), 0) = ?""",
                 Integer.class, first, last, FIRST_INCARNAM_QUEST, LAST_INCARNAM_QUEST, breed));
     }
@@ -129,8 +207,12 @@ class WorldQuestsTest extends QuestPlaythroughTest {
             sayOneOf(player, replies);
             return;
         }
-        Map<String, Object> asked = world.queryForMap(
-                "SELECT type, npc_template_id, monster_id, quantity, step_id FROM quest_objectives WHERE id = ?", objective);
+        Map<String, Object> asked = world.queryForMap("SELECT type, npc_template_id, item_template_id, monster_id, "
+                + "quantity, step_id, to_lose FROM quest_objectives WHERE id = ?", objective);
+        if (number(asked, "to_lose") > 0) {
+            sayOneOf(player, fightAnswers(number(asked, "monster_id")), false);
+            return;
+        }
         switch (number(asked, "type")) {
             case TALK, RETURN -> greet(player, number(asked, "npc_template_id"));
             case SHOW, BRING -> {
@@ -139,12 +221,18 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                         + "AND step_id = ? AND npc_template_id = ?", number(asked, "step_id"), npc);
                 greet(player, npc);
             }
-            case MAP, AREA -> goTo(player, world.queryForObject(
-                    "SELECT MIN(map_id) FROM quest_objective_maps WHERE objective_id = ?", Integer.class, objective),
-                    200);
+            case MAP, AREA -> discover(player, objective, asked.get("item_template_id"));
             case ONE_FIGHT, DEFEAT -> fight(player, number(asked, "monster_id"), number(asked, "quantity"));
             default -> throw new AssertionError("Nothing fulfils objective " + objective);
         }
+    }
+
+    private void discover(TestPlayer player, int objective, Object leftItem) throws Exception {
+        if (leftItem != null) {
+            player.command("ITEM " + leftItem + " 1");
+        }
+        goTo(player, world.queryForObject("SELECT MIN(map_id) FROM quest_objective_maps WHERE objective_id = ?",
+                Integer.class, objective), 200);
     }
 
     /** Un monstre des cartes s'attaque sur place ; les autres ne se battent que si un PNJ les appelle. */
@@ -155,68 +243,125 @@ class WorldQuestsTest extends QuestPlaythroughTest {
             player.command("LIFE MAX");
             defeat(player, IntStream.generate(() -> monster).limit(quantity).toArray());
         } else {
-            sayOneOf(player, world.queryForList(
-                    "SELECT DISTINCT answer_id FROM dialog_answer_fights WHERE monster_id = ?", Integer.class, monster));
+            sayOneOf(player, fightAnswers(monster));
         }
+    }
+
+    private List<Integer> fightAnswers(int monster) {
+        return world.queryForList("SELECT DISTINCT answer_id FROM dialog_answer_fights WHERE monster_id = ?",
+                Integer.class, monster);
     }
 
     private List<Integer> answers(String condition) {
         return world.queryForList("SELECT answer_id FROM dialog_answer_quests WHERE " + condition, Integer.class);
     }
 
-    /** Va dire l'une de ces réponses au premier PNJ dont l'accueil du moment y mène. */
     private boolean sayOneOf(TestPlayer player, List<Integer> goals) throws Exception {
+        return sayOneOf(player, goals, true);
+    }
+
+    /**
+     * Va dire l'une de ces réponses au premier PNJ dont l'accueil du moment y mène, avec sur lui ce que demandent
+     * l'accueil et les réponses du chemin.
+     */
+    private boolean sayOneOf(TestPlayer player, List<Integer> goals, boolean won) throws Exception {
         for (Map<String, Object> place : world.queryForList("""
-                SELECT p.map_id, p.template_id, t.greeting_question_id AS question FROM npc_placements p
+                SELECT p.map_id, p.template_id, t.greeting_question_id AS question, NULL AS item FROM npc_placements p
                 JOIN npc_templates t ON t.id = p.template_id
-                UNION SELECT p.map_id, p.template_id, g.question_id FROM npc_placements p
+                UNION SELECT p.map_id, p.template_id, g.question_id, g.item_template_id FROM npc_placements p
                 JOIN npc_quest_greetings g ON g.npc_template_id = p.template_id
-                UNION SELECT p.map_id, p.template_id, g.question_id FROM npc_placements p
+                UNION SELECT p.map_id, p.template_id, g.question_id, NULL FROM npc_placements p
                 JOIN npc_map_greetings g ON g.npc_template_id = p.template_id AND g.map_id = p.map_id""")) {
             if (place.get("question") == null || pathTo(number(place, "question"), goals).isEmpty()) {
                 continue;
             }
-            int asked = questionId(greet(player, number(place, "map_id"), number(place, "template_id")));
-            Optional<List<Integer>> path = pathTo(asked, goals);
-            if (path.isPresent()) {
-                follow(player, asked, path.get());
+            if (place.get("item") != null) {
+                player.command("ITEM " + place.get("item") + " 1");
+            }
+            String greeting = greet(player, number(place, "map_id"), number(place, "template_id"));
+            Optional<List<Integer>> path = pathTo(questionId(greeting), goals);
+            if (path.isEmpty()) {
+                continue;
+            }
+            if (provide(player, path.get())) {
+                greeting = greet(player, number(place, "map_id"), number(place, "template_id"));
+                path = pathTo(questionId(greeting), goals);
+            }
+            if (path.isPresent() && offers(greeting, path.get().getFirst())) {
+                follow(player, greeting, goals, won);
                 return true;
             }
         }
         return false;
     }
 
-    /** Donne ces réponses, puis la première proposée tant que le PNJ a autre chose à dire. */
-    private void follow(TestPlayer player, int firstQuestion, List<Integer> path) throws Exception {
-        int question = firstQuestion;
-        Set<Integer> asked = new HashSet<>();
-        Iterator<Integer> planned = path.iterator();
-        while (asked.add(question)) {
-            if (!planned.hasNext() && repliesTo(question).isEmpty()) {
+    /** Donne ce que ces réponses coûtent, et les objets sans lesquels elles restent cachées. */
+    private boolean provide(TestPlayer player, List<Integer> path) throws Exception {
+        boolean hidden = false;
+        for (int answer : path) {
+            pay(player, answer);
+            for (String condition : world.queryForList(
+                    "SELECT expression FROM dialog_answer_conditions WHERE answer_id = ?", String.class, answer)) {
+                for (Matcher owned = OWNED_ITEM.matcher(condition); owned.find();) {
+                    player.command("ITEM " + owned.group(1) + " 1");
+                }
+                hidden = true;
+            }
+        }
+        return hidden;
+    }
+
+    private void pay(TestPlayer player, int answer) throws Exception {
+        giveItems(player, "SELECT item_template_id, quantity FROM dialog_answer_cost_items WHERE answer_id = ?", answer);
+        for (int kamas : world.queryForList(
+                "SELECT kamas FROM dialog_answer_costs WHERE kamas > 0 AND answer_id = ?", Integer.class, answer)) {
+            player.command("KAMAS " + kamas);
+        }
+    }
+
+    /** Va jusqu'à l'une de ces réponses, puis donne la première proposée tant que le PNJ a autre chose à dire. */
+    private void follow(TestPlayer player, String greeting, List<Integer> goals, boolean won) throws Exception {
+        String asked = greeting;
+        boolean said = false;
+        Set<Integer> known = new HashSet<>();
+        while (known.add(questionId(asked))) {
+            int question = questionId(asked);
+            int answer;
+            if (!said) {
+                answer = pathTo(question, goals).orElseThrow(() -> new AssertionError(
+                        "question " + question + " leads to none of " + goals)).getFirst();
+                assertThat(offeredBy(asked)).as("answers to question " + question).contains(answer);
+                said = goals.contains(answer);
+            } else if (offeredBy(asked).isEmpty()) {
                 return;
+            } else {
+                answer = offeredBy(asked).getFirst();
+                pay(player, answer);
             }
-            int answer = planned.hasNext() ? planned.next() : repliesTo(question).getFirst();
-            giveItems(player, "SELECT item_template_id, quantity FROM dialog_answer_cost_items WHERE answer_id = ?", answer);
-            for (int kamas : world.queryForList(
-                    "SELECT kamas FROM dialog_answer_costs WHERE kamas > 0 AND answer_id = ?", Integer.class, answer)) {
-                player.command("KAMAS " + kamas);
-            }
-            boolean fight = !world.queryForList("SELECT 1 FROM dialog_answer_fights WHERE answer_id = ?", answer).isEmpty();
-            if (fight) {
+            if (!world.queryForList("SELECT 1 FROM dialog_answer_fights WHERE answer_id = ?", answer).isEmpty()) {
                 player.command("LIFE MAX");
-                fightFrom(player, question, answer, true);
+                fightFrom(player, question, answer, won);
                 return;
             }
             player.client().send("DR" + question + '|' + answer);
-            String reply;
             do {
-                reply = player.client().read();
-            } while (!reply.startsWith("DQ") && !reply.equals("DV") && !reply.equals("DCE"));
-            if (!reply.startsWith("DQ")) {
+                asked = player.client().read();
+            } while (!asked.startsWith("DQ") && !asked.equals("DV") && !asked.equals("DCE"));
+            if (!asked.startsWith("DQ")) {
                 return;
             }
-            question = questionId(reply);
         }
+    }
+
+    private static boolean offers(String asked, int answer) {
+        return offeredBy(asked).contains(answer);
+    }
+
+    /** Les réponses proposées : « DQquestion;paramètres|réponse;réponse ». */
+    private static List<Integer> offeredBy(String asked) {
+        int answers = asked.indexOf('|');
+        return answers < 0 ? List.of()
+                : Arrays.stream(asked.substring(answers + 1).split(";")).map(Integer::valueOf).toList();
     }
 
     /** Les réponses qui mènent au plus court de cette question à l'une des réponses voulues. */
@@ -231,9 +376,10 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                 if (goals.contains(answer)) {
                     return Optional.of(path);
                 }
-                Integer next = nextQuestion(answer);
-                if (next != null && paths.putIfAbsent(next, path) == null) {
-                    waiting.add(next);
+                for (int next : nextQuestions(answer)) {
+                    if (paths.putIfAbsent(next, path) == null) {
+                        waiting.add(next);
+                    }
                 }
             }
         }
@@ -241,7 +387,7 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     }
 
     private final Map<Integer, List<Integer>> replies = new HashMap<>();
-    private final Map<Integer, Integer> following = new HashMap<>();
+    private final Map<Integer, List<Integer>> following = new HashMap<>();
 
     private List<Integer> repliesTo(int question) {
         if (replies.isEmpty()) {
@@ -252,14 +398,17 @@ class WorldQuestsTest extends QuestPlaythroughTest {
         return replies.getOrDefault(question, List.of());
     }
 
-    private Integer nextQuestion(int answer) {
+    /** La question suivante, et celles qui peuvent la remplacer selon le joueur. */
+    private List<Integer> nextQuestions(int answer) {
         if (following.isEmpty()) {
-            world.query("SELECT answer_id, next_question_id FROM dialog_answer_effects WHERE next_question_id IS NOT NULL",
-                    rows -> {
-                        following.put(rows.getInt(1), rows.getInt(2));
+            world.query("""
+                    SELECT answer_id, next_question_id FROM dialog_answer_effects WHERE next_question_id IS NOT NULL
+                    UNION SELECT e.answer_id, r.target_question_id FROM dialog_answer_effects e
+                    JOIN dialog_question_redirects r ON r.question_id = e.next_question_id""", rows -> {
+                        following.computeIfAbsent(rows.getInt(1), key -> new ArrayList<>()).add(rows.getInt(2));
                     });
         }
-        return following.get(answer);
+        return following.getOrDefault(answer, List.of());
     }
 
     private void giveItems(TestPlayer player, String query, Object... arguments) throws Exception {

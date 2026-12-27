@@ -34,6 +34,9 @@ public interface JobCatalog {
      */
     OptionalInt recipe(int skillId, Map<Integer, Integer> ingredients);
 
+    /** Vrai pour un atelier où n'importe qui travaille, sans métier ni outil : éplucher, concasser des ressources. */
+    boolean isOpenToAll(int skillId);
+
     /** Le type d'objet qu'améliore cet atelier de forgemagie ; vide pour un autre atelier. */
     OptionalInt forgedItemType(int skillId);
 

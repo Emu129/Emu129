@@ -522,6 +522,21 @@ class FightServiceTest {
     }
 
     @Test
+    void whoeverGivesUpAgainstMonstersHasLostToThem() {
+        List<Set<Integer>> lost = new ArrayList<>();
+        fights.onDefeat((loser, against) -> lost.add(against));
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).isTrue();
+        fights.flee(player.id());
+        assertThat(lost).as("the fight had not begun").isEmpty();
+
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).isTrue();
+        fights.setReady(player.id(), true);
+        fights.flee(player.id());
+
+        assertThat(lost).containsExactly(Set.of(31));
+    }
+
+    @Test
     void fleeingGivesTheGroupBackAndShowsThePlayerAgain() {
         startOnStoredPlaces();
         witnessConnection.received().clear();

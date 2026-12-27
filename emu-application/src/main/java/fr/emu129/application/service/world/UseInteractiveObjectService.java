@@ -63,8 +63,15 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     /** Puiser dure une seconde et demie ; le puits se remplit deux minutes plus tard. */
     static final Duration DRAWING_TIME = Duration.ofMillis(1500);
     static final Duration WELL_REFILL_TIME = Duration.ofMinutes(2);
+    /** Un tas de patates se refait en quelques secondes : il en faut deux cents pour la corvée des milices. */
+    static final Duration HEAP_REFILL_TIME = Duration.ofSeconds(5);
     /** Consulter la liste des artisans, posée dans chaque atelier. */
     static final int CRAFTER_BOOK_SKILL = 170;
+    /** Ramasser des patates sur le tas d'une milice, les éplucher, concasser des ressources : sans métier. */
+    static final int PICK_POTATOES_SKILL = 42;
+    static final int POTATO_TEMPLATE_ID = 537;
+    static final int PEEL_SKILL = 22;
+    static final int CRUSH_RESOURCES_SKILL = 121;
     /** Animation du personnage qui puise. */
     static final int DRAWING_ANIMATION = 4;
 
@@ -141,11 +148,12 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
         }
         int level = player.character().level().value();
         return switch (skillId) {
-            case DRAW_WATER_SKILL -> drawWater(player, cellId);
+            case DRAW_WATER_SKILL -> pickUp(player, cellId, WATER_TEMPLATE_ID, WELL_REFILL_TIME);
+            case PICK_POTATOES_SKILL -> pickUp(player, cellId, POTATO_TEMPLATE_ID, HEAP_REFILL_TIME);
             case YOUTH_SPRING_SKILL -> level <= NOVICE_LEVEL ? regenerate(characterId)
                     : new Refused(Reason.LEVEL_TOO_HIGH);
             case CAULDRON_SKILL -> regenerate(characterId);
-            case Crushing.SKILL -> openWorkshop(characterId, skillId);
+            case Crushing.SKILL, PEEL_SKILL, CRUSH_RESOURCES_SKILL -> openWorkshop(characterId, skillId);
             case CRAFTER_BOOK_SKILL -> openCrafterBook(player);
             case ENTER_HOUSE_SKILL -> enterHouse(characterId, new MapPosition(player.mapId(), cellId));
             case RETURN_TO_INCARNAM_SKILL -> level <= INCARNAM_MAX_LEVEL
@@ -174,8 +182,8 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
                 .flatMap(cell -> objects.findTypeOfGraphic(cell.interactiveObject()));
     }
 
-    /** Le puits se vide pendant qu'on puise, donne son eau, puis se remplit deux minutes plus tard. */
-    private InteractionResult drawWater(OnlinePlayer player, int cellId) {
+    /** Le puits ou le tas se vide pendant qu'on s'y sert, donne quelques exemplaires, puis se remplit après ce délai. */
+    private InteractionResult pickUp(OnlinePlayer player, int cellId, int templateId, Duration refillTime) {
         int mapId = player.mapId();
         if (!changeFrame(mapId, cellId, InteractiveObjectFrame.FULL, InteractiveObjectFrame.EMPTYING)) {
             return new Refused(Reason.OBJECT_BUSY);
@@ -190,8 +198,8 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
             changeFrame(mapId, cellId, InteractiveObjectFrame.EMPTYING, InteractiveObjectFrame.EMPTY);
             notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTY,
                     false));
-            gifts.giveItem(characterId, WATER_TEMPLATE_ID, random.nextInt(MIN_WATER, MAX_WATER + 1), false);
-            refillLater(mapId, cellId, WELL_REFILL_TIME);
+            gifts.giveItem(characterId, templateId, random.nextInt(MIN_WATER, MAX_WATER + 1), false);
+            refillLater(mapId, cellId, refillTime);
         });
         return new Started(duration);
     }

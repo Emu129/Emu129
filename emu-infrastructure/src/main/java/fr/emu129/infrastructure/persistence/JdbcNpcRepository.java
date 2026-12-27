@@ -126,9 +126,13 @@ public final class JdbcNpcRepository implements NpcRepository {
                             : new AnswerAction.GiveKamas(kamas);
                 },
                 id));
-        actions.addAll(jdbc.query("SELECT alignment FROM dialog_answer_alignments WHERE answer_id = ?",
-                (row, rowNumber) -> new AnswerAction.JoinAlignment(
-                        Alignment.fromId(row.getInt("alignment")).orElseThrow()), id));
+        actions.addAll(jdbc.query("SELECT alignment, level FROM dialog_answer_alignments WHERE answer_id = ?",
+                (row, rowNumber) -> {
+                    Alignment alignment = Alignment.fromId(row.getInt("alignment")).orElseThrow();
+                    int level = row.getInt("level");
+                    return level > 0 ? new AnswerAction.RaiseAlignment(alignment, level)
+                            : new AnswerAction.JoinAlignment(alignment);
+                }, id));
         actions.addAll(jdbc.query("SELECT experience FROM dialog_answer_experience WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.GiveExperience(row.getLong("experience")), id));
         actions.addAll(jdbc.query("SELECT spell_id FROM dialog_answer_spells WHERE answer_id = ?",
@@ -152,6 +156,8 @@ public final class JdbcNpcRepository implements NpcRepository {
                             "Unknown dialog quest action " + row.getString("action"));
                 },
                 id));
+        actions.addAll(jdbc.query("SELECT step_id FROM dialog_answer_quest_steps WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.MoveToStep(row.getInt("step_id")), id));
         List<SummonedMonster> summoned = jdbc.query("""
                 SELECT monster_id, grade FROM dialog_answer_fights WHERE answer_id = ? ORDER BY position""",
                 (row, rowNumber) -> new SummonedMonster(row.getInt("monster_id"), row.getInt("grade")), id);

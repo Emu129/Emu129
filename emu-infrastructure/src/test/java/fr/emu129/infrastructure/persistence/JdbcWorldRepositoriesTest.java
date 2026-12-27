@@ -505,11 +505,17 @@ class JdbcWorldRepositoriesTest {
         assertThat(scarecrowMaps).hasSize(10).allSatisfy(map -> {
             assertThat(membersOn(monsters, map)).containsExactly(999);
             assertThat(monsters.findRules(map)).isEmpty();
+            assertThat(monsters.findFixedGroups(map).getFirst().motionless()).isTrue();
             int cell = monsters.findFixedGroups(map).getFirst().position().cellId();
             assertThat(MapLayout.of(maps.findById(map).orElseThrow()).holdsMonsters(cell)).isTrue();
             assertThat(jdbc.queryForList("SELECT cell_id FROM npc_placements WHERE map_id = ?", Integer.class, map))
                     .doesNotContain(cell);
         });
+        assertThat(monsters.findFixedGroups(10363)).as("Incarnam dungeon untouched").singleElement()
+                .satisfies(group -> {
+                    assertThat(group.motionless()).isFalse();
+                    assertThat(group.members()).hasSize(7);
+                });
     }
 
     private static List<Integer> membersOn(JdbcMonsterRepository monsters, int mapId) {

@@ -193,9 +193,9 @@ class LivingWorldTest {
     }
 
     @Test
-    void aFixedGroupNeverLeavesItsCellEvenAfterADefeat() {
+    void aMotionlessGroupNeverLeavesItsCellEvenAfterADefeat() {
         monsters.saveFixedGroups(List.of(new FixedMonsterGroup(new MapPosition(AMAKNA, 279),
-                List.of(new FixedMonsterGroup.Member(31, 2, 2)))));
+                List.of(new FixedMonsterGroup.Member(31, 2, 2)), true)));
         teleport.teleport(player.id(), AMAKNA, OptionalInt.of(150));
         GameMap amakna = maps.findById(AMAKNA).orElseThrow();
         MonsterGroup scarecrow = populations.of(amakna).monsterGroups().getFirst();

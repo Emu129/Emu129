@@ -14,10 +14,10 @@ import fr.emu129.domain.world.Orientation;
  *                  redémarrage) et ne doit jamais réapparaître une fois vaincu
  * @param spawnedAt depuis quand il attend sur la carte : ses étoiles (bonus d'expérience et de butin) en
  *                  dépendent ; {@link #UNDATED} pour un groupe qui n'en gagne jamais
- * @param fixed     toujours au même endroit (gardien de donjon, épouvantail…) : il ne se promène pas
+ * @param motionless il ne se promène jamais (épouvantail)
  */
 public record MonsterGroup(int actorId, int cellId, Orientation orientation, List<Member> members,
-                           boolean temporary, Instant spawnedAt, boolean fixed) {
+                           boolean temporary, Instant spawnedAt, boolean motionless) {
 
     /** Groupe sans date d'apparition : il ne gagne jamais d'étoiles. */
     public static final Instant UNDATED = Instant.MAX;
@@ -52,12 +52,12 @@ public record MonsterGroup(int actorId, int cellId, Orientation orientation, Lis
 
     /** Le même groupe, ailleurs sur la carte : il garde son âge, donc ses étoiles. */
     public MonsterGroup movedTo(int newCellId, Orientation newOrientation) {
-        return new MonsterGroup(actorId, newCellId, newOrientation, members, temporary, spawnedAt, fixed);
+        return new MonsterGroup(actorId, newCellId, newOrientation, members, temporary, spawnedAt, motionless);
     }
 
     /** Le même groupe sous un autre identifiant, avec son âge. */
     public MonsterGroup withActorId(int newActorId) {
-        return new MonsterGroup(newActorId, cellId, orientation, members, temporary, spawnedAt, fixed);
+        return new MonsterGroup(newActorId, cellId, orientation, members, temporary, spawnedAt, motionless);
     }
 
     /** Bonus en pour cent de ses étoiles à cet instant, selon {@link GroupStars#DEFAULT}. */
@@ -67,11 +67,11 @@ public record MonsterGroup(int actorId, int cellId, Orientation orientation, Lis
 
     /** Le même groupe, apparu à ce moment-là. */
     public MonsterGroup withSpawnedAt(Instant instant) {
-        return new MonsterGroup(actorId, cellId, orientation, members, temporary, instant, fixed);
+        return new MonsterGroup(actorId, cellId, orientation, members, temporary, instant, motionless);
     }
 
     /** Le même groupe, qui ne quitte plus sa cellule. */
-    public MonsterGroup withFixedPlace() {
+    public MonsterGroup withoutWandering() {
         return new MonsterGroup(actorId, cellId, orientation, members, temporary, spawnedAt, true);
     }
 

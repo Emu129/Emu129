@@ -10,17 +10,20 @@ WHERE map_id IN (10305, 10321, 10322, 10324, 10326, 10327, 10328, 10329, 10330, 
 DELETE FROM map_monster_spawns
 WHERE map_id IN (10305, 10321, 10322, 10324, 10326, 10327, 10328, 10329, 10330, 10331);
 
-INSERT INTO fixed_monster_groups (id, map_id, cell_id) VALUES
-    (10305, 10305, 279),
-    (10321, 10321, 279),
-    (10322, 10322, 279),
-    (10324, 10324, 279),
-    (10326, 10326, 279),
-    (10327, 10327, 279),
-    (10328, 10328, 279),
-    (10329, 10329, 279),
-    (10330, 10330, 279),
-    (10331, 10331, 279);
+-- Un groupe immobile ne se promène pas autour de sa place ; les gardiens de donjon continuent de le faire.
+ALTER TABLE fixed_monster_groups ADD COLUMN motionless BOOLEAN NOT NULL DEFAULT FALSE;
+
+INSERT INTO fixed_monster_groups (id, map_id, cell_id, motionless) VALUES
+    (10305, 10305, 279, TRUE),
+    (10321, 10321, 279, TRUE),
+    (10322, 10322, 279, TRUE),
+    (10324, 10324, 279, TRUE),
+    (10326, 10326, 279, TRUE),
+    (10327, 10327, 279, TRUE),
+    (10328, 10328, 279, TRUE),
+    (10329, 10329, 279, TRUE),
+    (10330, 10330, 279, TRUE),
+    (10331, 10331, 279, TRUE);
 
 INSERT INTO fixed_monster_group_members (group_id, position, monster_id, min_grade, max_grade) VALUES
     (10305, 0, 999, 1, 1),

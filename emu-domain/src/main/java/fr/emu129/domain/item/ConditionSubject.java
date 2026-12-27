@@ -1,5 +1,6 @@
 package fr.emu129.domain.item;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -14,17 +15,21 @@ import fr.emu129.domain.alignment.AllegianceView;
  * @param ownedTemplateIds modèles des objets possédés, portés ou dans le sac
  * @param ongoingQuestIds  quêtes en cours (commencées, pas terminées)
  * @param fulfilledObjectiveIds objectifs déjà remplis de l'étape en cours de ces quêtes
+ * @param finishedQuestIds quêtes terminées
+ * @param knownSpellIds    sorts connus
+ * @param carriedSouls     nombre d'âmes de chaque espèce dans ses pierres
  * @param allegiance       son camp
  */
 public record ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
                                Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds,
-                               Set<Integer> fulfilledObjectiveIds, AllegianceView allegiance) {
+                               Set<Integer> fulfilledObjectiveIds, Set<Integer> finishedQuestIds,
+                               Set<Integer> knownSpellIds, Map<Integer, Integer> carriedSouls, AllegianceView allegiance) {
 
     /** Personnage neutre. */
     public ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
                             Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds) {
         this(level, breedId, genderId, kamas, name, baseStats, totalStats, ownedTemplateIds, ongoingQuestIds,
-                Set.of(), AllegianceView.of(Allegiance.NEUTRAL));
+                Set.of(), Set.of(), Set.of(), Map.of(), AllegianceView.of(Allegiance.NEUTRAL));
     }
 
     /** Personnage neutre, sans quête en cours. */
@@ -41,5 +46,8 @@ public record ConditionSubject(int level, int breedId, int genderId, long kamas,
         ownedTemplateIds = Set.copyOf(ownedTemplateIds);
         ongoingQuestIds = Set.copyOf(ongoingQuestIds);
         fulfilledObjectiveIds = Set.copyOf(fulfilledObjectiveIds);
+        finishedQuestIds = Set.copyOf(finishedQuestIds);
+        knownSpellIds = Set.copyOf(knownSpellIds);
+        carriedSouls = Map.copyOf(carriedSouls);
     }
 }

@@ -254,7 +254,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   (Combustion spontanée, Punition ; quand l'effet dure, comme Peste Noire ou le contrecoup de Contrecoup et de
   Furie, il frappe au début de chaque tour du porteur), Laisse spirituelle (relève le dernier allié tombé), Peur, Raulebaque, Soin sylvestre, Mot Lotof et vol
   de kamas (Arnaque). Aucun effet de sort du client n'est ignoré en silence : ceux qui n'ont pas de sens en combat
-  (couleur, « pas d'effet », capture d'âme, sorts inachevés du client) sont listés comme tels.
+  (couleur, « pas d'effet », sorts inachevés du client) sont listés comme tels.
 - Équipement en combat : en plus des caractéristiques, les réductions de dommages physiques et magiques (184,
   183), le renvoi de dommages, les dommages de pièges, les invocations et échecs critiques en plus, les
   résistances aux coups des joueurs (seulement entre joueurs) et le vol de kamas des armes. Les objets de classe
@@ -301,16 +301,14 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   Au niveau d'alignement 20, un citoyen peut entrer dans l'un des trois ordres de sa cité, puis y monter en rang aux
   niveaux 40 et 60 par les épreuves de son maître (quêtes 109 à 125 et 433 à 438, V85). Une guildalogemme suffit pour
   en sortir ; les épreuves se refont alors depuis la première. Faute de donnée connue, des marchands de fruits vendent
-  les aubergines, et l'âme du Tournesol Affamé (112) se remplace par une victoire tant que la capture d'âmes n'existe
-  pas.
+  les aubergines.
   La suite d'Amayiro (30 quêtes, de 257 à 333, V88) mène de l'enquête sur les bandits à la Corne Edfrit, jusqu'au niveau
   d'alignement 71. Un objet à dérober se trouve en arrivant sur sa carte, et s'y retrouve tant que l'étape dure. Ce que
   le client ne disait pas a été choisi : l'allure de quatorze PNJ et leur place, et la force des monstres que la base
   laissait à dix points de vie. Un joueur seul suffit là où l'histoire demande des complices.
   La suite d'Oto Mustam (36 quêtes, de 246 à 446, V90) mène de même jusqu'au niveau 71, dont on ne joue que 33 : perdre
   contre les voleurs de Milone (253) ou les vaincre, et payer, jouer ou vaincre le tacticien de Bonta (271), ouvre à
-  chaque fois une quête différente. Les mêmes choix s'y ajoutent : une victoire vaut une âme tant que leur capture
-  n'existe pas, et rien n'attend la nuit. La quête 312, que rien n'ouvre dans les textes du client, n'est pas donnée.
+  chaque fois une quête différente. Les mêmes choix s'y ajoutent, et rien n'attend la nuit. La quête 312, que rien n'ouvre dans les textes du client, n'est pas donnée.
   Pas encore : prismes et conquête de territoires.
 - Trocs : 51 PNJ échangent des objets contre d'autres (« Échanger » dans leur menu). Le PNJ montre ce qu'il donne dès que le
   compte exact, ou un multiple, est posé. Garde Montay prend un certificat de dragodinde contre un parchemin, et Oshimo
@@ -336,11 +334,18 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   en bout, sauf 177 (son PNJ n'est pas posé) et 187 (absente du client) : leurs dialogues viennent de
   `tools/generate_incarnam_quest_migration.py` (V57). Celles du monde et des deux cités ont leurs dialogues écrits dans
   `tools/quest_dialogs/`, dont `tools/generate_quest_dialogs_migration.py <groupe>` tire les migrations
-  V75, V83, V85, V88, V90 et V91.
+  V75, V83, V85, V88, V90, V91 et V92.
   Une quête peut se refaire après un délai (`quest_repeats`) : les Dopeuls des douze temples se combattent une fois par
   jour (23 h après la victoire), au grade qui convient au niveau du joueur. Ils rapportent expérience et kamas selon ce
   niveau (`quest_step_level_rewards`) et un doplon, monnaie propre à chaque maître (`npc_currencies`) contre laquelle il
   vend des parchemins de caractéristiques.
+  Capture d'âmes (V92) : qui gagne un combat sous l'effet du sort Capture d'âmes, une pierre vide en main, peut y enfermer
+  tout le groupe vaincu. Il faut que la puissance de la pierre atteigne le niveau du plus fort, et ses chances s'ajoutent
+  à celles du sort ; une seule pierre se remplit par combat, et un échec la laisse vide. Les Dopeuls et quelques monstres
+  à part (`monsters.capturable`) ne se capturent pas. Une pierre pleine relâche son groupe dans l'une des huit arènes
+  (cartes 10131 à 10138), ou se donne à qui demande ces âmes : Otomaï apprend où trouver le sort (440) puis réclame les
+  trente-quatre récoltes et le Kralamoure de « L'éternelle moisson » (439), qui rapporte le Dofus Ocre. Le mentor de
+  chaque classe envoie aussi visiter son temple (471).
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
   récompense, quêtes de compte, conditions pour prendre une quête.
@@ -391,6 +396,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `SPELL <sort> [niveau]` | coût, portée, taux et effets d'un niveau de sort (1 par défaut), ex. `SPELL 141 6` (Pression) |
 | `MOBINFO <monstre> [grade]` | les grades d'un monstre (vie, PA, PM, XP), ou le détail d'un grade : caractéristiques, résistances, sorts, ex. `MOBINFO 36 2` |
 | `MOBSPAWN <monstre>[:niveau] …` | poser sur ta cellule un groupe temporaire (1 à 8 monstres, niveau au hasard parmi ses grades si absent), ex. `MOBSPAWN 31 31:4 34` ; il disparaît au prochain `MOBRELOAD` ou redémarrage et ne réapparaît jamais |
+| `SOULSTONE <monstre>[:niveau] …` | recevoir une pierre d'âme pleine, comme après avoir capturé ce groupe (1 à 8 monstres), ex. `SOULSTONE 126 61 52` |
 | `MOBRELOAD` | replacer les monstres et PNJ de la carte d'après la base monde (les groupes temporaires disparaissent) |
 | `MOBRULES [groupes taille]` | voir, ou changer, le nombre de groupes de la carte et leur taille maximale, ex. `MOBRULES 4 6` |
 | `MOBPOOL` | lister les monstres qui peuvent apparaître sur la carte, avec leurs niveaux |

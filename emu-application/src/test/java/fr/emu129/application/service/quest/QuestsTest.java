@@ -3,6 +3,7 @@ package fr.emu129.application.service.quest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -73,6 +74,7 @@ import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.monster.DropCondition;
@@ -648,6 +650,43 @@ class QuestsTest {
                 .filter(npc -> npc.template().id() == templateId)
                 .mapToInt(Npc::actorId)
                 .findFirst().orElseThrow();
+    }
+
+    @Test
+    void soulsAreHandedOverAsTheyCome() {
+        questData.save(new Quest(920, List.of(new QuestStep(921, List.of(soulsFor(9211, WHITE_GOBBALL, 1),
+                soulsFor(9212, BLACK_GOBBALL, 2)), QuestReward.NONE))));
+        quests.start(player.id(), 920);
+        giveSoulStone(WHITE_GOBBALL, BLACK_GOBBALL);
+
+        quests.handOverSouls(player.id(), PIOU_NPC);
+        assertThat(carried(SOUL_STONE)).as("not for him").isEqualTo(1);
+        quests.handOverSouls(player.id(), WELCOME_NPC);
+        assertThat(carried(SOUL_STONE)).isZero();
+        assertThat(quests.find(player.id(), 920).orElseThrow().completedObjectives()).containsExactly(9211);
+
+        giveSoulStone(BLACK_GOBBALL);
+        quests.handOverSouls(player.id(), WELCOME_NPC);
+        assertThat(carried(SOUL_STONE)).as("the second black one is missing").isEqualTo(1);
+
+        giveSoulStone(BLACK_GOBBALL);
+        quests.handOverSouls(player.id(), WELCOME_NPC);
+        assertThat(carried(SOUL_STONE)).isZero();
+        assertThat(quests.find(player.id(), 920).orElseThrow().finished()).isTrue();
+    }
+
+    private static final int SOUL_STONE = 7010;
+    private static final int WHITE_GOBBALL = 134;
+    private static final int BLACK_GOBBALL = 149;
+
+    private static QuestObjective soulsFor(int id, int monster, int quantity) {
+        return new QuestObjective(id, ObjectiveType.BRING_SOULS, WELCOME_NPC, 0, monster, quantity);
+    }
+
+    private void giveSoulStone(int... monsters) {
+        ItemTemplate stone = new ItemTemplate(SOUL_STONE, "Pierre d'âme pleine", 85, ItemSuperType.OTHER, 1, 1, 1, List.of());
+        inventories.give(player.id(), stone, 1, SoulStone.effectsOf(
+                Arrays.stream(monsters).mapToObj(monster -> new SoulStone.Soul(monster, 30)).toList()));
     }
 
     private int carried(int templateId) {

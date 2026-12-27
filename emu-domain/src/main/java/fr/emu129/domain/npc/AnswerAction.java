@@ -174,6 +174,10 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Le joueur donne à ce PNJ les pierres d'âme que ses quêtes en cours lui destinent ; le dialogue continue. */
+    record HandOverSouls(int npcTemplateId) implements Gift {
+    }
+
     /** Cet objectif de quête est rempli, si le joueur en est là ; le dialogue continue. */
     record CompleteObjective(int objectiveId) implements Gift {
     }

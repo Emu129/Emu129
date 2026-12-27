@@ -189,6 +189,19 @@ public final class Inventories {
                 .notify(new GameNotification.ItemsGiven(templateId, given)));
     }
 
+    /** Prend ces exemplaires au personnage, et le lui dit. */
+    public void takeItems(CharacterId owner, Map<ItemId, Integer> quantities) {
+        Inventory inventory = of(owner);
+        for (Map.Entry<ItemId, Integer> entry : quantities.entrySet()) {
+            Optional<Item> item = inventory.find(entry.getKey());
+            if (item.isPresent()) {
+                inventory = apply(owner, inventory, inventory.remove(entry.getKey(), entry.getValue()).orElseThrow());
+                presence.find(owner).ifPresent(player -> player.connection().notify(
+                        new GameNotification.ItemsGiven(item.get().template().id(), entry.getValue())));
+            }
+        }
+    }
+
     /** Donne des kamas au personnage. */
     public void giveKamas(CharacterId owner, long amount) {
         kamasOf(owner).ifPresent(kamas -> {

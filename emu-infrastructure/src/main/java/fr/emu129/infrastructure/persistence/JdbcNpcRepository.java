@@ -141,6 +141,8 @@ public final class JdbcNpcRepository implements NpcRepository {
                 (row, rowNumber) -> new AnswerAction.LearnSpell(row.getInt("spell_id")), id));
         actions.addAll(jdbc.query("SELECT map_id FROM dialog_answer_compasses WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.PointCompass(row.getInt("map_id")), id));
+        actions.addAll(jdbc.query("SELECT npc_template_id FROM dialog_answer_soul_deliveries WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.HandOverSouls(row.getInt("npc_template_id")), id));
         List<Integer> successiveQuests = jdbc.query("""
                 SELECT quest_id FROM dialog_answer_quests
                 WHERE answer_id = ? AND action = 'START_NEXT_QUEST' ORDER BY position""",

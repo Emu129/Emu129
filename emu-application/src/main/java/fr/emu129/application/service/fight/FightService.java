@@ -243,6 +243,11 @@ public final class FightService implements FightUseCase {
         spoils.captureMountsWith(hunt);
     }
 
+    /** Les vainqueurs qui capturent les âmes peuvent en remplir leur pierre. */
+    public void captureSoulsWith(SoulHunt hunt) {
+        spoils.captureSoulsWith(hunt);
+    }
+
     // ------------------------------------------------------------------ engagement
 
     @Override

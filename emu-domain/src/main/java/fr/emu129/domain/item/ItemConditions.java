@@ -26,7 +26,8 @@ import fr.emu129.domain.alignment.Specialization;
  *   <li>pour les dialogues seulement, et inconnus du client : {@code AG} grade même ailes rangées, {@code AD} jours
  *       depuis son dernier changement de camp, {@code AM} cité qui compte le moins de citoyens, {@code AO} ordre
  *       (numéroté comme le client, 0 sans ordre), {@code AR} rang dans cet ordre, {@code Qo} objectif déjà rempli
- *       d'une quête en cours ;</li>
+ *       d'une quête en cours, {@code Qf} quête terminée, {@code SK} sort connu, {@code SC=153,3} porte trois
+ *       âmes de ce monstre (une seule sans deuxième nombre) ;</li>
  *   <li>{@code BI} : objet qu'on ne peut jamais porter.</li>
  * </ul>
  * Les critères qui portent sur ce que le serveur ne gère pas encore (métiers, étapes de quête, rang de
@@ -125,6 +126,9 @@ public final class ItemConditions {
                 case "PO" -> owns(subject);
                 case "Qa" -> includes(subject.ongoingQuestIds());
                 case "Qo" -> includes(subject.fulfilledObjectiveIds());
+                case "Qf" -> includes(subject.finishedQuestIds());
+                case "SK" -> includes(subject.knownSpellIds());
+                case "SC" -> carriesSouls(subject);
                 case "Ps" -> compare(subject.allegiance().allegiance().alignment().id());
                 case "Pa" -> compare(subject.allegiance().allegiance().level());
                 case "PP" -> compare(subject.allegiance().allegiance().shownGrade());
@@ -158,6 +162,18 @@ public final class ItemConditions {
             }
             Stats stats = Character.isUpperCase(name.charAt(1)) ? subject.totalStats() : subject.baseStats();
             return compare(stats.get(stat.get()));
+        }
+
+        /** SC=monstre ou SC=monstre,nombre. */
+        private boolean carriesSouls(ConditionSubject subject) {
+            Optional<Long> monsterId = number();
+            if (monsterId.isEmpty()) {
+                return true;
+            }
+            String[] parts = value.split(",", 2);
+            long wanted = parts.length > 1 ? parse(parts[1]).orElse(1L) : 1;
+            boolean enough = subject.carriedSouls().getOrDefault(monsterId.get().intValue(), 0) >= wanted;
+            return operator == '!' ? !enough : enough;
         }
 
         private boolean owns(ConditionSubject subject) {

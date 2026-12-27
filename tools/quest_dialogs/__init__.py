@@ -76,6 +76,15 @@ CREATE TABLE npc_currencies (
 );
 ALTER TABLE dialog_answer_costs ADD COLUMN own_currency INTEGER NOT NULL DEFAULT 0;
 """),
+    'souls': (('souls',), "Capture d'âmes, quêtes d'Otomaï et retour au temple (EMU129-195)", """\
+-- 0 : son âme ne se laisse pas capturer.
+ALTER TABLE monsters ADD COLUMN capturable BOOLEAN NOT NULL DEFAULT 1;
+-- Réponses par lesquelles on donne à un PNJ les pierres d'âme que ses quêtes demandent.
+CREATE TABLE dialog_answer_soul_deliveries (
+    answer_id       INTEGER NOT NULL PRIMARY KEY REFERENCES dialog_answers (id),
+    npc_template_id INTEGER NOT NULL REFERENCES npc_templates (id)
+);
+"""),
 }
 
 

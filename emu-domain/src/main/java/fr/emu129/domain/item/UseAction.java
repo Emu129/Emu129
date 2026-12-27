@@ -114,6 +114,13 @@ public sealed interface UseAction {
         }
     }
 
+    /** Relâche les monstres d'une pierre d'âme, dans une arène seulement. */
+    record ReleaseSouls(List<SoulStone.Soul> souls) implements UseAction {
+        public ReleaseSouls {
+            souls = List.copyOf(souls);
+        }
+    }
+
     /** Donne des objets (cadeaux, sacs…). */
     record GiveItem(int templateId, int quantity) implements UseAction {
         public GiveItem {

@@ -27,10 +27,13 @@ repeats = {}                    # quête : heures à attendre, une fois finie, p
 level_rewards = {}              # étape : [(niveau minimum, expérience, kamas)]
 currencies = {}                 # PNJ : objet qui lui sert de monnaie
 graded = {}                     # monstre : [caractéristiques de chaque grade]
+mingling = set()                # PNJ dont les nouveaux accueils se glissent parmi les anciens
+soul_powers = {}                # pierre d'âme vide : (chances sur 100, puissance)
+uncapturable = []               # monstres dont l'âme ne se capture pas
 fighters = []                   # (monstre, points de vie par niveau)
 PLAIN = {'then': None, 'start': None, 'complete': (), 'give': (), 'take': (), 'kamas': 0, 'earn': 0, 'unless': None,
          'refused': None, 'fight': (), 'go': None, 'raise_to': None, 'move_to': None, 'compass': None, 'leave_order': False,
-         'own': 0, 'matching': None}
+         'own': 0, 'matching': None, 'souls': None}
 CRAFTED = ('SELECT item_template_id FROM skills WHERE item_template_id IS NOT NULL UNION '
            'SELECT item_template_id FROM skill_recipes')
 
@@ -89,7 +92,7 @@ def say_only(question, *replies):
 
 def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0, earn=0, unless=None, refused=None,
           fight=(), go=None, raise_to=None, move_to=None, compass=None, leave_order=False, own=0,
-          matching=None, when=None):
+          matching=None, souls=None, when=None):
     """
     Effets d'une réponse, qui ferme le dialogue sauf si une question la suit (then).
 
@@ -98,6 +101,7 @@ def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0,
     start : une quête, ou plusieurs dont la première jamais commencée commence ; raise_to : (camp, niveau d'alignement) ;
     leave_order : vrai pour quitter son ordre ;
     own : nombre de pièces à payer dans la monnaie du PNJ ; matching : monstre à combattre, au niveau du joueur ;
+    souls : PNJ à qui l'on donne les pierres d'âme que ses quêtes demandent ;
     move_to : étape où passe la quête en cours ; compass : carte montrée à la boussole ; when : condition pour la
     proposer
     """
@@ -106,7 +110,7 @@ def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0,
     effects[answer] = {'then': then, 'start': start, 'complete': tuple(complete), 'give': tuple(give),
                        'take': tuple(take), 'kamas': kamas, 'earn': earn, 'unless': unless, 'refused': refused,
                        'fight': tuple(fight), 'go': go, 'raise_to': raise_to, 'move_to': move_to, 'compass': compass,
-                       'leave_order': leave_order, 'own': own, 'matching': matching}
+                       'leave_order': leave_order, 'own': own, 'matching': matching, 'souls': souls}
     if when:
         answer_conditions[answer] = when
 
@@ -235,6 +239,16 @@ def bring(objective, npc_id, item, quantity=1):
     """Objets que le PNJ prend dès qu'on l'aborde."""
     objective_changes[objective] = {'type': 3, 'npc_template_id': npc_id, 'item_template_id': item,
                                     'quantity': quantity}
+
+
+def soul(objective, npc_id, monster, quantity=1):
+    """Âmes à rapporter au PNJ dans des pierres, par une réponse qui les lui donne (souls)."""
+    objective_changes[objective] = {'type': 12, 'npc_template_id': npc_id, 'monster_id': monster, 'quantity': quantity}
+
+
+def reserve(objective, breed):
+    """L'objectif ne concerne que cette classe."""
+    objective_changes.setdefault(objective, {})['breed_id'] = breed
 
 
 def escort(objective, item, *maps):

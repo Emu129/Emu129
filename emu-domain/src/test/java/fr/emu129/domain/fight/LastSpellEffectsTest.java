@@ -119,6 +119,18 @@ class LastSpellEffectsTest {
     }
 
     @Test
+    void soulCaptureLastsAsLongAsItsSpell() {
+        spell(1, effect(750, 20, 0, 0, 2));
+        Fight fight = started();
+        assertThat(fight.soulCapture(PLAYER)).isEmpty();
+
+        cast(fight, 1, PLAYER_CELL);
+
+        assertThat(fight.soulCapture(PLAYER)).hasValue(20);
+        assertThat(fight.soulCapture(MONSTER)).isEmpty();
+    }
+
+    @Test
     void damageGrowsWithTheLifeTheCasterIsMissing() {
         spell(1, effect(276, 50, 0, 0, 0));
         Fight fight = started();

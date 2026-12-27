@@ -489,7 +489,8 @@ class LivingWorldTest {
         TalkToNpcService recruiter = new TalkToNpcService(presence, maps, populations, npcs, teleport,
                 new Gifts(new InMemoryItemTemplates(), inventories, new SplittableRandom(3)), banks, Optional.empty(),
                 Optional.empty(), Optional.empty(),
-                Optional.of(new DialogConditions(inventories, new Wearers(new InMemoryCharacterQuestRepository()), allegiances)),
+                Optional.of(new DialogConditions(inventories, new Wearers(new InMemoryCharacterQuestRepository()), allegiances,
+                        new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds()))),
                 Optional.of(allegiances));
         npcs.saveQuestions(List.of(
                 new NpcQuestion(7, List.of(), List.of(71, 72), Map.of(71, ItemConditions.parse("Ps=0")),

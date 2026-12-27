@@ -21,6 +21,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.fight.FightService;
+import fr.emu129.application.service.fight.SoulArena;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.character.CharacterId;
@@ -267,6 +268,13 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                         + "faire entrer ou sortir, rang (1 : meneur), droits, niveau (1 à 200), nom (« _ » pour une "
                         + "espace), dispense des membres nécessaires aux percepteurs (FREE), dissolution ; toi par "
                         + "défaut, sinon [personnage] à la fin", guilds::guild), "GUILDE");
+    }
+
+    /** Ajoute la commande des pierres d'âme (SOULSTONE). */
+    public void register(SoulArena souls) {
+        register(new Command("SOULSTONE", "SOULSTONE <monstre>[:niveau] …",
+                "recevoir une pierre d'âme pleine, comme après avoir capturé ce groupe, ex. SOULSTONE 126 61 52",
+                (admin, arguments) -> mapCommands.giveSoulStone(admin, arguments, souls)), "PIERREAME");
     }
 
     /** Ajoute les commandes des succès (ACHIEVEMENTS, ACHIEVEMENT, UNACHIEVEMENT). */

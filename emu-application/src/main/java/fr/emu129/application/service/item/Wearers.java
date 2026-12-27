@@ -17,11 +17,13 @@ public record Wearers(CharacterQuestRepository quests) {
     }
 
     public Wearer of(OnlinePlayer player) {
-        List<QuestProgress> ongoing = quests.load(player.character().id()).stream()
-                .filter(QuestProgress::ongoing).toList();
-        return player.character().wearer().withOngoingQuests(
+        List<QuestProgress> all = quests.load(player.character().id());
+        List<QuestProgress> ongoing = all.stream().filter(QuestProgress::ongoing).toList();
+        return player.character().wearer().withQuests(
                 ongoing.stream().map(QuestProgress::questId).collect(Collectors.toUnmodifiableSet()),
                 ongoing.stream().flatMap(quest -> quest.completedObjectives().stream())
+                        .collect(Collectors.toUnmodifiableSet()),
+                all.stream().filter(QuestProgress::finished).map(QuestProgress::questId)
                         .collect(Collectors.toUnmodifiableSet()));
     }
 }

@@ -3,6 +3,7 @@ package fr.emu129.application.service.item;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.function.BiConsumer;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.game.TeleportResult;
@@ -26,6 +27,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.UseAction;
 
 /**
@@ -48,6 +50,7 @@ public final class Consumables {
     private final TeleportUseCase teleport;
     private final MapRepository maps;
     private final RandomGenerator random;
+    private BiConsumer<OnlinePlayer, List<SoulStone.Soul>> soulRelease = (player, souls) -> { };
 
     public Consumables(PresenceRegistry presence, Lives lives, Energies energies, Progressions progressions,
                        Spellbooks spellbooks, Jobs jobs, Inventories inventories, Gifts gifts,
@@ -66,6 +69,11 @@ public final class Consumables {
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    /** @param release fait apparaître, là où se tient le joueur, les monstres d'une pierre d'âme */
+    public void releaseSoulsWith(BiConsumer<OnlinePlayer, List<SoulStone.Soul>> release) {
+        this.soulRelease = Objects.requireNonNull(release, "release");
     }
 
     /** Ce qu'il advient de l'objet. */
@@ -136,6 +144,8 @@ public final class Consumables {
             case UseAction.LaunchFirework firework -> cell.isPresent() && cell.getAsInt() >= 0 ? Verdict.USEFUL
                     : Verdict.USELESS;
             case UseAction.Ranged ranged -> ranged.max() > 0 ? Verdict.USEFUL : Verdict.USELESS;
+            case UseAction.ReleaseSouls souls -> SoulStone.isArena(player.mapId()) ? Verdict.USEFUL
+                    : Verdict.FORBIDDEN_ON_MAP;
             case UseAction.GiveItem gift -> Verdict.USEFUL;
             case UseAction.ReadDocument reading -> Verdict.USEFUL;
         };
@@ -211,6 +221,7 @@ public final class Consumables {
                 Inventory inventory = inventories.of(id);
                 inventories.apply(id, inventory, inventory.startBoost(boost.template(), boost.effects()));
             }
+            case UseAction.ReleaseSouls released -> soulRelease.accept(player, released.souls());
             case UseAction.GiveItem gift -> gifts.giveItem(id, gift.templateId(), gift.quantity(), false);
             case UseAction.ReadDocument reading -> notify(id, new GameNotification.DocumentOpened(reading.document()));
             case UseAction.LaunchFirework firework -> tellMap(player,

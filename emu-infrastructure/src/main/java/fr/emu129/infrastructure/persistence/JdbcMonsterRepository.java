@@ -67,6 +67,12 @@ public final class JdbcMonsterRepository implements MonsterRepository {
     }
 
     @Override
+    public Set<Integer> findUncapturable(Collection<Integer> ids) {
+        return ids.isEmpty() ? Set.of() : Set.copyOf(jdbc.queryForList("SELECT id FROM monsters WHERE capturable = 0 "
+                + "AND id IN (" + SqlLists.placeholders(ids) + ")", Integer.class, ids.toArray()));
+    }
+
+    @Override
     public Optional<MapMonsterRules> findRules(int mapId) {
         List<int[]> settings = jdbc.query(
                 "SELECT group_count, max_group_size FROM map_monster_spawns WHERE map_id = ?",

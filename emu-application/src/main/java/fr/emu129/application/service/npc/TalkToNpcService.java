@@ -288,6 +288,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             case AnswerAction.PointCompass compass -> maps.findById(compass.mapId())
                     .ifPresent(map -> presence.find(characterId).ifPresent(player -> player.connection()
                             .notify(new GameNotification.CompassPointed(map.coordinates()))));
+            case AnswerAction.HandOverSouls souls ->
+                    quests.ifPresent(known -> known.handOverSouls(characterId, souls.npcTemplateId()));
             case AnswerAction.CompleteObjective done ->
                     quests.ifPresent(known -> known.completeObjective(characterId, done.objectiveId()));
         }

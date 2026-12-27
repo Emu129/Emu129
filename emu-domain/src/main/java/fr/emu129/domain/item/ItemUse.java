@@ -86,6 +86,10 @@ public record ItemUse(List<UseAction> actions, OptionalInt emote) {
         if (template.typeId() == CANDY_TYPE) {
             boostOf(template, effects).ifPresent(actions::add);
         }
+        List<SoulStone.Soul> souls = SoulStone.soulsIn(effects);
+        if (!souls.isEmpty()) {
+            actions.add(new UseAction.ReleaseSouls(souls));
+        }
         actions.addAll(extra);
         return new ItemUse(actions, emoteOf(template.typeId()));
     }

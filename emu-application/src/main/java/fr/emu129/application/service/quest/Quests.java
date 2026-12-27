@@ -258,6 +258,26 @@ public final class Quests implements QuestJournalUseCase {
     }
 
     /**
+     * Donne à ce PNJ les pierres d'âme qui remplissent ses demandes : une demande de plusieurs âmes attend qu'il les
+     * porte toutes, les autres se remplissent une à une.
+     */
+    public void handOverSouls(CharacterId characterId, int npcTemplateId) {
+        forEachOngoing(characterId, (quest, current) -> {
+            Inventory inventory = inventories.of(characterId);
+            Map<Integer, Integer> carried = inventory.souls();
+            List<QuestObjective> fulfilled = current.pendingObjectives(quest).stream()
+                    .filter(objective -> objective.type() == ObjectiveType.BRING_SOULS
+                            && objective.npcId() == npcTemplateId
+                            && carried.getOrDefault(objective.monsterId(), 0) >= objective.quantity())
+                    .toList();
+            Map<Integer, Integer> wanted = fulfilled.stream().collect(Collectors.toMap(QuestObjective::monsterId,
+                    QuestObjective::quantity, Math::max));
+            inventories.takeItems(characterId, inventory.stonesFor(wanted));
+            return fulfilled.stream().map(QuestObjective::id).toList();
+        });
+    }
+
+    /**
      * Il vient d'aborder ce PNJ : le PNJ remplit d'office les objectifs « aller voir » et « retourner voir » qui le
      * désignent, sauf ceux qu'une réponse de dialogue remplit, et prend les objets qu'on lui rapporte s'ils y sont
      * tous.

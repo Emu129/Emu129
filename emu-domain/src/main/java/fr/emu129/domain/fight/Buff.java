@@ -113,6 +113,10 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record Taming(int percent) implements Effect {
         }
 
+        /** Le porteur retient les âmes : {@code percent} s'ajoute aux chances de sa pierre d'âme. */
+        record SoulCapture(int percent) implements Effect {
+        }
+
         /** Invisible : les monstres ne le voient plus, et ne le visent plus. */
         record Invisible() implements Effect {
         }

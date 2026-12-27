@@ -45,6 +45,7 @@ import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Pets;
+import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
@@ -322,6 +323,9 @@ final class InGameMapper {
             };
             case Pets.DEVOURED_EFFECT ->
                     ItemView.Effect.raw(effect.effectId(), Pets.monsterOf(effect), 0, Pets.countOf(effect));
+            case SoulStone.CAPTURE_EFFECT -> ItemView.Effect.raw(effect.effectId(), SoulStone.chanceOf(effect), 0,
+                    SoulStone.powerOf(effect));
+            case SoulStone.SOUL_EFFECT -> ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
             case LivingItem.LAST_MEAL_EFFECT -> {
                 ZonedDateTime date = Instant.ofEpochSecond(effect.min() * 60L).atZone(ZoneId.systemDefault());
                 yield ItemView.Effect.raw(effect.effectId(), date.getYear(),

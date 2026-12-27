@@ -114,6 +114,7 @@ import fr.emu129.application.service.exchange.MountBagService;
 import fr.emu129.application.service.exchange.TaxCollectorChests;
 import fr.emu129.application.service.fight.DropConditions;
 import fr.emu129.application.service.fight.FightService;
+import fr.emu129.application.service.fight.SoulArena;
 import fr.emu129.application.service.fight.FightSpectators;
 import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.DescribeMapService;
@@ -421,7 +422,7 @@ class ApplicationConfiguration {
                                             MountService mounts, Jobs jobs, Quests quests, GuildService guilds,
                                             GuildAdministration guildAdministration, Allegiances allegiances,
                                             Achievements achievements, MerchantService merchants,
-                                            MerchantRepository stands) {
+                                            MerchantRepository stands, SoulArena souls) {
         AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives, energies), Optional.of(fights),
@@ -436,6 +437,7 @@ class ApplicationConfiguration {
                 Optional.of(new AllegianceCommands(allegiances, progressions)));
         console.register(new GuildCommands(guilds, guildAdministration, progressions));
         console.register(new AchievementCommands(achievements, progressions));
+        console.register(souls);
         console.register(new MerchantCommands(merchants, stands, progressions));
         return console;
     }
@@ -450,11 +452,12 @@ class ApplicationConfiguration {
                               CombatDataRepository combat, MonsterRepository monsters, Inventories inventories,
                               SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
                               Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
-                              Dungeons dungeons, MountService mounts) {
+                              Dungeons dungeons, MountService mounts, SoulArena souls) {
         FightService service = new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
                 progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), Clock.systemUTC(),
                 randoms.forUser(FightService.class), mounts::shareFightExperience);
         service.captureMountsWith(mounts::capture);
+        service.captureSoulsWith(souls);
         return service;
     }
 
@@ -495,11 +498,18 @@ class ApplicationConfiguration {
     TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                       NpcRepository npcs, TeleportService teleport, Gifts gifts,
                                       BankRepository banks, Jobs jobs, Quests quests, Inventories inventories,
-                                      CharacterQuestRepository progress, Allegiances allegiances) {
+                                      CharacterQuestRepository progress, Allegiances allegiances,
+                                      Spellbooks spellbooks) {
         return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks, Optional.of(jobs),
                 Optional.of(quests), Optional.of(new Passages(npcs, inventories, Clock.systemUTC())),
-                Optional.of(new DialogConditions(inventories, new Wearers(progress), allegiances)),
+                Optional.of(new DialogConditions(inventories, new Wearers(progress), allegiances, spellbooks)),
                 Optional.of(allegiances));
+    }
+
+    @Bean
+    SoulArena soulArena(PresenceRegistry presence, Inventories inventories, ItemTemplateRepository itemTemplates,
+                        MonsterRepository monsters, MapRepository maps, MapPopulations populations) {
+        return new SoulArena(presence, inventories, itemTemplates, monsters, maps, populations);
     }
 
     /** Les quêtes avancent aussi en découvrant une carte et en gagnant un combat contre des monstres. */
@@ -511,7 +521,8 @@ class ApplicationConfiguration {
         fights.onMonstersDefeated(created::monstersDefeated);
         fights.onDefeat(created::lostAgainst);
         fights.checkDropsWith(new DropConditions(jobs, created, inventories));
-        created.checkConditionsWith(new DialogConditions(inventories, new Wearers(progress), allegiances)::areMetBy);
+        created.checkConditionsWith(new DialogConditions(inventories, new Wearers(progress), allegiances,
+                spellbooks)::areMetBy);
         CityLoyalty loyalty = new CityLoyalty(quests, progress, allegiances);
         created.onDeed(loyalty::witness);
         allegiances.onChange(loyalty::changed);
@@ -586,9 +597,12 @@ class ApplicationConfiguration {
     Consumables consumables(PresenceRegistry presence, Lives lives, Energies energies,
                             Progressions progressions, Spellbooks spellbooks, Jobs jobs, Inventories inventories,
                             Gifts gifts, SavePoints savePoints, HouseRepository houses,
-                            OwnedHouseRepository ownedHouses, TeleportService teleport, MapRepository maps) {
-        return new Consumables(presence, lives, energies, progressions, spellbooks, jobs, inventories, gifts,
+                            OwnedHouseRepository ownedHouses, TeleportService teleport, MapRepository maps,
+                            SoulArena souls) {
+        Consumables created = new Consumables(presence, lives, energies, progressions, spellbooks, jobs, inventories, gifts,
                 savePoints, new Homes(houses, ownedHouses), teleport, maps, randoms.forUser(Consumables.class));
+        created.releaseSoulsWith(souls::release);
+        return created;
     }
 
     @Bean

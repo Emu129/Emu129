@@ -20,10 +20,8 @@ public sealed interface MountResponse extends ServerMessage {
      */
     record MountView(long id, int model, String name, int gender, long experience, long experienceFloor,
                      long experienceCeiling, int level, boolean mountable, int maxPods, Gauges gauges,
-                     List<ItemView.Effect> bonus, List<Integer> abilities) {
+                     Breeding breeding, List<ItemView.Effect> bonus, List<Integer> abilities) {
 
-        /** Quatorze ancêtres inconnus : la dragodinde n'a pas de parents connus. */
-        static final String NO_ANCESTORS = ",,,,,,,,,,,,,";
         static final int MAX_STAMINA = 10_000;
         static final int MIN_SERENITY = -10_000;
         static final int MAX_SERENITY = 10_000;
@@ -34,12 +32,13 @@ public sealed interface MountResponse extends ServerMessage {
         public MountView {
             Objects.requireNonNull(name, "name");
             Objects.requireNonNull(gauges, "gauges");
+            Objects.requireNonNull(breeding, "breeding");
             bonus = List.copyOf(bonus);
             abilities = List.copyOf(abilities);
         }
 
         void appendTo(StringBuilder text) {
-            text.append(id).append(':').append(model).append(':').append(NO_ANCESTORS).append(':');
+            text.append(id).append(':').append(model).append(':').append(breeding.encodeAncestors()).append(':');
             for (int i = 0; i < abilities.size(); i++) {
                 if (i > 0) {
                     text.append(',');
@@ -50,14 +49,15 @@ public sealed interface MountResponse extends ServerMessage {
                     .append(name).append(':').append(gender).append(':')
                     .append(experience).append(',').append(experienceFloor).append(',').append(experienceCeiling)
                     .append(':').append(level).append(':').append(mountable ? 1 : 0)
-                    .append(':').append(maxPods).append(":0")
+                    .append(':').append(maxPods).append(':').append(breeding.wild() ? 1 : 0)
                     .append(':').append(gauges.stamina()).append(',').append(MAX_STAMINA)
                     .append(':').append(gauges.maturity()).append(',').append(gauges.maxMaturity())
                     .append(':').append(gauges.energy()).append(',').append(gauges.maxEnergy())
                     .append(':').append(gauges.serenity()).append(',').append(MIN_SERENITY).append(',')
                     .append(MAX_SERENITY)
                     .append(':').append(gauges.love()).append(',').append(MAX_LOVE)
-                    .append(":-1:0:");
+                    .append(':').append(breeding.pregnantHours() > 0 ? breeding.pregnantHours() : -1)
+                    .append(':').append(breeding.fertile() ? 1 : 0).append(':');
             for (int i = 0; i < bonus.size(); i++) {
                 if (i > 0) {
                     text.append(',');
@@ -67,7 +67,8 @@ public sealed interface MountResponse extends ServerMessage {
                         .append(Integer.toHexString(effect.min())).append("#0#0");
             }
             text.append(':').append(gauges.tiredness()).append(',').append(MAX_TIREDNESS)
-                    .append(":0,").append(MAX_REPRODUCTIONS).append(":1:-1");
+                    .append(':').append(breeding.castrated() ? -1 : breeding.reproductions())
+                    .append(',').append(MAX_REPRODUCTIONS).append(":1:-1");
         }
 
         String encode() {
@@ -80,6 +81,23 @@ public sealed interface MountResponse extends ServerMessage {
     /** Jauges d'une dragodinde. */
     record Gauges(int stamina, int maturity, int maxMaturity, int energy, int maxEnergy, int serenity, int love,
                   int tiredness) {
+    }
+
+    /**
+     * Ascendance et reproduction d'une dragodinde.
+     *
+     * @param ancestors     races de ses quatorze ancêtres, zéro pour un inconnu
+     * @param pregnantHours heure de gestation en cours, zéro si elle n'est pas pleine
+     */
+    record Breeding(boolean wild, List<Integer> ancestors, int pregnantHours, boolean fertile, boolean castrated,
+                    int reproductions) {
+        public Breeding {
+            ancestors = List.copyOf(ancestors);
+        }
+
+        private String encodeAncestors() {
+            return ancestors.stream().map(race -> race > 0 ? String.valueOf(race) : "").collect(Collectors.joining(","));
+        }
     }
 
     /** Re+dragodinde : sa dragodinde équipée (nouvelle ou changée). */

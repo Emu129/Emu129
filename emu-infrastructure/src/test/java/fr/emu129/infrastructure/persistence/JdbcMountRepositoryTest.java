@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.SplittableRandom;
 
 import javax.sql.DataSource;
 
@@ -37,6 +38,8 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.Stat;
+import fr.emu129.domain.mount.Ancestry;
+import fr.emu129.domain.mount.Breeding;
 import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.BreedingItemKind;
 import fr.emu129.domain.mount.ExperienceShare;
@@ -46,6 +49,7 @@ import fr.emu129.domain.mount.MountGauges;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.mount.Pregnancy;
 
 /** Races et enclos de la base monde migrée, dragodindes des personnages dans la sauvegarde SQLite. */
 class JdbcMountRepositoryTest {
@@ -112,6 +116,8 @@ class JdbcMountRepositoryTest {
         assertThat(bonta.fixtures()).hasSize(8).allSatisfy((cell, item) ->
                 assertThat(item).isEqualTo(new BreedingItem(7761, BreedingItemKind.SLAPPER, 1500)));
         assertThat(catalog.parks()).hasSize(12);
+        assertThat(catalog.crossings().drawChild(17, Ancestry.UNKNOWN, 23, Ancestry.UNKNOWN, new SplittableRandom(1)))
+                .isEqualTo(82);
         assertThat(ebony.generation()).isEqualTo(3);
         assertThat(ebony.maxMaturity()).isEqualTo(3_000);
         assertThat(catalog.findModel(18).orElseThrow().maxMaturity()).as("golden mounts grow slowly").isEqualTo(10_000);
@@ -149,7 +155,10 @@ class JdbcMountRepositoryTest {
                 .as("only one equipped mount per character").isInstanceOf(RuntimeException.class);
 
         MountGauges gauges = new MountGauges(120, 900, 7_600, 40, -350, 12, Instant.ofEpochSecond(1_800_000_000));
-        Mount parked = other.with(gauges).parkedIn(BONTA_PARK, 320, owner.id());
+        Ancestry ancestry = Ancestry.ofChild(10, Ancestry.UNKNOWN, 20, Ancestry.UNKNOWN);
+        Breeding breeding = new Breeding(true, 4, ancestry, Optional.of(
+                new Pregnancy(Instant.ofEpochSecond(1_800_000_100), 18, Ancestry.UNKNOWN)));
+        Mount parked = other.with(gauges).with(breeding).parkedIn(BONTA_PARK, 320, owner.id());
         mounts.update(parked);
         assertThat(mounts.findParked(BONTA_PARK)).containsExactly(parked);
         assertThat(mounts.findStabled(owner.id(), BONTA_PARK)).as("no longer in the stable").isEmpty();

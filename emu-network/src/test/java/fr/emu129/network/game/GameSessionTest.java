@@ -122,6 +122,8 @@ import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.monster.SummonedMonster;
+import fr.emu129.domain.mount.Ancestry;
+import fr.emu129.domain.mount.Breeding;
 import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.BreedingItemKind;
 import fr.emu129.domain.mount.ExperienceShare;
@@ -154,6 +156,7 @@ import fr.emu129.domain.world.PathStep;
 import fr.emu129.domain.world.ReadableDocument;
 import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.transport.RecordingSink;
+import fr.emu129.protocol.outgoing.MountResponse;
 
 class GameSessionTest {
 
@@ -1527,7 +1530,7 @@ class GameSessionTest {
         session.onMessage("EfF2|7|42|3");
         session.onMessage("OM42|16|2");
         session.onMessage("Efc1|7");
-        assertThat(sink.last()).contains("La castration des dragodindes n'est pas encore disponible.");
+        session.onMessage("Rc");
         session.onMessage("Efm1|9|7");
         assertThat(sink.last()).as("the client stops waiting").isEqualTo("BN");
         session.onMessage("Efr0|7|Foudre");
@@ -1538,7 +1541,8 @@ class GameSessionTest {
         session.onMessage("EV");
         assertThat(mounts.calls).containsExactly("ride", "rename Éclair", "share 45", "free",
                 "CERTIFICATE > STABLE 7", "STABLE > CERTIFICATE 7", "STABLE > PARK 7",
-                "feed in PARK 7 42 x3", "feed 42 x2", "rename in CERTIFICATE 7 Foudre",
+                "feed in PARK 7 42 x3", "feed 42 x2", "castrate in STABLE 7",
+                "castrate", "rename in CERTIFICATE 7 Foudre",
                 "free in STABLE 7", "STABLE > EQUIPPED 7", "leave");
         assertThat(sink.last()).isEqualTo("EV");
 
@@ -1563,7 +1567,12 @@ class GameSessionTest {
     void mountsAndObjectsOfThePaddockAreShownWithTheMap() {
         MountModel ebony = new MountModel(3, "Dragodinde Ebène", 7808, List.of());
         Mount mount = new Mount(new MountId(7), CRA.id(), ebony, "Fulgur", Gender.FEMALE, 50, 600, MountPlace.PARK,
-                OptionalInt.of(8743), false, false, OptionalInt.of(320), MountGauges.ADULT.withMaturity(400));
+                OptionalInt.of(8743), false, false, OptionalInt.of(320), MountGauges.ADULT.withMaturity(400),
+                Breeding.NONE);
+        assertThat(MountMapper.toView(new MountSheet(mount.with(new Breeding(true, 3, Ancestry.ofChild(10, Ancestry.UNKNOWN,
+                20, Ancestry.UNKNOWN), Optional.empty())), 500, 700, 0, 12))).satisfies(view ->
+                assertThat(new MountResponse.Equipped(view).encode()).startsWith("Re+7:3:10,20,,,,,,,,,,,,::")
+                        .contains(":12:0:").endsWith(":-1,20:1:-1"));
         BreedingItem slapper = new BreedingItem(7761, BreedingItemKind.SLAPPER, 1500);
         mounts.park = Optional.of(new MountPark(8743, 605, 10, 567, Map.of()));
         mounts.parked = List.of(new MountSheet(mount, 500, 700));
@@ -1588,6 +1597,11 @@ class GameSessionTest {
         connection.notify(new GameNotification.MountChanged(new MountNotice.ParkedMountMoving(new MountId(7),
                 new MovementPath(320, List.of(new PathStep(Orientation.SOUTH_WEST, 338))))));
         assertThat(sink.last()).startsWith("GA0;1;-1000007;a");
+        connection.notify(new GameNotification.MountChanged(new MountNotice.ParkedMountEmoting(new MountId(7), 4)));
+        assertThat(sink.last()).isEqualTo("eUK-1000007|4");
+        connection.notify(new GameNotification.MountChanged(
+                new MountNotice.Told(MountMessage.WILD_MALE_FLED, " Fulgur", "-27,-40")));
+        assertThat(sink.last()).isEqualTo("Im0111; Fulgur~-27,-40");
         connection.notify(new GameNotification.MountChanged(new MountNotice.LaidObjectUsed(454)));
         assertThat(sink.last()).isEqualTo("GDE|454;4");
         connection.notify(new GameNotification.MountChanged(new MountNotice.LaidObjectRemoved(327)));

@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
@@ -38,6 +39,9 @@ final class MountMapper {
                 mount.mountable(), mount.maxPods(), new MountResponse.Gauges(gauges.stamina(), gauges.maturity(),
                 mount.model().maxMaturity(), gauges.energy(), mount.maxEnergy(), gauges.serenity(), gauges.love(),
                 gauges.tiredness()),
+                new MountResponse.Breeding(mount.model().wild(), mount.breeding().ancestry().races(),
+                        sheet.pregnantHours(), mount.fertile(), mount.breeding().castrated(),
+                        mount.breeding().reproductions()),
                 mount.model().bonusEffectsAt(mount.level()).stream()
                         .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max()))
                         .toList(),
@@ -92,6 +96,11 @@ final class MountMapper {
             case ENJOYED_MEAL -> "0105";
             case REFUSES_FOOD -> "190";
             case PUBLIC_PARK_UNCHANGEABLE -> "192";
+            case ONE_BIRTH -> "1110";
+            case SEVERAL_BIRTHS -> "1111";
+            case LITTER_LOST -> "1112";
+            case WILD_MALE_FLED -> "0111";
+            case WILD_FEMALE_FLED -> "0112";
         };
     }
 
@@ -123,13 +132,16 @@ final class MountMapper {
             case MountNotice.BagFull full -> new ChatResponse.ServerNotice(
                     "Ta monture est trop chargée pour porter cet objet.", InGameHandler.COMMAND_COLOR);
             case MountNotice.BagNotEmpty loaded -> new MountResponse.BagNotEmpty();
-            case MountNotice.Told told -> new ChatResponse.InfoMessage(messageId(told.message()), "");
+            case MountNotice.Told told -> new ChatResponse.InfoMessage(messageId(told.message()),
+                    String.join("~", told.parameters()));
             case MountNotice.ParkedMountShown shown ->
                     new InGameResponse.ActorsAdded(List.of(toActor(shown.mount())));
             case MountNotice.ParkedMountGone gone -> new InGameResponse.ActorRemoved(toActorId(gone.mountId()));
             case MountNotice.ParkedMountMoving moving -> new InGameResponse.MovementStarted(
                     InGameHandler.MOVEMENT_ACTION_ID, toActorId(moving.mountId()), moving.path().start(),
                     InGameMapper.toSegments(moving.path()));
+            case MountNotice.ParkedMountEmoting emoting -> new InGameResponse.EmotePlayed(
+                    toActorId(emoting.mountId()), OptionalInt.of(emoting.emoteId()));
             case MountNotice.ParkedMountTurned turned -> new InGameResponse.DirectionChanged(
                     toActorId(turned.mountId()), turned.orientation().id());
             case MountNotice.LaidObjectsShown shown -> toLaidObjects(shown.objects());

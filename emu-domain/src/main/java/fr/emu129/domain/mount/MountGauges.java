@@ -86,6 +86,15 @@ public record MountGauges(int energy, int maturity, int stamina, int love, int s
                 tiredSince.plus(ONE_POINT_OF_REST.multipliedBy(points)));
     }
 
+    MountGauges afterMating(int cost) {
+        return withLove(love - cost).withStamina(stamina - cost);
+    }
+
+    /** Un petit qui vient de naître, affamé et d'humeur quelconque. */
+    public static MountGauges newborn(int serenity) {
+        return new MountGauges(0, 0, 0, 0, serenity, 0, Instant.EPOCH);
+    }
+
     public boolean exhausted() {
         return tiredness >= MAX_TIREDNESS;
     }

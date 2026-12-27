@@ -106,6 +106,18 @@ final class FakeMountUseCase implements MountUseCase {
     }
 
     @Override
+    public boolean castrate(CharacterId characterId) {
+        calls.add("castrate");
+        return true;
+    }
+
+    @Override
+    public boolean castrateIn(CharacterId characterId, MountPlace place, MountId mountId) {
+        calls.add("castrate in " + place + " " + mountId.value());
+        return true;
+    }
+
+    @Override
     public Optional<MountSheet> describe(MountId mountId) {
         return equipped.filter(sheet -> sheet.mount().id().equals(mountId));
     }

@@ -3,12 +3,11 @@ package fr.emu129.application.service.mount;
 import java.time.Clock;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.out.CharacterRepository;
@@ -16,12 +15,16 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.LaidObjectRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MountCatalog;
+import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.ParkedMount;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.achievement.DeedAnnouncer;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountId;
@@ -43,6 +46,8 @@ public final class Paddocks {
     /** À chaque passage, une dragodinde sur quatre fait quelques pas. */
     private static final int STIRS_ONE_IN = 4;
     private static final int MAX_STROLL = 3;
+    /** Attitude de deux dragodindes qui s'accouplent. */
+    private static final int MATING_EMOTE = 4;
 
     /** Attitudes auxquelles les dragodindes répondent : combien de pas, et si elles s'approchent. */
     private static final Map<Integer, Call> CALLS = Map.of(
@@ -64,6 +69,7 @@ public final class Paddocks {
     private final Map<Integer, MapLayout> layouts = new HashMap<>();
     private final Map<Integer, Map<Integer, LaidObject>> objects = new HashMap<>();
     private final Map<MountId, Stand> stands = new HashMap<>();
+    private final DeedAnnouncer deeds = new DeedAnnouncer();
 
     public Paddocks(PresenceRegistry presence, MapRepository maps, CharacterRepository characters,
                     MountRepository mounts, MountCatalog catalog, LaidObjectRepository laidObjects,
@@ -76,6 +82,10 @@ public final class Paddocks {
         this.laidObjects = Objects.requireNonNull(laidObjects, "laidObjects");
         this.random = Objects.requireNonNull(random, "random");
         this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    void onDeed(BiConsumer<CharacterId, Deed> listener) {
+        deeds.listen(listener);
     }
 
     List<ParkedMount> mountsOn(int mapId) {
@@ -126,13 +136,27 @@ public final class Paddocks {
             List<Mount> parked = mounts.findParked(park.mapId());
             for (Mount mount : parked) {
                 if (random.nextInt(STIRS_ONE_IN) == 0) {
-                    Orientation direction = PaddockWalk.DIRECTIONS.get(random.nextInt(PaddockWalk.DIRECTIONS.size()));
-                    advance(park, mount.id(), parked, direction, 1 + random.nextInt(MAX_STROLL));
+                    advance(park, mount.id(), parked, strollDirection(park, mount, parked), 1 + random.nextInt(MAX_STROLL));
                     moved++;
                 }
             }
         }
         return moved;
+    }
+
+    /** Au hasard ; une fois sur deux, une dragodinde féconde va vers le partenaire le plus proche. */
+    private Orientation strollDirection(MountPark park, Mount mount, List<Mount> parked) {
+        Optional<MapLayout> layout = layoutOf(park.mapId());
+        if (layout.isPresent() && mount.fertile() && random.nextBoolean()) {
+            int cell = standOf(mount).cellId();
+            Optional<Integer> partner = parked.stream().filter(mount::canMateWith)
+                    .map(other -> standOf(other).cellId())
+                    .min(Comparator.comparingDouble(other -> layout.get().distance(cell, other)));
+            if (partner.isPresent()) {
+                return PaddockWalk.towards(layout.get(), cell, partner.get());
+            }
+        }
+        return PaddockWalk.DIRECTIONS.get(random.nextInt(PaddockWalk.DIRECTIONS.size()));
     }
 
     /** La plus proche des dragodindes de ce joueur répond à son attitude : elle vient, ou s'éloigne. */
@@ -166,14 +190,14 @@ public final class Paddocks {
             return;
         }
         Mount mount = found.get();
-        Set<Integer> occupied = new HashSet<>();
-        parked.stream().filter(other -> !other.id().equals(mountId)).map(this::standOf)
-                .forEach(stand -> occupied.add(stand.cellId()));
+        Map<Integer, MountId> standing = new HashMap<>();
+        parked.stream().filter(other -> !other.id().equals(mountId))
+                .forEach(other -> standing.put(standOf(other).cellId(), other.id()));
         PaddockWalk walk = PaddockWalk.of(layout.get(), standOf(mount).cellId(), direction, steps,
-                objectsOf(park).keySet(), occupied);
+                objectsOf(park).keySet(), standing.keySet());
         if (walk.path().isPresent()) {
             tellMap(park.mapId(), new MountNotice.ParkedMountMoving(mountId, walk.path().get()));
-        } else if (walk.object().isPresent()) {
+        } else if (walk.object().isPresent() || walk.met().isPresent()) {
             tellMap(park.mapId(), new MountNotice.ParkedMountTurned(mountId, walk.facing()));
         } else {
             return;
@@ -181,7 +205,42 @@ public final class Paddocks {
         stands.put(mountId, new Stand(walk.cellId(), walk.facing()));
         if (walk.object().isPresent()) {
             train(park, mount, walk.cellId(), objectsOf(park).get(walk.object().getAsInt()));
+        } else if (walk.met().isPresent()) {
+            mounts.findById(standing.get(walk.met().getAsInt()))
+                    .filter(other -> other.isParkedIn(park.mapId()) && mount.canMateWith(other))
+                    .ifPresent(other -> mate(park, mount, other));
         }
+    }
+
+    /** Deux dragodindes fécondes se rencontrent, à qui qu'elles soient : la femelle attend des petits. */
+    private void mate(MountPark park, Mount one, Mount other) {
+        Mount female = keepInPlace(park, one.gender() == Gender.FEMALE ? one : other);
+        Mount male = keepInPlace(park, one.gender() == Gender.FEMALE ? other : one);
+        tellMap(park.mapId(), new MountNotice.ParkedMountEmoting(one.id(), MATING_EMOTE));
+        tellMap(park.mapId(), new MountNotice.ParkedMountEmoting(other.id(), MATING_EMOTE));
+        mounts.update(female.fertilizedBy(male, clock.instant()));
+        if (male.model().wild()) {
+            release(male);
+            mounts.delete(male.id());
+            presence.find(male.owner()).ifPresent(owner -> owner.connection().notify(
+                    new GameNotification.MountChanged(new MountNotice.Told(MountMessage.WILD_MALE_FLED,
+                            " " + male.name(), placeOf(park)))));
+        } else {
+            mounts.update(male.havingMated());
+        }
+        deeds.announce(female.owner(), new Deed.MountMated());
+        if (!male.owner().equals(female.owner())) {
+            deeds.announce(male.owner(), new Deed.MountMated());
+        }
+    }
+
+    private Mount keepInPlace(MountPark park, Mount mount) {
+        return mount.parkedIn(park.mapId(), standOf(mount).cellId(), mount.owner());
+    }
+
+    private String placeOf(MountPark park) {
+        return maps.findById(park.mapId())
+                .map(map -> map.coordinates().x() + "," + map.coordinates().y()).orElse("");
     }
 
     private void train(MountPark park, Mount mount, int cellId, LaidObject object) {

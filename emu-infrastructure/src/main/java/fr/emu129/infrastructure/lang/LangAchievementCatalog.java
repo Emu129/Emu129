@@ -175,10 +175,14 @@ public final class LangAchievementCatalog implements AchievementCatalog {
             case 22 -> new Goal.HireCrafter(count);
             case 23 -> new Goal.MergeRunes(count);
             case 24 -> new Goal.CrushRunes(count);
+            case 28 -> new Goal.CastrateMounts(count);
             case 29 -> new Goal.FreeMounts(count);
+            case 30 -> new Goal.BreedMounts(count);
+            case 31 -> new Goal.BreedMount(integer(asked, "model", 0));
             case 33 -> new Goal.SucceedChallenges(count);
             case 34, 35 -> new Goal.DefeatWearing(items, monsters, count);
             case 36 -> new Goal.ConsumeItems(items, count);
+            case 37 -> new Goal.MateMounts(count);
             default -> new Goal.OutOfReach(type, count);
         };
     }

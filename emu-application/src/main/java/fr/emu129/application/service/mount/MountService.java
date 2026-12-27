@@ -1,6 +1,7 @@
 package fr.emu129.application.service.mount;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,8 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.mount.Ancestry;
+import fr.emu129.domain.mount.Breeding;
 import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.LaidObject;
@@ -50,6 +53,7 @@ import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountStorageCounts;
+import fr.emu129.domain.mount.Pregnancy;
 
 /**
  * Dragodindes comme en 1.29 : l'enclos public garde à l'étable les dragodindes de chacun, les range dans des
@@ -67,6 +71,10 @@ public final class MountService implements MountUseCase {
 
     /** Démonteur : il récupère un objet d'élevage posé, et sert autant de fois qu'on veut. */
     private static final int DISMANTLER = 8010;
+
+    /** Sur 17 tirages, un donne trois petits et six en donnent deux. */
+    private static final int LITTER_DRAWS = 17;
+    private static final int TWINS_DRAWS = 6;
 
     private final PresenceRegistry presence;
     private final MountRepository mounts;
@@ -103,6 +111,7 @@ public final class MountService implements MountUseCase {
     /** Prévient listener de ce que font les personnages, pour leurs succès. */
     public void onDeed(BiConsumer<CharacterId, Deed> listener) {
         deeds.listen(listener);
+        paddocks.onDeed(listener);
     }
 
     @Override
@@ -127,9 +136,110 @@ public final class MountService implements MountUseCase {
             return new ParkOpening.Refused("no public mount park on map " + mapId);
         }
         openParks.put(characterId, mapId);
+        assistBirths(characterId, park.get(), Stream.concat(mounts.findStabled(characterId, mapId).stream(),
+                parked(characterId, mapId).stream()).toList());
         fillBlankCertificates(characterId);
         return new ParkOpening.Opened(park.get(), sheets(mounts.findStabled(characterId, mapId)),
                 sheets(parked(characterId, mapId)), sheets(certified(characterId)), count(found.get(), park.get()));
+    }
+
+    /**
+     * Les femelles à terme mettent bas devant leur propriétaire, dans l'étable ou l'enclos ; s'il a trop tardé, leurs
+     * petits n'ont pas survécu.
+     *
+     * @return les petits, à l'étable
+     */
+    private List<Mount> assistBirths(CharacterId owner, MountPark park, List<Mount> mothers) {
+        List<Mount> born = new ArrayList<>();
+        mothers.forEach(mother -> mother.pregnancyAt(clock.instant()).ifPresent(stage -> {
+                    if (stage == Pregnancy.Stage.DUE) {
+                        born.addAll(deliver(owner, mother, park));
+                    } else if (stage == Pregnancy.Stage.TOO_LATE) {
+                        mounts.update(mother.delivered());
+                        notify(owner, new MountNotice.Told(MountMessage.LITTER_LOST));
+                    }
+                }));
+        if (!born.isEmpty() && mounts.findStabled(owner, park.mapId()).size() > MountPark.STABLE_CAPACITY) {
+            tellFull(owner, MountMessage.STABLE_FULL);
+        }
+        return born;
+    }
+
+    private List<Mount> deliver(CharacterId owner, Mount mother, MountPark park) {
+        Pregnancy pregnancy = mother.breeding().pregnancy().orElseThrow();
+        int litter = drawLitter();
+        List<Mount> born = new ArrayList<>();
+        for (int i = 0; i < litter; i++) {
+            born.add(giveBirth(owner, mother, pregnancy, park));
+        }
+        notify(owner, litter == 1 ? new MountNotice.Told(MountMessage.ONE_BIRTH)
+                : new MountNotice.Told(MountMessage.SEVERAL_BIRTHS, String.valueOf(litter)));
+        if (mother.model().wild()) {
+            if (mother.place() == MountPlace.PARK) {
+                paddocks.release(mother);
+            }
+            mounts.delete(mother.id());
+            notify(owner, new MountNotice.Told(MountMessage.WILD_FEMALE_FLED, " " + mother.name()));
+        } else {
+            mounts.update(mother.delivered());
+        }
+        born.forEach(baby -> deeds.announce(owner, new Deed.MountBorn(baby.model().id())));
+        return born;
+    }
+
+    /** Un petit le plus souvent, deux une fois sur trois, trois rarement. */
+    private int drawLitter() {
+        int drawn = random.nextInt(LITTER_DRAWS);
+        if (drawn == 0) {
+            return 3;
+        }
+        return drawn <= TWINS_DRAWS ? 2 : 1;
+    }
+
+    private Mount giveBirth(CharacterId owner, Mount mother, Pregnancy pregnancy, MountPark park) {
+        int motherRace = mother.model().id();
+        Ancestry motherAncestry = mother.breeding().ancestry();
+        int race = catalog.crossings().drawChild(pregnancy.fatherRace(), pregnancy.fatherAncestry(), motherRace,
+                motherAncestry, random);
+        Gender gender = random.nextBoolean() ? Gender.MALE : Gender.FEMALE;
+        int serenity = random.nextInt(MountGauges.MIN_SERENITY, MountGauges.MAX_SERENITY + 1);
+        Mount baby = mounts.create(owner, catalog.findModel(race).orElse(mother.model()), gender,
+                        MountPlace.CERTIFICATE)
+                .stabledIn(park.mapId(), owner)
+                .with(MountGauges.newborn(serenity))
+                .with(Breeding.newborn(Ancestry.ofChild(pregnancy.fatherRace(), pregnancy.fatherAncestry(),
+                        motherRace, motherAncestry)));
+        mounts.update(baby);
+        return baby;
+    }
+
+    @Override
+    public synchronized boolean castrate(CharacterId characterId) {
+        Optional<Mount> equipped = mounts.findEquipped(characterId).filter(mount -> !mount.breeding().castrated());
+        equipped.ifPresent(mount -> notify(characterId, new MountNotice.Equipped(sheet(castrate(mount)))));
+        return equipped.isPresent();
+    }
+
+    @Override
+    public synchronized boolean castrateIn(CharacterId characterId, MountPlace place, MountId mountId) {
+        Optional<Mount> found = inOpenPark(characterId).flatMap(player -> findIn(characterId, place, mountId))
+                .filter(mount -> !mount.breeding().castrated());
+        found.ifPresent(mount -> {
+            Mount castrated = castrate(mount);
+            if (place == MountPlace.EQUIPPED) {
+                notify(characterId, new MountNotice.Equipped(sheet(castrated)));
+            } else {
+                showAgain(characterId, castrated);
+            }
+        });
+        return found.isPresent();
+    }
+
+    private Mount castrate(Mount mount) {
+        Mount castrated = mount.castrated();
+        mounts.update(castrated);
+        deeds.announce(mount.owner(), new Deed.MountCastrated());
+        return castrated;
     }
 
     /** Ses dragodindes en liberté dans cet enclos. */
@@ -203,6 +313,12 @@ public final class MountService implements MountUseCase {
                 giveCertificate(characterId, moved);
             }
             notify(characterId, new MountNotice.Arrived(to, sheet(moved)));
+        }
+        if (to == MountPlace.STABLE && moved.pregnancyAt(clock.instant()).isPresent()) {
+            assistBirths(characterId, catalog.findPark(parkMapId).orElseThrow(), List.of(moved))
+                    .forEach(baby -> notify(characterId, new MountNotice.Arrived(to, sheet(baby))));
+            mounts.findById(mountId).ifPresentOrElse(mother -> showAgain(characterId, mother),
+                    () -> notify(characterId, new MountNotice.Left(to, mountId)));
         }
         tellCounts(characterId);
         return MoveResult.MOVED;
@@ -399,7 +515,8 @@ public final class MountService implements MountUseCase {
     }
 
     private MountSheet sheet(Mount mount) {
-        return MountSheet.of(mount.restedAt(clock.instant()), catalog.experience()).carrying(bags.load(mount.id()).usedPods());
+        return MountSheet.of(mount.restedAt(clock.instant()), catalog.experience())
+                .carrying(bags.load(mount.id()).usedPods()).at(clock.instant());
     }
 
     @Override
@@ -429,6 +546,10 @@ public final class MountService implements MountUseCase {
             return RideResult.REFUSED;
         }
         Mount rested = equipped.get().restedAt(clock.instant());
+        if (rested.model().wild()) {
+            inform(characterId, "Une dragodinde sauvage ne se laisse pas monter.");
+            return RideResult.UNFIT;
+        }
         if (!rested.mountable()) {
             notify(characterId, new MountNotice.Told(rested.adult() ? MountMessage.EXHAUSTED
                     : MountMessage.TOO_YOUNG_TO_RIDE));
@@ -673,6 +794,21 @@ public final class MountService implements MountUseCase {
             notify(characterId, new MountNotice.Equipped(sheet(changed)));
             return changed;
         });
+    }
+
+    /**
+     * Mène aussitôt à terme la gestation de la dragodinde équipée (maître du jeu).
+     *
+     * @return la dragodinde ; vide sans dragodinde équipée et pleine
+     */
+    public synchronized Optional<Mount> endGestation(CharacterId characterId) {
+        return mounts.findEquipped(characterId).filter(mount -> mount.breeding().pregnancy().isPresent())
+                .map(pregnant -> {
+                    Mount ready = pregnant.readyToDeliver(clock.instant());
+                    mounts.update(ready);
+                    notify(characterId, new MountNotice.Equipped(sheet(ready)));
+                    return ready;
+                });
     }
 
     /** Niveau maximal d'une dragodinde, borné par les paliers d'expérience connus. */

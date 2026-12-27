@@ -78,6 +78,23 @@ public final class MountCommands {
                 .orElseGet(() -> error(owner + " n'a pas de dragodinde équipée."));
     }
 
+    /** DDBIRTH [personnage] : la dragodinde équipée mettra bas dès que son propriétaire la mettra à l'étable. */
+    ConsoleReply birth(OnlinePlayer admin, List<String> arguments) {
+        if (arguments.size() > 1) {
+            return error("Usage : DDBIRTH [personnage]");
+        }
+        Optional<PlayerCharacter> target = arguments.isEmpty() ? Optional.of(admin.character())
+                : progressions.findByName(arguments.getFirst());
+        if (target.isEmpty()) {
+            return error("Aucun personnage nommé " + arguments.getFirst() + ".");
+        }
+        String owner = target.get().name().value();
+        return mounts.endGestation(target.get().id())
+                .map(ready -> success("La dragodinde " + ready.name() + " de " + owner
+                        + " est à terme : mets-la à l'étable pour qu'elle mette bas."))
+                .orElseGet(() -> error(owner + " n'a pas de dragodinde équipée et pleine."));
+    }
+
     private static Optional<UnaryOperator<MountGauges>> changeOf(String gauge, int value) {
         return switch (gauge.toUpperCase(Locale.ROOT)) {
             case "ENERGY" -> Optional.of(gauges -> gauges.withEnergy(value));

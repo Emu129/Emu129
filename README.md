@@ -317,12 +317,20 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `ITEMSETOF <objet> [exemplaires] [MAX] [personnage]` | donner la panoplie dont fait partie un objet ; dans le panel, l'objet se choisit dans la liste du client |
 | `FM <emplacement> <caractéristique> <points> [personnage]` | forgemagie réussie à coup sûr sur un objet porté : ajouter des points à une caractéristique, même au-delà du maximum de l'objet, ex. `FM COIFFE VITA 50`, `FM ANNEAU1 PA 1`. Emplacements : ARME, COIFFE, CAPE, AMULETTE, CEINTURE, BOTTES, ANNEAU1, ANNEAU2, BOUCLIER, FAMILIER, DOFUS1 à DOFUS6 ; caractéristiques : VITA, SAGESSE, FORCE, INTEL, CHANCE, AGI, PA, PM, PO, INVO, DO, %DO, SOINS, CC, INI, PP, PODS, RETERRE, %RETERRE… ou le numéro d'un effet |
 | `FM ARME <TERRE\|FEU\|EAU\|AIR> [1\|25\|50] [personnage]` | rendre élémentaire l'arme portée, comme une potion de forgemagie de ce niveau (50 par défaut : 85 % des dégâts gardés) |
-| `GUILD CREATE [personnage]` | ouvrir la création d'une guilde, sans temple ni guildalogemme |
+| `GUILD LIST` / `GUILD INFO [personnage]` | toutes les guildes / la fiche d'une guilde : niveau, membres, rangs et droits |
+| `GUILD CREATE [personnage]` | ouvrir la création d'une guilde, sans temple ni guildalogemme : le joueur choisit nom et blason |
+| `GUILD NEW <nom> [personnage]` | fonder la guilde d'office, avec un blason encore libre ; `_` pour une espace, ex. `GUILD NEW Les_Bouftous Bou-Tal` |
+| `GUILD ADD <personnage>` / `GUILD JOIN <guilde> [personnage]` | le faire entrer sans invitation dans ta guilde / dans une autre, en jeu ou non |
+| `GUILD KICK [personnage]` | le faire sortir de sa guilde ; un meneur est remplacé, et la guilde disparaît avec son dernier membre |
+| `GUILD RANK <0 à 35> [personnage]` | changer son rang (0 à l'essai, 1 meneur, 2 bras droit, 3 trésorier…) ; au rang 1, l'ancien meneur devient bras droit |
+| `GUILD RIGHTS <ALL\|NONE> [personnage]` | lui donner tous les droits de la guilde, ou les retirer |
 | `GUILD LEVEL <niveau> [personnage]` | porter la guilde du personnage à un niveau, de 1 à 200 |
 | `GUILD FREE [personnage]`, `GUILD STRICT [personnage]` | dispenser la guilde du minimum de membres, ou plus |
+| `GUILD RENAME <nom> [personnage]` / `GUILD DISBAND [personnage]` | renommer sa guilde / la dissoudre |
 | `KAMAS <montant> [personnage]` | donner des kamas (à toi par défaut) |
 | `LEVEL <niveau> [personnage]` | passer un personnage (toi par défaut, sinon par son nom, en jeu ou non) à un niveau. En montant, il gagne les points des niveaux passés et apprend ses sorts ; en baissant, tout son équipement retourne dans le sac, ses caractéristiques et ses sorts repartent de zéro avec tous les points de son nouveau niveau |
 | `LIFE <points\|MAX> [personnage]` | fixer la vie actuelle d'un personnage (toi par défaut), pour essayer la régénération ou le pain, ex. `LIFE 10` |
+| `ENERGY <points\|MAX> [personnage]` | fixer l'énergie d'un personnage (toi par défaut), ex. `ENERGY MAX` |
 | `SPELL <sort> [niveau]` | coût, portée, taux et effets d'un niveau de sort (1 par défaut), ex. `SPELL 141 6` (Pression) |
 | `MOBINFO <monstre> [grade]` | les grades d'un monstre (vie, PA, PM, XP), ou le détail d'un grade : caractéristiques, résistances, sorts, ex. `MOBINFO 36 2` |
 | `MOBSPAWN <monstre>[:niveau] …` | poser sur ta cellule un groupe temporaire (1 à 8 monstres, niveau au hasard parmi ses grades si absent), ex. `MOBSPAWN 31 31:4 34` ; il disparaît au prochain `MOBRELOAD` ou redémarrage et ne réapparaît jamais |
@@ -358,10 +366,17 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `JOBS [personnage]` | les métiers d'un personnage, avec leur niveau et leur expérience |
 | `QUESTS [personnage]` | les quêtes d'un personnage : étape en cours et objectifs remplis, ou terminée |
 | `QUEST <quête> [personnage]` | commencer une quête par son numéro |
+| `QUESTNEXT <quête> [personnage]` | finir l'étape en cours d'une quête, sans rien demander au joueur, et recevoir sa récompense |
 | `UNQUEST <quête> [personnage]` | effacer une quête d'un personnage, qui peut la refaire depuis le début |
+| `ALIGN INFO [personnage]` | son camp, son grade, son honneur, son déshonneur, son niveau d'alignement et sa spécialisation |
+| `GRADE <1 à 10\|UP\|DOWN> [personnage]` | changer le grade d'un personnage aligné : il reçoit l'honneur auquel ce grade commence |
 | `ALIGN <0\|1\|2\|3> [personnage]` | faire rejoindre un camp (0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire), en jeu ou non : il y repart de zéro |
 | `HONOUR <points> [personnage]` / `DISGRACE <points> [personnage]` | fixer l'honneur (0 à 18000, il fait le grade) ou le déshonneur (0 à 500) d'un personnage qui a un camp |
 | `ALIGNLEVEL <niveau> [personnage]` / `SPECIALIZATION <numéro> [personnage]` | fixer son niveau d'alignement (0 à 100) ou sa place dans son camp (numéro du client, ex. 2 à 6 : Coeur Vaillant) |
+| `ACHIEVEMENTS [personnage]` | ses succès : nombre, points et récompenses à réclamer |
+| `ACHIEVEMENT <numéro> [personnage]` / `ACHIEVEMENT <mots du nom>` | lui donner un succès (la récompense reste à réclamer) / chercher un succès, ex. `ACHIEVEMENT niveau 100` |
+| `UNACHIEVEMENT <numéro> [personnage]` | lui retirer un succès, qu'il peut refaire |
+| `UNMERCHANT <personnage>` | fermer l'étal d'un personnage en mode marchand ; ses objets et ses gains l'attendent |
 | `RENAME [personnage] <nouveau nom>` | renommer un personnage (toi par défaut), en jeu ou non, pas pendant un combat. Le nom est libre, ex. `RENAME [Admin]Bou-Tal` : 2 à 20 caractères, sans espace ni `; \| , * < > " ' & ~ % # : ^ \` ; un nom qui suit les règles du jeu est mis en forme comme à la création. En jeu, le client du joueur recharge aussitôt son personnage (comme à la sélection) : le nouveau nom s'affiche partout |
 
 - Titres : ceux que le serveur propose sont ceux de `lang/text/titles_fr.txt`, que le client affiche aussi. Pour en
@@ -391,11 +406,16 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   du [site](https://github.com/Emu129/Emu129-site), qui la relaie sur `/api/`. Un joueur s'y connecte avec ses
   identifiants du jeu, voit ses personnages, change son mot de passe et sa question secrète. Un maître du jeu y crée
   des comptes, les bannit (le compte est aussitôt déconnecté du jeu) ou les débannit, change leur niveau de maître du
-  jeu et réinitialise leur mot de passe ; il ne peut ni se bannir ni se retirer ses droits. Sessions en mémoire (une
+  jeu et réinitialise leur mot de passe ; il ne peut ni se bannir ni se retirer ses droits. Il y gère aussi les
+  guildes (fonder, membres, rangs, droits, niveau, nom, dissolution) et les personnages (niveau, camp, grade). Sessions en mémoire (une
   journée sans activité, perdues au redémarrage), cookie `HttpOnly` et `SameSite=Strict`, cinq essais de mot de passe
   par quart d'heure et par compte. Routes : `POST/GET/DELETE /api/session`, `GET /api/session/game-master` (204 pour un maître du jeu, sert au site à protéger le wiki des maîtres du jeu), `GET /api/account`,
   `POST /api/account/password`, `POST /api/account/secret`, `GET/POST /api/admin/accounts`,
-  `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`, `POST /api/session/play-token`.
+  `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`,
+  `GET/POST /api/admin/guilds`, `DELETE /api/admin/guilds/{id}`, `POST …/{id}/name`, `…/level`, `…/size-waiver`,
+  `…/members`, `DELETE /api/admin/guilds/members/{personnage}`, `POST …/rank`, `…/rights`,
+  `GET /api/admin/characters`, `POST /api/admin/characters/{id}/level`, `…/alignment`, `…/grade`,
+  `POST /api/session/play-token`.
 - Jeu navigateur connecté avec la session du site : `POST /api/session/play-token` donne au joueur connecté sur le site
   son nom de compte et un jeton à usage unique (`~` suivi de 24 caractères). La page `/play` le passe au client, qui
   l'envoie au serveur de connexion à la place du mot de passe : le joueur arrive directement à ses personnages. Le jeton

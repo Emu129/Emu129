@@ -54,19 +54,50 @@ public final class AchievementJournal {
     public Changes witness(Collection<Achievement> achievements, Deed deed, Instant now) {
         List<Advanced> advanced = new ArrayList<>();
         List<Achievement> completed = new ArrayList<>();
-        Deque<Deed> deeds = new ArrayDeque<>(List.of(deed));
+        follow(achievements, new ArrayDeque<>(List.of(deed)), now, advanced, completed);
+        return new Changes(advanced, completed);
+    }
+
+    /**
+     * Donne un succès, comme si tous ses objectifs venaient d'être remplis.
+     *
+     * @return ce qui a changé, avec les succès que celui-ci fait obtenir ; rien s'il l'a déjà
+     */
+    public Changes grant(Collection<Achievement> achievements, Achievement granted, Instant now) {
+        List<Advanced> advanced = new ArrayList<>();
+        List<Achievement> completed = new ArrayList<>();
+        if (!earned.containsKey(granted.id())) {
+            for (Achievement.Objective objective : granted.objectives()) {
+                if (progressOf(objective.id()) < objective.goal().target()) {
+                    progress.put(objective.id(), objective.goal().target());
+                    advanced.add(new Advanced(granted.id(), objective.id(), objective.goal().target()));
+                }
+            }
+            Deque<Deed> deeds = new ArrayDeque<>();
+            earn(achievements, granted, now, completed, deeds);
+            follow(achievements, deeds, now, advanced, completed);
+        }
+        return new Changes(advanced, completed);
+    }
+
+    private void follow(Collection<Achievement> achievements, Deque<Deed> deeds, Instant now,
+                        List<Advanced> advanced, List<Achievement> completed) {
         while (!deeds.isEmpty()) {
             Deed current = deeds.poll();
             for (Achievement achievement : achievements) {
                 if (!earned.containsKey(achievement.id()) && advance(achievement, current, advanced)) {
-                    earned.put(achievement.id(), new Earned(now, !achievement.hasReward()));
-                    completed.add(achievement);
-                    deeds.add(new Deed.AchievementEarned(achievement.id()));
-                    deeds.add(new Deed.PointsReached(score(achievements)));
+                    earn(achievements, achievement, now, completed, deeds);
                 }
             }
         }
-        return new Changes(advanced, completed);
+    }
+
+    private void earn(Collection<Achievement> achievements, Achievement achievement, Instant now,
+                      List<Achievement> completed, Deque<Deed> deeds) {
+        earned.put(achievement.id(), new Earned(now, !achievement.hasReward()));
+        completed.add(achievement);
+        deeds.add(new Deed.AchievementEarned(achievement.id()));
+        deeds.add(new Deed.PointsReached(score(achievements)));
     }
 
     /** @return vrai si un objectif a avancé et que tous sont remplis */
@@ -121,7 +152,7 @@ public final class AchievementJournal {
         }
 
         public boolean isEmpty() {
-            return advanced.isEmpty();
+            return advanced.isEmpty() && completed.isEmpty();
         }
     }
 }

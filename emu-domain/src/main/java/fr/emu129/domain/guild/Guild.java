@@ -76,6 +76,10 @@ public record Guild(GuildId id, GuildName name, GuildEmblem emblem, long experie
         return Math.max(0, POINTS_PER_LEVEL * (level - 1) - boosts.spent());
     }
 
+    public Guild withName(GuildName renamed) {
+        return new Guild(id, renamed, emblem, experience, boosts, note, information, rankNames, sizeWaived);
+    }
+
     public Guild withExperience(long total) {
         return new Guild(id, name, emblem, total, boosts, note, information, rankNames, sizeWaived);
     }

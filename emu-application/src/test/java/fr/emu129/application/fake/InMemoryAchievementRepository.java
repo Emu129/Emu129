@@ -1,5 +1,6 @@
 package fr.emu129.application.fake;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,5 +29,11 @@ public final class InMemoryAchievementRepository implements AchievementRepositor
     @Override
     public void saveEarned(CharacterId characterId, int achievementId, AchievementJournal.Earned found) {
         earned.computeIfAbsent(characterId, id -> new HashMap<>()).put(achievementId, found);
+    }
+
+    @Override
+    public void forget(CharacterId characterId, int achievementId, Collection<Integer> objectiveIds) {
+        earned.getOrDefault(characterId, new HashMap<>()).remove(achievementId);
+        progress.getOrDefault(characterId, new HashMap<>()).keySet().removeAll(objectiveIds);
     }
 }

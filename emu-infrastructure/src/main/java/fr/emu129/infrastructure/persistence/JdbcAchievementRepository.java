@@ -1,6 +1,7 @@
 package fr.emu129.infrastructure.persistence;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,5 +59,14 @@ public final class JdbcAchievementRepository implements AchievementRepository {
                         DO UPDATE SET reward_claimed = excluded.reward_claimed""")
                 .params(characterId.value(), achievementId, earned.at().toEpochMilli(), earned.claimed())
                 .update();
+    }
+
+    @Override
+    public void forget(CharacterId characterId, int achievementId, Collection<Integer> objectiveIds) {
+        jdbc.sql("DELETE FROM character_achievements WHERE character_id = ? AND achievement_id = ?")
+                .params(characterId.value(), achievementId).update();
+        objectiveIds.forEach(objectiveId -> jdbc
+                .sql("DELETE FROM character_achievement_objectives WHERE character_id = ? AND objective_id = ?")
+                .params(characterId.value(), objectiveId).update());
     }
 }

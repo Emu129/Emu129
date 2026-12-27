@@ -15,8 +15,8 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.social.ContactKind;
+import fr.emu129.domain.social.ContactNote;
 
 /** Les listes appartiennent au compte : tous ses personnages partagent les mêmes amis et ennemis. */
 public final class ManageContactsService implements ManageContactsUseCase {
@@ -76,6 +76,12 @@ public final class ManageContactsService implements ManageContactsUseCase {
         return owner.isPresent() && target.isPresent() && contacts.remove(owner.get(), target.get().id(), kind);
     }
 
+    @Override
+    public void writeNote(CharacterId characterId, ContactKind kind, String accountNickname, String note) {
+        ownerOf(characterId).ifPresent(owner -> accounts.findByNickname(accountNickname).ifPresent(contact ->
+                contacts.changeNote(owner, contact.id(), kind, ContactNote.written(note))));
+    }
+
     private Optional<AccountId> ownerOf(CharacterId characterId) {
         return presence.find(characterId).map(player -> player.character().accountId());
     }
@@ -94,10 +100,11 @@ public final class ManageContactsService implements ManageContactsUseCase {
     }
 
     private Contact describe(AccountId owner, Account contact, ContactKind kind) {
-        Optional<PlayerCharacter> online = presence.all().stream()
-                .map(OnlinePlayer::character)
-                .filter(character -> character.accountId().equals(contact.id()))
+        Optional<OnlinePlayer> online = presence.all().stream()
+                .filter(player -> player.character().accountId().equals(contact.id()))
                 .findFirst();
-        return new Contact(contact.nickname(), online, contacts.isContact(contact.id(), owner, kind));
+        return new Contact(contact.nickname(), contacts.noteOf(owner, contact.id(), kind),
+                online.map(OnlinePlayer::character), contacts.isContact(contact.id(), owner, kind),
+                online.filter(OnlinePlayer::fighting).isPresent());
     }
 }

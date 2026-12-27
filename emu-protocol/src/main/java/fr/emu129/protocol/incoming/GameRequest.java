@@ -215,6 +215,10 @@ public sealed interface GameRequest extends ClientMessage {
     record ContactRemoval(ContactListKind kind, String target) implements GameRequest {
     }
 
+    /** FN ou iN pseudo|note : la note personnelle du joueur sur un ami ou un ennemi. */
+    record ContactNoteChange(ContactListKind kind, String accountNickname, String note) implements GameRequest {
+    }
+
     /** FO+ ou FO- : être prévenu, ou non, quand un ami se connecte. */
     record FriendConnectionNotice(boolean enabled) implements GameRequest {
     }
@@ -502,6 +506,22 @@ public sealed interface GameRequest extends ClientMessage {
 
     /** PV : quitter son groupe ; PV suivi d'un identifiant : exclure ce membre (chef seulement). */
     record PartyLeave(OptionalLong memberId) implements GameRequest {
+    }
+
+    /** PL identifiant : le chef laisse sa place à un membre. */
+    record PartyPromotion(long memberId) implements GameRequest {
+    }
+
+    /** PF+ ou PF- identifiant : suivre un membre à la boussole, ou arrêter ; PG : le chef le demande à tout le groupe. */
+    record PartyFollow(long memberId, boolean follow, boolean everyone) implements GameRequest {
+    }
+
+    /** PW : où sont les membres du groupe ? */
+    record PartyLocation() implements GameRequest {
+    }
+
+    /** GA976 combat;joueur : regarder le combat d'un ami. */
+    record FightWatching(int fightId, long playerId) implements GameRequest {
     }
 
     /** GA903 combat;équipe : rejoindre un combat en placement. */

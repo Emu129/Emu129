@@ -4,6 +4,7 @@ import java.util.List;
 
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.social.ContactKind;
+import fr.emu129.domain.social.ContactNote;
 
 /** Listes d'amis et d'ennemis, rattachées au compte (comme sur les serveurs officiels). */
 public interface ContactRepository {
@@ -14,6 +15,12 @@ public interface ContactRepository {
     boolean isContact(AccountId owner, AccountId contact, ContactKind kind);
 
     void add(AccountId owner, AccountId contact, ContactKind kind);
+
+    /** La note personnelle du joueur sur ce contact ; {@link ContactNote#NONE} s'il n'est pas dans la liste. */
+    ContactNote noteOf(AccountId owner, AccountId contact, ContactKind kind);
+
+    /** @return faux si le compte n'est pas dans la liste */
+    boolean changeNote(AccountId owner, AccountId contact, ContactKind kind, ContactNote note);
 
     /** @return faux si le compte n'était pas dans la liste */
     boolean remove(AccountId owner, AccountId contact, ContactKind kind);

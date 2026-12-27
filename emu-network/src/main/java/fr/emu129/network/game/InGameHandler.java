@@ -295,6 +295,11 @@ final class InGameHandler {
                     sink.send(new InGameResponse.ActionRefused());
                 }
             }
+            case GameRequest.FightWatching watching -> {
+                sink.send(new InGameResponse.ActionRefused());
+                sink.send(new ChatResponse.ServerNotice("Le mode spectateur n'est pas encore disponible.",
+                        COMMAND_COLOR));
+            }
             case GameRequest.Aggression aggression -> {
                 if (!useCases.fight().aggress(character.id(), new CharacterId(aggression.targetId()))) {
                     sink.send(new InGameResponse.ActionRefused());
@@ -310,6 +315,13 @@ final class InGameHandler {
                     sink.send(new InGameResponse.ActionRefused());
                 }
             }
+            case GameRequest.PartyPromotion promotion -> {
+                if (!useCases.party().promote(character.id(), new CharacterId(promotion.memberId()))) {
+                    sink.send(new InGameResponse.ActionRefused());
+                }
+            }
+            case GameRequest.PartyFollow follow -> follow(follow);
+            case GameRequest.PartyLocation location -> useCases.party().locate(character.id());
             case GameRequest.AdminCommand command -> runConsole(
                     () -> useCases.adminConsole().execute(character.id(), command.commandLine()));
             case GameRequest.AdminWorldMapTeleport click -> runConsole(
@@ -331,6 +343,11 @@ final class InGameHandler {
                     useCases.manageContacts().list(character.id(), kindOf(list.kind())).stream()
                             .map(InGameHandler::toEntry).toList()));
             case GameRequest.ContactAddition addition -> addContact(addition);
+            case GameRequest.ContactNoteChange change -> {
+                useCases.manageContacts().writeNote(character.id(), kindOf(change.kind()), change.accountNickname(),
+                        change.note());
+                sink.send(new InGameResponse.Acknowledged());
+            }
             case GameRequest.ContactRemoval removal -> sink.send(new InGameResponse.ContactRemoved(removal.kind(),
                     useCases.manageContacts().remove(character.id(), kindOf(removal.kind()), removal.target())));
             case GameRequest.FriendConnectionNotice notice ->
@@ -585,6 +602,16 @@ final class InGameHandler {
         }
     }
 
+    private void follow(GameRequest.PartyFollow follow) {
+        CharacterId followed = new CharacterId(follow.memberId());
+        if (follow.everyone()) {
+            useCases.party().followAll(character.id(), followed, follow.follow());
+        } else {
+            useCases.party().follow(character.id(), followed, follow.follow());
+        }
+        sink.send(new InGameResponse.Acknowledged());
+    }
+
     private void addContact(GameRequest.ContactAddition addition) {
         AddContactResult result = useCases.manageContacts().add(character.id(), kindOf(addition.kind()),
                 addition.target());
@@ -602,9 +629,10 @@ final class InGameHandler {
     }
 
     private static InGameResponse.ContactEntry toEntry(Contact contact) {
-        return new InGameResponse.ContactEntry(contact.accountNickname(), contact.online().map(online ->
-                new InGameResponse.OnlineContact(online.name().value(), online.level().value(), online.gender().id(),
-                        online.breed().skinFor(online.gender()), contact.mutual())));
+        return new InGameResponse.ContactEntry(contact.accountNickname(), contact.note().text(),
+                contact.online().map(online -> new InGameResponse.OnlineContact(online.id().value(),
+                        online.name().value(), online.level().value(), online.gender().id(),
+                        online.breed().skinFor(online.gender()), contact.mutual(), contact.fighting())));
     }
 
     /** À la déconnexion : les autres joueurs de la carte voient le personnage disparaître. */
@@ -711,6 +739,7 @@ final class InGameHandler {
         sink.send(new InGameResponse.ActorsAdded(actors));
         afterlife.describe();
         jointCrafts.describe();
+        useCases.party().arrived(character.id());
         describeObjects();
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));

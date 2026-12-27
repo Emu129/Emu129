@@ -1,6 +1,7 @@
 package fr.emu129.application.service.social;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.OptionalInt;
@@ -39,6 +40,7 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.social.ContactKind;
+import fr.emu129.domain.social.ContactNote;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.Orientation;
@@ -104,6 +106,27 @@ class SocialTest {
         assertThat(social.list(alice.id(), ContactKind.FRIEND)).extracting(Contact::accountNickname)
                 .containsExactly("Bobby", "Absent");
         assertThat(social.list(alice.id(), ContactKind.ENEMY)).isEmpty();
+    }
+
+    @Test
+    void aNoteIsPersonalAndCleanedAndAFightIsSeen() {
+        social.add(alice.id(), ContactKind.FRIEND, "Bob");
+        social.writeNote(alice.id(), ContactKind.FRIEND, "Bobby", "Vend|des;épées ! " + "x".repeat(60));
+        social.writeNote(alice.id(), ContactKind.ENEMY, "Bobby", "pas dans la liste");
+        social.writeNote(alice.id(), ContactKind.FRIEND, "Personne", "inconnu");
+        presence.place(presence.find(bob.id()).orElseThrow().inFight(true));
+
+        assertThat(social.list(alice.id(), ContactKind.FRIEND)).singleElement().satisfies(contact -> {
+            assertThat(contact.note().text()).startsWith("Venddesépées ! x").hasSize(ContactNote.MAX_LENGTH);
+            assertThat(contact.fighting()).isTrue();
+        });
+        social.writeNote(alice.id(), ContactKind.FRIEND, "Bobby", "");
+        assertThat(social.list(alice.id(), ContactKind.FRIEND)).singleElement().extracting(Contact::note)
+                .isEqualTo(ContactNote.NONE);
+        social.add(bob.id(), ContactKind.FRIEND, "Alice");
+        assertThat(social.list(bob.id(), ContactKind.FRIEND)).singleElement().extracting(Contact::note)
+                .isEqualTo(ContactNote.NONE);
+        assertThatThrownBy(() -> new ContactNote("a|b")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

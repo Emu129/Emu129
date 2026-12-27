@@ -394,6 +394,17 @@ final class SessionPlayerConnection implements PlayerConnection {
             }
             case GameNotification.PartyMemberJoined joined -> sink.send(new InGameResponse.PartyMembersAdded(
                     List.of(InGameMapper.toPartyMember(joined.member()))));
+            case GameNotification.PartyMemberChanged changed -> sink.send(new InGameResponse.PartyMemberChanged(
+                    InGameMapper.toPartyMember(changed.member())));
+            case GameNotification.PartyMemberFollowed member -> {
+                sink.send(new InGameResponse.PartyMemberFollowed(member.memberId()));
+                sink.send(new InGameResponse.CompassPointed(member.position().map(InGameMapper::toPoint)));
+            }
+            case GameNotification.FollowedMemberMoved moved -> sink.send(new InGameResponse.CompassPointed(
+                    Optional.of(InGameMapper.toPoint(moved.position()))));
+            case GameNotification.PartyLocated located -> sink.send(new InGameResponse.PartyLocated(
+                    located.members().stream().map(member -> new InGameResponse.MemberLocation(member.id(),
+                            member.name(), member.mapId(), InGameMapper.toPoint(member.position()))).toList()));
             case GameNotification.PartyMemberLeft left -> sink.send(new InGameResponse.PartyMemberRemoved(left.memberId()));
             case GameNotification.PartyLeaderChanged leader -> sink.send(new InGameResponse.PartyLeader(leader.leaderId()));
             case GameNotification.PartyLeft left -> sink.send(new InGameResponse.PartyLeft(left.kickerId()));

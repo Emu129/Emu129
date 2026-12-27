@@ -312,8 +312,8 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    PartyService partyService(PresenceRegistry presence, Inventories inventories) {
-        return new PartyService(presence, inventories);
+    PartyService partyService(PresenceRegistry presence, Inventories inventories, MapRepository maps) {
+        return new PartyService(presence, inventories, maps);
     }
 
     @Bean

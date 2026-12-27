@@ -51,6 +51,11 @@ public record Party(CharacterId leader, List<CharacterId> members) {
         return new Party(leader, grown);
     }
 
+    /** Le groupe mené par un autre de ses membres. */
+    public Party ledBy(CharacterId member) {
+        return new Party(member, members);
+    }
+
     /**
      * Le groupe sans ce membre ; vide s'il ne resterait qu'un joueur, car on ne fait pas groupe tout seul.
      */

@@ -122,6 +122,7 @@ import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.social.ContactKind;
+import fr.emu129.domain.social.ContactNote;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
@@ -166,6 +167,7 @@ class GameSessionTest {
     private final List<String> fightCalls = new ArrayList<>();
     private boolean fightLeaveFails;
     private final List<String> partyCalls = new ArrayList<>();
+    private final List<String> notes = new ArrayList<>();
     private final List<String> objectCalls = new ArrayList<>();
     private final FakeMountUseCase mounts = new FakeMountUseCase();
     private boolean inFight;
@@ -314,20 +316,26 @@ class GameSessionTest {
                     @Override
                     public List<Contact> list(CharacterId characterId, ContactKind kind) {
                         return kind == ContactKind.FRIEND
-                                ? List.of(new Contact("Bobby", Optional.of(CRA), true),
-                                        new Contact("Absent", Optional.empty(), false))
+                                ? List.of(new Contact("Bobby", new ContactNote("mon ami"), Optional.of(CRA), true, true),
+                                        new Contact("Absent", ContactNote.NONE, Optional.empty(), false, false))
                                 : List.of();
                     }
 
                     @Override
                     public AddContactResult add(CharacterId characterId, ContactKind kind, String name) {
-                        return name.equals("%Bob") ? new AddContactResult.Added(new Contact("Bobby", Optional.of(CRA),
-                                false)) : new AddContactResult.NotFound();
+                        return name.equals("%Bob") ? new AddContactResult.Added(new Contact("Bobby", ContactNote.NONE,
+                                Optional.of(CRA), false, true)) : new AddContactResult.NotFound();
                     }
 
                     @Override
                     public boolean remove(CharacterId characterId, ContactKind kind, String name) {
                         return name.equals("Bobby");
+                    }
+
+                    @Override
+                    public void writeNote(CharacterId characterId, ContactKind kind, String accountNickname,
+                                          String note) {
+                        notes.add(kind + " " + accountNickname + " " + note);
                     }
                 },
                 new ExpressUseCase() {
@@ -708,6 +716,32 @@ class GameSessionTest {
                     public boolean kick(CharacterId leaderId, CharacterId memberId) {
                         partyCalls.add("kick " + memberId.value());
                         return false;
+                    }
+
+                    @Override
+                    public boolean promote(CharacterId leaderId, CharacterId memberId) {
+                        partyCalls.add("promote " + memberId.value());
+                        return false;
+                    }
+
+                    @Override
+                    public void follow(CharacterId characterId, CharacterId followedId, boolean following) {
+                        partyCalls.add((following ? "follow " : "stop following ") + followedId.value());
+                    }
+
+                    @Override
+                    public void followAll(CharacterId leaderId, CharacterId followedId, boolean following) {
+                        partyCalls.add((following ? "all follow " : "all stop following ") + followedId.value());
+                    }
+
+                    @Override
+                    public void locate(CharacterId characterId) {
+                        partyCalls.add("locate");
+                    }
+
+                    @Override
+                    public void arrived(CharacterId characterId) {
+                        partyCalls.add("arrived");
                     }
 
                     @Override
@@ -1415,13 +1449,17 @@ class GameSessionTest {
         session.onMessage("GC1");
 
         session.onMessage("FL");
-        assertThat(sink.last()).isEqualTo("FL|Bobby;1;Archer;1;-1;;0;90|Absent");
+        assertThat(sink.last()).isEqualTo("FL|Bobby,mon ami;2;Archer;1;-1;;0;90;0;9|Absent");
         session.onMessage("iL");
         assertThat(sink.last()).isEqualTo("iL|");
         session.onMessage("FA%Bob");
-        assertThat(sink.last()).isEqualTo("FAKBobby;?;Archer;?;-1;;0;90");
+        assertThat(sink.last()).isEqualTo("FAKBobby;?;Archer;?;-1;;0;90;0;9");
         session.onMessage("iAPersonne");
         assertThat(sink.last()).isEqualTo("iAEf");
+        session.onMessage("FNBobby|voisin");
+        assertThat(sink.last()).isEqualTo("BN");
+        session.onMessage("iNBobby|");
+        assertThat(notes).containsExactly("FRIEND Bobby voisin", "ENEMY Bobby ");
         session.onMessage("FDBobby");
         assertThat(sink.last()).isEqualTo("FDK");
         session.onMessage("iDBobby");
@@ -1555,6 +1593,21 @@ class GameSessionTest {
     }
 
     @Test
+    void watchingAFightIsRefusedWithAnExplanation() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        int before = sink.sent().size();
+
+        session.onMessage("GA9765;12");
+
+        assertThat(sink.sent().subList(before, sink.sent().size())).hasSize(2).first().isEqualTo("GA;0");
+        assertThat(sink.last()).contains("spectateur");
+    }
+
+    @Test
     void partyRequestsGoToThePartyAndItsNewsReachTheClient() {
         GameSession session = session(Optional.of(CRA), true);
         session.onConnected();
@@ -1569,8 +1622,14 @@ class GameSessionTest {
         session.onMessage("PR");
         session.onMessage("PV12");
         session.onMessage("PV");
-        assertThat(partyCalls).containsExactly("invite Ami", "invite Absent", "accept", "refuse", "kick 12", "leave");
-        assertThat(sink.sent().subList(before, sink.sent().size())).containsExactly("PIEnAbsent", "GA;0");
+        session.onMessage("PL12");
+        session.onMessage("PF+12");
+        session.onMessage("PG-12");
+        session.onMessage("PW");
+        assertThat(partyCalls).containsExactly("invite Ami", "invite Absent", "accept", "refuse", "kick 12", "leave",
+                "promote 12", "follow 12", "all stop following 12", "locate");
+        assertThat(sink.sent().subList(before, sink.sent().size()))
+                .containsExactly("PIEnAbsent", "GA;0", "GA;0", "BN", "BN");
 
         int start = sink.sent().size();
         connection.notify(new GameNotification.PartyInvited("Ami", "Cra"));
@@ -1584,5 +1643,19 @@ class GameSessionTest {
         assertThat(sent.subList(0, 3)).containsExactly("PIKAmi|Cra", "PCKAmi", "PL4");
         assertThat(sent.get(3)).startsWith("PM+9;").contains(";50,55;").endsWith(";120;100;0");
         assertThat(sent.subList(4, 7)).containsExactly("PM-4", "PL9", "PV4");
+
+        int next = sink.sent().size();
+        connection.notify(new GameNotification.PartyMemberChanged(
+                new GameNotification.PartyMember(CRA, Accessories.NONE, 20, 55, 120, 100)));
+        connection.notify(new GameNotification.PartyMemberFollowed(OptionalLong.of(4),
+                Optional.of(new MapCoordinates(-3, 5, 1))));
+        connection.notify(new GameNotification.FollowedMemberMoved(new MapCoordinates(-2, 5, 1)));
+        connection.notify(new GameNotification.PartyMemberFollowed(OptionalLong.empty(), Optional.empty()));
+        connection.notify(new GameNotification.PartyLocated(List.of(
+                new GameNotification.MemberLocation(4, "Ami", 7411, new MapCoordinates(-3, 5, 1)),
+                new GameNotification.MemberLocation(9, "Cra", 7412, new MapCoordinates(-2, 5, 1)))));
+        assertThat(sink.sent().get(next)).startsWith("PM~9;").contains(";20,55;");
+        assertThat(sink.sent().subList(next + 1, sink.sent().size())).containsExactly("PFK4", "IC-3|5", "IC-2|5",
+                "PFK", "IC|", "IH-3;5;7411;2;4;Ami|-2;5;7412;2;9;Cra");
     }
 }

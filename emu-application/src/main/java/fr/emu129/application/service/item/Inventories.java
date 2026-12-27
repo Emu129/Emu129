@@ -55,6 +55,7 @@ public final class Inventories {
     private final CharacterJobRepository jobs;
     /** Prévenus quand l'arme d'un joueur en jeu change : un outil fait exercer son métier. */
     private final List<Consumer<CharacterId>> weaponListeners = new CopyOnWriteArrayList<>();
+    private final List<Consumer<CharacterId>> sheetListeners = new CopyOnWriteArrayList<>();
 
     /** Sans dragodindes. */
     public Inventories(InventoryRepository inventories, CharacterRepository characters, PresenceRegistry presence,
@@ -84,6 +85,17 @@ public final class Inventories {
     /** Appelle listener à chaque fois que l'arme portée par un joueur en jeu change (ou qu'il l'enlève). */
     public void onWeaponChanged(Consumer<CharacterId> listener) {
         weaponListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** Appelle listener à chaque fois que la fiche d'un joueur en jeu change (vie, niveau, caractéristiques). */
+    public void onSheetChanged(Consumer<CharacterId> listener) {
+        sheetListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** Montre sa fiche au joueur, et prévient ceux qui la suivent. */
+    public void tellSheet(OnlinePlayer player, CharacterSheet sheet) {
+        player.connection().notify(new GameNotification.CharacteristicsChanged(sheet));
+        sheetListeners.forEach(listener -> listener.accept(player.character().id()));
     }
 
     public Inventory of(CharacterId owner) {
@@ -120,7 +132,7 @@ public final class Inventories {
         presence.find(owner).ifPresent(player -> {
             Inventory inventory = of(owner);
             CharacterSheet sheet = sheetOf(player.character(), inventory);
-            player.connection().notify(new GameNotification.CharacteristicsChanged(sheet));
+            tellSheet(player, sheet);
             player.connection().notify(new GameNotification.PodsChanged(inventory.usedPods(),
                     sheet.characteristics().maxPods()));
         });
@@ -133,8 +145,7 @@ public final class Inventories {
 
     /** Envoie au joueur, s'il est en jeu, sa fiche à jour. */
     public void showSheet(CharacterId owner) {
-        presence.find(owner).ifPresent(player -> player.connection()
-                .notify(new GameNotification.CharacteristicsChanged(sheetOf(player.character(), of(owner)))));
+        presence.find(owner).ifPresent(player -> tellSheet(player, sheetOf(player.character(), of(owner))));
     }
 
     /**
@@ -260,7 +271,7 @@ public final class Inventories {
         showItemSets(player, before, after);
         showSpellBoosts(player, before, after);
         if (!before.equipmentStats().equals(after.equipmentStats())) {
-            player.connection().notify(new GameNotification.CharacteristicsChanged(sheet));
+            tellSheet(player, sheet);
         }
         player.connection().notify(new GameNotification.PodsChanged(after.usedPods(),
                 sheet.characteristics().maxPods()));

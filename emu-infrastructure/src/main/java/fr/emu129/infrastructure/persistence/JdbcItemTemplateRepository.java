@@ -79,6 +79,11 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 .sorted(Comparator.comparingInt(ItemSet::id)).toList();
     }
 
+    /** Tous les modèles, par identifiant croissant. Lecture entière de la base : à garder par l'appelant. */
+    public List<ItemTemplate> findAll() {
+        return load("");
+    }
+
     /** Modèles trouvés, par identifiant ; les inconnus sont absents. */
     public Map<Integer, ItemTemplate> findByIds(Collection<Integer> ids) {
         Map<Integer, ItemTemplate> found = new HashMap<>();

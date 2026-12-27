@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -39,6 +40,9 @@ import fr.emu129.infrastructure.lang.script.Statement.SetMember;
  * est donc calculé à partir du texte, pour qu'une modification soit toujours rechargée. Le fichier « servers »
  * reçoit en plus l'entrée de notre serveur. Dans tous les textes, ${server.name} et ${server.website} sont
  * remplacés par le nom et l'adresse du site de notre serveur.
+ *
+ * <p>D'autres fichiers n'ont pas de source dans lang/text : le serveur écrit leur texte depuis la base monde, pour que
+ * le client montre toujours les données du jeu.
  */
 public final class LangFiles {
 
@@ -57,13 +61,23 @@ public final class LangFiles {
 
     private final Path directory;
     private final ServerIdentity server;
+    private final Map<String, Supplier<String>> generated;
     private final Map<String, Compiled> compiled = new ConcurrentHashMap<>();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
     /** @param directory dossier qui contient lang/versions_fr.txt et lang/text/ */
     public LangFiles(Path directory, ServerIdentity server) {
+        this(directory, server, Map.of());
+    }
+
+    /**
+     * @param directory dossier qui contient lang/versions_fr.txt et lang/text/
+     * @param generated texte des fichiers que le serveur écrit lui-même, par nom, le même dans toutes les langues
+     */
+    public LangFiles(Path directory, ServerIdentity server, Map<String, Supplier<String>> generated) {
         this.directory = Objects.requireNonNull(directory, "directory");
         this.server = Objects.requireNonNull(server, "server");
+        this.generated = Map.copyOf(generated);
     }
 
     /**
@@ -85,7 +99,7 @@ public final class LangFiles {
     /** &lt;nom&gt;_&lt;langue&gt;_&lt;version&gt;.swf, seulement pour la version que nous annonçons. */
     public Optional<byte[]> swf(String name, String language, int version) {
         if (!LANGUAGE.matcher(language).matches() || !NAME.matcher(name).matches()
-                || !Files.isRegularFile(textFile(language, name))) {
+                || !generated.containsKey(name) && !Files.isRegularFile(textFile(language, name))) {
             return Optional.empty();
         }
         String source = source(language, name);
@@ -108,6 +122,10 @@ public final class LangFiles {
 
     /** Le texte compilé : la source, avec le nom et le site du serveur, plus son entrée pour le fichier « servers ». */
     private String source(String language, String name) {
+        Supplier<String> written = generated.get(name);
+        if (written != null) {
+            return written.get();
+        }
         String text = new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8)
                 .replace(NAME_PLACEHOLDER, escape(server.name()))
                 .replace(WEBSITE_PLACEHOLDER, escape(server.website()));
@@ -174,6 +192,7 @@ public final class LangFiles {
             }
         });
         present.stream().filter(name -> !names.containsKey(name)).forEach(ordered::add);
+        generated.keySet().stream().filter(name -> !ordered.contains(name)).sorted().forEach(ordered::add);
         return ordered;
     }
 

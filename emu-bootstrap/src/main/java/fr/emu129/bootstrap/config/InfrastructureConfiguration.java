@@ -3,12 +3,14 @@ package fr.emu129.bootstrap.config;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Map;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.function.SingletonSupplier;
 
 import fr.emu129.application.port.out.LoginScreenRepository;
 import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
@@ -60,6 +62,7 @@ import fr.emu129.infrastructure.presence.InMemoryPresenceRegistry;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
 import fr.emu129.infrastructure.ticket.InMemoryGameTicketStore;
 import fr.emu129.infrastructure.ticket.InMemoryLoginTokenStore;
+import fr.emu129.network.game.ItemStatisticsText;
 
 /** Câblage des adaptateurs de sortie. La source de données et Flyway viennent de Spring Boot. */
 @Configuration(proxyBeanMethods = false)
@@ -289,10 +292,12 @@ class InfrastructureConfiguration {
     }
 
     @Bean
-    LangFiles langFiles(EmuProperties properties) {
+    LangFiles langFiles(EmuProperties properties, JdbcItemTemplateRepository templates) {
         return new LangFiles(Path.of(properties.lang().directory()).toAbsolutePath().normalize(),
                 new ServerIdentity(properties.login().serverId(), properties.server().name(),
-                        properties.server().description(), properties.server().website()));
+                        properties.server().description(), properties.server().website()),
+                Map.of(ItemStatisticsText.FILE, SingletonSupplier.of(
+                        () -> ItemStatisticsText.write(templates.findAll()))));
     }
 
     @Bean

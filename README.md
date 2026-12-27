@@ -394,8 +394,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `GET /api/encyclopedia/filters`, `GET /api/encyclopedia/monsters?q=&family=&page=`, `…/monsters/{id}`,
   `GET /api/encyclopedia/items?q=&type=&minLevel=&maxLevel=&page=`, `…/items/{id}`,
   `GET /api/encyclopedia/sets?q=&page=`, `…/sets/{id}` (50 résultats par page).
-- Panel admin : avec un compte maître du jeu, **Maj + clic** sur un personnage (le tien ou un autre, ou son nom
-  dans le tchat) ouvre un menu qui donne accès à toutes les commandes de la console sans les taper :
+- Panel admin : avec un compte maître du jeu, **Ctrl + clic** sur un personnage (ou son nom dans le
+  tchat), ou **Maj + clic** sur le tien, ouvre un menu qui donne accès à toutes les commandes de la console sans les taper :
   téléportations rapides (Incarnam, Astrub, Bonta, Brâkmar, village d'Amakna, tous les zaaps), donjons, choix
   d'un objet dans la liste du client (normal ou jet parfait), kamas, niveau et vie du personnage cliqué,
   monstres (choix dans la liste du client pour en poser, voir leur fiche ou les ajouter au pool de la carte),

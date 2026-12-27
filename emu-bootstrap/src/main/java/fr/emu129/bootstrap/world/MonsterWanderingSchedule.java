@@ -2,6 +2,7 @@ package fr.emu129.bootstrap.world;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -10,6 +11,7 @@ import fr.emu129.application.port.in.world.WanderMonstersUseCase;
 
 /** Toutes les quatre secondes, les groupes de monstres des cartes occupées peuvent faire quelques pas. */
 @Configuration(proxyBeanMethods = false)
+@ConditionalOnProperty(name = "emu.monsters.wandering", matchIfMissing = true)
 @EnableScheduling
 class MonsterWanderingSchedule {
 

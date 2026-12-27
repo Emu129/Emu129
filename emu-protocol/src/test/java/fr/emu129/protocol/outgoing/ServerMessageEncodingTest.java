@@ -418,4 +418,10 @@ class ServerMessageEncodingTest {
                 .isEqualTo("Gd113;0;;2;0;9");
     }
 
+    @Test
+    void aQuestionWithoutAnswerHasNoAnswerField() {
+        assertThat(new InGameResponse.DialogQuestion(2449, List.of(), List.of()).encode()).isEqualTo("DQ2449");
+        assertThat(new InGameResponse.DialogQuestion(2449, List.of("a", "b"), List.of(3, 4)).encode())
+                .isEqualTo("DQ2449;a,b|3;4");
+    }
 }

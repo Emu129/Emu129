@@ -348,7 +348,7 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
-    /** DQ question;paramètres|réponse;réponse : le texte vient du fichier lang « dialog ». */
+    /** DQ question;paramètres|réponse;réponse : le texte vient du fichier lang « dialog ». Sans réponse, pas de « | ». */
     record DialogQuestion(int questionId, List<String> parameters, List<Integer> answers) implements InGameResponse {
 
         public DialogQuestion {
@@ -362,9 +362,8 @@ public sealed interface InGameResponse extends ServerMessage {
             if (!parameters.isEmpty()) {
                 message.append(';').append(String.join(",", parameters));
             }
-            message.append('|');
             for (int i = 0; i < answers.size(); i++) {
-                message.append(i == 0 ? "" : ";").append(answers.get(i));
+                message.append(i == 0 ? '|' : ';').append(answers.get(i));
             }
             return message.toString();
         }

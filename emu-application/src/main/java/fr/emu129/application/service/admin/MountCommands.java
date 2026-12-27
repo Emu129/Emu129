@@ -5,17 +5,20 @@ import static fr.emu129.application.service.admin.Replies.number;
 import static fr.emu129.application.service.admin.Replies.success;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.mount.MountAbility;
 import fr.emu129.domain.mount.MountGauges;
 
 /** Commandes de la console sur la dragodinde équipée d'un personnage (toi par défaut, sinon par son nom). */
@@ -108,6 +111,35 @@ public final class MountCommands {
     }
 
     /**
+     * DDABILITY &lt;1 à 9&gt; [ON|OFF] [personnage] : donne une capacité à la dragodinde équipée, ou la retire.
+     */
+    ConsoleReply ability(OnlinePlayer admin, List<String> arguments) {
+        Optional<MountAbility> ability = arguments.isEmpty() ? Optional.empty()
+                : number(arguments.getFirst()).flatMap(MountAbility::fromId);
+        List<String> rest = arguments.isEmpty() ? arguments : arguments.subList(1, arguments.size());
+        boolean owned = true;
+        if (!rest.isEmpty() && (rest.getFirst().equalsIgnoreCase("ON") || rest.getFirst().equalsIgnoreCase("OFF"))) {
+            owned = rest.getFirst().equalsIgnoreCase("ON");
+            rest = rest.subList(1, rest.size());
+        }
+        if (ability.isEmpty() || rest.size() > 1) {
+            return error("Usage : DDABILITY <1 à 9> [ON|OFF] [personnage] (" + Arrays.stream(MountAbility.values())
+                    .map(known -> known.id() + " " + known.label()).collect(Collectors.joining(", ")) + ")");
+        }
+        Optional<PlayerCharacter> target = rest.isEmpty() ? Optional.of(admin.character())
+                : progressions.findByName(rest.getFirst());
+        if (target.isEmpty()) {
+            return error("Aucun personnage nommé " + rest.getFirst() + ".");
+        }
+        String owner = target.get().name().value();
+        String state = (owned ? " a maintenant la capacité « " : " n'a plus la capacité « ")
+                + ability.get().label() + " ».";
+        return mounts.changeAbility(target.get().id(), ability.get(), owned)
+                .map(changed -> success("La dragodinde " + changed.name() + " de " + owner + state))
+                .orElseGet(() -> error(owner + " n'a pas de dragodinde équipée."));
+    }
+
+    /**
      * DDCHAMELEON [ON|OFF] [personnage] : rend caméléone la dragodinde équipée (elle prend les couleurs de son
      * cavalier), ou lui rend ses propres couleurs avec OFF.
      */
@@ -130,7 +162,7 @@ public final class MountCommands {
         String owner = target.get().name().value();
         String state = chameleon ? " est maintenant caméléone : chevauchée, elle prend les couleurs de son cavalier."
                 : " reprend ses propres couleurs.";
-        return mounts.changeChameleon(target.get().id(), chameleon)
+        return mounts.changeAbility(target.get().id(), MountAbility.CHAMELEON, chameleon)
                 .map(changed -> success("La dragodinde " + changed.name() + " de " + owner + state))
                 .orElseGet(() -> error(owner + " n'a pas de dragodinde équipée."));
     }

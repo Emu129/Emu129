@@ -59,6 +59,7 @@ import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.BreedingItemKind;
 import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountAbility;
 import fr.emu129.domain.mount.MountGauges;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
@@ -416,7 +417,7 @@ class PaddocksTest {
         Mount female = mate(EBONY, EBONY);
 
         Mount pregnant = reload(female);
-        assertThat(pregnant.breeding().pregnancy().orElseThrow().fatherRace()).isEqualTo(3);
+        assertThat(pregnant.breeding().pregnancy().orElseThrow().father().race()).isEqualTo(3);
         assertThat(pregnant.gauges().love()).isEqualTo(500);
         Mount father = mountRepository.findParked(PARK_MAP).stream()
                 .filter(mount -> mount.gender() == Gender.MALE).findFirst().orElseThrow();
@@ -527,6 +528,18 @@ class PaddocksTest {
         assertThat(reload(equipped).breeding().castrated()).isTrue();
         assertThat(reload(stabled).breeding().castrated()).isTrue();
         assertThat(deeds).containsExactly(new Deed.MountCastrated(), new Deed.MountCastrated());
+    }
+
+    @Test
+    void theAbilitiesOfTheFatherAreRememberedAndTheGameMasterCanChangeThem() {
+        Mount equipped = equipped(IN_LOVE);
+        assertThat(mounts.changeAbility(breeder.id(), MountAbility.PROLIFIC, true).orElseThrow().abilities())
+                .containsExactly(MountAbility.PROLIFIC);
+        mountRepository.update(equipped.fertilizedBy(reload(equipped), clock.instant())
+                .stabledIn(PARK_MAP, breeder.id()));
+        clock.advance(EBONY.gestation());
+        assertThat(((ParkOpening.Opened) mounts.openPark(breeder.id())).stable()).as("mother and babies")
+                .hasSizeBetween(3, 5);
     }
 
     @Test

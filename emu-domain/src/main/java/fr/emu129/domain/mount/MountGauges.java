@@ -114,9 +114,13 @@ public record MountGauges(int energy, int maturity, int stamina, int love, int s
         };
     }
 
-    /** Après un usage de cet objet. Se nourrir ne la fatigue pas. */
-    MountGauges using(BreedingItem item, boolean female, Instant now) {
-        int gain = (int) Math.round(item.gain() * eagerness());
+    /**
+     * Après un usage de cet objet. Se nourrir ne la fatigue pas.
+     *
+     * @param itemGain points qu'elle en tire quand elle est reposée
+     */
+    MountGauges using(BreedingItem item, int itemGain, boolean female, Instant now) {
+        int gain = (int) Math.round(itemGain * eagerness());
         MountGauges trained = switch (item.kind()) {
             case SLAPPER -> withSerenity(serenity - gain);
             case STROKER -> withSerenity(serenity + gain);

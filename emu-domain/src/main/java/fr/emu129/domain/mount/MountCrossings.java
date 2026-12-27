@@ -13,7 +13,7 @@ public final class MountCrossings {
 
     public static final MountCrossings NONE = new MountCrossings(List.of());
 
-    /** Poids de la race du parent lui-même, face à celles de ses ancêtres. */
+    /** Poids de la race du parent lui-même, face à celles de ses ancêtres ; le double pour un prédisposé génétique. */
     private static final int OWN_WEIGHT = 33;
     /** Les petits des dragodindes sauvages (Amande, Rousse, Dorée) naissent apprivoisés. */
     private static final Map<Integer, Integer> TAMED = Map.of(1, 20, 6, 10, 74, 18);
@@ -29,10 +29,9 @@ public final class MountCrossings {
     }
 
     /** Race d'un petit de ces deux parents. */
-    public int drawChild(int father, Ancestry fatherAncestry, int mother, Ancestry motherAncestry,
-                         RandomGenerator random) {
-        int first = drawInherited(father, fatherAncestry, random);
-        int second = drawInherited(mother, motherAncestry, random);
+    public int drawChild(MountParent father, MountParent mother, RandomGenerator random) {
+        int first = drawInherited(father, random);
+        int second = drawInherited(mother, random);
         if (first == second) {
             return first;
         }
@@ -43,14 +42,15 @@ public final class MountCrossings {
         return random.nextBoolean() ? first : second;
     }
 
-    private static int drawInherited(int race, Ancestry ancestry, RandomGenerator random) {
-        List<Integer> ancestors = ancestry.races();
-        int total = OWN_WEIGHT;
+    private static int drawInherited(MountParent parent, RandomGenerator random) {
+        List<Integer> ancestors = parent.ancestry().races();
+        int ownWeight = parent.has(MountAbility.GENETIC) ? 2 * OWN_WEIGHT : OWN_WEIGHT;
+        int total = ownWeight;
         for (int i = 0; i < ancestors.size(); i++) {
             total += ancestors.get(i) > 0 ? Ancestry.weightOf(i) : 0;
         }
-        int drawn = random.nextInt(total) - OWN_WEIGHT;
-        int inherited = race;
+        int drawn = random.nextInt(total) - ownWeight;
+        int inherited = parent.race();
         for (int i = 0; i < ancestors.size() && drawn >= 0; i++) {
             if (ancestors.get(i) > 0) {
                 inherited = ancestors.get(i);

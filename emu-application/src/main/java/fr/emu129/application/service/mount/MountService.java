@@ -42,13 +42,16 @@ import fr.emu129.domain.mount.Ancestry;
 import fr.emu129.domain.mount.Breeding;
 import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.ExperienceShare;
+import fr.emu129.domain.mount.Heredity;
 import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountAbility;
 import fr.emu129.domain.mount.MountFood;
 import fr.emu129.domain.mount.MountGauges;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.mount.MountModel;
+import fr.emu129.domain.mount.MountParent;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
@@ -71,10 +74,6 @@ public final class MountService implements MountUseCase {
 
     /** Démonteur : il récupère un objet d'élevage posé, et sert autant de fois qu'on veut. */
     private static final int DISMANTLER = 8010;
-
-    /** Sur 17 tirages, un donne trois petits et six en donnent deux. */
-    private static final int LITTER_DRAWS = 17;
-    private static final int TWINS_DRAWS = 6;
 
     private final PresenceRegistry presence;
     private final MountRepository mounts;
@@ -166,11 +165,12 @@ public final class MountService implements MountUseCase {
     }
 
     private List<Mount> deliver(CharacterId owner, Mount mother, MountPark park) {
-        Pregnancy pregnancy = mother.breeding().pregnancy().orElseThrow();
-        int litter = drawLitter();
+        MountParent father = mother.breeding().pregnancy().orElseThrow().father();
+        MountParent parent = MountParent.of(mother);
+        int litter = Heredity.drawLitter(father, parent, random);
         List<Mount> born = new ArrayList<>();
         for (int i = 0; i < litter; i++) {
-            born.add(giveBirth(owner, mother, pregnancy, park));
+            born.add(giveBirth(owner, father, parent, park));
         }
         notify(owner, litter == 1 ? new MountNotice.Told(MountMessage.ONE_BIRTH)
                 : new MountNotice.Told(MountMessage.SEVERAL_BIRTHS, String.valueOf(litter)));
@@ -187,28 +187,16 @@ public final class MountService implements MountUseCase {
         return born;
     }
 
-    /** Un petit le plus souvent, deux une fois sur trois, trois rarement. */
-    private int drawLitter() {
-        int drawn = random.nextInt(LITTER_DRAWS);
-        if (drawn == 0) {
-            return 3;
-        }
-        return drawn <= TWINS_DRAWS ? 2 : 1;
-    }
-
-    private Mount giveBirth(CharacterId owner, Mount mother, Pregnancy pregnancy, MountPark park) {
-        int motherRace = mother.model().id();
-        Ancestry motherAncestry = mother.breeding().ancestry();
-        int race = catalog.crossings().drawChild(pregnancy.fatherRace(), pregnancy.fatherAncestry(), motherRace,
-                motherAncestry, random);
+    private Mount giveBirth(CharacterId owner, MountParent father, MountParent mother, MountPark park) {
+        int race = catalog.crossings().drawChild(father, mother, random);
+        MountModel model = catalog.findModel(race).or(() -> catalog.findModel(mother.race())).orElseThrow();
         Gender gender = random.nextBoolean() ? Gender.MALE : Gender.FEMALE;
         int serenity = random.nextInt(MountGauges.MIN_SERENITY, MountGauges.MAX_SERENITY + 1);
-        Mount baby = mounts.create(owner, catalog.findModel(race).orElse(mother.model()), gender,
-                        MountPlace.CERTIFICATE)
+        Mount baby = mounts.create(owner, model, gender, MountPlace.CERTIFICATE)
                 .stabledIn(park.mapId(), owner)
+                .withAbilities(Heredity.drawAbilities(father, mother, random))
                 .with(MountGauges.newborn(serenity))
-                .with(Breeding.newborn(Ancestry.ofChild(pregnancy.fatherRace(), pregnancy.fatherAncestry(),
-                        motherRace, motherAncestry)));
+                .with(Breeding.newborn(Ancestry.ofChild(father, mother)));
         mounts.update(baby);
         return baby;
     }
@@ -763,17 +751,18 @@ public final class MountService implements MountUseCase {
     }
 
     /**
-     * Rend caméléone la dragodinde équipée, ou lui rend ses propres couleurs (maître du jeu). Si son cavalier la
-     * chevauche, toute la carte le redessine aussitôt.
+     * Donne une capacité à la dragodinde équipée, ou la lui retire (maître du jeu). Si son cavalier la chevauche,
+     * toute la carte le redessine aussitôt : une caméléone prend ses couleurs.
      *
      * @return la dragodinde changée ; vide sans dragodinde équipée
      */
-    public synchronized Optional<Mount> changeChameleon(CharacterId characterId, boolean chameleon) {
+    public synchronized Optional<Mount> changeAbility(CharacterId characterId, MountAbility ability,
+                                                      boolean owned) {
         Optional<Mount> equipped = mounts.findEquipped(characterId);
         if (equipped.isEmpty()) {
             return Optional.empty();
         }
-        Mount changed = equipped.get().withChameleon(chameleon);
+        Mount changed = equipped.get().withAbility(ability, owned);
         mounts.update(changed);
         notify(characterId, new MountNotice.Equipped(sheet(changed)));
         if (changed.ridden()) {

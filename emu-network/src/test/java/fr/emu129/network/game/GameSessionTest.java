@@ -134,6 +134,7 @@ import fr.emu129.domain.mount.MountGauges;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.mount.MountModel;
+import fr.emu129.domain.mount.MountParent;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
@@ -1499,7 +1500,7 @@ class GameSessionTest {
     void mountsAndPublicMountPark() {
         Mount mount = new Mount(new MountId(7), CRA.id(), new MountModel(3, "Dragodinde Ebène", 7808,
                 List.of(new ItemEffect(125, 1, 50), new ItemEffect(119, 1, 80))), "Fulgur", Gender.FEMALE, 50, 600,
-                MountPlace.EQUIPPED, OptionalInt.empty(), false, false);
+                MountPlace.EQUIPPED, OptionalInt.empty(), false);
         mounts.equipped = Optional.of(new MountSheet(mount, 500, 700));
         mounts.park = Optional.of(new MountPark(8743, 605, 5, 567, Map.of()));
         mounts.share = new ExperienceShare(10);
@@ -1567,12 +1568,13 @@ class GameSessionTest {
     void mountsAndObjectsOfThePaddockAreShownWithTheMap() {
         MountModel ebony = new MountModel(3, "Dragodinde Ebène", 7808, List.of());
         Mount mount = new Mount(new MountId(7), CRA.id(), ebony, "Fulgur", Gender.FEMALE, 50, 600, MountPlace.PARK,
-                OptionalInt.of(8743), false, false, OptionalInt.of(320), MountGauges.ADULT.withMaturity(400),
+                OptionalInt.of(8743), false, Set.of(), OptionalInt.of(320), MountGauges.ADULT.withMaturity(400),
                 Breeding.NONE);
-        assertThat(MountMapper.toView(new MountSheet(mount.with(new Breeding(true, 3, Ancestry.ofChild(10, Ancestry.UNKNOWN,
-                20, Ancestry.UNKNOWN), Optional.empty())), 500, 700, 0, 12))).satisfies(view ->
-                assertThat(new MountResponse.Equipped(view).encode()).startsWith("Re+7:3:10,20,,,,,,,,,,,,::")
-                        .contains(":12:0:").endsWith(":-1,20:1:-1"));
+        Ancestry ancestry = Ancestry.ofChild(new MountParent(10, Ancestry.UNKNOWN, Set.of()),
+                new MountParent(20, Ancestry.UNKNOWN, Set.of()));
+        Mount castrated = mount.with(new Breeding(true, 3, ancestry, Optional.empty()));
+        assertThat(new MountResponse.Equipped(MountMapper.toView(new MountSheet(castrated, 500, 700, 0, 12))).encode())
+                .startsWith("Re+7:3:10,20,,,,,,,,,,,,::").contains(":12:0:").endsWith(":-1,20:1:-1");
         BreedingItem slapper = new BreedingItem(7761, BreedingItemKind.SLAPPER, 1500);
         mounts.park = Optional.of(new MountPark(8743, 605, 10, 567, Map.of()));
         mounts.parked = List.of(new MountSheet(mount, 500, 700));

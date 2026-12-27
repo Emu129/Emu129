@@ -28,14 +28,14 @@ public record Ancestry(List<Integer> races) {
     }
 
     /** Les ancêtres d'un petit de ces deux parents. */
-    public static Ancestry ofChild(int father, Ancestry fatherAncestry, int mother, Ancestry motherAncestry) {
+    public static Ancestry ofChild(MountParent father, MountParent mother) {
         List<Integer> ancestors = new ArrayList<>(SIZE);
-        ancestors.add(father);
-        ancestors.add(mother);
-        ancestors.addAll(fatherAncestry.races().subList(0, PARENTS));
-        ancestors.addAll(motherAncestry.races().subList(0, PARENTS));
-        ancestors.addAll(fatherAncestry.races().subList(PARENTS, PARENTS + GRANDPARENTS));
-        ancestors.addAll(motherAncestry.races().subList(PARENTS, PARENTS + GRANDPARENTS));
+        ancestors.add(father.race());
+        ancestors.add(mother.race());
+        ancestors.addAll(father.ancestry().races().subList(0, PARENTS));
+        ancestors.addAll(mother.ancestry().races().subList(0, PARENTS));
+        ancestors.addAll(father.ancestry().races().subList(PARENTS, PARENTS + GRANDPARENTS));
+        ancestors.addAll(mother.ancestry().races().subList(PARENTS, PARENTS + GRANDPARENTS));
         return new Ancestry(ancestors);
     }
 

@@ -139,7 +139,7 @@ final class InGameHandler {
         this.account = Objects.requireNonNull(account, "account");
         this.selected = Objects.requireNonNull(selected, "selected");
         this.character = selected.character();
-        this.mounts = new MountHandler(sink, useCases.mounts(), character.id());
+        this.mounts = new MountHandler(sink, useCases.mounts(), useCases.mountBags(), character.id());
         this.equipmentSets = new EquipmentSetHandler(sink, useCases.equipmentSets(), character.id());
         this.itemShortcuts = new ItemShortcutHandler(sink, useCases.itemShortcuts(), character.id());
         this.auctions = new AuctionHandler(sink, useCases.auctions(), character.id(), Clock.systemUTC());
@@ -431,8 +431,11 @@ final class InGameHandler {
                     useCases.exchange().sell(character.id(), sell.itemId(), sell.quantity())));
             case GameRequest.ExchangeItemMove move -> moveExchangeItem(move);
             case GameRequest.ExchangeItemMoves batch -> batch.moves().forEach(this::moveExchangeItem);
-            case GameRequest.TransferAll transfer -> useCases.exchange().transferAll(character.id(),
-                    transfer.onlyStored(), transfer.itemIds());
+            case GameRequest.TransferAll transfer -> {
+                if (!mounts.loadAll(transfer)) {
+                    useCases.exchange().transferAll(character.id(), transfer.onlyStored(), transfer.itemIds());
+                }
+            }
             case GameRequest.PricedItemOffer offer -> {
                 // Une seule des deux fenêtres peut être ouverte ; l'autre ignore la demande.
                 auctions.sell(offer);
@@ -503,7 +506,7 @@ final class InGameHandler {
 
     /**
      * ER0 ouvre l'étal d'un PNJ, ER1 propose un échange à un joueur, ER4 ouvre l'étal d'un marchand, ER6 son
-     * propre magasin, ER10 et ER11 un hôtel de vente, ER12 et ER13 un atelier à
+     * propre magasin, ER15 l'inventaire de sa dragodinde, ER10 et ER11 un hôtel de vente, ER12 et ER13 un atelier à
      * deux ; les autres commerces viendront plus tard.
      */
     private void requestExchange(GameRequest.ExchangeRequest request) {
@@ -555,6 +558,11 @@ final class InGameHandler {
             }
             case GameRequest.ExchangeRequest.CRAFT_FOR_CLIENT, GameRequest.ExchangeRequest.ASK_CRAFTER ->
                     jointCrafts.request(request);
+            case GameRequest.ExchangeRequest.MOUNT_BAG -> {
+                if (!mounts.openBag()) {
+                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                }
+            }
             case GameRequest.ExchangeRequest.PET_RESURRECTION -> {
                 if (!useCases.exchange().openPetResurrection(character.id(), (int) request.targetId())) {
                     sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
@@ -935,6 +943,8 @@ final class InGameHandler {
     private void moveExchangeItem(GameRequest.ExchangeItemMove move) {
         if (jointCrafts.move(move)) {
             LOGGER.trace("Joint craft changed");
+        } else if (mounts.moveItem(move)) {
+            LOGGER.trace("Mount bag changed");
         } else if (move.added()) {
             useCases.exchange().offerItem(character.id(), move.itemId(), move.quantity());
         } else if (!auctions.withdraw(move.itemId()) && !merchants.withdraw(move.itemId(), move.quantity())) {

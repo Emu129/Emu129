@@ -47,6 +47,7 @@ import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
+import fr.emu129.infrastructure.persistence.JdbcMountBagRepository;
 import fr.emu129.infrastructure.persistence.JdbcMountCatalog;
 import fr.emu129.infrastructure.persistence.JdbcMountRepository;
 import fr.emu129.infrastructure.persistence.JdbcNpcRepository;
@@ -292,6 +293,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcAuctionRepository auctionRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
         return new JdbcAuctionRepository(jdbc, templates);
+    }
+
+    @Bean
+    JdbcMountBagRepository mountBagRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+        return new JdbcMountBagRepository(jdbc, templates);
     }
 
     @Bean

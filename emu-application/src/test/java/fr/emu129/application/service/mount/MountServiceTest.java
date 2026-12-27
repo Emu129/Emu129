@@ -17,6 +17,7 @@ import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMountBagRepository;
 import fr.emu129.application.fake.InMemoryMountCatalog;
 import fr.emu129.application.fake.InMemoryMountRepository;
 import fr.emu129.application.fake.InMemoryPresence;
@@ -89,8 +90,9 @@ class MountServiceTest {
             new FixedExperience(), lives, mountRepository);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
             new RecordingEventPublisher(), characters, new MapPosition(PARK_MAP, 311));
+    private final InMemoryMountBagRepository bags = new InMemoryMountBagRepository();
     private final MountService mounts = new MountService(presence, mountRepository, catalog,
-            new InMemoryItemTemplates().save(EBONY_CERTIFICATE, PET), inventories, bank, auctions,
+            new InMemoryItemTemplates().save(EBONY_CERTIFICATE, PET), inventories, bank, auctions, bags,
             new SplittableRandom(3));
     private final RecordingConnection riderConnection = new RecordingConnection();
     private final RecordingConnection neighbourConnection = new RecordingConnection();
@@ -142,6 +144,25 @@ class MountServiceTest {
     private GameNotification counts(int stabled, int inBag, int inBank, int onSale) {
         return new GameNotification.MountChanged(new MountNotice.StorageCounted(
                 new MountStorageCounts(stabled, 5, inBag, inBank, onSale)));
+    }
+
+    @Test
+    void aLoadedMountDoesNotLeaveItsRider() {
+        Mount equipped = equipNewMount(rider);
+        Item carried = bags.add(equipped.id(), new ItemDraft(PET, 2, Optional.empty(), List.of()));
+        riderConnection.received().clear();
+
+        assertThat(mounts.move(rider.id(), MountPlace.EQUIPPED, MountPlace.STABLE, equipped.id()))
+                .isEqualTo(MoveResult.REFUSED);
+        assertThat(mounts.free(rider.id())).isFalse();
+        assertThat(mounts.freeIn(rider.id(), MountPlace.EQUIPPED, equipped.id())).isFalse();
+        assertThat(riderConnection.received()).hasSize(3)
+                .containsOnly(new GameNotification.MountChanged(new MountNotice.BagNotEmpty()));
+        assertThat(mounts.status(rider.id()).equipped().orElseThrow().usedPods()).isEqualTo(2);
+
+        bags.delete(carried.id());
+        assertThat(mounts.move(rider.id(), MountPlace.EQUIPPED, MountPlace.STABLE, equipped.id()))
+                .isEqualTo(MoveResult.MOVED);
     }
 
     @Test

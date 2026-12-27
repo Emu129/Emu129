@@ -18,6 +18,7 @@ import fr.emu129.application.port.in.exchange.AuctionUseCase;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.JointCraftUseCase;
 import fr.emu129.application.port.in.exchange.MerchantUseCase;
+import fr.emu129.application.port.in.exchange.MountBagUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
@@ -73,7 +74,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            AuctionUseCase auctions,
                            MerchantUseCase merchants,
                            UseZaapiUseCase useZaapi, AfterlifeUseCase afterlife,
-                           JointCraftUseCase jointCrafts, AchievementsUseCase achievements) {
+                           JointCraftUseCase jointCrafts, AchievementsUseCase achievements, MountBagUseCase mountBags) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -101,6 +102,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(fight, "fight");
         Objects.requireNonNull(party, "party");
         Objects.requireNonNull(mounts, "mounts");
+        Objects.requireNonNull(mountBags, "mountBags");
         Objects.requireNonNull(chatCommands, "chatCommands");
         Objects.requireNonNull(quests, "quests");
         Objects.requireNonNull(titles, "titles");

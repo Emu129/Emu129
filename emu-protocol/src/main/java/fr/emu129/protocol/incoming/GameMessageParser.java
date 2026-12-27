@@ -355,6 +355,9 @@ public final class GameMessageParser {
         if (fields[0].equals(String.valueOf(GameRequest.ExchangeRequest.OWN_SHOP))) {
             return new GameRequest.ExchangeRequest(GameRequest.ExchangeRequest.OWN_SHOP, 0);
         }
+        if (fields[0].equals(String.valueOf(GameRequest.ExchangeRequest.MOUNT_BAG))) {
+            return new GameRequest.ExchangeRequest(GameRequest.ExchangeRequest.MOUNT_BAG, 0);
+        }
         if (fields.length < 2) {
             return new ClientMessage.Malformed(raw, "expected type|target");
         }

@@ -347,6 +347,8 @@ public sealed interface GameRequest extends ClientMessage {
         /** « Inviter à » puis « Demander à » fabriquer, dans le menu d'un joueur : la compétence suit la cible. */
         public static final int CRAFT_FOR_CLIENT = 12;
         public static final int ASK_CRAFTER = 13;
+        /** Inventaire de la dragodinde équipée : sans cible. */
+        public static final int MOUNT_BAG = 15;
         /** « Ressusciter un familier », dans le menu d'un PNJ. */
         public static final int PET_RESURRECTION = 17;
 

@@ -7,7 +7,7 @@ package fr.emu129.domain.world;
  * @param interactiveObject objet interactif posé sur la cellule (porte, zaap, ressource), -1 si aucun
  * @param active            fausse pour une cellule hors du dessin de la carte
  * @param movement          type de déplacement du client (0 obstacle, 1 eau ou décor, 2 sortie de carte,
- *                          4 sol ordinaire, 5 à 7 sols particuliers : chemins, ponts…)
+ *                          4 sol ordinaire, 5 enclos, 6 et 7 chemins, ponts…)
  */
 public record MapCell(int id, boolean walkable, boolean lineOfSight, int interactiveObject, boolean active,
                       int movement) {
@@ -16,6 +16,14 @@ public record MapCell(int id, boolean walkable, boolean lineOfSight, int interac
 
     /** Plus petit type de déplacement d'un sol où un groupe de monstres peut se tenir. */
     private static final int FIRST_GROUND_MOVEMENT = 3;
+
+    /** Type de déplacement du sol d'un enclos de dragodindes. */
+    private static final int PADDOCK_MOVEMENT = 5;
+
+    /** Vrai pour le sol d'un enclos : les dragodindes en liberté n'en sortent pas. */
+    public boolean isPaddock() {
+        return movement == PADDOCK_MOVEMENT;
+    }
 
     /**
      * Vrai si un groupe de monstres peut apparaître ou s'arrêter ici : un vrai sol de la carte. Les cellules

@@ -90,8 +90,15 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   dragodinde chevauchée prend la part d'expérience réglée dans sa fiche (0 à 90 %) et monte jusqu'au niveau 100.
   Elle porte aussi des objets (Ctrl + D, ou depuis sa fiche), 500 pods plus 15 par niveau : elle se décharge avant
   de quitter son cavalier.
-  Pas encore : énergie et fatigue, maturité, sérénité, endurance et amour, reproduction et capacités,
-  enclos de guilde, objets d'élevage, capture de dragodindes sauvages.
+  Élevage : une dragodinde laissée en liberté dans un enclos public (10 par joueur et par enclos) y est vue de tous,
+  s'y promène et se sert des objets d'élevage qu'elle rencontre. Un baffeur baisse sa sérénité et une caresseuse la
+  monte ; le foudroyeur donne de l'endurance à une dragodinde agressive, la dragofesse de l'amour à une dragodinde
+  sereine, l'abreuvoir de la maturité entre les deux, la mangeoire de l'énergie. Les objets de la cité ne s'usent
+  pas ; chacun peut en poser 10 à lui par enclos, qui perdent un point de résistance par usage, et les reprendre
+  avec un démonteur. L'émote « Faire signe » appelle ses dragodindes. La fatigue (240 au plus) redescend de 10 par
+  heure. Une dragodinde se monte une fois adulte, avec de l'énergie : elle en perd 1 par changement de carte et en
+  retrouve en mangeant (poisson, viande ou kaliptus). `emu.mounts.wandering=false` fige les enclos.
+  Pas encore : reproduction et capacités, enclos de guilde, capture de dragodindes sauvages.
 - Métiers (33 du client, dont les 11 spécialisations de forgemagie) : les maîtres de métier les apprennent
   (« Apprendre le métier de … » : bûcheron, mineur, paysan, alchimiste, pêcheur, boulanger, bijoutier, cordonnier,
   sculpteurs, forgeur de boucliers, bricoleur), sans limite de nombre, comme dans le Retro remastered ; il faut
@@ -379,6 +386,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `RESTAT [personnage]` | remettre à zéro les caractéristiques d'un personnage (toi par défaut, en jeu ou non) : il récupère tous les points de caractéristiques de son niveau. Les points des parchemins sont gardés |
 | `SPELLRESTAT [personnage]` | remettre les sorts de sa classe au niveau 1 (ils gardent leur case) et rendre tous les points de sorts de son niveau ; les sorts hors de sa classe ne changent pas |
 | `DDLEVEL <niveau> [personnage]` | placer la dragodinde équipée d'un personnage (toi par défaut) à un niveau, de 1 à 100, au début de son expérience ; si elle est chevauchée, ses bonus suivent aussitôt |
+| `DDGAUGE <ENERGY\|MATURITY\|STAMINA\|LOVE\|SERENITY\|TIREDNESS> <valeur> [personnage]` | régler une jauge de la dragodinde équipée d'un personnage (toi par défaut), ex. `DDGAUGE LOVE 7500` |
 | `DDCHAMELEON [ON\|OFF] [personnage]` | rendre caméléone la dragodinde équipée d'un personnage (toi par défaut) : chevauchée, elle prend les couleurs du cavalier, vue par toute la carte et en combat ; `OFF` lui rend ses propres couleurs. Alias `CAMELEONE` |
 | `FIGHTPOS [ADD <1\|2> [cellule] \| DEL [cellule] \| CLEAR]` | voir ou changer les cellules de placement des combats de la carte (équipe 1 rouge, 2 bleue ; ta cellule par défaut). Sans cellules, les combats se placent autour des combattants |
 | `TRIGGER [ADD <carte> <cellule> \| DEL [cellule]]` | voir les sorties de la carte (cellules qui changent de carte), en poser une sur ta cellule ou retirer celle d'une cellule |

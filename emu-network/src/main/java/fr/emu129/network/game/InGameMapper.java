@@ -48,6 +48,7 @@ import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.merchant.Shop;
@@ -327,6 +328,9 @@ final class InGameMapper {
                         (date.getMonthValue() - 1) * 100 + date.getDayOfMonth(),
                         date.getHour() * 100 + date.getMinute());
             }
+            // « Résistance : reste / maximum » d'une arme éthérée ou d'un objet d'élevage
+            case BreedingItem.DURABILITY_EFFECT ->
+                    ItemView.Effect.raw(effect.effectId(), 0, effect.min(), effect.max());
             default -> SpellModifierEffect.is(effect.effectId())
                     // bonus de sort d'un objet de classe : le sort en premier paramètre, la valeur en troisième
                     ? ItemView.Effect.raw(effect.effectId(), SpellModifierEffect.spellId(effect), 0,

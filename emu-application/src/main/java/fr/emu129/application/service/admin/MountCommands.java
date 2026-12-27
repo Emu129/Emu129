@@ -4,15 +4,19 @@ import static fr.emu129.application.service.admin.Replies.error;
 import static fr.emu129.application.service.admin.Replies.number;
 import static fr.emu129.application.service.admin.Replies.success;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.mount.MountGauges;
 
 /** Commandes de la console sur la dragodinde équipée d'un personnage (toi par défaut, sinon par son nom). */
 public final class MountCommands {
@@ -45,6 +49,45 @@ public final class MountCommands {
                         + " passe du niveau " + change.before().level() + " au niveau " + change.after().level()
                         + "."))
                 .orElseGet(() -> error(owner + " n'a pas de dragodinde équipée."));
+    }
+
+    /**
+     * DDGAUGE &lt;jauge&gt; &lt;valeur&gt; [personnage] : place une jauge de la dragodinde équipée. Une valeur trop haute
+     * est ramenée au maximum de la dragodinde.
+     */
+    ConsoleReply gauge(OnlinePlayer admin, List<String> arguments) {
+        Optional<Integer> value = arguments.size() < 2 || arguments.size() > 3 ? Optional.empty()
+                : number(arguments.get(1));
+        Optional<UnaryOperator<MountGauges>> change = value.flatMap(wanted -> changeOf(arguments.getFirst(), wanted));
+        if (change.isEmpty()) {
+            return error("Usage : DDGAUGE <ENERGY|MATURITY|STAMINA|LOVE|SERENITY|TIREDNESS> <valeur> [personnage]");
+        }
+        Optional<PlayerCharacter> target = arguments.size() > 2
+                ? progressions.findByName(arguments.get(2))
+                : Optional.of(admin.character());
+        if (target.isEmpty()) {
+            return error("Aucun personnage nommé " + arguments.get(2) + ".");
+        }
+        String owner = target.get().name().value();
+        return mounts.changeGauges(target.get().id(), change.get())
+                .map(changed -> success("La dragodinde " + changed.name() + " de " + owner + " : énergie "
+                        + changed.gauges().energy() + "/" + changed.maxEnergy() + ", maturité "
+                        + changed.gauges().maturity() + "/" + changed.model().maxMaturity() + ", endurance "
+                        + changed.gauges().stamina() + ", amour " + changed.gauges().love() + ", sérénité "
+                        + changed.gauges().serenity() + ", fatigue " + changed.gauges().tiredness() + "."))
+                .orElseGet(() -> error(owner + " n'a pas de dragodinde équipée."));
+    }
+
+    private static Optional<UnaryOperator<MountGauges>> changeOf(String gauge, int value) {
+        return switch (gauge.toUpperCase(Locale.ROOT)) {
+            case "ENERGY" -> Optional.of(gauges -> gauges.withEnergy(value));
+            case "MATURITY" -> Optional.of(gauges -> gauges.withMaturity(value));
+            case "STAMINA" -> Optional.of(gauges -> gauges.withStamina(value));
+            case "LOVE" -> Optional.of(gauges -> gauges.withLove(value));
+            case "SERENITY" -> Optional.of(gauges -> gauges.withSerenity(value));
+            case "TIREDNESS" -> Optional.of(gauges -> gauges.withTiredness(value, Instant.now()));
+            default -> Optional.empty();
+        };
     }
 
     /**

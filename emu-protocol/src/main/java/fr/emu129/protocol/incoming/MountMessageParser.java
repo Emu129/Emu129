@@ -3,10 +3,10 @@ package fr.emu129.protocol.incoming;
 import java.util.Optional;
 import java.util.Set;
 
-/** Lit les messages des dragodindes (Rd, Rn, Rr, Rx, Rf) et de l'étable (Efm, Efr, Eff, Efc, EfF). */
+/** Lit les messages des dragodindes (Rd, Rn, Rr, Rx, Rf, Rp) et de l'étable (Efm, Efr, Eff, Efc, EfF). */
 final class MountMessageParser {
 
-    private static final Set<String> PREFIXES = Set.of("Rd", "Rn", "Rr", "Rx", "Rf", "Ef");
+    private static final Set<String> PREFIXES = Set.of("Rd", "Rn", "Rr", "Rx", "Rf", "Rp", "Ef");
 
     private MountMessageParser() {
     }
@@ -26,12 +26,15 @@ final class MountMessageParser {
                     .<ClientMessage>map(GameRequest.MountRequest.ExperienceShare::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "percent is not a number"));
             case "Rf" -> new GameRequest.MountRequest.Free();
+            case "Rp" -> Numbers.parseLong(body)
+                    .<ClientMessage>map(GameRequest.MountRequest.ParkedDescription::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "actor id is not a number"));
             case "Ef" -> parseStorage(raw, body);
             default -> new ClientMessage.Unknown(raw);
         };
     }
 
-    /** Efm départ|arrivée|id, Efr lieu|id|nom, Eff lieu|id, Efc lieu|id ou EfF lieu|id|nourriture. */
+    /** Efm départ|arrivée|id, Efr lieu|id|nom, Eff lieu|id, Efc lieu|id ou EfF lieu|id|nourriture|quantité. */
     private static ClientMessage parseStorage(String raw, String body) {
         String[] fields = body.isEmpty() ? new String[0] : body.substring(1).split("\\|", 3);
         if (fields.length < 2) {
@@ -50,8 +53,20 @@ final class MountMessageParser {
             case 'r' -> new GameRequest.MountRequest.RenameIn(place.get(), mountId.get(),
                     fields.length == 3 ? fields[2] : "");
             case 'f' -> new GameRequest.MountRequest.FreeIn(place.get(), mountId.get());
-            case 'c', 'F' -> new GameRequest.MountRequest.Breeding(place.get(), mountId.get());
+            case 'c' -> new GameRequest.MountRequest.CastrateIn(place.get(), mountId.get());
+            case 'F' -> parseFeeding(raw, place.get(), mountId.get(), fields.length == 3 ? fields[2] : "");
             default -> new ClientMessage.Unknown(raw);
         };
+    }
+
+    /** nourriture[|quantité] : une seule si la quantité manque. */
+    private static ClientMessage parseFeeding(String raw, int place, long mountId, String meal) {
+        String[] fields = meal.split("\\|", 2);
+        Optional<Long> foodId = Numbers.parseLong(fields[0]);
+        Optional<Integer> quantity = fields.length == 2 ? Numbers.parseInt(fields[1]) : Optional.of(1);
+        if (foodId.isEmpty() || quantity.isEmpty()) {
+            return new ClientMessage.Malformed(raw, "food or quantity is not a number");
+        }
+        return new GameRequest.MountRequest.FeedIn(place, mountId, foodId.get(), quantity.get());
     }
 }

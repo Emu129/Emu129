@@ -16,35 +16,21 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.port.in.achievement.AchievementOverview;
 import fr.emu129.application.port.in.achievement.AchievementsUseCase;
-import fr.emu129.application.port.in.character.AfterlifeUseCase;
-import fr.emu129.application.port.in.exchange.MerchantUseCase;
-import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
-import fr.emu129.application.port.in.mount.MountUseCase;
-import fr.emu129.application.port.out.MountNotice;
-import fr.emu129.domain.character.LifeState;
-import fr.emu129.domain.item.EquipmentSet;
-import fr.emu129.domain.mount.ExperienceShare;
-import fr.emu129.domain.mount.Mount;
-import fr.emu129.domain.mount.MountBag;
-import fr.emu129.domain.mount.MountId;
-import fr.emu129.domain.mount.MountLook;
-import fr.emu129.domain.mount.MountModel;
-import fr.emu129.domain.mount.MountPark;
-import fr.emu129.domain.mount.MountPlace;
-import fr.emu129.domain.mount.MountSheet;
-import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
-import fr.emu129.application.port.in.chat.ChatCommandReply;
-import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.character.AfterlifeUseCase;
+import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
 import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
 import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.character.ShowWingsUseCase;
 import fr.emu129.application.port.in.character.SpellBoostResult;
+import fr.emu129.application.port.in.chat.ChatCommandReply;
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
+import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.in.fight.FightUseCase;
@@ -59,15 +45,16 @@ import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.item.InventoryResult;
+import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
-import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
-import fr.emu129.application.port.in.npc.DialogStep;
-import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.in.item.ManageItemShortcutsUseCase;
+import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
+import fr.emu129.application.port.in.mount.MountUseCase;
+import fr.emu129.application.port.in.npc.DialogStep;
+import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.quest.QuestJournalEntry;
 import fr.emu129.application.port.in.quest.QuestJournalPage;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
-import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.in.social.ExpressUseCase;
@@ -77,15 +64,18 @@ import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MountMessage;
+import fr.emu129.application.port.out.MountNotice;
+import fr.emu129.application.port.out.ParkedMount;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
-import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
+import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -96,6 +86,7 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
@@ -117,19 +108,34 @@ import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.item.EquipmentSet;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemShortcut;
-import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.monster.SummonedMonster;
+import fr.emu129.domain.mount.BreedingItem;
+import fr.emu129.domain.mount.BreedingItemKind;
+import fr.emu129.domain.mount.ExperienceShare;
+import fr.emu129.domain.mount.LaidObject;
+import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountBag;
+import fr.emu129.domain.mount.MountGauges;
+import fr.emu129.domain.mount.MountId;
+import fr.emu129.domain.mount.MountLook;
+import fr.emu129.domain.mount.MountModel;
+import fr.emu129.domain.mount.MountPark;
+import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.mount.MountSheet;
+import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.social.ContactKind;
@@ -1492,14 +1498,14 @@ class GameSessionTest {
                 List.of(new ItemEffect(125, 1, 50), new ItemEffect(119, 1, 80))), "Fulgur", Gender.FEMALE, 50, 600,
                 MountPlace.EQUIPPED, OptionalInt.empty(), false, false);
         mounts.equipped = Optional.of(new MountSheet(mount, 500, 700));
-        mounts.park = Optional.of(new MountPark(8743, 605, 5));
+        mounts.park = Optional.of(new MountPark(8743, 605, 5, 567, Map.of()));
         mounts.share = new ExperienceShare(10);
         GameSession session = session(Optional.of(CRA), true);
         session.onConnected();
         session.onMessage("ATgood");
         session.onMessage("AS9");
         assertThat(sink.sent()).contains("Re+7:3:,,,,,,,,,,,,,::Fulgur:1:600,500,700:50:1:1250:0:0,10000:1000,1000:"
-                + "5500,5500:0,-10000,10000:0,10000:-1:0:7d#19#0#0,77#28#0#0:0,240:0,20:1:-1", "Rx10");
+                + "1500,1500:0,-10000,10000:0,10000:-1:0:7d#19#0#0,77#28#0#0:0,240:0,20:1:-1", "Rx10");
         session.onMessage("GC1");
         session.onMessage("GI");
         assertThat(sink.last()).isEqualTo("Rp-1;0;5;0;;");
@@ -1517,10 +1523,11 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("Rq0,100;0,5;0,0,0,0");
         session.onMessage("Efm0|1|7");
         session.onMessage("Efm1|0|7");
-        for (String breeding : List.of("Efm1|2|7", "Efc1|7", "EfF1|7|42|3")) {
-            session.onMessage(breeding);
-            assertThat(sink.last()).as(breeding).contains("L'élevage des dragodindes n'est pas encore disponible.");
-        }
+        session.onMessage("Efm1|2|7");
+        session.onMessage("EfF2|7|42|3");
+        session.onMessage("OM42|16|2");
+        session.onMessage("Efc1|7");
+        assertThat(sink.last()).contains("La castration des dragodindes n'est pas encore disponible.");
         session.onMessage("Efm1|9|7");
         assertThat(sink.last()).as("the client stops waiting").isEqualTo("BN");
         session.onMessage("Efr0|7|Foudre");
@@ -1530,7 +1537,8 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("ReE+");
         session.onMessage("EV");
         assertThat(mounts.calls).containsExactly("ride", "rename Éclair", "share 45", "free",
-                "CERTIFICATE > STABLE 7", "STABLE > CERTIFICATE 7", "rename in CERTIFICATE 7 Foudre",
+                "CERTIFICATE > STABLE 7", "STABLE > CERTIFICATE 7", "STABLE > PARK 7",
+                "feed in PARK 7 42 x3", "feed 42 x2", "rename in CERTIFICATE 7 Foudre",
                 "free in STABLE 7", "STABLE > EQUIPPED 7", "leave");
         assertThat(sink.last()).isEqualTo("EV");
 
@@ -1540,7 +1548,7 @@ class GameSessionTest {
                 new MountId(7))));
         assertThat(sink.last()).isEqualTo("Ef1-7");
         connection.notify(new GameNotification.MountChanged(new MountNotice.StorageCounted(
-                new MountStorageCounts(3, 5, 2, 1, 4))));
+                new MountStorageCounts(3, 0, 5, 2, 1, 4))));
         assertThat(sink.last()).isEqualTo("Rq3,100;0,5;2,1,4,0");
         connection.notify(new GameNotification.MountChanged(new MountNotice.RiderChanged(
                 new MapActor(CRA, Orientation.DEFAULT, Accessories.NONE, Optional.of(new MountLook(3, false))))));
@@ -1549,6 +1557,45 @@ class GameSessionTest {
                 new MapActor(CRA, Orientation.DEFAULT, Accessories.NONE, Optional.of(new MountLook(3, true))))));
         assertThat(sink.last()).as("a chameleon mount carries the rider's colours").startsWith("GM|~")
                 .matches(".*;0;3,[0-9a-f]*,[0-9a-f]*,[0-9a-f]*;;");
+    }
+
+    @Test
+    void mountsAndObjectsOfThePaddockAreShownWithTheMap() {
+        MountModel ebony = new MountModel(3, "Dragodinde Ebène", 7808, List.of());
+        Mount mount = new Mount(new MountId(7), CRA.id(), ebony, "Fulgur", Gender.FEMALE, 50, 600, MountPlace.PARK,
+                OptionalInt.of(8743), false, false, OptionalInt.of(320), MountGauges.ADULT.withMaturity(400));
+        BreedingItem slapper = new BreedingItem(7761, BreedingItemKind.SLAPPER, 1500);
+        mounts.park = Optional.of(new MountPark(8743, 605, 10, 567, Map.of()));
+        mounts.parked = List.of(new MountSheet(mount, 500, 700));
+        mounts.view = new MountUseCase.ParkView(
+                List.of(new ParkedMount(mount, 320, Orientation.SOUTH_WEST, "Alinea")),
+                List.of(LaidObject.fixture(454, slapper), new LaidObject(327, slapper, Optional.of(CRA.id()), 12)));
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        session.onMessage("GI");
+        String parkedMount = "|+320;3;0;-1000007;Fulgur;-9;7002^50;Alinea;50;3";
+        assertThat(sink.sent()).anyMatch(message -> message.startsWith("GM|") && message.contains(parkedMount));
+        assertThat(sink.last()).isEqualTo("GDO+454;7761;1;1500;1500|327;7761;1;12;1500");
+
+        session.onMessage("Rp-1000007");
+        assertThat(sink.last()).startsWith("Rd7:3:").contains(":0:1250:0:0,10000:400,1000:");
+        session.onMessage("eU1");
+        assertThat(mounts.calls).containsExactly("call 1");
+
+        connection.notify(new GameNotification.MountChanged(new MountNotice.ParkedMountMoving(new MountId(7),
+                new MovementPath(320, List.of(new PathStep(Orientation.SOUTH_WEST, 338))))));
+        assertThat(sink.last()).startsWith("GA0;1;-1000007;a");
+        connection.notify(new GameNotification.MountChanged(new MountNotice.LaidObjectUsed(454)));
+        assertThat(sink.last()).isEqualTo("GDE|454;4");
+        connection.notify(new GameNotification.MountChanged(new MountNotice.LaidObjectRemoved(327)));
+        assertThat(sink.last()).isEqualTo("GDO-327");
+        connection.notify(new GameNotification.MountChanged(new MountNotice.ParkedMountGone(new MountId(7))));
+        assertThat(sink.last()).isEqualTo("GM|--1000007");
+        connection.notify(new GameNotification.MountChanged(new MountNotice.Told(MountMessage.PARK_FULL)));
+        assertThat(sink.last()).isEqualTo("Im1107");
     }
 
     @Test

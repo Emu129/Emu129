@@ -322,6 +322,8 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     }
 
     private void registerMountCommands(MountCommands mounts) {
+        register(new Command("DDGAUGE", "DDGAUGE <ENERGY|MATURITY|STAMINA|LOVE|SERENITY|TIREDNESS> <valeur> [personnage]",
+                "changer une jauge de la dragodinde équipée d'un personnage (toi par défaut)", mounts::gauge));
         register(new Command("DDLEVEL", "DDLEVEL <niveau> [personnage]",
                 "changer le niveau de la dragodinde équipée d'un personnage (toi par défaut)", mounts::level),
                 "MOUNTLEVEL");

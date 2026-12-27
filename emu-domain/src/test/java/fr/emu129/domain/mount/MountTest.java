@@ -41,7 +41,7 @@ class MountTest {
         assertThat(mount(10).bonus().get(Stat.WISDOM)).isEqualTo(4);
         assertThat(mount(100).bonus().get(Stat.VITALITY)).isEqualTo(50);
         assertThat(mount(100).bonus().get(Stat.WISDOM)).isEqualTo(40);
-        assertThat(mount(100).maxEnergy()).isEqualTo(10_000);
+        assertThat(mount(100).maxEnergy()).isEqualTo(2_000);
         assertThat(mount(100).maxPods()).isEqualTo(2_000);
     }
 

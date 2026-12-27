@@ -32,6 +32,11 @@ public interface MountRepository {
         }
 
         @Override
+        public List<Mount> findParked(int parkMapId) {
+            return List.of();
+        }
+
+        @Override
         public Mount create(CharacterId owner, MountModel model, Gender gender, MountPlace place) {
             throw new UnsupportedOperationException("No mount storage");
         }
@@ -65,7 +70,10 @@ public interface MountRepository {
     /** Ses dragodindes à l'étable de cet enclos. */
     List<Mount> findStabled(CharacterId owner, int parkMapId);
 
-    /** Une dragodinde neuve, niveau 1, au nom par défaut, à cet endroit (hors étable). */
+    /** Toutes les dragodindes en liberté dans cet enclos, quel que soit leur propriétaire. */
+    List<Mount> findParked(int parkMapId);
+
+    /** Une dragodinde neuve, niveau 1, au nom par défaut, à cet endroit (hors étable et enclos). */
     Mount create(CharacterId owner, MountModel model, Gender gender, MountPlace place);
 
     void update(Mount mount);

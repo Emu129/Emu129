@@ -38,6 +38,7 @@ import fr.emu129.application.port.out.ItemShortcutRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.LoginTokenStore;
+import fr.emu129.application.port.out.LaidObjectRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.application.port.out.MonsterRepository;
@@ -141,6 +142,7 @@ import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.mount.MountService;
+import fr.emu129.application.service.mount.Paddocks;
 import fr.emu129.application.service.npc.DialogConditions;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.TalkToNpcService;
@@ -551,11 +553,21 @@ class ApplicationConfiguration {
     }
 
     @Bean
+    Paddocks paddocks(PresenceRegistry presence, MapRepository maps, CharacterRepository characters,
+                      MountRepository mounts, MountCatalog catalog, LaidObjectRepository laidObjects) {
+        return new Paddocks(presence, maps, characters, mounts, catalog, laidObjects,
+                randoms.forUser(Paddocks.class), Clock.systemUTC());
+    }
+
+    @Bean
     MountService mountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
                               ItemTemplateRepository itemTemplates, Inventories inventories, BankRepository bank,
-                              AuctionRepository auctions, MountBagRepository mountBags) {
-        return new MountService(presence, mounts, catalog, itemTemplates, inventories, bank, auctions, mountBags,
-                randoms.forUser(MountService.class));
+                              AuctionRepository auctions, MountBagRepository mountBags, Paddocks paddocks,
+                              MoveService move) {
+        MountService service = new MountService(presence, mounts, catalog, itemTemplates, inventories, bank, auctions, mountBags,
+                randoms.forUser(MountService.class), paddocks, Clock.systemUTC());
+        move.onMapChanged(service::rideToAnotherMap);
+        return service;
     }
 
     @Bean

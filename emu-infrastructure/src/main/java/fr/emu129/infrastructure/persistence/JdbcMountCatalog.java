@@ -1,6 +1,7 @@
 package fr.emu129.infrastructure.persistence;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.mount.BreedingItem;
+import fr.emu129.domain.mount.BreedingItemKind;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 
@@ -46,6 +49,16 @@ public final class JdbcMountCatalog implements MountCatalog {
     }
 
     @Override
+    public Collection<MountPark> parks() {
+        return catalog().parks().values();
+    }
+
+    @Override
+    public Optional<BreedingItem> findBreedingItem(int templateId) {
+        return Optional.ofNullable(catalog().breedingItems().get(templateId));
+    }
+
+    @Override
     public ExperienceTable experience() {
         return catalog().experience();
     }
@@ -71,25 +84,38 @@ public final class JdbcMountCatalog implements MountCatalog {
                                     row.getInt("max_value")));
                 });
         Map<Integer, MountModel> models = new HashMap<>();
-        jdbc.query("SELECT id, name, certificate_template_id FROM mount_models", row -> {
+        jdbc.query("""
+                        SELECT id, name, certificate_template_id, generation, max_maturity
+                        FROM mount_models""", row -> {
             int id = row.getInt("id");
             models.put(id, new MountModel(id, row.getString("name"), row.getInt("certificate_template_id"),
-                    effects.getOrDefault(id, List.of())));
+                    effects.getOrDefault(id, List.of()), row.getInt("generation"), row.getInt("max_maturity")));
+        });
+        Map<Integer, BreedingItem> breedingItems = new HashMap<>();
+        jdbc.query("SELECT template_id, kind, durability FROM breeding_items", row -> {
+            breedingItems.put(row.getInt("template_id"), new BreedingItem(row.getInt("template_id"),
+                    BreedingItemKind.valueOf(row.getString("kind")), row.getInt("durability")));
+        });
+        Map<Integer, Map<Integer, BreedingItem>> fixtures = new HashMap<>();
+        jdbc.query("SELECT map_id, cell_id, template_id FROM mount_park_fixtures", row -> {
+            fixtures.computeIfAbsent(row.getInt("map_id"), id -> new HashMap<>())
+                    .put(row.getInt("cell_id"), breedingItems.get(row.getInt("template_id")));
         });
         Map<Integer, MountPark> parks = new HashMap<>();
-        jdbc.query("SELECT map_id, cell_id, size FROM mount_parks", row -> {
-            parks.put(row.getInt("map_id"),
-                    new MountPark(row.getInt("map_id"), row.getInt("cell_id"), row.getInt("size")));
+        jdbc.query("SELECT map_id, cell_id, size, spawn_cell_id FROM mount_parks", row -> {
+            int mapId = row.getInt("map_id");
+            parks.put(mapId, new MountPark(mapId, row.getInt("cell_id"), row.getInt("size"),
+                    row.getInt("spawn_cell_id"), fixtures.getOrDefault(mapId, Map.of())));
         });
         Map<Integer, Long> floors = new HashMap<>();
         jdbc.query("SELECT level, experience FROM mount_experience_levels", row -> {
             floors.put(row.getInt("level"), row.getLong("experience"));
         });
-        return new Catalog(Map.copyOf(models), Map.copyOf(parks),
+        return new Catalog(Map.copyOf(models), Map.copyOf(parks), Map.copyOf(breedingItems),
                 floors.isEmpty() ? ExperienceTable.empty() : ExperienceTable.of(floors));
     }
 
     private record Catalog(Map<Integer, MountModel> models, Map<Integer, MountPark> parks,
-                           ExperienceTable experience) {
+                           Map<Integer, BreedingItem> breedingItems, ExperienceTable experience) {
     }
 }

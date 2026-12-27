@@ -9,7 +9,7 @@ public sealed interface MountResponse extends ServerMessage {
 
     /**
      * Une dragodinde telle que le client l'affiche (fiche, étable, certificat) :
-     * id:race:ancêtres:capacités:nom:sexe:xp,palier,palier suivant:niveau:montable:pods max:pods:endurance,max:
+     * id:race:ancêtres:capacités:nom:sexe:xp,palier,palier suivant:niveau:montable:pods max:sauvage:endurance,max:
      * maturité,max:énergie,max:sérénité,min,max:amour,max:fécondation:fécondable:bonus:fatigue,max:
      * reproductions,max:à moi:propriétaire. Dans le Retro, un enclos partagé montre le propriétaire des montures ;
      * chacun ne voit ici que les siennes : à moi vaut 1, et le propriétaire inconnu -1.
@@ -19,9 +19,8 @@ public sealed interface MountResponse extends ServerMessage {
      * @param abilities         capacités (fichier rides, RIA), séparées par des virgules : 9 pour caméléone
      */
     record MountView(long id, int model, String name, int gender, long experience, long experienceFloor,
-                     long experienceCeiling, int level, boolean mountable, int maxPods, int usedPods,
-                     int maturity, int maxMaturity, int energy, int maxEnergy, List<ItemView.Effect> bonus,
-                     List<Integer> abilities) {
+                     long experienceCeiling, int level, boolean mountable, int maxPods, Gauges gauges,
+                     List<ItemView.Effect> bonus, List<Integer> abilities) {
 
         /** Quatorze ancêtres inconnus : la dragodinde n'a pas de parents connus. */
         static final String NO_ANCESTORS = ",,,,,,,,,,,,,";
@@ -34,16 +33,9 @@ public sealed interface MountResponse extends ServerMessage {
 
         public MountView {
             Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(gauges, "gauges");
             bonus = List.copyOf(bonus);
             abilities = List.copyOf(abilities);
-        }
-
-        /** Sans capacité. */
-        public MountView(long id, int model, String name, int gender, long experience, long experienceFloor,
-                         long experienceCeiling, int level, boolean mountable, int maxPods, int maturity,
-                         int maxMaturity, int energy, int maxEnergy, List<ItemView.Effect> bonus) {
-            this(id, model, name, gender, experience, experienceFloor, experienceCeiling, level, mountable, maxPods,
-                    0, maturity, maxMaturity, energy, maxEnergy, bonus, List.of());
         }
 
         void appendTo(StringBuilder text) {
@@ -58,12 +50,13 @@ public sealed interface MountResponse extends ServerMessage {
                     .append(name).append(':').append(gender).append(':')
                     .append(experience).append(',').append(experienceFloor).append(',').append(experienceCeiling)
                     .append(':').append(level).append(':').append(mountable ? 1 : 0)
-                    .append(':').append(maxPods).append(':').append(usedPods)
-                    .append(":0,").append(MAX_STAMINA)
-                    .append(':').append(maturity).append(',').append(maxMaturity)
-                    .append(':').append(energy).append(',').append(maxEnergy)
-                    .append(":0,").append(MIN_SERENITY).append(',').append(MAX_SERENITY)
-                    .append(":0,").append(MAX_LOVE)
+                    .append(':').append(maxPods).append(":0")
+                    .append(':').append(gauges.stamina()).append(',').append(MAX_STAMINA)
+                    .append(':').append(gauges.maturity()).append(',').append(gauges.maxMaturity())
+                    .append(':').append(gauges.energy()).append(',').append(gauges.maxEnergy())
+                    .append(':').append(gauges.serenity()).append(',').append(MIN_SERENITY).append(',')
+                    .append(MAX_SERENITY)
+                    .append(':').append(gauges.love()).append(',').append(MAX_LOVE)
                     .append(":-1:0:");
             for (int i = 0; i < bonus.size(); i++) {
                 if (i > 0) {
@@ -73,7 +66,8 @@ public sealed interface MountResponse extends ServerMessage {
                 text.append(Integer.toHexString(effect.effectId())).append('#')
                         .append(Integer.toHexString(effect.min())).append("#0#0");
             }
-            text.append(":0,").append(MAX_TIREDNESS).append(":0,").append(MAX_REPRODUCTIONS).append(":1:-1");
+            text.append(':').append(gauges.tiredness()).append(',').append(MAX_TIREDNESS)
+                    .append(":0,").append(MAX_REPRODUCTIONS).append(":1:-1");
         }
 
         String encode() {
@@ -81,6 +75,11 @@ public sealed interface MountResponse extends ServerMessage {
             appendTo(text);
             return text.toString();
         }
+    }
+
+    /** Jauges d'une dragodinde. */
+    record Gauges(int stamina, int maturity, int maxMaturity, int energy, int maxEnergy, int serenity, int love,
+                  int tiredness) {
     }
 
     /** Re+dragodinde : sa dragodinde équipée (nouvelle ou changée). */
@@ -184,15 +183,17 @@ public sealed interface MountResponse extends ServerMessage {
     }
 
     /** ECK16|étable~enclos~certificats : l'étable s'ouvre ; dragodindes séparées par des « ; ». */
-    record ParkOpened(List<MountView> stable, List<MountView> certified) implements MountResponse {
+    record ParkOpened(List<MountView> stable, List<MountView> parked, List<MountView> certified)
+             implements MountResponse {
         public ParkOpened {
             stable = List.copyOf(stable);
+            parked = List.copyOf(parked);
             certified = List.copyOf(certified);
         }
 
         @Override
         public String encode() {
-            return "ECK16|" + join(stable) + "~~" + join(certified);
+            return "ECK16|" + join(stable) + '~' + join(parked) + '~' + join(certified);
         }
 
         private static String join(List<MountView> mounts) {
@@ -204,12 +205,47 @@ public sealed interface MountResponse extends ServerMessage {
      * Rq étable,max;enclos,max;sac,banque,hôtel de vente,max : ce que contient chaque lieu. Un maximum à 0 veut
      * dire sans limite.
      */
-    record StorageCounts(int stabled, int stableCapacity, int parkSize, int inBag, int inBank, int onSale)
+    record StorageCounts(int stabled, int stableCapacity, int parked, int parkSize, int inBag, int inBank, int onSale)
             implements MountResponse {
         @Override
         public String encode() {
-            return "Rq" + stabled + ',' + stableCapacity + ";0," + parkSize + ';' + inBag + ',' + inBank + ',' + onSale
-                    + ",0";
+            return "Rq" + stabled + ',' + stableCapacity + ';' + parked + ',' + parkSize + ';' + inBag + ',' + inBank
+                    + ',' + onSale + ",0";
+        }
+    }
+
+    /** GDO+cellule;modèle;1;résistance;maximum|… : des objets d'élevage posés dans l'enclos, ou leur usure. */
+    record LaidObjects(List<LaidObject> objects) implements MountResponse {
+
+        public LaidObjects {
+            objects = List.copyOf(objects);
+        }
+
+        public record LaidObject(int cellId, int templateId, int durability, int maxDurability) {
+        }
+
+        @Override
+        public String encode() {
+            return "GDO+" + objects.stream()
+                    .map(object -> object.cellId() + ";" + object.templateId() + ";1;" + object.durability() + ';'
+                            + object.maxDurability())
+                    .collect(Collectors.joining("|"));
+        }
+    }
+
+    /** GDO-cellule : l'objet d'élevage disparaît. */
+    record LaidObjectRemoved(int cellId) implements MountResponse {
+        @Override
+        public String encode() {
+            return "GDO-" + cellId;
+        }
+    }
+
+    /** GDE|cellule;4 : l'objet d'élevage s'anime, une dragodinde s'en sert. */
+    record LaidObjectUsed(int cellId) implements MountResponse {
+        @Override
+        public String encode() {
+            return "GDE|" + cellId + ";4";
         }
     }
 

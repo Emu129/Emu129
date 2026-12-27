@@ -3,9 +3,12 @@ package fr.emu129.application.port.in.mount;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
+import fr.emu129.application.port.out.ParkedMount;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.mount.ExperienceShare;
+import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
@@ -36,6 +39,27 @@ public interface MountUseCase {
     /** Renomme une de ses dragodindes depuis l'étable ouverte ; false si elle n'est pas là. */
     boolean renameIn(CharacterId characterId, MountPlace place, MountId mountId, String name);
 
+    /** Les dragodindes en liberté et les objets d'élevage de la carte où il se trouve ; rien hors d'un enclos. */
+    ParkView lookAtPark(CharacterId characterId);
+
+    /** Des dragodindes en liberté font quelques pas, dans tous les enclos. */
+    int stirParkedMounts();
+
+    /** Une de ses dragodindes en liberté sur sa carte répond à son attitude. */
+    void callParkedMount(CharacterId characterId, int emoteId);
+
+    /** La fiche d'une de ses dragodindes en liberté sur sa carte. */
+    Optional<MountSheet> describeParked(CharacterId characterId, MountId mountId);
+
+    /** Pose un objet d'élevage de son sac dans l'enclos, ou en récupère un ; faux si l'objet n'y sert pas. */
+    boolean useBreedingItem(CharacterId characterId, long itemId, OptionalInt cellId);
+
+    /** Nourrit sa dragodinde équipée ; faux si elle ou l'aliment n'est pas là. */
+    boolean feedEquipped(CharacterId characterId, long foodId, int quantity);
+
+    /** Nourrit une de ses dragodindes depuis l'étable ouverte. */
+    boolean feedIn(CharacterId characterId, MountPlace place, MountId mountId, long foodId, int quantity);
+
     /** Libère une de ses dragodindes depuis l'étable ouverte : elle disparaît, avec son certificat. */
     boolean freeIn(CharacterId characterId, MountPlace place, MountId mountId);
 
@@ -61,6 +85,16 @@ public interface MountUseCase {
         }
     }
 
+    record ParkView(List<ParkedMount> mounts, List<LaidObject> objects) {
+
+        public static final ParkView EMPTY = new ParkView(List.of(), List.of());
+
+        public ParkView {
+            mounts = List.copyOf(mounts);
+            objects = List.copyOf(objects);
+        }
+    }
+
     enum MoveResult {
         MOVED,
         /** Une dragodinde est déjà équipée. */
@@ -71,11 +105,12 @@ public interface MountUseCase {
 
     sealed interface ParkOpening {
 
-        record Opened(MountPark park, List<MountSheet> stable, List<MountSheet> certified,
+        record Opened(MountPark park, List<MountSheet> stable, List<MountSheet> parked, List<MountSheet> certified,
                       MountStorageCounts counts) implements ParkOpening {
             public Opened {
                 Objects.requireNonNull(park, "park");
                 stable = List.copyOf(stable);
+                parked = List.copyOf(parked);
                 certified = List.copyOf(certified);
                 Objects.requireNonNull(counts, "counts");
             }
@@ -88,6 +123,8 @@ public interface MountUseCase {
     enum RideResult {
         MOUNTED,
         DISMOUNTED,
+        /** Sa dragodinde est trop jeune ou épuisée ; le joueur en est prévenu. */
+        UNFIT,
         /** Pas de dragodinde équipée, niveau trop bas, en combat… */
         REFUSED
     }

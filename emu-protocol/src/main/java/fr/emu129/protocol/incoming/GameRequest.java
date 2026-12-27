@@ -760,8 +760,16 @@ public sealed interface GameRequest extends ClientMessage {
         record FreeIn(int place, long mountId) implements MountRequest {
         }
 
-        /** Efc lieu|id (castrer) ou EfF lieu|id|nourriture|quantité (nourrir) : l'élevage. */
-        record Breeding(int place, long mountId) implements MountRequest {
+        /** Rp acteur : la fiche d'une dragodinde en liberté dans l'enclos de la carte. */
+        record ParkedDescription(long actorId) implements MountRequest {
+        }
+
+        /** Efc lieu|id : castrer une dragodinde depuis l'étable ouverte. */
+        record CastrateIn(int place, long mountId) implements MountRequest {
+        }
+
+        /** EfF lieu|id|nourriture|quantité : nourrir une dragodinde depuis l'étable ouverte. */
+        record FeedIn(int place, long mountId, long foodId, int quantity) implements MountRequest {
         }
     }
 

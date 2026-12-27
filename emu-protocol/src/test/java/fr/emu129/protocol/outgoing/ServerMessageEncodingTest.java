@@ -175,7 +175,7 @@ class ServerMessageEncodingTest {
                 new InGameResponse.FightersState.FighterState(7, false, 55, 6, 3, 228, 55),
                 new InGameResponse.FightersState.FighterState(-1, true, 0, 4, 2, 354, 12))).encode())
                 .isEqualTo("GTM|7;0;55;6;3;228;;55|-1;1");
-        assertThat(new InGameResponse.TurnStarted(7, 30000).encode()).isEqualTo("GTS7|30000");
+        assertThat(new InGameResponse.TurnStarted(7, 30000, 2).encode()).isEqualTo("GTS7|30000|2");
         assertThat(new InGameResponse.TurnEnded(7).encode()).isEqualTo("GTF7");
         assertThat(new InGameResponse.TurnReady(7).encode()).isEqualTo("GTR7");
         assertThat(new InGameResponse.FightActionStarted(7).encode()).isEqualTo("GAS7");

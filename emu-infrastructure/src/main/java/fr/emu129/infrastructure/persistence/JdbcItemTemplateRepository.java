@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -135,11 +136,15 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
 
     @Override
     public List<UseAction> findUseActions(int templateId) {
-        return jdbc.query("SELECT action, first_value, second_value FROM item_use_actions WHERE template_id = ? "
-                        + "ORDER BY position",
+        List<UseAction> actions = jdbc.query("SELECT action, first_value, second_value FROM item_use_actions "
+                        + "WHERE template_id = ? ORDER BY position",
                 (row, rowNumber) -> useAction(templateId, row.getString("action"), row.getInt("first_value"),
                         row.getInt("second_value")), templateId)
                 .stream().flatMap(Optional::stream).toList();
+        List<UseAction> reading = jdbc.query("SELECT d.id, d.version, d.quest_id FROM item_documents i "
+                        + "JOIN documents d ON d.id = i.document_id WHERE i.item_template_id = ?",
+                (row, rowNumber) -> new UseAction.ReadDocument(JdbcDocumentRepository.document(row)), templateId);
+        return Stream.concat(actions.stream(), reading.stream()).toList();
     }
 
     /** Action lue ; une action inconnue ou invalide est ignorée. */

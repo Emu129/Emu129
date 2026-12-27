@@ -111,6 +111,8 @@ final class InGameHandler {
     /** « Le montant de la transaction s'élève à %1 kamas… vous n'avez pas cette somme. » */
     static final String BANK_TOO_EXPENSIVE_MESSAGE_ID = "1128";
 
+    private static final int NO_CELL = -1;
+
     private final MessageSink sink;
     private final GameSettings settings;
     private final GameUseCases useCases;
@@ -131,6 +133,8 @@ final class InGameHandler {
     private SessionPlayerConnection connection;
     private boolean moving;
     private GameRequest.Interaction pendingInteraction;
+    /** La cellule cliquée au dernier déplacement : on y lit un panneau ou un avis en arrivant. */
+    private int movementTarget = NO_CELL;
 
     InGameHandler(MessageSink sink, GameSettings settings, GameUseCases useCases, Account account,
                   SelectedCharacter selected) {
@@ -257,6 +261,12 @@ final class InGameHandler {
                 useCases.talkToNpc().leaveDialog(character.id());
                 sink.send(new InGameResponse.DialogClosed());
             }
+            case GameRequest.DocumentQuest quest -> {
+                if (inGame && !useCases.documents().acceptQuest(character.id(), quest.questId())) {
+                    LOGGER.debug("Quest {} not started by {}", quest.questId(), character.name().value());
+                }
+            }
+            case GameRequest.DocumentClose close -> sink.send(new InGameResponse.DocumentClosed());
             case GameRequest.TitleList list -> sendTitles();
             case GameRequest.TitleChoice choice -> {
                 if (useCases.titles().choose(character.id(), choice.titleId())) {
@@ -336,6 +346,7 @@ final class InGameHandler {
                 if (fighting()) {
                     useCases.fight().finishMove(character.id());
                 } else {
+                    movementTarget = NO_CELL;
                     MovementResult outcome = useCases.move().interruptMovement(character.id(), interrupted.cellId());
                     if (outcome instanceof MovementResult.Arrived arrived && arrived.cellId() != interrupted.cellId()) {
                         // Le client croit être ailleurs : ses prochains trajets partiront d'une autre cellule.
@@ -1036,13 +1047,23 @@ final class InGameHandler {
             LOGGER.info("Movement of {} refused: {} (requested {})", character.name().value(), refused.reason(),
                     PathCodec.encode(request.path()));
             sink.send(new InGameResponse.ActionRefused());
+            if (!moving) {
+                // Déjà devant le panneau ou l'avis qu'il a cliqué : rien à marcher, il le lit.
+                useCases.documents().read(character.id(), targetOf(request));
+            }
         } else {
             if (result instanceof MovementResult.Started started) {
                 logShortenedPath(request, started.path());
             }
             moving = true;
             pendingInteraction = null;
+            movementTarget = targetOf(request);
         }
+    }
+
+    /** La cellule cliquée : le trajet s'arrête devant quand elle porte un objet. */
+    private static int targetOf(GameRequest.MovementRequest request) {
+        return request.path().getLast().cellId();
     }
 
     /**
@@ -1080,6 +1101,8 @@ final class InGameHandler {
                     LOGGER.info("{} attacked a monster group", character.name().value());
                 } else if (pending != null) {
                     interact(pending);
+                } else if (movementTarget != NO_CELL) {
+                    useCases.documents().read(character.id(), movementTarget);
                 }
             }
             case MovementResult.ChangedMap changed -> {

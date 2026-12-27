@@ -66,6 +66,8 @@ public final class Consumables {
     public enum Outcome {
         /** Utilisé : il faut en retirer un exemplaire. */
         USED,
+        /** Lu : l'objet reste dans le sac. */
+        READ,
         /** Rien ne changerait : l'objet reste dans le sac. */
         USELESS,
         /** La carte l'interdit (téléportation) : l'objet reste dans le sac. */
@@ -92,11 +94,14 @@ public final class Consumables {
         if (useful.isEmpty()) {
             return Outcome.USELESS;
         }
-        consume.run();
+        boolean reading = useful.stream().anyMatch(UseAction.ReadDocument.class::isInstance);
+        if (!reading) {
+            consume.run();
+        }
         use.emote().ifPresent(emote -> tellMap(player,
                 new GameNotification.EmotePlayed(character.id(), OptionalInt.of(emote))));
         useful.forEach(action -> apply(player, action, cell));
-        return Outcome.USED;
+        return reading ? Outcome.READ : Outcome.USED;
     }
 
     private enum Verdict { USEFUL, USELESS, FORBIDDEN_ON_MAP }
@@ -121,6 +126,7 @@ public final class Consumables {
                     : Verdict.USELESS;
             case UseAction.Ranged ranged -> ranged.max() > 0 ? Verdict.USEFUL : Verdict.USELESS;
             case UseAction.GiveItem gift -> Verdict.USEFUL;
+            case UseAction.ReadDocument reading -> Verdict.USEFUL;
         };
     }
 
@@ -196,6 +202,7 @@ public final class Consumables {
                 inventories.apply(id, inventory, inventory.startBoost(boost.template(), boost.effects()));
             }
             case UseAction.GiveItem gift -> gifts.giveItem(id, gift.templateId(), gift.quantity(), false);
+            case UseAction.ReadDocument reading -> notify(id, new GameNotification.DocumentOpened(reading.document()));
             case UseAction.LaunchFirework firework -> tellMap(player,
                     new GameNotification.FireworkLaunched(id, cell.orElseThrow(), firework.gfx(), firework.size()));
         }

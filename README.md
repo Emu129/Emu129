@@ -196,6 +196,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   Fossoyeur, Casino Royal et Araknophile ne sont tirés que si un joueur connaît le sort demandé, Contamination qu'à
   plusieurs, Les mules d'abord que si un joueur a plus de dix niveaux de moins que les autres. Le bonus des
   étoiles et des challenges réussis s'ajoute à l'expérience et à la prospection de l'équipe pour le butin.
+- Documents : les livres du sac s'ouvrent sans être consommés (table `item_documents`), les avis de recherche de la
+  prison d'Astrub et les panneaux de route se lisent en cliquant dessus (table `map_documents`, `ReadDocumentService`).
+  Le contenu est dans les fichiers `data/docs` du client, ouverts par `dCK`. Le lien au bas d'un avis commence sa quête
+  (`GA034`), seulement si le personnage est près de l'avis.
 - Mode spectateur : un combat commencé de sa carte se regarde depuis le bouton des combats (liste `fL`, combattants
   `fD`, puis « rejoindre ») ou l'icône de combat d'un ami. Le spectateur quitte la carte, voit tout ce que voient les
   combattants sauf les pièges, parle aux autres spectateurs et repart quand il veut (`GQ`), sans rien gagner ni perdre.

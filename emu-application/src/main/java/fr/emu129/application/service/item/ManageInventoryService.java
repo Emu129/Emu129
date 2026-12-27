@@ -222,6 +222,7 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
                 deeds.announce(characterId, new Deed.ItemConsumed(template.id()));
                 yield new InventoryResult.Done();
             }
+            case READ -> new InventoryResult.Read();
             case USELESS -> new InventoryResult.Refused(InventoryResult.Reason.USELESS);
             case FORBIDDEN_ON_MAP -> new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP);
         };

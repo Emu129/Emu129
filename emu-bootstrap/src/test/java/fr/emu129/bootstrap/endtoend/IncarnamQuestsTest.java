@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /** Les quêtes d'Incarnam jouées par un faux client, du premier dialogue à la récompense, sur la vraie base monde. */
 class IncarnamQuestsTest extends QuestPlaythroughTest {
@@ -24,6 +26,39 @@ class IncarnamQuestsTest extends QuestPlaythroughTest {
         }
     }
 
+    @ParameterizedTest
+    @CsvSource({"Cueilleuse, 3187, 3601, 3192, 3592, 3177, 421, 10, 205, 1182, 1, 202",
+        "Faucheuse, 3185, 3599, 3190, 3590, 3175, 289, 10, 206, 285, 5, 203",
+        "Pecheuse, 3186, 3600, 3191, 3591, 3176, 1782, 2, 207, 1783, 1, 204"})
+    void eachJobHasItsOwnWork(String name, int ask, int lesson, int learn, int order, int accept, int harvest,
+                              int harvested, int harvestQuest, int craft, int crafted, int craftQuest)
+            throws Exception {
+        try (TestPlayer worker = newPlayer(name, IOP)) {
+            learnFromTheForeman(worker, ask, lesson, learn);
+            talk(worker, 848, order);
+            leave(worker, order, accept);
+            talk(worker, 848, 3593);
+            worker.command("ITEM " + harvest + ' ' + harvested);
+            talk(worker, 849, 3605);
+            assertFinished(worker, harvestQuest);
+            talk(worker, 848, 3594);
+
+            talk(worker, 850, 3606);
+            answer(worker, 3606, 3193, 3607);
+            leave(worker, 3607, 3195);
+            worker.command("ITEM " + craft + ' ' + crafted);
+            talk(worker, 850, 3608);
+            assertFinished(worker, craftQuest);
+        }
+    }
+
+    private void learnFromTheForeman(TestPlayer player, int ask, int lesson, int learn) throws Exception {
+        talk(player, 849, 3596);
+        answer(player, 3596, 3182, 3597);
+        answer(player, 3597, ask, lesson);
+        answer(player, lesson, learn, 3603);
+    }
+
     @Test
     void theItemsAskedForAreTakenAndRewarded() throws Exception {
         try (TestPlayer iop = newPlayer("Livreur", IOP)) {
@@ -38,7 +73,9 @@ class IncarnamQuestsTest extends QuestPlaythroughTest {
             goTo(iop, 10307, 294);
             assertFinished(iop, 173);
 
-            // Le contremaître attend les objets que Potan demande.
+            // Potan n'a de travail que pour qui a appris un métier de son contremaître, qui attend la récolte.
+            talk(iop, 848, 3588);
+            learnFromTheForeman(iop, 3184, 3598, 3189);
             talk(iop, 848, 3589);
             leave(iop, 3589, 3174);
             iop.command("ITEM 303 10");

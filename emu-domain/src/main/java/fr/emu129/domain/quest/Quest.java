@@ -17,9 +17,10 @@ import fr.emu129.domain.character.Breed;
  * Quête : des étapes faites l'une après l'autre. Son nom, et ceux de ses étapes, sont dans le fichier lang
  * « quests » du client.
  *
+ * @param jobId       métier qu'il faut exercer pour qu'un PNJ la propose ; 0 si tout le monde peut la faire
  * @param repeatAfter temps à attendre, une fois finie, pour la recommencer ; vide si elle ne se fait qu'une fois
  */
-public record Quest(int id, List<QuestStep> steps, Optional<Duration> repeatAfter) {
+public record Quest(int id, List<QuestStep> steps, int jobId, Optional<Duration> repeatAfter) {
 
     public Quest {
         steps = List.copyOf(steps);
@@ -40,6 +41,11 @@ public record Quest(int id, List<QuestStep> steps, Optional<Duration> repeatAfte
         this(id, steps, Optional.empty());
     }
 
+    /** Quête ouverte à tous les métiers. */
+    public Quest(int id, List<QuestStep> steps, Optional<Duration> repeatAfter) {
+        this(id, steps, 0, repeatAfter);
+    }
+
     /** Vrai si celui qui en est là peut la recommencer maintenant. */
     public boolean canRestart(QuestProgress progress, Instant now) {
         return progress.finished() && repeatAfter.isPresent()
@@ -48,7 +54,7 @@ public record Quest(int id, List<QuestStep> steps, Optional<Duration> repeatAfte
 
     /** La quête telle que la voit un personnage de cette classe, sans les objectifs réservés aux autres. */
     public Quest forBreed(Breed breed) {
-        return new Quest(id, steps.stream().map(step -> step.forBreed(breed)).toList(), repeatAfter);
+        return new Quest(id, steps.stream().map(step -> step.forBreed(breed)).toList(), jobId, repeatAfter);
     }
 
     public QuestStep firstStep() {

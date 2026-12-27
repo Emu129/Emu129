@@ -271,6 +271,8 @@ for step, kamas in sorted(script.step_kamas.items()):
 for step in script.final_steps:
     lines.append(f'UPDATE quest_steps SET ends_quest = 1 WHERE id = {step};')
 insert('quest_repeats', 'quest_id, hours', sorted(script.repeats.items()))
+if script.quest_jobs:
+    insert('quest_jobs', 'quest_id, job_id', sorted(script.quest_jobs.items()))
 insert('quest_step_level_rewards', 'step_id, min_level, experience, kamas',
        [(step,) + share for step, shares in sorted(script.level_rewards.items()) for share in shares])
 delete('quest_objective_maps', 'objective_id', set(script.objective_maps))

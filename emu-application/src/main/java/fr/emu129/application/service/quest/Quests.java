@@ -57,6 +57,7 @@ public final class Quests implements QuestJournalUseCase {
     private final Spellbooks spellbooks;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
     private BiPredicate<OnlinePlayer, ItemConditions> conditions = (player, asked) -> true;
+    private BiPredicate<CharacterId, Integer> practices = (characterId, jobId) -> true;
 
     public Quests(QuestRepository quests, CharacterQuestRepository progress, PresenceRegistry presence,
                   Progressions progressions, Gifts gifts, Inventories inventories, Spellbooks spellbooks) {
@@ -79,6 +80,11 @@ public final class Quests implements QuestJournalUseCase {
     /** @param check vrai si ce joueur remplit les conditions d'un accueil */
     public void checkConditionsWith(BiPredicate<OnlinePlayer, ItemConditions> check) {
         this.conditions = Objects.requireNonNull(check, "check");
+    }
+
+    /** @param check vrai si ce personnage exerce ce métier */
+    public void checkJobsWith(BiPredicate<CharacterId, Integer> check) {
+        this.practices = Objects.requireNonNull(check, "check");
     }
 
     /** Prévient listener de ce que font les personnages, pour leurs succès. */
@@ -158,10 +164,17 @@ public final class Quests implements QuestJournalUseCase {
                 });
     }
 
-    /** Commence la première de ces quêtes qu'il n'a jamais commencée. */
+    /** Commence la première de ces quêtes qu'on peut lui proposer. */
     public void startNext(CharacterId characterId, List<Integer> questIds) {
-        questIds.stream().filter(questId -> find(characterId, questId).isEmpty()).findFirst()
+        questIds.stream().filter(questId -> isAvailable(characterId, questId)).findFirst()
                 .ifPresent(questId -> start(characterId, questId));
+    }
+
+    /** Vrai s'il ne l'a pas commencée, ou s'il est temps de la refaire, et s'il exerce le métier qu'elle demande. */
+    private boolean isAvailable(CharacterId characterId, int questId) {
+        return standing(characterId, questId).isEmpty()
+                && questFor(characterId, questId)
+                .filter(quest -> quest.jobId() == 0 || practices.test(characterId, quest.jobId())).isPresent();
     }
 
     /**
@@ -193,7 +206,7 @@ public final class Quests implements QuestJournalUseCase {
             Optional<QuestProgress> current = standing(characterId, greeting.questId());
             boolean matches = concerns(greeting.audience(), characterId, current, mapId) && switch (greeting.when()) {
                 case VISITED -> visited.contains(greeting.questId());
-                case AVAILABLE -> current.isEmpty() && questFor(characterId, greeting.questId()).isPresent();
+                case AVAILABLE -> isAvailable(characterId, greeting.questId());
                 case ONGOING -> current.filter(QuestProgress::ongoing).isPresent();
                 case FINISHED -> current.filter(QuestProgress::finished).isPresent();
                 case ITEMS_BROUGHT -> current.filter(QuestProgress::ongoing).isPresent()

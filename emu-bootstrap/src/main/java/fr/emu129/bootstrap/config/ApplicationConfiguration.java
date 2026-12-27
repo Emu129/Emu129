@@ -530,13 +530,16 @@ class ApplicationConfiguration {
     @Bean
     Quests quests(QuestRepository quests, CharacterQuestRepository progress, PresenceRegistry presence,
                   Progressions progressions, Gifts gifts, Inventories inventories, Spellbooks spellbooks,
-                  FightService fights, DescribeMapService maps, Jobs jobs, Allegiances allegiances) {
+                  FightService fights, DescribeMapService maps, Jobs jobs, CharacterJobRepository practices,
+                  Allegiances allegiances) {
         Quests created = new Quests(quests, progress, presence, progressions, gifts, inventories, spellbooks);
         fights.onMonstersDefeated(created::monstersDefeated);
         fights.onDefeat(created::lostAgainst);
         fights.checkDropsWith(new DropConditions(jobs, created, inventories));
         created.checkConditionsWith(new DialogConditions(inventories, new Wearers(progress), allegiances,
                 spellbooks)::areMetBy);
+        created.checkJobsWith((characterId, jobId) -> practices.load(characterId).stream()
+                .anyMatch(practised -> practised.jobId() == jobId));
         CityLoyalty loyalty = new CityLoyalty(quests, progress, allegiances);
         created.onDeed(loyalty::witness);
         allegiances.onChange(loyalty::changed);

@@ -278,6 +278,10 @@ final class SessionPlayerConnection implements PlayerConnection {
                     petMessage(reacted.reaction()), ""));
             case GameNotification.PetResurrectionOpened opened ->
                     sink.send(new InGameResponse.PetResurrectionOpened(opened.npcActorId()));
+            case GameNotification.TaxCollectorAppeared appeared -> sink.send(new InGameResponse.ActorsAdded(List.of(
+                    TaxCollectorMapper.toActor(appeared.collector(), appeared.guild(), appeared.level()))));
+            case GameNotification.TaxCollectorAggressed aggressed -> sink.send(new InGameResponse.TaxCollectorAttacked(
+                    aggressed.attackerId().value(), aggressed.targetId().actorId()));
             case GameNotification.MerchantAppeared appeared ->
                     sink.send(new InGameResponse.ActorsAdded(List.of(InGameMapper.toMerchant(appeared.merchant()))));
             case GameNotification.MerchantShopChanged changed -> sink.send(InGameMapper.toShopContent(changed.shop()));
@@ -409,7 +413,8 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.FightFlagShown shown -> {
                 sink.send(new InGameResponse.FightFlagShown(shown.fightId(), shown.type().code(), shown.flags().stream()
                         .map(flag -> new InGameResponse.FightFlagShown.Flag(flag.leaderId(), flag.cellId(),
-                                flag.monsters(), flag.alignment().map(alignment -> OptionalInt.of(alignment.id()))
+                                InGameMapper.toSide(flag),
+                                flag.alignment().map(alignment -> OptionalInt.of(alignment.id()))
                                         .orElse(OptionalInt.empty())))
                         .toList()));
                 shown.flags().forEach(flag -> sink.send(new InGameResponse.FightTeamChanged(flag.leaderId(),

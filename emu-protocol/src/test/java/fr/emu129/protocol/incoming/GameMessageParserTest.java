@@ -294,7 +294,7 @@ class GameMessageParserTest {
         assertThat(parser.parse("gV")).isEqualTo(new GameRequest.GuildRequest.CreationCancel());
         assertThat(parser.parse("gIM"))
                 .isEqualTo(new GameRequest.GuildRequest.Consultation(GameRequest.GuildRequest.Tab.MEMBERS));
-        assertThat(parser.parse("gITV")).isEqualTo(new GameRequest.GuildRequest.TaxCollectorsClosed());
+        assertThat(parser.parse("gITV")).isEqualTo(new GameRequest.TaxCollectorRequest.ListClosed());
         assertThat(parser.parse("gJRCompere")).isEqualTo(new GameRequest.GuildRequest.Invite("Compere"));
         assertThat(parser.parse("gJK12")).isEqualTo(new GameRequest.GuildRequest.Accept());
         assertThat(parser.parse("gJE12")).isEqualTo(new GameRequest.GuildRequest.Refuse());
@@ -309,9 +309,15 @@ class GameMessageParserTest {
         assertThat(parser.parse("gER-1;0")).isEqualTo(new GameRequest.GuildRequest.RankNamesReset());
         assertThat(parser.parse("gBk")).isEqualTo(new GameRequest.GuildRequest.Improvement('k'));
         assertThat(parser.parse("gb451")).isEqualTo(new GameRequest.GuildRequest.SpellImprovement(451));
-        assertThat(parser.parse("gH")).isEqualTo(new GameRequest.GuildRequest.TaxCollectorHire());
+        assertThat(parser.parse("gH")).isEqualTo(new GameRequest.TaxCollectorRequest.Hire());
+        assertThat(parser.parse("gF-200003")).isEqualTo(new GameRequest.TaxCollectorRequest.Dismissal(-200003));
+        assertThat(parser.parse("gTJ3|-1")).isEqualTo(new GameRequest.TaxCollectorRequest.Defence(3, -1));
+        assertThat(parser.parse("gTJ3|12")).isEqualTo(new GameRequest.TaxCollectorRequest.Defence(3, 12));
+        assertThat(parser.parse("gTV3")).isEqualTo(new GameRequest.TaxCollectorRequest.DefenceEnd(3));
+        assertThat(parser.parse("GA909-200003")).isEqualTo(new GameRequest.TaxCollectorRequest.Attack(-200003));
         for (String malformed : List.of("gC9|x|36|0|Nom", "gC9|1|2|3", "gK", "gJ", "gJR", "gP1|2|3", "gP0|1|2|3",
-                "gE", "gER2", "gB", "gbx")) {
+                "gE", "gER2", "gB", "gbx",
+                "gF", "gFx", "gT", "gTJ", "gTJ3", "gTJ3|x", "gTV", "gTVx", "GA909", "GA909x")) {
             assertThat(parser.parse(malformed)).as(malformed).isInstanceOf(ClientMessage.Malformed.class);
         }
         assertThat(parser.parse("gIZ")).isInstanceOf(ClientMessage.Unknown.class);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Génère les migrations des dialogues de quêtes : V75 (groupe world) et V81 (groupe cities).
+"""Génère les migrations des dialogues de quêtes : V75 (groupe world) et V83 (groupe cities).
 
 Les scripts de quête sont écrits à la main dans tools/quest_dialogs, d'après les textes du client et les quelques
 scripts publics StarLoco. Le générateur ajoute les questions et réponses manquantes, place les PNJ, puis vérifie que

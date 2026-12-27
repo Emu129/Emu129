@@ -241,7 +241,15 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   membre donne une part de son expérience de combat (0 à 90 %) ; la guilde en reçoit le dixième, moins si son niveau
   est loin de celui du membre. Chaque niveau rapporte 5 points pour les percepteurs et une place de plus (40 membres
   plus le niveau). Les points se dépensent à partir de 10 membres, comme en 1.29.
-  Pas encore : percepteurs, enclos et maisons de guilde.
+  Pas encore : enclos et maisons de guilde.
+- **Percepteurs** : un membre qui en a le droit en pose un depuis la fenêtre de guilde (1000 kamas, et 10 de plus par
+  niveau), si la guilde a 10 membres et l'a gagné avec ses points. Il faut une carte où l'on peut se battre : un seul
+  percepteur par carte, un seul par zone et par guilde, et un temps de repos (10 minutes par niveau) après un départ.
+  À chaque combat gagné contre des monstres sur sa carte, il reçoit sa part en plus de celle des joueurs : le dixième
+  de l'expérience, des kamas, et des objets dans la limite de ses pods. Relever sa collecte le fait partir : son
+  expérience va à la guilde, et ce qui est laissé dans la fenêtre est perdu. Les joueurs des autres guildes peuvent
+  l'attaquer : les membres ont 45 secondes pour s'inscrire à sa défense depuis la fenêtre de guilde, puis ils sont
+  amenés au combat, et ramenés chez eux s'ils gagnent. S'il meurt, ses attaquants se partagent sa récolte.
 - Groupes de joueurs (jusqu'à 8) : invitation, chef, exclusion, canal de groupe (`$`). En combat contre des
   monstres, les épées du combat restent sur la carte pendant le placement et les autres joueurs peuvent rejoindre
   l'équipe ; expérience, kamas et butin sont partagés.
@@ -279,7 +287,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   importées par `tools/generate_quest_migrations.py` (V47). Toutes celles d'Incarnam (172 à 200) se jouent de bout
   en bout, sauf 177 (son PNJ n'est pas posé) et 187 (absente du client) : leurs dialogues viennent de
   `tools/generate_incarnam_quest_migration.py` (V57). Celles du monde et des deux cités ont leurs dialogues écrits dans
-  `tools/quest_dialogs/`, dont `tools/generate_quest_dialogs_migration.py <world|cities>` tire les migrations V75 et V81.
+  `tools/quest_dialogs/`, dont `tools/generate_quest_dialogs_migration.py <world|cities>` tire les migrations V75 et V83.
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
   récompense, quêtes de compte ou répétables, conditions pour prendre une quête.
@@ -470,7 +478,7 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- prismes et conquête de territoire, percepteurs, enclos et maisons de guilde.
+- prismes et conquête de territoire, enclos et maisons de guilde.
 
 ## Lancer
 

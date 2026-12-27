@@ -34,6 +34,7 @@ import fr.emu129.bootstrap.config.ServersLifecycle;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.infrastructure.schedule.ExecutorFightScheduler;
 import fr.emu129.protocol.codec.AddressCipher;
 import fr.emu129.protocol.codec.ConnectionKey;
 import fr.emu129.protocol.codec.PasswordCipher;
@@ -72,6 +73,12 @@ abstract class EndToEndTest {
         RandomSource predictableRandomSource(LoadedDice dice) {
             return user -> LOADED.contains(user) ? dice : new SplittableRandom();
         }
+
+        @Bean
+        @Primary
+        ShortenedTimers shortenedTimers(ExecutorFightScheduler timers) {
+            return new ShortenedTimers(timers);
+        }
     }
 
     private static final String SUBSCRIPTION = "ALK31536000000";
@@ -108,10 +115,14 @@ abstract class EndToEndTest {
     @Autowired
     protected LoadedDice dice;
 
+    @Autowired
+    protected ShortenedTimers timers;
+
     /** Un second compte : un même compte ne peut avoir qu'une connexion de jeu à la fois. */
     @BeforeEach
     void prepareTest() {
         dice.reset();
+        timers.reset();
         createAccount("voisin", 0);
     }
 

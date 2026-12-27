@@ -20,6 +20,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.guild.GuildExperience;
+import fr.emu129.application.service.guild.TaxCollectorWatch;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.RiderExperience;
@@ -104,24 +105,11 @@ final class FightSpoils {
                 .filter(fighter -> fighter.isPlayer() && fighter.team() == FightTeam.CHALLENGERS
                         && !fight.isSummon(fighter.id()) && !running.departed(fighter.id()))
                 .toList();
-        List<FightRewards.Defeated> defeated = new ArrayList<>();
-        Map<Integer, MonsterLoot> loot = new HashMap<>();
-        Map<Integer, Integer> defeatedSpecies = new HashMap<>();
-        for (Fighter fighter : fight.fighters()) {
-            if (fighter.combatant() instanceof Combatant.Monster monster && fighter.team() == FightTeam.DEFENDERS
-                    && !fight.isSummon(fighter.id())) {
-                int monsterId = monster.monster().id();
-                defeatedSpecies.merge(monsterId, 1, Integer::sum);
-                long experience = combatData.findMonsterGrades(monsterId).stream()
-                        .filter(grade -> grade.level() == fighter.level())
-                        .mapToLong(MonsterGradeStats::experience).findFirst().orElse(0);
-                defeated.add(new FightRewards.Defeated(monsterId, fighter.level(), experience));
-                loot.computeIfAbsent(monsterId, id -> lootOn(running.map().id(), id));
-            }
-        }
-        int bonus = running.starBonus() + running.challenges().map(FightChallenges::bonus).orElse(0);
-        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, defeated, loot, EXPERIENCE_RATE,
-                bonus, (winner, drop) -> dropConditions.test(new CharacterId(winner.id()), drop), random);
+        Remains remains = remainsOf(running);
+        Map<Integer, Integer> defeatedSpecies = remains.species();
+        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, remains.defeated(), remains.loot(),
+                EXPERIENCE_RATE, bonusOf(running),
+                (winner, drop) -> dropConditions.test(new CharacterId(winner.id()), drop), random);
         Map<Long, FightRewards.Reward> shown = new HashMap<>(rewards);
         rewards.forEach((fighterId, reward) -> FightSteps.attempt("reward of fighter " + fighterId, () -> {
             CharacterId id = new CharacterId(fighterId);
@@ -163,6 +151,49 @@ final class FightSpoils {
                 .forEach(loser -> defeatListeners.forEach(listener -> FightSteps.attempt(
                         "defeat of fighter " + loser.id(),
                         () -> listener.accept(new CharacterId(loser.id()), monsters))));
+    }
+
+    /** Ce que laissent les monstres vaincus d'un combat. */
+    private record Remains(List<FightRewards.Defeated> defeated, Map<Integer, MonsterLoot> loot,
+                           Map<Integer, Integer> species) {
+    }
+
+    private Remains remainsOf(RunningFight running) {
+        Fight fight = running.fight();
+        List<FightRewards.Defeated> defeated = new ArrayList<>();
+        Map<Integer, MonsterLoot> loot = new HashMap<>();
+        Map<Integer, Integer> defeatedSpecies = new HashMap<>();
+        for (Fighter fighter : fight.fighters()) {
+            if (fighter.combatant() instanceof Combatant.Monster monster && fighter.team() == FightTeam.DEFENDERS
+                    && !fight.isSummon(fighter.id())) {
+                int monsterId = monster.monster().id();
+                defeatedSpecies.merge(monsterId, 1, Integer::sum);
+                long experience = combatData.findMonsterGrades(monsterId).stream()
+                        .filter(grade -> grade.level() == fighter.level())
+                        .mapToLong(MonsterGradeStats::experience).findFirst().orElse(0);
+                defeated.add(new FightRewards.Defeated(monsterId, fighter.level(), experience));
+                loot.computeIfAbsent(monsterId, id -> lootOn(running.map().id(), id));
+            }
+        }
+        return new Remains(defeated, loot, defeatedSpecies);
+    }
+
+    private static int bonusOf(RunningFight running) {
+        return running.starBonus() + running.challenges().map(FightChallenges::bonus).orElse(0);
+    }
+
+    /**
+     * Le percepteur de la carte récolte en plus des joueurs, sans rien leur prendre.
+     *
+     * @return sa ligne dans la fenêtre de fin de combat ; vide sans percepteur
+     */
+    Optional<GameNotification.FightResult> harvest(RunningFight running, TaxCollectorWatch collectors) {
+        return collectors.harvest(running.map().id(), collector -> {
+            Remains remains = remainsOf(running);
+            return FightRewards.distribute(List.of(collector), remains.defeated(), remains.loot(), EXPERIENCE_RATE,
+                    bonusOf(running), random).get(collector.id());
+        }).map(harvest -> new GameNotification.FightResult(harvest.collector(), true, 0, 0, 0, false,
+                harvest.reward(), Optional.empty()));
     }
 
     private MonsterLoot lootOn(int mapId, int monsterId) {

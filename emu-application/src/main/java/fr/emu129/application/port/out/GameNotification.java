@@ -29,6 +29,9 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.challenge.Challenge;
+import fr.emu129.domain.guild.GuildIdentity;
+import fr.emu129.domain.guild.TaxCollector;
+import fr.emu129.domain.guild.TaxCollectorId;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
@@ -660,6 +663,10 @@ public sealed interface GameNotification {
     record PlayerAggressed(long attackerId, long targetId) implements GameNotification {
     }
 
+    /** Un joueur attaque un percepteur : le combat commence. */
+    record TaxCollectorAggressed(CharacterId attackerId, TaxCollectorId targetId) implements GameNotification {
+    }
+
     /** Les combattants du combat, à dessiner sur leurs cellules. */
     record FightersShown(List<Fighter> fighters) implements GameNotification {
         public FightersShown {
@@ -794,12 +801,14 @@ public sealed interface GameNotification {
      * @param initiatorId celui qui a lancé le combat
      * @param starBonus   bonus en pour cent des étoiles du groupe vaincu (0 sans étoile)
      * @param rounds      nombre de tours joués
+     * @param harvest     ce qu'a récolté le percepteur de la carte ; vide sans percepteur
      */
     record FightEnded(long durationMillis, int starBonus, int rounds, long initiatorId, FightType type,
-                      List<FightResult> results) implements GameNotification {
+                      List<FightResult> results, Optional<FightResult> harvest) implements GameNotification {
         public FightEnded {
             Objects.requireNonNull(type, "type");
             results = List.copyOf(results);
+            Objects.requireNonNull(harvest, "harvest");
         }
     }
 
@@ -1034,6 +1043,14 @@ public sealed interface GameNotification {
     record GuildChanged(GuildEvent event) implements GameNotification {
         public GuildChanged {
             Objects.requireNonNull(event, "event");
+        }
+    }
+
+    /** Un percepteur se pose sur la carte, ou y revient après un combat. */
+    record TaxCollectorAppeared(TaxCollector collector, GuildIdentity guild, int level) implements GameNotification {
+        public TaxCollectorAppeared {
+            Objects.requireNonNull(collector, "collector");
+            Objects.requireNonNull(guild, "guild");
         }
     }
 

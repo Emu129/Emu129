@@ -523,6 +523,7 @@ class FightServiceTest {
 
     @Test
     void whoeverGivesUpAgainstMonstersHasLostToThem() {
+        monsters.saveMonsters(List.of(LARVA));
         List<Set<Integer>> lost = new ArrayList<>();
         fights.onDefeat((loser, against) -> lost.add(against));
         assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).isTrue();

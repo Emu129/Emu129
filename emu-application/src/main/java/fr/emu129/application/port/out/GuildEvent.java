@@ -4,8 +4,14 @@ import java.util.Map;
 import java.util.Objects;
 
 import fr.emu129.application.port.in.guild.GuildMemberSheet;
+import fr.emu129.application.port.in.guild.TaxCollectorCount;
+import fr.emu129.application.port.in.guild.TaxCollectorSheet;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.guild.GuildRights;
+import fr.emu129.domain.guild.TaxCollectorId;
+import fr.emu129.domain.guild.TaxCollectorName;
 
 /** Ce que le client d'un joueur apprend de sa guilde sans l'avoir demandé. */
 public sealed interface GuildEvent {
@@ -77,5 +83,56 @@ public sealed interface GuildEvent {
 
     /** Le meneur n'est plus là : un autre membre prend sa place. */
     record LeaderReplaced(String leaderName, String guildName) implements GuildEvent {
+    }
+
+    /** Un percepteur de sa guilde arrive dans la liste, ou change d'état. */
+    record TaxCollectorListed(TaxCollectorCount count, TaxCollectorSheet sheet) implements GuildEvent {
+        public TaxCollectorListed {
+            Objects.requireNonNull(count, "count");
+            Objects.requireNonNull(sheet, "sheet");
+        }
+    }
+
+    /** Un percepteur de sa guilde n'est plus posé. */
+    record TaxCollectorUnlisted(TaxCollectorCount count, TaxCollectorId id) implements GuildEvent {
+        public TaxCollectorUnlisted {
+            Objects.requireNonNull(count, "count");
+            Objects.requireNonNull(id, "id");
+        }
+    }
+
+    record DefenderEnrolled(TaxCollectorId id, TaxCollectorSheet.Defender defender) implements GuildEvent {
+    }
+
+    record DefenderGone(TaxCollectorId id, CharacterId defenderId) implements GuildEvent {
+    }
+
+    record AttackerJoined(TaxCollectorId id, PlayerCharacter attacker) implements GuildEvent {
+    }
+
+    record AttackerGone(TaxCollectorId id, CharacterId attackerId) implements GuildEvent {
+    }
+
+    /** Un membre a posé un percepteur, ou l'a retiré sans relever sa collecte. */
+    record TaxCollectorMoved(boolean hired, TaxCollectorName name, TaxCollectorPlace place, String memberName)
+            implements GuildEvent {
+    }
+
+    /** Un membre a relevé la collecte d'un percepteur, qui s'en va. */
+    record TaxCollectorCollected(TaxCollectorName name, TaxCollectorPlace place, String memberName, long experience,
+                                 Map<Integer, Integer> items, long kamas) implements GuildEvent {
+        public TaxCollectorCollected {
+            items = Map.copyOf(items);
+        }
+    }
+
+    /** Un percepteur est attaqué, ou son combat est fini. */
+    record TaxCollectorAlert(Fate fate, TaxCollectorName name, TaxCollectorPlace place) implements GuildEvent {
+
+        public enum Fate { ATTACKED, SURVIVED, DIED }
+    }
+
+    /** La carte d'un percepteur et ses coordonnées. */
+    record TaxCollectorPlace(int mapId, int x, int y) {
     }
 }

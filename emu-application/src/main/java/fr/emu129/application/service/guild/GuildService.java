@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -60,6 +62,8 @@ public final class GuildService implements GuildUseCase, GuildExperience {
     private final GuildRoster roster;
     /** Ceux qui ont la fenêtre de création ouverte, et s'ils doivent donner l'objet de création. */
     private final Map<CharacterId, Boolean> founders = new HashMap<>();
+    /** Prévenus juste avant qu'une guilde disparaisse. */
+    private final List<Consumer<Guild>> disbandListeners = new CopyOnWriteArrayList<>();
     /** Invité → celui qui l'invite. */
     private final Map<CharacterId, CharacterId> invitations = new HashMap<>();
 
@@ -76,6 +80,11 @@ public final class GuildService implements GuildUseCase, GuildExperience {
         this.unitOfWork = Objects.requireNonNull(unitOfWork, "unitOfWork");
         this.clock = Objects.requireNonNull(clock, "clock");
         this.roster = new GuildRoster(presence, characters, inventories, achievementScores, clock);
+    }
+
+    /** Appelle listener juste avant qu'une guilde disparaisse avec son dernier membre. */
+    public void onDisbanded(Consumer<Guild> listener) {
+        disbandListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     // ------------------------------------------------------------------ création
@@ -350,6 +359,7 @@ public final class GuildService implements GuildUseCase, GuildExperience {
 
     private void remove(Membership found, CharacterId leaving) {
         if (found.members().size() == 1) {
+            disbandListeners.forEach(listener -> listener.accept(found.guild()));
             guilds.remove(found.id());
         } else {
             guilds.removeMember(leaving);
@@ -480,6 +490,13 @@ public final class GuildService implements GuildUseCase, GuildExperience {
             });
         }
         return share;
+    }
+
+    /** Ce que rapportent ses percepteurs. */
+    public synchronized void gainExperience(GuildId id, long gained) {
+        if (gained > 0) {
+            guilds.find(id).ifPresent(guild -> guilds.update(guild.withExperience(guild.experience() + gained)));
+        }
     }
 
     // ------------------------------------------------------------------ maîtres du jeu

@@ -1100,8 +1100,15 @@ public final class Fight {
         fighters.replaceAll((fighterId, fighter) -> fighter.team() == team ? fighter.killed() : fighter);
     }
 
-    /** L'équipe qui a encore quelqu'un debout quand l'autre n'a plus personne. */
+    /**
+     * L'équipe qui a encore quelqu'un debout quand l'autre n'a plus personne. Un percepteur tombé fait perdre son
+     * équipe, même s'il lui reste des défenseurs.
+     */
     public Optional<FightTeam> winner() {
+        if (fighters.values().stream().anyMatch(fighter ->
+                fighter.combatant() instanceof Combatant.Collector && fighter.dead())) {
+            return Optional.of(FightTeam.CHALLENGERS);
+        }
         boolean challengersStanding = living(FightTeam.CHALLENGERS).findAny().isPresent();
         boolean defendersStanding = living(FightTeam.DEFENDERS).findAny().isPresent();
         if (challengersStanding == defendersStanding) {

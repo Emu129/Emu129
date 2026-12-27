@@ -163,11 +163,178 @@ public sealed interface GuildResponse extends ServerMessage {
         }
     }
 
-    /** gITM+ posés;maximum;prix : les percepteurs de la guilde. */
-    record TaxCollectors(int hired, int maximum, int hireCost) implements GuildResponse {
+    /** En tête de la liste des percepteurs : posés;maximum;prix du suivant. */
+    record TaxCollectorCount(int hired, int maximum, int hireCost) {
+        private String encode() {
+            return hired + ";" + maximum + ';' + hireCost;
+        }
+    }
+
+    /**
+     * Un percepteur de la liste.
+     *
+     * @param name            prénom et nom : deux numéros en base 36 séparés par une virgule
+     * @param hiredMillis     date de sa pose
+     * @param state           0 récolte, 1 attaqué, 2 en combat
+     * @param remainingMillis temps qu'il reste pour venir le défendre
+     * @param maxMillis       temps qu'on a en tout pour venir
+     */
+    record TaxCollectorView(long id, String name, String ownerName, long ownerId, long hiredMillis, int mapId,
+                            int state, long remainingMillis, long maxMillis, int maxDefenders) {
+
+        /** Aucune récolte n'a eu lieu avant celle que l'on peut relever dès maintenant. */
+        private static final String NEVER_HARVESTED = "-1";
+
+        /** identifiant;nom,poseur,date,dernier récolteur,sa date,prochaine,numéro du poseur;carte;état;temps… */
+        private String encode() {
+            return base36(id) + ';' + name + ',' + ownerName + ',' + hiredMillis + ",," + NEVER_HARVESTED + ','
+                    + hiredMillis + ',' + ownerId + ';' + base36(mapId) + ';' + state + ';' + remainingMillis + ';'
+                    + maxMillis + ';' + maxDefenders;
+        }
+    }
+
+    private static String base36(long number) {
+        return Long.toString(number, GuildBadge.RADIX);
+    }
+
+    /** gITM+ posés;maximum;prix|percepteur|… : des percepteurs de la guilde apparaissent ou changent. */
+    record TaxCollectors(TaxCollectorCount count, List<TaxCollectorView> collectors) implements GuildResponse {
+
+        public TaxCollectors {
+            Objects.requireNonNull(count, "count");
+            collectors = List.copyOf(collectors);
+        }
+
         @Override
         public String encode() {
-            return "gITM+" + hired + ';' + maximum + ';' + hireCost;
+            return "gITM+" + count.encode() + collectors.stream().map(collector -> "|" + collector.encode())
+                    .collect(Collectors.joining());
+        }
+    }
+
+    /** gITM- : un percepteur n'est plus posé. */
+    record TaxCollectorUnlisted(TaxCollectorCount count, long id) implements GuildResponse {
+        @Override
+        public String encode() {
+            return "gITM-" + count.encode() + '|' + base36(id);
+        }
+    }
+
+    /** gITP+ percepteur|identifiant;nom;apparence;niveau;couleurs;prioritaire : un membre vient le défendre. */
+    record DefenderEnrolled(long collectorId, long id, String name, int gfxId, int level, int primaryColor,
+                            int secondaryColor, int tertiaryColor, boolean priority) implements GuildResponse {
+        @Override
+        public String encode() {
+            return "gITP+" + base36(collectorId) + '|' + base36(id) + ';' + name + ';' + gfxId + ';' + level + ';'
+                    + base36(primaryColor) + ';' + base36(secondaryColor) + ';' + base36(tertiaryColor) + ';'
+                    + (priority ? '1' : '0');
+        }
+    }
+
+    /** gITP- : il ne vient plus. */
+    record DefenderGone(long collectorId, long id) implements GuildResponse {
+        @Override
+        public String encode() {
+            return "gITP-" + base36(collectorId) + '|' + base36(id);
+        }
+    }
+
+    /** gITp+ percepteur|identifiant;nom;niveau : un joueur l'attaque. */
+    record AttackerJoined(long collectorId, long id, String name, int level) implements GuildResponse {
+        @Override
+        public String encode() {
+            return "gITp+" + base36(collectorId) + '|' + base36(id) + ';' + name + ';' + level;
+        }
+    }
+
+    /** gITp- : il ne l'attaque plus. */
+    record AttackerGone(long collectorId, long id) implements GuildResponse {
+        @Override
+        public String encode() {
+            return "gITp-" + base36(collectorId) + '|' + base36(id);
+        }
+    }
+
+    /** gHK : le percepteur est posé ; le client redemande la liste. */
+    record TaxCollectorHired() implements GuildResponse {
+        @Override
+        public String encode() {
+            return "gHK";
+        }
+    }
+
+    /** gHE : pas de percepteur posé ni retiré. */
+    record TaxCollectorRefused(Reason reason) implements GuildResponse {
+
+        public enum Reason {
+            NOT_ALLOWED('d'),
+            MAP_TAKEN('a'),
+            TOO_EXPENSIVE('k'),
+            MAXIMUM_REACHED('m'),
+            NOT_YOURS('b'),
+            FORBIDDEN_MAP('h');
+
+            private final char code;
+
+            Reason(char code) {
+                this.code = code;
+            }
+        }
+
+        @Override
+        public String encode() {
+            return "gHE" + reason.code;
+        }
+    }
+
+    /** Un percepteur et sa carte, dans les annonces du canal guilde : nom|carte|x|y. */
+    record TaxCollectorPlace(String name, int mapId, int x, int y) {
+        public TaxCollectorPlace {
+            Objects.requireNonNull(name, "name");
+        }
+
+        private String encode() {
+            return name + '|' + mapId + '|' + x + '|' + y;
+        }
+    }
+
+    /** gA : un percepteur est attaqué (A), a survécu (S) ou non (D). */
+    record TaxCollectorAlert(Fate fate, TaxCollectorPlace place) implements GuildResponse {
+
+        public enum Fate { ATTACKED, SURVIVED, DIED }
+
+        @Override
+        public String encode() {
+            return switch (fate) {
+                case ATTACKED -> "gAA";
+                case SURVIVED -> "gAS";
+                case DIED -> "gAD";
+            } + place.encode();
+        }
+    }
+
+    /** gT : un membre a posé (S) ou retiré (R) un percepteur. */
+    record TaxCollectorMoved(boolean hired, TaxCollectorPlace place, String memberName) implements GuildResponse {
+        @Override
+        public String encode() {
+            return (hired ? "gTS" : "gTR") + place.encode() + '|' + memberName;
+        }
+    }
+
+    /** gTG …|membre|expérience;objet,quantité;…|kamas : un membre a relevé la collecte d'un percepteur. */
+    record TaxCollectorCollected(TaxCollectorPlace place, String memberName, long experience,
+                                 Map<Integer, Integer> items, long kamas) implements GuildResponse {
+
+        public TaxCollectorCollected {
+            items = Map.copyOf(items);
+        }
+
+        @Override
+        public String encode() {
+            return "gTG" + place.encode() + '|' + memberName + '|' + experience
+                    + new TreeMap<>(items).entrySet().stream()
+                            .map(item -> ";" + item.getKey() + ',' + item.getValue()).collect(Collectors.joining())
+                    + '|' + kamas;
         }
     }
 

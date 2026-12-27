@@ -50,6 +50,10 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String QUEST_FINISHED = "056";
     /** « Tu as appris le sort %1 ». */
     static final String SPELL_LEARNED = "03";
+    /** Un spectateur arrive ; le combat est ouvert, ou fermé, aux spectateurs. */
+    private static final String SPECTATOR_ARRIVED = "036";
+    private static final String SPECTATORS_ALLOWED = "039";
+    private static final String SPECTATORS_FORBIDDEN = "040";
     /** « Tu as appris le métier %1. » */
     static final String JOB_LEARNED = "02";
     /** « Vous avez déjà appris ce métier. » */
@@ -309,6 +313,20 @@ final class SessionPlayerConnection implements PlayerConnection {
                 // En combat, la vie ne remonte pas : le client arrête son compteur (relancé par ILS en sortant)
                 sink.send(new InGameResponse.LifeRegenerationStopped(0));
             }
+            case GameNotification.FightWatched watched -> {
+                // D'aucun camp : il ne voit les pièges d'aucune équipe.
+                fightTeam = null;
+                shownTraps.clear();
+                sink.send(new InGameResponse.FightWatched(watched.type().code()));
+                sink.send(new InGameResponse.LifeRegenerationStopped(0));
+            }
+            case GameNotification.SpectatorArrived arrived ->
+                    sink.send(new ChatResponse.InfoMessage(SPECTATOR_ARRIVED, arrived.name()));
+            case GameNotification.SpectatorsAllowed spectators -> sink.send(new ChatResponse.InfoMessage(
+                    spectators.allowed() ? SPECTATORS_ALLOWED : SPECTATORS_FORBIDDEN, ""));
+            case GameNotification.FlagClosedToSpectators flag ->
+                    sink.send(new InGameResponse.SpectatorsBlocked(flag.leaderId(), flag.closed()));
+            case GameNotification.FightCountChanged count -> sink.send(new InGameResponse.FightCount(count.fights()));
             case GameNotification.FightersShown shown -> sink.send(new InGameResponse.ActorsAdded(
                     shown.fighters().stream().filter(Fighter::alive).map(InGameMapper::toFighter).toList()));
             case GameNotification.FighterPlaced placed -> sink.send(new InGameResponse.FightersPlaced(List.of(

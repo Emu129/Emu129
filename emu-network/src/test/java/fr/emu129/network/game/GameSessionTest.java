@@ -47,6 +47,7 @@ import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.in.fight.FightUseCase;
+import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
@@ -166,6 +167,7 @@ class GameSessionTest {
     private final Map<Integer, ItemShortcut> itemShortcuts = new TreeMap<>();
     private final FakeMerchants merchants = new FakeMerchants();
     private final FakeMountBags mountBags = new FakeMountBags();
+    private final FakeFightsToWatch fightsToWatch = new FakeFightsToWatch();
     private PlayerConnection connection;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
@@ -875,7 +877,8 @@ class GameSessionTest {
                     public void approachPhoenix(CharacterId characterId) {
                         // Bien vivant.
                     }
-                }, new NoJointCrafts(), new FakeAchievements(), mountBags), connections);
+                }, new NoJointCrafts(), new FakeAchievements(), mountBags, fightsToWatch),
+                connections);
     }
 
     @Test
@@ -1636,7 +1639,7 @@ class GameSessionTest {
     }
 
     @Test
-    void watchingAFightIsRefusedWithAnExplanation() {
+    void fightsOfTheMapAreListedAndWatched() {
         GameSession session = session(Optional.of(CRA), true);
         session.onConnected();
         session.onMessage("ATgood");
@@ -1644,10 +1647,31 @@ class GameSessionTest {
         session.onMessage("GC1");
         int before = sink.sent().size();
 
+        session.onMessage("fL");
+        assertThat(sink.last()).startsWith("fL5;-1;0,0,1;1,0,2|6;").endsWith(";0,0,1;0,0,1");
+        session.onMessage("fD5");
+        assertThat(sink.last()).isEqualTo("fD5|Cra~12|31~2;31~4");
+        session.onMessage("fD7");
+        session.onMessage("GA9035");
         session.onMessage("GA9765;12");
+        session.onMessage("fS");
+        assertThat(sink.sent()).as("nothing to say when it works").hasSize(before + 2);
+        assertThat(fightsToWatch.calls).containsExactly("watch 5", "watch player 12", "toggle");
 
-        assertThat(sink.sent().subList(before, sink.sent().size())).hasSize(2).first().isEqualTo("GA;0");
-        assertThat(sink.last()).contains("spectateur");
+        fightsToWatch.result = WatchFightUseCase.WatchResult.REFUSED;
+        session.onMessage("GA9035");
+        assertThat(sink.sent()).endsWith("GA;0", "Im157");
+        fightsToWatch.result = WatchFightUseCase.WatchResult.ELSEWHERE;
+        session.onMessage("GA9035");
+        assertThat(sink.last()).contains("autre carte");
+
+        connection.notify(new GameNotification.FightWatched(FightType.PVM));
+        connection.notify(new GameNotification.SpectatorArrived("Ami"));
+        connection.notify(new GameNotification.SpectatorsAllowed(false));
+        connection.notify(new GameNotification.SpectatorsAllowed(true));
+        connection.notify(new GameNotification.FlagClosedToSpectators(12, true));
+        connection.notify(new GameNotification.FightCountChanged(3));
+        assertThat(sink.sent()).endsWith("GJK2|0|0|1|0|4", "ILF0", "Im036;Ami", "Im040", "Im039", "Go+S12", "fC3");
     }
 
     @Test

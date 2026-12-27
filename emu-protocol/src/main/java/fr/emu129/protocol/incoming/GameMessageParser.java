@@ -97,6 +97,11 @@ public final class GameMessageParser {
                     : new ClientMessage.Malformed(raw, "ready must be 0 or 1");
             case "Gt" -> new GameRequest.TurnPass();
             case "GT" -> new GameRequest.TurnAcknowledged();
+            case "fL" -> new GameRequest.FightList();
+            case "fD" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.FightDetails::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "fight id is not a number"));
+            case "fS" -> new GameRequest.SpectatorsToggle();
             case "GQ" -> new GameRequest.FightLeave();
             case "GF" -> new GameRequest.SoulRelease();
             case "FL" -> new GameRequest.ContactList(GameRequest.ContactListKind.FRIENDS);
@@ -658,10 +663,15 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "cell must be a number"));
         }
         if (body.startsWith(JOIN_FIGHT_ACTION)) {
+            if (body.indexOf(';') < 0) {
+                return Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH))
+                        .<ClientMessage>map(GameRequest.FightWatching::new)
+                        .orElseGet(() -> new ClientMessage.Malformed(raw, "fight id is not a number"));
+            }
             return parseFight(raw, body, "fight;team", GameRequest.FightJoin::new);
         }
         if (body.startsWith(WATCH_FIGHT_ACTION)) {
-            return parseFight(raw, body, "fight;player", GameRequest.FightWatching::new);
+            return parseFight(raw, body, "fight;player", GameRequest.FriendFightWatching::new);
         }
         if (body.length() > ACTION_TYPE_LENGTH && body.charAt(0) == '9') {
             return parsePlayerAction(raw, body);

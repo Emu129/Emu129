@@ -3,10 +3,12 @@ package fr.emu129.application.service.fight;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.FightTeam;
@@ -22,7 +24,7 @@ final class RunningFight {
     private final FightGrid grid;
     private final long initiatorId;
     private final Instant startedAt;
-    private boolean active = true;
+    private volatile boolean active = true;
     /** Joueurs partis en plein combat, avec les tours qu'ils ont manqués depuis. */
     private final Map<Long, Integer> missedTurns = new HashMap<>();
     /** Joueurs qui ont abandonné : ils ne sont plus du combat, même s'ils y restent comme morts. */
@@ -35,6 +37,11 @@ final class RunningFight {
     private FightChallenges challenges;
     /** Challenges des succès contre un gardien de donjon. */
     private FightChallenges trials;
+    /** Succès que récompense chacun de ces challenges, par numéro de challenge. */
+    private Map<Integer, Integer> trialAchievements = Map.of();
+    /** Joueurs qui regardent sans combattre, dans l'ordre de leur arrivée. */
+    private final Set<CharacterId> spectators = new LinkedHashSet<>();
+    private boolean closedToSpectators;
 
     RunningFight(Fight fight, GameMap map, FightGrid grid, long initiatorId, Instant startedAt) {
         this.fight = fight;
@@ -96,8 +103,28 @@ final class RunningFight {
         return Optional.ofNullable(trials);
     }
 
-    void trials(FightChallenges proposed) {
+    /** @param achievements succès que récompense chaque challenge, par numéro de challenge */
+    void trials(FightChallenges proposed, Map<Integer, Integer> achievements) {
         trials = proposed;
+        trialAchievements = Map.copyOf(achievements);
+    }
+
+    int achievementOf(int trialNumber) {
+        return trialAchievements.getOrDefault(trialNumber, 0);
+    }
+
+    Set<CharacterId> spectators() {
+        return spectators;
+    }
+
+    boolean closedToSpectators() {
+        return closedToSpectators;
+    }
+
+    /** @return le combat est maintenant fermé aux spectateurs */
+    boolean toggleSpectators() {
+        closedToSpectators = !closedToSpectators;
+        return closedToSpectators;
     }
 
     void disconnect(long fighterId) {

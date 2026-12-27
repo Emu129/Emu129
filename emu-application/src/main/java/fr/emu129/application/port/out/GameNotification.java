@@ -895,6 +895,32 @@ public sealed interface GameNotification {
 
     // ------------------------------------------------------------------ combats visibles sur la carte
 
+    /** Le joueur commence à regarder un combat, sans y prendre part. */
+    record FightWatched(FightType type) implements GameNotification {
+        public FightWatched {
+            Objects.requireNonNull(type, "type");
+        }
+    }
+
+    /** Un spectateur arrive dans le combat. */
+    record SpectatorArrived(String name) implements GameNotification {
+        public SpectatorArrived {
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
+    /** Le combat est ouvert ou fermé aux spectateurs. */
+    record SpectatorsAllowed(boolean allowed) implements GameNotification {
+    }
+
+    /** Sur la carte, les épées de ce meneur montrent si le combat est fermé aux spectateurs. */
+    record FlagClosedToSpectators(long leaderId, boolean closed) implements GameNotification {
+    }
+
+    /** Nombre de combats en cours sur la carte. */
+    record FightCountChanged(int fights) implements GameNotification {
+    }
+
     /** Les épées d'un combat en placement sur la carte, une par équipe, avec qui est dedans. */
     record FightFlagShown(int fightId, FightType type, List<FightFlag> flags) implements GameNotification {
         public FightFlagShown {

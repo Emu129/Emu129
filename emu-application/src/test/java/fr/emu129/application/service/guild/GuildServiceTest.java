@@ -393,4 +393,14 @@ class GuildServiceTest {
         assertThat(sheet.guild().experience()).isEqualTo(15_000);
         assertThat(sheet.member().experienceGiven()).isEqualTo(15_000);
     }
+
+    @Test
+    void aServerMayAskForFewerMembers() {
+        found();
+        GuildService lenient = new GuildService(presence, repository, characters, inventories, maps,
+                new FixedExperience(), id -> 20, Runnable::run, clock, 1);
+
+        assertThat(guilds.guildOf(id(0)).orElseThrow().valid()).as("ten of them, as in 1.29").isFalse();
+        assertThat(lenient.guildOf(id(0)).orElseThrow().valid()).isTrue();
+    }
 }

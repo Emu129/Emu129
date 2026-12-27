@@ -206,7 +206,10 @@ class GuildAdministrationTest {
                 service.identityOf(id(1)).orElseThrow(), GuildRights.NONE));
         assertThat(administration.findByName("les larves")).isPresent();
 
+        List<String> disbanded = new ArrayList<>();
+        service.onDisbanded(ended -> disbanded.add(ended.name().value()));
         assertThat(administration.dissolve(guild)).isEqualTo(Outcome.DONE);
+        assertThat(disbanded).containsExactly("Les Larves");
         assertThat(events(1)).containsExactly(new GuildEvent.Banished(GuildAdministration.AUTHOR));
         assertThat(presence.find(id(1)).orElseThrow().guild()).isEmpty();
         assertThat(administration.list()).extracting((GuildFile file) -> file.guild().name().value())

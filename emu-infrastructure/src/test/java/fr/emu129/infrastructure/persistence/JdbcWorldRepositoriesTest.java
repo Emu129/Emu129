@@ -184,8 +184,9 @@ class JdbcWorldRepositoriesTest {
                 68, Optional.of(new MapPosition(1524, 370))));
         assertThat(objects.findHouseDoorsOn(30)).extracting(HouseDoor::houseId).containsExactly(68);
         assertThat(objects.findHouseDoor(new MapPosition(1144, 286)))
-                .as("no map of this house is linked to the rest of the world")
-                .hasValueSatisfying(door -> assertThat(door.inside()).isEmpty());
+                .hasValueSatisfying(door -> assertThat(door.inside()).contains(new MapPosition(1628, 387)));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM house_doors WHERE inside_map_id IS NULL", Integer.class))
+                .as("doors that open on nothing").isZero();
     }
 
     @Test
@@ -488,6 +489,34 @@ class JdbcWorldRepositoriesTest {
             MapLayout layout = MapLayout.of(maps.findById(map).orElseThrow());
             assertThat(monsters.findFixedGroups(map)).allMatch(group -> layout.isWalkable(group.position().cellId()));
         });
+    }
+
+    @Test
+    void incarnamGroupsStaySmallAndItsScarecrowStandsAlone() {
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+        String incarnamMaps = "SELECT m.id FROM maps m JOIN sub_areas s ON s.id = m.sub_area_id WHERE s.area_id = 45";
+
+        assertThat(jdbc.queryForObject("SELECT MAX(max_group_size) FROM map_monster_spawns WHERE map_id IN ("
+                + incarnamMaps + ")", Integer.class)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM map_monster_candidates WHERE monster_id = 999",
+                Integer.class)).isZero();
+        List<Integer> scarecrowMaps = jdbc.queryForList("""
+                SELECT g.map_id FROM fixed_monster_groups g
+                JOIN fixed_monster_group_members m ON m.group_id = g.id WHERE m.monster_id = 999""", Integer.class);
+        assertThat(scarecrowMaps).hasSize(10).allSatisfy(map -> {
+            assertThat(membersOn(monsters, map)).containsExactly(999);
+            assertThat(monsters.findRules(map)).isEmpty();
+            assertThat(monsters.findFixedGroups(map).getFirst().motionless()).isTrue();
+            int cell = monsters.findFixedGroups(map).getFirst().position().cellId();
+            assertThat(MapLayout.of(maps.findById(map).orElseThrow()).holdsMonsters(cell)).isTrue();
+            assertThat(jdbc.queryForList("SELECT cell_id FROM npc_placements WHERE map_id = ?", Integer.class, map))
+                    .doesNotContain(cell);
+        });
+        assertThat(monsters.findFixedGroups(10363)).as("Incarnam dungeon untouched").singleElement()
+                .satisfies(group -> {
+                    assertThat(group.motionless()).isFalse();
+                    assertThat(group.members()).hasSize(7);
+                });
     }
 
     private static List<Integer> membersOn(JdbcMonsterRepository monsters, int mapId) {
@@ -1281,13 +1310,13 @@ class JdbcWorldRepositoriesTest {
     @Test
     void placedMonstersHaveTheirOwnCharacteristics() {
         // La valeur passe-partout de l'ancien dump ; restent ceux que StarLoco n'a pas remplis non plus,
-        // dont ceux de l'île de Nowel et trois hors-la-loi des avis de recherche.
+        // dont ceux de l'île de Nowel et trois hors-la-loi des avis de recherche, et deux compagnons du Maître Corbac.
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(DISTINCT monster_id) FROM monster_grades
                 WHERE grade = 1 AND strength = 80 AND wisdom = 0 AND intelligence = 80 AND chance = 80 AND agility = 0
                 AND (monster_id IN (SELECT monster_id FROM map_monster_candidates)
                      OR monster_id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class))
-                .isLessThan(46);
+                .isLessThan(48);
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(31))
                 .extracting(MonsterGradeStats::characteristics)
                 .containsOnly(new MonsterGradeStats.MonsterCharacteristics(10, 0, 0, 0, 0));

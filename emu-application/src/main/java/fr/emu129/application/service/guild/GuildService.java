@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
@@ -57,16 +59,31 @@ public final class GuildService implements GuildUseCase, GuildExperience {
     private final ExperienceRepository experience;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
+    private final int minMembers;
     private final GuildRoster roster;
     /** Ceux qui ont la fenêtre de création ouverte, et s'ils doivent donner l'objet de création. */
     private final Map<CharacterId, Boolean> founders = new HashMap<>();
+    /** Prévenus juste avant qu'une guilde disparaisse. */
+    private final List<Consumer<Guild>> disbandListeners = new CopyOnWriteArrayList<>();
     /** Invité → celui qui l'invite. */
     private final Map<CharacterId, CharacterId> invitations = new HashMap<>();
 
-    /** @param achievementScores points de succès d'un personnage, montrés sur sa fiche de membre */
+    /** Avec le nombre minimum de membres de la 1.29. */
     public GuildService(PresenceRegistry presence, GuildRepository guilds, CharacterRepository characters,
                         Inventories inventories, MapRepository maps, ExperienceRepository experience,
                         ToIntFunction<CharacterId> achievementScores, UnitOfWork unitOfWork, Clock clock) {
+        this(presence, guilds, characters, inventories, maps, experience, achievementScores, unitOfWork, clock,
+                Guild.DEFAULT_MIN_MEMBERS);
+    }
+
+    /**
+     * @param achievementScores points de succès d'un personnage, montrés sur sa fiche de membre
+     * @param minMembers        membres qu'il faut à une guilde pour être affichée en entier et avoir des percepteurs
+     */
+    public GuildService(PresenceRegistry presence, GuildRepository guilds, CharacterRepository characters,
+                        Inventories inventories, MapRepository maps, ExperienceRepository experience,
+                        ToIntFunction<CharacterId> achievementScores, UnitOfWork unitOfWork, Clock clock,
+                        int minMembers) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.guilds = Objects.requireNonNull(guilds, "guilds");
         this.characters = Objects.requireNonNull(characters, "characters");
@@ -75,7 +92,22 @@ public final class GuildService implements GuildUseCase, GuildExperience {
         this.experience = Objects.requireNonNull(experience, "experience");
         this.unitOfWork = Objects.requireNonNull(unitOfWork, "unitOfWork");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.minMembers = minMembers;
         this.roster = new GuildRoster(presence, characters, inventories, achievementScores, clock);
+    }
+
+    /** Membres qu'il faut à une guilde sur ce serveur. */
+    public int minMembers() {
+        return minMembers;
+    }
+
+    boolean isValid(Guild guild, int members) {
+        return guild.isValidWith(members, minMembers);
+    }
+
+    /** Appelle listener juste avant qu'une guilde disparaisse, avec son dernier membre ou dissoute. */
+    public void onDisbanded(Consumer<Guild> listener) {
+        disbandListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     // ------------------------------------------------------------------ création
@@ -182,7 +214,7 @@ public final class GuildService implements GuildUseCase, GuildExperience {
     private GuildSheet sheet(Membership found) {
         GuildLevels levels = levels();
         int level = levels.levelFor(found.guild().experience());
-        return new GuildSheet(found.guild(), found.member(), found.guild().isValidWith(found.members().size()), level,
+        return new GuildSheet(found.guild(), found.member(), isValid(found.guild(), found.members().size()), level,
                 levels.floorOf(level), levels.ceilingOf(level));
     }
 
@@ -369,6 +401,7 @@ public final class GuildService implements GuildUseCase, GuildExperience {
 
     /** La guilde disparaît, avec tout ce qui est à elle. */
     synchronized void end(GuildId id) {
+        guilds.find(id).ifPresent(guild -> disbandListeners.forEach(listener -> listener.accept(guild)));
         guilds.remove(id);
     }
 
@@ -502,6 +535,13 @@ public final class GuildService implements GuildUseCase, GuildExperience {
             });
         }
         return share;
+    }
+
+    /** Ce que rapportent ses percepteurs. */
+    public synchronized void gainExperience(GuildId id, long gained) {
+        if (gained > 0) {
+            guilds.find(id).ifPresent(guild -> guilds.update(guild.withExperience(guild.experience() + gained)));
+        }
     }
 
     // ------------------------------------------------------------------ maîtres du jeu

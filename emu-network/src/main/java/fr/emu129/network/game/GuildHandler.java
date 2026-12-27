@@ -4,9 +4,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import fr.emu129.application.port.in.guild.GuildRequestedLook;
 import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.out.GuildEvent;
@@ -27,16 +24,16 @@ final class GuildHandler {
     static final String GUILD_FULL_MESSAGE_ID = "155";
     static final String LEADER_STAYS_NOTICE =
             "Tu es le meneur : donne d'abord ce rang à un autre membre pour quitter la guilde.";
-    static final String NO_TAX_COLLECTOR_NOTICE = "Les percepteurs arrivent bientôt.";
-    private static final Logger LOGGER = LoggerFactory.getLogger(GuildHandler.class);
 
     private final MessageSink sink;
     private final GuildUseCase guilds;
+    private final TaxCollectorHandler taxCollectors;
     private final CharacterId characterId;
 
-    GuildHandler(MessageSink sink, GuildUseCase guilds, CharacterId characterId) {
+    GuildHandler(MessageSink sink, GuildUseCase guilds, TaxCollectorHandler taxCollectors, CharacterId characterId) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.guilds = Objects.requireNonNull(guilds, "guilds");
+        this.taxCollectors = Objects.requireNonNull(taxCollectors, "taxCollectors");
         this.characterId = Objects.requireNonNull(characterId, "characterId");
     }
 
@@ -58,7 +55,6 @@ final class GuildHandler {
                 sink.send(new GuildResponse.CreationClosed());
             }
             case GameRequest.GuildRequest.Consultation consultation -> show(consultation.tab());
-            case GameRequest.GuildRequest.TaxCollectorsClosed closed -> LOGGER.trace("Tax collectors closed");
             case GameRequest.GuildRequest.Invite invite -> invite(invite.name());
             case GameRequest.GuildRequest.Accept accept -> guilds.acceptInvitation(characterId);
             case GameRequest.GuildRequest.Refuse refuse -> guilds.refuseInvitation(characterId);
@@ -86,8 +82,7 @@ final class GuildHandler {
                 guilds.improveSpell(characterId, improvement.spellId());
                 show(GameRequest.GuildRequest.Tab.BOOSTS);
             }
-            case GameRequest.GuildRequest.TaxCollectorHire hire ->
-                    sink.send(new ChatResponse.ServerNotice(NO_TAX_COLLECTOR_NOTICE, InGameHandler.COMMAND_COLOR));
+            case GameRequest.TaxCollectorRequest collector -> taxCollectors.handle(collector);
         }
     }
 
@@ -110,13 +105,17 @@ final class GuildHandler {
     }
 
     private void show(GameRequest.GuildRequest.Tab tab) {
+        if (tab == GameRequest.GuildRequest.Tab.TAX_COLLECTORS) {
+            taxCollectors.showList();
+            return;
+        }
         guilds.guildOf(characterId).ifPresent(sheet -> sink.send(switch (tab) {
             case GENERAL -> GuildMapper.toGeneral(sheet);
             case MEMBERS -> new GuildResponse.Members(
                     guilds.membersFor(characterId).stream().map(GuildMapper::toMember).toList());
             case INFORMATION -> GuildMapper.toInformation(sheet);
             case BOOSTS -> GuildMapper.toBoosts(sheet);
-            case TAX_COLLECTORS -> GuildMapper.toTaxCollectors(sheet);
+            case TAX_COLLECTORS -> throw new IllegalStateException("Shown by the tax collectors themselves");
             case MOUNT_PARKS -> new GuildResponse.MountParks(sheet.maxMountParks());
             case HOUSES -> new GuildResponse.Houses();
         }));

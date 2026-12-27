@@ -25,7 +25,6 @@ import fr.emu129.application.service.guild.GuildService;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
-import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.guild.GuildMember;
 import fr.emu129.domain.guild.GuildName;
 import fr.emu129.domain.guild.GuildRights;
@@ -40,7 +39,7 @@ import fr.emu129.domain.guild.GuildRights;
  *   <li>GUILD ADD &lt;personnage&gt;, GUILD JOIN &lt;guilde&gt;, GUILD KICK : entrer sans invitation, sortir ;</li>
  *   <li>GUILD RANK &lt;rang&gt;, GUILD RIGHTS &lt;ALL|NONE&gt; : rang (1 : meneur) et droits ;</li>
  *   <li>GUILD LEVEL &lt;niveau&gt;, GUILD RENAME &lt;nom&gt;, GUILD DISBAND ;</li>
- *   <li>GUILD FREE ou GUILD STRICT : la dispenser des 10 membres nécessaires aux percepteurs, ou plus.</li>
+ *   <li>GUILD FREE ou GUILD STRICT : la dispenser du nombre de membres nécessaire aux percepteurs, ou plus.</li>
  * </ul>
  */
 public final class GuildCommands {
@@ -165,7 +164,7 @@ public final class GuildCommands {
     private ConsoleReply waive(PlayerCharacter target, boolean waived) {
         return describe(target, guilds.waiveSize(target.id(), waived), sheet -> waived
                 ? "peut poser des percepteurs quel que soit son nombre de membres."
-                : "a de nouveau besoin de " + Guild.MIN_VALID_MEMBERS + " membres pour ses percepteurs.");
+                : "a de nouveau besoin de " + guilds.minMembers() + " membres pour ses percepteurs.");
     }
 
     private static ConsoleReply describe(PlayerCharacter target, Optional<GuildSheet> sheet,

@@ -5,11 +5,13 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -83,8 +85,9 @@ public final class JdbcMonsterRepository implements MonsterRepository {
     @Override
     public List<FixedMonsterGroup> findFixedGroups(int mapId) {
         Map<Integer, List<FixedMonsterGroup.Member>> byCell = new LinkedHashMap<>();
+        Set<Integer> motionless = new HashSet<>();
         jdbc.query("""
-                SELECT g.cell_id, m.monster_id, low.level AS min_level, high.level AS max_level
+                SELECT g.cell_id, g.motionless, m.monster_id, low.level AS min_level, high.level AS max_level
                 FROM fixed_monster_groups g
                 JOIN fixed_monster_group_members m ON m.group_id = g.id
                 JOIN monster_grades low ON low.monster_id = m.monster_id AND low.grade = m.min_grade
@@ -94,10 +97,14 @@ public final class JdbcMonsterRepository implements MonsterRepository {
                     byCell.computeIfAbsent(row.getInt("cell_id"), cell -> new ArrayList<>())
                             .add(new FixedMonsterGroup.Member(row.getInt("monster_id"), row.getInt("min_level"),
                                     row.getInt("max_level")));
+                    if (row.getBoolean("motionless")) {
+                        motionless.add(row.getInt("cell_id"));
+                    }
                 },
                 mapId);
         return byCell.entrySet().stream()
-                .map(entry -> new FixedMonsterGroup(new MapPosition(mapId, entry.getKey()), entry.getValue()))
+                .map(entry -> new FixedMonsterGroup(new MapPosition(mapId, entry.getKey()), entry.getValue(),
+                        motionless.contains(entry.getKey())))
                 .toList();
     }
 

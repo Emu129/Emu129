@@ -149,8 +149,10 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.ChallengeAnswered(3, 12, false).encode()).isEqualTo("GA;902;12;3");
         assertThat(new InGameResponse.PlayerAggressed(3, 12).encode()).isEqualTo("GA;906;3;12");
         assertThat(new InGameResponse.FightFlagShown(5, 4, List.of(
-                new InGameResponse.FightFlagShown.Flag(3, 200, false, OptionalInt.of(1)),
-                new InGameResponse.FightFlagShown.Flag(-1, 210, true, OptionalInt.empty()))).encode())
+                new InGameResponse.FightFlagShown.Flag(3, 200, InGameResponse.FightFlagShown.Side.PLAYERS,
+                        OptionalInt.of(1)),
+                new InGameResponse.FightFlagShown.Flag(-1, 210, InGameResponse.FightFlagShown.Side.MONSTERS,
+                        OptionalInt.empty()))).encode())
                 .isEqualTo("Gc+5;4|3;200;0;1|-1;210;1;-1");
         assertThat(new InGameResponse.FightFlagRemoved(5).encode()).isEqualTo("Gc-5");
         assertThat(new InGameResponse.FightTeamChanged(3,

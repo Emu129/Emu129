@@ -4,6 +4,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.guild.TaxCollector;
+import fr.emu129.domain.guild.TaxCollectorName;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.mount.MountLook;
@@ -16,6 +18,7 @@ public sealed interface Combatant {
         return switch (this) {
             case Player player -> player.character().skin();
             case Monster monster -> monster.monster().gfxId();
+            case Collector collector -> TaxCollector.GFX;
         };
     }
 
@@ -50,6 +53,13 @@ public sealed interface Combatant {
 
         public boolean riding() {
             return mount.isPresent();
+        }
+    }
+
+    /** Un percepteur de guilde : il combat seul, comme un monstre. */
+    record Collector(TaxCollectorName name) implements Combatant {
+        public Collector {
+            Objects.requireNonNull(name, "name");
         }
     }
 

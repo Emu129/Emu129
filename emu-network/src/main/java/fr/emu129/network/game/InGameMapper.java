@@ -35,6 +35,7 @@ import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.guild.TaxCollector;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
@@ -75,6 +76,7 @@ import fr.emu129.protocol.outgoing.MonsterGroupView;
 import fr.emu129.protocol.outgoing.NpcView;
 import fr.emu129.protocol.outgoing.PlayerFighterView;
 import fr.emu129.protocol.outgoing.PlayerView;
+import fr.emu129.protocol.outgoing.TaxCollectorFighterView;
 
 /** Traduit les objets du jeu en données du protocole. */
 final class InGameMapper {
@@ -157,8 +159,18 @@ final class InGameMapper {
         String name = switch (fighter.combatant()) {
             case Combatant.Player player -> player.character().name().value();
             case Combatant.Monster monster -> String.valueOf(monster.monster().id());
+            case Combatant.Collector collector -> collector.name().encoded();
         };
         return new InGameResponse.FightTeamChanged.Member(fighter.id(), name, fighter.level());
+    }
+
+    /** Qui se bat sous ces épées. */
+    static InGameResponse.FightFlagShown.Side toSide(GameNotification.FightFlag flag) {
+        if (flag.members().stream().anyMatch(member -> member.combatant() instanceof Combatant.Collector)) {
+            return InGameResponse.FightFlagShown.Side.TAX_COLLECTOR;
+        }
+        return flag.monsters() ? InGameResponse.FightFlagShown.Side.MONSTERS
+                : InGameResponse.FightFlagShown.Side.PLAYERS;
     }
 
     static InGameResponse.MapPoint toPoint(MapCoordinates coordinates) {
@@ -210,6 +222,8 @@ final class InGameMapper {
             case Combatant.Monster monster -> new MonsterFighterView(fighter.cellId(), orientation, fighter.id(),
                     monster.monster().id(), monster.monster().gfxId(), DEFAULT_SCALE, monster.grade(),
                     monster.monster().colors(), stats);
+            case Combatant.Collector collector -> new TaxCollectorFighterView(fighter.cellId(), orientation,
+                    fighter.id(), collector.name().encoded(), TaxCollector.GFX, DEFAULT_SCALE, fighter.level(), stats);
         };
     }
 
@@ -229,7 +243,8 @@ final class InGameMapper {
 
     static InGameResponse.FightEnded.FightResultLine toResultLine(GameNotification.FightResult result) {
         Fighter fighter = result.fighter();
-        return new InGameResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), nameOf(fighter), fighter.level(),
+        return new InGameResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), nameOf(fighter),
+                fighter.level(),
                 fighter.dead(), result.experienceFloor(), result.experience(), result.experienceCeiling(),
                 result.reward().experience(), result.reward().guildExperience(), result.reward().mountExperience(),
                 result.reward().sortedItems().stream()
@@ -242,7 +257,8 @@ final class InGameMapper {
     static InGameResponse toFightEnd(GameNotification.FightEnded ended) {
         if (ended.type() != FightType.AGGRESSION) {
             return new InGameResponse.FightEnded(ended.durationMillis(), ended.starBonus(), ended.rounds(),
-                    ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList());
+                    ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList(),
+                    ended.harvest().map(InGameMapper::toResultLine));
         }
         return new InGameResponse.AggressionEnded(ended.durationMillis(), ended.rounds(), ended.initiatorId(),
                 ended.results().stream().map(InGameMapper::toHonourLine).toList());
@@ -261,11 +277,12 @@ final class InGameMapper {
                 fighter.combatant().gfxId(), result.experienceLocked(), after.alignment().id());
     }
 
-    /** Un joueur par son nom, un monstre par son numéro. */
+    /** Un joueur par son nom, un monstre par son numéro, un percepteur par les deux numéros du sien. */
     private static String nameOf(Fighter fighter) {
         return switch (fighter.combatant()) {
             case Combatant.Player player -> player.character().name().value();
             case Combatant.Monster monster -> String.valueOf(monster.monster().id());
+            case Combatant.Collector collector -> collector.name().encoded();
         };
     }
 

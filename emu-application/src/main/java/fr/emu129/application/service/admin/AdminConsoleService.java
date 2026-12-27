@@ -265,7 +265,7 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         register(new Command("GUILD", GuildCommands.SYNTAX,
                 "gérer les guildes : les voir, ouvrir la création sans guildalogemme (CREATE) ou fonder d'office (NEW), "
                         + "faire entrer ou sortir, rang (1 : meneur), droits, niveau (1 à 200), nom (« _ » pour une "
-                        + "espace), dispense des 10 membres nécessaires aux percepteurs (FREE), dissolution ; toi par "
+                        + "espace), dispense des membres nécessaires aux percepteurs (FREE), dissolution ; toi par "
                         + "défaut, sinon [personnage] à la fin", guilds::guild), "GUILDE");
     }
 

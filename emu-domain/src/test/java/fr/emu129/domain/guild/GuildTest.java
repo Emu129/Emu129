@@ -89,9 +89,10 @@ class GuildTest {
         assertThat(guild.boostPointsAt(3)).isEqualTo(10);
         assertThat(guild.withBoosts(GuildBoosts.NONE.improveSpell(451, 10).orElseThrow()).boostPointsAt(3)).isEqualTo(5);
         assertThat(Guild.maxMembersAt(1)).isEqualTo(41);
-        assertThat(guild.isValidWith(9)).isFalse();
-        assertThat(guild.isValidWith(10)).isTrue();
-        assertThat(guild.withSizeWaived(true).isValidWith(1)).isTrue();
+        assertThat(guild.isValidWith(9, 10)).isFalse();
+        assertThat(guild.isValidWith(10, 10)).isTrue();
+        assertThat(guild.isValidWith(1, 1)).as("a server may ask for less").isTrue();
+        assertThat(guild.withSizeWaived(true).isValidWith(1, 10)).isTrue();
     }
 
     @Test

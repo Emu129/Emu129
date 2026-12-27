@@ -7,7 +7,9 @@ public enum FightType {
     /** Agression d'un joueur par un autre : le perdant revient à son point de sauvegarde. */
     AGGRESSION(1),
     /** Contre un groupe de monstres. */
-    PVM(4);
+    PVM(4),
+    /** Attaque du percepteur d'une guilde : ses membres viennent le défendre. */
+    TAX_COLLECTOR(5);
 
     private final int code;
 

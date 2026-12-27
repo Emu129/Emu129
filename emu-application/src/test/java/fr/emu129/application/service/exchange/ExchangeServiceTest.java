@@ -546,4 +546,15 @@ class ExchangeServiceTest {
                 new GameNotification.ExchangeClosed(true));
         assertThat(exchange.openPetResurrection(buyer.id(), healer)).isTrue();
     }
+
+    @Test
+    void theBarterOfAPetHealerIsTheResurrection() {
+        int healer = populations.of(maps.findById(ASTRUB).orElseThrow()).npcs().stream()
+                .filter(npc -> npc.template().id() == 1076).findFirst().orElseThrow().actorId();
+
+        assertThat(exchange.openBarter(buyer.id(), healer)).isTrue();
+
+        assertThat(buyerConnection.received()).containsExactly(new GameNotification.PetResurrectionOpened(healer));
+        assertThat(Pets.resurrectionPowder(297)).as("Oshimo asks for his own powder").isEqualTo(Pets.HEALING_POWDER);
+    }
 }

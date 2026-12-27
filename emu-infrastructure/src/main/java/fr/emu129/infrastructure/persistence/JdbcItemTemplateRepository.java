@@ -182,6 +182,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 case "RETURN_HOME" -> new UseAction.ReturnHome();
                 case "GIVE_ITEM" -> new UseAction.GiveItem(first, second);
                 case "GAIN_JOB_EXPERIENCE" -> new UseAction.GainJobExperience(first, second);
+                case "ENHANCE_PET" -> new UseAction.EnhancePet(first);
                 case "LEARN_JOB" -> new UseAction.LearnJob(first);
                 case "DISGUISE" -> new UseAction.Disguise(Breed.fromId(first)
                         .orElseThrow(() -> new IllegalArgumentException("unknown breed " + first)));
@@ -228,15 +229,18 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                         id -> new ArrayList<>()).add(new PetFood(row.getInt("effect_id"),
                         PetFood.Kind.valueOf(row.getString("kind")), row.getInt("food_id"), row.getInt("quantity"))));
         Map<Integer, PetDiet> diets = new HashMap<>();
-        jdbc.query("SELECT template_id, power, min_meal_hours, max_meal_hours, ghost_template_id FROM pets",
+        jdbc.query("SELECT template_id, power, min_meal_hours, max_meal_hours, ghost_template_id, "
+                        + "certificate_template_id FROM pets",
                 (RowCallbackHandler) row -> {
                     int id = row.getInt("template_id");
                     int maxHours = row.getInt("max_meal_hours");
                     int ghost = row.getInt("ghost_template_id");
+                    int certificate = row.getInt("certificate_template_id");
                     diets.put(id, new PetDiet(row.getInt("power"),
                             maxHours == 0 ? Optional.empty() : Optional.of(new PetDiet.MealTimes(
                                     Duration.ofHours(row.getInt("min_meal_hours")), Duration.ofHours(maxHours))),
                             ghost == 0 ? OptionalInt.empty() : OptionalInt.of(ghost),
+                            certificate == 0 ? OptionalInt.empty() : OptionalInt.of(certificate),
                             foods.getOrDefault(id, List.of())));
                 });
         return Map.copyOf(diets);

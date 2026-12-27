@@ -35,6 +35,13 @@ public interface ExchangeUseCase {
     boolean openPetResurrection(CharacterId characterId, int npcActorId);
 
     /**
+     * Ouvre la table du chanil : le joueur y pose un familier ou un certificat, et la somme que demande le gardien.
+     *
+     * @return faux si ce PNJ n'est pas là, ne garde pas les familiers, ou si le joueur est occupé
+     */
+    boolean openKennel(CharacterId characterId, int npcActorId);
+
+    /**
      * Ouvre la table de troc de ce PNJ : dès que le joueur y a posé le compte exact, le PNJ montre ce qu'il donne en
      * échange, et le joueur n'a plus qu'à valider.
      *

@@ -5,18 +5,22 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
 import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.RiderExperience;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.PlayerCharacter;
@@ -26,6 +30,7 @@ import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.challenge.FightChallenges;
+import fr.emu129.domain.item.Item;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 
@@ -45,6 +50,7 @@ final class FightSpoils {
     /** Prévenus des monstres vaincus par chaque joueur vainqueur (objectifs de quête). */
     private final List<BiConsumer<CharacterId, Map<Integer, Integer>>> victoryListeners =
             new CopyOnWriteArrayList<>();
+    private final DeedAnnouncer deeds = new DeedAnnouncer();
 
     /** @param riderExperience part de l'expérience des vainqueurs que prend la dragodinde qu'ils chevauchent */
     FightSpoils(PresenceRegistry presence, CombatDataRepository combatData, Inventories inventories,
@@ -56,6 +62,10 @@ final class FightSpoils {
         this.gifts = Objects.requireNonNull(gifts, "gifts");
         this.riderExperience = Objects.requireNonNull(riderExperience, "riderExperience");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    void onDeed(BiConsumer<CharacterId, Deed> listener) {
+        deeds.listen(listener);
     }
 
     void onMonstersDefeated(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
@@ -108,7 +118,18 @@ final class FightSpoils {
         winners.forEach(winner -> victoryListeners.forEach(listener -> FightSteps.attempt(
                 "victory of fighter " + winner.id(),
                 () -> listener.accept(new CharacterId(winner.id()), Map.copyOf(defeatedSpecies)))));
+        winners.forEach(winner -> FightSteps.attempt("deed of fighter " + winner.id(), () -> {
+            CharacterId id = new CharacterId(winner.id());
+            deeds.announce(id, new Deed.MonstersDefeated(defeatedSpecies, running.map().coordinates().subAreaId(),
+                    running.challenges().map(found -> found.succeeded().size()).orElse(0),
+                    running.trials().map(FightChallenges::succeeded).orElse(Set.of()), wornBy(id)));
+        }));
         return Map.copyOf(shown);
+    }
+
+    private Set<Integer> wornBy(CharacterId id) {
+        return inventories.of(id).items().stream().filter(Item::isEquipped).map(item -> item.template().id())
+                .collect(Collectors.toSet());
     }
 
     /** Ce que la fenêtre de fin de combat montre pour ce combattant. */

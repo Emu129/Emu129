@@ -60,7 +60,10 @@ public enum ChallengeType {
     CONTAMINATION(47, 90, 8, Family.SURVIVAL, Requirement.SEVERAL_ALLIES),
     MULES_FIRST(48, 95, 5, Family.KILLER, Requirement.MULE),
     PROTECT_YOUR_MULES(49, 65, 3, Family.SURVIVAL, Requirement.SEVERAL_ALLIES),
-    DEVELOPERS_CHEAT(50, 1, 0, Family.NONE);
+    DEVELOPERS_CHEAT(50, 1, 0, Family.NONE),
+    /** Deux personnages au plus, en moins de vingt tours : seulement contre un gardien, pour un succès. */
+    DUO(113, 0, 0, Family.NONE, Requirement.TRIAL),
+    TRIO(114, 0, 0, Family.NONE, Requirement.TRIAL);
 
     private final int id;
     private final int baseBonus;
@@ -123,6 +126,7 @@ public enum ChallengeType {
                 case EVEN_ENEMIES -> enemies > 1 && enemies % 2 == 0;
                 case ENOUGH_ENEMIES -> enemies >= allies;
                 case MULE -> allies > 1 && teams.mule();
+                case TRIAL -> false;
             };
             if (!met) {
                 return false;
@@ -182,6 +186,8 @@ public enum ChallengeType {
         /** Au moins autant de monstres que de joueurs, pour que chacun puisse en achever un. */
         ENOUGH_ENEMIES,
         /** Un joueur nettement moins haut niveau que les autres. */
-        MULE
+        MULE,
+        /** Jamais tiré : proposé seulement pour un succès. */
+        TRIAL
     }
 }

@@ -8,10 +8,14 @@ import org.springframework.context.annotation.Configuration;
 
 import fr.emu129.application.port.out.AccountDisconnector;
 import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.AchievementCatalog;
+import fr.emu129.application.port.out.AchievementRepository;
 import fr.emu129.application.port.out.AuctionHouseRepository;
 import fr.emu129.application.port.out.AuctionRepository;
 import fr.emu129.application.port.out.BankRepository;
 import fr.emu129.application.port.out.BreedRepository;
+import fr.emu129.application.port.out.CharacterJobRepository;
+import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ClientMapLibrary;
 import fr.emu129.application.port.out.CombatDataRepository;
@@ -24,11 +28,12 @@ import fr.emu129.application.port.out.EquipmentSetRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameTicketStore;
-import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemShortcutRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.application.port.out.JobCatalog;
+import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.application.port.out.MonsterRepository;
@@ -43,13 +48,10 @@ import fr.emu129.application.port.out.RememberedLoginStore;
 import fr.emu129.application.port.out.RestPlaceRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
-import fr.emu129.application.port.out.CharacterJobRepository;
-import fr.emu129.application.port.out.CharacterQuestRepository;
-import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
-import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.port.out.UnitOfWork;
+import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.port.out.ZaapiRepository;
 import fr.emu129.application.service.account.AdministerAccountsService;
 import fr.emu129.application.service.account.AuthenticateAccountService;
@@ -59,25 +61,23 @@ import fr.emu129.application.service.account.ManageOwnAccountService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.account.RememberedLoginService;
+import fr.emu129.application.service.achievement.Achievements;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CharacterCommands;
-import fr.emu129.application.service.character.AfterlifeService;
-import fr.emu129.application.service.character.Defeats;
-import fr.emu129.application.service.character.Energies;
-import fr.emu129.application.service.chat.ChatCommandService;
-import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ForgeCommands;
+import fr.emu129.application.service.admin.IdentityCommands;
+import fr.emu129.application.service.admin.JobCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.admin.MountCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
-import fr.emu129.application.service.admin.IdentityCommands;
-import fr.emu129.application.service.admin.JobCommands;
 import fr.emu129.application.service.admin.QuestCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
+import fr.emu129.application.service.character.AfterlifeService;
 import fr.emu129.application.service.character.CreateCharacterService;
-import fr.emu129.application.service.encyclopedia.EncyclopediaService;
+import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.DeleteCharacterService;
+import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.ListCharactersService;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.ProgressCharacterService;
@@ -85,14 +85,15 @@ import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.character.Titles;
+import fr.emu129.application.service.chat.ChatCommandService;
+import fr.emu129.application.service.chat.TitleChatCommand;
+import fr.emu129.application.service.encyclopedia.EncyclopediaService;
 import fr.emu129.application.service.exchange.AuctionService;
+import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.exchange.JointCraftService;
 import fr.emu129.application.service.exchange.MerchantService;
-import fr.emu129.application.service.job.Jobs;
-import fr.emu129.application.service.job.Workshops;
-import fr.emu129.application.service.character.SuggestCharacterNameService;
-import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.DescribeMapService;
@@ -105,14 +106,16 @@ import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
-import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.EquipmentSetsService;
+import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ItemShortcutsService;
 import fr.emu129.application.service.item.LivingItemsService;
 import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.item.PetCare;
 import fr.emu129.application.service.item.Wearers;
+import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.TalkToNpcService;
@@ -405,6 +408,28 @@ class ApplicationConfiguration {
         Quests created = new Quests(quests, progress, presence, progressions, gifts, inventories, spellbooks);
         fights.onMonstersDefeated(created::monstersDefeated);
         maps.onMapDescribed(created::mapEntered);
+        return created;
+    }
+
+    /** Tout ce que fait un personnage peut remplir un objectif de succès. */
+    @Bean
+    Achievements achievements(AchievementCatalog catalog, AchievementRepository repository, PresenceRegistry presence,
+                              Progressions progressions, Titles titles, Gifts gifts, Jobs jobs,
+                              CharacterQuestRepository quests,
+                              MapRepository maps, FightService fights, DescribeMapService mapDescriptions,
+                              Quests questLog, Workshops workshops, ManageInventoryService inventory,
+                              MountService mounts) {
+        Achievements created = new Achievements(catalog, repository, presence, progressions, titles, gifts,
+                jobs, quests, maps, Clock.systemUTC());
+        fights.onDeed(created::witness);
+        fights.onGuardianFought(created::trialsAgainst);
+        progressions.onDeed(created::witness);
+        jobs.onDeed(created::witness);
+        questLog.onDeed(created::witness);
+        workshops.onDeed(created::witness);
+        inventory.onDeed(created::witness);
+        mounts.onDeed(created::witness);
+        mapDescriptions.onMapDescribed(created::mapDiscovered);
         return created;
     }
 

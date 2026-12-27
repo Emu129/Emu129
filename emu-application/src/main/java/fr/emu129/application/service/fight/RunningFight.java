@@ -33,6 +33,8 @@ final class RunningFight {
     private int starBonus;
     /** Challenges d'un combat contre des monstres, une fois le combat commencé. */
     private FightChallenges challenges;
+    /** Challenges des succès contre un gardien de donjon. */
+    private FightChallenges trials;
 
     RunningFight(Fight fight, GameMap map, FightGrid grid, long initiatorId, Instant startedAt) {
         this.fight = fight;
@@ -88,6 +90,14 @@ final class RunningFight {
 
     void challenges(FightChallenges drawn) {
         challenges = drawn;
+    }
+
+    Optional<FightChallenges> trials() {
+        return Optional.ofNullable(trials);
+    }
+
+    void trials(FightChallenges proposed) {
+        trials = proposed;
     }
 
     void disconnect(long fighterId) {

@@ -1,5 +1,6 @@
 package fr.emu129.application.port.out;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,24 +25,23 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
-import fr.emu129.domain.fight.challenge.Challenge;
-import fr.emu129.domain.fight.challenge.ChallengeType;
 import fr.emu129.domain.fight.SpellCasting;
-import fr.emu129.domain.spell.SpellAnimation;
+import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
-import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SpellBoost;
 import fr.emu129.domain.item.WornItemSet;
 import fr.emu129.domain.job.CharacterJobs;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.job.JobProgress;
-import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.merchant.Shop;
+import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapActor;
@@ -248,6 +248,26 @@ public sealed interface GameNotification {
 
     /** « Quête mise à jour : %1 » : un objectif rempli, ou une étape franchie. */
     record QuestUpdated(int questId) implements GameNotification {
+    }
+
+    /** Un objectif de succès avance. */
+    record AchievementAdvanced(int achievementId, int objectiveId, int progress) implements GameNotification {
+    }
+
+    /**
+     * Un succès vient d'être obtenu.
+     *
+     * @param score total de ses points de succès
+     */
+    record AchievementCompleted(int achievementId, Instant at, boolean rewardAvailable, int score)
+            implements GameNotification {
+        public AchievementCompleted {
+            Objects.requireNonNull(at, "at");
+        }
+    }
+
+    /** La récompense d'un succès a été reçue. */
+    record AchievementRewarded(int achievementId) implements GameNotification {
     }
 
     /** « Quête terminée : %1 ». */
@@ -756,15 +776,23 @@ public sealed interface GameNotification {
         }
     }
 
+    /**
+     * Un challenge à réussir contre un gardien de donjon pour obtenir un succès.
+     *
+     * @param challengeId numéro du challenge dans le client
+     */
+    record TrialShown(int challengeId, OptionalLong target, int achievementId) implements GameNotification {
+        public TrialShown {
+            Objects.requireNonNull(target, "target");
+        }
+    }
+
     /** La cible d'un challenge, marquée sur sa cellule. */
     record ChallengeTargetShown(long fighterId, int cellId) implements GameNotification {
     }
 
     /** Un challenge vient d'être réussi ou raté. */
-    record ChallengeResolved(ChallengeType type, boolean succeeded) implements GameNotification {
-        public ChallengeResolved {
-            Objects.requireNonNull(type, "type");
-        }
+    record ChallengeResolved(int challengeId, boolean succeeded) implements GameNotification {
     }
 
     /**

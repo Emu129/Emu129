@@ -39,7 +39,16 @@ final class FakeClient implements AutoCloseable {
         output.flush();
     }
 
+    /** Message suivant. La progression des succès (jO), qui se glisse partout, est passée. */
     String read() throws IOException {
+        String message = readNext();
+        while (message.startsWith("jO")) {
+            message = readNext();
+        }
+        return message;
+    }
+
+    private String readNext() throws IOException {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         int current;
         while ((current = nextByte()) != 0) {

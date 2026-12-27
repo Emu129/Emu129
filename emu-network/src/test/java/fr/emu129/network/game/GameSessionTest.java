@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +14,8 @@ import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.port.in.achievement.AchievementOverview;
+import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.in.character.AfterlifeUseCase;
 import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
@@ -870,7 +873,7 @@ class GameSessionTest {
                     public void approachPhoenix(CharacterId characterId) {
                         // Bien vivant.
                     }
-                }, new NoJointCrafts()), connections);
+                }, new NoJointCrafts(), new FakeAchievements()), connections);
     }
 
     @Test
@@ -1674,4 +1677,35 @@ class GameSessionTest {
         assertThat(sink.sent().subList(next + 1, sink.sent().size())).containsExactly("PFK4", "IC-3|5", "IC-2|5",
                 "PFK", "IC|", "IH-3;5;7411;2;4;Ami|-2;5;7412;2;9;Cra");
     }
+
+    @Test
+    void achievementsAreShownWithTheCharacterAndTheirRewardsClaimed() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        assertThat(sink.sent()).contains("jS10", "jI543;5;0|8;-1;0;20:1");
+        session.onMessage("GC1");
+        int before = sink.sent().size();
+        session.onMessage("jR543");
+        assertThat(sink.sent()).hasSize(before);
+        session.onMessage("jR-1");
+        assertThat(sink.sent().getLast()).contains(AchievementHandler.EXPERIENCE_LOCKED_NOTICE);
+    }
+
+    /** Un succès obtenu, un autre commencé ; tout réclamer échoue, l'expérience étant verrouillée. */
+    private static final class FakeAchievements implements AchievementsUseCase {
+        @Override
+        public AchievementOverview overview(CharacterId characterId) {
+            return new AchievementOverview(10,
+                    List.of(new AchievementOverview.Earned(543, Instant.ofEpochMilli(5), true)),
+                    Map.of(8, Map.of(20, 1)));
+        }
+
+        @Override
+        public ClaimResult claim(CharacterId characterId, OptionalInt achievementId) {
+            return achievementId.isPresent() ? ClaimResult.CLAIMED : ClaimResult.EXPERIENCE_LOCKED;
+        }
+    }
+
 }

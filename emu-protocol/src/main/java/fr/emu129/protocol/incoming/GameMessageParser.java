@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
-import java.util.function.BiFunction;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 
@@ -71,6 +71,10 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "NPC id is not a number"));
             case "DR" -> parseDialogAnswer(raw, body);
             case "DV" -> new GameRequest.DialogLeave();
+            case "jR" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(id -> new GameRequest.AchievementRewardClaim(
+                            id < 0 ? OptionalInt.empty() : OptionalInt.of(id)))
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "achievement id is not a number"));
             case "QL" -> new GameRequest.QuestList();
             case "QS" -> Numbers.parseInt(body.split("\\|", 2)[0])
                     .<ClientMessage>map(GameRequest.QuestSteps::new)

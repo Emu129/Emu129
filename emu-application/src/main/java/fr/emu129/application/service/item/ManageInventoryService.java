@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import java.util.function.BiConsumer;
 
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
@@ -13,6 +14,8 @@ import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.achievement.DeedAnnouncer;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
@@ -24,8 +27,8 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.LivingItems;
-import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.Pets;
+import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.Wearer;
 
 public final class ManageInventoryService implements ManageInventoryUseCase {
@@ -42,6 +45,7 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
     private final CosmeticItems cosmetics;
     private final Wearers wearers;
     private final PetCare pets;
+    private final DeedAnnouncer deeds = new DeedAnnouncer();
 
     public ManageInventoryService(PresenceRegistry presence, Inventories inventories,
                                   ItemTemplateRepository templates, Consumables consumables) {
@@ -67,6 +71,11 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         this.templates = Objects.requireNonNull(templates, "templates");
         this.consumables = Objects.requireNonNull(consumables, "consumables");
         this.cosmetics = new CosmeticItems(inventories, templates, presence);
+    }
+
+    /** Prévient listener de ce que font les personnages, pour leurs succès. */
+    public void onDeed(BiConsumer<CharacterId, Deed> listener) {
+        deeds.listen(listener);
     }
 
     @Override
@@ -209,7 +218,10 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         Consumables.Outcome outcome = consumables.use(beneficiary.get(), use, cellId, () -> inventories.apply(characterId,
                 inventory, inventory.remove(item.get().id(), 1).orElseThrow()));
         return switch (outcome) {
-            case USED -> new InventoryResult.Done();
+            case USED -> {
+                deeds.announce(characterId, new Deed.ItemConsumed(template.id()));
+                yield new InventoryResult.Done();
+            }
             case USELESS -> new InventoryResult.Refused(InventoryResult.Reason.USELESS);
             case FORBIDDEN_ON_MAP -> new InventoryResult.Refused(InventoryResult.Reason.FORBIDDEN_ON_MAP);
         };

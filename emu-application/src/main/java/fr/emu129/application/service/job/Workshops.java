@@ -9,11 +9,14 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.item.Inventory;
@@ -45,6 +48,7 @@ public final class Workshops {
     private final ItemTemplateRepository templates;
     private final RandomGenerator random;
     private final double forgemagicRate;
+    private final DeedAnnouncer deeds = new DeedAnnouncer();
     private volatile Forgemagic forgemagic;
     private volatile Crushing crushing;
 
@@ -66,6 +70,11 @@ public final class Workshops {
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.templates = Objects.requireNonNull(templates, "templates");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    /** Prévient listener de ce que font les personnages, pour leurs succès. */
+    public void onDeed(BiConsumer<CharacterId, Deed> listener) {
+        deeds.listen(listener);
     }
 
     /**
@@ -172,6 +181,21 @@ public final class Workshops {
 
     /** Tente une recette ou une forgemagie. */
     public Outcome craft(Order order) {
+        Outcome outcome = attempt(order);
+        CharacterId crafter = order.crafter().id();
+        boolean forCustomer = !order.receiver().equals(crafter);
+        if (outcome instanceof Outcome.Crafted) {
+            deeds.announce(crafter, new Deed.ItemCrafted(forCustomer));
+            if (forCustomer) {
+                deeds.announce(order.receiver(), new Deed.CrafterHired());
+            }
+        } else if (outcome instanceof Outcome.Forged) {
+            deeds.announce(crafter, new Deed.RuneMerged());
+        }
+        return outcome;
+    }
+
+    private Outcome attempt(Order order) {
         CharacterId crafter = order.crafter().id();
         List<Placed> placed = placedOf(order);
         long kinds = placed.stream()
@@ -212,6 +236,9 @@ public final class Workshops {
         Map<Item, Integer> runes = new LinkedHashMap<>();
         obtained.forEach((templateId, count) -> templates.findById(templateId)
                 .ifPresent(rune -> runes.put(handOver(characterId, rune, count, rune.roll(random)), count)));
+        if (!runes.isEmpty()) {
+            deeds.announce(characterId, new Deed.RunesCrushed(runes.values().stream().mapToInt(count -> count).sum()));
+        }
         return runes.isEmpty() ? new Outcome.NoRecipe(true) : new Outcome.Crushed(runes);
     }
 

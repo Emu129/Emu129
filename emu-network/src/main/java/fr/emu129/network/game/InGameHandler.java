@@ -125,6 +125,7 @@ final class InGameHandler {
     private final MerchantHandler merchants;
     private final AfterlifeHandler afterlife;
     private final JointCraftHandler jointCrafts;
+    private final AchievementHandler achievements;
     private boolean inGame;
     private SessionPlayerConnection connection;
     private boolean moving;
@@ -145,6 +146,7 @@ final class InGameHandler {
         this.merchants = new MerchantHandler(sink, useCases.merchants(), character.id());
         this.afterlife = new AfterlifeHandler(sink, useCases.afterlife(), character.id());
         this.jointCrafts = new JointCraftHandler(sink, useCases.jointCrafts(), character.id());
+        this.achievements = new AchievementHandler(sink, useCases.achievements(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -183,6 +185,7 @@ final class InGameHandler {
         if (!state.jobs().isEmpty()) {
             InGameMapper.toJobBook(state.jobs()).forEach(sink::send);
         }
+        achievements.sendAll();
         state.currentJob().ifPresent(jobId -> sink.send(new InGameResponse.CurrentJob(OptionalInt.of(jobId))));
     }
 
@@ -266,6 +269,7 @@ final class InGameHandler {
             case GameRequest.ItemShortcutAddition addition -> itemShortcuts.add(addition);
             case GameRequest.ItemShortcutMove move -> itemShortcuts.move(move);
             case GameRequest.ItemShortcutRemoval removal -> itemShortcuts.remove(removal.position());
+            case GameRequest.AchievementRewardClaim claim -> achievements.claim(claim.achievementId());
             case GameRequest.QuestList list -> sink.send(new InGameResponse.QuestList(
                     useCases.quests().journal(character.id()).stream()
                             .map(entry -> new InGameResponse.QuestList.QuestEntry(entry.questId(), entry.finished()))

@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.BiConsumer;
 import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
@@ -19,8 +20,10 @@ import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.item.EquipmentSlot;
@@ -59,6 +62,7 @@ public final class MountService implements MountUseCase {
     private final BankRepository bank;
     private final AuctionRepository auctions;
     private final RandomGenerator random;
+    private final DeedAnnouncer deeds = new DeedAnnouncer();
     /** Étable ouverte par chaque personnage : la carte de son enclos. */
     private final Map<CharacterId, Integer> openParks = new HashMap<>();
 
@@ -73,6 +77,11 @@ public final class MountService implements MountUseCase {
         this.bank = Objects.requireNonNull(bank, "bank");
         this.auctions = Objects.requireNonNull(auctions, "auctions");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    /** Prévient listener de ce que font les personnages, pour leurs succès. */
+    public void onDeed(BiConsumer<CharacterId, Deed> listener) {
+        deeds.listen(listener);
     }
 
     @Override
@@ -178,6 +187,7 @@ public final class MountService implements MountUseCase {
         takeOut(characterId, found.get());
         mounts.delete(mountId);
         tellCounts(characterId);
+        deeds.announce(characterId, new Deed.MountFreed());
         return true;
     }
 
@@ -381,6 +391,7 @@ public final class MountService implements MountUseCase {
         }
         mounts.delete(equipped.get().id());
         notify(characterId, new MountNotice.Unequipped());
+        deeds.announce(characterId, new Deed.MountFreed());
         return true;
     }
 

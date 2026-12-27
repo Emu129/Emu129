@@ -9,12 +9,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.out.CombatDataRepository;
@@ -33,6 +36,7 @@ import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.RiderExperience;
 import fr.emu129.application.service.world.Dungeons;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.ai.MonsterAi;
 import fr.emu129.domain.ai.core.AiStep;
 import fr.emu129.domain.character.CharacterId;
@@ -116,6 +120,7 @@ public final class FightService implements FightUseCase {
     private final FighterFactory fighterFactory;
     private final FightSpoils spoils;
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
+    private volatile TrialSource trialSource = (monsterId, players) -> Map.of();
     private final List<Consumer<CharacterId>> participationListeners = new CopyOnWriteArrayList<>();
     private final MonsterAi monsterAi = new MonsterAi();
     private final AtomicInteger nextFightId = new AtomicInteger(1);
@@ -168,6 +173,27 @@ public final class FightService implements FightUseCase {
     /** Appelle listener pour chaque joueur qui finit un combat, gagné, perdu ou abandonné, sauf un défi. */
     public void onFightFought(Consumer<CharacterId> listener) {
         participationListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** Prévient listener des monstres vaincus par chaque joueur vainqueur, et des challenges réussis. */
+    public void onDeed(BiConsumer<CharacterId, Deed> listener) {
+        spoils.onDeed(listener);
+    }
+
+    /** Les challenges que demandent des succès, contre un gardien de donjon. */
+    public void onGuardianFought(TrialSource source) {
+        trialSource = Objects.requireNonNull(source, "source");
+    }
+
+    /** Ce que demandent les succès contre un monstre. */
+    @FunctionalInterface
+    public interface TrialSource {
+
+        /**
+         * @param players joueurs du combat
+         * @return succès qu'un des joueurs n'a pas encore, par numéro de challenge à réussir contre ce monstre
+         */
+        Map<Integer, Integer> trialsAgainst(int monsterId, Set<CharacterId> players);
     }
 
     /**
@@ -533,11 +559,42 @@ public final class FightService implements FightUseCase {
             running.challenges(challenges);
             for (Challenge challenge : challenges.challenges()) {
                 notifyPlayers(running, new GameNotification.ChallengeShown(challenge));
-                challenge.target().ifPresent(target -> fight.fighter(target).ifPresent(found -> notifyPlayers(
-                        running, new GameNotification.ChallengeTargetShown(found.id(), found.cellId()))));
+                showTarget(running, challenge);
             }
+            proposeTrials(running);
         }
         beginTurn(running);
+    }
+
+    private void showTarget(RunningFight running, Challenge challenge) {
+        challenge.target().ifPresent(target -> running.fight().fighter(target).ifPresent(found -> notifyPlayers(
+                running, new GameNotification.ChallengeTargetShown(found.id(), found.cellId()))));
+    }
+
+    /** Contre un gardien de donjon, propose aussi les challenges des succès qu'un des joueurs n'a pas encore. */
+    private void proposeTrials(RunningFight running) {
+        Fight fight = running.fight();
+        Set<CharacterId> players = fight.fighters().stream()
+                .filter(fighter -> fighter.isPlayer() && !fight.isSummon(fighter.id()))
+                .map(fighter -> new CharacterId(fighter.id())).collect(Collectors.toSet());
+        for (Fighter fighter : fight.fighters()) {
+            if (!(fighter.combatant() instanceof Combatant.Monster monster) || fight.isSummon(fighter.id())) {
+                continue;
+            }
+            Map<Integer, Integer> achievements = trialSource.trialsAgainst(monster.monster().id(), players);
+            if (achievements.isEmpty()) {
+                continue;
+            }
+            FightChallenges trials = FightChallenges.trials(fight, achievements.keySet(), fighter.id(), random);
+            running.trials(trials);
+            for (Challenge trial : trials.challenges()) {
+                int number = trials.numberOf(trial.type());
+                notifyPlayers(running, new GameNotification.TrialShown(number, trial.target(),
+                        achievements.get(number)));
+                showTarget(running, trial);
+            }
+            return;
+        }
     }
 
     // ------------------------------------------------------------------ tours
@@ -560,8 +617,8 @@ public final class FightService implements FightUseCase {
         showEndedBuffs(running);
         notifyPlayers(running,
                 new GameNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis(), fight.round()));
-        running.challenges().ifPresent(challenges -> showChallenges(running,
-                challenges.turnStarted(fight, fighter.id())));
+        watchChallenges(running, challenges ->
+                challenges.turnStarted(fight, fighter.id()));
         List<Mark> expired = fight.takeExpiredMarks();
         if (!expired.isEmpty()) {
             notifyPlayers(running, new GameNotification.MarksRemoved(expired));
@@ -569,8 +626,8 @@ public final class FightService implements FightUseCase {
         List<SpellCasting.Event> lasting = SpellCasting.startTurn(fight, running.grid(), fighter.id(), random);
         if (!lasting.isEmpty()) {
             notifyPlayers(running, new GameNotification.LastingEffectsTriggered(fighter.id(), lasting));
-            running.challenges().ifPresent(challenges -> showChallenges(running,
-                    challenges.effectsApplied(fight, fighter.id(), lasting)));
+            watchChallenges(running, challenges ->
+                    challenges.effectsApplied(fight, fighter.id(), lasting));
             afterAction(running, fighter.id(), false);
             if (!running.active() || fight.turnCount() != turn) {
                 return;
@@ -633,16 +690,16 @@ public final class FightService implements FightUseCase {
                     notifyPlayers(running, new GameNotification.SpellCast(monster.id(), cast.spellId(),
                             done.level().grade(), done.targetCell(), done.kind(), done.level().actionPoints(),
                             done.events(), animationOf(cast.spellId())));
-                    running.challenges().ifPresent(challenges -> showChallenges(running,
-                            challenges.spellCast(fight, monster.id(), done.level(), done.kind(), done.events())));
+                    watchChallenges(running, challenges ->
+                            challenges.spellCast(fight, monster.id(), done.level(), done.kind(), done.events()));
                     wait = wait.plus(MONSTER_CAST_TIME);
                 }
                 case AiStep.Tackled tackled -> notifyPlayers(running,
                         new GameNotification.FighterTackled(monster.id(), tackled.lostMovementPoints()));
                 case AiStep.Trap trap -> {
                     notifyPlayers(running, new GameNotification.TrapTriggered(trap.triggered()));
-                    running.challenges().ifPresent(challenges -> showChallenges(running,
-                            challenges.effectsApplied(fight, monster.id(), trap.triggered().events())));
+                    watchChallenges(running, challenges ->
+                            challenges.effectsApplied(fight, monster.id(), trap.triggered().events()));
                     wait = wait.plus(MONSTER_CAST_TIME);
                 }
             }
@@ -663,13 +720,13 @@ public final class FightService implements FightUseCase {
     private void closeTurn(RunningFight running, Fighter fighter) {
         Fight fight = running.fight();
         fight.finishMove(fighter.id());
-        running.challenges().ifPresent(challenges -> showChallenges(running,
-                challenges.turnEnded(fight, running.grid(), fighter.id())));
+        watchChallenges(running, challenges ->
+                challenges.turnEnded(fight, running.grid(), fighter.id()));
         List<SpellCasting.Event> lasting = SpellCasting.endTurn(fight, fighter.id());
         if (!lasting.isEmpty()) {
             notifyPlayers(running, new GameNotification.LastingEffectsTriggered(fighter.id(), lasting));
-            running.challenges().ifPresent(challenges -> showChallenges(running,
-                    challenges.effectsApplied(fight, fighter.id(), lasting)));
+            watchChallenges(running, challenges ->
+                    challenges.effectsApplied(fight, fighter.id(), lasting));
             showEndedBuffs(running);
             Optional<FightTeam> winner = fight.winner();
             if (winner.isPresent()) {
@@ -741,8 +798,8 @@ public final class FightService implements FightUseCase {
                 notifyPlayers(running, new GameNotification.SpellCast(characterId.value(), spellId,
                         done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events(),
                         animationOf(spellId)));
-                running.challenges().ifPresent(challenges -> showChallenges(running, challenges.spellCast(fight,
-                        characterId.value(), done.level(), done.kind(), done.events())));
+                watchChallenges(running, challenges -> challenges.spellCast(fight,
+                        characterId.value(), done.level(), done.kind(), done.events()));
                 afterAction(running, characterId.value(), done.endsTurn());
             }
         });
@@ -769,8 +826,8 @@ public final class FightService implements FightUseCase {
                 notifyPlayers(running, new GameNotification.SpellCast(characterId.value(), Weapon.SPELL_ID,
                         done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events(),
                         SpellAnimation.NONE));
-                running.challenges().ifPresent(challenges -> showChallenges(running, challenges.spellCast(fight,
-                        characterId.value(), done.level(), done.kind(), done.events())));
+                watchChallenges(running, challenges -> challenges.spellCast(fight,
+                        characterId.value(), done.level(), done.kind(), done.events()));
                 afterAction(running, characterId.value(), done.endsTurn());
             }
         });
@@ -839,8 +896,8 @@ public final class FightService implements FightUseCase {
             notifyPlayers(running, new GameNotification.FighterMoved(characterId.value(), cost));
             SpellCasting.enterCell(running.fight(), running.grid(), characterId.value(), random).ifPresent(trap -> {
                 notifyPlayers(running, new GameNotification.TrapTriggered(trap));
-                running.challenges().ifPresent(challenges -> showChallenges(running,
-                        challenges.effectsApplied(running.fight(), characterId.value(), trap.events())));
+                watchChallenges(running, challenges ->
+                        challenges.effectsApplied(running.fight(), characterId.value(), trap.events()));
                 afterAction(running, characterId.value(), false);
             });
         }));
@@ -1054,7 +1111,7 @@ public final class FightService implements FightUseCase {
 
     private void shareResults(RunningFight running, FightTeam winner) {
         Fight fight = running.fight();
-        running.challenges().ifPresent(challenges -> showChallenges(running, challenges.fightEnded(fight, winner)));
+        watchChallenges(running, challenges -> challenges.fightEnded(fight, winner));
         Map<Long, FightRewards.Reward> rewards = winner == FightTeam.CHALLENGERS && fight.type() == FightType.PVM
                 ? spoils.share(running) : Map.of();
         List<GameNotification.FightResult> results = fight.fighters().stream()
@@ -1168,15 +1225,22 @@ public final class FightService implements FightUseCase {
 
     // ------------------------------------------------------------------ outils
 
+    /** Fait suivre ce qui se passe par les challenges, ceux de succès compris. */
+    private void watchChallenges(RunningFight running, Function<FightChallenges, List<ChallengeUpdate>> event) {
+        running.challenges().ifPresent(found -> showChallenges(running, found, event.apply(found)));
+        running.trials().ifPresent(found -> showChallenges(running, found, event.apply(found)));
+    }
+
     /** Les joueurs voient les challenges réussis ou ratés, et les nouvelles cibles. */
-    private void showChallenges(RunningFight running, List<ChallengeUpdate> updates) {
+    private void showChallenges(RunningFight running, FightChallenges challenges, List<ChallengeUpdate> updates) {
         for (ChallengeUpdate update : updates) {
             notifyPlayers(running, switch (update) {
                 case ChallengeUpdate.TargetDesignated target ->
                         new GameNotification.ChallengeTargetShown(target.fighterId(), target.cellId());
                 case ChallengeUpdate.Succeeded succeeded ->
-                        new GameNotification.ChallengeResolved(succeeded.type(), true);
-                case ChallengeUpdate.Failed failed -> new GameNotification.ChallengeResolved(failed.type(), false);
+                        new GameNotification.ChallengeResolved(challenges.numberOf(succeeded.type()), true);
+                case ChallengeUpdate.Failed failed ->
+                        new GameNotification.ChallengeResolved(challenges.numberOf(failed.type()), false);
             });
         }
     }

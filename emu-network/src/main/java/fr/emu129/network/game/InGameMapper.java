@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.MapContents;
+import fr.emu129.application.port.in.social.MarriageUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.alignment.HonourGrades;
@@ -88,6 +89,16 @@ final class InGameMapper {
     private static final int DEFAULT_SCALE = 100;
 
     private InGameMapper() {
+    }
+
+    static InGameResponse.Spouse toSpouse(MarriageUseCase.Spouse spouse) {
+        PlayerCharacter character = spouse.character();
+        return new InGameResponse.Spouse(character.id().value(), character.name().value(), character.skin(),
+                List.of(rgb(character.colors().primary()), rgb(character.colors().secondary()),
+                        rgb(character.colors().tertiary())),
+                character.level().value(),
+                spouse.presence().map(found -> OptionalInt.of(found.mapId())).orElseGet(OptionalInt::empty),
+                spouse.presence().map(MarriageUseCase.Presence::fighting).orElse(false), spouse.followed());
     }
 
     /** Joueurs, puis PNJ, puis groupes de monstres : tout ce que le message GM d'arrivée sur la carte décrit. */

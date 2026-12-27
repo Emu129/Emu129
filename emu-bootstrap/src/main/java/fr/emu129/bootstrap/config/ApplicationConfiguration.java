@@ -40,6 +40,7 @@ import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.LaidObjectRepository;
 import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.application.port.out.MarriageRepository;
 import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.MountBagRepository;
@@ -152,6 +153,7 @@ import fr.emu129.application.service.quest.CityLoyalty;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.ExpressService;
 import fr.emu129.application.service.social.ManageContactsService;
+import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.application.service.world.ReadDocumentService;
@@ -496,17 +498,25 @@ class ApplicationConfiguration {
     }
 
     @Bean
+    MarriageService marriageService(PresenceRegistry presence, CharacterRepository characters,
+                                    MarriageRepository marriages, Inventories inventories, MapRepository maps,
+                                    TeleportService teleport) {
+        return new MarriageService(presence, characters, marriages, inventories, maps, teleport);
+    }
+
+    @Bean
     TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                       NpcRepository npcs, TeleportService teleport, Gifts gifts,
                                       BankRepository banks, Jobs jobs, Quests quests, Inventories inventories,
                                       CharacterQuestRepository progress, Allegiances allegiances,
-                                      Spellbooks spellbooks, Progressions progressions) {
+                                      Spellbooks spellbooks, Progressions progressions, MarriageService marriages) {
         Passages passages = new Passages(npcs, inventories, Clock.systemUTC());
         TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks,
                 Optional.of(jobs), Optional.of(quests), Optional.of(passages),
                 Optional.of(new DialogConditions(inventories, new Wearers(progress), allegiances, spellbooks)),
                 Optional.of(allegiances));
         talk.resetWith(progressions::reset, new SpellForgetting(presence, progressions, passages));
+        talk.marryWith(marriages);
         return talk;
     }
 

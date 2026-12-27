@@ -118,6 +118,14 @@ public sealed interface AnswerAction {
     record ForgetSpell() implements AnswerAction {
     }
 
+    /** Le prêtre commence la cérémonie de ceux qui se tiennent devant l'autel ; le dialogue se ferme. */
+    record Marry() implements AnswerAction {
+    }
+
+    /** Le mariage du joueur est défait ; le dialogue continue avec l'effet suivant. */
+    record Divorce() implements Gift {
+    }
+
     /** Le joueur rejoint ce camp, ou redevient neutre ; le dialogue continue avec l'effet suivant. */
     record JoinAlignment(Alignment alignment) implements Gift {
         public JoinAlignment {

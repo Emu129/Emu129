@@ -50,6 +50,7 @@ import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcJobCatalog;
 import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
+import fr.emu129.infrastructure.persistence.JdbcMarriageRepository;
 import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
 import fr.emu129.infrastructure.persistence.JdbcLaidObjectRepository;
@@ -113,6 +114,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcBreedRepository breedRepository(WorldDatabase world) {
         return new JdbcBreedRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcMarriageRepository marriageRepository(JdbcClient jdbc) {
+        return new JdbcMarriageRepository(jdbc);
     }
 
     @Bean

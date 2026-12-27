@@ -134,6 +134,7 @@ final class InGameHandler {
     private final AchievementHandler achievements;
     private final GuildHandler guilds;
     private final TaxCollectorHandler taxCollectors;
+    private final SpouseHandler spouses;
     private final HouseHandler houses;
     private boolean inGame;
     private SessionPlayerConnection connection;
@@ -161,6 +162,7 @@ final class InGameHandler {
         this.allegiance = new AllegianceHandler(sink, useCases.showWings(), character.id());
         this.achievements = new AchievementHandler(sink, useCases.achievements(), character.id());
         this.taxCollectors = new TaxCollectorHandler(sink, useCases.taxCollectors(), character.id());
+        this.spouses = new SpouseHandler(sink, useCases.marriages(), character.id());
         this.houses = new HouseHandler(sink, useCases.houses(), character);
         this.guilds = new GuildHandler(sink, useCases.guilds(), taxCollectors, character.id());
     }
@@ -370,9 +372,14 @@ final class InGameHandler {
                     sendMovementOutcome(outcome);
                 }
             }
-            case GameRequest.ContactList list -> sink.send(new InGameResponse.ContactList(list.kind(),
-                    useCases.manageContacts().list(character.id(), kindOf(list.kind())).stream()
-                            .map(InGameHandler::toEntry).toList()));
+            case GameRequest.ContactList list -> {
+                sink.send(new InGameResponse.ContactList(list.kind(),
+                        useCases.manageContacts().list(character.id(), kindOf(list.kind())).stream()
+                                .map(InGameHandler::toEntry).toList()));
+                if (list.kind() == GameRequest.ContactListKind.FRIENDS) {
+                    spouses.showSpouse();
+                }
+            }
             case GameRequest.ContactAddition addition -> addContact(addition);
             case GameRequest.ContactNoteChange change -> {
                 useCases.manageContacts().writeNote(character.id(), kindOf(change.kind()), change.accountNickname(),
@@ -485,6 +492,11 @@ final class InGameHandler {
             case GameRequest.MerchantQuote quote -> merchants.quote(mounts.inPark());
             case GameRequest.MerchantStart start -> becomeMerchant();
             case GameRequest.AuctionRequest auction -> auctions.handle(auction);
+            case GameRequest.SpouseRequest asked -> {
+                if (inGame) {
+                    spouses.handle(asked);
+                }
+            }
             case GameRequest.HouseRequest house -> {
                 if (inGame) {
                     houses.handle(house);
@@ -729,6 +741,7 @@ final class InGameHandler {
             attempt("dialog", () -> useCases.talkToNpc().leaveDialog(character.id()));
             attempt("guild", () -> useCases.guilds().leaveGame(character.id()));
             attempt("party", () -> useCases.party().leave(character.id()));
+            attempt("marriage", () -> useCases.marriages().leaveGame(character.id()));
             attempt("map", () -> useCases.leaveGame().leaveGame(character.id()));
         }
     }
@@ -829,6 +842,7 @@ final class InGameHandler {
         afterlife.describe();
         jointCrafts.describe();
         useCases.party().arrived(character.id());
+        useCases.marriages().arrived(character.id());
         describeObjects();
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));

@@ -925,6 +925,26 @@ public sealed interface GameNotification {
         }
     }
 
+    /** La boussole du joueur ne montre plus rien. */
+    record CompassCleared() implements GameNotification {
+    }
+
+    /** Devant toute la carte, le prêtre demande à un personnage s'il veut épouser l'autre ; lui seul peut répondre. */
+    record MarriageAsked(long askedId, long otherId, int priestActorId) implements GameNotification {
+    }
+
+    /** Devant toute la carte, le prêtre déclare deux personnages mariés, ou renonce à les marier. */
+    record MarriageConcluded(long firstId, long secondId, int priestActorId, boolean married)
+            implements GameNotification {
+    }
+
+    /** Le mariage du joueur est défait. */
+    record Divorced(String formerSpouse) implements GameNotification {
+        public Divorced {
+            Objects.requireNonNull(formerSpouse, "formerSpouse");
+        }
+    }
+
     /** Un personnage indique un lieu : la boussole du joueur le montre. */
     record CompassPointed(MapCoordinates position) implements GameNotification {
         public CompassPointed {

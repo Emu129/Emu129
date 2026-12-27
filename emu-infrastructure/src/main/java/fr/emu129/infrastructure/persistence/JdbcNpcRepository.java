@@ -183,6 +183,8 @@ public final class JdbcNpcRepository implements NpcRepository {
         actions.addAll(jdbc.query("SELECT service FROM dialog_answer_services WHERE answer_id = ?",
                 (row, rowNumber) -> switch (row.getString("service")) {
                     case "OPEN_BANK" -> new AnswerAction.OpenBank();
+                    case "MARRY" -> new AnswerAction.Marry();
+                    case "DIVORCE" -> new AnswerAction.Divorce();
                     case "FORGET_SPELL" -> new AnswerAction.ForgetSpell();
                     case "RESET_CHARACTERISTICS" -> new AnswerAction.Reset(AnswerAction.Reset.Kind.CHARACTERISTICS);
                     case "RESET_HIGH_CHARACTERISTICS" ->

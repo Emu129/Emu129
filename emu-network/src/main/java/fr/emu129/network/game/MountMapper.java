@@ -1,10 +1,14 @@
 package fr.emu129.network.game;
 
 import java.util.List;
+import java.util.Optional;
 
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.domain.mount.Mount;
+import fr.emu129.domain.mount.MountPark;
+import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
+import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.ItemView;
 import fr.emu129.protocol.outgoing.MountResponse;
@@ -30,6 +34,29 @@ final class MountMapper {
                 mount.chameleon() ? List.of(Mount.CHAMELEON_ABILITY) : List.of());
     }
 
+    static MountResponse.StorageCounts toCounts(MountStorageCounts counts) {
+        return new MountResponse.StorageCounts(counts.stabled(), MountPark.STABLE_CAPACITY, counts.parkSize(),
+                counts.inBag(), counts.inBank(), counts.onSale());
+    }
+
+    private static MountResponse.Place toPlace(MountPlace place) {
+        return switch (place) {
+            case CERTIFICATE -> MountResponse.Place.CERTIFICATES;
+            case STABLE -> MountResponse.Place.STABLE;
+            case EQUIPPED -> MountResponse.Place.EQUIPPED;
+        };
+    }
+
+    /** Vide pour l'enclos, où l'on ne peut pas encore laisser de dragodinde, et pour un numéro inconnu. */
+    static Optional<MountPlace> toPlace(int place) {
+        return switch (place) {
+            case 0 -> Optional.of(MountPlace.CERTIFICATE);
+            case 1 -> Optional.of(MountPlace.STABLE);
+            case 3 -> Optional.of(MountPlace.EQUIPPED);
+            default -> Optional.empty();
+        };
+    }
+
     static ServerMessage toMessage(MountNotice notice) {
         return switch (notice) {
             case MountNotice.Equipped equipped -> new MountResponse.Equipped(toView(equipped.mount()));
@@ -38,8 +65,10 @@ final class MountMapper {
             case MountNotice.Renamed renamed -> new MountResponse.Renamed(renamed.name());
             case MountNotice.ExperienceShareChanged changed ->
                     new InGameResponse.MountExperienceShare(changed.percent());
-            case MountNotice.StableAdded added -> new MountResponse.StableAdded(toView(added.mount()));
-            case MountNotice.StableRemoved removed -> new MountResponse.StableRemoved(removed.mountId().value());
+            case MountNotice.Arrived arrived -> new MountResponse.Arrived(toPlace(arrived.place()),
+                    toView(arrived.mount()));
+            case MountNotice.Left left -> new MountResponse.Left(toPlace(left.place()), left.mountId().value());
+            case MountNotice.StorageCounted counted -> toCounts(counted.counts());
             case MountNotice.RiderChanged changed -> new MountResponse.RiderChanged(
                     InGameMapper.toActor(changed.actor()));
         };

@@ -2,8 +2,10 @@ package fr.emu129.application.port.out;
 
 import java.util.Objects;
 
-import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountId;
+import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.mount.MountSheet;
+import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.domain.world.MapActor;
 
 /** Ce qui change autour des dragodindes, porté par {@link GameNotification.MountChanged}. */
@@ -33,17 +35,26 @@ public sealed interface MountNotice {
     record ExperienceShareChanged(int percent) implements MountNotice {
     }
 
-    /** Une de ses dragodindes arrive à l'étable ouverte. */
-    record StableAdded(MountSheet mount) implements MountNotice {
-        public StableAdded {
+    /** Une de ses dragodindes arrive dans ce lieu de l'étable ouverte (étable ou certificats), ou y change. */
+    record Arrived(MountPlace place, MountSheet mount) implements MountNotice {
+        public Arrived {
+            Objects.requireNonNull(place, "place");
             Objects.requireNonNull(mount, "mount");
         }
     }
 
-    /** Une dragodinde quitte l'étable ouverte. */
-    record StableRemoved(MountId mountId) implements MountNotice {
-        public StableRemoved {
+    /** Une dragodinde quitte ce lieu de l'étable ouverte. */
+    record Left(MountPlace place, MountId mountId) implements MountNotice {
+        public Left {
+            Objects.requireNonNull(place, "place");
             Objects.requireNonNull(mountId, "mountId");
+        }
+    }
+
+    /** Le nombre de dragodindes dans chaque lieu a changé. */
+    record StorageCounted(MountStorageCounts counts) implements MountNotice {
+        public StorageCounted {
+            Objects.requireNonNull(counts, "counts");
         }
     }
 

@@ -552,10 +552,18 @@ public sealed interface GameRequest extends ClientMessage {
         }
 
         /**
-         * Er action id : déplacement dans l'étable ; C certificat vers étable, c étable vers certificat, g étable
-         * vers équipée, p équipée vers étable.
+         * Efm départ|arrivée|id : déplacement depuis l'étable ouverte. Les lieux sont ceux du client : 0 certificats
+         * du sac, 1 étable, 2 enclos, 3 monture équipée.
          */
-        record ParkMove(char action, long id) implements MountRequest {
+        record Move(int from, int to, long mountId) implements MountRequest {
+        }
+
+        /** Efr lieu|id|nom : renommer une dragodinde depuis l'étable ouverte. */
+        record RenameIn(int place, long mountId, String name) implements MountRequest {
+        }
+
+        /** Eff lieu|id : libérer une dragodinde depuis l'étable ouverte. */
+        record FreeIn(int place, long mountId) implements MountRequest {
         }
     }
 }

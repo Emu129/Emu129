@@ -2,6 +2,7 @@ package fr.emu129.application.service.mount;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -10,6 +11,8 @@ import java.util.SplittableRandom;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryAuctionRepository;
+import fr.emu129.application.fake.InMemoryBankRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
@@ -20,7 +23,7 @@ import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
-import fr.emu129.application.port.in.mount.MountUseCase.ParkMove;
+import fr.emu129.application.port.in.mount.MountUseCase.MoveResult;
 import fr.emu129.application.port.in.mount.MountUseCase.ParkOpening;
 import fr.emu129.application.port.in.mount.MountUseCase.RideResult;
 import fr.emu129.application.port.out.GameNotification;
@@ -29,6 +32,8 @@ import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.auction.AuctionListing;
+import fr.emu129.domain.auction.LotSize;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterName;
@@ -43,6 +48,7 @@ import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.Stat;
@@ -53,6 +59,7 @@ import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
+import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 
@@ -62,7 +69,7 @@ class MountServiceTest {
     private static final int PARK_MAP = 8743;
     private static final int ELSEWHERE = 7411;
     private static final ItemTemplate EBONY_CERTIFICATE = new ItemTemplate(7808, "Dragodinde Ebène", 97,
-            ItemSuperType.MOUNT, 60, 1, 1, List.of(new ItemEffect(125, 1, 50), new ItemEffect(119, 1, 80)));
+            ItemSuperType.CONSUMABLE, 60, 1, 1, List.of(new ItemEffect(125, 1, 50), new ItemEffect(119, 1, 80)));
     private static final MountModel EBONY = new MountModel(3, "Dragodinde Ebène", 7808,
             EBONY_CERTIFICATE.effects());
     private static final ItemTemplate PET = new ItemTemplate(8000, "Bwak", 18, ItemSuperType.PET, 1, 1, 1,
@@ -76,12 +83,15 @@ class MountServiceTest {
     private final InMemoryMountRepository mountRepository = new InMemoryMountRepository();
     private final InMemoryMountCatalog catalog = new InMemoryMountCatalog().with(EBONY)
             .with(new MountPark(PARK_MAP, 605, 5));
+    private final InMemoryBankRepository bank = new InMemoryBankRepository();
+    private final InMemoryAuctionRepository auctions = new InMemoryAuctionRepository();
     private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
             new FixedExperience(), lives, mountRepository);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
             new RecordingEventPublisher(), characters, new MapPosition(PARK_MAP, 311));
     private final MountService mounts = new MountService(presence, mountRepository, catalog,
-            new InMemoryItemTemplates().save(EBONY_CERTIFICATE, PET), inventories, new SplittableRandom(3));
+            new InMemoryItemTemplates().save(EBONY_CERTIFICATE, PET), inventories, bank, auctions,
+            new SplittableRandom(3));
     private final RecordingConnection riderConnection = new RecordingConnection();
     private final RecordingConnection neighbourConnection = new RecordingConnection();
     private final PlayerCharacter rider;
@@ -115,70 +125,99 @@ class MountServiceTest {
         return inventoryRepository.load(owner.id()).items();
     }
 
-    /** Une dragodinde neuve, laissée à l'étable puis équipée. */
-    private Mount equipNewMount(PlayerCharacter owner) {
-        Item certificate = giveBlankCertificate(owner);
+    /** Ouvre l'étable, qui met une dragodinde neuve dans un certificat vierge, et la rend. */
+    private Mount certifyNewMount(PlayerCharacter owner) {
+        giveBlankCertificate(owner);
         mounts.openPark(owner.id());
-        assertThat(mounts.moveInPark(owner.id(), ParkMove.CERTIFICATE_TO_STABLE, certificate.id().value())).isTrue();
-        Mount stabled = mountRepository.all().getLast();
-        assertThat(mounts.moveInPark(owner.id(), ParkMove.STABLE_TO_EQUIPPED, stabled.id().value())).isTrue();
+        return mountRepository.all().getLast();
+    }
+
+    private Mount equipNewMount(PlayerCharacter owner) {
+        Mount certified = certifyNewMount(owner);
+        assertThat(mounts.move(owner.id(), MountPlace.CERTIFICATE, MountPlace.EQUIPPED, certified.id()))
+                .isEqualTo(MoveResult.MOVED);
         return mountRepository.findEquipped(owner.id()).orElseThrow();
+    }
+
+    private GameNotification counts(int stabled, int inBag, int inBank, int onSale) {
+        return new GameNotification.MountChanged(new MountNotice.StorageCounted(
+                new MountStorageCounts(stabled, 5, inBag, inBank, onSale)));
     }
 
     @Test
     void theParkOpensOnlyOnAMapThatHasOne() {
         assertThat(mounts.parkHere(rider.id())).contains(new MountPark(PARK_MAP, 605, 5));
         assertThat(mounts.openPark(rider.id())).isEqualTo(new ParkOpening.Opened(new MountPark(PARK_MAP, 605, 5),
-                List.of()));
+                List.of(), List.of(), new MountStorageCounts(0, 5, 0, 0, 0)));
 
         PlayerCharacter away = character("Ailleurs", 60, ELSEWHERE);
         enterGame.enterGame(away, new RecordingConnection());
         assertThat(mounts.parkHere(away.id())).isEmpty();
         assertThat(mounts.openPark(away.id())).isInstanceOf(ParkOpening.Refused.class);
-        assertThat(mounts.moveInPark(away.id(), ParkMove.STABLE_TO_EQUIPPED, 1)).isFalse();
+        assertThat(mounts.move(away.id(), MountPlace.STABLE, MountPlace.EQUIPPED, new MountId(1)))
+                .isEqualTo(MoveResult.REFUSED);
     }
 
     @Test
-    void aBlankCertificateGivesANewMountInTheStable() {
-        Item certificate = giveBlankCertificate(rider);
-        assertThat(mounts.moveInPark(rider.id(), ParkMove.CERTIFICATE_TO_STABLE, certificate.id().value()))
-                .as("the stable must be open").isFalse();
-        mounts.openPark(rider.id());
+    void openingTheStableFillsBlankCertificatesWithNewMounts() {
+        inventoryRepository.add(rider.id(), new ItemDraft(EBONY_CERTIFICATE, 2, Optional.empty(), List.of()));
 
-        assertThat(mounts.moveInPark(rider.id(), ParkMove.CERTIFICATE_TO_STABLE, certificate.id().value())).isTrue();
+        ParkOpening.Opened opened = (ParkOpening.Opened) mounts.openPark(rider.id());
+
+        assertThat(opened.certified()).extracting(MountSheet::mount).containsExactlyElementsOf(mountRepository.all())
+                .hasSize(2).allSatisfy(mount -> {
+                    assertThat(mount.model()).isEqualTo(EBONY);
+                    assertThat(mount.level()).isEqualTo(1);
+                });
+        assertThat(itemsOf(rider)).hasSize(2).allSatisfy(item -> assertThat(item.quantity()).isEqualTo(1));
+        assertThat(((ParkOpening.Opened) mounts.openPark(rider.id())).certified()).as("filled only once").hasSize(2);
+        assertThat(mountRepository.all()).hasSize(2);
+        assertThat(((ParkOpening.Opened) mounts.openPark(beginner.id())).certified())
+                .as("each one sees only his mounts").isEmpty();
+    }
+
+    @Test
+    void aMountMovesFromItsCertificateToTheStable() {
+        Mount mount = certifyNewMount(rider);
+        ItemId certificate = itemsOf(rider).getFirst().id();
+        riderConnection.received().clear();
+
+        assertThat(mounts.move(rider.id(), MountPlace.CERTIFICATE, MountPlace.STABLE, mount.id()))
+                .isEqualTo(MoveResult.MOVED);
 
         assertThat(itemsOf(rider)).isEmpty();
-        Mount mount = mountRepository.all().getFirst();
-        assertThat(mount.model()).isEqualTo(EBONY);
-        assertThat(mount.level()).isEqualTo(1);
-        assertThat(mount.isStabledIn(PARK_MAP)).isTrue();
-        assertThat(riderConnection.received()).contains(new GameNotification.ItemRemoved(certificate.id()),
-                new GameNotification.MountChanged(new MountNotice.StableAdded(
-                        MountSheet.of(mount, catalog.experience()))));
-        assertThat(mounts.openPark(rider.id())).isInstanceOfSatisfying(ParkOpening.Opened.class,
-                opened -> assertThat(opened.stable()).extracting(MountSheet::mount).containsExactly(mount));
-        assertThat(mounts.openPark(beginner.id())).isInstanceOfSatisfying(ParkOpening.Opened.class,
-                opened -> assertThat(opened.stable()).as("each one sees only his mounts").isEmpty());
+        Mount stabled = mountRepository.findById(mount.id()).orElseThrow();
+        assertThat(stabled.isStabledIn(PARK_MAP)).isTrue();
+        assertThat(riderConnection.received()).contains(new GameNotification.ItemRemoved(certificate),
+                new GameNotification.MountChanged(new MountNotice.Left(MountPlace.CERTIFICATE, mount.id())),
+                new GameNotification.MountChanged(new MountNotice.Arrived(MountPlace.STABLE,
+                        MountSheet.of(stabled, catalog.experience()))), counts(1, 0, 0, 0));
+        assertThat(((ParkOpening.Opened) mounts.openPark(rider.id())).stable()).extracting(MountSheet::mount)
+                .containsExactly(stabled);
+        assertThat(((ParkOpening.Opened) mounts.openPark(beginner.id())).stable()).isEmpty();
     }
 
     @Test
     void aMountGoesBackIntoACertificateThatKeepsIt() {
         Mount mount = equipNewMount(rider);
         mountRepository.update(mount.named("Fulgur"));
-        assertThat(mounts.moveInPark(rider.id(), ParkMove.EQUIPPED_TO_STABLE, mount.id().value())).isTrue();
-        assertThat(mounts.moveInPark(rider.id(), ParkMove.STABLE_TO_CERTIFICATE, mount.id().value())).isTrue();
+        assertThat(mounts.move(rider.id(), MountPlace.EQUIPPED, MountPlace.CERTIFICATE, mount.id()))
+                .isEqualTo(MoveResult.MOVED);
 
         Item certificate = itemsOf(rider).getFirst();
         assertThat(certificate.template()).isEqualTo(EBONY_CERTIFICATE);
         assertThat(certificate.effects()).containsExactly(ItemEffect.fixed(995, (int) mount.id().value()));
         assertThat(mountRepository.findById(mount.id()).orElseThrow().place()).isEqualTo(MountPlace.CERTIFICATE);
 
-        // Le certificat passe à un autre joueur, qui retrouve la même dragodinde à son étable.
+        // Le certificat passe à un autre joueur, qui retrouve la même dragodinde.
         inventoryRepository.delete(certificate.id());
-        Item traded = inventoryRepository.add(beginner.id(), new ItemDraft(EBONY_CERTIFICATE, 1, Optional.empty(),
+        inventoryRepository.add(beginner.id(), new ItemDraft(EBONY_CERTIFICATE, 1, Optional.empty(),
                 certificate.effects()));
         mounts.openPark(beginner.id());
-        assertThat(mounts.moveInPark(beginner.id(), ParkMove.CERTIFICATE_TO_STABLE, traded.id().value())).isTrue();
+        assertThat(mounts.move(rider.id(), MountPlace.CERTIFICATE, MountPlace.STABLE, mount.id()))
+                .as("he no longer has the certificate").isEqualTo(MoveResult.REFUSED);
+        assertThat(mounts.move(beginner.id(), MountPlace.CERTIFICATE, MountPlace.STABLE, mount.id()))
+                .isEqualTo(MoveResult.MOVED);
         Mount received = mountRepository.findById(mount.id()).orElseThrow();
         assertThat(received.owner()).isEqualTo(beginner.id());
         assertThat(received.name()).isEqualTo("Fulgur");
@@ -188,19 +227,54 @@ class MountServiceTest {
     @Test
     void onlyOneMountIsEquippedAndOnlyItsOwnerTakesIt() {
         Mount first = equipNewMount(rider);
-        Item certificate = giveBlankCertificate(rider);
-        mounts.moveInPark(rider.id(), ParkMove.CERTIFICATE_TO_STABLE, certificate.id().value());
-        Mount second = mountRepository.all().getLast();
+        Mount second = certifyNewMount(rider);
+        mounts.move(rider.id(), MountPlace.CERTIFICATE, MountPlace.STABLE, second.id());
 
-        assertThat(mounts.moveInPark(rider.id(), ParkMove.STABLE_TO_EQUIPPED, second.id().value())).isFalse();
+        assertThat(mounts.move(rider.id(), MountPlace.STABLE, MountPlace.EQUIPPED, second.id()))
+                .isEqualTo(MoveResult.ALREADY_EQUIPPED);
         mounts.openPark(beginner.id());
-        assertThat(mounts.moveInPark(beginner.id(), ParkMove.STABLE_TO_EQUIPPED, second.id().value())).isFalse();
-        assertThat(mounts.moveInPark(beginner.id(), ParkMove.EQUIPPED_TO_STABLE, first.id().value())).isFalse();
+        assertThat(mounts.move(beginner.id(), MountPlace.STABLE, MountPlace.EQUIPPED, second.id()))
+                .isEqualTo(MoveResult.REFUSED);
+        assertThat(mounts.move(beginner.id(), MountPlace.EQUIPPED, MountPlace.STABLE, first.id()))
+                .isEqualTo(MoveResult.REFUSED);
         assertThat(riderConnection.received()).contains(new GameNotification.MountChanged(new MountNotice.Equipped(
                 MountSheet.of(first, catalog.experience()))));
 
         mounts.leavePark(rider.id());
-        assertThat(mounts.moveInPark(rider.id(), ParkMove.EQUIPPED_TO_STABLE, first.id().value())).isFalse();
+        assertThat(mounts.move(rider.id(), MountPlace.EQUIPPED, MountPlace.STABLE, first.id()))
+                .isEqualTo(MoveResult.REFUSED);
+    }
+
+    @Test
+    void aStoredMountCanBeRenamedOrFreed() {
+        Mount mount = certifyNewMount(rider);
+        riderConnection.received().clear();
+
+        assertThat(mounts.renameIn(rider.id(), MountPlace.CERTIFICATE, mount.id(), "Foudre")).isTrue();
+        Mount renamed = mountRepository.findById(mount.id()).orElseThrow();
+        assertThat(renamed.name()).isEqualTo("Foudre");
+        assertThat(riderConnection.received()).endsWith(
+                new GameNotification.MountChanged(new MountNotice.Left(MountPlace.CERTIFICATE, mount.id())),
+                new GameNotification.MountChanged(new MountNotice.Arrived(MountPlace.CERTIFICATE,
+                        MountSheet.of(renamed, catalog.experience()))));
+        assertThat(mounts.renameIn(rider.id(), MountPlace.STABLE, mount.id(), "Autre")).isFalse();
+        assertThat(mounts.freeIn(rider.id(), MountPlace.STABLE, mount.id())).isFalse();
+
+        assertThat(mounts.freeIn(rider.id(), MountPlace.CERTIFICATE, mount.id())).isTrue();
+        assertThat(mountRepository.all()).isEmpty();
+        assertThat(itemsOf(rider)).as("its certificate goes with it").isEmpty();
+        assertThat(riderConnection.received()).endsWith(counts(0, 0, 0, 0));
+    }
+
+    @Test
+    void certificatesInTheBankAndOnSaleAreCounted() {
+        bank.add(rider.accountId(), new ItemDraft(EBONY_CERTIFICATE, 2, Optional.empty(), List.of()));
+        auctions.add(new AuctionListing(0, 4287, rider.accountId(), EBONY_CERTIFICATE, List.of(), LotSize.ONE, 100,
+                Instant.EPOCH));
+        giveBlankCertificate(rider);
+
+        assertThat(((ParkOpening.Opened) mounts.openPark(rider.id())).counts())
+                .isEqualTo(new MountStorageCounts(0, 5, 1, 2, 1));
     }
 
     @Test
@@ -250,7 +324,8 @@ class MountServiceTest {
         Mount mount = equipNewMount(rider);
         mounts.toggleRide(rider.id());
 
-        assertThat(mounts.moveInPark(rider.id(), ParkMove.EQUIPPED_TO_STABLE, mount.id().value())).isTrue();
+        assertThat(mounts.move(rider.id(), MountPlace.EQUIPPED, MountPlace.STABLE, mount.id()))
+                .isEqualTo(MoveResult.MOVED);
 
         assertThat(presence.find(rider.id()).orElseThrow().mount()).isEmpty();
         assertThat(mountRepository.findById(mount.id()).orElseThrow().ridden()).isFalse();

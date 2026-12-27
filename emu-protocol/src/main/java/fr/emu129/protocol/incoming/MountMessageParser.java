@@ -1,12 +1,12 @@
 package fr.emu129.protocol.incoming;
 
+import java.util.Optional;
 import java.util.Set;
 
-/** Lit les messages des dragodindes (Rd, Rn, Rr, Rx, Rf) et de l'étable (Er). */
+/** Lit les messages des dragodindes (Rd, Rn, Rr, Rx, Rf) et de l'étable (Efm, Efr, Eff). */
 final class MountMessageParser {
 
-    private static final Set<String> PREFIXES = Set.of("Rd", "Rn", "Rr", "Rx", "Rf", "Er");
-    private static final String PARK_MOVES = "Ccgp";
+    private static final Set<String> PREFIXES = Set.of("Rd", "Rn", "Rr", "Rx", "Rf", "Ef");
 
     private MountMessageParser() {
     }
@@ -26,18 +26,31 @@ final class MountMessageParser {
                     .<ClientMessage>map(GameRequest.MountRequest.ExperienceShare::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "percent is not a number"));
             case "Rf" -> new GameRequest.MountRequest.Free();
-            case "Er" -> parseParkMove(raw, body);
+            case "Ef" -> parseStorage(raw, body);
             default -> new ClientMessage.Unknown(raw);
         };
     }
 
-    /** Er action id, par exemple ErC12 ou Erg3. */
-    private static ClientMessage parseParkMove(String raw, String body) {
-        if (body.length() < 2 || PARK_MOVES.indexOf(body.charAt(0)) < 0) {
-            return new ClientMessage.Malformed(raw, "expected C, c, g or p then an id");
+    /** Efm départ|arrivée|id, Efr lieu|id|nom ou Eff lieu|id. */
+    private static ClientMessage parseStorage(String raw, String body) {
+        String[] fields = body.isEmpty() ? new String[0] : body.substring(1).split("\\|", 3);
+        if (fields.length < 2) {
+            return new ClientMessage.Malformed(raw, "expected a place and a mount id");
         }
-        return Numbers.parseLong(body.substring(1))
-                .<ClientMessage>map(id -> new GameRequest.MountRequest.ParkMove(body.charAt(0), id))
-                .orElseGet(() -> new ClientMessage.Malformed(raw, "id is not a number"));
+        Optional<Integer> place = Numbers.parseInt(fields[0]);
+        Optional<Long> mountId = Numbers.parseLong(fields[fields.length == 3 && body.charAt(0) == 'm' ? 2 : 1]);
+        Optional<Integer> target = Numbers.parseInt(fields[1]);
+        if (place.isEmpty() || mountId.isEmpty()) {
+            return new ClientMessage.Malformed(raw, "place or mount id is not a number");
+        }
+        return switch (body.charAt(0)) {
+            case 'm' -> target.filter(to -> fields.length == 3)
+                    .<ClientMessage>map(to -> new GameRequest.MountRequest.Move(place.get(), to, mountId.get()))
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "expected two places and a mount id"));
+            case 'r' -> new GameRequest.MountRequest.RenameIn(place.get(), mountId.get(),
+                    fields.length == 3 ? fields[2] : "");
+            case 'f' -> new GameRequest.MountRequest.FreeIn(place.get(), mountId.get());
+            default -> new ClientMessage.Unknown(raw);
+        };
     }
 }

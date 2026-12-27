@@ -1,6 +1,8 @@
 package fr.emu129.network.game;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.function.Predicate;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,6 +10,8 @@ import org.slf4j.LoggerFactory;
 import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.mount.MountId;
+import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.InGameResponse;
@@ -53,13 +57,19 @@ final class MountHandler {
     /** Compétence « Accéder » de la barrière d'un enclos. */
     void openPark() {
         switch (mounts.openPark(characterId)) {
-            case MountUseCase.ParkOpening.Opened opened -> sink.send(new MountResponse.ParkOpened(
-                    opened.stable().stream().map(MountMapper::toView).toList()));
+            case MountUseCase.ParkOpening.Opened opened -> {
+                sink.send(new MountResponse.ParkOpened(toViews(opened.stable()), toViews(opened.certified())));
+                sink.send(MountMapper.toCounts(opened.counts()));
+            }
             case MountUseCase.ParkOpening.Refused refused -> {
                 LOGGER.debug("Mount park refused to {}: {}", characterId.value(), refused.reason());
                 sink.send(new InGameResponse.ExchangeClosed(false));
             }
         }
+    }
+
+    private static List<MountResponse.MountView> toViews(List<MountSheet> sheets) {
+        return sheets.stream().map(MountMapper::toView).toList();
     }
 
     void leavePark() {
@@ -83,17 +93,33 @@ final class MountHandler {
             case GameRequest.MountRequest.ExperienceShare share ->
                     mounts.changeExperienceShare(characterId, share.percent());
             case GameRequest.MountRequest.Free free -> mounts.free(characterId);
-            case GameRequest.MountRequest.ParkMove move -> {
-                MountUseCase.ParkMove kind = switch (move.action()) {
-                    case 'C' -> MountUseCase.ParkMove.CERTIFICATE_TO_STABLE;
-                    case 'c' -> MountUseCase.ParkMove.STABLE_TO_CERTIFICATE;
-                    case 'g' -> MountUseCase.ParkMove.STABLE_TO_EQUIPPED;
-                    default -> MountUseCase.ParkMove.EQUIPPED_TO_STABLE;
-                };
-                if (!mounts.moveInPark(characterId, kind, move.id())) {
-                    LOGGER.debug("Mount park move {} {} of {} refused", move.action(), move.id(), characterId.value());
-                }
-            }
+            case GameRequest.MountRequest.Move move -> move(move);
+            case GameRequest.MountRequest.RenameIn rename -> report(rename, inPlace(rename.place(), rename.mountId(),
+                    place -> mounts.renameIn(characterId, place, new MountId(rename.mountId()), rename.name())));
+            case GameRequest.MountRequest.FreeIn free -> report(free, inPlace(free.place(), free.mountId(),
+                    place -> mounts.freeIn(characterId, place, new MountId(free.mountId()))));
+        }
+    }
+
+    private void move(GameRequest.MountRequest.Move move) {
+        MountUseCase.MoveResult result = MountMapper.toPlace(move.to())
+                .filter(to -> move.mountId() > 0)
+                .flatMap(to -> MountMapper.toPlace(move.from()).map(from ->
+                        mounts.move(characterId, from, to, new MountId(move.mountId()))))
+                .orElse(MountUseCase.MoveResult.REFUSED);
+        if (result == MountUseCase.MoveResult.ALREADY_EQUIPPED) {
+            sink.send(new MountResponse.AlreadyEquipped());
+        }
+        report(move, result == MountUseCase.MoveResult.MOVED);
+    }
+
+    private static boolean inPlace(int place, long mountId, Predicate<MountPlace> action) {
+        return mountId > 0 && MountMapper.toPlace(place).filter(action).isPresent();
+    }
+
+    private void report(GameRequest.MountRequest request, boolean accepted) {
+        if (!accepted) {
+            LOGGER.debug("Mount request of {} refused: {}", characterId.value(), request);
         }
     }
 }

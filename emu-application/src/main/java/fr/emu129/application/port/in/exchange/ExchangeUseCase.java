@@ -34,6 +34,14 @@ public interface ExchangeUseCase {
      */
     boolean openPetResurrection(CharacterId characterId, int npcActorId);
 
+    /**
+     * Ouvre la table de troc de ce PNJ : dès que le joueur y a posé le compte exact, le PNJ montre ce qu'il donne en
+     * échange, et le joueur n'a plus qu'à valider.
+     *
+     * @return faux si ce PNJ n'est pas là, n'échange rien, ou si le joueur est occupé
+     */
+    boolean openBarter(CharacterId characterId, int npcActorId);
+
     /** Propose un échange à un joueur de la même carte ; les deux joueurs sont prévenus. */
     TradeRequest requestTrade(CharacterId characterId, long targetId);
 

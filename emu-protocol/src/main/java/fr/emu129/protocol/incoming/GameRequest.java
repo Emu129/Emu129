@@ -338,6 +338,8 @@ public sealed interface GameRequest extends ClientMessage {
 
         public static final int NPC_SHOP = 0;
         public static final int PLAYER_TRADE = 1;
+        /** « Échanger », dans le menu d'un PNJ : troquer des objets contre d'autres. */
+        public static final int NPC_BARTER = 2;
         /** « Acheter » à l'étal d'un marchand. */
         public static final int MERCHANT = 4;
         /** « Organiser mon magasin » : sans cible. */
@@ -354,6 +356,8 @@ public sealed interface GameRequest extends ClientMessage {
         public static final int MOUNT_BAG = 15;
         /** « Ressusciter un familier », dans le menu d'un PNJ. */
         public static final int PET_RESURRECTION = 17;
+        /** « Échanger une monture », dans le menu d'un PNJ : son certificat contre un parchemin. */
+        public static final int MOUNT_BARTER = 18;
 
         public ExchangeRequest(int type, long targetId) {
             this(type, targetId, 0);

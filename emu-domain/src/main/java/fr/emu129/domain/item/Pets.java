@@ -28,8 +28,12 @@ public final class Pets {
     public static final int HEALING_POWDER = 2239;
     /** Poudre de résurrection : ramène un fantôme à la vie, auprès de ceux qui savent s'en servir. */
     public static final int RESURRECTION_POWDER = 8012;
-    /** Doro le Blak et Oshima, à qui le client propose « Ressusciter un familier ». */
-    private static final Set<Integer> RESURRECTION_NPCS = Set.of(1076, 753);
+    /**
+     * Doro le Blak et Oshima, à qui le client propose « Ressusciter un familier », et Oshimo, qui le fait par son
+     * échange contre une poudre d'Eniripsa.
+     */
+    private static final Map<Integer, Integer> RESURRECTION_NPCS = Map.of(1076, RESURRECTION_POWDER,
+            753, RESURRECTION_POWDER, 297, HEALING_POWDER);
 
     static final int MAX_LIFE = 10;
     /** Il faut trois repas pour gagner un cran de bonus. */
@@ -64,7 +68,12 @@ public final class Pets {
     }
 
     public static boolean resurrectsPets(int npcTemplateId) {
-        return RESURRECTION_NPCS.contains(npcTemplateId);
+        return RESURRECTION_NPCS.containsKey(npcTemplateId);
+    }
+
+    /** Modèle de la poudre que demande ce PNJ pour ressusciter un familier. */
+    public static int resurrectionPowder(int npcTemplateId) {
+        return RESURRECTION_NPCS.get(npcTemplateId);
     }
 
     public static int monsterOf(ItemEffect devoured) {

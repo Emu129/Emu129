@@ -606,6 +606,11 @@ final class InGameHandler {
                     sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                 }
             }
+            case GameRequest.ExchangeRequest.NPC_BARTER, GameRequest.ExchangeRequest.MOUNT_BARTER -> {
+                if (!useCases.exchange().openBarter(character.id(), (int) request.targetId())) {
+                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                }
+            }
             case GameRequest.ExchangeRequest.PET_RESURRECTION -> {
                 if (!useCases.exchange().openPetResurrection(character.id(), (int) request.targetId())) {
                     sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));

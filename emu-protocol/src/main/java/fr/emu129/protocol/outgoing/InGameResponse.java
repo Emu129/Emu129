@@ -847,6 +847,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** ECK2|PNJ : la table de troc d'un PNJ s'ouvre. */
+    record BarterOpened(int npcActorId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ECK2|" + npcActorId;
+        }
+    }
+
     /** ECK9|PNJ : la table où un PNJ ressuscite un familier s'ouvre. */
     record PetResurrectionOpened(int npcActorId) implements InGameResponse {
         @Override

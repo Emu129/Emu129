@@ -13,11 +13,13 @@ import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.npc.NpcBarter;
 
 public final class InMemoryItemTemplates implements ItemTemplateRepository {
 
     private final Map<Integer, ItemTemplate> templates = new TreeMap<>();
     private final Map<Integer, List<ItemTemplate>> sales = new HashMap<>();
+    private final Map<Integer, List<NpcBarter>> barters = new HashMap<>();
     private final Map<Integer, ItemSet> sets = new TreeMap<>();
     private final Map<Integer, List<UseAction>> useActions = new HashMap<>();
     private final Set<Integer> cosmetics = new HashSet<>();
@@ -97,6 +99,17 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     @Override
     public List<ItemTemplate> findSoldBy(int npcTemplateId) {
         return List.copyOf(sales.getOrDefault(npcTemplateId, List.of()));
+    }
+
+    /** Pour préparer un test : ce PNJ propose ces trocs. */
+    public InMemoryItemTemplates barter(int npcTemplateId, NpcBarter... offered) {
+        barters.put(npcTemplateId, List.of(offered));
+        return this;
+    }
+
+    @Override
+    public List<NpcBarter> findBartersOf(int npcTemplateId) {
+        return barters.getOrDefault(npcTemplateId, List.of());
     }
 
     @Override

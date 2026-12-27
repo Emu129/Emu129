@@ -29,6 +29,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.PetDiet;
 import fr.emu129.domain.item.PetFood;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.npc.NpcBarter;
 
 /**
  * Modèles d'objets de la base monde, avec leur panoplie, gardés en mémoire une fois lus : ils ne changent pas en
@@ -67,6 +68,22 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 Integer.class, npcTemplateId);
         Map<Integer, ItemTemplate> found = findByIds(ids);
         return ids.stream().map(found::get).filter(Objects::nonNull).toList();
+    }
+
+    @Override
+    public List<NpcBarter> findBartersOf(int npcTemplateId) {
+        Map<Integer, Map<Integer, Integer>> costs = new HashMap<>();
+        jdbc.query("""
+                SELECT c.position, c.item_template_id, c.quantity FROM npc_barter_costs c
+                WHERE c.npc_template_id = ?""", row -> {
+            costs.computeIfAbsent(row.getInt("position"), barter -> new HashMap<>())
+                    .put(row.getInt("item_template_id"), row.getInt("quantity"));
+        }, npcTemplateId);
+        return jdbc.query("""
+                        SELECT position, item_template_id, quantity FROM npc_barters
+                        WHERE npc_template_id = ? ORDER BY position""",
+                (row, rowNumber) -> new NpcBarter(row.getInt("item_template_id"), row.getInt("quantity"),
+                        costs.getOrDefault(row.getInt("position"), Map.of())), npcTemplateId);
     }
 
     @Override

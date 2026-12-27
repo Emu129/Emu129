@@ -24,6 +24,10 @@ public final class Pets {
     /** Monstres dévorés, par espèce. Rangé comme un bonus de sort : l'espèce, puis l'espèce plus le nombre. */
     public static final int DEVOURED_EFFECT = 717;
 
+    /** « Capacités accrues » : une potion Eupéoh lui permet de dépasser d'un dixième ses maximums. */
+    public static final int ENHANCED_EFFECT = 940;
+    private static final int ENHANCED_PERCENT = 110;
+
     /** Poudre d'Eniripsa : rend un point de vie au familier porté. */
     public static final int HEALING_POWDER = 2239;
     /** Poudre de résurrection : ramène un fantôme à la vie, auprès de ceux qui savent s'en servir. */
@@ -119,6 +123,27 @@ public final class Pets {
         List<InventoryChange> changes = new ArrayList<>(inventory.remove(foodId, 1).orElseThrow());
         changes.addAll(state.changes(templates));
         return Optional.of(new Outcome(changes, state.reactions));
+    }
+
+    /** Le familier porté est de cette espèce, et n'a pas encore reçu sa dose d'Eupéoh. */
+    public static boolean canBeEnhanced(Inventory inventory, int petTemplateId) {
+        return worn(inventory).filter(pet -> pet.template().id() == petTemplateId && !enhanced(pet.effects()))
+                .isPresent();
+    }
+
+    /** Donne sa dose d'Eupéoh au familier porté : ses maximums montent d'un dixième, pour toujours. */
+    public static List<InventoryChange> enhance(Inventory inventory, int petTemplateId) {
+        if (!canBeEnhanced(inventory, petTemplateId)) {
+            return List.of();
+        }
+        Item pet = worn(inventory).orElseThrow();
+        List<ItemEffect> effects = new ArrayList<>(pet.effects());
+        effects.add(ItemEffect.fixed(ENHANCED_EFFECT, 1));
+        return List.of(new InventoryChange.EffectsChanged(pet.id(), effects));
+    }
+
+    private static boolean enhanced(List<ItemEffect> effects) {
+        return effects.stream().anyMatch(effect -> effect.effectId() == ENHANCED_EFFECT);
     }
 
     /** Le familier porté dévore l'âme des monstres vaincus, s'il aime ces espèces. */
@@ -295,16 +320,20 @@ public final class Pets {
 
         /** Monte un bonus de quelques crans, sans dépasser son maximum ni la puissance du familier. */
         private void strengthen(int effectId, int steps) {
-            int room = diet.power() - effects.stream().filter(effect -> diet.raises(effect.effectId()))
+            int room = raised(diet.power()) - effects.stream().filter(effect -> diet.raises(effect.effectId()))
                     .mapToInt(effect -> effect.min() * PetDiet.weightOf(effect.effectId())).sum();
             int current = value(effects, effectId).orElse(0);
             int highest = item.template().effects().stream().filter(effect -> effect.effectId() == effectId)
-                    .mapToInt(ItemEffect::max).findFirst().orElse(Integer.MAX_VALUE);
+                    .mapToInt(effect -> raised(effect.max())).findFirst().orElse(Integer.MAX_VALUE);
             int gained = Math.min(steps * PetDiet.gainOf(effectId),
                     Math.min(highest - current, room / PetDiet.weightOf(effectId)));
             if (gained > 0) {
                 set(ItemEffect.fixed(effectId, current + gained));
             }
+        }
+
+        private int raised(int highest) {
+            return enhanced(effects) ? highest * ENHANCED_PERCENT / 100 : highest;
         }
 
         /** Il perd un cran de son bonus le plus haut. */

@@ -502,6 +502,10 @@ public sealed interface GameNotification {
         }
     }
 
+    /** La table du chanil s'ouvre. */
+    record KennelOpened(int npcActorId) implements GameNotification {
+    }
+
     /** Message du serveur au seul joueur, dans son tchat. */
     record Information(String text) implements GameNotification {
         public Information {

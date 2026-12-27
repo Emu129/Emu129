@@ -492,6 +492,11 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public boolean openKennel(CharacterId characterId, int npcActorId) {
+                        return false;
+                    }
+
+                    @Override
                     public boolean openPetResurrection(CharacterId characterId, int npcActorId) {
                         return false;
                     }

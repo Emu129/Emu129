@@ -375,6 +375,7 @@ public sealed interface GameRequest extends ClientMessage {
         /** Inventaire de la dragodinde équipée : sans cible. */
         public static final int MOUNT_BAG = 15;
         /** « Ressusciter un familier », dans le menu d'un PNJ. */
+        public static final int KENNEL = 9;
         public static final int PET_RESURRECTION = 17;
         /** « Échanger une monture », dans le menu d'un PNJ : son certificat contre un parchemin. */
         public static final int MOUNT_BARTER = 18;

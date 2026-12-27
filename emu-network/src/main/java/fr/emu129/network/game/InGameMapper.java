@@ -16,6 +16,8 @@ import java.util.stream.Collectors;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.domain.alignment.Allegiance;
+import fr.emu129.domain.alignment.HonourGrades;
 import fr.emu129.domain.auction.AuctionLine;
 import fr.emu129.domain.auction.AuctionListing;
 import fr.emu129.domain.auction.LotSize;
@@ -31,17 +33,18 @@ import fr.emu129.domain.character.Title;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Element;
+import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.ItemTemplate;
-import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Pets;
+import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.job.JobProgress;
@@ -79,7 +82,6 @@ final class InGameMapper {
     /** Symbole du canal général, en entrée comme dans la liste des canaux. */
     private static final int DEFAULT_COLOR = -1;
     private static final int DEFAULT_SCALE = 100;
-    private static final int NEUTRAL = 0;
 
     private InGameMapper() {
     }
@@ -119,13 +121,14 @@ final class InGameMapper {
                 character.name().value(), character.breed().id(),
                 alive ? actor.appearance().morph().orElse(character.skin()) : AfterlifeMapper.skin(character),
                 actor.appearance().scale(),
-                character.gender().id(), NEUTRAL, character.level().value(), rgb(character.colors().primary()),
-                rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
+                character.gender().id(), character.allegiance().alignment().id(), character.level().value(),
+                rgb(character.colors().primary()), rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
                 toAccessories(actor.accessories()), mount.map(MountLook::modelId).orElse(0),
                 actor.title().map(InGameMapper::toTitle).orElse(""),
                 mount.map(MountLook::chameleon).orElse(false),
                 AfterlifeMapper.visibleRestrictions(character.energy().state()),
-                actor.accessories().follower().orElse(0), actor.guild().map(GuildMapper::toBadge));
+                actor.accessories().follower().orElse(0), actor.guild().map(GuildMapper::toBadge),
+                character.allegiance().shownGrade(), character.allegiance().isDisgraced());
     }
 
     static MerchantView toMerchant(MapActor actor) {
@@ -196,11 +199,13 @@ final class InGameMapper {
                 PlayerCharacter character = player.character();
                 yield new PlayerFighterView(fighter.cellId(), orientation, fighter.id(), character.name().value(),
                         character.breed().id(), character.skin(), DEFAULT_SCALE, character.gender().id(),
-                        fighter.level(), NEUTRAL, rgb(character.colors().primary()),
-                        rgb(character.colors().secondary()), rgb(character.colors().tertiary()),
+                        fighter.level(), character.allegiance().alignment().id(),
+                        rgb(character.colors().primary()), rgb(character.colors().secondary()),
+                        rgb(character.colors().tertiary()),
                         toAccessories(player.accessories()), stats,
                         player.mount().map(MountLook::modelId).orElse(0),
-                        player.mount().map(MountLook::chameleon).orElse(false));
+                        player.mount().map(MountLook::chameleon).orElse(false),
+                        character.allegiance().shownGrade());
             }
             case Combatant.Monster monster -> new MonsterFighterView(fighter.cellId(), orientation, fighter.id(),
                     monster.monster().id(), monster.monster().gfxId(), DEFAULT_SCALE, monster.grade(),
@@ -224,17 +229,44 @@ final class InGameMapper {
 
     static InGameResponse.FightEnded.FightResultLine toResultLine(GameNotification.FightResult result) {
         Fighter fighter = result.fighter();
-        String name = switch (fighter.combatant()) {
-            case Combatant.Player player -> player.character().name().value();
-            case Combatant.Monster monster -> String.valueOf(monster.monster().id());
-        };
-        return new InGameResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), name, fighter.level(),
+        return new InGameResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), nameOf(fighter), fighter.level(),
                 fighter.dead(), result.experienceFloor(), result.experience(), result.experienceCeiling(),
                 result.reward().experience(), result.reward().guildExperience(), result.reward().mountExperience(),
                 result.reward().sortedItems().stream()
                         .map(item -> item.getKey() + "~" + item.getValue())
                         .collect(Collectors.joining(",")),
                 result.reward().kamas(), fighter.combatant().gfxId(), result.experienceLocked());
+    }
+
+    /** Le tableau de fin d'une agression montre l'honneur ; celui des autres combats, l'expérience. */
+    static InGameResponse toFightEnd(GameNotification.FightEnded ended) {
+        if (ended.type() != FightType.AGGRESSION) {
+            return new InGameResponse.FightEnded(ended.durationMillis(), ended.starBonus(), ended.rounds(),
+                    ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList());
+        }
+        return new InGameResponse.AggressionEnded(ended.durationMillis(), ended.rounds(), ended.initiatorId(),
+                ended.results().stream().map(InGameMapper::toHonourLine).toList());
+    }
+
+    private static InGameResponse.AggressionEnded.Line toHonourLine(GameNotification.FightResult result) {
+        Fighter fighter = result.fighter();
+        GameNotification.HonourResult honour = result.honour()
+                .orElse(new GameNotification.HonourResult(Allegiance.NEUTRAL, 0, 0));
+        Allegiance after = honour.after();
+        int grade = after.grade();
+        return new InGameResponse.AggressionEnded.Line(result.winner(), fighter.id(), nameOf(fighter),
+                fighter.level(), fighter.dead(), grade > 0 ? HonourGrades.floorOf(grade) : 0, after.honour(),
+                grade > 0 ? HonourGrades.ceilingOf(grade) : 0, honour.honourWon(), grade, after.disgrace(),
+                honour.disgraceWon(), result.experienceFloor(), result.experience(), result.experienceCeiling(),
+                fighter.combatant().gfxId(), result.experienceLocked(), after.alignment().id());
+    }
+
+    /** Un joueur par son nom, un monstre par son numéro. */
+    private static String nameOf(Fighter fighter) {
+        return switch (fighter.combatant()) {
+            case Combatant.Player player -> player.character().name().value();
+            case Combatant.Monster monster -> String.valueOf(monster.monster().id());
+        };
     }
 
     static ItemView.Accessories toAccessories(Accessories accessories) {
@@ -333,7 +365,12 @@ final class InGameMapper {
                 character.progress().spellPoints(), characteristics.life(), characteristics.maxLife(),
                 character.energy().points(), Energy.MAX, characteristics.initiative(), characteristics.prospection(),
                 toLines(characteristics.base()), scrolledLines(character.baseCharacteristics()),
-                toLines(characteristics.equipment()));
+                toLines(characteristics.equipment()), toLine(character.allegiance()));
+    }
+
+    private static CharacteristicsSheet.AllegianceLine toLine(Allegiance allegiance) {
+        return new CharacteristicsSheet.AllegianceLine(allegiance.alignment().id(), allegiance.level(),
+                allegiance.grade(), allegiance.honour(), allegiance.disgrace(), allegiance.wingsShown());
     }
 
     /** Chaque ligne de la fiche porte le nom de la caractéristique qu'elle affiche. */

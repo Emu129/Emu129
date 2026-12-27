@@ -1,7 +1,10 @@
 package fr.emu129.domain.npc;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+
+import fr.emu129.domain.item.ItemConditions;
 
 /**
  * Question posée par un PNJ. Le texte est dans le fichier lang « dialog » du client : le serveur n'envoie
@@ -9,12 +12,33 @@ import java.util.Objects;
  *
  * @param parameters valeurs à insérer, dans l'ordre
  * @param answers    réponses proposées au joueur
+ * @param conditions ce qu'il faut remplir pour se voir proposer une réponse, par réponse ; absente, elle s'adresse à tous
+ * @param redirects  questions posées à la place de celle-ci, la première dont le joueur remplit les conditions
  */
-public record NpcQuestion(int id, List<DialogParameter> parameters, List<Integer> answers) {
+public record NpcQuestion(int id, List<DialogParameter> parameters, List<Integer> answers,
+                          Map<Integer, ItemConditions> conditions, List<Redirect> redirects) {
 
     public NpcQuestion {
         parameters = List.copyOf(parameters);
         answers = List.copyOf(answers);
+        conditions = Map.copyOf(conditions);
+        redirects = List.copyOf(redirects);
+    }
+
+    /** Question posée telle quelle à tous. */
+    public NpcQuestion(int id, List<DialogParameter> parameters, List<Integer> answers) {
+        this(id, parameters, answers, Map.of(), List.of());
+    }
+
+    /** @param questionId question posée à qui remplit ces conditions */
+    public record Redirect(ItemConditions conditions, int questionId) {
+        public Redirect {
+            Objects.requireNonNull(conditions, "conditions");
+        }
+    }
+
+    public ItemConditions conditionsOf(int answerId) {
+        return conditions.getOrDefault(answerId, ItemConditions.NONE);
     }
 
     /**

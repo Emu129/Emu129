@@ -106,6 +106,11 @@ public final class GameMessageParser {
             case "fS" -> new GameRequest.SpectatorsToggle();
             case "GQ" -> new GameRequest.FightLeave();
             case "GF" -> new GameRequest.SoulRelease();
+            case "GP" -> switch (body) {
+                case "*" -> new GameRequest.WingsLossQuery();
+                case "+", "-" -> new GameRequest.WingsToggle(body.equals("+"));
+                default -> new ClientMessage.Malformed(raw, "expected *, + or -");
+            };
             case "FL" -> new GameRequest.ContactList(GameRequest.ContactListKind.FRIENDS);
             case "iL" -> new GameRequest.ContactList(GameRequest.ContactListKind.ENEMIES);
             case "FA" -> contactName(raw, body, name -> new GameRequest.ContactAddition(

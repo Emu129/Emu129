@@ -42,6 +42,10 @@ final class RunningFight {
     /** Joueurs qui regardent sans combattre, dans l'ordre de leur arrivée. */
     private final Set<CharacterId> spectators = new LinkedHashSet<>();
     private boolean closedToSpectators;
+    /** Agression entre ennemis aux ailes déployées. */
+    private boolean honourAtStake;
+    /** Énergie que les vaincus perdent en plus de l'ordinaire. */
+    private int extraEnergyLoss;
 
     RunningFight(Fight fight, GameMap map, FightGrid grid, long initiatorId, Instant startedAt) {
         this.fight = fight;
@@ -89,6 +93,22 @@ final class RunningFight {
 
     void starBonus(int bonus) {
         starBonus = bonus;
+    }
+
+    boolean honourAtStake() {
+        return honourAtStake;
+    }
+
+    void honourAtStake(boolean atStake) {
+        honourAtStake = atStake;
+    }
+
+    int extraEnergyLoss() {
+        return extraEnergyLoss;
+    }
+
+    void extraEnergyLoss(int points) {
+        extraEnergyLoss = points;
     }
 
     Optional<FightChallenges> challenges() {

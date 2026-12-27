@@ -14,7 +14,9 @@ import java.util.OptionalInt;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.NpcRepository;
+import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
@@ -88,13 +90,25 @@ public final class JdbcNpcRepository implements NpcRepository {
         List<Integer> answers = jdbc.query(
                 "SELECT answer_id FROM dialog_question_answers WHERE question_id = ? ORDER BY position",
                 (row, rowNumber) -> row.getInt("answer_id"), id);
-        return Optional.of(new NpcQuestion(id, parameters, answers));
+        Map<Integer, ItemConditions> conditions = new HashMap<>();
+        jdbc.query("""
+                SELECT c.answer_id, c.expression FROM dialog_answer_conditions c
+                JOIN dialog_question_answers a ON a.answer_id = c.answer_id WHERE a.question_id = ?""",
+                row -> {
+                    conditions.put(row.getInt("answer_id"), ItemConditions.parse(row.getString("expression")));
+                }, id);
+        List<NpcQuestion.Redirect> redirects = jdbc.query("""
+                SELECT expression, target_question_id FROM dialog_question_redirects
+                WHERE question_id = ? ORDER BY position""",
+                (row, rowNumber) -> new NpcQuestion.Redirect(ItemConditions.parse(row.getString("expression")),
+                        row.getInt("target_question_id")), id);
+        return Optional.of(new NpcQuestion(id, parameters, answers, conditions, redirects));
     }
 
     /**
      * Le métier appris d'abord, pour ne rien prendre à qui ne peut pas l'apprendre, puis le prix de la réponse, ses dons
-     * (objets, kamas, expérience, sort, lieu indiqué), ses effets de quête, le service rendu (coffre en banque), puis
-     * ses autres effets.
+     * (objets, kamas, camp rejoint, expérience, sort, lieu indiqué), ses effets de quête, le service rendu (coffre en
+     * banque), puis ses autres effets.
      */
     @Override
     public Optional<NpcAnswer> findAnswer(int id) {
@@ -112,6 +126,9 @@ public final class JdbcNpcRepository implements NpcRepository {
                             : new AnswerAction.GiveKamas(kamas);
                 },
                 id));
+        actions.addAll(jdbc.query("SELECT alignment FROM dialog_answer_alignments WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.JoinAlignment(
+                        Alignment.fromId(row.getInt("alignment")).orElseThrow()), id));
         actions.addAll(jdbc.query("SELECT experience FROM dialog_answer_experience WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.GiveExperience(row.getLong("experience")), id));
         actions.addAll(jdbc.query("SELECT spell_id FROM dialog_answer_spells WHERE answer_id = ?",

@@ -25,11 +25,27 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
-    /** ZS : alignement du personnage. */
+    /** ZS : sa place dans son camp (numéro de spécialisation, 0 pour un neutre). */
     record Alignment(int alignment) implements InGameResponse {
         @Override
         public String encode() {
             return "ZS" + alignment;
+        }
+    }
+
+    /** ZC : sa place dans son camp vient de changer ; le client l'annonce dans une fenêtre. */
+    record SpecializationChanged(int specializationId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "ZC" + specializationId;
+        }
+    }
+
+    /** GIP : honneur que coûterait de ranger ses ailes ; le client demande au joueur de confirmer. */
+    record WingsLoss(int honour) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GIP" + honour;
         }
     }
 
@@ -171,7 +187,7 @@ public sealed interface InGameResponse extends ServerMessage {
                     .append(s.experienceCeiling()).append('|')
                     .append(s.kamas()).append('|').append(s.characteristicPoints()).append('|')
                     .append(s.spellPoints()).append('|')
-                    .append("0~0,0,0,0,0,0|")
+                    .append(s.allegiance().encode()).append('|')
                     .append(s.life()).append(',').append(s.maxLife()).append('|')
                     .append(s.energy()).append(',').append(s.maxEnergy()).append('|')
                     .append(s.initiative()).append('|')
@@ -1804,6 +1820,48 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /**
+     * GE d'une agression : en-tête « durée;bonus;tours|initiateur|1| », puis une entrée par combattant : 2 (gagnant) ou
+     * 0 (perdant);id;nom;niveau;hors de combat;honneur du grade;honneur;honneur du grade suivant;honneur
+     * gagné;grade;déshonneur;déshonneur gagné;objets;kamas;expérience du niveau;expérience;expérience du niveau
+     * suivant;expérience gagnée;apparence;1;expérience verrouillée;alignement.
+     */
+    record AggressionEnded(long durationMillis, int rounds, long initiatorId, List<Line> lines)
+            implements InGameResponse {
+
+        public AggressionEnded {
+            lines = List.copyOf(lines);
+        }
+
+        @Override
+        public String encode() {
+            StringBuilder message = new StringBuilder("GE").append(durationMillis).append(";0;").append(rounds)
+                    .append('|').append(initiatorId).append("|1|");
+            for (Line line : lines) {
+                message.append(line.winner() ? '2' : '0').append(';').append(line.id()).append(';')
+                        .append(line.name()).append(';').append(line.level()).append(';')
+                        .append(line.dead() ? '1' : '0').append(';').append(line.honourFloor()).append(';')
+                        .append(line.honour()).append(';').append(line.honourCeiling()).append(';')
+                        .append(line.honourWon()).append(';').append(line.grade()).append(';')
+                        .append(line.disgrace()).append(';').append(line.disgraceWon()).append(";;0;")
+                        .append(line.experienceFloor()).append(';').append(line.experience()).append(';')
+                        .append(line.experienceCeiling()).append(";0;").append(line.gfxId()).append(";1;")
+                        .append(line.experienceLocked() ? '1' : '0').append(';').append(line.alignment()).append('|');
+            }
+            return message.toString();
+        }
+
+        /** @param grade 0 pour un neutre, dont le client ne montre pas l'honneur */
+        public record Line(boolean winner, long id, String name, int level, boolean dead, int honourFloor, int honour,
+                           int honourCeiling, int honourWon, int grade, int disgrace, int disgraceWon,
+                           long experienceFloor, long experience, long experienceCeiling, int gfxId,
+                           boolean experienceLocked, int alignment) {
+            public Line {
+                Objects.requireNonNull(name, "name");
+            }
+        }
+    }
+
     /** GV : le joueur quitte le combat avant la fin ; le client revient hors combat. */
     record FightLeft() implements InGameResponse {
         @Override
@@ -1980,7 +2038,8 @@ public sealed interface InGameResponse extends ServerMessage {
             flags = List.copyOf(flags);
         }
 
-        public record Flag(long leaderId, int cellId, boolean monsters) {
+        /** @param alignment camp de l'équipe dans une agression ; vide sinon */
+        public record Flag(long leaderId, int cellId, boolean monsters, OptionalInt alignment) {
         }
 
         @Override
@@ -1988,7 +2047,7 @@ public sealed interface InGameResponse extends ServerMessage {
             StringBuilder packet = new StringBuilder("Gc+").append(fightId).append(';').append(fightType);
             for (Flag flag : flags) {
                 packet.append('|').append(flag.leaderId()).append(';').append(flag.cellId()).append(';')
-                        .append(flag.monsters() ? 1 : 0).append(';').append(NO_ALIGNMENT);
+                        .append(flag.monsters() ? 1 : 0).append(';').append(flag.alignment().orElse(NO_ALIGNMENT));
             }
             return packet.toString();
         }

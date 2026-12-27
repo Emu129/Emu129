@@ -43,7 +43,12 @@ public record Energy(int points, LifeState state) {
 
     /** Après une défaite : dix points perdus par niveau. Un mort n'a plus rien à perdre. */
     public Energy afterDefeat(Level level) {
-        return isAlive() ? of(points - LOSS_PER_LEVEL * level.value()) : this;
+        return afterDefeat(level, 0);
+    }
+
+    /** @param extraLoss points perdus en plus, face à un ennemi qui a le don d'affaiblissement */
+    public Energy afterDefeat(Level level, int extraLoss) {
+        return isAlive() ? of(points - LOSS_PER_LEVEL * level.value() - extraLoss) : this;
     }
 
     /** Sans dépasser le maximum. L'énergie ne revient pas à un mort. */

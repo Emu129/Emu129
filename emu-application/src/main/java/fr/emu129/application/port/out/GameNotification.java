@@ -8,6 +8,8 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
 
+import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristic;
@@ -430,6 +432,36 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Sa place dans son camp a changé ; 0 s'il est redevenu neutre. */
+    record SpecializationChanged(int specializationId) implements GameNotification {
+    }
+
+    /**
+     * Ce qui vient de changer dans son honneur, son déshonneur ou son niveau d'alignement.
+     *
+     * @param values nombres à dire au joueur, dans l'ordre du message
+     */
+    record AllegianceChanged(Event event, List<Integer> values) implements GameNotification {
+
+        public AllegianceChanged {
+            Objects.requireNonNull(event, "event");
+            values = List.copyOf(values);
+        }
+
+        public enum Event {
+            HONOUR_WON,
+            HONOUR_LOST,
+            /** Perdu pour avoir rangé ses ailes. */
+            HONOUR_GIVEN_UP,
+            GRADE_UP,
+            GRADE_DOWN,
+            DISGRACE_WON,
+            DISGRACE_REDEEMED,
+            /** Points gagnés, puis niveau atteint. */
+            LEVEL_RAISED
+        }
+    }
+
     /** Un personnage de la carte change d'allure (MORPH, SIZE) : tous le redessinent. */
     record AppearanceChanged(MapActor actor) implements GameNotification {
         public AppearanceChanged {
@@ -763,9 +795,10 @@ public sealed interface GameNotification {
      * @param starBonus   bonus en pour cent des étoiles du groupe vaincu (0 sans étoile)
      * @param rounds      nombre de tours joués
      */
-    record FightEnded(long durationMillis, int starBonus, int rounds, long initiatorId, List<FightResult> results)
-            implements GameNotification {
+    record FightEnded(long durationMillis, int starBonus, int rounds, long initiatorId, FightType type,
+                      List<FightResult> results) implements GameNotification {
         public FightEnded {
+            Objects.requireNonNull(type, "type");
             results = List.copyOf(results);
         }
     }
@@ -803,12 +836,28 @@ public sealed interface GameNotification {
      * @param experienceCeiling pour un joueur, expérience du niveau suivant (0 pour un monstre)
      * @param experienceLocked  vrai pour un joueur qui a verrouillé son expérience
      * @param reward            ce qu'il a gagné (rien pour un perdant ou un monstre)
+     * @param honour            dans une agression, ce qu'elle change à son honneur
      */
     record FightResult(Fighter fighter, boolean winner, long experienceFloor, long experience,
-                       long experienceCeiling, boolean experienceLocked, FightRewards.Reward reward) {
+                       long experienceCeiling, boolean experienceLocked, FightRewards.Reward reward,
+                       Optional<HonourResult> honour) {
+
         public FightResult {
             Objects.requireNonNull(fighter, "fighter");
             Objects.requireNonNull(reward, "reward");
+            Objects.requireNonNull(honour, "honour");
+        }
+    }
+
+    /**
+     * Honneur et déshonneur d'un joueur après une agression.
+     *
+     * @param honourWon   honneur gagné, négatif s'il en a perdu
+     * @param disgraceWon déshonneur gagné, négatif s'il en a racheté
+     */
+    record HonourResult(Allegiance after, int honourWon, int disgraceWon) {
+        public HonourResult {
+            Objects.requireNonNull(after, "after");
         }
     }
 
@@ -948,9 +997,12 @@ public sealed interface GameNotification {
      *
      * @param leaderId identifiant à renvoyer pour rejoindre cette équipe
      * @param cellId   où sont plantées ses épées
+     * @param alignment camp de l'équipe dans une agression ; vide dans un autre combat
      */
-    record FightFlag(long leaderId, int cellId, boolean monsters, List<Fighter> members) {
+    record FightFlag(long leaderId, int cellId, boolean monsters, Optional<Alignment> alignment,
+                     List<Fighter> members) {
         public FightFlag {
+            Objects.requireNonNull(alignment, "alignment");
             members = List.copyOf(members);
         }
     }

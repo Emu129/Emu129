@@ -17,9 +17,14 @@ import java.util.Optional;
  *   <li>{@code PL} niveau, {@code PG} classe, {@code PS} sexe (0 homme, 1 femme), {@code PK} kamas,
  *       {@code PN} nom du personnage, {@code PO} possède l'objet (numéro de modèle) ;</li>
  *   <li>{@code Qa} : quête en cours ({@code Qa=166}), ou pas en cours ({@code Qa!166}) ;</li>
+ *   <li>{@code Ps} alignement (0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire), {@code Pa} niveau d'alignement,
+ *       {@code PP} grade affiché (0 ailes rangées), {@code Pg} don d'un ordre : {@code Pg=10} pour l'avoir,
+ *       {@code Pg>10,3} pour l'avoir au-dessus du niveau 3 ;</li>
+ *   <li>pour les dialogues seulement, et inconnus du client : {@code AG} grade même ailes rangées, {@code AD} jours
+ *       depuis son dernier changement de camp, {@code AM} cité qui compte le moins de citoyens ;</li>
  *   <li>{@code BI} : objet qu'on ne peut jamais porter.</li>
  * </ul>
- * Les critères qui portent sur ce que le serveur ne gère pas encore (métiers, alignement, étapes de quête, rang de
+ * Les critères qui portent sur ce que le serveur ne gère pas encore (métiers, étapes de quête, rang de
  * maître du jeu, mariage…) sont considérés comme remplis.
  */
 public final class ItemConditions {
@@ -114,6 +119,13 @@ public final class ItemConditions {
                 case "PN" -> compareName(subject.name());
                 case "PO" -> owns(subject);
                 case "Qa" -> questOngoing(subject);
+                case "Ps" -> compare(subject.allegiance().allegiance().alignment().id());
+                case "Pa" -> compare(subject.allegiance().allegiance().level());
+                case "PP" -> compare(subject.allegiance().allegiance().shownGrade());
+                case "Pg" -> hasFeat(subject);
+                case "AG" -> compare(subject.allegiance().allegiance().grade());
+                case "AD" -> compare(subject.allegiance().daysSinceChange());
+                case "AM" -> compare(subject.allegiance().minority().id());
                 default -> characteristic(subject);
             };
         }
@@ -166,6 +178,24 @@ public final class ItemConditions {
             };
         }
 
+        /** Pg=don, Pg!don, ou Pg&gt;don,niveau (et &lt;) : un don que le personnage n'a pas est au niveau 0. */
+        private boolean hasFeat(ConditionSubject subject) {
+            Optional<Long> featId = number();
+            if (featId.isEmpty()) {
+                return true;
+            }
+            int level = subject.allegiance().featLevel(featId.get().intValue());
+            String[] parts = value.split(",", 2);
+            long threshold = parts.length > 1 ? parse(parts[1]).orElse(0L) : 0;
+            return switch (operator) {
+                case '=' -> level > 0;
+                case '!' -> level == 0;
+                case '>' -> level > threshold;
+                case '<' -> level < threshold;
+                default -> true;
+            };
+        }
+
         private boolean compareName(String characterName) {
             String expected = value.strip();
             return switch (operator) {
@@ -193,9 +223,12 @@ public final class ItemConditions {
 
         /** Première valeur numérique ({@code PJ>2,20} : métier 2, niveau 20 ; seul le premier nombre compte ici). */
         private Optional<Long> number() {
-            String first = value.split(",", 2)[0].strip();
+            return parse(value.split(",", 2)[0]);
+        }
+
+        private static Optional<Long> parse(String text) {
             try {
-                return Optional.of(Long.parseLong(first));
+                return Optional.of(Long.parseLong(text.strip()));
             } catch (NumberFormatException e) {
                 return Optional.empty();
             }

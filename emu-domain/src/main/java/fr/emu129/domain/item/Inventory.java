@@ -198,7 +198,12 @@ public final class Inventory {
 
     /** Le personnage remplit-il les conditions de ce modèle, avec tout ce qu'il porte ? Pour utiliser un objet. */
     public boolean meetsConditions(ItemTemplate template, Wearer wearer) {
-        return template.conditions().isMetBy(subject(wearer, worn -> true));
+        return meetsConditions(template.conditions(), wearer);
+    }
+
+    /** Le personnage remplit-il ces conditions, avec tout ce qu'il porte ? */
+    public boolean meetsConditions(ItemConditions conditions, Wearer wearer) {
+        return conditions.isMetBy(subject(wearer, worn -> true));
     }
 
     /**

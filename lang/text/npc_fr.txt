@@ -800,6 +800,7 @@ N.d[287] = {n: "Tamiat", a: [3]};
 N.d[708] = {n: "Tanukouï San", a: [3]};
 N.d[181] = {n: "Tarazed", a: [3]};
 N.d[392] = {n: "Tarazed", a: [3]};
+N.d[183] = {n: "Oto Mustam", a: [3]};
 N.d[184] = {n: "Tarche", a: [3]};
 N.d[293] = {n: "Tavernier Alakarte", a: [1, 3]};
 N.d[292] = {n: "Tavernier Bagrutte", a: [1, 3]};

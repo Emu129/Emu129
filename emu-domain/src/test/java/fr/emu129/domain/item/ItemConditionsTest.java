@@ -8,6 +8,10 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.alignment.Allegiance;
+import fr.emu129.domain.alignment.AllegianceView;
+
 class ItemConditionsTest {
 
     private static final int CRA = 9;
@@ -71,11 +75,32 @@ class ItemConditionsTest {
         ConditionSubject subject = subject(CRA, Map.of(), Map.of());
 
         assertThat(ItemConditions.parse("BI=non équipable").isMetBy(subject)).isFalse();
-        assertThat(ItemConditions.parse("Ps=1&Pa>20").isMetBy(subject)).isTrue();
         assertThat(ItemConditions.parse("PJ>2,20|PJ>24,20").isMetBy(subject)).isTrue();
         assertThat(ItemConditions.parse("(PX=3)|(PX=4)").isMetBy(subject)).isTrue();
         assertThat(ItemConditions.parse("POX10055&POX10054").isMetBy(subject)).isTrue();
         assertThat(ItemConditions.parse("PL>59\r\n").expression()).isEqualTo("PL>59");
+    }
+
+    @Test
+    void alignmentCriteriaLookAtTheAllegiance() {
+        Allegiance knight = new Allegiance(Alignment.BONTA, 45, 1600, 0, true, 3);
+        ConditionSubject neutral = subject(CRA, Map.of(), Map.of());
+        ConditionSubject bontarian = aligned(new AllegianceView(knight, 5, Alignment.BRAKMAR));
+        ConditionSubject folded = aligned(AllegianceView.of(knight.hidingWings()));
+
+        assertThat(ItemConditions.parse("Ps=1&Pa>20").isMetBy(neutral)).isFalse();
+        assertThat(ItemConditions.parse("Ps=1&Pa>20").isMetBy(bontarian)).isTrue();
+        assertThat(ItemConditions.parse("Ps=2").isMetBy(bontarian)).isFalse();
+        assertThat(ItemConditions.parse("PP>2").isMetBy(bontarian)).isTrue();
+        assertThat(ItemConditions.parse("PP>2").isMetBy(folded)).as("folded wings").isFalse();
+        assertThat(ItemConditions.parse("AG=3").isMetBy(folded)).as("the clerk knows the grade").isTrue();
+        assertThat(ItemConditions.parse("AD<14&AM=2").isMetBy(bontarian)).isTrue();
+        assertThat(ItemConditions.parse("AD<14").isMetBy(folded)).isFalse();
+    }
+
+    private static ConditionSubject aligned(AllegianceView allegiance) {
+        Stats none = Stats.of(Map.of());
+        return new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(), allegiance);
     }
 
     @Test

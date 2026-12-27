@@ -4,20 +4,29 @@ import java.util.Objects;
 
 /**
  * Un personnage dans GM pendant un combat :
- * cellule;orientation;0;id;nom;classe;apparence^taille;genre;niveau;alignement,0,0,id;c1;c2;c3;équipement;
+ * cellule;orientation;0;id;nom;classe;apparence^taille;genre;niveau;alignement,0,grade,id;c1;c2;c3;équipement;
  * vie;PA;PM;neutre;terre;feu;eau;air;esquive PA;esquive PM;équipe;monture; (la monture : race de la
  * dragodinde chevauchée, vide à pied ; une caméléone ajoute les couleurs du personnage).
  */
 public record PlayerFighterView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                                 int genderId, int level, int alignment, int primaryColor, int secondaryColor,
                                 int tertiaryColor, ItemView.Accessories accessories, FighterStats stats,
-                                int mount, boolean chameleonMount)
+                                int mount, boolean chameleonMount, int grade)
         implements ActorView {
 
     public PlayerFighterView {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(accessories, "accessories");
         Objects.requireNonNull(stats, "stats");
+    }
+
+    /** Sans ailes. */
+    public PlayerFighterView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
+                             int genderId, int level, int alignment, int primaryColor, int secondaryColor,
+                             int tertiaryColor, ItemView.Accessories accessories, FighterStats stats, int mount,
+                             boolean chameleonMount) {
+        this(cellId, orientation, id, name, breedId, skin, scale, genderId, level, alignment, primaryColor,
+                secondaryColor, tertiaryColor, accessories, stats, mount, chameleonMount, 0);
     }
 
     /** Sur une dragodinde ordinaire. */
@@ -43,7 +52,7 @@ public record PlayerFighterView(int cellId, int orientation, long id, String nam
                 .append(';').append(skin).append('^').append(scale)
                 .append(';').append(genderId)
                 .append(';').append(level)
-                .append(';').append(alignment).append(",0,0,").append(id)
+                .append(';').append(alignment).append(",0,").append(grade).append(',').append(id)
                 .append(';').append(CharacterSummary.color(primaryColor))
                 .append(';').append(CharacterSummary.color(secondaryColor))
                 .append(';').append(CharacterSummary.color(tertiaryColor))

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
 
+import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.SummonedMonster;
 
@@ -83,6 +84,13 @@ public sealed interface AnswerAction {
             if (spellId <= 0) {
                 throw new IllegalArgumentException("Invalid spell id: " + spellId);
             }
+        }
+    }
+
+    /** Le joueur rejoint ce camp, ou redevient neutre ; le dialogue continue avec l'effet suivant. */
+    record JoinAlignment(Alignment alignment) implements Gift {
+        public JoinAlignment {
+            Objects.requireNonNull(alignment, "alignment");
         }
     }
 

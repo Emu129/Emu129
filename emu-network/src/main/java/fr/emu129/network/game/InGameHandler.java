@@ -1,7 +1,7 @@
 package fr.emu129.network.game;
 
-import java.time.ZonedDateTime;
 import java.time.Clock;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -13,9 +13,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
-import fr.emu129.application.port.in.chat.ChatCommandReply;
 import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.character.SpellBoostResult;
+import fr.emu129.application.port.in.chat.ChatCommandReply;
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
@@ -31,9 +31,11 @@ import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
+import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.domain.account.Account;
-import fr.emu129.domain.character.Characteristics;
+import fr.emu129.domain.alignment.Sanction;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.social.ContactKind;
@@ -46,7 +48,6 @@ import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.GameResponse;
-import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.JointCraftResponse;
 
@@ -128,6 +129,7 @@ final class InGameHandler {
     private final MerchantHandler merchants;
     private final AfterlifeHandler afterlife;
     private final JointCraftHandler jointCrafts;
+    private final AllegianceHandler allegiance;
     private final AchievementHandler achievements;
     private final GuildHandler guilds;
     private boolean inGame;
@@ -153,6 +155,7 @@ final class InGameHandler {
         this.merchants = new MerchantHandler(sink, useCases.merchants(), character.id());
         this.afterlife = new AfterlifeHandler(sink, useCases.afterlife(), character.id());
         this.jointCrafts = new JointCraftHandler(sink, useCases.jointCrafts(), useCases.jointForges(), character.id());
+        this.allegiance = new AllegianceHandler(sink, useCases.showWings(), character.id());
         this.achievements = new AchievementHandler(sink, useCases.achievements(), character.id());
         this.guilds = new GuildHandler(sink, useCases.guilds(), character.id());
     }
@@ -160,7 +163,7 @@ final class InGameHandler {
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
     void welcome() {
         mounts.welcome();
-        sink.send(new InGameResponse.Alignment(0));
+        allegiance.sendSpecialization();
         sink.send(new ChatResponse.ChannelsEnabled(
                 DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")));
         sendCharacterState(selected);
@@ -208,7 +211,7 @@ final class InGameHandler {
             sink.send(new GameResponse.CharacterSelected(
                     CharacterSummaryMapper.toSummary(fresh.character(), fresh.inventory().accessories()),
                     fresh.inventory().items().stream().map(InGameMapper::toItem).toList()));
-            sink.send(new InGameResponse.Alignment(0));
+            allegiance.sendSpecialization();
             sendCharacterState(fresh);
             LOGGER.info("{} reloaded", character.name().value());
         });
@@ -256,6 +259,8 @@ final class InGameHandler {
                     afterlife.release().ifPresent(this::sendMapChange);
                 }
             }
+            case GameRequest.WingsLossQuery query -> allegiance.tellWingsLoss();
+            case GameRequest.WingsToggle toggle -> allegiance.showWings(toggle.shown());
             case GameRequest.ServerTimeRequest time -> sendServerTime();
             case GameRequest.DialogStart start -> startDialog(start.npcActorId());
             case GameRequest.DialogAnswer answer -> showDialogStep(
@@ -562,6 +567,9 @@ final class InGameHandler {
                 }
             }
             case GameRequest.ExchangeRequest.AUCTION_SELL, GameRequest.ExchangeRequest.AUCTION_BUY -> {
+                if (allegiance.refuses(Sanction.AUCTION_HOUSE)) {
+                    return;
+                }
                 boolean selling = request.type() == GameRequest.ExchangeRequest.AUCTION_SELL;
                 if (!auctions.open((int) request.targetId(), selling)) {
                     sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
@@ -685,7 +693,7 @@ final class InGameHandler {
 
     /** Le personnage quitte le jeu, puis son étal apparaît là où il était. */
     private void becomeMerchant() {
-        if (inGame && merchants.start(mounts.inPark())) {
+        if (inGame && !allegiance.refuses(Sanction.MERCHANT) && merchants.start(mounts.inPark())) {
             LOGGER.info("{} becomes a merchant", character.name().value());
             leave();
             useCases.merchants().showStand(character.id());
@@ -814,6 +822,7 @@ final class InGameHandler {
                     whispered.recipient().id().value(), whispered.recipient().name().value(),
                     whispered.text().value(), whispered.attachments()));
             case SpeakResult.RecipientNotFound notFound -> sink.send(new ChatResponse.RecipientOffline(notFound.name()));
+            case SpeakResult.Unavailable closed when channel == ChatChannel.ALIGNMENT -> allegiance.explainChannel();
             case SpeakResult result -> LOGGER.debug("Message of {} not sent: {}", character.name().value(), result);
         }
     }
@@ -875,6 +884,9 @@ final class InGameHandler {
 
     /** Coffre en banque : la consultation est payée avant que le coffre s'affiche. */
     private void openBank() {
+        if (allegiance.refuses(Sanction.BANK)) {
+            return;
+        }
         switch (useCases.exchange().openBank(character.id())) {
             case BankOpening.Opened opened -> {
                 if (opened.paid() > 0) {
@@ -900,6 +912,9 @@ final class InGameHandler {
         if (!inGame) {
             return;
         }
+        if (sanctionOn(interaction.skillId()).filter(allegiance::refuses).isPresent()) {
+            return;
+        }
         if (interaction.skillId() == USE_ZAAP_SKILL) {
             switch (useCases.useZaap().open(character.id())) {
                 case UseZaapUseCase.Opened opened -> sink.send(new InGameResponse.ZaapList(opened.savedMapId(),
@@ -920,6 +935,16 @@ final class InGameHandler {
         } else {
             useObject(interaction);
         }
+    }
+
+    /** Le déshonneur qui ferme ce service. */
+    private static Optional<Sanction> sanctionOn(int skillId) {
+        return switch (skillId) {
+            case USE_ZAAP_SKILL -> Optional.of(Sanction.ZAAP);
+            case USE_ZAAPI_SKILL -> Optional.of(Sanction.ZAAPI);
+            case OPEN_MOUNT_PARK_SKILL -> Optional.of(Sanction.MOUNT_PARK);
+            default -> Optional.empty();
+        };
     }
 
     /** Puits, sources, portes de maisons, statues, ressources et ateliers des métiers. */
@@ -977,6 +1002,9 @@ final class InGameHandler {
     }
 
     private void travelByZaap(int mapId) {
+        if (allegiance.refuses(Sanction.ZAAP)) {
+            return;
+        }
         useCases.useZaap().travel(character.id(), mapId).ifPresentOrElse(teleported -> {
             sink.send(new InGameResponse.ZaapClosed());
             LOGGER.info("{} took the zaap to map {}", character.name().value(), teleported.map().id());
@@ -985,6 +1013,9 @@ final class InGameHandler {
     }
 
     private void travelByZaapi(int mapId) {
+        if (allegiance.refuses(Sanction.ZAAPI)) {
+            return;
+        }
         useCases.useZaapi().travel(character.id(), mapId).ifPresentOrElse(teleported -> {
             sink.send(new InGameResponse.ZaapiClosed());
             LOGGER.info("{} took the zaapi to map {}", character.name().value(), teleported.map().id());

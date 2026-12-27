@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiConsumer;
@@ -155,15 +156,17 @@ final class FightSpoils {
     }
 
     /** Ce que la fenêtre de fin de combat montre pour ce combattant. */
-    GameNotification.FightResult result(Fighter fighter, boolean winner, FightRewards.Reward reward) {
+    GameNotification.FightResult result(Fighter fighter, boolean winner, FightRewards.Reward reward,
+                                        Optional<GameNotification.HonourResult> honour) {
         if (fighter.combatant() instanceof Combatant.Player player) {
             PlayerCharacter character = presence.find(player.character().id()).map(OnlinePlayer::character)
                     .or(() -> progressions.find(player.character().id())).orElse(player.character());
             CharacterSheet sheet = inventories.sheetOf(character, inventories.of(character.id()));
             return new GameNotification.FightResult(fighter, winner, sheet.experienceFloor(),
                     sheet.character().progress().experience(), sheet.experienceCeiling(),
-                    progressions.isExperienceLocked(character.id()), reward);
+                    progressions.isExperienceLocked(character.id()), reward, honour);
         }
-        return new GameNotification.FightResult(fighter, winner, 0, 0, 0, false, FightRewards.Reward.NONE);
+        return new GameNotification.FightResult(fighter, winner, 0, 0, 0, false, FightRewards.Reward.NONE,
+                honour);
     }
 }

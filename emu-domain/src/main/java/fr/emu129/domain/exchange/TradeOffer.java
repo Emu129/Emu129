@@ -69,7 +69,7 @@ public record TradeOffer(Map<ItemId, Integer> items, long kamas) {
             return false;
         }
         return items.entrySet().stream().allMatch(offered -> inventory.find(offered.getKey())
-                .filter(item -> !item.isEquipped())
+                .filter(Item::canLeaveBag)
                 .map(Item::quantity)
                 .filter(quantity -> quantity >= offered.getValue())
                 .isPresent());

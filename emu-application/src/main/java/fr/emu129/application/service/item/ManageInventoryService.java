@@ -32,6 +32,8 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
 
     /** Position que le client donne au sac. */
     static final int BACKPACK = -1;
+    /** Exemplaires utilisés d'un coup, au plus (Items.MAX_BATCH_ITEM_USE du client). */
+    static final int MAX_BATCH_USE = 300;
 
     private final PresenceRegistry presence;
     private final Inventories inventories;
@@ -131,12 +133,49 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
         }
         Inventory inventory = inventories.of(characterId);
+        if (inventory.find(new ItemId(itemId)).filter(Item::isFavorite).isPresent()) {
+            return new InventoryResult.Refused(InventoryResult.Reason.FAVORITE_ITEM);
+        }
         Optional<List<InventoryChange>> changes = inventory.remove(new ItemId(itemId), quantity);
         if (changes.isEmpty()) {
             return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
         }
         inventories.apply(characterId, inventory, changes.get());
         return new InventoryResult.Done();
+    }
+
+    @Override
+    public InventoryResult markFavorite(CharacterId characterId, long itemId, boolean favorite) {
+        if (presence.find(characterId).isEmpty()) {
+            return new InventoryResult.Refused(InventoryResult.Reason.NOT_IN_GAME);
+        }
+        if (itemId <= 0) {
+            return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
+        }
+        Inventory inventory = inventories.of(characterId);
+        boolean cosmetic = inventory.find(new ItemId(itemId))
+                .filter(item -> cosmetics.isCosmetic(item.template())).isPresent();
+        Optional<List<InventoryChange>> changes = cosmetic ? Optional.empty()
+                : inventory.markFavorite(new ItemId(itemId), favorite);
+        if (changes.isEmpty()) {
+            return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
+        }
+        inventories.apply(characterId, inventory, changes.get());
+        return new InventoryResult.Done();
+    }
+
+    @Override
+    public InventoryResult useItems(CharacterId characterId, long itemId, OptionalLong targetId, OptionalInt cellId,
+                                    int quantity) {
+        InventoryResult result = useItem(characterId, itemId, targetId, cellId);
+        int limit = Math.min(quantity, MAX_BATCH_USE);
+        for (int used = 1; used < limit && result instanceof InventoryResult.Done; used++) {
+            // Le premier exemplaire a servi : l'arrêt (pile vide, vie pleine) n'est pas un refus à montrer.
+            if (!(useItem(characterId, itemId, targetId, cellId) instanceof InventoryResult.Done)) {
+                break;
+            }
+        }
+        return result;
     }
 
     @Override

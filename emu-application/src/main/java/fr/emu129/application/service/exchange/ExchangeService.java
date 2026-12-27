@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.random.RandomGenerator;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
@@ -147,7 +149,7 @@ public final class ExchangeService implements ExchangeUseCase {
             return false;
         }
         Inventory inventory = inventories.of(characterId);
-        Optional<Item> item = inventory.find(new ItemId(itemId)).filter(found -> !found.isEquipped());
+        Optional<Item> item = inventories.findToHandOver(characterId, inventory, itemId);
         Optional<Kamas> kamas = inventories.kamasOf(characterId);
         if (item.isEmpty() || kamas.isEmpty()) {
             return false;
@@ -195,7 +197,7 @@ public final class ExchangeService implements ExchangeUseCase {
     /** Dépose des exemplaires d'un objet du sac (pas porté) dans le coffre ; tous s'il en demande plus. */
     private void deposit(CharacterId characterId, Banking banking, long itemId, int quantity) {
         Inventory inventory = inventories.of(characterId);
-        Optional<Item> item = inventory.find(new ItemId(itemId)).filter(found -> !found.isEquipped());
+        Optional<Item> item = inventories.findToHandOver(characterId, inventory, itemId);
         if (item.isEmpty() || quantity <= 0 || quantity > MAX_QUANTITY) {
             return;
         }
@@ -204,6 +206,21 @@ public final class ExchangeService implements ExchangeUseCase {
         Inventory stored = banks.load(banking.account()).items();
         applyToBank(banking.account(), stored,
                 stored.add(item.get().template(), moved, item.get().effects()));
+    }
+
+    @Override
+    public synchronized void transferAll(CharacterId characterId, boolean onlyStored, Set<Long> itemIds) {
+        if (!(activities.get(characterId) instanceof Banking banking)) {
+            return;
+        }
+        Set<Integer> stored = banks.load(banking.account()).items().items().stream()
+                .map(item -> item.template().id()).collect(Collectors.toSet());
+        List<Item> moved = inventories.of(characterId).items().stream()
+                .filter(item -> item.canLeaveBag() && itemIds.contains(item.id().value()))
+                .filter(item -> !onlyStored || stored.contains(item.template().id()))
+                .toList();
+        atomically(List.of(characterId), () -> moved.forEach(item -> deposit(characterId, banking, item.id().value(),
+                Math.min(item.quantity(), MAX_QUANTITY))));
     }
 
     /** Retire des exemplaires d'un objet du coffre, rangés dans le sac ; tous s'il en demande plus. */
@@ -327,7 +344,7 @@ public final class ExchangeService implements ExchangeUseCase {
 
     /** Pose un fantôme de familier ou une poudre de résurrection, un seul de chaque ; le reste n'a rien à y faire. */
     private void addToResurrection(CharacterId characterId, PetResurrection table, long itemId) {
-        Optional<Item> item = inventories.of(characterId).find(new ItemId(itemId)).filter(found -> !found.isEquipped());
+        Optional<Item> item = inventories.findToHandOver(characterId, inventories.of(characterId), itemId);
         if (item.isEmpty()) {
             return;
         }
@@ -403,7 +420,7 @@ public final class ExchangeService implements ExchangeUseCase {
     /** Pose des ingrédients : un objet du sac, pas porté, et pas plus de sortes que de cases. */
     private void addIngredient(CharacterId characterId, Workshop workshop, long itemId, int quantity) {
         ItemId id = new ItemId(itemId);
-        Optional<Item> item = inventories.of(characterId).find(id).filter(found -> !found.isEquipped());
+        Optional<Item> item = inventories.findToHandOver(characterId, inventories.of(characterId), itemId);
         if (item.isEmpty() || quantity <= 0
                 || workshop.ingredients.quantityOf(id) == 0 && workshop.ingredients.items().size() >= workshop.slots) {
             return;
@@ -550,7 +567,7 @@ public final class ExchangeService implements ExchangeUseCase {
         }
         openTradeOf(characterId).ifPresent(trade -> {
             ItemId id = new ItemId(itemId);
-            Optional<Item> item = inventories.of(characterId).find(id).filter(found -> !found.isEquipped());
+            Optional<Item> item = inventories.findToHandOver(characterId, inventories.of(characterId), itemId);
             if (item.isEmpty() || quantity <= 0) {
                 return;
             }

@@ -514,6 +514,32 @@ class InventoryServicesTest {
     }
 
     @Test
+    void aFavoriteIsNeitherDestroyedNorHandedOverUntilTheMarkIsRemoved() {
+        console.execute(admin.id(), "ITEM 8243 MAX");
+        console.execute(admin.id(), "ITEM 468 5");
+        Item hat = items().getFirst();
+        long bread = items().getLast().id().value();
+
+        assertThat(manage.markFavorite(admin.id(), hat.id().value(), true)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(items().getFirst().isFavorite()).isTrue();
+        assertThat(manage.destroyItem(admin.id(), hat.id().value(), 1))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.FAVORITE_ITEM));
+        assertThat(inventories.findToHandOver(admin.id(), inventories.of(admin.id()), hat.id().value())).isEmpty();
+        assertThat(adminConnection.received()).endsWith(new GameNotification.FavoriteItemKept());
+        assertThat(manage.moveItem(admin.id(), hat.id().value(), EquipmentSlot.HAT.position()))
+                .as("a favorite can be worn").isEqualTo(new InventoryResult.Done());
+        assertThat(items().getFirst().isFavorite()).isTrue();
+        assertThat(manage.markFavorite(admin.id(), bread, true)).as("only equipment")
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM));
+
+        manage.moveItem(admin.id(), hat.id().value(), -1);
+        manage.markFavorite(admin.id(), hat.id().value(), false);
+        assertThat(items().getFirst()).isEqualTo(hat);
+        assertThat(manage.destroyItem(admin.id(), hat.id().value(), 1)).isEqualTo(new InventoryResult.Done());
+    }
+
+    @Test
     void destroyingRemovesSomeOrAllCopies() {
         console.execute(admin.id(), "ITEM 468 5");
         ItemId bread = items().getFirst().id();

@@ -96,8 +96,8 @@ public final class MerchantService implements MerchantUseCase {
     /** Des exemplaires identiques à ceux du magasin les rejoignent, et tous prennent le nouveau prix. */
     private OfferOutcome addToShop(CharacterId characterId, Shop shop, ItemId id, int quantity, long unitPrice) {
         Inventory inventory = inventories.of(characterId);
-        Optional<Item> item = inventory.find(id)
-                .filter(found -> !found.isEquipped() && found.quantity() >= quantity);
+        Optional<Item> item = inventories.findToHandOver(characterId, inventory, id.value())
+                .filter(found -> found.quantity() >= quantity);
         if (item.isEmpty()) {
             return new OfferOutcome.Refused();
         }

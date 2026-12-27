@@ -37,6 +37,8 @@ public sealed interface InventoryResult {
         /** L'Obvijevan, obèse, ne veut plus rien avaler pour le moment. */
         LIVING_ITEM_NOT_HUNGRY,
         /** Le familier ne mange pas de cette ressource. */
-        PET_DISLIKES_FOOD
+        PET_DISLIKES_FOOD,
+        /** L'objet est marqué comme favori : il ne se détruit pas. */
+        FAVORITE_ITEM
     }
 }

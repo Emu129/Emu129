@@ -34,7 +34,6 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.npc.Npc;
 
@@ -107,8 +106,7 @@ public final class AuctionService implements AuctionUseCase {
             }
             Optional<LotSize> lot = LotSize.ofRank(lotRank);
             Inventory inventory = inventories.of(characterId);
-            Optional<Item> item = itemId <= 0 ? Optional.empty()
-                    : inventory.find(new ItemId(itemId)).filter(found -> !found.isEquipped());
+            Optional<Item> item = inventories.findToHandOver(characterId, inventory, itemId);
             if (lot.isEmpty() || item.isEmpty() || price <= 0 || price > MAX_PRICE
                     || item.get().quantity() < lot.get().quantity()) {
                 return new SaleOutcome.Refused(SaleRefusal.INVALID);

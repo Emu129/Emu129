@@ -1,9 +1,11 @@
 package fr.emu129.protocol.incoming;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 
@@ -134,6 +136,8 @@ public final class GameMessageParser {
             case "OM" -> parseItemMove(raw, body);
             case "Or" -> parseItemShortcut(raw, body);
             case "Od" -> parseItemDestruction(raw, body);
+            case "Ol" -> parseItemFavorite(raw, body);
+            case "ET" -> parseTransferAll(raw, body);
             case "OU" -> parseItemUse(raw, body);
             case "Ox" -> parseLivingItem(raw, body, 2, fields -> new GameRequest.LivingItemDissociation(fields[0]));
             case "Of" -> parseLivingItem(raw, body, 3,
@@ -277,7 +281,32 @@ public final class GameMessageParser {
         return request.apply(values);
     }
 
-    /** OU id[|cible[|cellule]] : la cible est vide quand on vise une cellule. */
+    /** Ol id,1 : marquer un objet comme favori ; Ol id,0 : retirer la marque. */
+    private static ClientMessage parseItemFavorite(String raw, String body) {
+        String[] fields = body.split(",");
+        Optional<Long> id = Numbers.parseLong(fields[0]);
+        return fields.length == 2 && id.isPresent() && (fields[1].equals("0") || fields[1].equals("1"))
+                ? new GameRequest.ItemFavorite(id.get(), fields[1].equals("1"))
+                : new ClientMessage.Malformed(raw, "expected id,0 or id,1");
+    }
+
+    /** ET 1|objets : les déposer dans le coffre ; ET 2|objets : seulement ce qui s'y trouve déjà. Séparés par « , ». */
+    private static ClientMessage parseTransferAll(String raw, String body) {
+        if (!body.startsWith("1|") && !body.startsWith("2|")) {
+            return new ClientMessage.Malformed(raw, "expected 1|items or 2|items");
+        }
+        Set<Long> itemIds = new HashSet<>();
+        for (String field : body.substring(2).split(",")) {
+            Optional<Long> itemId = Numbers.parseLong(field);
+            if (itemId.isEmpty()) {
+                return new ClientMessage.Malformed(raw, "item id is not a number");
+            }
+            itemIds.add(itemId.get());
+        }
+        return new GameRequest.TransferAll(body.startsWith("2"), itemIds);
+    }
+
+    /** OU id[|cible[|cellule[|quantité]]] : la cible est vide quand on vise une cellule. */
     private static ClientMessage parseItemUse(String raw, String body) {
         String[] fields = body.split("\\|", -1);
         Optional<Long> id = Numbers.parseLong(fields[0]);
@@ -290,7 +319,8 @@ public final class GameMessageParser {
         OptionalLong target = fields.length > 1
                 ? Numbers.parseLong(fields[1]).map(OptionalLong::of).orElseGet(OptionalLong::empty)
                 : OptionalLong.empty();
-        return new GameRequest.ItemUse(id.get(), target, cell);
+        int quantity = fields.length > 3 ? Numbers.parseInt(fields[3]).orElse(1) : 1;
+        return new GameRequest.ItemUse(id.get(), target, cell, quantity);
     }
 
     /** ER type|cible, parfois suivi d'une cellule, ou de la compétence d'un atelier. */

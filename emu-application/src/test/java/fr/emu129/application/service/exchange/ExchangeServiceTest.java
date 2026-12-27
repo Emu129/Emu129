@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
@@ -383,6 +384,36 @@ class ExchangeServiceTest {
         assertThat(buyerConnection.received()).contains(
                 new GameNotification.BankItemChanged(new Item(storedBread.id(), BREAD, 7, Optional.empty(), List.of())),
                 new GameNotification.BankItemRemoved(storedHat.id()));
+    }
+
+    @Test
+    void theBagGoesToTheBankAtOnceExceptWornAndFavoriteItems() {
+        Item bread = give(buyer, BREAD, 10, List.of());
+        Item hat = give(buyer, HAT, 1, List.of(ItemEffect.fixed(125, 17)));
+        Item favorite = give(buyer, HAT, 1, List.of(ItemEffect.fixed(Item.FAVORITE_EFFECT, 1)));
+        Item worn = inventoryRepository.add(buyer.id(), new ItemDraft(NOT_SOLD, 1, Optional.of(EquipmentSlot.HAT),
+                List.of()));
+        Set<Long> all = Set.of(bread.id().value(), hat.id().value(), favorite.id().value(), worn.id().value());
+        exchange.transferAll(buyer.id(), false, all);
+        assertThat(bankOf(buyer).items().items()).as("no bank is open").isEmpty();
+        exchange.openBank(buyer.id());
+
+        exchange.transferAll(buyer.id(), true, all);
+        assertThat(bankOf(buyer).items().items()).as("nothing is stored yet").isEmpty();
+
+        exchange.offerItem(buyer.id(), bread.id().value(), 1);
+        exchange.transferAll(buyer.id(), true, all);
+        assertThat(bankOf(buyer).items().items()).singleElement()
+                .extracting(Item::template, Item::quantity).containsExactly(BREAD, 10);
+
+        exchange.transferAll(buyer.id(), false, all);
+        assertThat(bankOf(buyer).items().items()).extracting(Item::template, Item::effects)
+                .containsExactly(tuple(BREAD, List.of()), tuple(HAT, List.of(ItemEffect.fixed(125, 17))));
+        assertThat(itemsOf(buyer)).containsExactlyInAnyOrder(favorite, worn);
+
+        exchange.offerItem(buyer.id(), favorite.id().value(), 1);
+        assertThat(itemsOf(buyer)).contains(favorite);
+        assertThat(buyerConnection.received()).endsWith(new GameNotification.FavoriteItemKept());
     }
 
     @Test

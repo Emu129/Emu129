@@ -30,6 +30,7 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.SpellBoost;
 import fr.emu129.domain.item.Stat;
@@ -134,6 +135,20 @@ public final class Inventories {
     public void showSheet(CharacterId owner) {
         presence.find(owner).ifPresent(player -> player.connection()
                 .notify(new GameNotification.CharacteristicsChanged(sheetOf(player.character(), of(owner)))));
+    }
+
+    /**
+     * Un objet du sac que le personnage veut en faire sortir (vente, coffre, échange, atelier, destruction). Vide s'il
+     * ne l'a pas, le porte, ou l'a marqué comme favori ; dans ce dernier cas, on le lui rappelle.
+     */
+    public Optional<Item> findToHandOver(CharacterId owner, Inventory inventory, long itemId) {
+        Optional<Item> carried = itemId <= 0 ? Optional.empty()
+                : inventory.find(new ItemId(itemId)).filter(item -> !item.isEquipped());
+        if (carried.filter(Item::isFavorite).isPresent()) {
+            presence.find(owner).ifPresent(player -> player.connection()
+                    .notify(new GameNotification.FavoriteItemKept()));
+        }
+        return carried.filter(Item::canLeaveBag);
     }
 
     /** Donne des objets au personnage, rangés dans son sac. */

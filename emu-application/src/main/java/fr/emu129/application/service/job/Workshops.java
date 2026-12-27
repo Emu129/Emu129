@@ -168,7 +168,7 @@ public final class Workshops {
             for (Map.Entry<ItemId, Integer> ingredient : side.getValue().entrySet()) {
                 int quantity = ingredient.getValue();
                 Optional<Item> item = inventory.find(ingredient.getKey())
-                        .filter(found -> !found.isEquipped() && quantity > 0 && found.quantity() >= quantity);
+                        .filter(found -> found.canLeaveBag() && quantity > 0 && found.quantity() >= quantity);
                 if (item.isEmpty()) {
                     return List.of();
                 }

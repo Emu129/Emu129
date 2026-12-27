@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -135,6 +136,21 @@ class GameMessageParserTest {
         assertThat(parser.parse("Od12|3")).isEqualTo(new GameRequest.ItemDestruction(12, 3));
         assertThat(parser.parse("OM12")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("Odx|1")).isInstanceOf(ClientMessage.Malformed.class);
+    }
+
+    @Test
+    void parsesFavoritesBatchUsesAndGroupedTransfers() {
+        assertThat(parser.parse("Ol12,1")).isEqualTo(new GameRequest.ItemFavorite(12, true));
+        assertThat(parser.parse("Ol12,0")).isEqualTo(new GameRequest.ItemFavorite(12, false));
+        assertThat(parser.parse("Ol12")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("Ol12,2")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("OU12|||5")).isEqualTo(
+                new GameRequest.ItemUse(12, OptionalLong.empty(), OptionalInt.empty(), 5));
+        assertThat(parser.parse("OU12|")).isEqualTo(new GameRequest.ItemUse(12));
+        assertThat(parser.parse("ET1|1,2,3")).isEqualTo(new GameRequest.TransferAll(false, Set.of(1L, 2L, 3L)));
+        assertThat(parser.parse("ET2|9")).isEqualTo(new GameRequest.TransferAll(true, Set.of(9L)));
+        assertThat(parser.parse("ET1|")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("ET3|9")).isInstanceOf(ClientMessage.Malformed.class);
     }
 
     @Test

@@ -88,7 +88,7 @@ public final class Pets {
     public static Optional<Outcome> feed(Inventory inventory, ItemId foodId, Instant now,
                                          LivingItems.TemplateLookup templates) {
         Optional<Item> pet = worn(inventory);
-        Optional<Item> food = inventory.find(foodId).filter(item -> !item.isEquipped());
+        Optional<Item> food = inventory.find(foodId).filter(Item::canLeaveBag);
         if (pet.isEmpty() || food.isEmpty()) {
             return Optional.empty();
         }

@@ -15,6 +15,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
+import fr.emu129.domain.chat.Dice;
 import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightPlaces;
@@ -103,6 +104,16 @@ public sealed interface GameNotification {
             Objects.requireNonNull(speaker, "speaker");
             Objects.requireNonNull(text, "text");
             Objects.requireNonNull(attachments, "attachments");
+        }
+    }
+
+    /** Un joueur a lancé des dés sur un canal. */
+    record DiceRolled(ChatChannel channel, PlayerCharacter roller, Dice dice, int total)
+            implements GameNotification {
+        public DiceRolled {
+            Objects.requireNonNull(channel, "channel");
+            Objects.requireNonNull(roller, "roller");
+            Objects.requireNonNull(dice, "dice");
         }
     }
 

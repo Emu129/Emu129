@@ -21,6 +21,7 @@ import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.social.PartyUseCase.Invitation;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.item.Inventories;
@@ -183,7 +184,8 @@ class PartyServiceTest {
 
     @Test
     void thePartyChannelReachesOnlyTheMembers() {
-        SpeakService speak = new SpeakService(presence, new RecordingEventPublisher(), parties::partyOf);
+        SpeakService speak = new SpeakService(presence, new RecordingEventPublisher(),
+                new ChatAudience(presence, parties::partyOf, id -> List.of()));
         assertThat(speak.speak(new SpeakCommand(id(0), ChatChannel.PARTY, "", "salut", "")))
                 .as("no party yet").isInstanceOf(SpeakResult.Unavailable.class);
         join(0, 1);

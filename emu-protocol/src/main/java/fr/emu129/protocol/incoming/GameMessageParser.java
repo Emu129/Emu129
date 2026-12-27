@@ -58,6 +58,7 @@ public final class GameMessageParser {
             case "GI" -> new GameRequest.MapInformation();
             case "BM" -> parseChatMessage(raw, body);
             case "cC" -> parseChannelSubscription(raw, body);
+            case "Yd" -> parseDiceRoll(raw, body);
             case "BA" -> new GameRequest.AdminCommand(body);
             case "BD" -> new GameRequest.ServerTimeRequest();
             case "Ba" -> parseWorldMapTeleport(raw, body);
@@ -471,6 +472,19 @@ public final class GameMessageParser {
             return new ClientMessage.Malformed(raw, "expected +channels or -channels");
         }
         return new GameRequest.ChannelSubscription(body.charAt(0) == '+', body.substring(1));
+    }
+
+    /** Yd nombre|faces|canal */
+    private static ClientMessage parseDiceRoll(String raw, String body) {
+        String[] fields = body.split("\\|", 3);
+        if (fields.length != 3) {
+            return new ClientMessage.Malformed(raw, "expected count|faces|channel");
+        }
+        Optional<Integer> count = Numbers.parseInt(fields[0]);
+        Optional<Integer> faces = Numbers.parseInt(fields[1]);
+        return count.isPresent() && faces.isPresent()
+                ? new GameRequest.DiceRollRequest(count.get(), faces.get(), fields[2])
+                : new ClientMessage.Malformed(raw, "dice are not numbers");
     }
 
     /** BaM x,y */

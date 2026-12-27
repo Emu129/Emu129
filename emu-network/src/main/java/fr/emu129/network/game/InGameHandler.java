@@ -22,6 +22,7 @@ import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.game.EnterGameResult;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MovementResult;
+import fr.emu129.application.port.in.game.RollDiceResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.item.InventoryResult;
@@ -57,7 +58,7 @@ final class InGameHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(InGameHandler.class);
 
     /** Canaux actifs par défaut, comme sur les serveurs officiels de l'époque. */
-    static final String DEFAULT_CHANNELS = "*#%!pi$:?^";
+    static final String DEFAULT_CHANNELS = "*#%!pi$:?^e";
     static final String GAME_MASTER_CHANNELS = "@¤";
     /** « Vous avez récupéré %1 points d'énergie en vous reposant. » */
     static final String RESTED_MESSAGE_ID = "092";
@@ -219,6 +220,7 @@ final class InGameHandler {
             case GameRequest.MapInformation information -> describeMap();
             case GameRequest.ChatMessage message -> speak(message);
             case GameRequest.ChannelSubscription subscription -> subscribe(subscription);
+            case GameRequest.DiceRollRequest dice -> rollDice(dice);
             case GameRequest.MovementRequest movement -> startMovement(movement);
             case GameRequest.ActionFinished finished -> finishMovement();
             case GameRequest.FightPlaceChange place -> useCases.fight().changePlace(character.id(), place.cellId());
@@ -744,6 +746,20 @@ final class InGameHandler {
                     whispered.text().value(), whispered.attachments()));
             case SpeakResult.RecipientNotFound notFound -> sink.send(new ChatResponse.RecipientOffline(notFound.name()));
             case SpeakResult result -> LOGGER.debug("Message of {} not sent: {}", character.name().value(), result);
+        }
+    }
+
+    private void rollDice(GameRequest.DiceRollRequest dice) {
+        RollDiceResult result = useCases.rollDice().rollDice(character.id(),
+                InGameMapper.incomingChannel(dice.channel()), dice.count(), dice.faces());
+        if (result instanceof RollDiceResult.Refused refused) {
+            sink.send(new ChatResponse.DiceRefused(switch (refused.reason()) {
+                case TOO_FEW_DICE -> "DICE_ERROR_MIN_DICES_COUNT";
+                case TOO_MANY_DICE -> "DICE_ERROR_MAX_DICES_COUNT";
+                case TOO_FEW_FACES -> "DICE_ERROR_MIN_FACES_COUNT";
+                case TOO_MANY_FACES -> "DICE_ERROR_MAX_FACES_COUNT";
+                case TOO_SOON -> "DICE_ERROR_RATE_LIMITED";
+            }, refused.limit()));
         }
     }
 

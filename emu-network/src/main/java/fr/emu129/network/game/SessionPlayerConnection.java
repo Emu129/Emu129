@@ -12,6 +12,7 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.LifeState;
+import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
@@ -403,6 +404,13 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.FighterDied(abandoned.fighterId(), abandoned.fighterId()));
                 sink.send(new ChatResponse.ServerNotice(abandoned.name() + " n'est pas revenu à temps.",
                         NOTICE_COLOR));
+            }
+            case GameNotification.DiceRolled rolled -> {
+                if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(rolled.channel()))) {
+                    sink.send(new ChatResponse.DiceRolled(rolled.roller().id().value(),
+                            rolled.roller().name().value(), rolled.dice().count(), rolled.dice().faces(),
+                            rolled.total(), rolled.channel() == ChatChannel.GUILD ? "GUILD" : ""));
+                }
             }
             case GameNotification.ChatMessageReceived message -> {
                 if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(message.channel()))) {

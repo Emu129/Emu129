@@ -45,6 +45,16 @@ class PlayerJourneyTest extends EndToEndTest {
                 assertThat(second.read()).isEqualTo(message);
                 assertThat(first.read()).isEqualTo(message);
 
+                // Deux dés à six faces : les dés pipés donnent douze. Le second lancer vient trop tôt.
+                second.send("Yd2|6|*");
+                String roll = "YdK|" + iopId + "|Bou-Tal|2|6|12";
+                assertThat(second.read()).isEqualTo(roll);
+                assertThat(first.read()).isEqualTo(roll);
+                second.send("Yd1|20|*");
+                assertThat(second.read()).isEqualTo("YdE|DICE_ERROR_RATE_LIMITED|3");
+                second.send("Yd11|6|*");
+                assertThat(second.read()).isEqualTo("YdE|DICE_ERROR_MAX_DICES_COUNT|10");
+
                 // L'archer descend de cinq cases vers le sud (311 -> 456), jusqu'à la sortie vers 7412.
                 first.send("GA001chi");
                 String movement = "GA0;1;" + archerId + ";ae3chi";

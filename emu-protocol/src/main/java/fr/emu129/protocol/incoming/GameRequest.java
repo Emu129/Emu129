@@ -99,6 +99,14 @@ public sealed interface GameRequest extends ClientMessage {
     record ChannelSubscription(boolean enabled, String channels) implements GameRequest {
     }
 
+    /**
+     * Yd : le joueur lance des dés.
+     *
+     * @param channel symbole du canal où montrer le résultat
+     */
+    record DiceRollRequest(int count, int faces, String channel) implements GameRequest {
+    }
+
     /** Gp : pendant le placement, aller sur cette cellule. */
     record FightPlaceChange(int cellId) implements GameRequest {
     }

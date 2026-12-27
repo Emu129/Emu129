@@ -22,6 +22,7 @@ import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
+import fr.emu129.application.port.in.game.RollDiceUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
@@ -48,6 +49,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            DescribeMapUseCase describeMap,
                            LeaveGameUseCase leaveGame,
                            SpeakUseCase speak,
+                           RollDiceUseCase rollDice,
                            MoveUseCase move,
                            AdminConsoleUseCase adminConsole,
                            TalkToNpcUseCase talkToNpc,
@@ -83,6 +85,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(describeMap, "describeMap");
         Objects.requireNonNull(leaveGame, "leaveGame");
         Objects.requireNonNull(speak, "speak");
+        Objects.requireNonNull(rollDice, "rollDice");
         Objects.requireNonNull(move, "move");
         Objects.requireNonNull(adminConsole, "adminConsole");
         Objects.requireNonNull(talkToNpc, "talkToNpc");

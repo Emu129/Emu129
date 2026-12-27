@@ -113,6 +113,17 @@ class GameMessageParserTest {
         assertThat(parser.parse("GA90612")).isEqualTo(new GameRequest.Aggression(12));
         assertThat(parser.parse("GA9035;12")).isEqualTo(new GameRequest.FightJoin(5, 12));
         assertThat(parser.parse("GA9035")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("GA9765;12")).isEqualTo(new GameRequest.FightWatching(5, 12));
+        assertThat(parser.parse("GA9765")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("PL12")).isEqualTo(new GameRequest.PartyPromotion(12));
+        assertThat(parser.parse("PL")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("PF+12")).isEqualTo(new GameRequest.PartyFollow(12, true, false));
+        assertThat(parser.parse("PF-12")).isEqualTo(new GameRequest.PartyFollow(12, false, false));
+        assertThat(parser.parse("PG+12")).isEqualTo(new GameRequest.PartyFollow(12, true, true));
+        for (String raw : List.of("PF", "PF+", "PF12", "PG+x")) {
+            assertThat(parser.parse(raw)).as(raw).isInstanceOf(ClientMessage.Malformed.class);
+        }
+        assertThat(parser.parse("PW")).isEqualTo(new GameRequest.PartyLocation());
         assertThat(parser.parse("PIAmi")).isEqualTo(new GameRequest.PartyInvite("Ami"));
         assertThat(parser.parse("PI")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("PA")).isEqualTo(new GameRequest.PartyAccept());

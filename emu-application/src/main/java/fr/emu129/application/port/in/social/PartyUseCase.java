@@ -37,6 +37,25 @@ public interface PartyUseCase {
      */
     boolean kick(CharacterId leaderId, CharacterId memberId);
 
+    /**
+     * Le chef laisse sa place à un autre membre.
+     *
+     * @return faux s'il n'est pas chef ou si l'autre n'est pas dans son groupe
+     */
+    boolean promote(CharacterId leaderId, CharacterId memberId);
+
+    /** Le joueur suit un autre membre du groupe à la boussole, ou arrête de le suivre. */
+    void follow(CharacterId characterId, CharacterId followedId, boolean following);
+
+    /** Le chef fait suivre un membre (lui compris) par tout le groupe, ou arrête tout le monde. */
+    void followAll(CharacterId leaderId, CharacterId followedId, boolean following);
+
+    /** Montre au joueur où sont les membres de son groupe. */
+    void locate(CharacterId characterId);
+
+    /** Le joueur vient d'arriver sur une carte : la boussole de ceux qui le suivent change. */
+    void arrived(CharacterId characterId);
+
     /** Les membres du groupe du joueur, lui compris ; vide s'il n'a pas de groupe. */
     List<CharacterId> partyOf(CharacterId characterId);
 

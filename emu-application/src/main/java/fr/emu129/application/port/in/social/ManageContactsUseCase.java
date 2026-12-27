@@ -17,4 +17,7 @@ public interface ManageContactsUseCase {
 
     /** @return faux si personne de ce nom n'est dans la liste */
     boolean remove(CharacterId characterId, ContactKind kind, String name);
+
+    /** Garde ce que le joueur a noté sur ce compte ; rien s'il n'est pas dans la liste. */
+    void writeNote(CharacterId characterId, ContactKind kind, String accountNickname, String note);
 }

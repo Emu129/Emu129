@@ -39,6 +39,7 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.social.ContactKind;
+import fr.emu129.domain.social.ContactNote;
 
 /** Vérifie les requêtes et les migrations sur une vraie base SQLite. */
 class JdbcRepositoriesTest {
@@ -131,6 +132,11 @@ class JdbcRepositoriesTest {
         assertThat(contacts.findContacts(admin.id(), ContactKind.ENEMY)).isEmpty();
         assertThat(contacts.isContact(admin.id(), other.id(), ContactKind.FRIEND)).isTrue();
         assertThat(contacts.isContact(other.id(), admin.id(), ContactKind.FRIEND)).isFalse();
+        assertThat(contacts.noteOf(admin.id(), other.id(), ContactKind.FRIEND)).isEqualTo(ContactNote.NONE);
+        assertThat(contacts.changeNote(admin.id(), other.id(), ContactKind.FRIEND, new ContactNote("mon ami"))).isTrue();
+        assertThat(contacts.changeNote(admin.id(), other.id(), ContactKind.ENEMY, new ContactNote("non"))).isFalse();
+        assertThat(contacts.noteOf(admin.id(), other.id(), ContactKind.FRIEND)).isEqualTo(new ContactNote("mon ami"));
+        assertThat(contacts.noteOf(admin.id(), other.id(), ContactKind.ENEMY)).isEqualTo(ContactNote.NONE);
         assertThat(contacts.remove(admin.id(), other.id(), ContactKind.FRIEND)).isTrue();
         assertThat(contacts.remove(admin.id(), other.id(), ContactKind.FRIEND)).isFalse();
     }

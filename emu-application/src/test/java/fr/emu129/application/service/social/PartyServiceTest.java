@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 
 import org.junit.jupiter.api.Test;
@@ -41,10 +42,14 @@ import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.party.Party;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.Orientation;
 
 class PartyServiceTest {
 
     private static final int MAP = 7411;
+    private static final int NEXT_MAP = 7412;
+    private static final MapCoordinates PLACE = new MapCoordinates(-3, 5, 1);
+    private static final MapCoordinates NEXT_PLACE = new MapCoordinates(-2, 5, 1);
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -53,12 +58,13 @@ class PartyServiceTest {
             new FixedExperience(), new Lives(characters, presence, new TestClock()));
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
             new RecordingEventPublisher(), characters, new MapPosition(MAP, 311));
-    private final PartyService parties = new PartyService(presence, inventories);
+    private final PartyService parties = new PartyService(presence, inventories, maps);
     private final List<PlayerCharacter> players = new ArrayList<>();
     private final List<RecordingConnection> connections = new ArrayList<>();
 
     PartyServiceTest() {
-        maps.saveAll(List.of(new GameMap(MAP, "v", "", 15, 17, MapCoordinates.UNKNOWN, "HhGaeaaaaa".repeat(479))));
+        maps.saveAll(List.of(new GameMap(MAP, "v", "", 15, 17, PLACE, "HhGaeaaaaa".repeat(479)),
+                new GameMap(NEXT_MAP, "v", "", 15, 17, NEXT_PLACE, "HhGaeaaaaa".repeat(479))));
         for (int i = 0; i < Party.MAX_MEMBERS + 1; i++) {
             PlayerCharacter player = characters.add(new CharacterDraft(new AccountId(i + 1),
                     new CharacterName("Joueur" + (char) ('a' + i)), Breed.IOP, Gender.MALE, new Level(1),
@@ -180,6 +186,88 @@ class PartyServiceTest {
         assertThat(received(2, GameNotification.PartyLeft.class))
                 .containsExactly(new GameNotification.PartyLeft(OptionalLong.of(id(0).value())));
         assertThat(parties.partyOf(id(0))).containsExactly(id(0), id(1));
+    }
+
+    @Test
+    void theLeaderHandsOverToAnotherMember() {
+        join(0, 1);
+        join(0, 2);
+
+        assertThat(parties.promote(id(1), id(2))).as("not the leader").isFalse();
+        assertThat(parties.promote(id(0), id(0))).as("already the leader").isFalse();
+        assertThat(parties.promote(id(0), id(3))).as("not in the party").isFalse();
+        assertThat(parties.promote(id(3), id(0))).as("no party").isFalse();
+        assertThat(parties.promote(id(0), id(2))).isTrue();
+
+        assertThat(parties.leaderOf(id(0))).isEqualTo(id(2));
+        assertThat(parties.kick(id(2), id(0))).isTrue();
+        for (int player : new int[] {0, 1, 2}) {
+            assertThat(received(player, GameNotification.PartyLeaderChanged.class))
+                    .containsExactly(new GameNotification.PartyLeaderChanged(id(2).value()));
+        }
+    }
+
+    @Test
+    void aMemberIsFollowedFromMapToMap() {
+        join(0, 1);
+        join(0, 2);
+
+        parties.follow(id(1), id(0), true);
+        parties.follow(id(1), id(3), true);
+        parties.follow(id(1), id(1), true);
+        move(0);
+        move(2);
+        parties.follow(id(1), id(0), false);
+        parties.follow(id(1), id(0), false);
+        parties.arrived(id(0));
+
+        assertThat(connections.get(1).received()).filteredOn(notification ->
+                notification instanceof GameNotification.PartyMemberFollowed
+                        || notification instanceof GameNotification.FollowedMemberMoved).containsExactly(
+                new GameNotification.PartyMemberFollowed(OptionalLong.of(id(0).value()), Optional.of(PLACE)),
+                new GameNotification.FollowedMemberMoved(NEXT_PLACE),
+                new GameNotification.PartyMemberFollowed(OptionalLong.empty(), Optional.empty()));
+    }
+
+    @Test
+    void theLeaderMakesEveryoneFollowAndNobodyFollowsAMemberWhoLeft() {
+        join(0, 1);
+        join(0, 2);
+
+        parties.followAll(id(1), id(1), true);
+        parties.followAll(id(0), id(0), true);
+        assertThat(received(0, GameNotification.PartyMemberFollowed.class)).isEmpty();
+        assertThat(received(1, GameNotification.PartyMemberFollowed.class)).hasSize(1);
+        assertThat(received(2, GameNotification.PartyMemberFollowed.class)).hasSize(1);
+
+        parties.leave(id(0));
+        move(0);
+        assertThat(received(1, GameNotification.FollowedMemberMoved.class)).isEmpty();
+    }
+
+    @Test
+    void membersAreLocatedAndTheirSheetIsKeptUpToDate() {
+        parties.locate(id(0));
+        assertThat(received(0, GameNotification.PartyLocated.class)).as("no party").isEmpty();
+        join(0, 1);
+        move(1);
+
+        parties.locate(id(0));
+        inventories.showSheet(id(1));
+        inventories.showSheet(id(3));
+
+        assertThat(received(0, GameNotification.PartyLocated.class)).singleElement()
+                .extracting(GameNotification.PartyLocated::members).isEqualTo(List.of(
+                        new GameNotification.MemberLocation(id(0).value(), name(0), MAP, PLACE),
+                        new GameNotification.MemberLocation(id(1).value(), name(1), NEXT_MAP, NEXT_PLACE)));
+        assertThat(received(0, GameNotification.PartyMemberChanged.class))
+                .extracting(changed -> changed.member().character().id()).containsExactly(id(1));
+    }
+
+    private void move(int index) {
+        presence.place(presence.find(id(index)).orElseThrow().standingAt(new MapPosition(NEXT_MAP, 100),
+                Orientation.DEFAULT));
+        parties.arrived(id(index));
     }
 
     @Test

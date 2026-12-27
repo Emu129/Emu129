@@ -458,26 +458,35 @@ public sealed interface InGameResponse extends ServerMessage {
     }
 
     /**
-     * Une ligne de la liste d'amis ou d'ennemis. Hors ligne : le pseudo seul. En ligne : le personnage, avec
-     * son niveau seulement si le lien est réciproque (« ? » sinon, comme sur les serveurs officiels).
+     * Une ligne de la liste d'amis ou d'ennemis, comme dans Dofus Retro : pseudo,note. En ligne s'ajoute le personnage,
+     * avec son niveau et son état seulement si le lien est réciproque (« ? » sinon, comme sur les serveurs officiels).
      */
-    record ContactEntry(String accountNickname, Optional<OnlineContact> online) {
+    record ContactEntry(String accountNickname, String note, Optional<OnlineContact> online) {
 
         public ContactEntry {
             Objects.requireNonNull(accountNickname, "accountNickname");
+            Objects.requireNonNull(note, "note");
             Objects.requireNonNull(online, "online");
         }
 
         String encode() {
-            return online.map(character -> accountNickname + ";" + (character.mutual() ? "1" : "?") + ";"
-                    + character.name() + ";" + (character.mutual() ? String.valueOf(character.level()) : "?")
-                    + ";-1;;" + character.gender() + ";" + character.skin())
-                    .orElse(accountNickname);
+            String account = note.isEmpty() ? accountNickname : accountNickname + ',' + note;
+            return online.map(character -> account + ";" + character.encode()).orElse(account);
         }
     }
 
-    /** @param skin dessin du personnage (classe × 10 + genre) */
-    record OnlineContact(String name, int level, int gender, int skin, boolean mutual) {
+    /**
+     * état (1 : hors combat, 2 : en combat, ? : inconnu);nom;niveau;alignement;guilde;genre;dessin;collection;identifiant
+     *
+     * @param skin dessin du personnage (classe × 10 + genre)
+     */
+    record OnlineContact(long id, String name, int level, int gender, int skin, boolean mutual, boolean fighting) {
+
+        private String encode() {
+            String state = fighting ? "2" : "1";
+            return (mutual ? state : "?") + ';' + name + ';' + (mutual ? String.valueOf(level) : "?")
+                    + ";-1;;" + gender + ';' + skin + ";0;" + id;
+        }
     }
 
     /** FL|ami|ami ou iL|ennemi|ennemi */
@@ -1695,6 +1704,55 @@ public sealed interface InGameResponse extends ServerMessage {
             }
             return packet.toString();
         }
+    }
+
+    /** PM~ membre : la vie, le niveau ou l'allure d'un membre du groupe a changé. */
+    record PartyMemberChanged(PartyMemberView member) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "PM~" + member.encode();
+        }
+    }
+
+    /** PFK, suivi de l'identifiant du membre que le joueur suit ; seul, il ne suit plus personne. */
+    record PartyMemberFollowed(OptionalLong memberId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return memberId.isPresent() ? "PFK" + memberId.getAsLong() : "PFK";
+        }
+    }
+
+    /** IC x|y : la boussole montre cette carte ; IC| : elle ne montre plus rien. */
+    record CompassPointed(Optional<MapPoint> target) implements InGameResponse {
+        @Override
+        public String encode() {
+            return target.map(point -> "IC" + point.x() + '|' + point.y()).orElse("IC|");
+        }
+    }
+
+    /** Coordonnées d'une carte du monde. */
+    record MapPoint(int x, int y) {
+    }
+
+    /** IH x;y;carte;2;identifiant;nom|… : où sont les membres du groupe, sur la carte du monde. */
+    record PartyLocated(List<MemberLocation> members) implements InGameResponse {
+
+        /** Repères du groupe, par opposition à ceux d'un phénix ou d'une quête. */
+        private static final int PARTY_MARK = 2;
+
+        public PartyLocated {
+            members = List.copyOf(members);
+        }
+
+        @Override
+        public String encode() {
+            return members.stream().map(member -> String.valueOf(member.point().x()) + ';' + member.point().y() + ';'
+                            + member.mapId() + ';' + PARTY_MARK + ';' + member.id() + ';' + member.name())
+                    .collect(Collectors.joining("|", "IH", ""));
+        }
+    }
+
+    record MemberLocation(long id, String name, int mapId, MapPoint point) {
     }
 
     /** PM- identifiant : un membre quitte le groupe. */

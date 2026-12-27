@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import fr.emu129.application.port.out.ContactRepository;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.social.ContactKind;
+import fr.emu129.domain.social.ContactNote;
 
 /** Listes d'amis et d'ennemis de la sauvegarde. SQL standard : identique sur SQLite et PostgreSQL. */
 public final class JdbcContactRepository implements ContactRepository {
@@ -43,6 +44,23 @@ public final class JdbcContactRepository implements ContactRepository {
         jdbc.sql("INSERT INTO account_contacts (account_id, contact_account_id, kind) VALUES (?, ?, ?)")
                 .params(owner.value(), contact.value(), kind.name())
                 .update();
+    }
+
+    @Override
+    public ContactNote noteOf(AccountId owner, AccountId contact, ContactKind kind) {
+        return jdbc.sql("SELECT note FROM account_contacts WHERE account_id = ? AND contact_account_id = ? AND kind = ?")
+                .params(owner.value(), contact.value(), kind.name())
+                .query((row, rowNumber) -> ContactNote.written(row.getString("note")))
+                .optional().orElse(ContactNote.NONE);
+    }
+
+    @Override
+    public boolean changeNote(AccountId owner, AccountId contact, ContactKind kind, ContactNote note) {
+        return jdbc.sql("""
+                UPDATE account_contacts SET note = ?
+                WHERE account_id = ? AND contact_account_id = ? AND kind = ?""")
+                .params(note.text(), owner.value(), contact.value(), kind.name())
+                .update() > 0;
     }
 
     @Override

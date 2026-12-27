@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
+import java.util.function.BiFunction;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.IntFunction;
@@ -27,6 +28,7 @@ public final class GameMessageParser {
     private static final String REFUSE_CHALLENGE_ACTION = "902";
     private static final String AGGRESSION_ACTION = "906";
     private static final String JOIN_FIGHT_ACTION = "903";
+    private static final String WATCH_FIGHT_ACTION = "976";
 
     public ClientMessage parse(String raw) {
         if (raw.equals("ping") || raw.equals("qping")) {
@@ -172,6 +174,13 @@ public final class GameMessageParser {
             case "JO" -> parseJobOptions(raw, body);
             case "EW" -> body.equals("+") || body.equals("-") ? new GameRequest.CraftPublicMode(body.equals("+"))
                     : new ClientMessage.Malformed(raw, "expected + or -");
+            case "FN" -> parseContactNote(raw, body, GameRequest.ContactListKind.FRIENDS);
+            case "iN" -> parseContactNote(raw, body, GameRequest.ContactListKind.ENEMIES);
+            case "PL" -> Numbers.parseLong(body.trim()).filter(id -> id > 0)
+                    .<ClientMessage>map(GameRequest.PartyPromotion::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "member id must be a positive number"));
+            case "PF", "PG" -> parsePartyFollow(raw, body, "PG".equals(raw.substring(0, 2)));
+            case "PW" -> new GameRequest.PartyLocation();
             case "PI" -> contactName(raw, body, GameRequest.PartyInvite::new);
             case "PA" -> new GameRequest.PartyAccept();
             case "PR" -> new GameRequest.PartyRefuse();
@@ -455,6 +464,22 @@ public final class GameMessageParser {
         return new GameRequest.ExchangeItemMoves(parsed);
     }
 
+    /** pseudo|note ; la note peut être vide. */
+    private static ClientMessage parseContactNote(String raw, String body, GameRequest.ContactListKind kind) {
+        int separator = body.indexOf('|');
+        return separator > 0
+                ? new GameRequest.ContactNoteChange(kind, body.substring(0, separator), body.substring(separator + 1))
+                : new ClientMessage.Malformed(raw, "expected account|note");
+    }
+
+    /** + ou - suivi de l'identifiant du membre. */
+    private static ClientMessage parsePartyFollow(String raw, String body, boolean everyone) {
+        Optional<Long> member = body.isEmpty() ? Optional.empty() : Numbers.parseLong(body.substring(1)).filter(id -> id > 0);
+        return member.isPresent() && (body.charAt(0) == '+' || body.charAt(0) == '-')
+                ? new GameRequest.PartyFollow(member.get(), body.charAt(0) == '+', everyone)
+                : new ClientMessage.Malformed(raw, "expected + or - and a member id");
+    }
+
     private static ClientMessage contactName(String raw, String body, Function<String, GameRequest> request) {
         String name = body.trim();
         return name.isEmpty() || name.equals("*") || name.equals("%")
@@ -567,14 +592,18 @@ public final class GameMessageParser {
                 : new ClientMessage.Malformed(raw, "cell and skill must be numbers");
     }
 
-    /** GA903 combat;équipe : rejoindre un combat, dans l'équipe désignée par l'identifiant de son meneur. */
-    private static ClientMessage parseFightJoin(String raw, String body) {
+    /**
+     * GA903 combat;équipe : rejoindre un combat, dans l'équipe désignée par l'identifiant de son meneur.
+     * GA976 combat;joueur : regarder le combat d'un ami.
+     */
+    private static ClientMessage parseFight(String raw, String body, String expected,
+                                            BiFunction<Integer, Long, ClientMessage> request) {
         String[] fields = body.substring(ACTION_TYPE_LENGTH).split(";");
         Optional<Integer> fight = Numbers.parseInt(fields[0]);
-        Optional<Long> team = fields.length > 1 ? Numbers.parseLong(fields[1]) : Optional.empty();
-        return fight.isPresent() && team.isPresent() && fields.length == 2
-                ? new GameRequest.FightJoin(fight.get(), team.get())
-                : new ClientMessage.Malformed(raw, "expected fight;team");
+        Optional<Long> leader = fields.length > 1 ? Numbers.parseLong(fields[1]) : Optional.empty();
+        return fight.isPresent() && leader.isPresent() && fields.length == 2
+                ? request.apply(fight.get(), leader.get())
+                : new ClientMessage.Malformed(raw, "expected " + expected);
     }
 
     /** GA900, GA901, GA902 ou GA906 suivi de l'identifiant de l'autre joueur : défi, réponse, agression. */
@@ -622,7 +651,10 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "cell must be a number"));
         }
         if (body.startsWith(JOIN_FIGHT_ACTION)) {
-            return parseFightJoin(raw, body);
+            return parseFight(raw, body, "fight;team", GameRequest.FightJoin::new);
+        }
+        if (body.startsWith(WATCH_FIGHT_ACTION)) {
+            return parseFight(raw, body, "fight;player", GameRequest.FightWatching::new);
         }
         if (body.length() > ACTION_TYPE_LENGTH && body.charAt(0) == '9') {
             return parsePlayerAction(raw, body);

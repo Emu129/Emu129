@@ -53,6 +53,7 @@ import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
@@ -153,6 +154,10 @@ final class InGameMapper {
             case Combatant.Monster monster -> String.valueOf(monster.monster().id());
         };
         return new InGameResponse.FightTeamChanged.Member(fighter.id(), name, fighter.level());
+    }
+
+    static InGameResponse.MapPoint toPoint(MapCoordinates coordinates) {
+        return new InGameResponse.MapPoint(coordinates.x(), coordinates.y());
     }
 
     static InGameResponse.PartyMemberView toPartyMember(GameNotification.PartyMember member) {

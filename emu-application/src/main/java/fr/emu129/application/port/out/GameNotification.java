@@ -45,6 +45,7 @@ import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 
@@ -809,6 +810,42 @@ public sealed interface GameNotification {
 
     /** Un membre quitte le groupe. */
     record PartyMemberLeft(long memberId) implements GameNotification {
+    }
+
+    /** La vie, le niveau ou l'allure d'un membre du groupe a changé. */
+    record PartyMemberChanged(PartyMember member) implements GameNotification {
+        public PartyMemberChanged {
+            Objects.requireNonNull(member, "member");
+        }
+    }
+
+    /** La boussole du joueur suit un membre du groupe ; vide quand il arrête de suivre. */
+    record PartyMemberFollowed(OptionalLong memberId, Optional<MapCoordinates> position) implements GameNotification {
+        public PartyMemberFollowed {
+            Objects.requireNonNull(memberId, "memberId");
+            Objects.requireNonNull(position, "position");
+        }
+    }
+
+    /** Le membre du groupe que le joueur suit est arrivé sur une autre carte. */
+    record FollowedMemberMoved(MapCoordinates position) implements GameNotification {
+        public FollowedMemberMoved {
+            Objects.requireNonNull(position, "position");
+        }
+    }
+
+    /** Où sont les membres du groupe du joueur. */
+    record PartyLocated(List<MemberLocation> members) implements GameNotification {
+        public PartyLocated {
+            members = List.copyOf(members);
+        }
+    }
+
+    record MemberLocation(long id, String name, int mapId, MapCoordinates position) {
+        public MemberLocation {
+            Objects.requireNonNull(name, "name");
+            Objects.requireNonNull(position, "position");
+        }
     }
 
     /** Le groupe a un nouveau chef. */

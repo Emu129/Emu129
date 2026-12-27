@@ -174,7 +174,7 @@ public final class Progressions {
     private void showSheet(OnlinePlayer player) {
         Inventory inventory = inventories.of(player.character().id());
         CharacterSheet sheet = inventories.sheetOf(player.character(), inventory);
-        player.connection().notify(new GameNotification.CharacteristicsChanged(sheet));
+        inventories.tellSheet(player, sheet);
         player.connection().notify(new GameNotification.PodsChanged(inventory.usedPods(),
                 sheet.characteristics().maxPods()));
     }

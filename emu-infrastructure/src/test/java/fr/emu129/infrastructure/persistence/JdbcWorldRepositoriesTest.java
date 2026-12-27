@@ -517,6 +517,34 @@ class JdbcWorldRepositoriesTest {
         assertThat(jobs.recipe(22, Map.of(537, 1))).isPresent();
     }
 
+    @Test
+    void incarnamGroupsStaySmallAndItsScarecrowStandsAlone() {
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+        String incarnamMaps = "SELECT m.id FROM maps m JOIN sub_areas s ON s.id = m.sub_area_id WHERE s.area_id = 45";
+
+        assertThat(jdbc.queryForObject("SELECT MAX(max_group_size) FROM map_monster_spawns WHERE map_id IN ("
+                + incarnamMaps + ")", Integer.class)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM map_monster_candidates WHERE monster_id = 999",
+                Integer.class)).isZero();
+        List<Integer> scarecrowMaps = jdbc.queryForList("""
+                SELECT g.map_id FROM fixed_monster_groups g
+                JOIN fixed_monster_group_members m ON m.group_id = g.id WHERE m.monster_id = 999""", Integer.class);
+        assertThat(scarecrowMaps).hasSize(10).allSatisfy(map -> {
+            assertThat(membersOn(monsters, map)).containsExactly(999);
+            assertThat(monsters.findRules(map)).isEmpty();
+            assertThat(monsters.findFixedGroups(map).getFirst().motionless()).isTrue();
+            int cell = monsters.findFixedGroups(map).getFirst().position().cellId();
+            assertThat(MapLayout.of(maps.findById(map).orElseThrow()).holdsMonsters(cell)).isTrue();
+            assertThat(jdbc.queryForList("SELECT cell_id FROM npc_placements WHERE map_id = ?", Integer.class, map))
+                    .doesNotContain(cell);
+        });
+        assertThat(monsters.findFixedGroups(10363)).as("Incarnam dungeon untouched").singleElement()
+                .satisfies(group -> {
+                    assertThat(group.motionless()).isFalse();
+                    assertThat(group.members()).hasSize(7);
+                });
+    }
+
     private static List<Integer> membersOn(JdbcMonsterRepository monsters, int mapId) {
         return monsters.findFixedGroups(mapId).stream().flatMap(group -> group.members().stream())
                 .map(FixedMonsterGroup.Member::monsterId).toList();

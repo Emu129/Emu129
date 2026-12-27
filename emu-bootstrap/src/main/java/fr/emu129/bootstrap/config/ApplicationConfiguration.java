@@ -305,9 +305,9 @@ class ApplicationConfiguration {
     GuildService guildService(PresenceRegistry presence, GuildRepository guilds, CharacterRepository characters,
                               Inventories inventories, MapRepository maps, ExperienceRepository experience,
                               Achievements achievements, UnitOfWork unitOfWork, FightService fights,
-                              MerchantService merchants) {
+                              MerchantService merchants, EmuProperties properties) {
         GuildService created = new GuildService(presence, guilds, characters, inventories, maps, experience,
-                achievements::scoreOf, unitOfWork, Clock.systemUTC());
+                achievements::scoreOf, unitOfWork, Clock.systemUTC(), properties.guilds().minMembers());
         fights.shareExperienceWith(created);
         merchants.showGuildsWith(created::identityOf);
         return created;

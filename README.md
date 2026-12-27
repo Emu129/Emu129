@@ -240,10 +240,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   de guilde (`%`), message du jour, page d'informations, nom et blason visibles sur la carte et sur les étals. Chaque
   membre donne une part de son expérience de combat (0 à 90 %) ; la guilde en reçoit le dixième, moins si son niveau
   est loin de celui du membre. Chaque niveau rapporte 5 points pour les percepteurs et une place de plus (40 membres
-  plus le niveau). Les points se dépensent à partir de 10 membres, comme en 1.29.
+  plus le niveau). Comme en 1.29, il faut 10 membres pour que le client
+  affiche toute la guilde, dépenser ses points et poser des percepteurs : `emu.guilds.min-members` (variable
+  `EMU_GUILDS_MINMEMBERS`) change ce nombre, et 1 supprime ce minimum.
   Pas encore : enclos et maisons de guilde.
 - **Percepteurs** : un membre qui en a le droit en pose un depuis la fenêtre de guilde (1000 kamas, et 10 de plus par
-  niveau), si la guilde a 10 membres et l'a gagné avec ses points. Il faut une carte où l'on peut se battre : un seul
+  niveau), si la guilde a assez de membres et l'a gagné avec ses points. Il faut une carte où l'on peut se battre : un seul
   percepteur par carte, un seul par zone et par guilde, et un temps de repos (10 minutes par niveau) après un départ.
   À chaque combat gagné contre des monstres sur sa carte, il reçoit sa part en plus de celle des joueurs : le dixième
   de l'expérience, des kamas, et des objets dans la limite de ses pods. Relever sa collecte le fait partir : son
@@ -323,7 +325,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `FM ARME <TERRE\|FEU\|EAU\|AIR> [1\|25\|50] [personnage]` | rendre élémentaire l'arme portée, comme une potion de forgemagie de ce niveau (50 par défaut : 85 % des dégâts gardés) |
 | `GUILD CREATE [personnage]` | ouvrir la création d'une guilde, sans temple ni guildalogemme |
 | `GUILD LEVEL <niveau> [personnage]` | porter la guilde du personnage à un niveau, de 1 à 200 |
-| `GUILD FREE [personnage]`, `GUILD STRICT [personnage]` | dispenser la guilde des 10 membres nécessaires aux percepteurs, ou plus |
+| `GUILD FREE [personnage]`, `GUILD STRICT [personnage]` | dispenser la guilde du minimum de membres, ou plus |
 | `KAMAS <montant> [personnage]` | donner des kamas (à toi par défaut) |
 | `LEVEL <niveau> [personnage]` | passer un personnage (toi par défaut, sinon par son nom, en jeu ou non) à un niveau. En montant, il gagne les points des niveaux passés et apprend ses sorts ; en baissant, tout son équipement retourne dans le sac, ses caractéristiques et ses sorts repartent de zéro avec tous les points de son nouveau niveau |
 | `LIFE <points\|MAX> [personnage]` | fixer la vie actuelle d'un personnage (toi par défaut), pour essayer la régénération ou le pain, ex. `LIFE 10` |

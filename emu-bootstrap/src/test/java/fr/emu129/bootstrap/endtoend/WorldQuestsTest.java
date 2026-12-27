@@ -80,7 +80,7 @@ class WorldQuestsTest extends QuestPlaythroughTest {
 
     @Test
     void amayiroTrainsHisRecruits() throws Exception {
-        try (TestPlayer player = newPlayer("Milicien", IOP)) {
+        try (TestPlayer player = newPlayer("Aspirante", IOP)) {
             prepare(player);
             player.command("ALIGN 1").command("ITEM 1726 1");
             talk(player, AMAYIRO, 712);

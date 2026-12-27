@@ -23,6 +23,7 @@ import fr.emu129.domain.world.Wandering;
 
 /**
  * À chaque appel, chaque groupe d'une carte occupée a une chance sur {@code oneIn} de faire quelques pas.
+ * Les groupes immobiles (épouvantails) restent à leur place.
  * Les cartes sans joueur ne bougent pas : personne ne le verrait.
  */
 public final class WanderMonstersService implements WanderMonstersUseCase {
@@ -73,7 +74,7 @@ public final class WanderMonstersService implements WanderMonstersUseCase {
         List<OnlinePlayer> watchers = presence.playersOn(map.id());
         int moved = 0;
         for (MonsterGroup group : population.monsterGroups()) {
-            if (random.nextInt(oneIn) != 0) {
+            if (group.motionless() || random.nextInt(oneIn) != 0) {
                 continue;
             }
             Optional<MovementPath> path = wandering.nextMove(layout, group.cellId(), blocked);

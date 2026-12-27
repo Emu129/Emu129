@@ -99,6 +99,7 @@ class MapPopulatorTest {
 
         assertThat(population.monsterGroups()).singleElement().satisfies(group -> {
             assertThat(group.cellId()).isEqualTo(300);
+            assertThat(group.motionless()).as("a dungeon guard still wanders").isFalse();
             assertThat(group.members()).containsExactly(new MonsterGroup.Member(BOAR, 12));
         });
     }

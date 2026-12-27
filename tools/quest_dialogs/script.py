@@ -20,6 +20,10 @@ new_npcs = []                   # (numéro, nom, dessin, sexe, question d'accuei
 base_questions = {}             # PNJ : question d'accueil hors quête, à la place de l'ancienne
 trials = {}                     # quête : spécialisation d'alignement gagnée en la terminant
 open_recipes = []               # (compétence, objet, {ingrédient: quantité})
+recipes = []                    # (compétence de métier, objet, {ingrédient: quantité})
+new_items = []                  # objets que le client connaît et que la base n'a pas
+client_quests = []              # (quête, {étape: objectifs}), dont le client donne les noms et les récompenses
+fighters = []                   # (monstre, points de vie par niveau)
 PLAIN = {'then': None, 'start': None, 'complete': (), 'give': (), 'take': (), 'kamas': 0, 'earn': 0, 'unless': None,
          'refused': None, 'fight': (), 'go': None, 'raise_to': None, 'move_to': None, 'compass': None, 'leave_order': False}
 CRAFTED = ('SELECT item_template_id FROM skills WHERE item_template_id IS NOT NULL UNION '
@@ -132,6 +136,12 @@ def visit(npc, *objectives):
         objective_changes[objective] = {'type': 1, 'npc_template_id': npc}
 
 
+def show_items(objective, npc_id, item_id, quantity=1):
+    """Objets que le PNJ veut voir quand on l'aborde, et que le joueur garde."""
+    objective_changes[objective] = {'type': 2, 'npc_template_id': npc_id, 'item_template_id': item_id,
+                                    'quantity': quantity}
+
+
 def show(*objectives):
     """Objets montrés au PNJ, que le joueur garde."""
     for objective in objectives:
@@ -168,6 +178,35 @@ def quest(quest_id, name, *steps):
         new_steps.append((step, quest_id, rank, title, experience, kamas))
         for order, (objective, *columns, quantity) in enumerate(objectives):
             new_objectives.append((objective, step, order, *columns, quantity or 1))
+
+
+def client_quest(quest_id, **steps):
+    """
+    Quête absente de la base, dont les textes du client donnent les noms et les récompenses : _étape=(objectifs…). Ses
+    objectifs attendent une réponse, tant qu'on ne dit pas autrement comment les remplir.
+    """
+    client_quests.append((quest_id, {int(step[1:]): objectives for step, objectives in steps.items()}))
+
+
+def item(*item_ids):
+    """Objets que la base n'a pas : le client en donne le nom, le type et le poids."""
+    new_items.extend(item_ids)
+
+
+def recipe(skill, item_id, ingredients):
+    """Recette de métier."""
+    recipes.append((skill, item_id, ingredients))
+
+
+def find(objective, item_id, *maps, quantity=1):
+    """L'objectif est rempli en arrivant sur l'une de ces cartes, où l'on trouve l'objet."""
+    objective_changes[objective] = {'type': 4, 'found_item_id': item_id, 'quantity': quantity}
+    objective_maps[objective] += maps
+
+
+def fighter(life, *monsters):
+    """Monstres de quête que la base laisse sans force ni sort : points de vie par niveau."""
+    fighters.extend((monster, life) for monster in monsters)
 
 
 def defeat(objective, monster, quantity=1):

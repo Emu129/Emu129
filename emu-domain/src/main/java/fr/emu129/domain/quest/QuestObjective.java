@@ -15,9 +15,10 @@ import fr.emu129.domain.character.Breed;
  * @param quantity       nombre d'objets à rapporter ou de monstres à vaincre (au moins 1)
  * @param mapIds         cartes à découvrir : arriver sur l'une d'elles suffit
  * @param breedId        classe à qui l'objectif est réservé ; 0 pour toutes
+ * @param foundItemId    objet que l'on trouve en arrivant sur l'une de ces cartes, en quantité demandée ; 0 pour aucun
  */
 public record QuestObjective(int id, ObjectiveType type, int npcId, int itemTemplateId, int monsterId,
-                             int quantity, Set<Integer> mapIds, int breedId) {
+                             int quantity, Set<Integer> mapIds, int breedId, int foundItemId) {
 
     public QuestObjective {
         Objects.requireNonNull(type, "type");
@@ -26,6 +27,12 @@ public record QuestObjective(int id, ObjectiveType type, int npcId, int itemTemp
         }
         quantity = Math.max(1, quantity);
         mapIds = Set.copyOf(mapIds);
+    }
+
+    /** Objectif qui ne fait trouver aucun objet. */
+    public QuestObjective(int id, ObjectiveType type, int npcId, int itemTemplateId, int monsterId, int quantity,
+                          Set<Integer> mapIds, int breedId) {
+        this(id, type, npcId, itemTemplateId, monsterId, quantity, mapIds, breedId, 0);
     }
 
     /** Objectif de toutes les classes, sans carte à découvrir. */

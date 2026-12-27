@@ -335,6 +335,25 @@ class QuestsTest {
         assertThat(quests.find(player.id(), 920).orElseThrow().finished()).as("this step ends the quest").isTrue();
     }
 
+    @Test
+    void anItemIsFoundOnTheMapAndFoundAgainWhileTheStepLasts() {
+        questData.save(new Quest(960, List.of(new QuestStep(961, List.of(
+                new QuestObjective(9611, ObjectiveType.DISCOVER_MAP, 0, 0, 0, 2, Set.of(OTHER_MAP), 0, WHEAT),
+                QuestObjective.talkTo(9612, PIOU_NPC)), QuestReward.NONE))));
+        quests.start(player.id(), 960);
+
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(quests.find(player.id(), 960).orElseThrow().completedObjectives()).containsExactly(9611);
+        assertThat(carried(WHEAT)).isEqualTo(2);
+
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(carried(WHEAT)).as("already carried").isEqualTo(2);
+
+        inventories.take(player.id(), WHEAT, 1);
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(carried(WHEAT)).as("lost").isEqualTo(2);
+    }
+
     private void saveQuestWithAChoice() {
         questData.save(new Quest(920, List.of(
                 new QuestStep(921, List.of(new QuestObjective(9211, ObjectiveType.DISCOVER_MAP, 0, WHEAT, 0, 1,

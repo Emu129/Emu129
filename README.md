@@ -274,7 +274,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   niveaux 40 et 60 par les épreuves de son maître (quêtes 109 à 125 et 433 à 438, V85). Une guildalogemme suffit pour
   en sortir ; les épreuves se refont alors depuis la première. Faute de donnée connue, des marchands de fruits vendent
   les aubergines, et l'âme du Tournesol Affamé (112) se remplace par une victoire tant que la capture d'âmes n'existe
-  pas. Pas encore : quêtes avancées des cités, prismes et conquête de territoires.
+  pas.
+  La suite d'Amayiro (30 quêtes, de 257 à 333, V86) mène de l'enquête sur les bandits à la Corne Edfrit, jusqu'au niveau
+  d'alignement 71. Un objet à dérober se trouve en arrivant sur sa carte, et s'y retrouve tant que l'étape dure. Ce que
+  le client ne disait pas a été choisi : l'allure de quatorze PNJ et leur place, et la force des monstres que la base
+  laissait à dix points de vie. Un joueur seul suffit là où l'histoire demande des complices.
+  Pas encore : quêtes avancées de Brâkmar, prismes et conquête de territoires.
 - Trocs : 51 PNJ échangent des objets contre d'autres (« Échanger » dans leur menu). Le PNJ montre ce qu'il donne dès que le
   compte exact, ou un multiple, est posé. Garde Montay prend un certificat de dragodinde contre un parchemin, et Oshimo
   rend la vie à un fantôme de familier contre une poudre d'Eniripsa. Trocs en base par

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
 
@@ -66,7 +67,8 @@ class TaxCollectorEncodingTest {
         assertThat(new InGameResponse.TaxCollectorChestOpened(-200_040).encode()).isEqualTo("ECK8|-200040");
         assertThat(new InGameResponse.TaxCollectorAttacked(7, -200_040).encode()).isEqualTo("GA;909;7;-200040");
         assertThat(new InGameResponse.FightFlagShown(5, 1, List.of(new InGameResponse.FightFlagShown.Flag(-200_040,
-                224, InGameResponse.FightFlagShown.Side.TAX_COLLECTOR))).encode()).contains("-200040;224;3;");
+                224, InGameResponse.FightFlagShown.Side.TAX_COLLECTOR,
+                        OptionalInt.empty()))).encode()).contains("-200040;224;3;");
     }
 
     @Test

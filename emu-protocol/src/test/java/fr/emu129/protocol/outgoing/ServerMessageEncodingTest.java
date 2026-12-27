@@ -149,11 +149,11 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.ChallengeAnswered(3, 12, false).encode()).isEqualTo("GA;902;12;3");
         assertThat(new InGameResponse.PlayerAggressed(3, 12).encode()).isEqualTo("GA;906;3;12");
         assertThat(new InGameResponse.FightFlagShown(5, 4, List.of(
-                new InGameResponse.FightFlagShown.Flag(3, 200,
-                        InGameResponse.FightFlagShown.Side.PLAYERS),
-                new InGameResponse.FightFlagShown.Flag(-1, 210,
-                        InGameResponse.FightFlagShown.Side.MONSTERS))).encode())
-                .isEqualTo("Gc+5;4|3;200;0;-1|-1;210;1;-1");
+                new InGameResponse.FightFlagShown.Flag(3, 200, InGameResponse.FightFlagShown.Side.PLAYERS,
+                        OptionalInt.of(1)),
+                new InGameResponse.FightFlagShown.Flag(-1, 210, InGameResponse.FightFlagShown.Side.MONSTERS,
+                        OptionalInt.empty()))).encode())
+                .isEqualTo("Gc+5;4|3;200;0;1|-1;210;1;-1");
         assertThat(new InGameResponse.FightFlagRemoved(5).encode()).isEqualTo("Gc-5");
         assertThat(new InGameResponse.FightTeamChanged(3,
                 List.of(new InGameResponse.FightTeamChanged.Member(3, "Cra", 12)), List.of(7L)).encode())
@@ -208,6 +208,19 @@ class ServerMessageEncodingTest {
                         12, "287~2,373~1", 45, 80, false))).encode())
                 .as("the stars of the defeated group come after the duration")
                 .isEqualTo("GE5000;40;12|7|0|2;7;Bou-Tal;12;0;100;180;200;30;;12;287~2,373~1;45;80;1;0|");
+    }
+
+    @Test
+    void encodesTheAllegiance() {
+        assertThat(new InGameResponse.Alignment(18).encode()).isEqualTo("ZS18");
+        assertThat(new InGameResponse.SpecializationChanged(1).encode()).isEqualTo("ZC1");
+        assertThat(new InGameResponse.WingsLoss(25).encode()).isEqualTo("GIP25");
+        assertThat(new CharacteristicsSheet.AllegianceLine(1, 12, 3, 1600, 2, true).encode())
+                .isEqualTo("1~1,12,3,1600,2,1");
+        assertThat(new InGameResponse.AggressionEnded(5000, 3, 7, List.of(
+                new InGameResponse.AggressionEnded.Line(true, 7, "Bou-Tal", 12, false, 500, 620, 1500, 120, 2, 0, -1,
+                        100, 150, 200, 80, true, 1))).encode())
+                .isEqualTo("GE5000;0;3|7|1|2;7;Bou-Tal;12;0;500;620;1500;120;2;0;-1;;0;100;150;200;0;80;1;1;1|");
     }
 
     @Test

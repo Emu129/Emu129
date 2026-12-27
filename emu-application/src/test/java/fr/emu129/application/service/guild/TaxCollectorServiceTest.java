@@ -38,6 +38,7 @@ import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Hiring;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Removal;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GuildEvent;
+import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
@@ -136,13 +137,15 @@ class TaxCollectorServiceTest {
                     new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE, List.of())))
             .save(new MonsterLoot(31, 10, 10, List.of(new MonsterLoot.Drop(500, 100, 0, 1))));
     private final InMemorySpellbookRepository spellbooks = new InMemorySpellbookRepository();
+    private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
+            new Spellbooks(spellbooks, new FixedBreeds()), inventories);
     private final FightService fights = new FightService(presence, maps, populations, combatData, monsters, inventories,
-            spellbooks, lives, new Progressions(characters, presence, new FixedExperience(),
-                    new Spellbooks(spellbooks, new FixedBreeds()), inventories),
+            spellbooks, lives, progressions,
             new Gifts(templates, inventories, new SplittableRandom(3)),
             new Defeats(new Energies(characters, presence), new SavePoints(characters, new MapPosition(SAVE_POINT, 311)),
                     characters, presence, Optional.empty()),
-            scheduler, Optional.empty(), clock, new SplittableRandom(2));
+            new Allegiances(characters, presence, progressions, clock), scheduler, Optional.empty(), clock,
+            new SplittableRandom(2));
     private final ExchangeService exchange = new ExchangeService(presence, maps, populations, templates, inventories,
             new InMemoryBankRepository(), new SplittableRandom(7));
     private final InMemoryTaxCollectorRepository repository = new InMemoryTaxCollectorRepository();

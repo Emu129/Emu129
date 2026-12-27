@@ -119,7 +119,7 @@ class JdbcTaxCollectorRepositoryTest {
     void storesItemsWithTheirEffects() {
         TaxCollector hired = add(FIELD);
         ItemTemplate bread = templates.findById(BREAD).orElseThrow();
-        List<ItemEffect> effects = List.of(new ItemEffect(125, 10, 0));
+        List<ItemEffect> effects = List.of(new ItemEffect(125, 10, 10));
         Item item = collectors.addItem(hired.id(), new ItemDraft(bread, 5, Optional.empty(), effects));
 
         collectors.updateItemQuantity(item.id(), 3);

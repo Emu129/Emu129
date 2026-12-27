@@ -27,6 +27,7 @@ import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.SpellbookRepository;
+import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
@@ -119,6 +120,7 @@ public final class FightService implements FightUseCase {
     private final RandomGenerator random;
     private final FighterFactory fighterFactory;
     private final FightSpoils spoils;
+    private final HonourSpoils honour;
     private final FightSpectators spectators;
     private final TaxCollectorSieges sieges;
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
@@ -134,10 +136,10 @@ public final class FightService implements FightUseCase {
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                         CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
                         SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                        Defeats defeats, FightScheduler scheduler, Optional<Dungeons> dungeons, Clock clock,
-                        RandomGenerator random) {
+                        Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
+                        Optional<Dungeons> dungeons, Clock clock, RandomGenerator random) {
         this(presence, maps, populations, combatData, monsters, inventories, spellbooks, lives, progressions, gifts,
-                defeats, scheduler, dungeons, clock, random, RiderExperience.NONE);
+                defeats, allegiances, scheduler, dungeons, clock, random, RiderExperience.NONE);
     }
 
     /**
@@ -147,8 +149,10 @@ public final class FightService implements FightUseCase {
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                         CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
                         SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                        Defeats defeats, FightScheduler scheduler, Optional<Dungeons> dungeons, Clock clock,
-                        RandomGenerator random, RiderExperience riderExperience) {
+                        Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
+                        Optional<Dungeons> dungeons, Clock clock, RandomGenerator random,
+                        RiderExperience riderExperience) {
+        this.honour = new HonourSpoils(allegiances);
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
@@ -368,7 +372,7 @@ public final class FightService implements FightUseCase {
         presence.find(challenger).ifPresent(player -> presence.playersOn(player.mapId())
                 .forEach(other -> other.connection().notify(answer)));
         if (accepted) {
-            pair.ifPresent(players -> startBetweenPlayers(FightType.CHALLENGE, players[0], players[1]));
+            pair.ifPresent(players -> startBetweenPlayers(FightType.CHALLENGE, players[0], players[1], false));
         }
     }
 
@@ -384,12 +388,16 @@ public final class FightService implements FightUseCase {
     @Override
     public boolean aggress(CharacterId characterId, CharacterId targetId) {
         Optional<OnlinePlayer[]> pair = opponents(characterId, targetId);
-        if (pair.isEmpty()) {
+        if (pair.isEmpty() || !honour.canAttack(characterId, targetId)
+                || !maps.findCapabilities(pair.get()[0].mapId()).allowsAggression()) {
             return false;
         }
         GameNotification aggressed = new GameNotification.PlayerAggressed(characterId.value(), targetId.value());
         presence.playersOn(pair.get()[0].mapId()).forEach(other -> other.connection().notify(aggressed));
-        startBetweenPlayers(FightType.AGGRESSION, pair.get()[0], pair.get()[1]);
+        boolean honourAtStake = honour.provoke(characterId, targetId);
+        // Relus : les ailes de l'agresseur viennent peut-être de se déployer.
+        opponents(characterId, targetId).ifPresent(players ->
+                startBetweenPlayers(FightType.AGGRESSION, players[0], players[1], honourAtStake));
         return true;
     }
 
@@ -411,8 +419,12 @@ public final class FightService implements FightUseCase {
                 && !fightsByCharacter.containsKey(player.character().id());
     }
 
-    /** Combat entre deux joueurs : celui qui attaque d'un côté, l'autre en face. */
-    private void startBetweenPlayers(FightType type, OnlinePlayer attacker, OnlinePlayer target) {
+    /**
+     * Combat entre deux joueurs : celui qui attaque d'un côté, l'autre en face. Pendant le placement d'une agression,
+     * d'autres joueurs peuvent leur prêter main-forte.
+     */
+    private void startBetweenPlayers(FightType type, OnlinePlayer attacker, OnlinePlayer target,
+                                     boolean honourAtStake) {
         Optional<GameMap> map = maps.findById(attacker.mapId());
         if (map.isEmpty()) {
             return;
@@ -428,6 +440,7 @@ public final class FightService implements FightUseCase {
                         .inTeam(FightTeam.DEFENDERS));
         RunningFight running = open(map.get(), type, places, fighters, attacker.character().id());
         Fight fight = running.fight();
+        running.honourAtStake(honourAtStake);
         synchronized (running) {
             for (OnlinePlayer player : List.of(attacker, target)) {
                 enlist(running, player);
@@ -440,6 +453,10 @@ public final class FightService implements FightUseCase {
                 });
             }
             spectators.showFightCount(map.get().id());
+            if (type == FightType.AGGRESSION) {
+                running.plantFlags(attacker.cellId(), target.character().id().value(), target.cellId());
+                notifyMap(running, flagsOf(running));
+            }
         }
         scheduler.schedule(PLACEMENT_TIME, () -> beginWhenPlaced(running));
     }
@@ -556,10 +573,10 @@ public final class FightService implements FightUseCase {
         withFight(characterId, running -> {
             Fight fight = running.fight();
             if (fight.state() != Fight.State.ACTIVE) {
-                if (staysWithout(running, characterId.value())) {
+                if (fight.type() == FightType.PVM && otherPlayers(running, characterId.value()) > 0) {
                     leavePlacement(running, characterId);
-                } else if (fight.type() == FightType.TAX_COLLECTOR) {
-                    giveUp(running, characterId);
+                } else if (canLoseAlone(fight)) {
+                    quitTeam(running, characterId);
                 } else {
                     close(running, Optional.empty());
                 }
@@ -966,12 +983,23 @@ public final class FightService implements FightUseCase {
         spectators.leave(characterId);
         withFight(characterId, running -> {
             Fight fight = running.fight();
-            boolean goesOn = staysWithout(running, characterId.value());
-            if (fight.type() != FightType.PVM && !goesOn) {
-                giveUp(running, characterId);
+            if (canLoseAlone(fight)) {
+                quitTeam(running, characterId);
                 return;
             }
-            if (goesOn) {
+            if (fight.type() != FightType.PVM) {
+                // En défi, fuir (même pendant le placement), c'est perdre : l'autre équipe gagne.
+                fight.kill(characterId.value());
+                fight.forbidRevival(characterId.value());
+                Optional<FightTeam> winner = fight.winner();
+                if (winner.isPresent()) {
+                    finishWith(running, winner.get());
+                } else if (fight.state() == Fight.State.ACTIVE) {
+                    afterAction(running, characterId.value(), false);
+                }
+                return;
+            }
+            if (otherPlayers(running, characterId.value()) > 0) {
                 // Des coéquipiers restent : seul celui qui fuit s'en va, le combat continue sans lui.
                 if (fight.state() == Fight.State.PLACEMENT) {
                     leavePlacement(running, characterId);
@@ -986,33 +1014,30 @@ public final class FightService implements FightUseCase {
         });
     }
 
-    /** Entre joueurs, fuir (même pendant le placement), c'est perdre : l'autre équipe gagne. */
-    private void giveUp(RunningFight running, CharacterId characterId) {
+    /** Les combats où l'on peut quitter une équipe qui se bat encore contre d'autres joueurs. */
+    private static boolean canLoseAlone(Fight fight) {
+        return fight.type() == FightType.AGGRESSION || fight.type() == FightType.TAX_COLLECTOR;
+    }
+
+    /**
+     * Quitte une agression ou l'attaque d'un percepteur. S'il laisse des coéquipiers, le combat continue sans lui : il
+     * ne perd rien pendant le placement, et perd comme un vaincu ensuite. Seul de son équipe, il fait gagner l'autre.
+     */
+    private void quitTeam(RunningFight running, CharacterId characterId) {
         Fight fight = running.fight();
-        fight.kill(characterId.value());
-        fight.forbidRevival(characterId.value());
-        Optional<FightTeam> winner = fight.winner();
-        if (winner.isPresent()) {
-            finishWith(running, winner.get());
-        } else if (fight.state() == Fight.State.ACTIVE) {
-            afterAction(running, characterId.value(), false);
+        FightTeam team = fight.fighter(characterId.value()).orElseThrow().team();
+        boolean leavesTeammates = fight.fighters().stream()
+                .anyMatch(fighter -> fighter.team() == team && fighter.alive() && fighter.id() != characterId.value()
+                        && !fight.isSummon(fighter.id()) && !running.departed(fighter.id()));
+        if (!leavesTeammates) {
+            fight.kill(characterId.value());
+            fight.forbidRevival(characterId.value());
+            finishWith(running, team.opponent());
+        } else if (fight.state() == Fight.State.PLACEMENT) {
+            leavePlacement(running, characterId);
+        } else {
+            abandon(running, characterId);
         }
-    }
-
-    /** Le combat continue si ce joueur le quitte : son équipe a encore quelqu'un pour se battre. */
-    private boolean staysWithout(RunningFight running, long fighterId) {
-        return switch (running.fight().type()) {
-            case PVM -> otherPlayers(running, fighterId) > 0;
-            case TAX_COLLECTOR -> hasTeammates(running, fighterId);
-            case CHALLENGE, AGGRESSION -> false;
-        };
-    }
-
-    private boolean hasTeammates(RunningFight running, long fighterId) {
-        Fight fight = running.fight();
-        return fight.fighter(fighterId).map(leaving -> fight.fighters().stream()
-                .anyMatch(other -> other.team() == leaving.team() && other.id() != fighterId && other.alive()
-                        && !fight.isSummon(other.id()) && !running.departed(other.id()))).orElse(false);
     }
 
     /** Les autres joueurs encore dans le combat (et debout, une fois le combat commencé). */
@@ -1054,6 +1079,7 @@ public final class FightService implements FightUseCase {
         notifyPlayers(running, new GameNotification.FighterFled(id, nameOf(fighter)));
         running.depart(id);
         fightsByCharacter.remove(characterId, running);
+        honour.concede(running, fighter);
         fightLost(running.fight(), characterId);
         fightFought(running.fight(), characterId);
         MapPosition sentTo = fight.type() == FightType.CHALLENGE ? defeats.sendBack(characterId)
@@ -1083,22 +1109,32 @@ public final class FightService implements FightUseCase {
         synchronized (running) {
             Fight fight = running.fight();
             OnlinePlayer player = found.get();
-            if (!running.active() || !acceptsHelp(running, player) || fight.state() != Fight.State.PLACEMENT
-                    || fight.mapId() != player.mapId() || running.leaderOf(FightTeam.CHALLENGERS) != teamId) {
+            Optional<FightTeam> team = teamLedBy(running, teamId, player);
+            if (!running.active() || team.isEmpty() || fight.state() != Fight.State.PLACEMENT
+                    || fight.mapId() != player.mapId()) {
                 return false;
             }
-            List<Integer> free = shuffled(fight.freePlaces(FightTeam.CHALLENGERS));
+            if (fight.type() == FightType.AGGRESSION) {
+                if (!honour.canHelp(characterId, new CharacterId(teamId))) {
+                    return false;
+                }
+            }
+            List<Integer> free = shuffled(fight.freePlaces(team.get()));
             if (free.isEmpty()) {
                 return false;
             }
-            Fighter newcomer = fighterFactory.playerFighter(player, free.getFirst());
+            if (fight.type() == FightType.AGGRESSION) {
+                honour.showWings(characterId);
+                player = presence.find(characterId).orElse(player);
+            }
+            Fighter newcomer = fighterFactory.playerFighter(player, free.getFirst()).inTeam(team.get());
             if (!fight.join(newcomer)) {
                 return false;
             }
             notifyPlayers(running, new GameNotification.FightersShown(List.of(newcomer)));
             enlist(running, player);
             notifyMap(running, new GameNotification.FightTeamChanged(teamId, List.of(newcomer), List.of()));
-            player.connection().notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS, fight.places(),
+            player.connection().notify(new GameNotification.FightJoined(team.get(), fight.places(),
                     running.siege().isPresent() ? sieges.placementMillis(running) : (int) PLACEMENT_TIME.toMillis(),
                     fight.type()));
             player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
@@ -1107,12 +1143,19 @@ public final class FightService implements FightUseCase {
         }
     }
 
-    /** Contre des monstres, n'importe qui ; contre un percepteur, tout le monde sauf les membres de sa guilde. */
-    private static boolean acceptsHelp(RunningFight running, OnlinePlayer player) {
-        return running.fight().type() == FightType.PVM || running.siege()
-                .filter(siege -> player.guild()
-                        .filter(guild -> guild.id().equals(siege.target().guild().id())).isEmpty())
-                .isPresent();
+    /**
+     * L'équipe de ce meneur, si elle accepte ce joueur en renfort : celle des joueurs contre des monstres, les deux
+     * d'une agression, et celle des attaquants d'un percepteur, sauf pour les membres de sa guilde.
+     */
+    private static Optional<FightTeam> teamLedBy(RunningFight running, long leaderId, OnlinePlayer player) {
+        List<FightTeam> open = switch (running.fight().type()) {
+            case PVM -> List.of(FightTeam.CHALLENGERS);
+            case AGGRESSION -> List.of(FightTeam.CHALLENGERS, FightTeam.DEFENDERS);
+            case TAX_COLLECTOR -> running.siege().filter(siege -> siege.isDefendedBy(player)).isPresent()
+                    ? List.of() : List.of(FightTeam.CHALLENGERS);
+            case CHALLENGE -> List.of();
+        };
+        return open.stream().filter(team -> running.leaderOf(team) == leaderId).findFirst();
     }
 
     @Override
@@ -1148,7 +1191,11 @@ public final class FightService implements FightUseCase {
             List<Fighter> members = fight.fighters().stream()
                     .filter(fighter -> fighter.team() == team && !fight.isSummon(fighter.id())).toList();
             flags.add(new GameNotification.FightFlag(running.leaderOf(team), running.flagCellOf(team),
-                    team == FightTeam.DEFENDERS && fight.type() == FightType.PVM, members));
+                    team == FightTeam.DEFENDERS && fight.type() == FightType.PVM,
+                    fight.type() == FightType.AGGRESSION
+                            ? Optional.of(honour.alignmentOf(new CharacterId(running.leaderOf(team))))
+                            : Optional.empty(),
+                    members));
         }
         return new GameNotification.FightFlagShown(fight.id(), fight.type(), flags);
     }
@@ -1200,14 +1247,21 @@ public final class FightService implements FightUseCase {
         Optional<GameNotification.FightResult> harvest = winner == FightTeam.CHALLENGERS
                 && fight.type() == FightType.PVM
                 ? sieges.watch().flatMap(collectors -> spoils.harvest(running, collectors)) : Optional.empty();
+        Map<Long, GameNotification.HonourResult> honours = Map.of();
+        if (fight.type() == FightType.AGGRESSION) {
+            running.extraEnergyLoss(honour.extraEnergyLoss(running, winner));
+            honours = honour.share(running, winner);
+        }
+        Map<Long, GameNotification.HonourResult> shown = honours;
         List<GameNotification.FightResult> results = fight.fighters().stream()
                 .filter(fighter -> !fight.isSummon(fighter.id()))
                 .map(fighter -> spoils.result(fighter, fighter.team() == winner,
-                        rewards.getOrDefault(fighter.id(), FightRewards.Reward.NONE)))
+                        rewards.getOrDefault(fighter.id(), FightRewards.Reward.NONE),
+                        Optional.ofNullable(shown.get(fighter.id()))))
                 .toList();
         notifyPlayers(running, new GameNotification.FightEnded(
                 Duration.between(running.startedAt(), clock.instant()).toMillis(), running.starBonus(),
-                fight.round(), running.initiatorId(), results, harvest));
+                fight.round(), running.initiatorId(), fight.type(), results, harvest));
     }
 
     /**
@@ -1231,7 +1285,7 @@ public final class FightService implements FightUseCase {
             if (fighter.isPlayer() && !fight.isSummon(fighter.id()) && !running.departed(fighter.id())) {
                 fightsByCharacter.remove(new CharacterId(fighter.id()), running);
                 FightSteps.attempt("return of fighter " + fighter.id(),
-                        () -> sendBack(fight, fighter, winner,
+                        () -> sendBack(running, fighter, winner,
                                 nextRoom.or(() -> originOf(running, fighter.id())), nextRoom.isPresent()));
                 fightFought(fight, new CharacterId(fighter.id()));
             }
@@ -1273,15 +1327,16 @@ public final class FightService implements FightUseCase {
      * @param destination où va un vainqueur ; vide s'il reste sur la carte du combat
      * @param dungeonRoom cette destination est la salle suivante du donjon
      */
-    private void sendBack(Fight fight, Fighter fighter, Optional<FightTeam> winner,
+    private void sendBack(RunningFight running, Fighter fighter, Optional<FightTeam> winner,
                           Optional<MapPosition> destination, boolean dungeonRoom) {
+        Fight fight = running.fight();
         CharacterId id = new CharacterId(fighter.id());
         boolean lost = winner.map(team -> team != fighter.team()).orElse(true);
         boolean keepsLife = fight.type() != FightType.CHALLENGE;
         if (lost && keepsLife) {
             // Défaite (ou fuite) : de l'énergie perdue, puis le point de sauvegarde ou la tombe.
             fightLost(fight, id);
-            MapPosition sentTo = defeats.suffer(id);
+            MapPosition sentTo = defeats.suffer(id, winner.isPresent() ? running.extraEnergyLoss() : 0);
             presence.find(id).ifPresentOrElse(
                     player -> rejoinMap(player, fighter, Optional.of(sentTo), true),
                     () -> keepLife(id, fighter));

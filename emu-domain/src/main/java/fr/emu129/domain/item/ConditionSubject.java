@@ -3,6 +3,9 @@ package fr.emu129.domain.item;
 import java.util.Objects;
 import java.util.Set;
 
+import fr.emu129.domain.alignment.Allegiance;
+import fr.emu129.domain.alignment.AllegianceView;
+
 /**
  * Ce que les conditions d'un objet regardent chez un personnage.
  *
@@ -10,11 +13,20 @@ import java.util.Set;
  * @param totalStats       caractéristiques avec l'équipement retenu
  * @param ownedTemplateIds modèles des objets possédés, portés ou dans le sac
  * @param ongoingQuestIds  quêtes en cours (commencées, pas terminées)
+ * @param allegiance       son camp
  */
 public record ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
-                               Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds) {
+                               Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds,
+                               AllegianceView allegiance) {
 
-    /** Personnage sans quête en cours. */
+    /** Personnage neutre. */
+    public ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
+                            Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds) {
+        this(level, breedId, genderId, kamas, name, baseStats, totalStats, ownedTemplateIds, ongoingQuestIds,
+                AllegianceView.of(Allegiance.NEUTRAL));
+    }
+
+    /** Personnage neutre, sans quête en cours. */
     public ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
                             Stats totalStats, Set<Integer> ownedTemplateIds) {
         this(level, breedId, genderId, kamas, name, baseStats, totalStats, ownedTemplateIds, Set.of());
@@ -24,6 +36,7 @@ public record ConditionSubject(int level, int breedId, int genderId, long kamas,
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(baseStats, "baseStats");
         Objects.requireNonNull(totalStats, "totalStats");
+        Objects.requireNonNull(allegiance, "allegiance");
         ownedTemplateIds = Set.copyOf(ownedTemplateIds);
         ongoingQuestIds = Set.copyOf(ongoingQuestIds);
     }

@@ -16,7 +16,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   (`tools/generate_dialog_migrations.py`).
 - Zaaps : tous connus et gratuits. Un zaap ne propose que ceux de sa super-zone (continent amaknien, Incarnam, Duty Free).
 - Zaapis : 38 à Bonta et 37 à Brâkmar. Chacun mène à tous ceux de sa cité (hôtels de vente, ateliers, tavernes…) pour
-  20 kamas.
+  20 kamas, ou 10 pour un citoyen de cette cité.
 - Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15 ; les portes des
@@ -26,8 +26,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
   possédé…) ; un objet dont les conditions ne tiennent plus, par exemple après avoir retiré celui qui donnait
-  la force nécessaire, retourne dans le sac. La condition « quête en cours » (`Qa`) est vérifiée ; les
-  conditions de métier, d'alignement ou d'étape de quête sont ignorées tant que ces systèmes n'existent pas. Au-delà de ses pods (1000 + 5 par point de force + bonus de pods), un
+  la force nécessaire, retourne dans le sac. Les conditions « quête en cours » (`Qa`) et
+  d'alignement (camp `Ps`, niveau `Pa`, grade affiché `PP`, don `Pg`) sont vérifiées ; celles de métier ou d'étape de
+  quête sont encore ignorées. Au-delà de ses pods (1000 + 5 par point de force + bonus de pods), un
   personnage ne peut plus se déplacer. Les réponses de PNJ peuvent donner des objets ou des kamas.
 - Panoplies (140 du client) : à partir de deux objets portés d'une même panoplie, son bonus s'ajoute à la fiche
   selon le nombre d'objets portés, et le client l'affiche dans l'inventaire (paquet `OS`). Le bonus compte pour les
@@ -161,7 +162,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   pendant 5, 20 ou 30 combats, défis exclus, gagnés ou perdus ; une seule à la fois, la nouvelle remplace l'autre.
   Les potions d'oubli de sort enlèvent un niveau au sort et rendent ses points, celles de métier font oublier le
   métier. Pains, bières, potions de soin, poissons et viandes s'utilisent aussi sur un autre joueur de la carte
-  (« Cibler »). Pas encore : potions de village aligné (il faut l'alignement), objets d'élevage.
+  (« Cibler »). Pas encore : potions de village aligné (elles demandent un ordre), objets d'élevage.
 - Données de combat : tous les sorts du client niveau par niveau (PA, portée, taux de
   coups critiques et d'échecs, limites de lancer, effets normaux et critiques avec leur zone, états requis ou
   interdits) et chaque grade de monstre (vie, PA, PM, initiative, expérience, caractéristiques, résistances,
@@ -254,6 +255,17 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   l'équipe ; expérience, kamas et butin sont partagés.
 - Combats entre joueurs : défi (accepté ou refusé, chacun garde sa vie et sa place) et agression (le perdant
   retourne à son point de sauvegarde). Fuir donne la victoire à l'autre équipe ; ni expérience ni butin.
+- Alignements : Amayiro (milice de Bonta) et Oto Mustam (milice de Brâkmar) recrutent un neutre contre dix armes de
+  boisaille. Un citoyen repart au niveau d'alignement 1, sans honneur, ailes déployées. Il agresse les ennemis et les
+  neutres sur les cartes qui le permettent ; pendant le placement, d'autres joueurs peuvent aider l'un ou l'autre camp.
+  Battre un ennemi aux ailes déployées rapporte de l'honneur (plus il est fort, plus il rapporte ; rien au-delà de
+  vingt niveaux d'écart) et rachète un point de déshonneur ; le vaincu perd 5 % du sien, 50 points au moins. L'honneur
+  fait le grade, de 1 à 10. Agresser un neutre ou un ennemi aux ailes rangées coûte un point de déshonneur, qui ferme peu
+  à peu la banque et le canal d'alignement (1), les zaapis (2), les zaaps (3), le mode marchand (4), l'hôtel de vente et
+  les enclos (5). Ranger ses ailes coûte 5 % de l'honneur. Le canal d'alignement s'ouvre au grade 3, ailes déployées, ou
+  dans un ordre. Morrie Gane rend sa neutralité à un citoyen contre des kamas selon son grade, et fait passer
+  gratuitement à la cité qui compte le moins de citoyens, quatorze jours au moins après le dernier changement. Pas
+  encore : quêtes des deux cités (niveaux d'alignement et ordres), prismes et conquête.
 - Une session par compte : se connecter avec un compte déjà en ligne déconnecte l'autre connexion (« Tu viens de
   déconnecter un personnage utilisant déjà ce compte »).
 - Quêtes : journal du client (liste des quêtes, puis étape en cours avec ses objectifs remplis ou non, étapes
@@ -345,6 +357,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `QUESTS [personnage]` | les quêtes d'un personnage : étape en cours et objectifs remplis, ou terminée |
 | `QUEST <quête> [personnage]` | commencer une quête par son numéro |
 | `UNQUEST <quête> [personnage]` | effacer une quête d'un personnage, qui peut la refaire depuis le début |
+| `ALIGN <0\|1\|2\|3> [personnage]` | faire rejoindre un camp (0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire), en jeu ou non : il y repart de zéro |
+| `HONOUR <points> [personnage]` / `DISGRACE <points> [personnage]` | fixer l'honneur (0 à 18000, il fait le grade) ou le déshonneur (0 à 500) d'un personnage qui a un camp |
+| `ALIGNLEVEL <niveau> [personnage]` / `SPECIALIZATION <numéro> [personnage]` | fixer son niveau d'alignement (0 à 100) ou sa place dans son camp (numéro du client, ex. 2 à 6 : Coeur Vaillant) |
 | `RENAME [personnage] <nouveau nom>` | renommer un personnage (toi par défaut), en jeu ou non, pas pendant un combat. Le nom est libre, ex. `RENAME [Admin]Bou-Tal` : 2 à 20 caractères, sans espace ni `; \| , * < > " ' & ~ % # : ^ \` ; un nom qui suit les règles du jeu est mis en forme comme à la création. En jeu, le client du joueur recharge aussitôt son personnage (comme à la sélection) : le nouveau nom s'affiche partout |
 
 - Titres : ceux que le serveur propose sont ceux de `lang/text/titles_fr.txt`, que le client affiche aussi. Pour en
@@ -457,7 +472,7 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- alignement et grades, enclos et maisons de guilde.
+- prismes et conquête de territoire, enclos et maisons de guilde.
 
 ## Lancer
 

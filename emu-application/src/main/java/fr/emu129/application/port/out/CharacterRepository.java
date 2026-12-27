@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Optional;
 
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -47,6 +49,16 @@ public interface CharacterRepository {
     void updateLifeLost(CharacterId id, int lifeLost);
 
     void updateEnergy(CharacterId id, Energy energy);
+
+    void updateAllegiance(CharacterId id, Allegiance allegiance);
+
+    /** Quand il a rejoint ou quitté un camp pour la dernière fois ; vide s'il ne l'a jamais fait. */
+    Optional<Instant> findAlignmentChange(CharacterId id);
+
+    void updateAlignmentChange(CharacterId id, Instant when);
+
+    /** Combien de personnages, en jeu ou non, sont de ce camp. */
+    int countByAlignment(Alignment alignment);
 
     /**
      * Depuis quand il se repose hors du jeu : sa vie remonte pendant ce temps. Vide s'il est en jeu, s'il a quitté le

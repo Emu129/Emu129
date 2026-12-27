@@ -15,7 +15,7 @@ public record Wearers(CharacterQuestRepository quests) {
         Objects.requireNonNull(quests, "quests");
     }
 
-    Wearer of(OnlinePlayer player) {
+    public Wearer of(OnlinePlayer player) {
         return player.character().wearer().withOngoingQuests(quests.load(player.character().id()).stream()
                 .filter(QuestProgress::ongoing)
                 .map(QuestProgress::questId)

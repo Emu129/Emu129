@@ -33,6 +33,7 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
@@ -47,6 +48,8 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.achievement.Deed;
+import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
@@ -128,8 +131,9 @@ class FightServiceTest {
     private final Dungeons dungeons = new Dungeons(dungeonRooms, characters, new SplittableRandom(4));
     private final Energies energies = new Energies(characters, presence);
     private final Defeats defeats = new Defeats(energies, savePoints, characters, presence, Optional.of(dungeons));
+    private final Allegiances allegiances = new Allegiances(characters, presence, progressions, clock);
     private final FightService fights = new FightService(presence, maps, populations, combatData, monsters,
-            inventories, spellbooks, lives, progressions, gifts, defeats, scheduler, Optional.of(dungeons), clock,
+            inventories, spellbooks, lives, progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), clock,
             new SplittableRandom(2));
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection witnessConnection = new RecordingConnection();
@@ -832,6 +836,8 @@ class FightServiceTest {
 
     @Test
     void anAggressionStartsAtOnceAndTheLoserGoesBackToHisSavePoint() {
+        allegiances.join(witness.id(), Alignment.BONTA);
+        allegiances.join(player.id(), Alignment.BRAKMAR);
         assertThat(fights.aggress(witness.id(), player.id())).isTrue();
 
         assertThat(received(connection, GameNotification.PlayerAggressed.class)).hasSize(1);
@@ -845,6 +851,81 @@ class FightServiceTest {
         assertThat(characters.findById(player.id()).orElseThrow().position()).isEqualTo(new MapPosition(ASTRUB, 311));
         assertThat(presence.find(witness.id()).orElseThrow().character().position())
                 .isEqualTo(new MapPosition(ASTRUB, 400));
+    }
+
+    @Test
+    void onlyEnemiesAndNeutralsCanBeAggressedWhereTheMapAllowsIt() {
+        assertThat(fights.aggress(witness.id(), player.id())).as("a neutral attacks nobody").isFalse();
+        allegiances.join(witness.id(), Alignment.BONTA);
+        allegiances.join(player.id(), Alignment.BONTA);
+        assertThat(fights.aggress(witness.id(), player.id())).as("fellow citizens").isFalse();
+
+        assertThat(fights.isFighting(player.id())).isFalse();
+    }
+
+    @Test
+    void beatingAnEnemyWithHisWingsShownWinsHonourAndRedeemsDisgrace() {
+        allegiances.join(witness.id(), Alignment.BONTA);
+        allegiances.join(player.id(), Alignment.BRAKMAR);
+        allegiances.fought(witness.id(), 0, 2);
+        allegiances.fought(player.id(), 700, 0);
+
+        assertThat(fights.aggress(witness.id(), player.id())).isTrue();
+        fights.flee(player.id());
+
+        GameNotification.FightEnded ended = received(witnessConnection, GameNotification.FightEnded.class).getFirst();
+        assertThat(ended.type()).isEqualTo(FightType.AGGRESSION);
+        assertThat(ended.results()).extracting(GameNotification.FightResult::winner,
+                        result -> result.honour().orElseThrow().honourWon(),
+                        result -> result.honour().orElseThrow().disgraceWon())
+                .containsExactlyInAnyOrder(Tuple.tuple(true, 118, -1), Tuple.tuple(false, -50, 0));
+        assertThat(allegiances.of(witness.id()).disgrace()).isEqualTo(1);
+        assertThat(allegiances.of(player.id()).honour()).isEqualTo(650);
+    }
+
+    @Test
+    void attackingANeutralCostsDisgraceAndUnfoldsTheWings() {
+        allegiances.join(witness.id(), Alignment.BONTA);
+        allegiances.showWings(witness.id(), false);
+
+        assertThat(fights.aggress(witness.id(), player.id())).isTrue();
+        fights.flee(player.id());
+
+        Allegiance attacker = allegiances.of(witness.id());
+        assertThat(attacker.wingsShown()).isTrue();
+        assertThat(attacker.disgrace()).isEqualTo(1);
+        assertThat(attacker.honour()).as("nothing to win").isZero();
+    }
+
+    @Test
+    void alliesJoinAnAggressionOnTheirSideOnly() {
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201), List.of(10, 11)));
+        allegiances.join(witness.id(), Alignment.BONTA);
+        allegiances.join(player.id(), Alignment.BRAKMAR);
+        RecordingConnection passerby = passerby();
+        CharacterId helper = characters.findByName("Passant").orElseThrow().id();
+        allegiances.join(helper, Alignment.BRAKMAR);
+        allegiances.showWings(helper, false);
+
+        assertThat(fights.aggress(witness.id(), player.id())).isTrue();
+        GameNotification.FightFlagShown flags = received(passerby, GameNotification.FightFlagShown.class).getFirst();
+        assertThat(flags.flags()).extracting(GameNotification.FightFlag::alignment)
+                .containsExactly(Optional.of(Alignment.BONTA), Optional.of(Alignment.BRAKMAR));
+
+        assertThat(fights.joinFight(helper, flags.fightId(), witness.id().value())).as("an enemy").isFalse();
+        assertThat(allegiances.of(helper).wingsShown()).isFalse();
+        assertThat(fights.joinFight(helper, flags.fightId(), player.id().value())).isTrue();
+        assertThat(allegiances.of(helper).wingsShown()).isTrue();
+        assertThat(received(passerby, GameNotification.FightJoined.class).getFirst().team())
+                .isEqualTo(FightTeam.DEFENDERS);
+
+        // Le premier s'en va pendant le placement : son allié continue sans lui.
+        fights.flee(player.id());
+        assertThat(fights.isFighting(helper)).isTrue();
+        assertThat(fights.isFighting(player.id())).isFalse();
+        fights.flee(helper);
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(allegiances.of(witness.id()).honour()).isPositive();
     }
 
     private int startWithTwoPlaces() {

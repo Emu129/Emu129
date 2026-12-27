@@ -2,23 +2,47 @@ package fr.emu129.protocol.outgoing;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Fiche de caractéristiques (As). Chaque ligne a une valeur de base et un bonus d'équipement ; les dons et
  * bonus temporaires valent 0 pour l'instant.
  *
  * @param experienceCeiling expérience du niveau suivant, -1 au niveau maximal
+ * @param allegiance        son camp, son honneur et ses ailes
  * @param scrolled          part de la base gagnée par parchemin (« Additionnel » du client Retro)
  */
 public record CharacteristicsSheet(long experience, long experienceFloor, long experienceCeiling, long kamas,
                                    int characteristicPoints, int spellPoints, int life, int maxLife, int energy,
                                    int maxEnergy, int initiative, int prospection, Map<Line, Integer> base,
-                                   Map<Line, Integer> scrolled, Map<Line, Integer> equipment) {
+                                   Map<Line, Integer> scrolled, Map<Line, Integer> equipment,
+                                   AllegianceLine allegiance) {
 
     public CharacteristicsSheet {
         base = copy(base);
         scrolled = copy(scrolled);
         equipment = copy(equipment);
+        Objects.requireNonNull(allegiance, "allegiance");
+    }
+
+    /** Neutre. */
+    public CharacteristicsSheet(long experience, long experienceFloor, long experienceCeiling, long kamas,
+                                int characteristicPoints, int spellPoints, int life, int maxLife, int energy,
+                                int maxEnergy, int initiative, int prospection, Map<Line, Integer> base,
+                                Map<Line, Integer> scrolled, Map<Line, Integer> equipment) {
+        this(experience, experienceFloor, experienceCeiling, kamas, characteristicPoints, spellPoints, life, maxLife,
+                energy, maxEnergy, initiative, prospection, base, scrolled, equipment, AllegianceLine.NEUTRAL);
+    }
+
+    /** Camp du personnage : « camp~camp affiché,niveau,grade,honneur,déshonneur,ailes déployées ». */
+    public record AllegianceLine(int alignment, int level, int grade, int honour, int disgrace, boolean wingsShown) {
+
+        public static final AllegianceLine NEUTRAL = new AllegianceLine(0, 0, 0, 0, 0, false);
+
+        String encode() {
+            return alignment + "~" + alignment + ',' + level + ',' + grade + ',' + honour + ',' + disgrace + ','
+                    + (wingsShown ? '1' : '0');
+        }
     }
 
     public int base(Line line) {

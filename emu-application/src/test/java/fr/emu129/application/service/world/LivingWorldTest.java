@@ -2,16 +2,20 @@ package fr.emu129.application.service.world;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryBankRepository;
+import fr.emu129.application.fake.InMemoryCharacterQuestRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
@@ -19,6 +23,7 @@ import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.InMemoryZaapRepository;
 import fr.emu129.application.fake.InMemoryZaapiRepository;
@@ -30,18 +35,24 @@ import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.AfterlifeService;
+import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
+import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.item.Wearers;
+import fr.emu129.application.service.npc.DialogConditions;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterName;
@@ -54,6 +65,7 @@ import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
@@ -112,7 +124,7 @@ class LivingWorldTest {
     private final UseZaapService zaap = new UseZaapService(presence, maps, zaaps, teleport,
             new SavePoints(characters, new MapPosition(ASTRUB, 311)));
     private final InMemoryZaapiRepository zaapis = new InMemoryZaapiRepository();
-    private final UseZaapiService zaapi = new UseZaapiService(presence, zaapis, teleport, inventories);
+    private final UseZaapiService zaapi = new UseZaapiService(presence, zaapis, maps, teleport, inventories);
     private final Energies energies = new Energies(characters, presence);
     private final List<PhoenixStatue> statues = new ArrayList<>();
     private final AfterlifeService afterlife = new AfterlifeService(presence, maps, () -> statues, energies,
@@ -422,6 +434,52 @@ class LivingWorldTest {
 
         teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
         assertThat(zaapi.travel(player.id(), AMAKNA)).as("no zaapi here").isEmpty();
+    }
+
+    @Test
+    void citizensPayHalfThePriceForTheZaapisOfTheirCity() {
+        maps.place(ASTRUB, "Centre-ville", "Bonta", "Amakna");
+        zaapis.addCity(new Zaapi(new MapPosition(ASTRUB, 268)), new Zaapi(new MapPosition(AMAKNA, 300)));
+
+        allegiances().join(player.id(), Alignment.BRAKMAR);
+        assertThat(zaapi.open(player.id()).orElseThrow().cost()).as("a Brakmarian in Bonta").isEqualTo(20);
+        allegiances().join(player.id(), Alignment.BONTA);
+        assertThat(zaapi.open(player.id()).orElseThrow().cost()).isEqualTo(10);
+    }
+
+    private Allegiances allegiances() {
+        return new Allegiances(characters, presence, new Progressions(characters, presence, new FixedExperience(),
+                new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds()), inventories), clock);
+    }
+
+    @Test
+    void recruitersOnlyOfferTheirAnswersToWhoMayTakeThem() {
+        Allegiances allegiances = allegiances();
+        TalkToNpcService recruiter = new TalkToNpcService(presence, maps, populations, npcs, teleport,
+                new Gifts(new InMemoryItemTemplates(), inventories, new SplittableRandom(3)), banks, Optional.empty(),
+                Optional.empty(), Optional.empty(),
+                Optional.of(new DialogConditions(inventories, new Wearers(new InMemoryCharacterQuestRepository()), allegiances)),
+                Optional.of(allegiances));
+        npcs.saveQuestions(List.of(
+                new NpcQuestion(7, List.of(), List.of(71, 72), Map.of(71, ItemConditions.parse("Ps=0")),
+                        List.of(new NpcQuestion.Redirect(ItemConditions.parse("Ps=1"), 8))),
+                new NpcQuestion(8, List.of(), List.of(81, 82), Map.of(82, ItemConditions.parse("AD<14")), List.of())));
+        npcs.saveAnswers(List.of(
+                new NpcAnswer(71, List.of(new AnswerAction.JoinAlignment(Alignment.BONTA),
+                        new AnswerAction.AskQuestion(8))),
+                new NpcAnswer(72, List.of(new AnswerAction.EndDialog()))));
+        npcs.saveGreeting(ASTRUB, 101, 7);
+
+        assertThat(recruiter.startDialog(player.id(), -2))
+                .isEqualTo(new DialogStep.Question(-2, 7, List.of(), List.of(71, 72)));
+        assertThat(recruiter.answer(player.id(), 7, 71))
+                .isEqualTo(new DialogStep.Question(-2, 8, List.of(), List.of(81, 82)));
+        assertThat(allegiances.of(player.id()).alignment()).isEqualTo(Alignment.BONTA);
+
+        clock.advance(Duration.ofDays(14));
+        assertThat(recruiter.startDialog(player.id(), -2)).as("a citizen hears something else")
+                .isEqualTo(new DialogStep.Question(-2, 8, List.of(), List.of(81)));
+        assertThat(recruiter.answer(player.id(), 8, 82)).as("not offered").isInstanceOf(DialogStep.Refused.class);
     }
 
     @Test

@@ -18,12 +18,14 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.Npc;
@@ -59,6 +61,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private final Optional<Jobs> jobs;
     private final Optional<Quests> quests;
     private final Optional<Passages> passages;
+    private final Optional<DialogConditions> conditions;
+    private final Optional<Allegiances> allegiances;
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
 
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
@@ -91,6 +95,23 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                             NpcRepository npcs, TeleportUseCase teleport, Gifts gifts, BankRepository banks,
                             Optional<Jobs> jobs, Optional<Quests> quests, Optional<Passages> passages) {
+        this(presence, maps, populations, npcs, teleport, gifts, banks, jobs, quests, passages, Optional.empty(),
+                Optional.empty());
+    }
+
+    /**
+     * @param jobs        métiers, appris chez les maîtres de métier ; vide pour aucun
+     * @param quests      quêtes, qui changent les dialogues ; vide pour aucune
+     * @param passages    entrées et sorties de donjon ; vide pour aucune
+     * @param conditions  à qui s'adressent questions et réponses ; vide pour les ignorer
+     * @param allegiances camps des personnages, que des PNJ font changer ; vide pour aucun
+     */
+    public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+                            NpcRepository npcs, TeleportUseCase teleport, Gifts gifts, BankRepository banks,
+                            Optional<Jobs> jobs, Optional<Quests> quests, Optional<Passages> passages,
+                            Optional<DialogConditions> conditions, Optional<Allegiances> allegiances) {
+        this.conditions = Objects.requireNonNull(conditions, "conditions");
+        this.allegiances = Objects.requireNonNull(allegiances, "allegiances");
         this.passages = Objects.requireNonNull(passages, "passages");
         this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.quests = Objects.requireNonNull(quests, "quests");
@@ -236,6 +257,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     quests.ifPresent(known -> known.giveExperience(characterId, experience.amount()));
             case AnswerAction.LearnSpell spell ->
                     quests.ifPresent(known -> known.learnSpells(characterId, List.of(spell.spellId())));
+            case AnswerAction.JoinAlignment camp ->
+                    allegiances.ifPresent(known -> known.join(characterId, camp.alignment()));
             case AnswerAction.StartQuest start -> quests.ifPresent(known -> known.start(characterId, start.questId()));
             case AnswerAction.StartNextQuest next ->
                     quests.ifPresent(known -> known.startNext(characterId, next.questIds()));
@@ -252,7 +275,13 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         conversations.remove(characterId);
     }
 
-    private DialogStep ask(OnlinePlayer player, int npcActorId, int questionId) {
+    /** Pose cette question, ou celle qui la remplace pour ce joueur. */
+    private DialogStep ask(OnlinePlayer player, int npcActorId, int askedQuestionId) {
+        int questionId = npcs.findQuestion(askedQuestionId).stream()
+                .flatMap(asked -> asked.redirects().stream())
+                .filter(redirect -> concerns(player, redirect.conditions()))
+                .mapToInt(NpcQuestion.Redirect::questionId)
+                .findFirst().orElse(askedQuestionId);
         Optional<NpcQuestion> question = npcs.findQuestion(questionId);
         if (question.isEmpty()) {
             conversations.remove(player.character().id());
@@ -265,6 +294,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 .orElse(List.of());
         List<Integer> replies = question.get().answers().stream()
                 .filter(answerId -> !lacksFollower(characterId, answerId))
+                .filter(answerId -> concerns(player, question.get().conditionsOf(answerId)))
                 .toList();
         Conversation conversation = new Conversation(npcActorId, question.get(), replies, offered);
         conversations.put(characterId, conversation);
@@ -273,6 +303,12 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 : 0;
         return new DialogStep.Question(npcActorId, questionId,
                 question.get().parametersFor(player.character().name().value(), bankCost), conversation.answers());
+    }
+
+    /** Le personnage tel qu'il est maintenant : une réponse a pu le changer depuis le début du dialogue. */
+    private boolean concerns(OnlinePlayer player, ItemConditions asked) {
+        OnlinePlayer current = presence.find(player.character().id()).orElse(player);
+        return conditions.map(known -> known.areMetBy(current, asked)).orElse(true);
     }
 
     private boolean lacksFollower(CharacterId characterId, int answerId) {

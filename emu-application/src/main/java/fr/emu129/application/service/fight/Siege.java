@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.guild.TaxCollectorBattles.Defender;
 import fr.emu129.application.service.guild.TaxCollectorProfile;
 import fr.emu129.domain.character.CharacterId;
@@ -41,6 +42,11 @@ final class Siege {
 
     TaxCollectorId targetId() {
         return target.collector().id();
+    }
+
+    /** Ce joueur est de la guilde du percepteur : il ne peut pas l'attaquer. */
+    boolean isDefendedBy(OnlinePlayer player) {
+        return player.guild().filter(guild -> guild.id().equals(target.guild().id())).isPresent();
     }
 
     int capacity() {

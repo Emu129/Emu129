@@ -51,7 +51,7 @@ class EncyclopediaServiceTest {
                 List.of(new ItemTypeRow(10, 10, "Chapeau"), new ItemTypeRow(17, 11, "Cape"),
                         new ItemTypeRow(15, 9, "Laine"), new ItemTypeRow(99, 9, "Vide")),
                 List.of(new ItemRow(WOOL, "Laine de Bouftou", 15, 1, 1, 10, "", List.of()),
-                        new ItemRow(HAT, "Coiffe du Bouftou", 10, 10, 5, 100, "CS>10&PL>9|PG=8",
+                        new ItemRow(HAT, "Coiffe du Bouftou", 10, 10, 5, 100, "CS>10&PL>9|PG=8&Ps=1",
                                 List.of(new EffectRow(118, 5, 10), new EffectRow(777, 1, 1))),
                         new ItemRow(CAPE, "Cape Bouffante", 17, 12, 5, 100, "", List.of())),
                 List.of(new SetRow(1, "Panoplie du Bouftou", List.of(HAT, CAPE, 77777),
@@ -93,7 +93,8 @@ class EncyclopediaServiceTest {
         ItemSheet hat = service.item(HAT).orElseThrow();
         assertThat(hat.type()).isEqualTo("Chapeau");
         assertThat(hat.effects()).containsExactly("+5 à 10 en force");
-        assertThat(hat.conditions()).containsExactly("Force > 10", "Niveau > 9 ou Classe : Iop");
+        assertThat(hat.conditions()).containsExactly("Force > 10", "Niveau > 9 ou Classe : Iop",
+                "Alignement : Bonta");
         assertThat(hat.set()).isEqualTo(new Link(1, "Panoplie du Bouftou"));
         assertThat(hat.recipe().job()).isEqualTo("Tailleur");
         assertThat(hat.recipe().ingredients()).singleElement()

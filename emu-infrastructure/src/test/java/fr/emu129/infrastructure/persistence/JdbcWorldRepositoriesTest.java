@@ -35,6 +35,7 @@ import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.application.port.out.EncyclopediaSource;
+import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.BoostCosts;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.BreedProgression;
@@ -68,6 +69,7 @@ import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.ObjectiveType;
@@ -320,6 +322,26 @@ class JdbcWorldRepositoriesTest {
         assertThat(npcs.findQuestion(29).orElseThrow().answers()).contains(81, 82, 326, 377);
         assertThat(npcs.findAnswer(81).orElseThrow().actions()).containsExactly(new AnswerAction.AskQuestion(85));
         assertThat(npcs.findQuestion(85).orElseThrow().answers()).contains(630);
+    }
+
+    @Test
+    void bothCitiesRecruitAndTheClerkSetsDesertersFree() {
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+
+        assertThat(npcs.findAnswer(664).orElseThrow().actions()).containsExactly(
+                new AnswerAction.Pay(0, List.of(new DialogPassage.RequiredItem(42, 10, true)), OptionalInt.empty(),
+                        OptionalInt.empty()),
+                new AnswerAction.JoinAlignment(Alignment.BONTA), new AnswerAction.AskQuestion(920));
+        assertThat(npcs.findAnswer(728).orElseThrow().actions())
+                .contains(new AnswerAction.JoinAlignment(Alignment.BRAKMAR));
+        assertThat(npcs.findQuestion(811).orElseThrow().conditionsOf(728).expression()).isEqualTo("Ps=0");
+        assertThat(npcs.findSpawnsOn(6167)).anyMatch(spawn -> spawn.templateId() == 183);
+
+        NpcQuestion clerk = npcs.findQuestion(5516).orElseThrow();
+        assertThat(clerk.redirects()).extracting(NpcQuestion.Redirect::questionId)
+                .containsExactly(5517, 5518, 5519, 5520);
+        assertThat(npcs.findAnswer(4655).orElseThrow().actions())
+                .startsWith(new AnswerAction.JoinAlignment(Alignment.NEUTRAL));
     }
 
     @Test

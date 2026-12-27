@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.AuctionEvent;
 import fr.emu129.application.port.out.GameNotification;
@@ -20,8 +22,8 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
-import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.fight.Statistic;
+import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.spell.SpellEffect;
@@ -212,6 +214,11 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new ChatResponse.InfoMessage(ENERGY_LOST, String.valueOf(lost.points())));
             case GameNotification.EnergyLow low ->
                     sink.send(new ChatResponse.ServerDialog(ENERGY_LOW_MESSAGE, String.valueOf(low.points())));
+            case GameNotification.SpecializationChanged changed ->
+                    sink.send(new InGameResponse.SpecializationChanged(changed.specializationId()));
+            case GameNotification.AllegianceChanged changed -> sink.send(new ChatResponse.InfoMessage(
+                    allegianceMessage(changed.event()), changed.values().stream().map(String::valueOf)
+                            .collect(Collectors.joining("~"))));
             case GameNotification.TombForbidden forbidden ->
                     sink.send(new ChatResponse.InfoMessage(TOMB_FORBIDDEN, ""));
             case GameNotification.LifeStateChanged changed -> showLifeState(changed.state());
@@ -392,10 +399,7 @@ final class SessionPlayerConnection implements PlayerConnection {
                 }
                 sink.send(new InGameResponse.FightActionFinished(tackled.fighterId()));
             }
-            case GameNotification.FightEnded ended -> sink.send(new InGameResponse.FightEnded(ended.durationMillis(),
-                    ended.starBonus(), ended.rounds(), ended.initiatorId(),
-                    ended.results().stream().map(InGameMapper::toResultLine).toList(),
-                    ended.harvest().map(InGameMapper::toResultLine)));
+            case GameNotification.FightEnded ended -> sink.send(InGameMapper.toFightEnd(ended));
             case GameNotification.ChallengeShown shown -> sink.send(new InGameResponse.FightChallengeShown(
                     shown.challenge().type().id(), shown.challenge().target(), shown.challenge().bonus(),
                     shown.challenge().bonus()));
@@ -409,7 +413,9 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.FightFlagShown shown -> {
                 sink.send(new InGameResponse.FightFlagShown(shown.fightId(), shown.type().code(), shown.flags().stream()
                         .map(flag -> new InGameResponse.FightFlagShown.Flag(flag.leaderId(), flag.cellId(),
-                                InGameMapper.toSide(flag)))
+                                InGameMapper.toSide(flag),
+                                flag.alignment().map(alignment -> OptionalInt.of(alignment.id()))
+                                        .orElse(OptionalInt.empty())))
                         .toList()));
                 shown.flags().forEach(flag -> sink.send(new InGameResponse.FightTeamChanged(flag.leaderId(),
                         flag.members().stream().map(InGameMapper::toTeamMember).toList(), List.of())));
@@ -758,5 +764,19 @@ final class SessionPlayerConnection implements PlayerConnection {
             case TOMB -> new ChatResponse.ServerDialog(AfterlifeHandler.DEAD_MESSAGE, "");
             case GHOST -> new ChatResponse.ServerDialog(GHOST_MESSAGE, "");
         });
+    }
+
+    /** Messages du client sur l'honneur, le déshonneur et le niveau d'alignement. */
+    private static String allegianceMessage(GameNotification.AllegianceChanged.Event event) {
+        return switch (event) {
+            case HONOUR_WON -> "080";
+            case HONOUR_LOST -> "081";
+            case HONOUR_GIVEN_UP -> "076";
+            case GRADE_UP -> "082";
+            case GRADE_DOWN -> "083";
+            case DISGRACE_WON -> "084";
+            case DISGRACE_REDEEMED -> "085";
+            case LEVEL_RAISED -> "043";
+        };
     }
 }

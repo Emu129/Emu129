@@ -24,6 +24,7 @@ sqlite3.connect(WORLD_DB).backup(conn)
 q = lambda sql, *args: conn.execute(sql, args).fetchall()
 has_column = lambda table, column: any(row[1] == column for row in q(f'PRAGMA table_info({table})'))
 conn.executescript(SCHEMA)
+conn.execute('PRAGMA foreign_keys = ON')
 TALK, SHOW, BRING, MAP, AREA, ONE_FIGHT, DEFEAT, RETURN, ESCORT = 1, 2, 3, 4, 5, 6, 7, 9, 10
 lines, problems = [], []
 
@@ -128,16 +129,16 @@ lines += [f'-- {TITLE}, générés par tools/generate_quest_dialogs_migration.py
 if SCHEMA:
     lines.append(SCHEMA)
 quest_rows, step_rows, objective_rows = script.new_quests, script.new_steps, script.new_objectives
-insert('quests', 'id, name', quest_rows)
-insert('quest_steps', 'id, quest_id, position, name, experience, kamas', step_rows)
-insert('quest_objectives', 'id, step_id, position, type, npc_template_id, item_template_id, monster_id, quantity',
-       objective_rows)
 insert('dialog_questions', 'id, text', [(i, question_text[i]) for i in sorted(asked - known_questions)
                                         if i in question_text])
 insert('dialog_answers', 'id, text', [(i, answer_text[i]) for i in sorted((offered | set(script.effects)) - known_answers)
                                       if i in answer_text])
 insert('npc_templates', 'id, name, gfx_id, scale_x, scale_y, gender, greeting_question_id',
        [(npc, name, gfx, 100, 100, gender, greeting) for npc, name, gfx, gender, greeting in script.new_npcs])
+insert('quests', 'id, name', quest_rows)
+insert('quest_steps', 'id, quest_id, position, name, experience, kamas', step_rows)
+insert('quest_objectives', 'id, step_id, position, type, npc_template_id, item_template_id, monster_id, quantity',
+       objective_rows)
 for npc, question in sorted(script.base_questions.items()):
     lines.append(f'UPDATE npc_templates SET greeting_question_id = {question} WHERE id = {npc};')
 named = {row[0] for row in q('SELECT question_id FROM dialog_question_parameters')}

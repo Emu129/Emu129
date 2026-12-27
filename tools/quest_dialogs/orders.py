@@ -1,5 +1,5 @@
 """Ordres de Bonta et de Brâkmar : y entrer au niveau d'alignement 20, puis y monter en rang aux niveaux 40 et 60."""
-from .script import (bring, come_back, defeat, defeat_there, discover, drop, escort, greet, greets_with, leave, npc,
+from .script import (bring, come_back, by_dialog, defeat, defeat_there, discover, drop, escort, greet, greets_with, leave, npc,
                      place, quest, redirect, reply, say, say_only, sell, state, step_gives, talk, trial, ONGOING)
 
 GUILDALOGEM, AUBERGINE = 1575, 2331
@@ -18,7 +18,7 @@ npc(TERRA_TIBYA, 'Terra Tibya', 31, 1, 5654)
 npc(SPY, 'Espionne Brâkmarienne', 9012, 1)
 npc(MAC_RONALD, 'Mac Ronald', 9004, 0, 5566)
 npc(TERRA_COGITA, 'Terra Cogita', 30, 0, 5610)
-npc(RENEGADE, 'Renégat bontarien', 1192, 0, 5670)
+npc(RENEGADE, 'Renégat bontarien', 1192)
 npc(LIBRARIAN, 'Marcelle Rouste', 9013, 1, 402)
 place(TERRA_SOUL, BRAKMAR_CELL)
 place(TERRA_TIBYA, BRAKMAR_CELL)
@@ -131,6 +131,10 @@ trophy(KAFFRA, 436, 795, 1706, 1214, 906, 1216, 916, 310, 1218)
 trophy(DIVAD, 437, 796, 1707, 2863, 2491, 1217, 914, 409, 1219)
 trophy(LEDROB, 438, 797, 1708, 2862, 2490, 1215, 911, 2056, 1220)
 
+# Ces objets se donnent en réponse à une question, pas dès l'accueil.
+by_dialog(1706, 1707, 1708, 1639, 1640, 1641, 1642, 2948, 412, 1649, 1650, 1629, 1655, 433, 1674, 1675, 1680, 2953, 2957,
+          2958, 2959, 2960)
+
 # ---------------------------------------------------------------- 109 « Apprentissage : Ecuyer »
 POTION, SPELL = 9535, 9536
 INGREDIENTS = [(7059, 40), (300, 20), (519, 20), (6736, 10), (1462, 2)]
@@ -194,7 +198,7 @@ quest(111, 'Apprentissage : Apprenti',
           (1651, 0, None, None, None, 1), (1652, 0, None, None, None, 1), (1653, 9, ELVIANA, None, None, 1)]))
 apply_for(2462, 2841, 2252, 111, 40, 1)
 say_only(402, 4698)
-reply(4698, 5575, give=[(BOOK, 1)], complete=[2946], unless=BOOK, when='Qa=111')
+reply(4698, 5575, give=[(BOOK, 1)], complete=[2946], when=f'Qa=111&(PO!{BOOK}|Qo!2946)')
 state(ELVIANA, 111, 197, ('Qo=1649', 5573), ('Qo=412', 5571))
 talk(ELVIANA, 111, steps={197: 5569}, done=5574)
 say_only(5569, 4695)
@@ -344,7 +348,6 @@ reply(4818, complete=[1670], fight=[(TRAITOR, 3), (TRAITOR, 4), (TRAITOR, 5)])
 defeat_there(1671, TRAITOR, 3, HIDEOUTS[1])
 say_only(5674, 6112)
 reply(6112, complete=[1672], fight=[(LEADER, 3)])
-drop(LEADER, LEADER_BADGE, 122)
 talk(EBRU, 122, steps={786: 5675}, done=5676)
 
 # ---------------------------------------------------------------- 123 « Apprentissage : Chevalier du Désespoir »
@@ -371,8 +374,6 @@ state(DIVAD, 124, 209, ('Qo=2969', 5658), ('Qo=1664', 5658), ('Qo=434', 5655))
 talk(DIVAD, 124, steps={209: 5658})
 say_only(5655, 4800)
 reply(4800, 5656, give=[(ROD, 1)], complete=[1664])
-for fish in (920, 921, 922, 923, 924):
-    drop(fish, TONGUE, 124, 20)
 escort(1665, TONGUE, ENCHANTED_WELL)
 escort(2968, TONGUE, ENCHANTED_WELL)
 reply(4801, 5657, take=[(TONGUE, 1)], complete=[2969], when=f'Qo=2968&PO={TONGUE}')

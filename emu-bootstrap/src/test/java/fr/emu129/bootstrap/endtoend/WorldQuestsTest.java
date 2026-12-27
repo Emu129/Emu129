@@ -50,6 +50,10 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     private static final int ONE_FIGHT = 6;
     private static final int DEFEAT = 7;
     private static final int RETURN = 9;
+    private static final int ESCORT = 10;
+    private static final int JERHYN = 305;
+    private static final int DIVAD = 684;
+    private static final int GUILDALOGEM = 1575;
 
     @ParameterizedTest
     @CsvSource({"Astrubien, 1, 60", "Pandaliste, 61, 125", "Chatelain, 126, 150", "Clefeur, 151, 160",
@@ -128,8 +132,56 @@ class WorldQuestsTest extends QuestPlaythroughTest {
         }
     }
 
+    /** Entrer dans l'ordre, puis y monter deux fois : les numéros de rang sont ceux du client. */
+    @ParameterizedTest
+    @CsvSource({"Vaillante, 1, 433, 109, 120, 4", "Salvatrice, 1, 434, 111, 121, 9", "Attentive, 1, 435, 110, 122, 15",
+        "Saignante, 2, 436, 112, 123, 21", "Malsaine, 2, 437, 114, 124, 26", "Putride, 2, 438, 113, 125, 31"})
+    void eachOrderRaisesItsMembers(String name, int city, int joining, int second, int third, int specialization)
+            throws Exception {
+        try (TestPlayer player = newPlayer(name, IOP)) {
+            prepare(player);
+            player.command("ALIGN " + city).command("ALIGNLEVEL 60");
+            for (int trial : List.of(joining, second, third)) {
+                boolean done = play(player, trial);
+                assertThat(done).as(() -> "trial " + trial + ", left " + leftOf(player, trial)).isTrue();
+            }
+            assertThat(allegiance(player, "specialization")).isEqualTo(specialization);
+        }
+    }
+
+    private static List<Integer> leftOf(TestPlayer player, int quest) {
+        try {
+            return pendingObjectives(player, quest);
+        } catch (Exception silent) {
+            return List.of();
+        }
+    }
+
+    @Test
+    void anOrderIsLeftForAGuildalogemAndCanBeJoinedAgain() throws Exception {
+        try (TestPlayer player = newPlayer("Repentie", IOP)) {
+            prepare(player);
+            player.command("ALIGN 1").command("ALIGNLEVEL 19");
+            talk(player, JERHYN, 1192);
+            player.command("ALIGNLEVEL 20");
+            assertThat(play(player, 433)).isTrue();
+            talk(player, JERHYN, 1213);
+            answer(player, 1213, 2444, 2833);
+            player.command("ITEM " + GUILDALOGEM + " 1");
+            leave(player, 2833, 4661);
+            assertThat(allegiance(player, "specialization")).as("plain citizen of Bonta").isEqualTo(1);
+            assertThat(play(player, 433)).isTrue();
+            assertThat(allegiance(player, "specialization")).isEqualTo(2);
+            talk(player, DIVAD, 1210);
+        }
+    }
+
     private int alignmentLevel(TestPlayer player) {
-        return database("test.db").queryForObject("SELECT alignment_level FROM characters WHERE id = ?", Integer.class,
+        return allegiance(player, "alignment_level");
+    }
+
+    private int allegiance(TestPlayer player, String column) {
+        return database("test.db").queryForObject("SELECT " + column + " FROM characters WHERE id = ?", Integer.class,
                 Long.valueOf(player.id()));
     }
 
@@ -164,6 +216,7 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                 SELECT DISTINCT a.quest_id FROM dialog_answer_quests a
                 WHERE a.quest_id BETWEEN ? AND ? AND a.quest_id NOT BETWEEN ? AND ?
                 AND a.quest_id NOT IN (SELECT quest_id FROM quest_alignment_levels)
+                AND a.quest_id NOT IN (SELECT quest_id FROM quest_specializations)
                 AND COALESCE((SELECT MAX(g.breed_id) FROM npc_quest_greetings g WHERE g.quest_id = a.quest_id), 0) = ?""",
                 Integer.class, first, last, FIRST_INCARNAM_QUEST, LAST_INCARNAM_QUEST, breed));
     }
@@ -221,15 +274,25 @@ class WorldQuestsTest extends QuestPlaythroughTest {
                         + "AND step_id = ? AND npc_template_id = ?", number(asked, "step_id"), npc);
                 greet(player, npc);
             }
-            case MAP, AREA -> discover(player, objective, asked.get("item_template_id"));
-            case ONE_FIGHT, DEFEAT -> fight(player, number(asked, "monster_id"), number(asked, "quantity"));
+            case MAP, AREA, ESCORT -> discover(player, objective, asked.get("item_template_id"), number(asked, "quantity"));
+            case ONE_FIGHT, DEFEAT -> {
+                if (boundToMaps(objective)) {
+                    sayOneOf(player, fightAnswers(number(asked, "monster_id")));
+                } else {
+                    fight(player, number(asked, "monster_id"), number(asked, "quantity"));
+                }
+            }
             default -> throw new AssertionError("Nothing fulfils objective " + objective);
         }
     }
 
-    private void discover(TestPlayer player, int objective, Object leftItem) throws Exception {
-        if (leftItem != null) {
-            player.command("ITEM " + leftItem + " 1");
+    private boolean boundToMaps(int objective) {
+        return !world.queryForList("SELECT map_id FROM quest_objective_maps WHERE objective_id = ?", objective).isEmpty();
+    }
+
+    private void discover(TestPlayer player, int objective, Object carried, int quantity) throws Exception {
+        if (carried != null) {
+            player.command("ITEM " + carried + ' ' + quantity);
         }
         goTo(player, world.queryForObject("SELECT MIN(map_id) FROM quest_objective_maps WHERE objective_id = ?",
                 Integer.class, objective), 200);
@@ -268,6 +331,9 @@ class WorldQuestsTest extends QuestPlaythroughTest {
         for (Map<String, Object> place : world.queryForList("""
                 SELECT p.map_id, p.template_id, t.greeting_question_id AS question, NULL AS item FROM npc_placements p
                 JOIN npc_templates t ON t.id = p.template_id
+                UNION SELECT p.map_id, p.template_id, r.target_question_id, NULL FROM npc_placements p
+                JOIN npc_templates t ON t.id = p.template_id
+                JOIN dialog_question_redirects r ON r.question_id = t.greeting_question_id
                 UNION SELECT p.map_id, p.template_id, g.question_id, g.item_template_id FROM npc_placements p
                 JOIN npc_quest_greetings g ON g.npc_template_id = p.template_id
                 UNION SELECT p.map_id, p.template_id, g.question_id, NULL FROM npc_placements p

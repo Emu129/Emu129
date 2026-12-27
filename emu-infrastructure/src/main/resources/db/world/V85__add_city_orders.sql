@@ -11,54 +11,6 @@ CREATE TABLE dialog_answer_order_exits (
     answer_id INTEGER NOT NULL PRIMARY KEY REFERENCES dialog_answers (id)
 );
 
-INSERT INTO quests (id, name) VALUES
-    (109, 'Apprentissage : Ecuyer'),
-    (110, 'Apprentissage : Espion'),
-    (111, 'Apprentissage : Apprenti'),
-    (114, 'Apprentissage : Apprenti Sombre'),
-    (124, 'Apprentissage : Adepte des Douleurs');
-INSERT INTO quest_steps (id, quest_id, position, name, experience, kamas) VALUES
-    (195, 109, 0, 'Ecuyer, Palefrenier, même combat.', 50000, 0),
-    (196, 110, 0, 'Dans la peau d''un espion.', 50000, 1000),
-    (197, 111, 0, 'Levez-vous et marchez.', 50000, 0),
-    (199, 114, 0, 'Lève-toi et marche.', 0, 0),
-    (787, 114, 1, 'J''ai dit : Lève-toi et marche !', 50000, 0),
-    (209, 124, 0, 'Le secret de Terra Tibya.', 200000, 0);
-INSERT INTO quest_objectives (id, step_id, position, type, npc_template_id, item_template_id, monster_id, quantity) VALUES
-    (413, 195, 0, 1, 1010, NULL, NULL, 1),
-    (1639, 195, 1, 3, 1010, 7059, NULL, 40),
-    (1640, 195, 2, 3, 1010, 300, NULL, 20),
-    (1641, 195, 3, 3, 1010, 519, NULL, 20),
-    (1642, 195, 4, 3, 1010, 6736, NULL, 10),
-    (2948, 195, 5, 3, 1010, 1462, NULL, 2),
-    (1643, 195, 6, 4, NULL, NULL, NULL, 1),
-    (2947, 195, 7, 1, 1048, NULL, NULL, 1),
-    (2965, 195, 8, 1, 1042, NULL, NULL, 1),
-    (1644, 195, 9, 9, 305, NULL, NULL, 1),
-    (411, 196, 0, 0, NULL, NULL, NULL, 1),
-    (1645, 196, 1, 1, 679, NULL, NULL, 1),
-    (1646, 196, 2, 1, 1010, NULL, NULL, 1),
-    (1647, 196, 3, 1, 1048, NULL, NULL, 1),
-    (1648, 196, 4, 9, 679, NULL, NULL, 1),
-    (412, 197, 0, 3, 680, 9537, NULL, 1),
-    (2946, 197, 1, 1, 768, NULL, NULL, 1),
-    (1649, 197, 2, 3, 680, 1741, NULL, 1),
-    (1650, 197, 3, 3, 680, 519, NULL, 15),
-    (1651, 197, 4, 0, NULL, NULL, NULL, 1),
-    (1652, 197, 5, 0, NULL, NULL, NULL, 1),
-    (1653, 197, 6, 9, 680, NULL, NULL, 1),
-    (415, 199, 0, 0, NULL, NULL, NULL, 1),
-    (1634, 787, 0, 3, 684, 1741, NULL, 1),
-    (1635, 787, 1, 3, 684, 519, NULL, 5),
-    (1636, 787, 2, 0, NULL, NULL, NULL, 1),
-    (1637, 787, 3, 1, 1043, NULL, NULL, 1),
-    (1638, 787, 4, 9, 684, NULL, NULL, 1),
-    (434, 209, 0, 1, 1046, NULL, NULL, 1),
-    (1664, 209, 1, 1, 684, NULL, NULL, 1),
-    (1665, 209, 2, 0, NULL, NULL, NULL, 1),
-    (2968, 209, 3, 0, NULL, NULL, NULL, 1),
-    (2969, 209, 4, 1, 1046, NULL, NULL, 1),
-    (1666, 209, 5, 1, 684, NULL, NULL, 1);
 INSERT INTO dialog_questions (id, text) VALUES
     (1187, 'Le Coeur Vaillant regroupe les plus valeureux guerriers de Bonta. Bravoure, courage et détermination sont nécessaires pour y entrer. 
 Notre devise pourrait être : ''Frappons vite et fort, le Mal ne se relèvera pas'''),
@@ -337,8 +289,56 @@ INSERT INTO npc_templates (id, name, gfx_id, scale_x, scale_y, gender, greeting_
     (1047, 'Espionne Brâkmarienne', 9012, 100, 100, 1, NULL),
     (1048, 'Mac Ronald', 9004, 100, 100, 0, 5566),
     (1049, 'Terra Cogita', 30, 100, 100, 0, 5610),
-    (1050, 'Renégat bontarien', 1192, 100, 100, 0, 5670),
+    (1050, 'Renégat bontarien', 1192, 100, 100, 0, NULL),
     (768, 'Marcelle Rouste', 9013, 100, 100, 1, 402);
+INSERT INTO quests (id, name) VALUES
+    (109, 'Apprentissage : Ecuyer'),
+    (110, 'Apprentissage : Espion'),
+    (111, 'Apprentissage : Apprenti'),
+    (114, 'Apprentissage : Apprenti Sombre'),
+    (124, 'Apprentissage : Adepte des Douleurs');
+INSERT INTO quest_steps (id, quest_id, position, name, experience, kamas) VALUES
+    (195, 109, 0, 'Ecuyer, Palefrenier, même combat.', 50000, 0),
+    (196, 110, 0, 'Dans la peau d''un espion.', 50000, 1000),
+    (197, 111, 0, 'Levez-vous et marchez.', 50000, 0),
+    (199, 114, 0, 'Lève-toi et marche.', 0, 0),
+    (787, 114, 1, 'J''ai dit : Lève-toi et marche !', 50000, 0),
+    (209, 124, 0, 'Le secret de Terra Tibya.', 200000, 0);
+INSERT INTO quest_objectives (id, step_id, position, type, npc_template_id, item_template_id, monster_id, quantity) VALUES
+    (413, 195, 0, 1, 1010, NULL, NULL, 1),
+    (1639, 195, 1, 3, 1010, 7059, NULL, 40),
+    (1640, 195, 2, 3, 1010, 300, NULL, 20),
+    (1641, 195, 3, 3, 1010, 519, NULL, 20),
+    (1642, 195, 4, 3, 1010, 6736, NULL, 10),
+    (2948, 195, 5, 3, 1010, 1462, NULL, 2),
+    (1643, 195, 6, 4, NULL, NULL, NULL, 1),
+    (2947, 195, 7, 1, 1048, NULL, NULL, 1),
+    (2965, 195, 8, 1, 1042, NULL, NULL, 1),
+    (1644, 195, 9, 9, 305, NULL, NULL, 1),
+    (411, 196, 0, 0, NULL, NULL, NULL, 1),
+    (1645, 196, 1, 1, 679, NULL, NULL, 1),
+    (1646, 196, 2, 1, 1010, NULL, NULL, 1),
+    (1647, 196, 3, 1, 1048, NULL, NULL, 1),
+    (1648, 196, 4, 9, 679, NULL, NULL, 1),
+    (412, 197, 0, 3, 680, 9537, NULL, 1),
+    (2946, 197, 1, 1, 768, NULL, NULL, 1),
+    (1649, 197, 2, 3, 680, 1741, NULL, 1),
+    (1650, 197, 3, 3, 680, 519, NULL, 15),
+    (1651, 197, 4, 0, NULL, NULL, NULL, 1),
+    (1652, 197, 5, 0, NULL, NULL, NULL, 1),
+    (1653, 197, 6, 9, 680, NULL, NULL, 1),
+    (415, 199, 0, 0, NULL, NULL, NULL, 1),
+    (1634, 787, 0, 3, 684, 1741, NULL, 1),
+    (1635, 787, 1, 3, 684, 519, NULL, 5),
+    (1636, 787, 2, 0, NULL, NULL, NULL, 1),
+    (1637, 787, 3, 1, 1043, NULL, NULL, 1),
+    (1638, 787, 4, 9, 684, NULL, NULL, 1),
+    (434, 209, 0, 1, 1046, NULL, NULL, 1),
+    (1664, 209, 1, 1, 684, NULL, NULL, 1),
+    (1665, 209, 2, 0, NULL, NULL, NULL, 1),
+    (2968, 209, 3, 0, NULL, NULL, NULL, 1),
+    (2969, 209, 4, 1, 1046, NULL, NULL, 1),
+    (1666, 209, 5, 1, 684, NULL, NULL, 1);
 UPDATE npc_templates SET greeting_question_id = 1191 WHERE id = 305;
 UPDATE npc_templates SET greeting_question_id = 1214 WHERE id = 310;
 UPDATE npc_templates SET greeting_question_id = 2835 WHERE id = 679;
@@ -661,7 +661,6 @@ INSERT INTO dialog_answer_costs (answer_id, kamas, unless_owned_item_id, refused
     (4682, 0, NULL, NULL),
     (4695, 0, NULL, NULL),
     (4696, 0, NULL, NULL),
-    (4698, 0, 9537, NULL),
     (4703, 100, NULL, NULL),
     (4704, 1000, NULL, NULL),
     (4705, 2000, NULL, NULL),
@@ -868,7 +867,7 @@ INSERT INTO dialog_answer_conditions (answer_id, expression) VALUES
     (4688, 'Qo=411'),
     (4689, 'Qa=110'),
     (4695, 'PO=9537'),
-    (4698, 'Qa=111'),
+    (4698, 'Qa=111&(PO!9537|Qo!2946)'),
     (4699, 'Qa!112'),
     (4701, 'Qa=112&Qo!416'),
     (4702, 'Qa=112&Qo!416'),
@@ -1078,18 +1077,40 @@ INSERT INTO npc_quest_greetings (npc_template_id, position, quest_id, situation,
     (1050, 3, 122, 'ONGOING', 5670, 786, NULL, NULL, NULL, 12061, NULL, 'Qo=1667&Qo!1669'),
     (1050, 4, 122, 'ONGOING', 5672, 786, NULL, NULL, NULL, 1315, NULL, 'Qo=1669&Qo!1671'),
     (1050, 5, 122, 'ONGOING', 5674, 786, NULL, NULL, NULL, 1129, NULL, 'Qo=1671');
+UPDATE quest_objectives SET type = 0 WHERE id = 412;
 UPDATE quest_objectives SET type = 4 WHERE id = 415;
+UPDATE quest_objectives SET type = 0 WHERE id = 433;
 UPDATE quest_objectives SET type = 4 WHERE id = 435;
 UPDATE quest_objectives SET type = 9, npc_template_id = 310 WHERE id = 436;
+UPDATE quest_objectives SET type = 0 WHERE id = 1629;
 UPDATE quest_objectives SET type = 3, npc_template_id = 684, item_template_id = 9528, quantity = 1 WHERE id = 1636;
+UPDATE quest_objectives SET type = 0 WHERE id = 1639;
+UPDATE quest_objectives SET type = 0 WHERE id = 1640;
+UPDATE quest_objectives SET type = 0 WHERE id = 1641;
+UPDATE quest_objectives SET type = 0 WHERE id = 1642;
 UPDATE quest_objectives SET type = 4 WHERE id = 1643;
+UPDATE quest_objectives SET type = 0 WHERE id = 1649;
+UPDATE quest_objectives SET type = 0 WHERE id = 1650;
+UPDATE quest_objectives SET type = 0 WHERE id = 1655;
 UPDATE quest_objectives SET type = 4 WHERE id = 1656;
 UPDATE quest_objectives SET type = 10, item_template_id = 9531, quantity = 1 WHERE id = 1665;
 UPDATE quest_objectives SET type = 6, monster_id = 1233, quantity = 3 WHERE id = 1669;
 UPDATE quest_objectives SET type = 6, monster_id = 1233, quantity = 3 WHERE id = 1671;
+UPDATE quest_objectives SET type = 0 WHERE id = 1674;
+UPDATE quest_objectives SET type = 0 WHERE id = 1675;
 UPDATE quest_objectives SET type = 4, item_template_id = 9533, quantity = 1 WHERE id = 1678;
+UPDATE quest_objectives SET type = 0 WHERE id = 1680;
+UPDATE quest_objectives SET type = 0 WHERE id = 1706;
+UPDATE quest_objectives SET type = 0 WHERE id = 1707;
+UPDATE quest_objectives SET type = 0 WHERE id = 1708;
+UPDATE quest_objectives SET type = 0 WHERE id = 2948;
 UPDATE quest_objectives SET type = 4, item_template_id = 1461, quantity = 5 WHERE id = 2951;
 UPDATE quest_objectives SET type = 6, monster_id = 799, quantity = 1 WHERE id = 2952;
+UPDATE quest_objectives SET type = 0 WHERE id = 2953;
+UPDATE quest_objectives SET type = 0 WHERE id = 2957;
+UPDATE quest_objectives SET type = 0 WHERE id = 2958;
+UPDATE quest_objectives SET type = 0 WHERE id = 2959;
+UPDATE quest_objectives SET type = 0 WHERE id = 2960;
 UPDATE quest_objectives SET type = 4 WHERE id = 2961;
 UPDATE quest_objectives SET type = 10, item_template_id = 10077, quantity = 1 WHERE id = 2963;
 UPDATE quest_objectives SET type = 10, item_template_id = 9531, quantity = 1 WHERE id = 2968;

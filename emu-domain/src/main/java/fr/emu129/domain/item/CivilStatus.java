@@ -1,0 +1,35 @@
+package fr.emu129.domain.item;
+
+import java.util.Map;
+import java.util.OptionalInt;
+
+/**
+ * Ce qu'un personnage est dans la vie du monde, que regardent certaines conditions d'objets.
+ *
+ * @param jobLevels    niveau de chacun de ses métiers (PJ)
+ * @param currentJobId métier dont il porte l'outil (Pj)
+ * @param married      marié à un autre personnage (PR)
+ * @param staff        maître du jeu (PX)
+ */
+public record CivilStatus(Map<Integer, Integer> jobLevels, OptionalInt currentJobId, boolean married, boolean staff) {
+
+    /** Un joueur sans métier ni conjoint. */
+    public static final CivilStatus NONE = new CivilStatus(Map.of(), OptionalInt.empty(), false, false);
+
+    public CivilStatus {
+        jobLevels = Map.copyOf(jobLevels);
+        if (currentJobId.isPresent() && !jobLevels.containsKey(currentJobId.getAsInt())) {
+            throw new IllegalArgumentException("The current job is not learned: " + currentJobId.getAsInt());
+        }
+    }
+
+    /** Niveau de ce métier, 0 s'il ne l'a pas appris. */
+    public int jobLevel(int jobId) {
+        return jobLevels.getOrDefault(jobId, 0);
+    }
+
+    /** Niveau de ce métier s'il l'exerce en ce moment, 0 sinon. */
+    public int currentJobLevel(int jobId) {
+        return currentJobId.equals(OptionalInt.of(jobId)) ? jobLevel(jobId) : 0;
+    }
+}

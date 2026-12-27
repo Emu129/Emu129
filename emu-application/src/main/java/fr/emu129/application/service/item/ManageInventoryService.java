@@ -58,16 +58,19 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
     public ManageInventoryService(PresenceRegistry presence, Inventories inventories,
                                   ItemTemplateRepository templates, Consumables consumables,
                                   CharacterQuestRepository quests) {
-        this(presence, inventories, templates, consumables, quests,
+        this(presence, inventories, templates, consumables, new Wearers(quests),
                 new PetCare(inventories, templates, presence, Clock.systemUTC()));
     }
 
-    /** @param pets repas et accueil des familiers */
+    /**
+     * @param wearers ce que les conditions d'objets regardent
+     * @param pets    repas et accueil des familiers
+     */
     public ManageInventoryService(PresenceRegistry presence, Inventories inventories,
                                   ItemTemplateRepository templates, Consumables consumables,
-                                  CharacterQuestRepository quests, PetCare pets) {
+                                  Wearers wearers, PetCare pets) {
         this.pets = Objects.requireNonNull(pets, "pets");
-        this.wearers = new Wearers(quests);
+        this.wearers = Objects.requireNonNull(wearers, "wearers");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.templates = Objects.requireNonNull(templates, "templates");

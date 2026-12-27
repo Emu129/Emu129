@@ -18,16 +18,18 @@ import fr.emu129.domain.character.Level;
  * @param finishedQuestIds quêtes terminées (Qf)
  * @param knownSpellIds   sorts connus (SK)
  * @param allegiance      son camp, que regardent les conditions Ps, Pa, PP et Pg
+ * @param civilStatus     ses métiers, son mariage et son rang (PJ, Pj, PR, PX)
  */
 public record Wearer(Level level, int breedId, int genderId, long kamas, String name, Stats baseStats,
                      Set<Integer> ongoingQuestIds, Set<Integer> fulfilledObjectiveIds, Set<Integer> finishedQuestIds,
-                     Set<Integer> knownSpellIds, AllegianceView allegiance) {
+                     Set<Integer> knownSpellIds, AllegianceView allegiance, CivilStatus civilStatus) {
 
     public Wearer {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(baseStats, "baseStats");
         Objects.requireNonNull(allegiance, "allegiance");
+        Objects.requireNonNull(civilStatus, "civilStatus");
         ongoingQuestIds = Set.copyOf(ongoingQuestIds);
         fulfilledObjectiveIds = Set.copyOf(fulfilledObjectiveIds);
         finishedQuestIds = Set.copyOf(finishedQuestIds);
@@ -37,25 +39,31 @@ public record Wearer(Level level, int breedId, int genderId, long kamas, String 
     /** Personnage neutre, sans quête en cours. */
     public Wearer(Level level, int breedId, int genderId, long kamas, String name, Stats baseStats) {
         this(level, breedId, genderId, kamas, name, baseStats, Set.of(), Set.of(), Set.of(), Set.of(),
-                AllegianceView.of(Allegiance.NEUTRAL));
+                AllegianceView.of(Allegiance.NEUTRAL), CivilStatus.NONE);
     }
 
     /** Le même personnage, avec ces quêtes en cours, dont voici les objectifs déjà remplis, et ces quêtes terminées. */
     public Wearer withQuests(Set<Integer> ongoing, Set<Integer> objectiveIds, Set<Integer> finished) {
         return new Wearer(level, breedId, genderId, kamas, name, baseStats, ongoing, objectiveIds, finished,
-                knownSpellIds, allegiance);
+                knownSpellIds, allegiance, civilStatus);
     }
 
     /** Le même personnage, qui connaît ces sorts. */
     public Wearer withSpells(Set<Integer> spellIds) {
         return new Wearer(level, breedId, genderId, kamas, name, baseStats, ongoingQuestIds, fulfilledObjectiveIds,
-                finishedQuestIds, spellIds, allegiance);
+                finishedQuestIds, spellIds, allegiance, civilStatus);
     }
 
     /** Le même personnage, dans ce camp. */
     public Wearer withAllegiance(AllegianceView view) {
         return new Wearer(level, breedId, genderId, kamas, name, baseStats, ongoingQuestIds,
-                fulfilledObjectiveIds, finishedQuestIds, knownSpellIds, view);
+                fulfilledObjectiveIds, finishedQuestIds, knownSpellIds, view, civilStatus);
+    }
+
+    /** Le même personnage, avec ces métiers, ce mariage et ce rang. */
+    public Wearer withCivilStatus(CivilStatus status) {
+        return new Wearer(level, breedId, genderId, kamas, name, baseStats, ongoingQuestIds,
+                fulfilledObjectiveIds, finishedQuestIds, knownSpellIds, allegiance, status);
     }
 
     /** Personnage dont on ne connaît que le niveau : aucune classe, aucun sexe, aucune caractéristique. */
@@ -73,6 +81,6 @@ public record Wearer(Level level, int breedId, int genderId, long kamas, String 
     public ConditionSubject with(Stats equipment, Set<Integer> ownedTemplateIds, Map<Integer, Integer> souls) {
         return new ConditionSubject(level.value(), breedId, genderId, kamas, name, baseStats,
                 baseStats.plus(equipment), ownedTemplateIds, ongoingQuestIds, fulfilledObjectiveIds,
-                finishedQuestIds, knownSpellIds, souls, allegiance);
+                finishedQuestIds, knownSpellIds, souls, allegiance, civilStatus);
     }
 }

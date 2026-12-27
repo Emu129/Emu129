@@ -507,15 +507,20 @@ class ApplicationConfiguration {
     }
 
     @Bean
+    Wearers wearers(CharacterQuestRepository quests, Jobs jobs, MarriageRepository marriages) {
+        return new Wearers(quests, Optional.of(jobs), Optional.of(marriages));
+    }
+
+    @Bean
     TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                       NpcRepository npcs, TeleportService teleport, Gifts gifts,
                                       BankRepository banks, Jobs jobs, Quests quests, Inventories inventories,
-                                      CharacterQuestRepository progress, Allegiances allegiances,
+                                      Wearers wearers, Allegiances allegiances,
                                       Spellbooks spellbooks, Progressions progressions, MarriageService marriages) {
         Passages passages = new Passages(npcs, inventories, Clock.systemUTC());
         TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks,
                 Optional.of(jobs), Optional.of(quests), Optional.of(passages),
-                Optional.of(new DialogConditions(inventories, new Wearers(progress), allegiances, spellbooks)),
+                Optional.of(new DialogConditions(inventories, wearers, allegiances, spellbooks)),
                 Optional.of(allegiances));
         talk.resetWith(progressions::reset, new SpellForgetting(presence, progressions, passages));
         talk.marryWith(marriages);
@@ -535,13 +540,13 @@ class ApplicationConfiguration {
     Quests quests(QuestRepository quests, CharacterQuestRepository progress, PresenceRegistry presence,
                   Progressions progressions, Gifts gifts, Inventories inventories, Spellbooks spellbooks,
                   FightService fights, DescribeMapService maps, Jobs jobs, CharacterJobRepository practices,
-                  Allegiances allegiances) {
+                  Allegiances allegiances, Wearers wearers) {
         Quests created = new Quests(quests, progress, presence, progressions, gifts, inventories, spellbooks);
         fights.onMonstersDefeated(created::monstersDefeated);
         fights.onDefeat(created::lostAgainst);
         fights.onDuelWon(created::duelWon);
         fights.checkDropsWith(new DropConditions(jobs, created, inventories));
-        created.checkConditionsWith(new DialogConditions(inventories, new Wearers(progress), allegiances,
+        created.checkConditionsWith(new DialogConditions(inventories, wearers, allegiances,
                 spellbooks)::areMetBy);
         created.checkJobsWith((characterId, jobId) -> practices.load(characterId).stream()
                 .anyMatch(practised -> practised.jobId() == jobId));
@@ -631,18 +636,18 @@ class ApplicationConfiguration {
     @Bean
     ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories,
                                                   ItemTemplateRepository itemTemplates, Consumables consumables,
-                                                  CharacterQuestRepository quests, PetCare pets,
+                                                  Wearers wearers, PetCare pets,
                                                   Allegiances allegiances) {
         ManageInventoryService service = new ManageInventoryService(presence, inventories, itemTemplates, consumables,
-                quests, pets);
+                wearers, pets);
         allegiances.onChange(service::takeOffUnmet);
         return service;
     }
 
     @Bean
     EquipmentSetsService equipmentSetsService(EquipmentSetRepository sets, Inventories inventories,
-                                              PresenceRegistry presence, CharacterQuestRepository quests) {
-        return new EquipmentSetsService(sets, inventories, presence, new Wearers(quests));
+                                              PresenceRegistry presence, Wearers wearers) {
+        return new EquipmentSetsService(sets, inventories, presence, wearers);
     }
 
     @Bean

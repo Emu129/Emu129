@@ -2,6 +2,7 @@ package fr.emu129.domain.npc;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 import fr.emu129.domain.character.MapPosition;
 
@@ -96,6 +97,31 @@ public sealed interface AnswerAction {
     record StartNextQuest(List<Integer> questIds) implements Gift {
         public StartNextQuest {
             questIds = List.copyOf(questIds);
+        }
+    }
+
+    /** La boussole du joueur pointe vers cette carte ; le dialogue continue. */
+    record PointCompass(int mapId) implements Gift {
+    }
+
+    /**
+     * Le PNJ prend des kamas et des objets avant de rendre son service. Au joueur qui n'a pas de quoi payer, ou qui a
+     * déjà ce qu'il viendrait chercher, il répond autre chose et rien d'autre ne se passe.
+     *
+     * @param kamas           kamas pris au joueur
+     * @param items           objets pris ou seulement montrés
+     * @param unlessOwned     objet qui, déjà possédé, fait refuser le joueur ; vide pour aucun
+     * @param refusedQuestion ce que le PNJ répond en cas de refus ; vide pour prévenir le joueur et fermer le dialogue
+     */
+    record Pay(long kamas, List<DialogPassage.RequiredItem> items, OptionalInt unlessOwned,
+               OptionalInt refusedQuestion) implements AnswerAction {
+        public Pay {
+            items = List.copyOf(items);
+            Objects.requireNonNull(unlessOwned, "unlessOwned");
+            Objects.requireNonNull(refusedQuestion, "refusedQuestion");
+            if (kamas < 0) {
+                throw new IllegalArgumentException("Cost cannot be negative: " + kamas);
+            }
         }
     }
 

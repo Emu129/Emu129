@@ -863,6 +863,13 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Un personnage indique un lieu : la boussole du joueur le montre. */
+    record CompassPointed(MapCoordinates position) implements GameNotification {
+        public CompassPointed {
+            Objects.requireNonNull(position, "position");
+        }
+    }
+
     /** Où sont les membres du groupe du joueur. */
     record PartyLocated(List<MemberLocation> members) implements GameNotification {
         public PartyLocated {

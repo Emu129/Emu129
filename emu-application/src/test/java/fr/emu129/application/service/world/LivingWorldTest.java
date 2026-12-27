@@ -252,6 +252,52 @@ class LivingWorldTest {
     }
 
     @Test
+    void aPaidAnswerTakesItsPriceOnceAndRefusesWhoCannotPayOrAlreadyOwnsTheGoods() {
+        ItemTemplate paint = new ItemTemplate(901, "Peinture", 24, ItemSuperType.QUEST, 1, 1, 0, List.of());
+        npcs.saveQuestions(List.of(new NpcQuestion(5, List.of(), List.of(51, 52)),
+                new NpcQuestion(6, List.of(), List.of(12))));
+        npcs.saveGreeting(ASTRUB, 101, 5);
+        List<DialogPassage.RequiredItem> price = List.of(new DialogPassage.RequiredItem(901, 2, true));
+        npcs.saveAnswers(List.of(
+                new NpcAnswer(51, List.of(new AnswerAction.Pay(100, price, OptionalInt.of(500), OptionalInt.of(6)),
+                        new AnswerAction.GiveItem(500, 1), new AnswerAction.PointCompass(AMAKNA))),
+                new NpcAnswer(52, List.of(new AnswerAction.Pay(0, price, OptionalInt.empty(), OptionalInt.empty()),
+                        new AnswerAction.GiveItem(500, 1)))));
+        Gifts gifts = new Gifts(new InMemoryItemTemplates().save(new ItemTemplate(500, "Masque", 33,
+                ItemSuperType.FOOD, 1, 1, 10, List.of())), inventories, new SplittableRandom(3));
+        TalkToNpcService trader = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks,
+                Optional.empty(), Optional.empty(), Optional.of(new Passages(npcs, inventories, clock)));
+        inventories.give(player.id(), paint, 4, List.of());
+
+        // Sans kamas, le PNJ s'explique et ne prend rien.
+        trader.startDialog(player.id(), -2);
+        assertThat(trader.answer(player.id(), 5, 51))
+                .isEqualTo(new DialogStep.Question(-2, 6, List.of(), List.of(12)));
+        assertThat(inventories.of(player.id()).carried(901)).isEqualTo(4);
+
+        inventories.giveKamas(player.id(), 250);
+        connection.received().clear();
+        trader.startDialog(player.id(), -2);
+        assertThat(trader.answer(player.id(), 5, 51)).isEqualTo(new DialogStep.Ended());
+        assertThat(inventories.of(player.id()).carried(901)).isEqualTo(2);
+        assertThat(inventories.of(player.id()).carried(500)).isEqualTo(1);
+        assertThat(inventories.kamasOf(player.id())).contains(new Kamas(150));
+        assertThat(connection.received()).contains(new GameNotification.CompassPointed(MapCoordinates.UNKNOWN));
+
+        // Il a déjà l'objet : rien n'est vendu deux fois.
+        trader.startDialog(player.id(), -2);
+        assertThat(trader.answer(player.id(), 5, 51)).isInstanceOf(DialogStep.Question.class);
+        assertThat(inventories.kamasOf(player.id())).contains(new Kamas(150));
+
+        inventories.take(player.id(), 901, 2);
+        connection.received().clear();
+        trader.startDialog(player.id(), -2);
+        assertThat(trader.answer(player.id(), 5, 52)).isEqualTo(new DialogStep.Ended());
+        assertThat(connection.received()).anyMatch(GameNotification.Information.class::isInstance);
+        assertThat(inventories.of(player.id()).carried(500)).isEqualTo(1);
+    }
+
+    @Test
     void dialogEndsWhenNothingFollowsAndMuteNpcsRefuse() {
         talk.startDialog(player.id(), -1);
         assertThat(talk.answer(player.id(), 1, 12)).isEqualTo(new DialogStep.Ended());

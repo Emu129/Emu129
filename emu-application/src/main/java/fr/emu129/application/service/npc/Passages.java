@@ -10,12 +10,17 @@ import java.util.Optional;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Keyring;
+import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
 
-/** Passages que les PNJ ouvrent contre une clef : seuls ceux que le joueur peut payer lui sont proposés. */
+/**
+ * Ce que les PNJ demandent en échange de leurs services : clef d'un passage, proposé seulement au joueur qui peut le
+ * payer, et kamas ou objets d'une réponse payante.
+ */
 public final class Passages {
 
     private final NpcRepository npcs;
@@ -52,9 +57,34 @@ public final class Passages {
         if (passage.toll() != DialogPassage.Toll.SHOWN) {
             passage.key().ifPresent(key -> takeKey(characterId, passage, inventory, key));
         }
-        passage.items().stream().filter(DialogPassage.RequiredItem::consumed)
-                .forEach(item -> inventories.take(characterId, item.templateId(), item.quantity()));
+        takeItems(characterId, passage.items());
         return true;
+    }
+
+    /** Vrai si le joueur a les kamas et les objets demandés, et n'a pas déjà ce que la réponse donnerait. */
+    public boolean canPay(CharacterId characterId, AnswerAction.Pay cost) {
+        Inventory inventory = inventories.of(characterId);
+        return inventories.kamasOf(characterId).orElse(Kamas.ZERO).amount() >= cost.kamas()
+                && hasItems(cost.items(), inventory)
+                && (cost.unlessOwned().isEmpty() || inventory.carried(cost.unlessOwned().getAsInt()) == 0);
+    }
+
+    /** Prend au joueur ce que la réponse coûte ; à appeler après {@link #canPay}. */
+    public void pay(CharacterId characterId, AnswerAction.Pay cost) {
+        if (cost.kamas() > 0) {
+            inventories.kamasOf(characterId).ifPresent(kamas ->
+                    inventories.setKamas(characterId, new Kamas(kamas.amount() - cost.kamas())));
+        }
+        takeItems(characterId, cost.items());
+    }
+
+    private void takeItems(CharacterId characterId, List<DialogPassage.RequiredItem> items) {
+        items.stream().filter(DialogPassage.RequiredItem::consumed)
+                .forEach(item -> inventories.take(characterId, item.templateId(), item.quantity()));
+    }
+
+    private static boolean hasItems(List<DialogPassage.RequiredItem> items, Inventory inventory) {
+        return items.stream().allMatch(item -> inventory.carried(item.templateId()) >= item.quantity());
     }
 
     private void takeKey(CharacterId characterId, DialogPassage passage, Inventory inventory, int key) {
@@ -65,8 +95,7 @@ public final class Passages {
     }
 
     private boolean isPayable(DialogPassage passage, Inventory inventory) {
-        return hasKey(passage, inventory) && passage.items().stream()
-                .allMatch(item -> inventory.carried(item.templateId()) >= item.quantity());
+        return hasKey(passage, inventory) && hasItems(passage.items(), inventory);
     }
 
     private boolean hasKey(DialogPassage passage, Inventory inventory) {

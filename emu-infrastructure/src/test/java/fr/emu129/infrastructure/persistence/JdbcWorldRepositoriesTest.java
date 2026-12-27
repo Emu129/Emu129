@@ -322,6 +322,53 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void aMasterTeachesEveryJobAndTakesThePriceOfTheTraining() {
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+        Set<Integer> taught = new HashSet<>();
+        Set<Integer> seen = new HashSet<>();
+        Deque<Integer> questions = new ArrayDeque<>(jdbc.queryForList("""
+                SELECT t.greeting_question_id FROM npc_templates t JOIN npc_placements p ON p.template_id = t.id
+                WHERE t.greeting_question_id IS NOT NULL UNION SELECT question_id FROM npc_map_greetings""", Integer.class));
+        while (!questions.isEmpty()) {
+            int question = questions.pop();
+            if (!seen.add(question)) {
+                continue;
+            }
+            for (int answer : npcs.findQuestion(question).orElseThrow().answers()) {
+                npcs.findAnswer(answer).map(NpcAnswer::actions).orElse(List.of()).forEach(action -> {
+                    if (action instanceof AnswerAction.AskQuestion next) {
+                        questions.push(next.questionId());
+                    } else if (action instanceof AnswerAction.LearnJob job) {
+                        taught.add(job.jobId());
+                    }
+                });
+            }
+        }
+        // Le chasseur a son épreuve à part.
+        assertThat(jdbc.queryForList("SELECT id FROM jobs WHERE id <> 41", Integer.class))
+                .allMatch(taught::contains);
+
+        assertThat(npcs.findAnswer(2773).orElseThrow().actions()).containsExactly(new AnswerAction.LearnJob(65),
+                new AnswerAction.Pay(0, List.of(new DialogPassage.RequiredItem(459, 20, true),
+                        new DialogPassage.RequiredItem(7657, 15, true)), OptionalInt.empty(), OptionalInt.empty()),
+                new AnswerAction.AskQuestion(3153));
+        assertThat(npcs.findAnswer(2008).orElseThrow().actions()).containsExactly(new AnswerAction.AskQuestion(2387));
+    }
+
+    @Test
+    void npcsStandOnFreeWalkableCellsAndPointToPlaces() {
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM npc_placements", Integer.class)).isGreaterThan(880);
+        for (MapPosition npc : jdbc.query("""
+                SELECT map_id, cell_id FROM npc_placements WHERE template_id IN (87, 93, 99, 164, 256, 783, 925)""",
+                (row, rowNumber) -> new MapPosition(row.getInt("map_id"), row.getInt("cell_id")))) {
+            assertThat(MapLayout.of(maps.findById(npc.mapId()).orElseThrow()).isWalkable(npc.cellId())).isTrue();
+        }
+        int guide = jdbc.queryForObject("SELECT MIN(answer_id) FROM dialog_answer_compasses", Integer.class);
+        assertThat(new JdbcNpcRepository(jdbc).findAnswer(guide).orElseThrow().actions())
+                .hasAtLeastOneElementOfType(AnswerAction.PointCompass.class);
+    }
+
+    @Test
     void npcsMovedOffBlockedCellsStandOnWalkableCells() {
         // EMU129-7 : les PNJ placés depuis StarLoco sur une cellule non praticable sont décalés à côté.
         List<Map<String, Object>> placements = jdbc.queryForList("""
@@ -468,7 +515,6 @@ class JdbcWorldRepositoriesTest {
 
     @Test
     void theLastRoomOfEveryDungeonHasAWayOut() {
-        // Restent sans sortie : la presqu'île des Gelées et l'île où attend Kradoc, qui ne sont pas des donjons à clef.
         assertThat(jdbc.queryForList("""
                 SELECT DISTINCT r.target_map_id FROM dungeon_rooms r
                 WHERE r.target_map_id NOT IN (SELECT map_id FROM dungeon_rooms)
@@ -478,7 +524,7 @@ class JdbcWorldRepositoriesTest {
                       SELECT p.map_id FROM npc_placements p JOIN npc_templates t ON t.id = p.template_id
                       JOIN dialog_question_answers q ON q.question_id = t.greeting_question_id
                       JOIN dialog_answer_effects e ON e.answer_id = q.answer_id AND e.effect = 'TELEPORT')
-                ORDER BY 1""", Integer.class)).containsExactly(6823, 6840, 10257, 11101);
+                ORDER BY 1""", Integer.class)).isEmpty();
     }
 
     @Test

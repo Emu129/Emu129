@@ -91,12 +91,17 @@ public final class JdbcNpcRepository implements NpcRepository {
     }
 
     /**
-     * Les dons de la réponse d'abord (objets, kamas, expérience, sort), puis le métier appris, puis ses effets de quête,
-     * puis le service rendu (coffre en banque), puis ses autres effets.
+     * Le métier appris d'abord, pour ne rien prendre à qui ne peut pas l'apprendre, puis le prix de la réponse, ses dons
+     * (objets, kamas, expérience, sort, lieu indiqué), ses effets de quête, le service rendu (coffre en banque), puis
+     * ses autres effets.
      */
     @Override
     public Optional<NpcAnswer> findAnswer(int id) {
-        List<AnswerAction> actions = new ArrayList<>(jdbc.query("""
+        List<AnswerAction> actions = new ArrayList<>(jdbc.query(
+                "SELECT job_id FROM dialog_answer_jobs WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.LearnJob(row.getInt("job_id")), id));
+        findCost(id).ifPresent(actions::add);
+        actions.addAll(jdbc.query("""
                 SELECT item_template_id, quantity, kamas
                 FROM dialog_answer_rewards WHERE answer_id = ? ORDER BY position""",
                 (row, rowNumber) -> {
@@ -110,8 +115,8 @@ public final class JdbcNpcRepository implements NpcRepository {
                 (row, rowNumber) -> new AnswerAction.GiveExperience(row.getLong("experience")), id));
         actions.addAll(jdbc.query("SELECT spell_id FROM dialog_answer_spells WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.LearnSpell(row.getInt("spell_id")), id));
-        actions.addAll(jdbc.query("SELECT job_id FROM dialog_answer_jobs WHERE answer_id = ?",
-                (row, rowNumber) -> new AnswerAction.LearnJob(row.getInt("job_id")), id));
+        actions.addAll(jdbc.query("SELECT map_id FROM dialog_answer_compasses WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.PointCompass(row.getInt("map_id")), id));
         List<Integer> successiveQuests = jdbc.query("""
                 SELECT quest_id FROM dialog_answer_quests
                 WHERE answer_id = ? AND action = 'START_NEXT_QUEST' ORDER BY position""",
@@ -149,6 +154,27 @@ public final class JdbcNpcRepository implements NpcRepository {
                 },
                 id));
         return actions.isEmpty() ? Optional.empty() : Optional.of(new NpcAnswer(id, actions));
+    }
+
+    private Optional<AnswerAction> findCost(int answerId) {
+        List<DialogPassage.RequiredItem> items = jdbc.query("""
+                SELECT item_template_id, quantity, consumed
+                FROM dialog_answer_cost_items WHERE answer_id = ? ORDER BY item_template_id""",
+                (row, rowNumber) -> new DialogPassage.RequiredItem(row.getInt("item_template_id"),
+                        row.getInt("quantity"), row.getInt("consumed") == 1),
+                answerId);
+        return jdbc.query("""
+                        SELECT kamas, unless_owned_item_id, refused_question_id
+                        FROM dialog_answer_costs WHERE answer_id = ?""",
+                        (row, rowNumber) -> (AnswerAction) new AnswerAction.Pay(row.getLong("kamas"), items,
+                                optional(row, "unless_owned_item_id"), optional(row, "refused_question_id")),
+                        answerId).stream()
+                .findFirst();
+    }
+
+    private static OptionalInt optional(ResultSet row, String column) throws SQLException {
+        int value = row.getInt(column);
+        return row.wasNull() ? OptionalInt.empty() : OptionalInt.of(value);
     }
 
     @Override

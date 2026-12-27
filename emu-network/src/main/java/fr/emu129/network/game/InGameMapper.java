@@ -32,16 +32,17 @@ import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.guild.TaxCollector;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.ItemTemplate;
-import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Pets;
+import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.job.JobProgress;
@@ -72,6 +73,7 @@ import fr.emu129.protocol.outgoing.MonsterGroupView;
 import fr.emu129.protocol.outgoing.NpcView;
 import fr.emu129.protocol.outgoing.PlayerFighterView;
 import fr.emu129.protocol.outgoing.PlayerView;
+import fr.emu129.protocol.outgoing.TaxCollectorFighterView;
 
 /** Traduit les objets du jeu en données du protocole. */
 final class InGameMapper {
@@ -154,8 +156,18 @@ final class InGameMapper {
         String name = switch (fighter.combatant()) {
             case Combatant.Player player -> player.character().name().value();
             case Combatant.Monster monster -> String.valueOf(monster.monster().id());
+            case Combatant.Collector collector -> collector.name().encoded();
         };
         return new InGameResponse.FightTeamChanged.Member(fighter.id(), name, fighter.level());
+    }
+
+    /** Qui se bat sous ces épées. */
+    static InGameResponse.FightFlagShown.Side toSide(GameNotification.FightFlag flag) {
+        if (flag.members().stream().anyMatch(member -> member.combatant() instanceof Combatant.Collector)) {
+            return InGameResponse.FightFlagShown.Side.TAX_COLLECTOR;
+        }
+        return flag.monsters() ? InGameResponse.FightFlagShown.Side.MONSTERS
+                : InGameResponse.FightFlagShown.Side.PLAYERS;
     }
 
     static InGameResponse.MapPoint toPoint(MapCoordinates coordinates) {
@@ -205,6 +217,8 @@ final class InGameMapper {
             case Combatant.Monster monster -> new MonsterFighterView(fighter.cellId(), orientation, fighter.id(),
                     monster.monster().id(), monster.monster().gfxId(), DEFAULT_SCALE, monster.grade(),
                     monster.monster().colors(), stats);
+            case Combatant.Collector collector -> new TaxCollectorFighterView(fighter.cellId(), orientation,
+                    fighter.id(), collector.name().encoded(), TaxCollector.GFX, DEFAULT_SCALE, fighter.level(), stats);
         };
     }
 
@@ -227,6 +241,7 @@ final class InGameMapper {
         String name = switch (fighter.combatant()) {
             case Combatant.Player player -> player.character().name().value();
             case Combatant.Monster monster -> String.valueOf(monster.monster().id());
+            case Combatant.Collector collector -> collector.name().encoded();
         };
         return new InGameResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), name, fighter.level(),
                 fighter.dead(), result.experienceFloor(), result.experience(), result.experienceCeiling(),

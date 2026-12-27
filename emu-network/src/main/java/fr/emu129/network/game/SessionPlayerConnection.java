@@ -271,6 +271,10 @@ final class SessionPlayerConnection implements PlayerConnection {
                     petMessage(reacted.reaction()), ""));
             case GameNotification.PetResurrectionOpened opened ->
                     sink.send(new InGameResponse.PetResurrectionOpened(opened.npcActorId()));
+            case GameNotification.TaxCollectorAppeared appeared -> sink.send(new InGameResponse.ActorsAdded(List.of(
+                    TaxCollectorMapper.toActor(appeared.collector(), appeared.guild(), appeared.level()))));
+            case GameNotification.TaxCollectorAggressed aggressed -> sink.send(new InGameResponse.TaxCollectorAttacked(
+                    aggressed.attackerId().value(), aggressed.targetId().actorId()));
             case GameNotification.MerchantAppeared appeared ->
                     sink.send(new InGameResponse.ActorsAdded(List.of(InGameMapper.toMerchant(appeared.merchant()))));
             case GameNotification.MerchantShopChanged changed -> sink.send(InGameMapper.toShopContent(changed.shop()));
@@ -390,7 +394,8 @@ final class SessionPlayerConnection implements PlayerConnection {
             }
             case GameNotification.FightEnded ended -> sink.send(new InGameResponse.FightEnded(ended.durationMillis(),
                     ended.starBonus(), ended.rounds(), ended.initiatorId(),
-                    ended.results().stream().map(InGameMapper::toResultLine).toList()));
+                    ended.results().stream().map(InGameMapper::toResultLine).toList(),
+                    ended.harvest().map(InGameMapper::toResultLine)));
             case GameNotification.ChallengeShown shown -> sink.send(new InGameResponse.FightChallengeShown(
                     shown.challenge().type().id(), shown.challenge().target(), shown.challenge().bonus(),
                     shown.challenge().bonus()));
@@ -404,7 +409,7 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.FightFlagShown shown -> {
                 sink.send(new InGameResponse.FightFlagShown(shown.fightId(), shown.type().code(), shown.flags().stream()
                         .map(flag -> new InGameResponse.FightFlagShown.Flag(flag.leaderId(), flag.cellId(),
-                                flag.monsters()))
+                                InGameMapper.toSide(flag)))
                         .toList()));
                 shown.flags().forEach(flag -> sink.send(new InGameResponse.FightTeamChanged(flag.leaderId(),
                         flag.members().stream().map(InGameMapper::toTeamMember).toList(), List.of())));

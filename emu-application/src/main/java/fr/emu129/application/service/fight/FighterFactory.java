@@ -10,6 +10,7 @@ import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.SpellbookRepository;
+import fr.emu129.application.service.guild.TaxCollectorProfile;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
@@ -22,6 +23,7 @@ import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.Gear;
 import fr.emu129.domain.fight.GearSpellModifiers;
 import fr.emu129.domain.fight.Weapon;
+import fr.emu129.domain.guild.TaxCollector;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
@@ -43,6 +45,11 @@ final class FighterFactory implements CombatCatalog {
     private static final int FALLBACK_LIFE_PER_LEVEL = 10;
     private static final int FALLBACK_ACTION_POINTS = 6;
     private static final int FALLBACK_MOVEMENT_POINTS = 3;
+
+    private static final int COLLECTOR_ACTION_POINTS = 6;
+    private static final int COLLECTOR_MOVEMENT_POINTS = 5;
+    private static final int COLLECTOR_LEVELS_PER_RESISTANCE = 2;
+    private static final int MAX_COLLECTOR_RESISTANCE = 50;
 
     private final CombatDataRepository combatData;
     private final MonsterRepository monsters;
@@ -125,6 +132,21 @@ final class FighterFactory implements CombatCatalog {
     private Optional<Weapon> weaponOf(Inventory inventory) {
         return inventory.equippedIn(EquipmentSlot.WEAPON).flatMap(item -> combatData.findWeapon(item.template().id())
                 .map(stats -> new Weapon(item.template().id(), item.template().typeId(), stats, item.effects())));
+    }
+
+    /** Un percepteur : sa force vient du niveau de sa guilde, ses sorts de ce qu'elle a amélioré. */
+    Fighter collectorFighter(TaxCollectorProfile profile, int cellId) {
+        int level = profile.level();
+        int life = level * TaxCollector.LIFE_PER_LEVEL;
+        int resistance = Math.min(MAX_COLLECTOR_RESISTANCE, level / COLLECTOR_LEVELS_PER_RESISTANCE);
+        Map<Integer, SpellLevel> spells = new HashMap<>();
+        profile.guild().boosts().spells().forEach((spellId, spellLevel) ->
+                spellLevel(spellId, spellLevel).ifPresent(found -> spells.put(spellId, found)));
+        return new Fighter(profile.collector().id().actorId(), FightTeam.DEFENDERS,
+                new Combatant.Collector(profile.collector().name()), level, cellId, life, life,
+                COLLECTOR_ACTION_POINTS, COLLECTOR_MOVEMENT_POINTS, level,
+                new Resistances(resistance, resistance, resistance, resistance, resistance, resistance, resistance),
+                FighterStats.ofCharacteristics(level, level, level, level), spells, true, false);
     }
 
     /** Un monstre de ce niveau, avec les caractéristiques et les sorts de son grade. */

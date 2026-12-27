@@ -884,7 +884,7 @@ class GameSessionTest {
                         // Bien vivant.
                     }
                 }, new NoJointCrafts(), new NoJointForges(), new FakeAchievements(), mountBags, fightsToWatch, documents,
-                new NoGuilds()),
+                new NoGuilds(), new NoTaxCollectors()),
                 connections);
     }
 

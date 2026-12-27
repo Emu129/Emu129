@@ -10,6 +10,7 @@ final class GuildMessageParser {
 
     private static final int CREATION_FIELDS = 5;
     private static final int PROFILE_FIELDS = 4;
+    private static final int DEFENCE_FIELDS = 2;
     /** Le nom qui rend à un rang celui d'origine. */
     private static final String ORIGINAL_NAME = "0";
     /** Le rang qui les désigne tous. */
@@ -32,9 +33,24 @@ final class GuildMessageParser {
             case 'B' -> body.length() == 1 ? new GameRequest.GuildRequest.Improvement(body.charAt(0))
                     : new ClientMessage.Malformed(raw, "expected one characteristic");
             case 'b' -> number(raw, body, GameRequest.GuildRequest.SpellImprovement::new);
-            case 'H' -> new GameRequest.GuildRequest.TaxCollectorHire();
+            case 'H' -> new GameRequest.TaxCollectorRequest.Hire();
+            case 'F' -> number(raw, body, GameRequest.TaxCollectorRequest.Dismissal::new);
+            case 'T' -> parseDefence(raw, body);
             default -> new ClientMessage.Unknown(raw);
         };
+    }
+
+    /** gTJ percepteur|défenseur remplacé (ou -1) ; gTV percepteur, avec ou sans défenseur. */
+    private static ClientMessage parseDefence(String raw, String body) {
+        String[] fields = body.isEmpty() ? new String[0] : body.substring(1).split("\\|");
+        Optional<int[]> joined = numbers(fields, DEFENCE_FIELDS);
+        Optional<int[]> left = numbers(fields, 1);
+        if (body.startsWith("J") && joined.isPresent()) {
+            return new GameRequest.TaxCollectorRequest.Defence(joined.get()[0], joined.get()[1]);
+        }
+        return body.startsWith("V") && left.isPresent()
+                ? new GameRequest.TaxCollectorRequest.DefenceEnd(left.get()[0])
+                : new ClientMessage.Malformed(raw, "expected a tax collector and a defender");
     }
 
     private static ClientMessage number(String raw, String field, IntFunction<ClientMessage> request) {
@@ -76,7 +92,7 @@ final class GuildMessageParser {
             case "T" -> new GameRequest.GuildRequest.Consultation(GameRequest.GuildRequest.Tab.TAX_COLLECTORS);
             case "F" -> new GameRequest.GuildRequest.Consultation(GameRequest.GuildRequest.Tab.MOUNT_PARKS);
             case "H" -> new GameRequest.GuildRequest.Consultation(GameRequest.GuildRequest.Tab.HOUSES);
-            case "TV" -> new GameRequest.GuildRequest.TaxCollectorsClosed();
+            case "TV" -> new GameRequest.TaxCollectorRequest.ListClosed();
             default -> new ClientMessage.Unknown(raw);
         };
     }

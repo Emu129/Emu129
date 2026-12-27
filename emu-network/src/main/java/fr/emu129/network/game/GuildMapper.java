@@ -8,11 +8,11 @@ import fr.emu129.application.port.in.guild.GuildMemberSheet;
 import fr.emu129.application.port.in.guild.GuildSheet;
 import fr.emu129.application.port.out.GuildEvent;
 import fr.emu129.domain.character.PlayerCharacter;
-import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.guild.GuildBoosts;
 import fr.emu129.domain.guild.GuildCharacteristic;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.guild.GuildText;
+import fr.emu129.domain.guild.TaxCollector;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.GuildBadge;
 import fr.emu129.protocol.outgoing.GuildResponse;
@@ -26,8 +26,6 @@ final class GuildMapper {
     /** ERROR_199 : « Ton meneur a quitté la guilde %2, et c'est %1 qui a été désigné pour le remplacer. » */
     static final String LEADER_REPLACED_MESSAGE_ID = "1199";
     private static final int NEUTRAL = 0;
-    /** Un percepteur a cent points de vie par niveau de la guilde. */
-    private static final int LIFE_PER_LEVEL = 100;
 
     private GuildMapper() {
     }
@@ -58,6 +56,25 @@ final class GuildMapper {
             case GuildEvent.Banished banished -> List.of(new GuildResponse.Banished(banished.authorName()));
             case GuildEvent.LeaderReplaced replaced -> List.of(new ChatResponse.InfoMessage(
                     LEADER_REPLACED_MESSAGE_ID, replaced.leaderName() + "~" + replaced.guildName()));
+            case GuildEvent.TaxCollectorListed listed ->
+                    TaxCollectorMapper.listed(listed.count(), List.of(listed.sheet()));
+            case GuildEvent.TaxCollectorUnlisted unlisted -> List.of(new GuildResponse.TaxCollectorUnlisted(
+                    TaxCollectorMapper.toCount(unlisted.count()), unlisted.id().value()));
+            case GuildEvent.DefenderEnrolled enrolled ->
+                    List.of(TaxCollectorMapper.toDefender(enrolled.id(), enrolled.defender()));
+            case GuildEvent.DefenderGone gone ->
+                    List.of(new GuildResponse.DefenderGone(gone.id().value(), gone.defenderId().value()));
+            case GuildEvent.AttackerJoined joined ->
+                    List.of(TaxCollectorMapper.toAttacker(joined.id(), joined.attacker()));
+            case GuildEvent.AttackerGone gone ->
+                    List.of(new GuildResponse.AttackerGone(gone.id().value(), gone.attackerId().value()));
+            case GuildEvent.TaxCollectorMoved moved -> List.of(new GuildResponse.TaxCollectorMoved(moved.hired(),
+                    TaxCollectorMapper.toPlace(moved.name(), moved.place()), moved.memberName()));
+            case GuildEvent.TaxCollectorCollected collected -> List.of(new GuildResponse.TaxCollectorCollected(
+                    TaxCollectorMapper.toPlace(collected.name(), collected.place()), collected.memberName(),
+                    collected.experience(), collected.items(), collected.kamas()));
+            case GuildEvent.TaxCollectorAlert alert -> List.of(new GuildResponse.TaxCollectorAlert(
+                    TaxCollectorMapper.toFate(alert.fate()), TaxCollectorMapper.toPlace(alert.name(), alert.place())));
         };
     }
 
@@ -84,19 +101,11 @@ final class GuildMapper {
             return new GuildResponse.TabUnavailable(GuildResponse.TabUnavailable.Tab.BOOSTS);
         }
         GuildBoosts boosts = sheet.guild().boosts();
-        return new GuildResponse.Boosts(LIFE_PER_LEVEL * sheet.level(), sheet.level(),
+        return new GuildResponse.Boosts(TaxCollector.LIFE_PER_LEVEL * sheet.level(), sheet.level(),
                 boosts.valueOf(GuildCharacteristic.PODS), boosts.valueOf(GuildCharacteristic.PROSPECTING),
                 boosts.valueOf(GuildCharacteristic.WISDOM), boosts.valueOf(GuildCharacteristic.TAX_COLLECTORS),
                 sheet.boostPoints(), GuildBoosts.SPELLS.stream()
                         .collect(Collectors.toMap(Function.identity(), boosts::levelOf)));
-    }
-
-    static GuildResponse toTaxCollectors(GuildSheet sheet) {
-        return sheet.valid()
-                ? new GuildResponse.TaxCollectors(0,
-                        sheet.guild().boosts().valueOf(GuildCharacteristic.TAX_COLLECTORS),
-                        Guild.hireCostAt(sheet.level()))
-                : new GuildResponse.TabUnavailable(GuildResponse.TabUnavailable.Tab.TAX_COLLECTORS);
     }
 
     static GuildResponse.MemberView toMember(GuildMemberSheet sheet) {

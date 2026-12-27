@@ -147,6 +147,8 @@ public final class FightSpectators implements WatchFightUseCase {
         return switch (fighter.combatant()) {
             case Combatant.Player player -> new Member(player.character().name().value(), OptionalInt.empty(),
                     fighter.level());
+            case Combatant.Collector collector -> new Member(collector.name().encoded(), OptionalInt.empty(),
+                    fighter.level());
             case Combatant.Monster monster -> new Member("", OptionalInt.of(monster.monster().id()), fighter.level());
         };
     }

@@ -59,6 +59,7 @@ import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
 import fr.emu129.infrastructure.persistence.JdbcRestPlaceRepository;
 import fr.emu129.infrastructure.persistence.JdbcSpellbookRepository;
+import fr.emu129.infrastructure.persistence.JdbcTaxCollectorRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.persistence.JdbcTitleRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
@@ -256,6 +257,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcCharacterJobRepository characterJobRepository(JdbcClient jdbc) {
         return new JdbcCharacterJobRepository(jdbc);
+    }
+
+    @Bean
+    JdbcTaxCollectorRepository taxCollectorRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+        return new JdbcTaxCollectorRepository(jdbc, templates);
     }
 
     @Bean

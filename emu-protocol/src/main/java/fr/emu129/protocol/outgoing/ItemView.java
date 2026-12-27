@@ -24,7 +24,7 @@ public record ItemView(long id, int templateId, int quantity, int position, List
     }
 
     /** Effets séparés par des virgules, tels que le client les lit partout (inventaire, échange, étal). */
-    static String encodeEffects(List<Effect> effects) {
+    public static String encodeEffects(List<Effect> effects) {
         StringBuilder text = new StringBuilder();
         for (int i = 0; i < effects.size(); i++) {
             if (i > 0) {

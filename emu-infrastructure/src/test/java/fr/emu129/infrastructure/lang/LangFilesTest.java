@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -50,6 +51,20 @@ class LangFilesTest {
     @Test
     void announcesFilesInAnkamaOrderThenAddedOnesAndSkipsMissingOnes() {
         assertThat(names()).containsExactly("guilds", "servers", "extra");
+    }
+
+    @Test
+    void servesTheFilesTheServerWritesItself() {
+        LangFiles written = new LangFiles(directory, SERVER, Map.of("stats", () -> "ST = 1;\n"));
+
+        Matcher entry = ENTRY.matcher(written.versions("fr").orElseThrow());
+        int version = 0;
+        while (entry.find()) {
+            version = entry.group(1).equals("stats") ? Integer.parseInt(entry.group(2)) : version;
+        }
+
+        assertThat(LangSource.toText(written.swf("stats", "fr", version).orElseThrow())).isEqualTo("ST = 1;\n");
+        assertThat(lang.swf("stats", "fr", version)).isEmpty();
     }
 
     @Test

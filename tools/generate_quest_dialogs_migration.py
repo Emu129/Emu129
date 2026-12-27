@@ -112,6 +112,12 @@ for map_id, cell, npc, orientation in script.placements:
     placed[npc].add(map_id)
     placements.append((map_id, cell, npc, orientation))
 
+guardians = []
+for map_id, cell, monster in script.guardians:
+    cell = cell if cell is not None else free_cell(map_id)
+    taken.add((map_id, cell))
+    guardians.append((map_id, cell, monster))
+
 for effect in script.effects.values():
     if effect['go'] and effect['go'][1] is None:
         effect['go'] = (effect['go'][0], free_cell(effect['go'][0]))
@@ -182,7 +188,7 @@ plain = {answer: dict(script.PLAIN) for answer in offered - with_effects - set(s
 effects = {**script.effects, **plain}
 for table in ('cost_items', 'costs', 'effects', 'rewards', 'quests', 'fights', 'experience', 'jobs'):
     delete(f'dialog_answer_{table}', 'answer_id', set(effects))
-for table in ('compasses', 'alignments', 'quest_steps', 'order_exits', 'matching_fights'):
+for table in ('compasses', 'alignments', 'quest_steps', 'order_exits', 'matching_fights', 'looks'):
     if has_column(f'dialog_answer_{table}', 'answer_id'):
         delete(f'dialog_answer_{table}', 'answer_id',
                set(effects) & {row[0] for row in q(f'SELECT answer_id FROM dialog_answer_{table}')})
@@ -212,6 +218,7 @@ insert('dialog_answer_fights', 'answer_id, position, monster_id, grade',
 insert('dialog_answer_matching_fights', 'answer_id, monster_id', [(a, e['matching']) for a, e in rows if e['matching']])
 insert('dialog_answer_soul_deliveries', 'answer_id, npc_template_id', [(a, e['souls']) for a, e in rows if e['souls']])
 insert('dialog_answer_services', 'answer_id, service', [(a, e['service']) for a, e in rows if e['service']])
+insert('dialog_answer_looks', 'answer_id, gfx_id', [(a, e['look']) for a, e in rows if e['look']])
 insert('dialog_answer_breed_spells', 'answer_id, breed_id, spell_id',
        [(a, breed, spell) for a, spells in sorted(script.breed_spells.items()) for breed, spell in sorted(spells.items())])
 insert('npc_currencies', 'npc_template_id, item_template_id', sorted(script.currencies.items()))
@@ -263,6 +270,12 @@ delete('npc_quest_greetings', 'quest_id', scripted)
 for npc, map_id in script.withdrawals:
     lines.append(f'DELETE FROM npc_placements WHERE template_id = {npc} AND map_id = {map_id};')
 insert('npc_placements', 'map_id, cell_id, template_id, orientation', placements)
+first_group = q('SELECT MAX(id) + 1 FROM fixed_monster_groups')[0][0]
+insert('fixed_monster_groups', 'id, map_id, cell_id',
+       [(first_group + rank, map_id, cell) for rank, (map_id, cell, _) in enumerate(guardians)])
+insert('fixed_monster_group_members', 'group_id, position, monster_id, min_grade, max_grade',
+       [(first_group + rank, 0, monster, 1, q('SELECT MAX(grade) FROM monster_grades WHERE monster_id = ?', monster)[0][0])
+        for rank, (_, _, monster) in enumerate(guardians)])
 insert('npc_quest_greetings', 'npc_template_id, position, quest_id, situation, question_id, ' + ', '.join(conditions),
        greeting_rows)
 

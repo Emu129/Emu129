@@ -21,6 +21,7 @@ public final class GameMessageParser {
     private static final int ACTION_TYPE_LENGTH = 3;
     private static final String MOVEMENT_ACTION = "001";
     private static final String INTERACTION_ACTION = "500";
+    private static final String INDOOR_ACTION = "507";
     private static final String SPELL_ACTION = "300";
     private static final String CLOSE_COMBAT_ACTION = "303";
     private static final String CHALLENGE_ACTION = "900";
@@ -207,7 +208,12 @@ public final class GameMessageParser {
                             .filter(id -> id > 0)
                             .<ClientMessage>map(id -> new GameRequest.PartyLeave(OptionalLong.of(id)))
                             .orElseGet(() -> new ClientMessage.Malformed(raw, "member id is not a positive number"));
-            default -> raw.charAt(0) == 'g' ? GuildMessageParser.parse(raw, body) : new ClientMessage.Unknown(raw);
+            default -> switch (raw.charAt(0)) {
+                case 'g' -> GuildMessageParser.parse(raw, body);
+                case 'h' -> HouseMessageParser.parseHouse(raw, body);
+                case 'K' -> HouseMessageParser.parseCode(raw, body);
+                default -> new ClientMessage.Unknown(raw);
+            };
         };
     }
 
@@ -689,6 +695,11 @@ public final class GameMessageParser {
     private static ClientMessage parseGameAction(String raw, String body) {
         if (body.startsWith(INTERACTION_ACTION)) {
             return parseInteraction(raw, body);
+        }
+        if (body.startsWith(INDOOR_ACTION)) {
+            return Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH))
+                    .<ClientMessage>map(GameRequest.HouseRequest.IndoorAction::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "skill is not a number"));
         }
         if (body.startsWith(SPELL_ACTION)) {
             return parseSpellCast(raw, body);

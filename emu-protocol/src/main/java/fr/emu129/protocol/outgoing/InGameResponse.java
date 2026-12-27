@@ -2208,17 +2208,6 @@ public sealed interface InGameResponse extends ServerMessage {
     }
 
     /**
-     * hP&lt;maison&gt;|?;0 : une maison de la carte, sans propriétaire et pas à vendre. Le client en a besoin pour
-     * afficher le menu de sa porte (nom de la maison, « Entrer »).
-     */
-    record HouseProperties(int houseId) implements InGameResponse {
-        @Override
-        public String encode() {
-            return "hP" + houseId + "|?;0";
-        }
-    }
-
-    /**
      * JS|métier;compétence~a~b~0~c,…|… : les compétences de chaque métier, pour le livre des métiers et les
      * objets interactifs. Récolte : a et b les exemplaires récoltés au moins et au plus, c la durée en
      * millisecondes. Atelier : a les cases de la fenêtre de fabrication, b 0, c la chance de réussite en

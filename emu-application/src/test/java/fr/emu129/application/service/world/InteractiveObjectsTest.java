@@ -22,10 +22,10 @@ import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.SceneryMaps;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Healed;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.ObjectFrame;
-import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.ObjectsOnMap;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Reason;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Refused;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Started;
@@ -54,16 +54,14 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.world.GameMap;
-import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.Skill;
 
-/** Puits, sources, portes de maisons, statues de classe et ressources des métiers. */
+/** Puits, sources, statues de classe et ressources des métiers. */
 class InteractiveObjectsTest {
 
     private static final int MAP = 7411;
-    private static final int HOUSE_INSIDE = 1524;
     private static final int INCARNAM = 10354;
     private static final int CELLS = 479;
     /** Cellule praticable sans objet. */
@@ -71,8 +69,6 @@ class InteractiveObjectsTest {
 
     private static final int WELL_CELL = 120;
     private static final int ASH_CELL = 121;
-    private static final int DOOR_CELL = 122;
-    private static final int CLOSED_DOOR_CELL = 123;
     private static final int STATUE_CELL = 124;
     private static final int SPRING_CELL = 125;
     private static final int CAULDRON_CELL = 126;
@@ -99,14 +95,10 @@ class InteractiveObjectsTest {
             .graphic(7510, 48).skill(new Skill(42, 48, Skill.BASIC_JOB_ID))
             .graphic(7500, 1).skill(new Skill(6, 1, 2))
             .graphic(7501, 33).skill(new Skill(39, 33, 2))
-            .graphic(6700, 70).skill(new Skill(84, 70, Skill.BASIC_JOB_ID)).skill(new Skill(97, 70, 1))
             .graphic(1853, 128).skill(new Skill(183, 128, Skill.BASIC_JOB_ID))
             .graphic(7004, 56).skill(new Skill(62, 56, Skill.BASIC_JOB_ID))
             .graphic(7017, 60).skill(new Skill(111, 60, Skill.BASIC_JOB_ID))
-            .graphic(7020, 127).skill(new Skill(179, 127, Skill.BASIC_JOB_ID))
-            .door(new HouseDoor(new MapPosition(MAP, DOOR_CELL), 68,
-                    Optional.of(new MapPosition(HOUSE_INSIDE, 370))))
-            .door(new HouseDoor(new MapPosition(MAP, CLOSED_DOOR_CELL), 69, Optional.empty()));
+            .graphic(7020, 127).skill(new Skill(179, 127, Skill.BASIC_JOB_ID));
     private final ManualFightScheduler scheduler = new ManualFightScheduler();
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
@@ -127,19 +119,16 @@ class InteractiveObjectsTest {
 
     InteractiveObjectsTest() {
         StringBuilder cells = new StringBuilder(PLAIN_CELL.repeat(CELLS));
-        placeObject(cells, WELL_CELL, 7519);
-        placeObject(cells, ASH_CELL, 7500);
-        placeObject(cells, HEAP_CELL, 7510);
-        placeObject(cells, DOOR_CELL, 6700);
-        placeObject(cells, CLOSED_DOOR_CELL, 6700);
-        placeObject(cells, STATUE_CELL, 1853);
-        placeObject(cells, SPRING_CELL, 7004);
-        placeObject(cells, CAULDRON_CELL, 7017);
-        placeObject(cells, LEVER_CELL, 7020);
-        placeObject(cells, CHESTNUT_CELL, 7501);
+        SceneryMaps.placeObject(cells, WELL_CELL, 7519);
+        SceneryMaps.placeObject(cells, ASH_CELL, 7500);
+        SceneryMaps.placeObject(cells, HEAP_CELL, 7510);
+        SceneryMaps.placeObject(cells, STATUE_CELL, 1853);
+        SceneryMaps.placeObject(cells, SPRING_CELL, 7004);
+        SceneryMaps.placeObject(cells, CAULDRON_CELL, 7017);
+        SceneryMaps.placeObject(cells, LEVER_CELL, 7020);
+        SceneryMaps.placeObject(cells, CHESTNUT_CELL, 7501);
         maps.saveAll(List.of(
                 new GameMap(MAP, "v", "", 15, 17, new MapCoordinates(4, -19, 440), cells.toString()),
-                new GameMap(HOUSE_INSIDE, "v", "", 15, 17, new MapCoordinates(0, 0, 440), PLAIN_CELL.repeat(CELLS)),
                 new GameMap(INCARNAM, "v", "", 15, 17, new MapCoordinates(0, 0, 440), PLAIN_CELL.repeat(CELLS))));
         player = add("Puiseur", 1);
         other = add("Voisin", 1);
@@ -147,16 +136,6 @@ class InteractiveObjectsTest {
         enterGame.enterGame(other, neighbour, false);
         connection.received().clear();
         neighbour.received().clear();
-    }
-
-    /** Pose un objet interactif (numéro de dessin) sur une cellule, encodée comme dans les cartes du client. */
-    private static void placeObject(StringBuilder cells, int cellId, int gfxId) {
-        String alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
-        int offset = cellId * GameMap.ENCODED_CELL_LENGTH;
-        int interactiveAndHighBit = 2 | (gfxId >> 12 & 1);
-        cells.setCharAt(offset + 7, alphabet.charAt(interactiveAndHighBit));
-        cells.setCharAt(offset + 8, alphabet.charAt(gfxId >> 6 & 63));
-        cells.setCharAt(offset + 9, alphabet.charAt(gfxId & 63));
     }
 
     private PlayerCharacter add(String name, int level) {
@@ -196,7 +175,7 @@ class InteractiveObjectsTest {
                 new GameNotification.ItemsReceived(311, water()));
         assertThat(service.use(other.id(), WELL_CELL, 102)).as("the well is empty")
                 .isEqualTo(new Refused(Reason.OBJECT_BUSY));
-        assertThat(service.objectsAround(other.id()).frames())
+        assertThat(service.objectsAround(other.id()))
                 .containsExactly(new ObjectFrame(WELL_CELL, InteractiveObjectFrame.EMPTY));
         assertThat(scheduler.delays()).containsExactly(Duration.ofMinutes(2));
 
@@ -204,7 +183,7 @@ class InteractiveObjectsTest {
         scheduler.runNext();
         assertThat(neighbour.received()).containsExactly(
                 new GameNotification.InteractiveObjectChanged(WELL_CELL, InteractiveObjectFrame.REFILLING, true));
-        assertThat(service.objectsAround(other.id()).frames()).isEmpty();
+        assertThat(service.objectsAround(other.id())).isEmpty();
         assertThat(service.use(other.id(), WELL_CELL, 102)).isInstanceOf(Started.class);
     }
 
@@ -264,14 +243,14 @@ class InteractiveObjectsTest {
                 new GameNotification.HarvestedQuantityShown(player.id(), ashWood()));
         assertThat(jobs.of(player.id()).find(InMemoryJobCatalog.LUMBERJACK).orElseThrow().experience())
                 .isEqualTo(10);
-        assertThat(harvesting.objectsAround(other.id()).frames())
+        assertThat(harvesting.objectsAround(other.id()))
                 .containsExactly(new ObjectFrame(ASH_CELL, InteractiveObjectFrame.EMPTY));
         assertThat(scheduler.delays()).containsExactly(Duration.ofMinutes(3));
 
         scheduler.runNext();
         assertThat(neighbour.received()).endsWith(
                 new GameNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.REFILLING, true));
-        assertThat(harvesting.objectsAround(other.id()).frames()).isEmpty();
+        assertThat(harvesting.objectsAround(other.id())).isEmpty();
     }
 
     @Test
@@ -298,17 +277,6 @@ class InteractiveObjectsTest {
                 .isEqualTo(new Refused(Reason.NO_SUCH_OBJECT));
         assertThat(service.use(player.id(), WELL_CELL, 999)).isEqualTo(new Refused(Reason.NO_SUCH_OBJECT));
         assertThat(service.use(player.id(), LEVER_CELL, 179)).isEqualTo(new Refused(Reason.NOT_SUPPORTED));
-    }
-
-    @Test
-    void houseDoorsLeadInsideWhenTheInsideIsKnown() {
-        assertThat(service.objectsAround(player.id())).isEqualTo(new ObjectsOnMap(List.of(), List.of(68, 69)));
-
-        assertThat(service.use(player.id(), CLOSED_DOOR_CELL, 84)).isEqualTo(new Refused(Reason.HOUSE_CLOSED));
-        assertThat(service.use(player.id(), DOOR_CELL, 84)).isInstanceOfSatisfying(Teleported.class, teleported ->
-                assertThat(teleported.teleported().cellId()).isEqualTo(370));
-        assertThat(presence.find(player.id()).orElseThrow().character().position())
-                .isEqualTo(new MapPosition(HOUSE_INSIDE, 370));
     }
 
     @Test

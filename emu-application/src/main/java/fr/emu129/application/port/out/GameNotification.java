@@ -489,7 +489,7 @@ public sealed interface GameNotification {
     record CharacterReloaded() implements GameNotification {
     }
 
-    /** Un maître du jeu a envoyé le joueur sur une autre carte : son client doit la charger. */
+    /** Le joueur se retrouve sur une autre carte (maître du jeu, potion, maison…) : son client doit la charger. */
     record TeleportedAway(CharacterId characterId, GameMap map) implements GameNotification {
         public TeleportedAway {
             Objects.requireNonNull(characterId, "characterId");
@@ -1042,6 +1042,13 @@ public sealed interface GameNotification {
     /** Guilde : voir {@link GuildEvent}. */
     record GuildChanged(GuildEvent event) implements GameNotification {
         public GuildChanged {
+            Objects.requireNonNull(event, "event");
+        }
+    }
+
+    /** Maisons, leurs coffres et leurs codes : voir {@link HouseEvent}. */
+    record HouseChanged(HouseEvent event) implements GameNotification {
+        public HouseChanged {
             Objects.requireNonNull(event, "event");
         }
     }

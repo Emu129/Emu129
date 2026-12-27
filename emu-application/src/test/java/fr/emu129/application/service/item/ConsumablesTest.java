@@ -14,10 +14,12 @@ import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryHouses;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryJobCatalog;
 import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryOwnedHouses;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.RecordingConnection;
@@ -25,6 +27,7 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.HouseEvent;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
@@ -32,6 +35,7 @@ import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
@@ -47,6 +51,8 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.house.House;
+import fr.emu129.domain.house.OwnedHouse;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
@@ -56,6 +62,7 @@ import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.ReadableDocument;
@@ -70,6 +77,8 @@ class ConsumablesTest {
     private static final int BEER = 351;
     private static final int RECALL_POTION = 548;
     private static final int BONTA_POTION = 6965;
+    private static final int HOME_POTION = 2542;
+    private static final int HOUSE = 68;
     private static final int ENERGY_POTION = 580;
     private static final int WISDOM_SCROLL = 802;
     private static final int EXPERIENCE_SCROLL = 678;
@@ -107,6 +116,7 @@ class ConsumablesTest {
                     consumable(BEER, "Bière d'Amakna", 37, new ItemEffect(110, 1, 1)),
                     consumable(RECALL_POTION, "Potion de Rappel", 12, ItemEffect.fixed(600, 0)),
                     consumable(BONTA_POTION, "Potion de cité : Bonta", 12),
+                    consumable(HOME_POTION, "Potion de Foyer", 12),
                     consumable(ENERGY_POTION, "Potion Ghetto Raide", 12, new ItemEffect(139, 101, 200)),
                     consumable(WISDOM_SCROLL, "Petit Parchemin de Sagesse", 76, ItemEffect.fixed(124, 1)),
                     consumable(EXPERIENCE_SCROLL, "Parchemin d'Ivoire", 13, new ItemEffect(605, 1000, 1000)),
@@ -123,6 +133,7 @@ class ConsumablesTest {
                     consumable(OTHER_CANDY, "Shigekax Banane", 42, ItemEffect.fixed(811, 5), ItemEffect.fixed(124, 20)),
                     new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 1000, List.of()))
             .useActions(BONTA_POTION, new UseAction.Teleport(BONTA, 211))
+            .useActions(HOME_POTION, new UseAction.ReturnHome())
             .useActions(SPELL_SCROLL, new UseAction.LearnSpell(FLAMICHE))
             .useActions(GIFT, new UseAction.GiveItem(PET, 1))
             .targetables(BREAD, FIREWORK)
@@ -133,11 +144,15 @@ class ConsumablesTest {
     private final Jobs jobs = new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence,
             inventories, 1);
     private final Boosts boosts = new Boosts(inventories);
+    private final InMemoryHouses houses = new InMemoryHouses().house(new House(HOUSE, 100_000), BONTA)
+            .door(new HouseDoor(new MapPosition(MAP, 200), HOUSE, Optional.of(new MapPosition(BONTA, 211))));
+    private final InMemoryOwnedHouses ownedHouses = new InMemoryOwnedHouses();
     private final SavePoints savePoints = new SavePoints(characters, new MapPosition(MAP, 311));
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
             new Consumables(presence, lives, new Energies(characters, presence), progressions, spellbooks, jobs, inventories,
                     new Gifts(templates, inventories, new SplittableRandom(1)), savePoints,
-                    new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
+                    new Homes(houses, ownedHouses), new TeleportService(presence, maps, characters, events), maps,
+                    new SplittableRandom(1)));
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final RecordingConnection connection = new RecordingConnection();
@@ -319,6 +334,32 @@ class ConsumablesTest {
         assertThat(use(potion)).isEqualTo(new InventoryResult.Done());
 
         assertThat(current().position()).isEqualTo(new MapPosition(BONTA, 211));
+        assertThat(connection.received()).as("the client loads the map")
+                .contains(new GameNotification.TeleportedAway(player.id(), maps.findById(BONTA).orElseThrow()));
+    }
+
+    @Test
+    void homePotionBringsBackToTheHouse() {
+        ownedHouses.save(OwnedHouse.boughtBy(player.accountId(), HOUSE));
+        Item potion = give(HOME_POTION, 2);
+
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(current().position()).isEqualTo(new MapPosition(BONTA, 211));
+        assertThat(quantityOf(HOME_POTION)).isEqualTo(1);
+        assertThat(use(potion)).as("already at home")
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+    }
+
+    @Test
+    void homePotionIsKeptWithoutAHouse() {
+        Item potion = give(HOME_POTION, 1);
+
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+
+        assertThat(quantityOf(HOME_POTION)).isEqualTo(1);
+        assertThat(connection.received())
+                .contains(new GameNotification.HouseChanged(new HouseEvent.HouseRequired()));
     }
 
     @Test

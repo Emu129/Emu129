@@ -31,6 +31,7 @@ import fr.emu129.application.port.in.game.RollDiceUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
 import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase;
+import fr.emu129.application.port.in.house.HouseUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.item.ManageItemShortcutsUseCase;
@@ -83,7 +84,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            JointCraftUseCase jointCrafts, JointForgeUseCase jointForges,
                            AchievementsUseCase achievements, MountBagUseCase mountBags,
                            WatchFightUseCase watchFights, ReadDocumentUseCase documents, GuildUseCase guilds,
-                           TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings) {
+                           TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings, HouseUseCase houses) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -129,5 +130,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(achievements, "achievements");
         Objects.requireNonNull(guilds, "guilds");
         Objects.requireNonNull(taxCollectors, "taxCollectors");
+        Objects.requireNonNull(houses, "houses");
     }
 }

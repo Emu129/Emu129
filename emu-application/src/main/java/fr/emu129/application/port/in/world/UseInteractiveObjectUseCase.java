@@ -8,15 +8,15 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 
 /**
- * Se servir des objets du décor (GA500 cellule;compétence) : puits, sources, portes de maisons, statues de
- * classe… Les zaaps ont leur propre cas d'usage ({@link UseZaapUseCase}).
+ * Se servir des objets du décor (GA500 cellule;compétence) : puits, sources, statues de classe… Les
+ * zaaps et les maisons ont leur propre cas d'usage ({@link UseZaapUseCase}, HouseUseCase).
  */
 public interface UseInteractiveObjectUseCase {
 
     InteractionResult use(CharacterId characterId, int cellId, int skillId);
 
-    /** Ce que le joueur doit savoir des objets de sa carte en y arrivant. */
-    ObjectsOnMap objectsAround(CharacterId characterId);
+    /** Les objets de sa carte qui ne sont pas dans leur état normal (puits vides…). */
+    List<ObjectFrame> objectsAround(CharacterId characterId);
 
     sealed interface InteractionResult {
     }
@@ -40,7 +40,7 @@ public interface UseInteractiveObjectUseCase {
     record Healed(int points) implements InteractionResult {
     }
 
-    /** Le joueur est envoyé ailleurs (entrer dans une maison, statue de classe). */
+    /** Le joueur est envoyé ailleurs (statue de classe). */
     record Teleported(TeleportResult.Teleported teleported) implements InteractionResult {
         public Teleported {
             Objects.requireNonNull(teleported, "teleported");
@@ -67,24 +67,8 @@ public interface UseInteractiveObjectUseCase {
         LEVEL_TOO_HIGH,
         /** Plus accessible au-delà du niveau 15. */
         INCARNAM_CLOSED,
-        /** Maison dont l'intérieur n'est pas relié au reste du monde. */
-        HOUSE_CLOSED,
         /** Compétence que le serveur ne sait pas encore faire. */
         NOT_SUPPORTED
-    }
-
-    /**
-     * @param frames  objets qui ne sont pas dans leur état normal (puits vides…)
-     * @param houseIds maisons dont une porte est sur la carte
-     */
-    record ObjectsOnMap(List<ObjectFrame> frames, List<Integer> houseIds) {
-
-        public static final ObjectsOnMap NOTHING = new ObjectsOnMap(List.of(), List.of());
-
-        public ObjectsOnMap {
-            frames = List.copyOf(frames);
-            houseIds = List.copyOf(houseIds);
-        }
     }
 
     record ObjectFrame(int cellId, InteractiveObjectFrame frame) {

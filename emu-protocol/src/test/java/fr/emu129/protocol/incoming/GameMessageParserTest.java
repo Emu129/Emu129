@@ -99,6 +99,23 @@ class GameMessageParserTest {
     }
 
     @Test
+    void parsesHousesAndTheirCodes() {
+        assertThat(parser.parse("GA50798")).isEqualTo(new GameRequest.HouseRequest.IndoorAction(98));
+        assertThat(parser.parse("GA507x")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("hB100000")).isEqualTo(new GameRequest.HouseRequest.Purchase(100_000));
+        assertThat(parser.parse("hS0")).isEqualTo(new GameRequest.HouseRequest.PriceChange(0));
+        assertThat(parser.parse("hSNaN")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("hV")).isEqualTo(new GameRequest.HouseRequest.SaleClose());
+        assertThat(parser.parse("hQ12")).isEqualTo(new GameRequest.HouseRequest.KickOut(12));
+        assertThat(parser.parse("hG")).isEqualTo(new ClientMessage.Unknown("hG"));
+        assertThat(parser.parse("KK0|12______")).isEqualTo(new GameRequest.HouseRequest.CodeEntry("12______"));
+        assertThat(parser.parse("KK1|-")).isEqualTo(new GameRequest.HouseRequest.CodeEntry(""));
+        assertThat(parser.parse("KK2|1")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("KV")).isEqualTo(new GameRequest.HouseRequest.CodeClose());
+        assertThat(new GameRequest.HouseRequest.CodeEntry("12").toString()).doesNotContain("12");
+    }
+
+    @Test
     void parsesMovement() {
         assertThat(parser.parse("GA001bfHdgL")).isEqualTo(new GameRequest.MovementRequest(List.of(
                 new PathCodec.Segment(1, 5 * 64 + 33), new PathCodec.Segment(3, 6 * 64 + 37))));

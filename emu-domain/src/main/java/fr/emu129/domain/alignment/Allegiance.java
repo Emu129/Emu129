@@ -99,6 +99,11 @@ public record Allegiance(Alignment alignment, int level, int honour, int disgrac
                 specialization) : this;
     }
 
+    /** Quitte son ordre : il redevient une simple recrue de sa cité, sans rien perdre de son niveau. */
+    public Allegiance leavingOrder() {
+        return specializing(Specialization.recruitOf(alignment));
+    }
+
     /** Change de place dans sa cité : entre dans un ordre, ou y monte d'un rang. */
     public Allegiance specializing(int newSpecialization) {
         return alignment.hasGrades()

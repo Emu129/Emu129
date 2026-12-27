@@ -13,17 +13,18 @@ import fr.emu129.domain.alignment.AllegianceView;
  * @param totalStats       caractéristiques avec l'équipement retenu
  * @param ownedTemplateIds modèles des objets possédés, portés ou dans le sac
  * @param ongoingQuestIds  quêtes en cours (commencées, pas terminées)
+ * @param fulfilledObjectiveIds objectifs déjà remplis de l'étape en cours de ces quêtes
  * @param allegiance       son camp
  */
 public record ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
                                Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds,
-                               AllegianceView allegiance) {
+                               Set<Integer> fulfilledObjectiveIds, AllegianceView allegiance) {
 
     /** Personnage neutre. */
     public ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
                             Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds) {
         this(level, breedId, genderId, kamas, name, baseStats, totalStats, ownedTemplateIds, ongoingQuestIds,
-                AllegianceView.of(Allegiance.NEUTRAL));
+                Set.of(), AllegianceView.of(Allegiance.NEUTRAL));
     }
 
     /** Personnage neutre, sans quête en cours. */
@@ -39,5 +40,6 @@ public record ConditionSubject(int level, int breedId, int genderId, long kamas,
         Objects.requireNonNull(allegiance, "allegiance");
         ownedTemplateIds = Set.copyOf(ownedTemplateIds);
         ongoingQuestIds = Set.copyOf(ongoingQuestIds);
+        fulfilledObjectiveIds = Set.copyOf(fulfilledObjectiveIds);
     }
 }

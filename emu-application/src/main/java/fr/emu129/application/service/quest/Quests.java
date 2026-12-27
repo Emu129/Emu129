@@ -278,12 +278,16 @@ public final class Quests implements QuestJournalUseCase {
 
     /**
      * Il vient d'arriver sur cette carte : les objectifs qui demandaient de la découvrir, ou sa zone, sont remplis. Si
-     * l'objectif demande d'y laisser un objet, il attend que le joueur le porte.
+     * l'objectif demande d'y laisser un objet, il attend que le joueur le porte. Une escorte arrive avec le joueur qui
+     * porte l'objet de son protégé, et ne le quitte pas.
      */
     public void mapEntered(CharacterId characterId, int mapId) {
         forEachOngoing(characterId, (quest, current) -> current.pendingObjectives(quest).stream()
-                .filter(objective -> objective.type().asksForDiscovery() && objective.mapIds().contains(mapId))
-                .filter(objective -> objective.itemTemplateId() == 0 || leaveItem(characterId, objective))
+                .filter(objective -> objective.mapIds().contains(mapId))
+                .filter(objective -> objective.type() == ObjectiveType.ESCORT
+                        ? inventories.of(characterId).carried(objective.itemTemplateId()) > 0
+                        : objective.type().asksForDiscovery()
+                        && (objective.itemTemplateId() == 0 || leaveItem(characterId, objective)))
                 .map(QuestObjective::id)
                 .toList());
     }
@@ -298,7 +302,7 @@ public final class Quests implements QuestJournalUseCase {
 
     /**
      * Il vient de gagner un combat contre ces monstres : les objectifs qui demandaient d'en vaincre assez sont
-     * remplis.
+     * remplis. Ceux qui nomment des cartes n'y comptent que là.
      *
      * @param defeated nombre de monstres vaincus de chaque espèce
      */
@@ -306,8 +310,10 @@ public final class Quests implements QuestJournalUseCase {
         if (defeated.isEmpty()) {
             return;
         }
+        int mapId = presence.find(characterId).map(OnlinePlayer::mapId).orElse(0);
         forEachOngoing(characterId, (quest, current) -> current.pendingObjectives(quest).stream()
                 .filter(objective -> objective.type().asksForVictory()
+                        && (objective.mapIds().isEmpty() || objective.mapIds().contains(mapId))
                         && defeated.getOrDefault(objective.monsterId(), 0) >= objective.quantity())
                 .map(QuestObjective::id)
                 .toList());

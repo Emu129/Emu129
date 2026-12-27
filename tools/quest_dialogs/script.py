@@ -16,9 +16,12 @@ redirects = {}                  # question : [(condition, question posée à la 
 city_levels = {}                # quête : (camp, niveau d'alignement qu'elle donne)
 step_kamas = {}                 # étape : kamas de sa récompense
 final_steps = []                # étapes qui terminent leur quête, même si d'autres suivent
+new_npcs = []                   # (numéro, nom, dessin, sexe, question d'accueil)
+base_questions = {}             # PNJ : question d'accueil hors quête, à la place de l'ancienne
+trials = {}                     # quête : spécialisation d'alignement gagnée en la terminant
 open_recipes = []               # (compétence, objet, {ingrédient: quantité})
 PLAIN = {'then': None, 'start': None, 'complete': (), 'give': (), 'take': (), 'kamas': 0, 'earn': 0, 'unless': None,
-         'refused': None, 'fight': (), 'go': None, 'raise_to': None, 'move_to': None, 'compass': None}
+         'refused': None, 'fight': (), 'go': None, 'raise_to': None, 'move_to': None, 'compass': None, 'leave_order': False}
 CRAFTED = ('SELECT item_template_id FROM skills WHERE item_template_id IS NOT NULL UNION '
            'SELECT item_template_id FROM skill_recipes')
 
@@ -28,6 +31,12 @@ GREETING_CONDITIONS = ('step_id', 'breed_id', 'min_level', 'item_template_id', '
 
 def greet(npc, quest, rank, situation, question, **conditions):
     greetings[npc].append((rank, quest, situation, question, conditions))
+
+
+def state(npc, quest, step, *cases):
+    """Selon les objectifs déjà remplis de cette étape : [(condition, question)], la première remplie l'emporte."""
+    for expression, question in cases:
+        greet(npc, quest, VISITED, 'ONGOING', question, step_id=step, expression=expression)
 
 
 def talk(npc, quest, offer=None, steps=None, visit=None, done=None, finished=None, breed=None, level=None, after=None,
@@ -70,13 +79,14 @@ def say_only(question, *replies):
 
 
 def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0, earn=0, unless=None, refused=None,
-          fight=(), go=None, raise_to=None, move_to=None, compass=None, when=None):
+          fight=(), go=None, raise_to=None, move_to=None, compass=None, leave_order=False, when=None):
     """
     Effets d'une réponse, qui ferme le dialogue sauf si une question la suit (then).
 
     give, take : [(objet, quantité)] ; kamas : prix ; earn : kamas donnés ; unless : objet qui, déjà porté, la fait
     refuser ; refused : question posée à qui ne peut pas payer ; fight : [(monstre, grade)] ; go : (carte, cellule) ;
     start : une quête, ou plusieurs dont la première jamais commencée commence ; raise_to : (camp, niveau d'alignement) ;
+    leave_order : vrai pour quitter son ordre ;
     move_to : étape où passe la quête en cours ; compass : carte montrée à la boussole ; when : condition pour la
     proposer
     """
@@ -84,13 +94,24 @@ def reply(answer, then=None, start=None, complete=(), give=(), take=(), kamas=0,
         raise SystemExit(f'réponse {answer} décrite deux fois')
     effects[answer] = {'then': then, 'start': start, 'complete': tuple(complete), 'give': tuple(give),
                        'take': tuple(take), 'kamas': kamas, 'earn': earn, 'unless': unless, 'refused': refused,
-                       'fight': tuple(fight), 'go': go, 'raise_to': raise_to, 'move_to': move_to, 'compass': compass}
+                       'fight': tuple(fight), 'go': go, 'raise_to': raise_to, 'move_to': move_to, 'compass': compass,
+                       'leave_order': leave_order}
     if when:
         answer_conditions[answer] = when
 
 
 def place(npc, map_id, cell=None, orientation=1):
     placements.append((map_id, cell, npc, orientation))
+
+
+def npc(npc_id, name, gfx, gender=0, greeting=None):
+    """PNJ que le client nomme mais dont la base n'a pas l'allure."""
+    new_npcs.append((npc_id, name, gfx, gender, greeting))
+
+
+def greets_with(npc_id, question):
+    """Ce que dit le PNJ à qui n'a aucune quête à voir avec lui."""
+    base_questions[npc_id] = question
 
 
 def discover(objective, *maps):
@@ -159,9 +180,32 @@ def lose(objective, monster):
     objective_changes[objective] = {'type': 0, 'monster_id': monster, 'to_lose': 1}
 
 
-def leave(objective, item, *maps):
+def bring(objective, npc_id, item, quantity=1):
+    """Objets que le PNJ prend dès qu'on l'aborde."""
+    objective_changes[objective] = {'type': 3, 'npc_template_id': npc_id, 'item_template_id': item,
+                                    'quantity': quantity}
+
+
+def escort(objective, item, *maps):
+    """L'objectif est rempli en arrivant sur l'une de ces cartes avec l'objet, que le joueur garde."""
+    objective_changes[objective] = {'type': 10, 'item_template_id': item, 'quantity': 1}
+    objective_maps[objective] += maps
+
+
+def defeat_there(objective, monster, quantity, *maps):
+    """Comme defeat, mais seuls comptent les combats livrés sur ces cartes."""
+    defeat(objective, monster, quantity)
+    objective_maps[objective] += maps
+
+
+def trial(quest_id, specialization):
+    """Finir la quête donne cette place dans un ordre."""
+    trials[quest_id] = specialization
+
+
+def leave(objective, item, *maps, quantity=1):
     """L'objectif est rempli en laissant l'objet sur l'une de ces cartes."""
-    objective_changes[objective] = {'type': 4, 'item_template_id': item, 'quantity': 1}
+    objective_changes[objective] = {'type': 4, 'item_template_id': item, 'quantity': quantity}
     objective_maps[objective] += maps
 
 

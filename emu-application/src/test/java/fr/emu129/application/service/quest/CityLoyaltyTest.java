@@ -24,6 +24,7 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
@@ -35,6 +36,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.quest.CityQuest;
+import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.quest.QuestProgress;
 
 class CityLoyaltyTest {
@@ -42,6 +44,10 @@ class CityLoyaltyTest {
     private static final int FIRST = 57;
     private static final int SECOND = 58;
     private static final int RIVAL = 375;
+    private static final int JOINING = 433;
+    private static final int SQUIRE = 109;
+    private static final int DISCIPLE_OF_MENALT = 2;
+    private static final int RIVAL_ORDER = 436;
 
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
@@ -56,14 +62,17 @@ class CityLoyaltyTest {
     private final CityLoyalty loyalty = new CityLoyalty(new InMemoryQuestRepository()
             .rewardLoyalty(new CityQuest(FIRST, Alignment.BONTA, 4))
             .rewardLoyalty(new CityQuest(SECOND, Alignment.BONTA, 5))
-            .rewardLoyalty(new CityQuest(RIVAL, Alignment.BRAKMAR, 2)), progress, allegiances);
+            .rewardLoyalty(new CityQuest(RIVAL, Alignment.BRAKMAR, 2))
+            .promote(new OrderQuest(JOINING, DISCIPLE_OF_MENALT))
+            .promote(new OrderQuest(SQUIRE, DISCIPLE_OF_MENALT + 1))
+            .promote(new OrderQuest(RIVAL_ORDER, 19)), progress, allegiances);
     private final CharacterId player = characters.add(new CharacterDraft(new AccountId(1), new CharacterName("Fidele"),
             Breed.IOP, Gender.MALE, new Level(50), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
             new MapPosition(7411, 311))).id();
 
     @BeforeEach
     void enlist() {
-        allegiances.onChange(loyalty::joined);
+        allegiances.onChange(loyalty::changed);
         allegiances.join(player, Alignment.BONTA);
     }
 
@@ -87,6 +96,37 @@ class CityLoyaltyTest {
 
         allegiances.join(player, Alignment.BONTA);
         assertThat(level()).isEqualTo(5);
+    }
+
+    @Test
+    void theTrialsOfAnOrderGiveItsRanksOneByOne() {
+        finish(RIVAL_ORDER);
+        assertThat(specialization()).as("an order of the other city").isEqualTo(1);
+        finish(SQUIRE);
+        assertThat(specialization()).as("a squire is first a disciple").isEqualTo(1);
+
+        finish(JOINING);
+        assertThat(specialization()).isEqualTo(DISCIPLE_OF_MENALT);
+        finish(SQUIRE);
+        assertThat(specialization()).isEqualTo(DISCIPLE_OF_MENALT + 1);
+        finish(JOINING);
+        assertThat(specialization()).as("nobody goes down").isEqualTo(DISCIPLE_OF_MENALT + 1);
+    }
+
+    @Test
+    void whoeverLeavesAnOrderMayTakeItsTrialsAgain() {
+        finish(FIRST);
+        finish(JOINING);
+
+        allegiances.change(player, Allegiance::leavingOrder);
+
+        assertThat(specialization()).isEqualTo(1);
+        assertThat(level()).isEqualTo(4);
+        assertThat(progress.load(player)).extracting(QuestProgress::questId).containsExactly(FIRST);
+    }
+
+    private int specialization() {
+        return allegiances.of(player).specialization();
     }
 
     private void finish(int quest) {

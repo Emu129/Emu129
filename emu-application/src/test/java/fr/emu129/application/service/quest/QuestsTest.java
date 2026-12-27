@@ -343,6 +343,34 @@ class QuestsTest {
     }
 
     @Test
+    void anEscortEndsWhereItsProtegeWantsToGo() {
+        questData.save(new Quest(940, List.of(new QuestStep(941, List.of(new QuestObjective(9411,
+                ObjectiveType.ESCORT, 0, WHEAT, 0, 1, Set.of(OTHER_MAP), 0)), QuestReward.NONE))));
+        quests.start(player.id(), 940);
+
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(quests.find(player.id(), 940).orElseThrow().finished()).as("alone").isFalse();
+
+        gifts.giveItem(player.id(), WHEAT, 1, false);
+        quests.mapEntered(player.id(), OTHER_MAP);
+        assertThat(quests.find(player.id(), 940).orElseThrow().finished()).isTrue();
+        assertThat(carried(WHEAT)).as("the protege stays").isEqualTo(1);
+    }
+
+    @Test
+    void aFightMayOnlyCountOnTheMapItNames() {
+        questData.save(new Quest(950, List.of(new QuestStep(951, List.of(
+                new QuestObjective(9511, ObjectiveType.DEFEAT_IN_ONE_FIGHT, 0, 0, TOFU, 1, Set.of(OTHER_MAP), 0),
+                new QuestObjective(9512, ObjectiveType.DEFEAT_IN_ONE_FIGHT, 0, 0, TOFU, 1, Set.of(MAP), 0)),
+                QuestReward.NONE))));
+        quests.start(player.id(), 950);
+
+        quests.monstersDefeated(player.id(), Map.of(TOFU, 1));
+
+        assertThat(quests.find(player.id(), 950).orElseThrow().completedObjectives()).containsExactly(9512);
+    }
+
+    @Test
     void someFightsAreMeantToBeLost() {
         questData.save(new Quest(930, List.of(new QuestStep(931, List.of(
                 new QuestObjective(9311, ObjectiveType.LOSE_FIGHT, 0, 0, TOFU, 1)), QuestReward.NONE))));

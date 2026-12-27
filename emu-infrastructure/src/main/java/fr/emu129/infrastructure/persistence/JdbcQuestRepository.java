@@ -15,6 +15,7 @@ import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.quest.CityQuest;
 import fr.emu129.domain.quest.ObjectiveType;
+import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
 import fr.emu129.domain.quest.QuestObjective;
@@ -80,6 +81,12 @@ public final class JdbcQuestRepository implements QuestRepository {
         return jdbc.query("SELECT quest_id, alignment, level FROM quest_alignment_levels ORDER BY quest_id",
                 (row, rowNumber) -> new CityQuest(row.getInt("quest_id"),
                         Alignment.fromId(row.getInt("alignment")).orElseThrow(), row.getInt("level")));
+    }
+
+    @Override
+    public List<OrderQuest> findOrderQuests() {
+        return jdbc.query("SELECT quest_id, specialization_id FROM quest_specializations ORDER BY specialization_id",
+                (row, rowNumber) -> new OrderQuest(row.getInt("quest_id"), row.getInt("specialization_id")));
     }
 
     private static ItemConditions conditions(String expression) {

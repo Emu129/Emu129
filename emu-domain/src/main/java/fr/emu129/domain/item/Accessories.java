@@ -7,9 +7,12 @@ import java.util.OptionalInt;
 /**
  * Objets portés visibles sur le personnage, par numéro de modèle : le client en tire le dessin. Une coiffe ou une
  * cape qui porte un Obvijevan montre le modèle de l'Obvijevan, avec son apparence.
+ *
+ * @param follower dessin du prisonnier qui marche derrière le personnage ; vide pour personne
  */
 public record Accessories(OptionalInt weapon, OptionalInt hat, OptionalInt cape, OptionalInt pet, OptionalInt shield,
-                          Optional<LivingLook> livingHat, Optional<LivingLook> livingCape) {
+                          Optional<LivingLook> livingHat, Optional<LivingLook> livingCape,
+                          OptionalInt follower) {
 
     public static final Accessories NONE = new Accessories(OptionalInt.empty(), OptionalInt.empty(),
             OptionalInt.empty(), OptionalInt.empty(), OptionalInt.empty());
@@ -17,11 +20,12 @@ public record Accessories(OptionalInt weapon, OptionalInt hat, OptionalInt cape,
     public Accessories {
         Objects.requireNonNull(livingHat, "livingHat");
         Objects.requireNonNull(livingCape, "livingCape");
+        Objects.requireNonNull(follower, "follower");
     }
 
-    /** Sans Obvijevan. */
+    /** Sans Obvijevan ni prisonnier. */
     public Accessories(OptionalInt weapon, OptionalInt hat, OptionalInt cape, OptionalInt pet, OptionalInt shield) {
-        this(weapon, hat, cape, pet, shield, Optional.empty(), Optional.empty());
+        this(weapon, hat, cape, pet, shield, Optional.empty(), Optional.empty(), OptionalInt.empty());
     }
 
     /**

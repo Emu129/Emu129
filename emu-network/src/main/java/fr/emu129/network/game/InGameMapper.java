@@ -124,7 +124,8 @@ final class InGameMapper {
                 toAccessories(actor.accessories()), mount.map(MountLook::modelId).orElse(0),
                 actor.title().map(InGameMapper::toTitle).orElse(""),
                 mount.map(MountLook::chameleon).orElse(false),
-                AfterlifeMapper.visibleRestrictions(character.energy().state()));
+                AfterlifeMapper.visibleRestrictions(character.energy().state()),
+                actor.accessories().follower().orElse(0));
     }
 
     static MerchantView toMerchant(MapActor actor) {

@@ -263,10 +263,9 @@ public final class Inventories {
     private void refresh(OnlinePlayer player, Inventory before, Inventory after) {
         CharacterSheet sheet = sheetOf(player.character(), after);
         if (!before.accessories().equals(after.accessories())) {
-            presence.place(presence.find(player.character().id()).orElse(player).wearing(after.accessories()));
-            GameNotification changed = new GameNotification.AccessoriesChanged(player.character().id(),
-                    after.accessories());
-            presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(changed));
+            OnlinePlayer changed = presence.find(player.character().id()).orElse(player).wearing(after.accessories());
+            presence.place(changed);
+            showLook(changed, !before.accessories().follower().equals(after.accessories().follower()));
         }
         showItemSets(player, before, after);
         showSpellBoosts(player, before, after);
@@ -278,6 +277,16 @@ public final class Inventories {
         if (!weaponOf(before).equals(weaponOf(after))) {
             weaponListeners.forEach(listener -> listener.accept(player.character().id()));
         }
+    }
+
+    /** Un prisonnier capturé ou livré fait redessiner tout le personnage ; en combat, le retour sur la carte y suffit. */
+    private void showLook(OnlinePlayer player, boolean followerChanged) {
+        if (followerChanged && player.fighting()) {
+            return;
+        }
+        GameNotification look = followerChanged ? new GameNotification.PlayerRedrawn(player.toActor())
+                : new GameNotification.AccessoriesChanged(player.character().id(), player.accessories());
+        presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(look));
     }
 
     private static Optional<Integer> weaponOf(Inventory inventory) {

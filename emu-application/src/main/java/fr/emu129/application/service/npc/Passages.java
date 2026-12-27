@@ -11,6 +11,7 @@ import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.item.Followers;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Keyring;
@@ -67,6 +68,13 @@ public final class Passages {
         return inventories.kamasOf(characterId).orElse(Kamas.ZERO).amount() >= cost.kamas()
                 && hasItems(cost.items(), inventory)
                 && (cost.unlessOwned().isEmpty() || inventory.carried(cost.unlessOwned().getAsInt()) == 0);
+    }
+
+    /** Vrai si cette réponse livre un prisonnier que le joueur n'a pas : elle ne lui est pas proposée. */
+    public boolean lacksFollower(CharacterId characterId, AnswerAction.Pay cost) {
+        return cost.items().stream()
+                .filter(item -> Followers.isFollower(item.templateId()))
+                .anyMatch(item -> inventories.of(characterId).carried(item.templateId()) < item.quantity());
     }
 
     /** Prend au joueur ce que la réponse coûte ; à appeler après {@link #canPay}. */

@@ -1259,13 +1259,13 @@ class JdbcWorldRepositoriesTest {
     @Test
     void placedMonstersHaveTheirOwnCharacteristics() {
         // La valeur passe-partout de l'ancien dump ; restent ceux que StarLoco n'a pas remplis non plus,
-        // dont ceux de l'île de Nowel.
+        // dont ceux de l'île de Nowel et trois hors-la-loi des avis de recherche.
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(DISTINCT monster_id) FROM monster_grades
                 WHERE grade = 1 AND strength = 80 AND wisdom = 0 AND intelligence = 80 AND chance = 80 AND agility = 0
                 AND (monster_id IN (SELECT monster_id FROM map_monster_candidates)
                      OR monster_id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class))
-                .isLessThan(45);
+                .isLessThan(46);
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(31))
                 .extracting(MonsterGradeStats::characteristics)
                 .containsOnly(new MonsterGradeStats.MonsterCharacteristics(10, 0, 0, 0, 0));

@@ -12,8 +12,8 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.chat.ChatChannel;
 
 /**
- * Qui entend un joueur sur chaque canal. Les canaux de guilde et d'alignement attendent que ces notions existent : ils
- * sont refusés pour l'instant.
+ * Qui entend un joueur sur chaque canal. Le canal de guilde attend que les guildes existent : il est refusé pour
+ * l'instant.
  */
 public final class ChatAudience {
 
@@ -42,8 +42,15 @@ public final class ChatAudience {
                     : Optional.empty();
             case PARTY -> online(partyOf.apply(speaker.character().id()));
             case TEAM -> online(teamOf.apply(speaker.character().id()));
-            case ALIGNMENT, GUILD, PRIVATE -> Optional.empty();
+            case ALIGNMENT -> speaker.character().allegiance().mayUseAlignmentChannel()
+                    ? Optional.of(presence.all().stream().filter(player -> isAllyOf(player, speaker)).toList())
+                    : Optional.empty();
+            case GUILD, PRIVATE -> Optional.empty();
         };
+    }
+
+    private static boolean isAllyOf(OnlinePlayer player, OnlinePlayer speaker) {
+        return player.character().allegiance().alignment() == speaker.character().allegiance().alignment();
     }
 
     private Optional<List<OnlinePlayer>> online(Collection<CharacterId> members) {

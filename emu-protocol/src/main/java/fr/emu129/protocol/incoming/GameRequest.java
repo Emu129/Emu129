@@ -620,4 +620,12 @@ public sealed interface GameRequest extends ClientMessage {
         record Breeding(int place, long mountId) implements MountRequest {
         }
     }
+
+    /** GP* : ce que ranger ses ailes d'alignement coûterait. */
+    record WingsLossQuery() implements GameRequest {
+    }
+
+    /** GP+ ou GP- : déployer ou ranger ses ailes d'alignement. */
+    record WingsToggle(boolean shown) implements GameRequest {
+    }
 }

@@ -14,6 +14,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.BaseCharacteristics;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -39,7 +41,8 @@ public final class JdbcCharacterRepository implements CharacterRepository {
             + "color_1, color_2, color_3, kamas, map_id, cell_id, "
             + "strength, vitality, wisdom, chance, agility, intelligence, "
             + "scrolled_strength, scrolled_vitality, scrolled_wisdom, scrolled_chance, scrolled_agility, "
-            + "scrolled_intelligence, life_lost, energy, life_state";
+            + "scrolled_intelligence, life_lost, energy, life_state, "
+            + "alignment, alignment_level, honour, disgrace, wings_shown, specialization";
     private static final String SCROLLED_PREFIX = "scrolled_";
 
     private final JdbcClient jdbc;
@@ -164,6 +167,38 @@ public final class JdbcCharacterRepository implements CharacterRepository {
     }
 
     @Override
+    public void updateAllegiance(CharacterId id, Allegiance allegiance) {
+        jdbc.sql("""
+                        UPDATE characters SET alignment = ?, alignment_level = ?, honour = ?, disgrace = ?,
+                                              wings_shown = ?, specialization = ?
+                        WHERE id = ?""")
+                .params(allegiance.alignment().id(), allegiance.level(), allegiance.honour(), allegiance.disgrace(),
+                        allegiance.wingsShown(), allegiance.specialization(), id.value())
+                .update();
+    }
+
+    @Override
+    public Optional<Instant> findAlignmentChange(CharacterId id) {
+        return jdbc.sql("SELECT aligned_at FROM characters WHERE id = ? AND aligned_at IS NOT NULL")
+                .param(id.value())
+                .query((row, index) -> Instant.ofEpochMilli(row.getLong("aligned_at")))
+                .optional();
+    }
+
+    @Override
+    public void updateAlignmentChange(CharacterId id, Instant when) {
+        jdbc.sql("UPDATE characters SET aligned_at = ? WHERE id = ?").params(when.toEpochMilli(), id.value()).update();
+    }
+
+    @Override
+    public int countByAlignment(Alignment alignment) {
+        return jdbc.sql("SELECT COUNT(*) FROM characters WHERE alignment = ?")
+                .param(alignment.id())
+                .query(Integer.class)
+                .single();
+    }
+
+    @Override
     public Optional<Instant> findRestStart(CharacterId id) {
         return jdbc.sql("SELECT rest_since FROM characters WHERE id = ? AND rest_since IS NOT NULL")
                 .param(id.value())
@@ -225,6 +260,16 @@ public final class JdbcCharacterRepository implements CharacterRepository {
         return row.wasNull() ? Color.DEFAULT : Color.of(rgb);
     }
 
+    private static Allegiance allegiance(ResultSet row) throws SQLException {
+        return new Allegiance(alignment(row.getInt("alignment")), row.getInt("alignment_level"),
+                row.getInt("honour"), row.getInt("disgrace"), row.getBoolean("wings_shown"),
+                row.getInt("specialization"));
+    }
+
+    private static Alignment alignment(int id) throws SQLException {
+        return Alignment.fromId(id).orElseThrow(() -> new SQLException("Unknown alignment " + id));
+    }
+
     private static PlayerCharacter toCharacter(ResultSet row, int rowNumber) throws SQLException {
         return new PlayerCharacter(
                 new CharacterId(row.getLong("id")),
@@ -240,6 +285,7 @@ public final class JdbcCharacterRepository implements CharacterRepository {
                 new MapPosition(row.getInt("map_id"), row.getInt("cell_id")),
                 baseCharacteristics(row),
                 row.getInt("life_lost"),
-                new Energy(row.getInt("energy"), LifeState.valueOf(row.getString("life_state"))));
+                new Energy(row.getInt("energy"), LifeState.valueOf(row.getString("life_state"))),
+                allegiance(row));
     }
 }

@@ -5,17 +5,19 @@ import java.util.Objects;
 /**
  * Un personnage tel qu'il apparaît dans GM. Couleurs en RGB, -1 pour la couleur par défaut.
  *
- * @param alignment 0 neutre, 1 Bonta, 2 Brâkmar
+ * @param alignment 0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire
  * @param mount     race de la dragodinde chevauchée, 0 à pied
  * @param title     titre porté, « numéro » ou « numéro*paramètre » ; vide sans titre
  * @param restrictions   ce que les autres ne peuvent pas faire avec lui, bits du client (tombe, fantôme)
  * @param chameleonMount la dragodinde chevauchée est caméléone : elle prend les couleurs du personnage
  * @param follower       dessin du personnage qui marche derrière lui, 0 pour personne
+ * @param grade          grade de ses ailes, 0 si elles sont rangées
+ * @param disgraced      ses ailes portent la marque du déshonneur
  */
 public record PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
                         int genderId, int alignment, int level, int primaryColor, int secondaryColor,
                         int tertiaryColor, ItemView.Accessories accessories, int mount, String title,
-                        boolean chameleonMount, int restrictions, int follower)
+                        boolean chameleonMount, int restrictions, int follower, int grade, boolean disgraced)
         implements ActorView {
 
     private static final int RESTRICTIONS_RADIX = 36;
@@ -24,6 +26,16 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(accessories, "accessories");
         Objects.requireNonNull(title, "title");
+    }
+
+    /** Sans ailes. */
+    public PlayerView(int cellId, int orientation, long id, String name, int breedId, int skin, int scale,
+                      int genderId, int alignment, int level, int primaryColor, int secondaryColor,
+                      int tertiaryColor, ItemView.Accessories accessories, int mount, String title,
+                      boolean chameleonMount, int restrictions, int follower) {
+        this(cellId, orientation, id, name, breedId, skin, scale, genderId, alignment, level, primaryColor,
+                secondaryColor, tertiaryColor, accessories, mount, title, chameleonMount, restrictions, follower, 0,
+                false);
     }
 
     /** Sans restriction ni suiveur. */
@@ -61,7 +73,7 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
 
     /**
      * cellule;orientation;0;id;nom;classe[,titre];apparence^taille[,suiveur^taille];
-     * genre;alignement,0,0,niveau+id;c1;c2;c3;équipement;
+     * genre;alignement,0,grade,niveau+id[,1 si déshonoré];c1;c2;c3;équipement;
      * aura;émote;durée;guilde;blason;restrictions;dragodinde;.
      */
     @Override
@@ -72,7 +84,8 @@ public record PlayerView(int cellId, int orientation, long id, String name, int 
                 .append(';').append(skin).append('^').append(scale)
                 .append(follower > 0 ? "," + follower + "^100" : "")
                 .append(';').append(genderId)
-                .append(';').append(alignment).append(",0,0,").append(level + id)
+                .append(';').append(alignment).append(",0,").append(grade).append(',').append(level + id)
+                .append(grade > 0 && disgraced ? ",1" : "")
                 .append(';').append(CharacterSummary.color(primaryColor))
                 .append(';').append(CharacterSummary.color(secondaryColor))
                 .append(';').append(CharacterSummary.color(tertiaryColor))

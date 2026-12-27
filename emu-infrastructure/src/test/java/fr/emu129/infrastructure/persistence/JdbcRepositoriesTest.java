@@ -20,6 +20,8 @@ import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.BaseCharacteristics;
 import fr.emu129.domain.character.BoostCosts;
 import fr.emu129.domain.character.Breed;
@@ -214,6 +216,23 @@ class JdbcRepositoriesTest {
 
         characters.updateExperienceLock(created.id(), false);
         assertThat(characters.isExperienceLocked(created.id())).isFalse();
+    }
+
+    @Test
+    void storesTheAllegianceAndCountsTheCitizens() {
+        PlayerCharacter created = characters.add(aCharacter(anAccount(), "Milicien"));
+        assertThat(created.allegiance()).isEqualTo(Allegiance.NEUTRAL);
+        assertThat(characters.findAlignmentChange(created.id())).isEmpty();
+        int citizens = characters.countByAlignment(Alignment.BRAKMAR);
+
+        Allegiance allegiance = new Allegiance(Alignment.BRAKMAR, 21, 1600, 2, true, 19);
+        Instant since = Instant.parse("2026-12-27T10:00:00Z");
+        characters.updateAllegiance(created.id(), allegiance);
+        characters.updateAlignmentChange(created.id(), since);
+
+        assertThat(characters.findById(created.id()).orElseThrow().allegiance()).isEqualTo(allegiance);
+        assertThat(characters.findAlignmentChange(created.id())).contains(since);
+        assertThat(characters.countByAlignment(Alignment.BRAKMAR)).isEqualTo(citizens + 1);
     }
 
     @Test

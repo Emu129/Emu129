@@ -152,6 +152,22 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                                Optional<IdentityCommands> identityCommands,
                                Optional<MountCommands> mountCommands, Optional<JobCommands> jobCommands,
                                Optional<QuestCommands> questCommands, Optional<ForgeCommands> forgeCommands) {
+        this(presence, maps, teleport, gifts, mapCommands, progressions, combatCommands, fights, dungeons,
+                playerCommands, characterCommands, worldEdits, identityCommands, mountCommands, jobCommands,
+                questCommands, forgeCommands, Optional.empty());
+    }
+
+    /** @param allegianceCommands camp, honneur et déshonneur (ALIGN, HONOUR, DISGRACE…) */
+    public AdminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportUseCase teleport,
+                               Gifts gifts, MapCommands mapCommands, Progressions progressions,
+                               CombatCommands combatCommands, Optional<FightService> fights,
+                               Optional<Dungeons> dungeons, Optional<PlayerCommands> playerCommands,
+                               Optional<CharacterCommands> characterCommands,
+                               Optional<WorldEditCommands> worldEdits,
+                               Optional<IdentityCommands> identityCommands,
+                               Optional<MountCommands> mountCommands, Optional<JobCommands> jobCommands,
+                               Optional<QuestCommands> questCommands, Optional<ForgeCommands> forgeCommands,
+                               Optional<AllegianceCommands> allegianceCommands) {
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.fights = Objects.requireNonNull(fights, "fights");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -222,6 +238,23 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
         jobCommands.ifPresent(this::registerJobCommands);
         questCommands.ifPresent(this::registerQuestCommands);
         forgeCommands.ifPresent(this::registerForgeCommands);
+        allegianceCommands.ifPresent(this::registerAllegianceCommands);
+    }
+
+    private void registerAllegianceCommands(AllegianceCommands camps) {
+        register(new Command("ALIGN", "ALIGN <camp> [personnage]",
+                "faire rejoindre un camp (0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire) ; il y repart de zéro",
+                camps::align), "ALIGNEMENT");
+        register(new Command("HONOUR", "HONOUR <points> [personnage]",
+                "fixer l'honneur d'un personnage aligné (0 à 18000), donc son grade", camps::honour), "HONNEUR");
+        register(new Command("DISGRACE", "DISGRACE <points> [personnage]",
+                "fixer le déshonneur d'un personnage aligné, pour essayer ses sanctions", camps::disgrace),
+                "DESHONNEUR");
+        register(new Command("ALIGNLEVEL", "ALIGNLEVEL <niveau> [personnage]",
+                "fixer le niveau d'alignement d'un personnage aligné (0 à 100)", camps::level));
+        register(new Command("SPECIALIZATION", "SPECIALIZATION <numéro> [personnage]",
+                "fixer la spécialisation d'un personnage aligné, par son numéro du client (Bonta 1 à 17, "
+                        + "Brâkmar 18 à 33)", camps::specialization), "SPECIALISATION");
     }
 
     private void registerForgeCommands(ForgeCommands forge) {

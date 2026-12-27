@@ -41,12 +41,20 @@ public final class Defeats {
 
     /** @return où se trouve maintenant le personnage, même hors ligne */
     public MapPosition suffer(CharacterId id) {
+        return suffer(id, 0);
+    }
+
+    /**
+     * @param extraEnergy énergie perdue en plus de l'ordinaire
+     * @return où se trouve maintenant le personnage, même hors ligne
+     */
+    public MapPosition suffer(CharacterId id, int extraEnergy) {
         Optional<PlayerCharacter> loser = energies.find(id);
         if (loser.isEmpty()) {
             return savePoints.sendBack(id);
         }
         Energy before = loser.get().energy();
-        Energy after = before.afterDefeat(loser.get().level());
+        Energy after = before.afterDefeat(loser.get().level(), extraEnergy);
         energies.change(id, after);
         tell(id, new GameNotification.EnergyLost(before.points() - after.points()));
         if (after.isLow()) {

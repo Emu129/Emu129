@@ -20,8 +20,8 @@ import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ClientMapLibrary;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.ContactRepository;
-import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.DocumentRepository;
+import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.DungeonRepository;
 import fr.emu129.application.port.out.EncyclopediaSource;
 import fr.emu129.application.port.out.EncyclopediaTexts;
@@ -65,6 +65,7 @@ import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.account.RememberedLoginService;
 import fr.emu129.application.service.achievement.Achievements;
 import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.admin.AllegianceCommands;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ForgeCommands;
@@ -76,6 +77,7 @@ import fr.emu129.application.service.admin.PlayerCommands;
 import fr.emu129.application.service.admin.QuestCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
 import fr.emu129.application.service.character.AfterlifeService;
+import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.DeleteCharacterService;
@@ -123,6 +125,7 @@ import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.mount.MountService;
+import fr.emu129.application.service.npc.DialogConditions;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.quest.Quests;
@@ -130,8 +133,8 @@ import fr.emu129.application.service.social.ExpressService;
 import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.world.Dungeons;
-import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.ReadDocumentService;
+import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.UseInteractiveObjectService;
 import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.UseZaapiService;
@@ -253,6 +256,11 @@ class ApplicationConfiguration {
     }
 
     @Bean
+    Allegiances allegiances(CharacterRepository characters, PresenceRegistry presence, Progressions progressions) {
+        return new Allegiances(characters, presence, progressions, Clock.systemUTC());
+    }
+
+    @Bean
     ProgressCharacterService progressCharacterService(PresenceRegistry presence, Spellbooks spellbooks,
                                                       Progressions progressions) {
         return new ProgressCharacterService(presence, spellbooks, progressions);
@@ -347,7 +355,8 @@ class ApplicationConfiguration {
                                             Energies energies,
                                             FightService fights, Dungeons dungeons, Spellbooks spellbooks,
                                             TeleporterRepository teleporters, Titles titles,
-                                            MountService mounts, Jobs jobs, Quests quests) {
+                                            MountService mounts, Jobs jobs, Quests quests,
+                                            Allegiances allegiances) {
         return new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives, energies), Optional.of(fights),
@@ -358,7 +367,8 @@ class ApplicationConfiguration {
                 Optional.of(new MountCommands(mounts, progressions)),
                 Optional.of(new JobCommands(jobs, progressions)),
                 Optional.of(new QuestCommands(quests, progressions)),
-                Optional.of(new ForgeCommands(inventories, progressions)));
+                Optional.of(new ForgeCommands(inventories, progressions)),
+                Optional.of(new AllegianceCommands(allegiances, progressions)));
     }
 
     @Bean
@@ -370,10 +380,10 @@ class ApplicationConfiguration {
     FightService fightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                               CombatDataRepository combat, MonsterRepository monsters, Inventories inventories,
                               SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
-                              Defeats defeats, FightScheduler scheduler, Dungeons dungeons,
-                              MountService mounts) {
+                              Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
+                              Dungeons dungeons, MountService mounts) {
         return new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
-                progressions, gifts, defeats, scheduler, Optional.of(dungeons), Clock.systemUTC(),
+                progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), Clock.systemUTC(),
                 randoms.forUser(FightService.class), mounts::shareFightExperience);
     }
 
@@ -413,9 +423,12 @@ class ApplicationConfiguration {
     @Bean
     TalkToNpcService talkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                                       NpcRepository npcs, TeleportService teleport, Gifts gifts,
-                                      BankRepository banks, Jobs jobs, Quests quests, Inventories inventories) {
+                                      BankRepository banks, Jobs jobs, Quests quests, Inventories inventories,
+                                      CharacterQuestRepository progress, Allegiances allegiances) {
         return new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks, Optional.of(jobs),
-                Optional.of(quests), Optional.of(new Passages(npcs, inventories, Clock.systemUTC())));
+                Optional.of(quests), Optional.of(new Passages(npcs, inventories, Clock.systemUTC())),
+                Optional.of(new DialogConditions(inventories, new Wearers(progress), allegiances)),
+                Optional.of(allegiances));
     }
 
     /** Les quêtes avancent aussi en découvrant une carte et en gagnant un combat contre des monstres. */
@@ -494,8 +507,12 @@ class ApplicationConfiguration {
     @Bean
     ManageInventoryService manageInventoryService(PresenceRegistry presence, Inventories inventories,
                                                   ItemTemplateRepository itemTemplates, Consumables consumables,
-                                                  CharacterQuestRepository quests, PetCare pets) {
-        return new ManageInventoryService(presence, inventories, itemTemplates, consumables, quests, pets);
+                                                  CharacterQuestRepository quests, PetCare pets,
+                                                  Allegiances allegiances) {
+        ManageInventoryService service = new ManageInventoryService(presence, inventories, itemTemplates, consumables,
+                quests, pets);
+        allegiances.onChange(service::takeOffUnmet);
+        return service;
     }
 
     @Bean
@@ -602,9 +619,9 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    UseZaapiService useZaapiService(PresenceRegistry presence, ZaapiRepository zaapis, TeleportService teleport,
-                                    Inventories inventories) {
-        return new UseZaapiService(presence, zaapis, teleport, inventories);
+    UseZaapiService useZaapiService(PresenceRegistry presence, ZaapiRepository zaapis, MapRepository maps,
+                                    TeleportService teleport, Inventories inventories) {
+        return new UseZaapiService(presence, zaapis, maps, teleport, inventories);
     }
 
     @Bean

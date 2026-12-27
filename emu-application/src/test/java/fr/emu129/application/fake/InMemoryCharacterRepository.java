@@ -11,6 +11,8 @@ import java.util.Set;
 
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -65,6 +67,7 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     /** Les positions sauvegardées, par personnage, pour les tests de déplacement. */
     private final Map<CharacterId, MapPosition> savedPositions = new HashMap<>();
     private final Map<CharacterId, Instant> restStarts = new HashMap<>();
+    private final Map<CharacterId, Instant> alignmentChanges = new HashMap<>();
 
     @Override
     public void updatePosition(CharacterId id, MapPosition position) {
@@ -88,7 +91,7 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
                 ? new PlayerCharacter(character.id(), character.accountId(), character.name(), character.breed(),
                         character.gender(), updated.level(), updated.progress(), character.colors(),
                         character.kamas(), character.position(), updated.baseCharacteristics(), updated.lifeLost(),
-                        character.energy())
+                        character.energy(), character.allegiance())
                 : character);
     }
 
@@ -100,6 +103,27 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     @Override
     public void updateEnergy(CharacterId id, Energy energy) {
         characters.replaceAll(character -> character.id().equals(id) ? character.withEnergy(energy) : character);
+    }
+
+    @Override
+    public void updateAllegiance(CharacterId id, Allegiance allegiance) {
+        characters.replaceAll(character -> character.id().equals(id) ? character.withAllegiance(allegiance) : character);
+    }
+
+    @Override
+    public Optional<Instant> findAlignmentChange(CharacterId id) {
+        return Optional.ofNullable(alignmentChanges.get(id));
+    }
+
+    @Override
+    public void updateAlignmentChange(CharacterId id, Instant when) {
+        alignmentChanges.put(id, when);
+    }
+
+    @Override
+    public int countByAlignment(Alignment alignment) {
+        return (int) characters.stream()
+                .filter(character -> character.allegiance().alignment() == alignment).count();
     }
 
     @Override

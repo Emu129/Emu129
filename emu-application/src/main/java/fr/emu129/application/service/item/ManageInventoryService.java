@@ -128,6 +128,20 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         };
     }
 
+    /**
+     * Range ce qu'il porte sans plus en remplir les conditions : un bouclier demande des ailes déployées. En combat,
+     * il garde son équipement jusqu'au prochain changement.
+     */
+    public void takeOffUnmet(CharacterId characterId) {
+        presence.find(characterId).filter(player -> !player.fighting()).ifPresent(player -> {
+            Inventory inventory = inventories.of(characterId);
+            List<InventoryChange> changes = inventory.unequipUnmet(wearers.of(player));
+            if (!changes.isEmpty()) {
+                inventories.apply(characterId, inventory, changes);
+            }
+        });
+    }
+
     @Override
     public void welcomeByPets(CharacterId characterId) {
         pets.welcome(characterId);

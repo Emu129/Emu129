@@ -41,6 +41,7 @@ import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
 import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
 import fr.emu129.application.port.in.character.SelectedCharacter;
+import fr.emu129.application.port.in.character.ShowWingsUseCase;
 import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
@@ -83,6 +84,8 @@ import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.bank.Bank;
+import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -185,6 +188,7 @@ class GameSessionTest {
     private final List<String> objectCalls = new ArrayList<>();
     private final FakeMountUseCase mounts = new FakeMountUseCase();
     private boolean inFight;
+    private Allegiance allegiance = Allegiance.NEUTRAL;
     private static final Spellbook SPELLS = new Spellbook(List.of(new SpellSlot(161, 1, 1), new SpellSlot(169, 1, 2),
             new SpellSlot(164, 1, 3)));
     private static final ItemTemplate BREAD = new ItemTemplate(2025, "Pain", 33, ItemSuperType.FOOD, 1, 1, 10,
@@ -883,7 +887,20 @@ class GameSessionTest {
                     public void approachPhoenix(CharacterId characterId) {
                         // Bien vivant.
                     }
-                }, new NoJointCrafts(), new NoJointForges(), new FakeAchievements(), mountBags, fightsToWatch, documents),
+                }, new NoJointCrafts(), new NoJointForges(), new FakeAchievements(), mountBags, fightsToWatch, documents,
+                new ShowWingsUseCase() {
+                    @Override
+                    public Allegiance of(CharacterId characterId) {
+                        return allegiance;
+                    }
+
+                    @Override
+                    public boolean showWings(CharacterId characterId, boolean shown) {
+                        boolean changes = allegiance.wingsShown() != shown;
+                        allegiance = shown ? allegiance.showingWings() : allegiance.hidingWings();
+                        return changes;
+                    }
+                }),
                 connections);
     }
 
@@ -911,6 +928,42 @@ class GameSessionTest {
 
         RecordingSink login = new RecordingSink();
         assertThat(connections.disconnectOthers(ADMIN.id(), login)).isFalse();
+    }
+
+    @Test
+    void wingsAreFoldedOnceThePlayerKnowsWhatItCosts() {
+        allegiance = Allegiance.joining(Alignment.BONTA).gainingHonour(1000);
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        assertThat(sink.sent()).contains("ZS1");
+        session.onMessage("GC1");
+
+        session.onMessage("GP*");
+        assertThat(sink.last()).isEqualTo("GIP50");
+        session.onMessage("GP-");
+        assertThat(allegiance.wingsShown()).isFalse();
+        session.onMessage("GP-");
+        assertThat(sink.last()).as("already folded").isEqualTo("GA;0");
+        session.onMessage("GP+");
+        assertThat(allegiance.wingsShown()).isTrue();
+    }
+
+    @Test
+    void disgraceClosesTheServicesOfTheCity() {
+        allegiance = Allegiance.joining(Alignment.BONTA).gainingDisgrace(5);
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+
+        for (String closed : List.of("GA500228;157", "Wu7412", "GA500228;114", "WU7412", "EQ")) {
+            int before = sink.sent().size();
+            session.onMessage(closed);
+            assertThat(sink.sent().subList(before, sink.sent().size())).as(closed).containsExactly("Im183");
+        }
     }
 
     @Test

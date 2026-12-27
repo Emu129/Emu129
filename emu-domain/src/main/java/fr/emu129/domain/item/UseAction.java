@@ -1,9 +1,12 @@
 package fr.emu129.domain.item;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 import java.util.random.RandomGenerator;
 
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.world.ReadableDocument;
 
@@ -127,6 +130,112 @@ public sealed interface UseAction {
     record ReleaseSouls(List<SoulStone.Soul> souls) implements UseAction {
         public ReleaseSouls {
             souls = List.copyOf(souls);
+        }
+    }
+
+    /** Donne de l'expérience dans un métier exercé (parchemins de métier). */
+    record GainJobExperience(int jobId, int points) implements UseAction {
+        public GainJobExperience {
+            if (jobId <= 0 || points <= 0) {
+                throw new IllegalArgumentException("Invalid job experience " + jobId + ", " + points);
+            }
+        }
+    }
+
+    /** Apprend un métier (manuels). */
+    record LearnJob(int jobId) implements UseAction {
+        public LearnJob {
+            if (jobId <= 0) {
+                throw new IllegalArgumentException("Invalid job " + jobId);
+            }
+        }
+    }
+
+    /** Prend l'allure d'une classe, dans son propre sexe (potions de déguisement). */
+    record Disguise(Breed breed) implements UseAction {
+        public Disguise {
+            Objects.requireNonNull(breed, "breed");
+        }
+    }
+
+    /** Éclot : un monstre sauvage apparaît là où se tient le personnage (œufs de Bwak). */
+    record HatchMonster(int monsterId, int level) implements UseAction {
+        public HatchMonster {
+            if (monsterId <= 0 || level <= 0) {
+                throw new IllegalArgumentException("Invalid monster " + monsterId + ", " + level);
+            }
+        }
+    }
+
+    /** Appelle sa monture, ou la renvoie : l'objet reste dans le sac (Saut Sifflard). */
+    record CallMount() implements UseAction {
+    }
+
+    /** Défait le mariage de la cible (La Force Divorce). */
+    record Divorce() implements UseAction {
+    }
+
+    /** Agit sur la vie ou l'âme d'autres joueurs de la carte (objets de dons). */
+    sealed interface SpiritAction extends UseAction permits Revive, HealAllies, ReviveAllies, FreeSoul, FreeSouls {
+    }
+
+    /** Ramène un fantôme à la vie avec ces points d'énergie (Sang de Phénix). */
+    record Revive(int energy) implements SpiritAction {
+        public Revive {
+            checkPositive(energy);
+        }
+    }
+
+    /** Rend ce pourcentage de leur vie à tous les alliés présents sur la carte. */
+    record HealAllies(int percent) implements SpiritAction {
+        public HealAllies {
+            checkPositive(percent);
+        }
+    }
+
+    /** Ramène à la vie tous les alliés présents sur la carte. */
+    record ReviveAllies(int energy) implements SpiritAction {
+        public ReviveAllies {
+            checkPositive(energy);
+        }
+    }
+
+    /** Envoie l'âme d'un ennemi mort au cimetière. */
+    record FreeSoul() implements SpiritAction {
+    }
+
+    /** Envoie au cimetière les âmes de tous les ennemis morts sur la carte. */
+    record FreeSouls() implements SpiritAction {
+    }
+
+    private static void checkPositive(int value) {
+        if (value <= 0) {
+            throw new IllegalArgumentException("Positive value expected: " + value);
+        }
+    }
+
+    /**
+     * Donne un seul de ces objets, tiré au sort (sacs surprises, cadeaux de Nowel).
+     *
+     * @param weights chances relatives de chaque modèle
+     */
+    record GiveOneOf(Map<Integer, Integer> weights) implements UseAction {
+        public GiveOneOf {
+            weights = Map.copyOf(weights);
+            if (weights.isEmpty() || weights.values().stream().anyMatch(weight -> weight <= 0)) {
+                throw new IllegalArgumentException("Invalid surprise " + weights);
+            }
+        }
+
+        public int draw(RandomGenerator random) {
+            int left = random.nextInt(weights.values().stream().mapToInt(Integer::intValue).sum());
+            for (Map.Entry<Integer, Integer> gift : new TreeMap<>(weights).entrySet()) {
+                left -= gift.getValue();
+                if (left < 0) {
+                    return gift.getKey();
+                }
+            }
+            throw new IllegalStateException("No gift drawn from " + weights);
         }
     }
 

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.game.TeleportResult;
@@ -50,6 +52,10 @@ public final class Consumables {
     private final TeleportUseCase teleport;
     private final MapRepository maps;
     private final RandomGenerator random;
+    private final Spirits spirits;
+    private Consumer<CharacterId> mountCall = characterId -> { };
+    private Predicate<CharacterId> married = characterId -> false;
+    private Consumer<CharacterId> divorces = characterId -> { };
     private BiConsumer<OnlinePlayer, List<SoulStone.Soul>> soulRelease = (player, souls) -> { };
     private BiConsumer<CharacterId, Integer> looks = (characterId, gfxId) -> { };
 
@@ -70,6 +76,7 @@ public final class Consumables {
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.random = Objects.requireNonNull(random, "random");
+        this.spirits = new Spirits(presence, lives, energies, inventories);
     }
 
     /** @param release fait apparaître, là où se tient le joueur, les monstres d'une pierre d'âme */
@@ -80,6 +87,25 @@ public final class Consumables {
     /** @param change donne ce dessin à ce joueur */
     public void changeLooksWith(BiConsumer<CharacterId, Integer> change) {
         this.looks = Objects.requireNonNull(change, "change");
+    }
+
+    /** @param call fait venir la monture d'un joueur, ou la renvoie */
+    public void callMountsWith(Consumer<CharacterId> call) {
+        this.mountCall = Objects.requireNonNull(call, "call");
+    }
+
+    /** @param freeing envoie au cimetière l'âme d'un joueur mort */
+    public void freeSoulsWith(Consumer<CharacterId> freeing) {
+        spirits.freeSoulsWith(freeing);
+    }
+
+    /**
+     * @param isMarried ce joueur est-il marié
+     * @param divorce   défait son mariage
+     */
+    public void divorceWith(Predicate<CharacterId> isMarried, Consumer<CharacterId> divorce) {
+        this.married = Objects.requireNonNull(isMarried, "isMarried");
+        this.divorces = Objects.requireNonNull(divorce, "divorce");
     }
 
     /** Ce qu'il advient de l'objet. */
@@ -97,16 +123,17 @@ public final class Consumables {
     /**
      * Vérifie que l'objet sert à quelque chose, le consomme, joue l'attitude puis applique ce qui sert.
      *
+     * @param user    celui qui l'utilise
      * @param player  celui qui en profite : l'utilisateur, ou le joueur qu'il a visé
      * @param cell    cellule visée (fée d'artifice)
      * @param consume retire l'exemplaire utilisé, appelé seulement s'il sert
      */
-    public Outcome use(OnlinePlayer player, ItemUse use, OptionalInt cell, Runnable consume) {
+    public Outcome use(OnlinePlayer user, OnlinePlayer player, ItemUse use, OptionalInt cell, Runnable consume) {
         PlayerCharacter character = lives.current(player.character());
         List<UseAction> useful = use.actions().stream()
-                .filter(action -> verdict(player, character, action, cell) == Verdict.USEFUL)
+                .filter(action -> verdict(user, player, character, action, cell) == Verdict.USEFUL)
                 .toList();
-        if (use.actions().stream().anyMatch(action -> verdict(player, character, action, cell)
+        if (use.actions().stream().anyMatch(action -> verdict(user, player, character, action, cell)
                 == Verdict.FORBIDDEN_ON_MAP)) {
             player.connection().notify(new GameNotification.ForbiddenOnMap());
             return Outcome.FORBIDDEN_ON_MAP;
@@ -117,19 +144,21 @@ public final class Consumables {
             }
             return Outcome.USELESS;
         }
-        boolean reading = useful.stream().anyMatch(UseAction.ReadDocument.class::isInstance);
+        boolean reading = useful.stream().anyMatch(action -> action instanceof UseAction.ReadDocument
+                || action instanceof UseAction.CallMount);
         if (!reading) {
             consume.run();
         }
         use.emote().ifPresent(emote -> tellMap(player,
                 new GameNotification.EmotePlayed(character.id(), OptionalInt.of(emote))));
-        useful.forEach(action -> apply(player, action, cell));
+        useful.forEach(action -> apply(user, player, action, cell));
         return reading ? Outcome.READ : Outcome.USED;
     }
 
     private enum Verdict { USEFUL, USELESS, FORBIDDEN_ON_MAP }
 
-    private Verdict verdict(OnlinePlayer player, PlayerCharacter character, UseAction action, OptionalInt cell) {
+    private Verdict verdict(OnlinePlayer user, OnlinePlayer player, PlayerCharacter character, UseAction action,
+                            OptionalInt cell) {
         return switch (action) {
             case UseAction.RestoreLife life -> character.lifeLost() > 0 ? Verdict.USEFUL : Verdict.USELESS;
             case UseAction.RestoreEnergy energy -> character.energy().isAlive()
@@ -155,8 +184,26 @@ public final class Consumables {
             case UseAction.ReleaseSouls souls -> SoulStone.isArena(player.mapId()) ? Verdict.USEFUL
                     : Verdict.FORBIDDEN_ON_MAP;
             case UseAction.GiveItem gift -> Verdict.USEFUL;
+            case UseAction.GiveOneOf surprise -> Verdict.USEFUL;
+            case UseAction.HatchMonster egg -> Verdict.USEFUL;
+            case UseAction.CallMount call -> Verdict.USEFUL;
+            case UseAction.GainJobExperience gain -> usefulIf(jobs.of(character.id()).find(gain.jobId()).isPresent());
+            case UseAction.LearnJob manual -> usefulIf(jobs.of(character.id()).find(manual.jobId()).isEmpty());
+            case UseAction.Disguise disguise -> usefulIf(!player.appearance().morph()
+                    .equals(OptionalInt.of(lookOf(character, disguise))));
+            case UseAction.Divorce divorce -> usefulIf(married.test(character.id()));
+            case UseAction.SpiritAction spirit -> usefulIf(!spirits.beneficiaries(user, player, spirit).isEmpty());
             case UseAction.ReadDocument reading -> Verdict.USEFUL;
         };
+    }
+
+    private static Verdict usefulIf(boolean useful) {
+        return useful ? Verdict.USEFUL : Verdict.USELESS;
+    }
+
+    /** Dessin de cette classe, dans le sexe du personnage. */
+    private static int lookOf(PlayerCharacter character, UseAction.Disguise disguise) {
+        return disguise.breed().skinFor(character.gender());
     }
 
     /** Interdit là où la carte l'interdit ; inutile si l'on est déjà sur la carte d'arrivée. */
@@ -167,7 +214,7 @@ public final class Consumables {
         return player.mapId() == destinationMapId ? Verdict.USELESS : Verdict.USEFUL;
     }
 
-    private void apply(OnlinePlayer player, UseAction action, OptionalInt cell) {
+    private void apply(OnlinePlayer user, OnlinePlayer player, UseAction action, OptionalInt cell) {
         CharacterId id = player.character().id();
         switch (action) {
             case UseAction.RestoreLife life -> {
@@ -231,6 +278,16 @@ public final class Consumables {
             }
             case UseAction.ChangeLook look -> looks.accept(id, look.gfxId());
             case UseAction.ReleaseSouls released -> soulRelease.accept(player, released.souls());
+            case UseAction.Disguise disguise -> looks.accept(id, lookOf(player.character(), disguise));
+            case UseAction.GainJobExperience gain -> jobs.giveExperience(id, gain.jobId(), gain.points());
+            case UseAction.LearnJob manual -> jobs.learn(id, manual.jobId());
+            case UseAction.HatchMonster egg ->
+                    soulRelease.accept(player, List.of(new SoulStone.Soul(egg.monsterId(), egg.level())));
+            case UseAction.CallMount call -> mountCall.accept(id);
+            case UseAction.Divorce divorce -> divorces.accept(id);
+            case UseAction.SpiritAction spirit -> spirits.beneficiaries(user, player, spirit)
+                    .forEach(beneficiary -> spirits.apply(beneficiary, spirit));
+            case UseAction.GiveOneOf surprise -> gifts.giveItem(id, surprise.draw(random), 1, false);
             case UseAction.GiveItem gift -> gifts.giveItem(id, gift.templateId(), gift.quantity(), false);
             case UseAction.ReadDocument reading -> notify(id, new GameNotification.DocumentOpened(reading.document()));
             case UseAction.LaunchFirework firework -> tellMap(player,

@@ -40,6 +40,11 @@ public final class InMemoryAuctionRepository implements AuctionRepository {
     }
 
     @Override
+    public List<AuctionListing> findBySeller(AccountId seller) {
+        return find(listing -> listing.seller().equals(seller));
+    }
+
+    @Override
     public Optional<AuctionListing> findById(long listingId) {
         return Optional.ofNullable(listings.get(listingId));
     }

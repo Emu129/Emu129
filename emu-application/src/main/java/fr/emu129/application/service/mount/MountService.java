@@ -7,8 +7,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.mount.MountUseCase;
+import fr.emu129.application.port.out.AuctionRepository;
+import fr.emu129.application.port.out.BankRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MountCatalog;
@@ -17,6 +20,7 @@ import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.item.EquipmentSlot;
@@ -24,8 +28,6 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.ItemId;
-import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountId;
@@ -34,6 +36,7 @@ import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
+import fr.emu129.domain.mount.MountStorageCounts;
 
 /**
  * Dragodindes comme en 1.29 : l'enclos public garde à l'étable les dragodindes de chacun, les range dans des
@@ -45,22 +48,30 @@ public final class MountService implements MountUseCase {
     /** Effet d'un certificat : la dragodinde qu'il contient (« voir la monture » dans le client). */
     public static final int CERTIFICATE_MOUNT_EFFECT = 995;
 
+    /** Type des certificats de monture (fichier items). */
+    private static final int CERTIFICATE_TYPE = 97;
+
     private final PresenceRegistry presence;
     private final MountRepository mounts;
     private final MountCatalog catalog;
     private final ItemTemplateRepository templates;
     private final Inventories inventories;
+    private final BankRepository bank;
+    private final AuctionRepository auctions;
     private final RandomGenerator random;
     /** Étable ouverte par chaque personnage : la carte de son enclos. */
     private final Map<CharacterId, Integer> openParks = new HashMap<>();
 
     public MountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
-                        ItemTemplateRepository templates, Inventories inventories, RandomGenerator random) {
+                        ItemTemplateRepository templates, Inventories inventories, BankRepository bank,
+                        AuctionRepository auctions, RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.mounts = Objects.requireNonNull(mounts, "mounts");
         this.catalog = Objects.requireNonNull(catalog, "catalog");
         this.templates = Objects.requireNonNull(templates, "templates");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
+        this.bank = Objects.requireNonNull(bank, "bank");
+        this.auctions = Objects.requireNonNull(auctions, "auctions");
         this.random = Objects.requireNonNull(random, "random");
     }
 
@@ -86,7 +97,13 @@ public final class MountService implements MountUseCase {
             return new ParkOpening.Refused("no public mount park on map " + mapId);
         }
         openParks.put(characterId, mapId);
-        return new ParkOpening.Opened(park.get(), mounts.findStabled(characterId, mapId).stream().map(this::sheet).toList());
+        fillBlankCertificates(characterId);
+        return new ParkOpening.Opened(park.get(), sheets(mounts.findStabled(characterId, mapId)),
+                sheets(certified(characterId)), count(found.get(), park.get()));
+    }
+
+    private List<MountSheet> sheets(List<Mount> found) {
+        return found.stream().map(this::sheet).toList();
     }
 
     @Override
@@ -95,104 +112,173 @@ public final class MountService implements MountUseCase {
     }
 
     @Override
-    public synchronized boolean moveInPark(CharacterId characterId, ParkMove move, long id) {
-        Integer parkMapId = openParks.get(characterId);
-        Optional<OnlinePlayer> player = presence.find(characterId);
-        if (parkMapId == null || player.isEmpty() || player.get().mapId() != parkMapId || id <= 0) {
-            return false;
+    public synchronized MoveResult move(CharacterId characterId, MountPlace from, MountPlace to, MountId mountId) {
+        Optional<Mount> found = inOpenPark(characterId).flatMap(player -> findIn(characterId, from, mountId));
+        if (found.isEmpty() || from == to) {
+            return MoveResult.REFUSED;
         }
-        return switch (move) {
-            case CERTIFICATE_TO_STABLE -> storeCertificate(characterId, parkMapId, new ItemId(id));
-            case STABLE_TO_CERTIFICATE -> certify(characterId, parkMapId, new MountId(id));
-            case STABLE_TO_EQUIPPED -> equipFromStable(characterId, parkMapId, new MountId(id));
-            case EQUIPPED_TO_STABLE -> stableEquipped(characterId, parkMapId, new MountId(id));
+        int parkMapId = openParks.get(characterId);
+        Mount mount = found.get();
+        if (to == MountPlace.EQUIPPED && mounts.findEquipped(characterId).isPresent()) {
+            return MoveResult.ALREADY_EQUIPPED;
+        }
+        if (!hasRoom(characterId, to, parkMapId, mount)) {
+            return MoveResult.REFUSED;
+        }
+        takeOut(characterId, mount);
+        Mount moved = switch (to) {
+            case EQUIPPED -> mount.equippedBy(characterId);
+            case STABLE -> mount.stabledIn(parkMapId, characterId);
+            case CERTIFICATE -> mount.certified();
+        };
+        mounts.update(moved);
+        if (to == MountPlace.EQUIPPED) {
+            notify(characterId, new MountNotice.Equipped(sheet(moved)));
+            notify(characterId, new MountNotice.ExperienceShareChanged(mounts.experienceShare(characterId).percent()));
+        } else {
+            if (to == MountPlace.CERTIFICATE) {
+                giveCertificate(characterId, moved);
+            }
+            notify(characterId, new MountNotice.Arrived(to, sheet(moved)));
+        }
+        tellCounts(characterId);
+        return MoveResult.MOVED;
+    }
+
+    private boolean hasRoom(CharacterId owner, MountPlace place, int parkMapId, Mount mount) {
+        return switch (place) {
+            case EQUIPPED -> true;
+            case STABLE -> mounts.findStabled(owner, parkMapId).size() < MountPark.STABLE_CAPACITY;
+            case CERTIFICATE -> templates.findById(mount.model().certificateTemplateId()).isPresent();
         };
     }
 
-    private boolean storeCertificate(CharacterId owner, int parkMapId, ItemId itemId) {
-        Inventory inventory = inventories.of(owner);
-        Optional<Item> certificate = inventory.find(itemId).filter(item -> !item.isEquipped());
-        Optional<MountModel> model = certificate.flatMap(item -> catalog.findModelByCertificate(item.template().id()));
-        if (model.isEmpty() || stableIsFull(owner, parkMapId)) {
+    @Override
+    public synchronized boolean renameIn(CharacterId characterId, MountPlace place, MountId mountId, String name) {
+        Optional<Mount> found = inOpenPark(characterId).flatMap(player -> findIn(characterId, place, mountId));
+        if (found.isEmpty()) {
             return false;
         }
-        Optional<List<InventoryChange>> removal = inventory.remove(itemId, 1);
-        if (removal.isEmpty()) {
+        if (place == MountPlace.EQUIPPED) {
+            return rename(characterId, name);
+        }
+        Mount renamed = found.get().named(name);
+        mounts.update(renamed);
+        notify(characterId, new MountNotice.Left(place, mountId));
+        notify(characterId, new MountNotice.Arrived(place, sheet(renamed)));
+        return true;
+    }
+
+    @Override
+    public synchronized boolean freeIn(CharacterId characterId, MountPlace place, MountId mountId) {
+        Optional<Mount> found = inOpenPark(characterId).flatMap(player -> findIn(characterId, place, mountId));
+        if (found.isEmpty()) {
             return false;
         }
-        OptionalInt containedId = mountIdOf(certificate.get());
-        Mount mount;
-        if (containedId.isPresent()) {
-            Optional<Mount> contained = mounts.findById(new MountId(containedId.getAsInt()))
-                    .filter(found -> found.place() == MountPlace.CERTIFICATE);
-            if (contained.isEmpty()) {
-                return false;
+        takeOut(characterId, found.get());
+        mounts.delete(mountId);
+        tellCounts(characterId);
+        return true;
+    }
+
+    /** Le personnage, s'il est encore devant l'enclos dont il a ouvert l'étable. */
+    private Optional<OnlinePlayer> inOpenPark(CharacterId characterId) {
+        Integer parkMapId = openParks.get(characterId);
+        return presence.find(characterId).filter(player -> parkMapId != null && player.mapId() == parkMapId);
+    }
+
+    private Optional<Mount> findIn(CharacterId owner, MountPlace place, MountId mountId) {
+        return switch (place) {
+            case EQUIPPED -> mounts.findEquipped(owner).filter(mount -> mount.id().equals(mountId));
+            case STABLE -> stabledMount(owner, openParks.get(owner), mountId);
+            case CERTIFICATE -> certified(owner).stream().filter(mount -> mount.id().equals(mountId)).findFirst();
+        };
+    }
+
+    /** Retire la dragodinde de là où elle est : elle est démontée, ou son certificat disparaît. */
+    private void takeOut(CharacterId owner, Mount mount) {
+        if (mount.place() == MountPlace.EQUIPPED) {
+            if (mount.ridden()) {
+                dismount(owner, mount);
             }
-            mount = contained.get();
-        } else {
-            // Certificat vierge (donné par un maître du jeu, acheté…) : il donne une dragodinde neuve de sa race.
-            Gender gender = random.nextBoolean() ? Gender.MALE : Gender.FEMALE;
-            mount = mounts.create(owner, model.get(), gender, MountPlace.CERTIFICATE);
+            notify(owner, new MountNotice.Unequipped());
+            return;
         }
-        inventories.apply(owner, inventory, removal.get());
-        Mount stabled = mount.stabledIn(parkMapId, owner);
-        mounts.update(stabled);
-        notify(owner, new MountNotice.StableAdded(sheet(stabled)));
-        return true;
+        if (mount.place() == MountPlace.CERTIFICATE) {
+            Inventory inventory = inventories.of(owner);
+            certificatesIn(inventory).filter(item -> contains(item, mount.id())).findFirst()
+                    .flatMap(item -> inventory.remove(item.id(), item.quantity()))
+                    .ifPresent(removal -> inventories.apply(owner, inventory, removal));
+        }
+        notify(owner, new MountNotice.Left(mount.place(), mount.id()));
     }
 
-    private boolean certify(CharacterId owner, int parkMapId, MountId mountId) {
-        Optional<Mount> stabled = stabledMount(owner, parkMapId, mountId);
-        if (stabled.isEmpty()) {
-            return false;
+    /** Un certificat vierge (donné par un maître du jeu, acheté…) reçoit une dragodinde neuve de sa race. */
+    private void fillBlankCertificates(CharacterId owner) {
+        List<Item> blanks = certificatesIn(inventories.of(owner)).filter(item -> mountIdOf(item).isEmpty()).toList();
+        for (Item blank : blanks) {
+            Optional<MountModel> model = catalog.findModelByCertificate(blank.template().id());
+            Inventory inventory = inventories.of(owner);
+            Optional<List<InventoryChange>> removal = inventory.remove(blank.id(), blank.quantity());
+            if (model.isEmpty() || removal.isEmpty()) {
+                continue;
+            }
+            inventories.apply(owner, inventory, removal.get());
+            for (int i = 0; i < blank.quantity(); i++) {
+                Gender gender = random.nextBoolean() ? Gender.MALE : Gender.FEMALE;
+                giveCertificate(owner, mounts.create(owner, model.get(), gender, MountPlace.CERTIFICATE));
+            }
         }
-        Optional<ItemTemplate> template = templates.findById(stabled.get().model().certificateTemplateId());
-        if (template.isEmpty()) {
-            return false;
-        }
-        mounts.update(stabled.get().certified());
-        Inventory inventory = inventories.of(owner);
-        inventories.apply(owner, inventory, inventory.add(template.get(), 1,
-                List.of(ItemEffect.fixed(CERTIFICATE_MOUNT_EFFECT, Math.toIntExact(mountId.value())))));
-        notify(owner, new MountNotice.StableRemoved(mountId));
-        return true;
     }
 
-    private boolean equipFromStable(CharacterId owner, int parkMapId, MountId mountId) {
-        Optional<Mount> stabled = stabledMount(owner, parkMapId, mountId);
-        if (stabled.isEmpty() || mounts.findEquipped(owner).isPresent()) {
-            return false;
-        }
-        Mount equipped = stabled.get().equippedBy(owner);
-        mounts.update(equipped);
-        notify(owner, new MountNotice.StableRemoved(mountId));
-        notify(owner, new MountNotice.Equipped(sheet(equipped)));
-        notify(owner, new MountNotice.ExperienceShareChanged(mounts.experienceShare(owner).percent()));
-        return true;
+    private void giveCertificate(CharacterId owner, Mount mount) {
+        templates.findById(mount.model().certificateTemplateId()).ifPresent(template -> {
+            Inventory inventory = inventories.of(owner);
+            inventories.apply(owner, inventory, inventory.add(template, 1,
+                    List.of(ItemEffect.fixed(CERTIFICATE_MOUNT_EFFECT, Math.toIntExact(mount.id().value())))));
+        });
     }
 
-    private boolean stableEquipped(CharacterId owner, int parkMapId, MountId mountId) {
-        Optional<Mount> equipped = mounts.findEquipped(owner).filter(mount -> mount.id().equals(mountId));
-        if (equipped.isEmpty() || stableIsFull(owner, parkMapId)) {
-            return false;
-        }
-        if (equipped.get().ridden()) {
-            dismount(owner, equipped.get());
-        }
-        Mount stabled = equipped.get().stabledIn(parkMapId, owner);
-        mounts.update(stabled);
-        notify(owner, new MountNotice.StableAdded(sheet(stabled)));
-        notify(owner, new MountNotice.Unequipped());
-        return true;
+    /** Les dragodindes rangées dans les certificats de son sac. */
+    private List<Mount> certified(CharacterId owner) {
+        return certificatesIn(inventories.of(owner))
+                .flatMap(item -> mountIdOf(item).stream().boxed())
+                .flatMap(id -> mounts.findById(new MountId(id)).stream())
+                .filter(mount -> mount.place() == MountPlace.CERTIFICATE)
+                .toList();
+    }
+
+    private static Stream<Item> certificatesIn(Inventory inventory) {
+        return inventory.items().stream()
+                .filter(item -> !item.isEquipped() && item.template().typeId() == CERTIFICATE_TYPE);
+    }
+
+    private static boolean contains(Item certificate, MountId mountId) {
+        OptionalInt contained = mountIdOf(certificate);
+        return contained.isPresent() && contained.getAsInt() == mountId.value();
+    }
+
+    private void tellCounts(CharacterId characterId) {
+        presence.find(characterId).ifPresent(player -> catalog.findPark(player.mapId()).ifPresent(park ->
+                notify(characterId, new MountNotice.StorageCounted(count(player, park)))));
+    }
+
+    private MountStorageCounts count(OnlinePlayer player, MountPark park) {
+        CharacterId characterId = player.character().id();
+        AccountId accountId = player.character().accountId();
+        return new MountStorageCounts(mounts.findStabled(characterId, park.mapId()).size(), park.size(),
+                countCertificates(inventories.of(characterId)), countCertificates(bank.load(accountId).items()),
+                Math.toIntExact(auctions.findBySeller(accountId).stream()
+                        .filter(listing -> listing.template().typeId() == CERTIFICATE_TYPE).count()));
+    }
+
+    private static int countCertificates(Inventory inventory) {
+        return certificatesIn(inventory).mapToInt(Item::quantity).sum();
     }
 
     private Optional<Mount> stabledMount(CharacterId owner, int parkMapId, MountId mountId) {
         return mounts.findById(mountId)
                 .filter(mount -> mount.owner().equals(owner) && mount.isStabledIn(parkMapId));
-    }
-
-    private boolean stableIsFull(CharacterId owner, int parkMapId) {
-        return mounts.findStabled(owner, parkMapId).size() >= MountPark.STABLE_CAPACITY;
     }
 
     private static OptionalInt mountIdOf(Item certificate) {

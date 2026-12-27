@@ -9,7 +9,9 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountPark;
+import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
+import fr.emu129.domain.mount.MountStorageCounts;
 
 /** Dragodindes pour les tests de session : renvoie ce qu'on lui a donné et note les appels. */
 final class FakeMountUseCase implements MountUseCase {
@@ -18,6 +20,9 @@ final class FakeMountUseCase implements MountUseCase {
     Optional<MountSheet> equipped = Optional.empty();
     Optional<MountPark> park = Optional.empty();
     List<MountSheet> stable = List.of();
+    List<MountSheet> certified = List.of();
+    MountStorageCounts counts = new MountStorageCounts(0, 5, 0, 0, 0);
+    MoveResult move = MoveResult.MOVED;
     RideResult ride = RideResult.REFUSED;
     ExperienceShare share = ExperienceShare.NONE;
 
@@ -33,7 +38,7 @@ final class FakeMountUseCase implements MountUseCase {
 
     @Override
     public ParkOpening openPark(CharacterId characterId) {
-        return park.<ParkOpening>map(found -> new ParkOpening.Opened(found, stable))
+        return park.<ParkOpening>map(found -> new ParkOpening.Opened(found, stable, certified, counts))
                 .orElseGet(() -> new ParkOpening.Refused("no park"));
     }
 
@@ -43,8 +48,20 @@ final class FakeMountUseCase implements MountUseCase {
     }
 
     @Override
-    public boolean moveInPark(CharacterId characterId, ParkMove move, long id) {
-        calls.add(move + " " + id);
+    public MoveResult move(CharacterId characterId, MountPlace from, MountPlace to, MountId mountId) {
+        calls.add(from + " > " + to + " " + mountId.value());
+        return move;
+    }
+
+    @Override
+    public boolean renameIn(CharacterId characterId, MountPlace place, MountId mountId, String name) {
+        calls.add("rename in " + place + " " + mountId.value() + " " + name);
+        return true;
+    }
+
+    @Override
+    public boolean freeIn(CharacterId characterId, MountPlace place, MountId mountId) {
+        calls.add("free in " + place + " " + mountId.value());
         return true;
     }
 

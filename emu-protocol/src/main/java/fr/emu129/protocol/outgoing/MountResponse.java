@@ -2,6 +2,7 @@ package fr.emu129.protocol.outgoing;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /** Dragodindes : fiche, équipement, chevauchée, étable de l'enclos. */
 public sealed interface MountResponse extends ServerMessage {
@@ -10,7 +11,8 @@ public sealed interface MountResponse extends ServerMessage {
      * Une dragodinde telle que le client l'affiche (fiche, étable, certificat) :
      * id:race:ancêtres:capacités:nom:sexe:xp,palier,palier suivant:niveau:montable:pods max:pods:endurance,max:
      * maturité,max:énergie,max:sérénité,min,max:amour,max:fécondation:fécondable:bonus:fatigue,max:
-     * reproductions,max:.
+     * reproductions,max:à moi:propriétaire. Dans le Retro, un enclos partagé montre le propriétaire des montures ;
+     * chacun ne voit ici que les siennes : à moi vaut 1, et le propriétaire inconnu -1.
      *
      * @param experienceCeiling -1 au niveau maximal
      * @param bonus             effets donnés au cavalier
@@ -71,7 +73,7 @@ public sealed interface MountResponse extends ServerMessage {
                 text.append(Integer.toHexString(effect.effectId())).append('#')
                         .append(Integer.toHexString(effect.min())).append("#0#0");
             }
-            text.append(":0,").append(MAX_TIREDNESS).append(":0,").append(MAX_REPRODUCTIONS).append(':');
+            text.append(":0,").append(MAX_TIREDNESS).append(":0,").append(MAX_REPRODUCTIONS).append(":1:-1");
         }
 
         String encode() {
@@ -152,42 +154,71 @@ public sealed interface MountResponse extends ServerMessage {
         }
     }
 
-    /** ECK16|étable~enclos : l'étable s'ouvre ; dragodindes séparées par des « ; ». */
-    record ParkOpened(List<MountView> stable) implements MountResponse {
+    /** Lieu des dragodindes, tel que le client le numérote. */
+    enum Place {
+        CERTIFICATES, STABLE, PARK, EQUIPPED
+    }
+
+    /** ECK16|étable~enclos~certificats : l'étable s'ouvre ; dragodindes séparées par des « ; ». */
+    record ParkOpened(List<MountView> stable, List<MountView> certified) implements MountResponse {
         public ParkOpened {
             stable = List.copyOf(stable);
+            certified = List.copyOf(certified);
         }
 
         @Override
         public String encode() {
-            StringBuilder text = new StringBuilder("ECK16|");
-            for (int i = 0; i < stable.size(); i++) {
-                if (i > 0) {
-                    text.append(';');
-                }
-                stable.get(i).appendTo(text);
-            }
-            return text.append('~').toString();
+            return "ECK16|" + join(stable) + "~~" + join(certified);
+        }
+
+        private static String join(List<MountView> mounts) {
+            return mounts.stream().map(MountView::encode).collect(Collectors.joining(";"));
         }
     }
 
-    /** Ee+dragodinde : une dragodinde arrive à l'étable. */
-    record StableAdded(MountView mount) implements MountResponse {
-        public StableAdded {
+    /**
+     * Rq étable,max;enclos,max;sac,banque,hôtel de vente,max : ce que contient chaque lieu. Un maximum à 0 veut
+     * dire sans limite.
+     */
+    record StorageCounts(int stabled, int stableCapacity, int parkSize, int inBag, int inBank, int onSale)
+            implements MountResponse {
+        @Override
+        public String encode() {
+            return "Rq" + stabled + ',' + stableCapacity + ";0," + parkSize + ';' + inBag + ',' + inBank + ',' + onSale
+                    + ",0";
+        }
+    }
+
+    /** Ef lieu +dragodinde : une dragodinde arrive dans ce lieu. */
+    record Arrived(Place place, MountView mount) implements MountResponse {
+        public Arrived {
+            Objects.requireNonNull(place, "place");
             Objects.requireNonNull(mount, "mount");
         }
 
         @Override
         public String encode() {
-            return "Ee+" + mount.encode();
+            return "Ef" + place.ordinal() + '+' + mount.encode();
         }
     }
 
-    /** Ee-id : une dragodinde quitte l'étable. */
-    record StableRemoved(long mountId) implements MountResponse {
+    /** Ef lieu -id : une dragodinde quitte ce lieu. */
+    record Left(Place place, long mountId) implements MountResponse {
+        public Left {
+            Objects.requireNonNull(place, "place");
+        }
+
         @Override
         public String encode() {
-            return "Ee-" + mountId;
+            return "Ef" + place.ordinal() + '-' + mountId;
+        }
+    }
+
+    /** ReE+ : une dragodinde est déjà équipée. */
+    record AlreadyEquipped() implements MountResponse {
+        @Override
+        public String encode() {
+            return "ReE+";
         }
     }
 

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.application.port.in.character.AfterlifeUseCase;
 import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
+import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.item.EquipmentSet;
@@ -27,6 +28,7 @@ import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
+import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.chat.ChatCommandReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
@@ -1402,7 +1404,7 @@ class GameSessionTest {
         session.onMessage("ATgood");
         session.onMessage("AS9");
         assertThat(sink.sent()).contains("Re+7:3:,,,,,,,,,,,,,::Fulgur:1:600,500,700:50:1:1250:0:0,10000:1000,1000:"
-                + "5500,5500:0,-10000,10000:0,10000:-1:0:7d#19#0#0,77#28#0#0:0,240:0,20:", "Rx10");
+                + "5500,5500:0,-10000,10000:0,10000:-1:0:7d#19#0#0,77#28#0#0:0,240:0,20:1:-1", "Rx10");
         session.onMessage("GC1");
         session.onMessage("GI");
         assertThat(sink.last()).isEqualTo("Rp-1;0;5;0;;");
@@ -1416,21 +1418,35 @@ class GameSessionTest {
         session.onMessage("Rf");
 
         session.onMessage("GA500605;175");
-        assertThat(sink.last()).startsWith("ECK16|~");
-        session.onMessage("ErC12");
-        session.onMessage("Erg7");
-        session.onMessage("Erp7");
-        session.onMessage("Erc7");
+        assertThat(sink.sent()).contains("ECK16|~~");
+        assertThat(sink.last()).isEqualTo("Rq0,100;0,5;0,0,0,0");
+        session.onMessage("Efm0|1|7");
+        session.onMessage("Efm1|0|7");
+        for (String breeding : List.of("Efm1|2|7", "Efc1|7", "EfF1|7|42|3")) {
+            session.onMessage(breeding);
+            assertThat(sink.last()).as(breeding).contains("L'élevage des dragodindes n'est pas encore disponible.");
+        }
+        session.onMessage("Efm1|9|7");
+        assertThat(sink.last()).as("the client stops waiting").isEqualTo("BN");
+        session.onMessage("Efr0|7|Foudre");
+        session.onMessage("Eff1|7");
+        mounts.move = MountUseCase.MoveResult.ALREADY_EQUIPPED;
+        session.onMessage("Efm1|3|7");
+        assertThat(sink.last()).isEqualTo("ReE+");
         session.onMessage("EV");
         assertThat(mounts.calls).containsExactly("ride", "rename Éclair", "share 45", "free",
-                "CERTIFICATE_TO_STABLE 12", "STABLE_TO_EQUIPPED 7", "EQUIPPED_TO_STABLE 7",
-                "STABLE_TO_CERTIFICATE 7", "leave");
+                "CERTIFICATE > STABLE 7", "STABLE > CERTIFICATE 7", "rename in CERTIFICATE 7 Foudre",
+                "free in STABLE 7", "STABLE > EQUIPPED 7", "leave");
         assertThat(sink.last()).isEqualTo("EV");
 
         connection.notify(new GameNotification.MountChanged(new MountNotice.RidingChanged(true)));
         assertThat(sink.last()).isEqualTo("Rr+");
-        connection.notify(new GameNotification.MountChanged(new MountNotice.StableRemoved(new MountId(7))));
-        assertThat(sink.last()).isEqualTo("Ee-7");
+        connection.notify(new GameNotification.MountChanged(new MountNotice.Left(MountPlace.STABLE,
+                new MountId(7))));
+        assertThat(sink.last()).isEqualTo("Ef1-7");
+        connection.notify(new GameNotification.MountChanged(new MountNotice.StorageCounted(
+                new MountStorageCounts(3, 5, 2, 1, 4))));
+        assertThat(sink.last()).isEqualTo("Rq3,100;0,5;2,1,4,0");
         connection.notify(new GameNotification.MountChanged(new MountNotice.RiderChanged(
                 new MapActor(CRA, Orientation.DEFAULT, Accessories.NONE, Optional.of(new MountLook(3, false))))));
         assertThat(sink.last()).startsWith("GM|~").endsWith(";0;3;;");

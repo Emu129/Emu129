@@ -423,8 +423,10 @@ class ApplicationConfiguration {
 
     @Bean
     MountService mountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
-                              ItemTemplateRepository itemTemplates, Inventories inventories) {
-        return new MountService(presence, mounts, catalog, itemTemplates, inventories, randoms.forUser(MountService.class));
+                              ItemTemplateRepository itemTemplates, Inventories inventories, BankRepository bank,
+                              AuctionRepository auctions) {
+        return new MountService(presence, mounts, catalog, itemTemplates, inventories, bank, auctions,
+                randoms.forUser(MountService.class));
     }
 
     @Bean

@@ -243,6 +243,19 @@ class GameMessageParserTest {
     }
 
     @Test
+    void parsesMountStorageMessages() {
+        assertThat(parser.parse("Efm0|1|7")).isEqualTo(new GameRequest.MountRequest.Move(0, 1, 7));
+        assertThat(parser.parse("Efr1|7|Foudre")).isEqualTo(new GameRequest.MountRequest.RenameIn(1, 7, "Foudre"));
+        assertThat(parser.parse("Eff3|7")).isEqualTo(new GameRequest.MountRequest.FreeIn(3, 7));
+        for (String raw : List.of("Ef", "Efm", "Efm0|1", "Efm0|x|7", "Efm0|1|x", "Efr|7|Foudre", "Eff1")) {
+            assertThat(parser.parse(raw)).as(raw).isInstanceOf(ClientMessage.Malformed.class);
+        }
+        assertThat(parser.parse("Efc1|7")).isEqualTo(new GameRequest.MountRequest.Breeding(1, 7));
+        assertThat(parser.parse("EfF1|7|42|3")).isEqualTo(new GameRequest.MountRequest.Breeding(1, 7));
+        assertThat(parser.parse("Efz1|7")).isInstanceOf(ClientMessage.Unknown.class);
+    }
+
+    @Test
     void refusesIdsThatNameNoPlayerAndEmptyActionEnds() {
         for (String raw : List.of("PV0", "PV-1", "GA9000", "GA900-1", "GA901-5", "GA902-5", "GA9060",
                 "GK", "GK|", "GK||", "GK|||", "GK1|", "GKK", "GKE", "GKE|", "GKE1|")) {

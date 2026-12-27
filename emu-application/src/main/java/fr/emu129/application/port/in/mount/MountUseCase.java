@@ -8,7 +8,9 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.mount.ExperienceShare;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountPark;
+import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
+import fr.emu129.domain.mount.MountStorageCounts;
 
 /**
  * Dragodindes : l'enclos public (étable, certificats), la dragodinde équipée, la monter et en descendre, la
@@ -28,13 +30,14 @@ public interface MountUseCase {
     /** Il referme l'étable. */
     void leavePark(CharacterId characterId);
 
-    /**
-     * Déplace une dragodinde dans l'étable ouverte.
-     *
-     * @param id l'objet certificat pour {@link ParkMove#CERTIFICATE_TO_STABLE}, la dragodinde sinon
-     * @return false si le déplacement est refusé
-     */
-    boolean moveInPark(CharacterId characterId, ParkMove move, long id);
+    /** Déplace une dragodinde entre l'étable ouverte, les certificats du sac et la monture équipée. */
+    MoveResult move(CharacterId characterId, MountPlace from, MountPlace to, MountId mountId);
+
+    /** Renomme une de ses dragodindes depuis l'étable ouverte ; false si elle n'est pas là. */
+    boolean renameIn(CharacterId characterId, MountPlace place, MountId mountId, String name);
+
+    /** Libère une de ses dragodindes depuis l'étable ouverte : elle disparaît, avec son certificat. */
+    boolean freeIn(CharacterId characterId, MountPlace place, MountId mountId);
 
     /** Une dragodinde, pour la fiche qu'ouvre son certificat ; vide si elle n'existe plus. */
     Optional<MountSheet> describe(MountId mountId);
@@ -58,24 +61,23 @@ public interface MountUseCase {
         }
     }
 
-    /** Les déplacements de l'étable, tels que le client les demande (Er). */
-    enum ParkMove {
-        /** C : un certificat du sac va à l'étable ; un certificat vierge donne une dragodinde neuve. */
-        CERTIFICATE_TO_STABLE,
-        /** c : une dragodinde de l'étable est rangée dans un certificat. */
-        STABLE_TO_CERTIFICATE,
-        /** g : une dragodinde de l'étable est équipée. */
-        STABLE_TO_EQUIPPED,
-        /** p : la dragodinde équipée va à l'étable. */
-        EQUIPPED_TO_STABLE
+    enum MoveResult {
+        MOVED,
+        /** Une dragodinde est déjà équipée. */
+        ALREADY_EQUIPPED,
+        /** Étable fermée ou pleine, dragodinde absente… */
+        REFUSED
     }
 
     sealed interface ParkOpening {
 
-        record Opened(MountPark park, List<MountSheet> stable) implements ParkOpening {
+        record Opened(MountPark park, List<MountSheet> stable, List<MountSheet> certified,
+                      MountStorageCounts counts) implements ParkOpening {
             public Opened {
                 Objects.requireNonNull(park, "park");
                 stable = List.copyOf(stable);
+                certified = List.copyOf(certified);
+                Objects.requireNonNull(counts, "counts");
             }
         }
 

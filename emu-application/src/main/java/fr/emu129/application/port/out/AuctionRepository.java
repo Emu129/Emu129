@@ -19,6 +19,9 @@ public interface AuctionRepository {
     /** Lots d'un compte dans l'hôtel, du plus ancien au plus récent. */
     List<AuctionListing> findBySeller(int houseMapId, AccountId seller);
 
+    /** Lots d'un compte dans tous les hôtels. */
+    List<AuctionListing> findBySeller(AccountId seller);
+
     Optional<AuctionListing> findById(long listingId);
 
     /** Modèles dont au moins un lot est en vente dans l'hôtel. */

@@ -51,6 +51,11 @@ public final class JdbcAuctionRepository implements AuctionRepository {
     }
 
     @Override
+    public List<AuctionListing> findBySeller(AccountId seller) {
+        return find("account_id = ?", "id", seller.value());
+    }
+
+    @Override
     public Optional<AuctionListing> findById(long listingId) {
         return find("id = ?", "id", listingId).stream().findFirst();
     }

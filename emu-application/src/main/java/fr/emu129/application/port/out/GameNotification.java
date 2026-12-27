@@ -354,6 +354,10 @@ public sealed interface GameNotification {
     record SpellLevelForgotten(int level, int points) implements GameNotification {
     }
 
+    /** Le joueur choisit dans une fenêtre le sort qu'il veut oublier. */
+    record SpellForgettingOpened() implements GameNotification {
+    }
+
     /** L'action est interdite sur la carte où se trouve le joueur (potion de rappel en donjon…). */
     record ForbiddenOnMap() implements GameNotification {
     }

@@ -418,6 +418,11 @@ final class InGameHandler {
             case GameRequest.CharacteristicBoost boost -> boostCharacteristic(boost);
             case GameRequest.ExperienceLock lock -> lockExperience(lock.locked());
             case GameRequest.SpellBoost boost -> boostSpell(boost.spellId());
+            case GameRequest.SpellForgetting forgetting -> {
+                if (inGame) {
+                    useCases.talkToNpc().forgetSpell(character.id(), forgetting.spellId());
+                }
+            }
             case GameRequest.SpellMove move -> {
                 if (inGame) {
                     useCases.progressCharacter().moveSpell(character.id(), move.spellId(), move.position());

@@ -114,6 +114,11 @@ public final class Spellbook {
         return find(spellId).filter(slot -> slot.level() > 1).map(slot -> teach(spellId, slot.level() - 1));
     }
 
+    /** Ramène un sort connu au niveau 1 ; vide s'il est inconnu ou y est déjà. */
+    public Optional<Spellbook> forget(int spellId) {
+        return find(spellId).filter(slot -> slot.level() > 1).map(slot -> teach(spellId, 1));
+    }
+
     /**
      * Range un sort connu dans une case de la barre ; le sort qui l'occupait en sort.
      *

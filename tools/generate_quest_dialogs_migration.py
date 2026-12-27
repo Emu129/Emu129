@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Génère les migrations des dialogues de quêtes : V75 (groupe world), V83 (cities), V85 (orders),
 V88 (advanced_bonta), V90 (advanced_brakmar), V91 (dopples)
-et V92 (souls).
+, V92 (souls)
+et V93 (resets).
 
 Les scripts de quête sont écrits à la main dans tools/quest_dialogs, d'après les textes du client et les quelques
 scripts publics StarLoco. Le générateur ajoute les questions et réponses manquantes, place les PNJ, puis vérifie que
@@ -192,8 +193,9 @@ insert('dialog_answer_costs', 'answer_id, kamas, unless_owned_item_id, refused_q
        + (', own_currency' if own_currency else ''),
        [(a, e['kamas'], e['unless'], e['refused']) + ((e['own'],) if own_currency else ()) for a, e in rows
         if e['kamas'] or e['take'] or e['unless'] or e['own']])
-insert('dialog_answer_cost_items', 'answer_id, item_template_id, quantity, consumed',
-       [(a, item, count, 1) for a, e in rows for item, count in e['take']])
+from_level = has_column('dialog_answer_cost_items', 'from_level')
+insert('dialog_answer_cost_items', 'answer_id, item_template_id, quantity, consumed' + (', from_level' if from_level else ''),
+       [(a, item, count, 1) + (((*level, 1)[:1]) if from_level else ()) for a, e in rows for item, count, *level in e['take']])
 insert('dialog_answer_rewards', 'answer_id, position, item_template_id, quantity, kamas',
        [(a, rank, item, count, None) for a, e in rows for rank, (item, count) in enumerate(e['give'])]
        + [(a, len(e['give']), None, None, e['earn']) for a, e in rows if e['earn']])
@@ -207,6 +209,9 @@ insert('dialog_answer_fights', 'answer_id, position, monster_id, grade',
        [(a, rank) + monster for a, e in rows for rank, monster in enumerate(e['fight'])])
 insert('dialog_answer_matching_fights', 'answer_id, monster_id', [(a, e['matching']) for a, e in rows if e['matching']])
 insert('dialog_answer_soul_deliveries', 'answer_id, npc_template_id', [(a, e['souls']) for a, e in rows if e['souls']])
+insert('dialog_answer_services', 'answer_id, service', [(a, e['service']) for a, e in rows if e['service']])
+insert('dialog_answer_breed_spells', 'answer_id, breed_id, spell_id',
+       [(a, breed, spell) for a, spells in sorted(script.breed_spells.items()) for breed, spell in sorted(spells.items())])
 insert('npc_currencies', 'npc_template_id, item_template_id', sorted(script.currencies.items()))
 
 if script.answer_conditions:
@@ -399,7 +404,7 @@ for quest in sorted(scripted):
                 problems.append(f'{what} : monstre {monster} introuvable')
         else:
             problems.append(f'{what} : rien ne le remplit')
-for item in sorted({item for e in effects.values() for item, _ in e['take']} - sources):
+for item in sorted({item for e in effects.values() for item, *_ in e['take']} - sources - script.shop_items):
     problems.append(f'objet {item} demandé par une réponse, introuvable')
 for npc in sorted(set(script.greetings) - standing):
     problems.append(f'{names.get(npc)} ({npc}) n\'est sur aucune carte')

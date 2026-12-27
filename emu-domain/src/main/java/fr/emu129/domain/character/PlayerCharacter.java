@@ -1,5 +1,6 @@
 package fr.emu129.domain.character;
 
+import java.util.Arrays;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -163,6 +164,21 @@ public record PlayerCharacter(
         return new PlayerCharacter(id, accountId, name, breed, gender, level,
                 progress.resettingCharacteristicPoints(level), colors, kamas, position,
                 baseCharacteristics.onlyScrolled(), 0, energy, allegiance);
+    }
+
+    /** Caractéristiques vraiment remises à zéro : les points de ses parchemins sont perdus aussi. */
+    public PlayerCharacter withCharacteristicsForgotten() {
+        return new PlayerCharacter(id, accountId, name, breed, gender, level,
+                progress.resettingCharacteristicPoints(level), colors, kamas, position,
+                BaseCharacteristics.NONE, 0, energy, allegiance);
+    }
+
+    /** Caractéristiques ramenées à cette valeur : il récupère les points qu'il avait investis au-dessus. */
+    public PlayerCharacter withCharacteristicsCappedAt(int highest, BoostCosts costs) {
+        int refund = Arrays.stream(Characteristic.values()).mapToInt(characteristic ->
+                costs.between(characteristic, highest, baseCharacteristics.get(characteristic))).sum();
+        return new PlayerCharacter(id, accountId, name, breed, gender, level, progress.gainingPoints(refund, 0), colors,
+                kamas, position, baseCharacteristics.cappedAt(highest), 0, energy, allegiance);
     }
 
     /** Points de sorts remis à zéro : il récupère tous ceux de son niveau (ses sorts sont remis au niveau 1 à part). */

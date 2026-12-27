@@ -140,4 +140,33 @@ class ProgressionTest {
         assertThat(scrolled.withCharacteristicsReset().baseCharacteristics()).isEqualTo(onlyScrolls);
         assertThat(scrolled.atLevel(new Level(2), TABLE).baseCharacteristics()).isEqualTo(onlyScrolls);
     }
+
+    @Test
+    void forgettingEverythingLosesTheScrollsToo() {
+        PlayerCharacter scrolled = character(Breed.IOP, 1).atLevel(new Level(3), TABLE)
+                .gainingCharacteristic(Characteristic.AGILITY, 12)
+                .boost(Characteristic.STRENGTH, BoostCosts.DEFAULT, 4).orElseThrow();
+
+        PlayerCharacter forgetful = scrolled.withCharacteristicsForgotten();
+        assertThat(forgetful.baseCharacteristics()).isEqualTo(BaseCharacteristics.NONE);
+        assertThat(forgetful.progress().characteristicPoints()).isEqualTo(10);
+    }
+
+    @Test
+    void cappingGivesBackWhatWasInvestedAboveTheLimit() {
+        BoostCosts costs = BoostCosts.of(Map.of(Characteristic.STRENGTH, List.of(
+                new BoostCosts.Tier(0, 1, 1), new BoostCosts.Tier(2, 3, 1)),
+                Characteristic.VITALITY, List.of(new BoostCosts.Tier(0, 1, 2))));
+        PlayerCharacter invested = character(Breed.IOP, 1).atLevel(new Level(4), TABLE)
+                .gainingCharacteristic(Characteristic.AGILITY, 1)
+                .boost(Characteristic.STRENGTH, costs, 4).orElseThrow()
+                .boost(Characteristic.VITALITY, costs, 2).orElseThrow();
+        assertThat(invested.progress().characteristicPoints()).isEqualTo(5);
+
+        PlayerCharacter capped = invested.withCharacteristicsCappedAt(2, costs);
+        assertThat(capped.baseCharacteristics().get(Characteristic.STRENGTH)).isEqualTo(2);
+        assertThat(capped.baseCharacteristics().get(Characteristic.VITALITY)).isEqualTo(2);
+        assertThat(capped.baseCharacteristics().scrolled(Characteristic.AGILITY)).isEqualTo(1);
+        assertThat(capped.progress().characteristicPoints()).as("two at 3 points, one at 1").isEqualTo(12);
+    }
 }

@@ -2,10 +2,12 @@ package fr.emu129.domain.npc;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
 
 import fr.emu129.domain.alignment.Alignment;
+import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.SummonedMonster;
 
@@ -88,6 +90,34 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Le PNJ apprend au joueur un sort qui dépend de sa classe ; le dialogue continue avec l'effet suivant. */
+    record LearnBreedSpell(Map<Integer, Integer> spellIdsByBreed) implements Gift {
+        public LearnBreedSpell {
+            spellIdsByBreed = Map.copyOf(spellIdsByBreed);
+        }
+    }
+
+    /** Le joueur peut de nouveau répartir ses points ; le dialogue continue avec l'effet suivant. */
+    record Reset(Kind kind) implements Gift {
+
+        public Reset {
+            Objects.requireNonNull(kind, "kind");
+        }
+
+        public enum Kind {
+            /** Toutes ses caractéristiques reviennent à zéro, parchemins compris. */
+            CHARACTERISTICS,
+            /** Ses caractéristiques redescendent à 101 : ce qu'il a investi au-dessus lui est rendu. */
+            HIGH_CHARACTERISTICS,
+            /** Tous les sorts de sa classe reviennent au niveau 1. */
+            SPELLS
+        }
+    }
+
+    /** Le joueur choisit un sort à oublier, et ne paie le prix de la réponse qu'alors ; le dialogue se ferme. */
+    record ForgetSpell() implements AnswerAction {
+    }
+
     /** Le joueur rejoint ce camp, ou redevient neutre ; le dialogue continue avec l'effet suivant. */
     record JoinAlignment(Alignment alignment) implements Gift {
         public JoinAlignment {
@@ -161,6 +191,12 @@ public sealed interface AnswerAction {
         public Pay(long kamas, List<DialogPassage.RequiredItem> items, OptionalInt unlessOwned,
                    OptionalInt refusedQuestion) {
             this(kamas, items, unlessOwned, refusedQuestion, 0);
+        }
+
+        /** Ce prix pour un joueur de ce niveau. */
+        public Pay forLevel(Level level) {
+            return new Pay(kamas, items.stream().filter(item -> item.fromLevel() <= level.value()).toList(), unlessOwned,
+                    refusedQuestion, ownCurrency);
         }
 
         /** Ce prix chez un PNJ dont la monnaie est cet objet. */

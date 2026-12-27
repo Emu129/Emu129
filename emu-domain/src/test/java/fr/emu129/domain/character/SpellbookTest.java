@@ -97,4 +97,13 @@ class SpellbookTest {
         assertThatThrownBy(() -> new Spellbook(List.of(new SpellSlot(141, 1, 1), new SpellSlot(142, 1, 1))))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void aForgottenSpellStaysKnownAtItsFirstLevel() {
+        Spellbook book = new Spellbook(List.of(new SpellSlot(141, 5, 7), new SpellSlot(142, 1, 1)));
+        assertThat(book.forget(141).orElseThrow().slots()).containsExactly(new SpellSlot(141, 1, 7),
+                new SpellSlot(142, 1, 1));
+        assertThat(book.forget(142)).as("nothing to forget").isEmpty();
+        assertThat(book.forget(143)).as("unknown").isEmpty();
+    }
 }

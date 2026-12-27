@@ -152,6 +152,7 @@ public final class GameMessageParser {
             case "SB" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.SpellBoost::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "spell id is not a number"));
+            case "SF" -> parseSpellForgetting(raw, body);
             case "SM" -> parseSpellMove(raw, body);
             case "SR" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.SpellRemoval::new)
@@ -261,6 +262,16 @@ public final class GameMessageParser {
         return times.isPresent() && times.getAsInt() > 0
                 ? new GameRequest.CharacteristicBoost(characteristic.get(), times)
                 : new ClientMessage.Malformed(raw, "expected characteristic|times");
+    }
+
+    /** SF sort, ou SF-1. */
+    private static ClientMessage parseSpellForgetting(String raw, String body) {
+        if (body.equals("-1")) {
+            return new GameRequest.SpellForgetting(OptionalInt.empty());
+        }
+        return Numbers.parseInt(body)
+                .<ClientMessage>map(spellId -> new GameRequest.SpellForgetting(OptionalInt.of(spellId)))
+                .orElseGet(() -> new ClientMessage.Malformed(raw, "spell id is not a number"));
     }
 
     /** SM sort|case. */

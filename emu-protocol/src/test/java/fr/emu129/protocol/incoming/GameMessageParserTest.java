@@ -198,6 +198,8 @@ class GameMessageParserTest {
 
     @Test
     void parsesSpellBarGestures() {
+        assertThat(parser.parse("SF169")).isEqualTo(new GameRequest.SpellForgetting(OptionalInt.of(169)));
+        assertThat(parser.parse("SF-1")).isEqualTo(new GameRequest.SpellForgetting(OptionalInt.empty()));
         assertThat(parser.parse("SM169|5")).isEqualTo(new GameRequest.SpellMove(169, 5));
         assertThat(parser.parse("SR5")).isEqualTo(new GameRequest.SpellRemoval(5));
         for (String malformed : List.of("SM", "SM169", "SM169|x", "SR", "SRx")) {

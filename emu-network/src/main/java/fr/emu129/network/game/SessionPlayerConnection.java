@@ -285,8 +285,10 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.BarterOpened(opened.npcActorId()));
             case GameNotification.BarterReadinessChanged changed ->
                     sink.send(new InGameResponse.TradeReadinessChanged(changed.npcActorId(), changed.ready()));
+            case GameNotification.KennelOpened opened ->
+                    sink.send(new InGameResponse.PetTableOpened(opened.npcActorId()));
             case GameNotification.PetResurrectionOpened opened ->
-                    sink.send(new InGameResponse.PetResurrectionOpened(opened.npcActorId()));
+                    sink.send(new InGameResponse.PetTableOpened(opened.npcActorId()));
             case GameNotification.TaxCollectorAppeared appeared -> sink.send(new InGameResponse.ActorsAdded(List.of(
                     TaxCollectorMapper.toActor(appeared.collector(), appeared.guild(), appeared.level()))));
             case GameNotification.TaxCollectorAggressed aggressed -> sink.send(new InGameResponse.TaxCollectorAttacked(
@@ -350,6 +352,12 @@ final class SessionPlayerConnection implements PlayerConnection {
                     spectators.allowed() ? SPECTATORS_ALLOWED : SPECTATORS_FORBIDDEN, ""));
             case GameNotification.FlagClosedToSpectators flag ->
                     sink.send(new InGameResponse.SpectatorsBlocked(flag.leaderId(), flag.closed()));
+            case GameNotification.TeamOptionChanged changed -> sink.send(new ChatResponse.InfoMessage(
+                    InGameMapper.toMessage(changed), ""));
+            case GameNotification.FlagOptionChanged flag -> sink.send(new InGameResponse.FlagOption(flag.leaderId(),
+                    InGameResponse.FlagOption.Option.valueOf(flag.option().name()), flag.enabled()));
+            case GameNotification.CellPointed pointed ->
+                    sink.send(new InGameResponse.ChallengeTargetShown(pointed.fighterId(), pointed.cellId()));
             case GameNotification.FightCountChanged count -> sink.send(new InGameResponse.FightCount(count.fights()));
             case GameNotification.FightersShown shown -> sink.send(new InGameResponse.ActorsAdded(
                     shown.fighters().stream().filter(Fighter::alive).map(InGameMapper::toFighter).toList()));

@@ -143,6 +143,15 @@ public sealed interface UseAction {
         }
     }
 
+    /** Fait dépasser ses maximums au familier porté, s'il est de cette espèce (potions Eupéoh). */
+    record EnhancePet(int petTemplateId) implements UseAction {
+        public EnhancePet {
+            if (petTemplateId <= 0) {
+                throw new IllegalArgumentException("Invalid pet " + petTemplateId);
+            }
+        }
+    }
+
     /** Apprend un métier (manuels). */
     record LearnJob(int jobId) implements UseAction {
         public LearnJob {

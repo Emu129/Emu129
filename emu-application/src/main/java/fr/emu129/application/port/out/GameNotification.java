@@ -28,6 +28,7 @@ import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.guild.TaxCollector;
@@ -500,6 +501,10 @@ public sealed interface GameNotification {
             Objects.requireNonNull(characterId, "characterId");
             Objects.requireNonNull(map, "map");
         }
+    }
+
+    /** La table du chanil s'ouvre. */
+    record KennelOpened(int npcActorId) implements GameNotification {
     }
 
     /** Message du serveur au seul joueur, dans son tchat. */
@@ -1013,6 +1018,24 @@ public sealed interface GameNotification {
 
     /** Sur la carte, les épées de ce meneur montrent si le combat est fermé aux spectateurs. */
     record FlagClosedToSpectators(long leaderId, boolean closed) implements GameNotification {
+    }
+
+    /** Le meneur de l'équipe a changé une option ; seule son équipe reçoit ce message. */
+    record TeamOptionChanged(TeamOption option, boolean enabled) implements GameNotification {
+        public TeamOptionChanged {
+            Objects.requireNonNull(option, "option");
+        }
+    }
+
+    /** Sur la carte, les épées de ce meneur montrent, ou non, cette option. */
+    record FlagOptionChanged(long leaderId, TeamOption option, boolean enabled) implements GameNotification {
+        public FlagOptionChanged {
+            Objects.requireNonNull(option, "option");
+        }
+    }
+
+    /** Un combattant montre une case à son équipe. */
+    record CellPointed(long fighterId, int cellId) implements GameNotification {
     }
 
     /** Nombre de combats en cours sur la carte. */

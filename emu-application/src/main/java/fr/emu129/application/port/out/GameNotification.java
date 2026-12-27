@@ -720,8 +720,9 @@ public sealed interface GameNotification {
      *
      * @param initiatorId celui qui a lancé le combat
      * @param starBonus   bonus en pour cent des étoiles du groupe vaincu (0 sans étoile)
+     * @param rounds      nombre de tours joués
      */
-    record FightEnded(long durationMillis, int starBonus, long initiatorId, List<FightResult> results)
+    record FightEnded(long durationMillis, int starBonus, int rounds, long initiatorId, List<FightResult> results)
             implements GameNotification {
         public FightEnded {
             results = List.copyOf(results);
@@ -751,10 +752,11 @@ public sealed interface GameNotification {
      *
      * @param experienceFloor   pour un joueur, expérience du début de son niveau (0 pour un monstre)
      * @param experienceCeiling pour un joueur, expérience du niveau suivant (0 pour un monstre)
+     * @param experienceLocked  vrai pour un joueur qui a verrouillé son expérience
      * @param reward            ce qu'il a gagné (rien pour un perdant ou un monstre)
      */
     record FightResult(Fighter fighter, boolean winner, long experienceFloor, long experience,
-                       long experienceCeiling, FightRewards.Reward reward) {
+                       long experienceCeiling, boolean experienceLocked, FightRewards.Reward reward) {
         public FightResult {
             Objects.requireNonNull(fighter, "fighter");
             Objects.requireNonNull(reward, "reward");

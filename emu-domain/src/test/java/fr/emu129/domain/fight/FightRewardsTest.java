@@ -125,4 +125,13 @@ class FightRewardsTest {
         assertThat(boosted.values().stream().mapToInt(reward -> reward.items().getOrDefault(373, 0)).sum())
                 .as("200 prospection + 50 % reaches the threshold").isEqualTo(2);
     }
+
+    @Test
+    void theMountTakesItsShareOfTheExperienceOfItsRider() {
+        FightRewards.Reward reward = new FightRewards.Reward(100, 45, Map.of(287, 2)).sharedWithMount(70);
+
+        assertThat(reward).isEqualTo(new FightRewards.Reward(70, 30, 45, Map.of(287, 2)));
+        assertThat(reward.withoutExperience()).as("a locked rider still trains its mount")
+                .isEqualTo(new FightRewards.Reward(0, 30, 45, Map.of(287, 2)));
+    }
 }

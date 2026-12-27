@@ -350,7 +350,7 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.FightActionFinished(tackled.fighterId()));
             }
             case GameNotification.FightEnded ended -> sink.send(new InGameResponse.FightEnded(ended.durationMillis(),
-                    ended.starBonus(), ended.initiatorId(),
+                    ended.starBonus(), ended.rounds(), ended.initiatorId(),
                     ended.results().stream().map(InGameMapper::toResultLine).toList()));
             case GameNotification.ChallengeShown shown -> sink.send(new InGameResponse.FightChallengeShown(
                     shown.challenge().type().id(), shown.challenge().target(), shown.challenge().bonus(),

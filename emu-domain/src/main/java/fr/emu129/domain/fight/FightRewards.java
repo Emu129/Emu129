@@ -158,11 +158,17 @@ public final class FightRewards {
     /**
      * Le gain d'un joueur.
      *
-     * @param items quantité de chaque objet, par numéro de modèle
+     * @param mountExperience part de l'expérience prise par la dragodinde qu'il chevauche
+     * @param items           quantité de chaque objet, par numéro de modèle
      */
-    public record Reward(long experience, long kamas, Map<Integer, Integer> items) {
+    public record Reward(long experience, long mountExperience, long kamas, Map<Integer, Integer> items) {
 
         public static final Reward NONE = new Reward(0, 0, Map.of());
+
+        /** Un gain sans part pour la monture. */
+        public Reward(long experience, long kamas, Map<Integer, Integer> items) {
+            this(experience, 0, kamas, items);
+        }
 
         public Reward {
             items = Map.copyOf(items);
@@ -170,7 +176,12 @@ public final class FightRewards {
 
         /** Le même gain, pour un joueur qui a verrouillé son expérience. */
         public Reward withoutExperience() {
-            return new Reward(0, kamas, items);
+            return new Reward(0, mountExperience, kamas, items);
+        }
+
+        /** Le même gain, pour un cavalier : il garde une part de l'expérience, sa monture prend le reste. */
+        public Reward sharedWithMount(long kept) {
+            return new Reward(kept, experience - kept, kamas, items);
         }
 
         /** Les objets dans un ordre stable, pour l'affichage. */

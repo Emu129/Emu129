@@ -80,6 +80,7 @@ class FightScenarioTest extends EndToEndTest {
 
             // Le gain est vide dans le tableau de fin, comme pour qui ne gagne rien.
             assertThat(fightEnd).containsPattern("2;" + iop.id() + ";[^|]*;;;;");
+            assertThat(fightEnd).as("the results show the lock").containsPattern("2;" + iop.id() + ";[^|]*;1;1\\|");
             assertThat(experienceOf(iop)).isEqualTo(before);
         }
     }

@@ -1547,12 +1547,13 @@ public sealed interface InGameResponse extends ServerMessage {
     }
 
     /**
-     * GE : tableau de fin de combat. En-tête « durée;bonus|initiateur|0| », puis une entrée par combattant :
+     * GE : tableau de fin de combat. En-tête « durée;bonus;tours|initiateur|0| », puis une entrée par combattant :
      * 2 (gagnant) ou 0 (perdant);id;nom;niveau;hors de combat;expérience du niveau;expérience;expérience du
      * niveau suivant;gains (expérience, guilde, monture, objets « modèle~quantité » séparés par des virgules,
-     * kamas). Un monstre est nommé par son numéro.
+     * kamas), puis l'apparence, le multiplicateur d'expérience (toujours 1) et 1 si son expérience est verrouillée.
+     * Un monstre est nommé par son numéro.
      */
-    record FightEnded(long durationMillis, int starBonus, long initiatorId, List<FightResultLine> lines)
+    record FightEnded(long durationMillis, int starBonus, int rounds, long initiatorId, List<FightResultLine> lines)
             implements InGameResponse {
 
         public FightEnded {
@@ -1561,7 +1562,8 @@ public sealed interface InGameResponse extends ServerMessage {
 
         @Override
         public String encode() {
-            StringBuilder message = new StringBuilder("GE").append(durationMillis).append(';').append(starBonus).append('|')
+            StringBuilder message = new StringBuilder("GE").append(durationMillis).append(';').append(starBonus)
+                    .append(';').append(rounds).append('|')
                     .append(initiatorId).append("|0|");
             for (FightResultLine line : lines) {
                 message.append(line.winner() ? '2' : '0').append(';').append(line.id()).append(';')
@@ -1570,11 +1572,15 @@ public sealed interface InGameResponse extends ServerMessage {
                         .append(line.experience()).append(';').append(line.experienceCeiling());
                 if (line.winner()) {
                     message.append(';').append(line.experienceWon() > 0 ? String.valueOf(line.experienceWon()) : "")
-                            .append(";;;").append(line.items()).append(';')
-                            .append(line.kamasWon() > 0 ? String.valueOf(line.kamasWon()) : "").append('|');
+                            .append(";;")
+                            .append(line.mountExperience() > 0 ? String.valueOf(line.mountExperience()) : "")
+                            .append(';').append(line.items()).append(';')
+                            .append(line.kamasWon() > 0 ? String.valueOf(line.kamasWon()) : "");
                 } else {
-                    message.append(";;;;|");
+                    message.append(";;;;;");
                 }
+                message.append(';').append(line.gfxId()).append(";1;").append(line.experienceLocked() ? '1' : '0')
+                        .append('|');
             }
             return message.toString();
         }
@@ -1582,7 +1588,8 @@ public sealed interface InGameResponse extends ServerMessage {
         /** @param items objets gagnés, « modèle~quantité » séparés par des virgules, vide sans objet */
         public record FightResultLine(boolean winner, long id, String name, int level, boolean dead,
                                       long experienceFloor, long experience, long experienceCeiling,
-                                      long experienceWon, String items, long kamasWon) {
+                                      long experienceWon, long mountExperience, String items, long kamasWon,
+                                      int gfxId, boolean experienceLocked) {
             public FightResultLine {
                 Objects.requireNonNull(name, "name");
                 Objects.requireNonNull(items, "items");

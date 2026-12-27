@@ -26,6 +26,8 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -369,7 +371,8 @@ class JdbcWorldRepositoriesTest {
     void mostMonstersMetInTheWorldLeaveSomething() {
         // Restent sans butin : fantômes, gardes, coeurs de village, cibles d'entraînement, protecteurs…
         assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*) FROM monsters WHERE id NOT IN (SELECT monster_id FROM monster_drops)
+                SELECT COUNT(*) FROM monsters
+                WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
                      OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(77);
         // Larve Bleue : sa peau, mais pas sa chair, réservée aux chasseurs.
@@ -897,13 +900,66 @@ class JdbcWorldRepositoriesTest {
         assertThat(snapshot.spawns()).anySatisfy(spawn -> assertThat(spawn.monsterId()).isEqualTo(101));
     }
 
-    /** L'encyclopédie du client montre les butins que tirent les combats, ni plus ni moins. */
     @Test
-    void theClientEncyclopediaShowsTheLootOfTheFights() {
-        String text = new JdbcBestiaryText(jdbc).write();
-        JdbcCombatDataRepository fights = new JdbcCombatDataRepository(jdbc);
+    void everyEquipmentDropsOnlyWhenTheServerAsksForAllItems() {
+        int gobballBoss = 147;
+        int levelHundredBoots = 6713;
+        MonsterLoot usual = new JdbcCombatDataRepository(jdbc).findMonsterLoot(gobballBoss);
+        MonsterLoot everything = new JdbcCombatDataRepository(jdbc, DropScope.ALL_ITEMS).findMonsterLoot(gobballBoss);
 
-        assertThat(LangSource.compile(text, 1)).isNotEmpty();
+        // Coupé : le butin de la 1.29. Activé : le même, aux mêmes taux, et les équipements de son niveau en plus.
+        assertThat(everything.drops()).containsAll(usual.drops()).hasSizeGreaterThan(usual.drops().size() + 100);
+        assertThat(new JdbcEncyclopediaSource(jdbc).load().drops()).hasSize(countDrops("PERMANENT"))
+                .noneMatch(drop -> drop.itemId() == levelHundredBoots);
+        assertThat(new JdbcEncyclopediaSource(jdbc, DropScope.ALL_ITEMS).load().drops())
+                .hasSize(countDrops("PERMANENT") + countDrops("ALL_ITEMS"))
+                .anyMatch(drop -> drop.itemId() == levelHundredBoots);
+    }
+
+    @Test
+    void addedDropsFollowTheLevelOfTheMonsterOrItsFamily() {
+        String owners = "SELECT monster_id FROM monster_drops WHERE item_template_id = ? AND availability = 'ALL_ITEMS'";
+        // Amulette du Bouftou : les Bouftous, même loin de son niveau, et eux seuls.
+        assertThat(jdbc.queryForList(owners, Integer.class, 2425)).contains(147, 148)
+                .isSubsetOf(101, 134, 147, 148, 149, 671, 793);
+        // Lorsotheuses (niveau 100, sans panoplie) : des monstres de niveau 95 à 105.
+        assertThat(jdbc.queryForList("""
+                SELECT (MIN(g.level) + MAX(g.level)) / 2 FROM monster_grades g
+                JOIN monster_drops d ON d.monster_id = g.monster_id
+                WHERE d.item_template_id = 6713 AND d.availability = 'ALL_ITEMS' GROUP BY g.monster_id""",
+                Integer.class)).isNotEmpty().allSatisfy(level -> assertThat(level).isBetween(95, 105));
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM monster_drops WHERE availability = 'ALL_ITEMS'
+                AND (percent < 0.2 OR percent > 2 OR threshold > 0 OR max_per_fight <> 1)""", Integer.class)).isZero();
+    }
+
+    /** Aucun équipement fabriqué ou de panoplie n'est oublié, hors apparat et armes éthérées. */
+    @Test
+    void everyEquipmentHasAMonsterWhenAllItemsDrop() {
+        assertThat(jdbc.queryForList("""
+                SELECT i.name FROM item_templates i JOIN item_types t ON t.id = i.type_id
+                WHERE t.super_type_id IN (1, 2, 3, 4, 5, 7, 10, 11) AND i.type_id NOT IN (20, 21, 114)
+                AND (i.id IN (SELECT item_template_id FROM recipe_ingredients)
+                     OR i.id IN (SELECT item_template_id FROM item_set_items))
+                AND i.id IN (SELECT template_id FROM item_template_effects)
+                AND i.id NOT IN (SELECT template_id FROM item_template_effects WHERE effect_id = 812)
+                AND i.id NOT IN (SELECT template_id FROM item_cosmetics)
+                AND i.id NOT IN (SELECT item_template_id FROM monster_drops)""", String.class)).isEmpty();
+    }
+
+    private static int countDrops(String availability) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM monster_drops WHERE availability = ?", Integer.class,
+                availability);
+    }
+
+    /** L'encyclopédie du client montre les butins que tirent les combats, ni plus ni moins. */
+    @ParameterizedTest
+    @EnumSource(DropScope.class)
+    void theClientEncyclopediaShowsTheLootOfTheFights(DropScope scope) {
+        String text = new JdbcBestiaryText(jdbc, scope).write();
+        JdbcCombatDataRepository fights = new JdbcCombatDataRepository(jdbc, scope);
+
+        assertThat(LangSource.toText(LangSource.compile(text, 1))).isEqualTo(text);
         Map<Integer, Set<Integer>> owners = new HashMap<>();
         Matcher monster = Pattern.compile("BST\\[(\\d+)] = \\{(.*)};").matcher(text);
         int monsters = 0;

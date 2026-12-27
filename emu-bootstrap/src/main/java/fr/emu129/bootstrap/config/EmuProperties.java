@@ -30,6 +30,7 @@ public record EmuProperties(
         @Valid @DefaultValue Client client,
         @Valid @DefaultValue World world,
         @Valid @DefaultValue Jobs jobs,
+        @Valid @DefaultValue Drops drops,
         @Valid @DefaultValue Plugins plugins,
         @Valid @DefaultValue Web web) {
 
@@ -152,6 +153,15 @@ public record EmuProperties(
      */
     public record Jobs(@DecimalMin("0") @DefaultValue("1") double experienceRate,
                        @DecimalMin("0.01") @DefaultValue("1") double forgemagicRate) {
+    }
+
+    /**
+     * Butin des monstres.
+     *
+     * @param allItems vrai pour ajouter tous les équipements au butin des monstres de leur niveau, comme sur Temporis
+     *                 (combats et encyclopédies) ; faux pour le butin de la 1.29
+     */
+    public record Drops(@DefaultValue("false") boolean allItems) {
     }
 
     /** Plugins à installer, et leurs réglages : settings.&lt;id&gt;.&lt;clé&gt;. */

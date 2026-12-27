@@ -41,7 +41,13 @@ public final class JdbcQuestRepository implements QuestRepository {
                 questId).stream()
                 .map(this::step)
                 .toList();
-        return steps.isEmpty() ? Optional.empty() : Optional.of(new Quest(questId, steps, repeatAfter(questId)));
+        return steps.isEmpty() ? Optional.empty()
+                : Optional.of(new Quest(questId, steps, jobOf(questId), repeatAfter(questId)));
+    }
+
+    private int jobOf(int questId) {
+        return jdbc.query("SELECT job_id FROM quest_jobs WHERE quest_id = ?",
+                (row, rowNumber) -> row.getInt("job_id"), questId).stream().findFirst().orElse(0);
     }
 
     private Optional<Duration> repeatAfter(int questId) {

@@ -116,6 +116,13 @@ DROP TABLE dialog_answer_services;
 ALTER TABLE new_dialog_answer_services RENAME TO dialog_answer_services;
 """),
     'royal_wedding': (('royal_wedding',), "Mariage royal d'Amakna (EMU129-196)", ''),
+    'incarnam_jobs': (('incarnam_jobs',), "Petits travaux d'Incarnam (EMU129-198)", """\
+-- Métier qu'il faut exercer pour qu'un PNJ propose la quête.
+CREATE TABLE quest_jobs (
+    quest_id INTEGER NOT NULL PRIMARY KEY REFERENCES quests (id),
+    job_id   INTEGER NOT NULL REFERENCES jobs (id)
+);
+"""),
 }
 
 

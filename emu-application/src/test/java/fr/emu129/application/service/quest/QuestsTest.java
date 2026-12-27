@@ -628,6 +628,24 @@ class QuestsTest {
     }
 
     @Test
+    void aQuestForOneJobIsOnlyOfferedToThoseWhoPractiseIt() {
+        List<QuestStep> work = List.of(new QuestStep(921, List.of(QuestObjective.defeat(9211, TOFU, 1)),
+                new QuestReward(0, 0, List.of(), List.of())));
+        questData.save(new Quest(920, work, 28, Optional.empty()))
+                .greet(TRAINER_NPC, new QuestGreeting(920, QuestGreeting.When.AVAILABLE, 3710));
+
+        quests.checkJobsWith((characterId, jobId) -> jobId == 36);
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).isEmpty();
+        quests.startNext(player.id(), List.of(920));
+        assertThat(quests.find(player.id(), 920)).isEmpty();
+
+        quests.checkJobsWith((characterId, jobId) -> jobId == 28);
+        assertThat(quests.greetingFor(player.id(), TRAINER_NPC, MAP)).hasValue(3710);
+        quests.startNext(player.id(), List.of(920));
+        assertThat(quests.find(player.id(), 920)).isPresent();
+    }
+
+    @Test
     void gameMastersStartListAndEraseQuests() {
         assertThat(console.execute(player.id(), "QUEST 184").lines()).singleElement()
                 .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);

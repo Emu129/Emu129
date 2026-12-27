@@ -24,6 +24,7 @@ recipes = []                    # (compétence de métier, objet, {ingrédient: 
 new_items = []                  # objets que le client connaît et que la base n'a pas
 client_quests = []              # (quête, {étape: objectifs}), dont le client donne les noms et les récompenses
 repeats = {}                    # quête : heures à attendre, une fois finie, pour la refaire
+quest_jobs = {}                 # quête : métier qu'il faut exercer pour qu'on la propose
 level_rewards = {}              # étape : [(niveau minimum, expérience, kamas)]
 currencies = {}                 # PNJ : objet qui lui sert de monnaie
 graded = {}                     # monstre : [caractéristiques de chaque grade]
@@ -305,6 +306,11 @@ def step_pays(step, kamas):
 def repeats_after(quest_id, hours):
     """La quête se refait, ce nombre d'heures après l'avoir finie."""
     repeats[quest_id] = hours
+
+
+def asks_job(quest_id, job_id):
+    """La quête ne se propose qu'à qui exerce ce métier."""
+    quest_jobs[quest_id] = job_id
 
 
 def step_rewards(step, *shares):

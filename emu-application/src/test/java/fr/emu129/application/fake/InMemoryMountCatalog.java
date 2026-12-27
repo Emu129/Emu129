@@ -1,11 +1,14 @@
 package fr.emu129.application.fake;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.domain.character.ExperienceTable;
+import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPark;
 
@@ -13,6 +16,7 @@ public final class InMemoryMountCatalog implements MountCatalog {
 
     private final Map<Integer, MountModel> models = new HashMap<>();
     private final Map<Integer, MountPark> parks = new HashMap<>();
+    private final Map<Integer, BreedingItem> breedingItems = new HashMap<>();
     private final ExperienceTable experience;
 
     /** Expérience des montures : 100 par niveau. */
@@ -34,6 +38,11 @@ public final class InMemoryMountCatalog implements MountCatalog {
         return this;
     }
 
+    public InMemoryMountCatalog with(BreedingItem item) {
+        breedingItems.put(item.templateId(), item);
+        return this;
+    }
+
     @Override
     public Optional<MountModel> findModel(int modelId) {
         return Optional.ofNullable(models.get(modelId));
@@ -47,6 +56,16 @@ public final class InMemoryMountCatalog implements MountCatalog {
     @Override
     public Optional<MountPark> findPark(int mapId) {
         return Optional.ofNullable(parks.get(mapId));
+    }
+
+    @Override
+    public Collection<MountPark> parks() {
+        return List.copyOf(parks.values());
+    }
+
+    @Override
+    public Optional<BreedingItem> findBreedingItem(int templateId) {
+        return Optional.ofNullable(breedingItems.get(templateId));
     }
 
     @Override

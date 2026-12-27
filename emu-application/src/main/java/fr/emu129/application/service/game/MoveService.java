@@ -3,6 +3,7 @@ package fr.emu129.application.service.game;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.MovementResult;
@@ -37,6 +38,7 @@ public final class MoveService implements MoveUseCase {
     private final Inventories inventories;
     private final MapTransfer transfer;
     private final Lives lives;
+    private Consumer<CharacterId> mapChangeListener = characterId -> { };
 
     public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                        CharacterRepository characters, DomainEventPublisher events, Lives lives,
@@ -49,6 +51,11 @@ public final class MoveService implements MoveUseCase {
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.transfer = new MapTransfer(presence, characters, events);
         this.lives = Objects.requireNonNull(lives, "lives");
+    }
+
+    /** Prévient listener quand un personnage change de carte en marchant. */
+    public void onMapChanged(Consumer<CharacterId> listener) {
+        mapChangeListener = mapChangeListener.andThen(listener);
     }
 
     @Override
@@ -94,6 +101,7 @@ public final class MoveService implements MoveUseCase {
         Optional<GameMap> destinationMap = teleporter.flatMap(target -> maps.findById(target.destination().mapId()));
         if (teleporter.isPresent() && destinationMap.isPresent() && payTolls(arrived, teleporter.get())) {
             transfer.transfer(arrived, destinationMap.get(), teleporter.get().destination());
+            mapChangeListener.accept(characterId);
             return new MovementResult.ChangedMap(destinationMap.get(), teleporter.get().destination().cellId());
         }
         return new MovementResult.Arrived(path.destination());

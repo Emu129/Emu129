@@ -1,6 +1,8 @@
 package fr.emu129.domain.mount;
 
+import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalInt;
 
 import fr.emu129.domain.character.CharacterId;
@@ -10,16 +12,19 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.item.Stats;
 
 /**
- * Une dragodinde. Elle appartient à un personnage et se trouve équipée, à l'étable d'un enclos ou dans un
- * certificat. Comme en 1.29, ses bonus (selon sa race et son niveau) ne comptent que lorsqu'on la chevauche.
+ * Une dragodinde. Elle appartient à un personnage et se trouve équipée, à l'étable d'un enclos, en liberté dans cet
+ * enclos ou dans un certificat. Comme en 1.29, ses bonus (selon sa race et son niveau) ne comptent que lorsqu'on la
+ * chevauche.
  *
- * @param parkMapId carte de l'enclos dont elle occupe l'étable ; vide ailleurs
- * @param ridden    son propriétaire la chevauche (elle est alors équipée)
- * @param chameleon capacité « caméléone » : chevauchée, elle prend les couleurs de son cavalier
+ * @param parkMapId  carte de l'enclos dont elle occupe l'étable, ou qu'elle parcourt ; vide ailleurs
+ * @param ridden     son propriétaire la chevauche (elle est alors équipée)
+ * @param chameleon  capacité « caméléone » : chevauchée, elle prend les couleurs de son cavalier
+ * @param parkCellId sa cellule quand elle est en liberté dans l'enclos ; vide ailleurs
+ * @param gauges     ses jauges, ramenées aux maximums de sa race et de son niveau
  */
 public record Mount(MountId id, CharacterId owner, MountModel model, String name, Gender gender, int level,
                     long experience, MountPlace place, OptionalInt parkMapId, boolean ridden,
-                    boolean chameleon) {
+                    boolean chameleon, OptionalInt parkCellId, MountGauges gauges) {
 
     public static final int MAX_LEVEL = 100;
     /** Niveau qu'il faut à un personnage pour monter une dragodinde. */
@@ -28,9 +33,11 @@ public record Mount(MountId id, CharacterId owner, MountModel model, String name
     public static final int CHAMELEON_ABILITY = 9;
     public static final String DEFAULT_NAME = "SansNom";
     public static final int MAX_NAME_LENGTH = 20;
-    /** Énergie : 1000 plus 90 par niveau ; elle reste pleine tant que l'usure n'existe pas. */
+    /** Énergie : plus sa génération est haute, plus elle en a, à la naissance comme à chaque niveau. */
     private static final int BASE_ENERGY = 1000;
-    private static final int ENERGY_PER_LEVEL = 90;
+    private static final int ENERGY_PER_GENERATION = 100;
+    private static final int ENERGY_PER_LEVEL = 10;
+    private static final int ENERGY_PER_LEVEL_AND_GENERATION = 5;
     private static final int BASE_PODS = 500;
     private static final int PODS_PER_LEVEL = 15;
 
@@ -45,12 +52,25 @@ public record Mount(MountId id, CharacterId owner, MountModel model, String name
         if (level < 1 || level > MAX_LEVEL || experience < 0) {
             throw new IllegalArgumentException("Invalid mount level " + level + " / experience " + experience);
         }
-        if (parkMapId.isPresent() != (place == MountPlace.STABLE)) {
-            throw new IllegalArgumentException("Only a stabled mount has a park: " + place + " " + parkMapId);
+        Objects.requireNonNull(parkCellId, "parkCellId");
+        Objects.requireNonNull(gauges, "gauges");
+        if (parkMapId.isPresent() != (place == MountPlace.STABLE || place == MountPlace.PARK)) {
+            throw new IllegalArgumentException("Only a stabled or parked mount has a park: " + place + " " + parkMapId);
+        }
+        if (parkCellId.isPresent() != (place == MountPlace.PARK)) {
+            throw new IllegalArgumentException("Only a parked mount stands on a cell: " + place + " " + parkCellId);
         }
         if (ridden && place != MountPlace.EQUIPPED) {
             throw new IllegalArgumentException("Only an equipped mount can be ridden: " + place);
         }
+        gauges = gauges.within(maxEnergy(model, level), model.maxMaturity());
+    }
+
+    /** Une dragodinde adulte et en pleine forme, hors d'un enclos. */
+    public Mount(MountId id, CharacterId owner, MountModel model, String name, Gender gender, int level,
+                 long experience, MountPlace place, OptionalInt parkMapId, boolean ridden, boolean chameleon) {
+        this(id, owner, model, name, gender, level, experience, place, parkMapId, ridden, chameleon,
+                OptionalInt.empty(), MountGauges.ADULT);
     }
 
     /** Bonus donnés à son cavalier. */
@@ -59,7 +79,36 @@ public record Mount(MountId id, CharacterId owner, MountModel model, String name
     }
 
     public int maxEnergy() {
-        return BASE_ENERGY + level * ENERGY_PER_LEVEL;
+        return maxEnergy(model, level);
+    }
+
+    private static int maxEnergy(MountModel model, int level) {
+        int rank = model.generation() - 1;
+        return BASE_ENERGY + rank * ENERGY_PER_GENERATION
+                + level * (ENERGY_PER_LEVEL + rank * ENERGY_PER_LEVEL_AND_GENERATION);
+    }
+
+    /** Elle a fini de grandir : elle peut porter un cavalier. */
+    public boolean adult() {
+        return gauges.maturity() >= model.maxMaturity();
+    }
+
+    /** Sa taille en pour cent de celle d'une adulte : petite, puis moyenne à mi-maturité. */
+    public int size() {
+        if (adult()) {
+            return 100;
+        }
+        return gauges.maturity() * 2 < model.maxMaturity() ? 50 : 75;
+    }
+
+    /** Adulte, avec assez de forces pour porter un cavalier. */
+    public boolean mountable() {
+        return adult() && !worn();
+    }
+
+    /** Sans énergie ou épuisée : elle refuse d'avancer. */
+    public boolean worn() {
+        return gauges.energy() == 0 || gauges.exhausted();
     }
 
     public int maxPods() {
@@ -67,34 +116,76 @@ public record Mount(MountId id, CharacterId owner, MountModel model, String name
     }
 
     public boolean isStabledIn(int mapId) {
-        return parkMapId.isPresent() && parkMapId.getAsInt() == mapId;
+        return place == MountPlace.STABLE && parkMapId.isPresent() && parkMapId.getAsInt() == mapId;
+    }
+
+    public boolean isParkedIn(int mapId) {
+        return place == MountPlace.PARK && parkMapId.isPresent() && parkMapId.getAsInt() == mapId;
+    }
+
+    /** La même, avec la fatigue qu'il lui reste à cet instant. */
+    public Mount restedAt(Instant now) {
+        return with(gauges.restedAt(now));
+    }
+
+    public Mount with(MountGauges newGauges) {
+        return newGauges.equals(gauges) ? this : new Mount(id, owner, model, name, gender, level, experience, place,
+                parkMapId, ridden, chameleon, parkCellId, newGauges);
+    }
+
+    /**
+     * Elle se sert d'un objet d'élevage.
+     *
+     * @return vide si elle n'en tire rien : épuisée, d'une humeur qui ne s'y prête pas, ou jauge déjà pleine
+     */
+    public Optional<Mount> using(BreedingItem item, Instant now) {
+        MountGauges rested = gauges.restedAt(now);
+        return rested.enjoys(item.kind(), maxEnergy(), model.maxMaturity())
+                ? Optional.of(with(rested.using(item, gender == Gender.FEMALE, now)))
+                : Optional.empty();
+    }
+
+    /** Nourrie : elle regagne de l'énergie, sans dépasser son maximum. */
+    public Mount fed(int energy) {
+        return with(gauges.withEnergy(Math.min(maxEnergy(), gauges.energy() + energy)));
+    }
+
+    /** Son cavalier change de carte : elle y laisse un point d'énergie. */
+    public Mount afterOneMap() {
+        return with(gauges.withEnergy(gauges.energy() - 1));
+    }
+
+    /** En liberté dans cet enclos, sur cette cellule. */
+    public Mount parkedIn(int mapId, int cellId, CharacterId keeper) {
+        return new Mount(id, keeper, model, name, gender, level, experience, MountPlace.PARK, OptionalInt.of(mapId),
+                false, chameleon, OptionalInt.of(cellId), gauges);
     }
 
     /** Équipée par ce personnage, qui ne la chevauche pas encore. */
     public Mount equippedBy(CharacterId rider) {
         return new Mount(id, rider, model, name, gender, level, experience, MountPlace.EQUIPPED, OptionalInt.empty(),
-                false, chameleon);
+                false, chameleon, OptionalInt.empty(), gauges);
     }
 
     /** Laissée à l'étable de cet enclos par ce personnage. */
     public Mount stabledIn(int mapId, CharacterId keeper) {
         return new Mount(id, keeper, model, name, gender, level, experience, MountPlace.STABLE, OptionalInt.of(mapId),
-                false, chameleon);
+                false, chameleon, OptionalInt.empty(), gauges);
     }
 
     public Mount certified() {
         return new Mount(id, owner, model, name, gender, level, experience, MountPlace.CERTIFICATE,
-                OptionalInt.empty(), false, chameleon);
+                OptionalInt.empty(), false, chameleon, OptionalInt.empty(), gauges);
     }
 
     public Mount riding(boolean newRidden) {
         return new Mount(id, owner, model, name, gender, level, experience, place, parkMapId, newRidden,
-                chameleon);
+                chameleon, parkCellId, gauges);
     }
 
     public Mount named(String newName) {
         return new Mount(id, owner, model, cleanName(newName), gender, level, experience, place, parkMapId, ridden,
-                chameleon);
+                chameleon, parkCellId, gauges);
     }
 
     /** Gagne de l'expérience et monte les niveaux atteints, jusqu'au niveau maximal. */
@@ -107,18 +198,20 @@ public record Mount(MountId id, CharacterId owner, MountModel model, String name
         while (reached < MAX_LEVEL && reached < table.size() && table.floorOf(new Level(reached + 1)) <= total) {
             reached++;
         }
-        return new Mount(id, owner, model, name, gender, reached, total, place, parkMapId, ridden, chameleon);
+        return new Mount(id, owner, model, name, gender, reached, total, place, parkMapId, ridden, chameleon,
+                parkCellId, gauges);
     }
 
     /** Placée directement à ce niveau, au début de son expérience (maître du jeu). */
     public Mount atLevel(int newLevel, ExperienceTable table) {
         return new Mount(id, owner, model, name, gender, newLevel, table.floorOf(new Level(newLevel)), place,
-                parkMapId, ridden, chameleon);
+                parkMapId, ridden, chameleon, parkCellId, gauges);
     }
 
     /** Rendue caméléone, ou ramenée à ses propres couleurs (maître du jeu). */
     public Mount withChameleon(boolean newChameleon) {
-        return new Mount(id, owner, model, name, gender, level, experience, place, parkMapId, ridden, newChameleon);
+        return new Mount(id, owner, model, name, gender, level, experience, place, parkMapId, ridden, newChameleon,
+                parkCellId, gauges);
     }
 
     /**

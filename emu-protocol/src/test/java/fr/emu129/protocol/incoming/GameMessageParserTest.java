@@ -291,8 +291,10 @@ class GameMessageParserTest {
         for (String raw : List.of("Ef", "Efm", "Efm0|1", "Efm0|x|7", "Efm0|1|x", "Efr|7|Foudre", "Eff1")) {
             assertThat(parser.parse(raw)).as(raw).isInstanceOf(ClientMessage.Malformed.class);
         }
-        assertThat(parser.parse("Efc1|7")).isEqualTo(new GameRequest.MountRequest.Breeding(1, 7));
-        assertThat(parser.parse("EfF1|7|42|3")).isEqualTo(new GameRequest.MountRequest.Breeding(1, 7));
+        assertThat(parser.parse("Efc1|7")).isEqualTo(new GameRequest.MountRequest.CastrateIn(1, 7));
+        assertThat(parser.parse("EfF1|7|42|3")).isEqualTo(new GameRequest.MountRequest.FeedIn(1, 7, 42, 3));
+        assertThat(parser.parse("EfF1|7|x|3")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("Rp-1000007")).isEqualTo(new GameRequest.MountRequest.ParkedDescription(-1_000_007));
         assertThat(parser.parse("Efz1|7")).isInstanceOf(ClientMessage.Unknown.class);
     }
 

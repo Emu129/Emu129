@@ -51,6 +51,7 @@ import fr.emu129.protocol.codec.PasswordCipher;
     "emu.plugins.settings.start-boost.level=42",
     // Un groupe qui se promène quitterait la case où le test vient l'attaquer.
     "emu.monsters.wandering=false",
+    "emu.mounts.wandering=false",
 })
 @Import(EndToEndTest.PredictableFights.class)
 @Tag("e2e")

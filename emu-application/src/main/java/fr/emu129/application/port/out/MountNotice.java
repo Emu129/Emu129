@@ -1,12 +1,16 @@
 package fr.emu129.application.port.out;
 
+import java.util.List;
 import java.util.Objects;
 
+import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.world.MovementPath;
+import fr.emu129.domain.world.Orientation;
 
 /** Ce qui change autour des dragodindes, porté par {@link GameNotification.MountChanged}. */
 public sealed interface MountNotice {
@@ -68,6 +72,55 @@ public sealed interface MountNotice {
 
     /** Sa dragodinde équipée doit être déchargée avant de le quitter. */
     record BagNotEmpty() implements MountNotice {
+    }
+
+    /** Un message du jeu sur ses dragodindes, dans son chat. */
+    record Told(MountMessage message) implements MountNotice {
+        public Told {
+            Objects.requireNonNull(message, "message");
+        }
+    }
+
+    /** Une dragodinde apparaît en liberté dans l'enclos de la carte. */
+    record ParkedMountShown(ParkedMount mount) implements MountNotice {
+        public ParkedMountShown {
+            Objects.requireNonNull(mount, "mount");
+        }
+    }
+
+    /** Une dragodinde quitte l'enclos de la carte. */
+    record ParkedMountGone(MountId mountId) implements MountNotice {
+        public ParkedMountGone {
+            Objects.requireNonNull(mountId, "mountId");
+        }
+    }
+
+    record ParkedMountMoving(MountId mountId, MovementPath path) implements MountNotice {
+        public ParkedMountMoving {
+            Objects.requireNonNull(mountId, "mountId");
+            Objects.requireNonNull(path, "path");
+        }
+    }
+
+    record ParkedMountTurned(MountId mountId, Orientation orientation) implements MountNotice {
+        public ParkedMountTurned {
+            Objects.requireNonNull(mountId, "mountId");
+            Objects.requireNonNull(orientation, "orientation");
+        }
+    }
+
+    /** Des objets d'élevage de l'enclos apparaissent, ou leur usure change. */
+    record LaidObjectsShown(List<LaidObject> objects) implements MountNotice {
+        public LaidObjectsShown {
+            objects = List.copyOf(objects);
+        }
+    }
+
+    /** Une dragodinde se sert de l'objet d'élevage de cette cellule : il s'anime. */
+    record LaidObjectUsed(int cellId) implements MountNotice {
+    }
+
+    record LaidObjectRemoved(int cellId) implements MountNotice {
     }
 
     /** Un joueur de la carte monte ou descend : tous le redessinent. */

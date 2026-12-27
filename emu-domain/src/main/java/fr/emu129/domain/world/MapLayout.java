@@ -122,7 +122,7 @@ public final class MapLayout {
     }
 
     /** Distance à l'écran : une ligne sur deux est décalée d'une demi-cellule. */
-    private double distance(int from, int to) {
+    public double distance(int from, int to) {
         double[] a = screenPosition(from);
         double[] b = screenPosition(to);
         return Math.hypot(a[0] - b[0], a[1] - b[1]);

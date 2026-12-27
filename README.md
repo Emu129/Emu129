@@ -121,7 +121,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   butin et le filet est consommé ; en cas d'échec, il reste. Le même sort donne à la dragodinde chevauchée 5 à 35 %
   d'expérience en plus.
   Enclos de guilde : les 437 autres enclos des cartes se vendent, de 395 000 à 4 295 000 kamas selon leur taille
-  (`tools/generate_guild_parks_migration.py`, V102). Le meneur en achète un par tranche de dix niveaux de la guilde, le
+  (`tools/generate_guild_parks_migration.py`, V104). Le meneur en achète un par tranche de dix niveaux de la guilde, le
   met en vente, change le prix ou renonce, à la barrière ; le prix d'une revente va à la banque du meneur vendeur. La
   guilde s'y partage la place (sa taille, pour les dragodindes en liberté comme pour les objets d'élevage), et chacun y
   fait ce que permettent ses droits : ouvrir l'étable, poser et reprendre des objets, rentrer à l'étable les dragodindes
@@ -195,7 +195,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Consommables : pains, bières, potions de soin, poissons et viandes rendent de la vie (on mange le pain et on
   boit la bière, attitudes 17 et 18 vues par toute la carte) ; parchemins de caractéristique (points de base
   définitifs, comptés à part dans la fiche : « Additionnel »), d'expérience, de points de sorts et de sorts ;
-  bourses de kamas ; cadeaux ; potion de rappel (point de sauvegarde), potions de cité et Potion de Foyer (sa maison) ; fées d'artifice lancées sur la cellule visée. Un objet qui ne
+  bourses de kamas ; cadeaux ; potion de rappel (point de sauvegarde), potions de cité et Potion de Foyer (sa maison) ; fées d'artifice lancées sur la cellule visée ;
+  parchemins de métier ; cadeaux surprises au contenu tiré au sort ; déguisements ; œufs de Bwak ; objets de dons (Sang de
+  Phénix, soin et résurrection des alliés de la carte). Ceux qui ne font rien ont leur raison dans
+  `usable-items-without-effect.csv`, vérifié par un test. Un objet qui ne
   servirait à rien reste dans le sac : pain à vie pleine, sort déjà connu, potion de rappel sur la carte de
   sauvegarde, potion d'énergie quand elle est pleine. Là où le client interdit la téléportation
   (capacités de la carte, donjons…), rappel et potions de cité sont refusés (« Cette action n'est pas autorisée

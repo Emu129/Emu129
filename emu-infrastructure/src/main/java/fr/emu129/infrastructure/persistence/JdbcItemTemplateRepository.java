@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.slf4j.Logger;
@@ -21,6 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.guild.GuildEstate;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
@@ -154,6 +156,9 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
 
     @Override
     public List<UseAction> findUseActions(int templateId) {
+        Map<Integer, Integer> surprises = new HashMap<>();
+        jdbc.query("SELECT gift_template_id, weight FROM item_surprises WHERE template_id = ?",
+                row -> { surprises.put(row.getInt("gift_template_id"), row.getInt("weight")); }, templateId);
         List<UseAction> actions = jdbc.query("SELECT action, first_value, second_value FROM item_use_actions "
                         + "WHERE template_id = ? ORDER BY position",
                 (row, rowNumber) -> useAction(templateId, row.getString("action"), row.getInt("first_value"),
@@ -162,7 +167,8 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
         List<UseAction> reading = jdbc.query("SELECT d.id, d.version, d.quest_id FROM item_documents i "
                         + "JOIN documents d ON d.id = i.document_id WHERE i.item_template_id = ?",
                 (row, rowNumber) -> new UseAction.ReadDocument(JdbcDocumentRepository.document(row)), templateId);
-        return Stream.concat(actions.stream(), reading.stream()).toList();
+        Stream<UseAction> surprise = surprises.isEmpty() ? Stream.empty() : Stream.of(new UseAction.GiveOneOf(surprises));
+        return Stream.of(actions.stream(), reading.stream(), surprise).flatMap(Function.identity()).toList();
     }
 
     /** Action lue ; une action inconnue ou invalide est ignorée. */
@@ -178,6 +184,18 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 case "OPEN_GUILD_HOUSES" -> new UseAction.OpenGuildEstates(GuildEstate.HOUSES);
                 case "OPEN_GUILD_PARKS" -> new UseAction.OpenGuildEstates(GuildEstate.MOUNT_PARKS);
                 case "GIVE_ITEM" -> new UseAction.GiveItem(first, second);
+                case "GAIN_JOB_EXPERIENCE" -> new UseAction.GainJobExperience(first, second);
+                case "LEARN_JOB" -> new UseAction.LearnJob(first);
+                case "DISGUISE" -> new UseAction.Disguise(Breed.fromId(first)
+                        .orElseThrow(() -> new IllegalArgumentException("unknown breed " + first)));
+                case "HATCH_MONSTER" -> new UseAction.HatchMonster(first, second);
+                case "CALL_MOUNT" -> new UseAction.CallMount();
+                case "DIVORCE" -> new UseAction.Divorce();
+                case "REVIVE" -> new UseAction.Revive(first);
+                case "REVIVE_ALLIES" -> new UseAction.ReviveAllies(first);
+                case "HEAL_ALLIES" -> new UseAction.HealAllies(first);
+                case "FREE_SOUL" -> new UseAction.FreeSoul();
+                case "FREE_SOULS" -> new UseAction.FreeSouls();
                 case "FIREWORK" -> new UseAction.LaunchFirework(first, second);
                 default -> throw new IllegalArgumentException("unknown action " + action);
             });

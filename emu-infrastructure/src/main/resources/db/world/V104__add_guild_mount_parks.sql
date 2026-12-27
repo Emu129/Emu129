@@ -117,21 +117,7 @@ INSERT INTO mount_parks (map_id, cell_id, size, spawn_cell_id, price) VALUES
     (10630, 412, 12, 384, 2540000);
 
 -- Les potions de guilde ouvrent l'onglet des maisons ou des enclos, d'où l'on se téléporte : OPEN_GUILD_HOUSES et
--- OPEN_GUILD_PARKS (0, 0). SQLite ne change pas un CHECK : la table est recréée.
-CREATE TABLE new_item_use_actions (
-    template_id  INTEGER     NOT NULL REFERENCES item_templates (id),
-    position     INTEGER     NOT NULL,
-    action       VARCHAR(20) NOT NULL CHECK (action IN ('TELEPORT', 'LEARN_SPELL', 'GIVE_ITEM', 'FIREWORK',
-                                                        'FORGET_SPELL', 'FORGET_JOB', 'RETURN_HOME', 'CHANGE_LOOK',
-                                                        'OPEN_GUILD_HOUSES', 'OPEN_GUILD_PARKS')),
-    first_value  INTEGER     NOT NULL,
-    second_value INTEGER     NOT NULL,
-    PRIMARY KEY (template_id, position)
-);
-INSERT INTO new_item_use_actions SELECT template_id, position, action, first_value, second_value FROM item_use_actions;
-DROP TABLE item_use_actions;
-ALTER TABLE new_item_use_actions RENAME TO item_use_actions;
-
+-- OPEN_GUILD_PARKS (0, 0).
 INSERT INTO item_use_actions (template_id, position, action, first_value, second_value) VALUES
     (8883, 1, 'OPEN_GUILD_HOUSES', 0, 0),
     (9035, 1, 'OPEN_GUILD_PARKS', 0, 0);

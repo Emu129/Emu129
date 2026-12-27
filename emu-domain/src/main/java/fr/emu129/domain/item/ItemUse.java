@@ -77,6 +77,9 @@ public record ItemUse(List<UseAction> actions, OptionalInt emote) {
      * @param extra   actions enregistrées pour le modèle
      */
     public static ItemUse of(ItemTemplate template, List<ItemEffect> effects, List<UseAction> extra) {
+        if (template.superType() == ItemSuperType.MUTATION) {
+            return new ItemUse(extra, OptionalInt.empty());
+        }
         if (template.superType() != ItemSuperType.CONSUMABLE) {
             return new ItemUse(List.of(), OptionalInt.empty());
         }

@@ -35,6 +35,8 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
 
     /** Position que le client donne au sac. */
     static final int BACKPACK = -1;
+    /** Là où le client pose une potion de transformation qu'on veut boire. */
+    static final int MUTATION = 20;
     /** Exemplaires utilisés d'un coup, au plus (Items.MAX_BATCH_ITEM_USE du client). */
     static final int MAX_BATCH_USE = 300;
 
@@ -86,6 +88,9 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         }
         if (itemId <= 0) {
             return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
+        }
+        if (position == MUTATION) {
+            return useItem(characterId, itemId, OptionalLong.empty(), OptionalInt.empty());
         }
         Optional<EquipmentSlot> target = EquipmentSlot.fromPosition(position);
         if (target.isEmpty() && position != BACKPACK || target.equals(Optional.of(EquipmentSlot.BOOST))) {

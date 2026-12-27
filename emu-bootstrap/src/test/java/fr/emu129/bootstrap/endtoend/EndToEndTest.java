@@ -29,6 +29,7 @@ import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.RollDiceService;
+import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.bootstrap.config.ServersLifecycle;
 import fr.emu129.domain.account.AccountDraft;
@@ -62,7 +63,8 @@ abstract class EndToEndTest {
     static class PredictableFights {
 
         /** Les services qui jouent avec les dés pipés. */
-        private static final Set<Class<?>> LOADED = Set.of(FightService.class, RollDiceService.class);
+        private static final Set<Class<?>> LOADED = Set.of(FightService.class, RollDiceService.class,
+                TalkToNpcService.class);
 
         @Bean
         LoadedDice loadedDice() {

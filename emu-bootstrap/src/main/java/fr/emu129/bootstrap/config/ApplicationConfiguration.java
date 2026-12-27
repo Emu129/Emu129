@@ -155,6 +155,7 @@ import fr.emu129.application.service.social.ExpressService;
 import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.application.service.social.PartyService;
+import fr.emu129.application.service.world.Disguises;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.application.service.world.ReadDocumentService;
 import fr.emu129.application.service.world.Scenery;
@@ -517,6 +518,8 @@ class ApplicationConfiguration {
                 Optional.of(allegiances));
         talk.resetWith(progressions::reset, new SpellForgetting(presence, progressions, passages));
         talk.marryWith(marriages);
+        talk.changeLooksWith(new Disguises(presence)::change);
+        talk.gambleWith(randoms.forUser(TalkToNpcService.class)::nextInt);
         return talk;
     }
 
@@ -620,6 +623,7 @@ class ApplicationConfiguration {
         Consumables created = new Consumables(presence, lives, energies, progressions, spellbooks, jobs, inventories, gifts,
                 savePoints, new Homes(houses, ownedHouses), teleport, maps, randoms.forUser(Consumables.class));
         created.releaseSoulsWith(souls::release);
+        created.changeLooksWith(new Disguises(presence)::change);
         return created;
     }
 

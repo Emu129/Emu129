@@ -1127,12 +1127,16 @@ class JdbcWorldRepositoriesTest {
         return taken;
     }
 
-    /** Les réponses importées avaient perdu leur dernier chiffre : « Demander le contenu de la liste » partout. */
+    /**
+     * Les réponses importées avaient perdu leur dernier chiffre : « Demander le contenu de la liste » partout. Farle, lui,
+     * continue de parler de son métier pendant sa quête.
+     */
     @Test
     void noDialogOffersAnAnswerWithATruncatedNumber() {
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM dialog_question_answers
-                WHERE question_id >= 1000 AND answer_id * 8 < question_id""", Integer.class)).isZero();
+                WHERE question_id >= 1000 AND answer_id * 8 < question_id
+                  AND NOT (question_id IN (4256, 4258) AND answer_id IN (270, 272))""", Integer.class)).isZero();
     }
 
     @Test

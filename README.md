@@ -364,6 +364,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
   récompense, quêtes de compte, conditions pour prendre une quête.
+- Petits services des PNJ (V98) : Lorkos et Fwoued font entrer dans leur labyrinthe qui montre sa clef, ramènent à la salle des
+  dalles et ouvrent la porte du centre contre clefs et reliques (`dialog_passages`). La
+  malédiction des Abraknydes, l'enveloppe de fantôme de Walak et les potions de Wa Wabbit transforment le joueur jusqu'à sa
+  déconnexion ou sa guérison (`dialog_answer_looks`). Grizmine joue aux chopines, à la tombola et à pierre-feuille-ciseaux
+  (`dialog_answer_gambles`), Wob enseigne Cawotte contre 100 cawottes. Dernières quêtes (V99) : la faux maudite de Farle (245)
+  et les recrues de Snori Nairb (441, 442, 447, 448).
 - Donjons (37) : le gardien à l'entrée ne propose d'entrer qu'à qui porte la clef du donjon, qu'il prend, ou un
   trousseau de clefs où elle reste. Une clef du trousseau sert une fois par jour ; le « Maître des clés » de Duty Free
   vend le trousseau, faute de l'épreuve du temple. Un gardien muet ailleurs parle sur les cartes où il garde une porte

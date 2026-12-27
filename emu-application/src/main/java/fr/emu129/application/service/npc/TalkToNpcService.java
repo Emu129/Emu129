@@ -6,7 +6,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
+import java.util.function.IntUnaryOperator;
 import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.game.TeleportResult;
@@ -67,6 +69,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private final Optional<DialogConditions> conditions;
     private final Optional<Allegiances> allegiances;
     private volatile BiConsumer<CharacterId, AnswerAction.Reset.Kind> resets = (character, kind) -> { };
+    private volatile BiConsumer<CharacterId, Integer> looks = (character, gfxId) -> { };
+    private volatile IntUnaryOperator dice = sides -> ThreadLocalRandom.current().nextInt(sides);
     private volatile Optional<SpellForgetting> forgetting = Optional.empty();
     private volatile Optional<MarriageService> marriages = Optional.empty();
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
@@ -142,6 +146,16 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     /** @param weddings les mariages, que célèbre et défait un prêtre */
     public void marryWith(MarriageService weddings) {
         this.marriages = Optional.of(weddings);
+    }
+
+    /** @param change donne ce dessin à ce joueur ; 0 lui rend le sien */
+    public void changeLooksWith(BiConsumer<CharacterId, Integer> change) {
+        this.looks = Objects.requireNonNull(change, "change");
+    }
+
+    /** @param roll tire un nombre de 0 au nombre donné, exclu ; 0 fait gagner */
+    public void gambleWith(IntUnaryOperator roll) {
+        this.dice = Objects.requireNonNull(roll, "roll");
     }
 
     @Override
@@ -256,6 +270,14 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 }
                 case AnswerAction.Pay cost -> passages.ifPresent(known -> known.pay(characterId, cost));
                 case AnswerAction.Gift gift -> give(characterId, gift);
+                case AnswerAction.Gamble gamble -> {
+                    if (dice.applyAsInt(gamble.oneIn()) != 0) {
+                        return ask(player.get(), conversation.npcActorId(), gamble.lostQuestion());
+                    }
+                    if (gamble.prize() > 0) {
+                        gifts.giveKamas(characterId, gamble.prize());
+                    }
+                }
                 case AnswerAction.LearnJob learn -> {
                     boolean learned = jobs.map(known -> known.learn(characterId, learn.jobId()))
                             .filter(Jobs.Learning.Learned.class::isInstance)
@@ -313,6 +335,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     .map(player -> spells.spellIdsByBreed().get(player.character().breed().id()))
                     .ifPresent(spellId -> quests.ifPresent(known -> known.learnSpells(characterId, List.of(spellId))));
             case AnswerAction.Reset reset -> resets.accept(characterId, reset.kind());
+            case AnswerAction.ChangeLook look -> looks.accept(characterId, look.gfxId());
             case AnswerAction.Divorce divorce -> marriages.ifPresent(known -> known.divorce(characterId));
             case AnswerAction.JoinAlignment camp ->
                     allegiances.ifPresent(known -> known.join(characterId, camp.alignment()));

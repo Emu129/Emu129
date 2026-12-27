@@ -123,6 +123,7 @@ CREATE TABLE quest_jobs (
     job_id   INTEGER NOT NULL REFERENCES jobs (id)
 );
 """),
+    'last_quests': (('last_quests',), "La faux Maudite et les recrues de Snori Nairb (EMU129-170)", ''),
 }
 
 

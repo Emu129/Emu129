@@ -180,6 +180,11 @@ public final class JdbcNpcRepository implements NpcRepository {
         if (!summoned.isEmpty()) {
             actions.add(new AnswerAction.StartFight(summoned));
         }
+        actions.addAll(jdbc.query("SELECT gfx_id FROM dialog_answer_looks WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.ChangeLook(row.getInt("gfx_id")), id));
+        actions.addAll(jdbc.query("SELECT one_in, prize, lost_question_id FROM dialog_answer_gambles WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.Gamble(row.getInt("one_in"), row.getLong("prize"),
+                        row.getInt("lost_question_id")), id));
         actions.addAll(jdbc.query("SELECT service FROM dialog_answer_services WHERE answer_id = ?",
                 (row, rowNumber) -> switch (row.getString("service")) {
                     case "OPEN_BANK" -> new AnswerAction.OpenBank();

@@ -15,6 +15,9 @@ public interface GuildRepository {
 
     Optional<Guild> find(GuildId id);
 
+    /** Toutes les guildes, dans l'ordre de leur création. */
+    List<Guild> findAll();
+
     /** Sans tenir compte des majuscules. */
     Optional<Guild> findByName(String name);
 

@@ -286,6 +286,19 @@ public final class Quests implements QuestJournalUseCase {
         return progress.forget(characterId, questId);
     }
 
+    /**
+     * Remplit tout ce qui reste de l'étape en cours, sans rien prendre au joueur, et lui donne sa récompense (maîtres
+     * du jeu).
+     *
+     * @return faux s'il n'a pas cette quête en cours
+     */
+    public boolean finishStep(CharacterId characterId, int questId) {
+        return questFor(characterId, questId).flatMap(quest -> find(characterId, questId)
+                        .map(current -> complete(characterId, quest, current.pendingObjectives(quest).stream()
+                                .map(QuestObjective::id).toList())))
+                .orElse(false);
+    }
+
     private interface ObjectivesToComplete {
         List<Integer> of(Quest quest, QuestProgress current);
     }

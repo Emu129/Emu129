@@ -5,8 +5,10 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
@@ -70,7 +72,11 @@ public final class Achievements implements AchievementsUseCase {
     public synchronized void witness(CharacterId characterId, Deed deed) {
         List<Achievement> all = catalog.all();
         AchievementJournal journal = repository.load(characterId);
-        AchievementJournal.Changes changes = record(characterId, all, journal, deed);
+        tell(characterId, all, journal, record(characterId, all, journal, deed));
+    }
+
+    private void tell(CharacterId characterId, List<Achievement> all, AchievementJournal journal,
+                      AchievementJournal.Changes changes) {
         if (changes.isEmpty()) {
             return;
         }
@@ -154,13 +160,70 @@ public final class Achievements implements AchievementsUseCase {
     private AchievementJournal.Changes record(CharacterId characterId, List<Achievement> all,
                                               AchievementJournal journal, Deed deed) {
         Instant now = clock.instant().truncatedTo(ChronoUnit.MILLIS);
-        AchievementJournal.Changes changes = journal.witness(all, deed, now);
+        return save(characterId, journal, journal.witness(all, deed, now));
+    }
+
+    private AchievementJournal.Changes save(CharacterId characterId, AchievementJournal journal,
+                                            AchievementJournal.Changes changes) {
         if (!changes.isEmpty()) {
             repository.saveProgress(characterId, changes.advanced());
             changes.completed().forEach(achievement -> journal.find(achievement.id()).ifPresent(earned ->
                     repository.saveEarned(characterId, achievement.id(), earned)));
         }
         return changes;
+    }
+
+    // ------------------------------------------------------------------ maîtres du jeu
+
+    /** Le succès de ce numéro ; vide si le client ne le connaît pas. */
+    public Optional<Achievement> find(int achievementId) {
+        return catalog.all().stream().filter(achievement -> achievement.id() == achievementId).findFirst();
+    }
+
+    /** Les succès dont le nom contient ce texte, sans tenir compte des majuscules : leur nom par numéro. */
+    public Map<Integer, String> search(String text) {
+        String wanted = text.toLowerCase(Locale.ROOT);
+        Map<Integer, String> names = catalog.names();
+        Map<Integer, String> found = new TreeMap<>();
+        catalog.all().forEach(achievement -> Optional.ofNullable(names.get(achievement.id()))
+                .filter(name -> name.toLowerCase(Locale.ROOT).contains(wanted))
+                .ifPresent(name -> found.put(achievement.id(), name)));
+        return found;
+    }
+
+    /** « Niveau 60 (546) », ou seulement son numéro s'il n'a pas de nom. */
+    public String nameOf(int achievementId) {
+        return Optional.ofNullable(catalog.names().get(achievementId)).map(name -> name + " (" + achievementId + ")")
+                .orElse(String.valueOf(achievementId));
+    }
+
+    /**
+     * Donne un succès à ce personnage ; sa récompense reste à réclamer.
+     *
+     * @return faux s'il l'a déjà
+     */
+    public synchronized boolean grant(CharacterId characterId, Achievement achievement) {
+        List<Achievement> all = catalog.all();
+        AchievementJournal journal = repository.load(characterId);
+        AchievementJournal.Changes changes = save(characterId, journal,
+                journal.grant(all, achievement, clock.instant().truncatedTo(ChronoUnit.MILLIS)));
+        tell(characterId, all, journal, changes);
+        return !changes.isEmpty();
+    }
+
+    /**
+     * Retire un succès à ce personnage, qui peut le refaire. Celui qui dépend de ce qu'il est déjà (niveau, métiers,
+     * quêtes finies) revient à l'ouverture de la fenêtre des succès.
+     *
+     * @return faux s'il ne l'a pas
+     */
+    public synchronized boolean forget(CharacterId characterId, Achievement achievement) {
+        boolean earned = repository.load(characterId).find(achievement.id()).isPresent();
+        if (earned) {
+            repository.forget(characterId, achievement.id(),
+                    achievement.objectives().stream().map(Achievement.Objective::id).toList());
+        }
+        return earned;
     }
 
     @Override

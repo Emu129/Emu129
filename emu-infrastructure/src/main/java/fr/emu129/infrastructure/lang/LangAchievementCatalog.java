@@ -46,7 +46,7 @@ public final class LangAchievementCatalog implements AchievementCatalog {
     private static final String OBJECTIVES = "ACO";
 
     private final Path file;
-    private Cached cached = new Cached(null, List.of());
+    private Cached cached = new Cached(null, List.of(), Map.of());
     private boolean missingReported;
 
     /** @param file lang/text/achievements_&lt;langue&gt;.txt */
@@ -73,7 +73,8 @@ public final class LangAchievementCatalog implements AchievementCatalog {
         try {
             FileTime modified = Files.getLastModifiedTime(file);
             if (!modified.equals(cached.modified())) {
-                cached = new Cached(modified, parse(Files.readString(file, StandardCharsets.UTF_8)));
+                String text = Files.readString(file, StandardCharsets.UTF_8);
+                cached = new Cached(modified, parse(text), parseNames(text));
             }
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
@@ -81,6 +82,26 @@ public final class LangAchievementCatalog implements AchievementCatalog {
             LOGGER.warn("Succès illisibles dans {} : {}", file, exception.getMessage());
         }
         return cached.achievements();
+    }
+
+    @Override
+    public synchronized Map<Integer, String> names() {
+        all();
+        return cached.names();
+    }
+
+    /** Le nom de chaque entrée AC. */
+    static Map<Integer, String> parseNames(String text) {
+        Map<Integer, String> names = new TreeMap<>();
+        for (Statement statement : ScriptReader.read(text)) {
+            if (statement instanceof SetMember member && member.key() instanceof IntegerValue key
+                    && member.target() instanceof Variable variable && variable.name().equals(ACHIEVEMENTS)
+                    && member.value() instanceof ObjectLiteral entry
+                    && property(entry, "n") instanceof StringValue name) {
+                names.put(key.value(), name.value());
+            }
+        }
+        return Map.copyOf(names);
     }
 
     /** Les entrées AC (succès), ACO (objectifs) et AC[id].r.i (objets offerts) d'une source texte. */
@@ -183,6 +204,6 @@ public final class LangAchievementCatalog implements AchievementCatalog {
                 .findFirst().orElseGet(Expression.UndefinedValue::new);
     }
 
-    private record Cached(FileTime modified, List<Achievement> achievements) {
+    private record Cached(FileTime modified, List<Achievement> achievements, Map<Integer, String> names) {
     }
 }

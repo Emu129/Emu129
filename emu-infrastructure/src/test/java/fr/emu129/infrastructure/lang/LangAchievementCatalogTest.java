@@ -44,4 +44,9 @@ class LangAchievementCatalogTest {
     void hasNoAchievementWithoutTheFile() {
         assertThat(new LangAchievementCatalog(directory.resolve("absent.txt")).all()).isEmpty();
     }
+
+    @Test
+    void namesTheAchievements() {
+        assertThat(LangAchievementCatalog.french(Path.of("..", "lang")).names()).containsEntry(543, "Niveau 10");
+    }
 }

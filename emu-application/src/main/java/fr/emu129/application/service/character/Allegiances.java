@@ -19,6 +19,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.alignment.AllegianceView;
+import fr.emu129.domain.alignment.HonourGrades;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
 
@@ -111,6 +112,13 @@ public final class Allegiances implements ShowWingsUseCase {
             tell(id, disgraceWon > 0 ? Event.DISGRACE_WON : Event.DISGRACE_REDEEMED, Math.abs(disgraceWon));
         }
         return after;
+    }
+
+    /** Lui donne l'honneur auquel commence ce grade, s'il a un camp et n'y est pas déjà. */
+    public synchronized Allegiance reachGrade(CharacterId id, int grade) {
+        Allegiance current = of(id);
+        return !current.alignment().hasGrades() || current.grade() == grade ? current
+                : fought(id, HonourGrades.floorOf(grade) - current.honour(), 0);
     }
 
     /** Porte son niveau d'alignement à celui-ci, s'il est plus bas. */

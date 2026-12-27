@@ -192,7 +192,12 @@ public final class GuildService implements GuildUseCase, GuildExperience {
                 .flatMap(member -> roster.sheetOf(member).stream()).toList();
     }
 
-    private GuildLevels levels() {
+    /** Pour {@link GuildAdministration}, qui prévient les mêmes joueurs. */
+    GuildRoster roster() {
+        return roster;
+    }
+
+    GuildLevels levels() {
         return new GuildLevels(experience.load());
     }
 
@@ -283,14 +288,18 @@ public final class GuildService implements GuildUseCase, GuildExperience {
             roster.tell(inviterId, new GuildEvent.InvitationClosed());
             return;
         }
-        Guild guild = inviter.get().guild();
-        GuildMember newcomer = GuildMember.newcomer(invitedId);
-        guilds.addMember(guild.id(), newcomer);
-        roster.show(invitedId, Optional.of(guild.identity()));
-        roster.tell(invitedId, new GuildEvent.MembershipShown(guild.identity(), newcomer.rights()));
-        roster.tell(invitedId, new GuildEvent.RanksRenamed(guild.rankNames()));
-        roster.tell(invitedId, new GuildEvent.Welcomed());
         roster.tell(inviterId, new GuildEvent.InvitationAccepted(roster.nameOf(invitedId)));
+        welcome(inviter.get().guild(), invitedId);
+    }
+
+    /** Il entre dans la guilde, à l'essai ; l'appelant a vérifié qu'il n'en a pas et qu'il reste de la place. */
+    synchronized void welcome(Guild guild, CharacterId characterId) {
+        GuildMember newcomer = GuildMember.newcomer(characterId);
+        guilds.addMember(guild.id(), newcomer);
+        roster.show(characterId, Optional.of(guild.identity()));
+        roster.tell(characterId, new GuildEvent.MembershipShown(guild.identity(), newcomer.rights()));
+        roster.tell(characterId, new GuildEvent.RanksRenamed(guild.rankNames()));
+        roster.tell(characterId, new GuildEvent.Welcomed());
         tellMember(guild.id(), newcomer);
     }
 
@@ -350,12 +359,17 @@ public final class GuildService implements GuildUseCase, GuildExperience {
 
     private void remove(Membership found, CharacterId leaving) {
         if (found.members().size() == 1) {
-            guilds.remove(found.id());
+            end(found.id());
         } else {
             guilds.removeMember(leaving);
         }
         roster.show(leaving, Optional.empty());
         roster.tellGuild(found.id(), new GuildEvent.MemberGone(leaving.value()));
+    }
+
+    /** La guilde disparaît, avec tout ce qui est à elle. */
+    synchronized void end(GuildId id) {
+        guilds.remove(id);
     }
 
     @Override
@@ -369,14 +383,7 @@ public final class GuildService implements GuildUseCase, GuildExperience {
         GuildMember before = target.get();
         GuildMember changing = author.get().member();
         if (changing.isLeader() && !before.isLeader() && rank == GuildMember.LEADER_RANK) {
-            GuildMember former = changing.steppedDown();
-            GuildMember leader = before.promoted();
-            unitOfWork.run(() -> {
-                guilds.updateMember(former);
-                guilds.updateMember(leader);
-            });
-            tellChange(author.get().guild(), former);
-            tellChange(author.get().guild(), leader);
+            crown(memberId);
             return;
         }
         GuildMember after = before.changedBy(changing, rank, experiencePercent, rights);
@@ -387,7 +394,22 @@ public final class GuildService implements GuildUseCase, GuildExperience {
         tellChange(author.get().guild(), after);
     }
 
-    private void tellChange(Guild guild, GuildMember member) {
+    /** Il prend la tête de sa guilde ; l'ancien meneur devient bras droit. */
+    synchronized void crown(CharacterId characterId) {
+        load(characterId).filter(found -> !found.member().isLeader()).ifPresent(found -> {
+            GuildMember former = found.members().stream().filter(GuildMember::isLeader).findFirst().orElseThrow()
+                    .steppedDown();
+            GuildMember leader = found.member().promoted();
+            unitOfWork.run(() -> {
+                guilds.updateMember(former);
+                guilds.updateMember(leader);
+            });
+            tellChange(found.guild(), former);
+            tellChange(found.guild(), leader);
+        });
+    }
+
+    void tellChange(Guild guild, GuildMember member) {
         roster.tell(member.id(), new GuildEvent.MembershipShown(guild.identity(), member.rights()));
         tellMember(guild.id(), member);
     }

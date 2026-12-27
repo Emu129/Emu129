@@ -80,4 +80,20 @@ class JdbcAchievementRepositoryTest {
         achievements.saveEarned(owner.id(), 8, new AchievementJournal.Earned(earned.at(), true));
         assertThat(achievements.load(owner.id()).find(8).orElseThrow().claimed()).isTrue();
     }
+
+    @Test
+    void forgetsAnAchievementAndItsObjectives() {
+        achievements.saveProgress(owner.id(), List.of(new AchievementJournal.Advanced(8, 20, 1),
+                new AchievementJournal.Advanced(9, 30, 2)));
+        AchievementJournal.Earned earned = new AchievementJournal.Earned(Instant.ofEpochMilli(1), true);
+        achievements.saveEarned(owner.id(), 8, earned);
+        achievements.saveEarned(owner.id(), 9, earned);
+
+        achievements.forget(owner.id(), 8, List.of(20));
+
+        AchievementJournal journal = achievements.load(owner.id());
+        assertThat(journal.earned()).containsOnlyKeys(9);
+        assertThat(journal.progressOf(20)).isZero();
+        assertThat(journal.progressOf(30)).isEqualTo(2);
+    }
 }

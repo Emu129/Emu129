@@ -66,6 +66,7 @@ import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.account.RememberedLoginService;
 import fr.emu129.application.service.achievement.Achievements;
 import fr.emu129.application.service.admin.AdminConsoleService;
+import fr.emu129.application.service.admin.AchievementCommands;
 import fr.emu129.application.service.admin.AllegianceCommands;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.admin.CombatCommands;
@@ -74,11 +75,13 @@ import fr.emu129.application.service.admin.GuildCommands;
 import fr.emu129.application.service.admin.IdentityCommands;
 import fr.emu129.application.service.admin.JobCommands;
 import fr.emu129.application.service.admin.MapCommands;
+import fr.emu129.application.service.admin.MerchantCommands;
 import fr.emu129.application.service.admin.MountCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
 import fr.emu129.application.service.admin.QuestCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
 import fr.emu129.application.service.character.AfterlifeService;
+import fr.emu129.application.service.character.AdministerCharactersService;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.Defeats;
@@ -117,6 +120,7 @@ import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.EquipmentSetsService;
+import fr.emu129.application.service.guild.GuildAdministration;
 import fr.emu129.application.service.guild.GuildService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
@@ -310,6 +314,20 @@ class ApplicationConfiguration {
     }
 
     @Bean
+    GuildAdministration guildAdministration(GuildService service, GuildRepository guilds,
+                                            CharacterRepository characters, UnitOfWork unitOfWork) {
+        return new GuildAdministration(service, guilds, characters, unitOfWork);
+    }
+
+    @Bean
+    AdministerCharactersService administerCharactersService(AccountRepository accounts, CharacterRepository characters,
+                                                            PresenceRegistry presence, Progressions progressions,
+                                                            Allegiances allegiances, GuildService guilds) {
+        return new AdministerCharactersService(accounts, characters, presence, progressions, allegiances,
+                guilds::identityOf);
+    }
+
+    @Bean
     Titles titles(TitleCatalog catalog, TitleRepository titles, CharacterRepository characters,
                   PresenceRegistry presence) {
         return new Titles(catalog, titles, characters, presence);
@@ -372,7 +390,9 @@ class ApplicationConfiguration {
                                             FightService fights, Dungeons dungeons, Spellbooks spellbooks,
                                             TeleporterRepository teleporters, Titles titles,
                                             MountService mounts, Jobs jobs, Quests quests, GuildService guilds,
-                                            Allegiances allegiances) {
+                                            GuildAdministration guildAdministration, Allegiances allegiances,
+                                            Achievements achievements, MerchantService merchants,
+                                            MerchantRepository stands) {
         AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives, energies), Optional.of(fights),
@@ -385,7 +405,9 @@ class ApplicationConfiguration {
                 Optional.of(new QuestCommands(quests, progressions)),
                 Optional.of(new ForgeCommands(inventories, progressions)),
                 Optional.of(new AllegianceCommands(allegiances, progressions)));
-        console.register(new GuildCommands(guilds, progressions));
+        console.register(new GuildCommands(guilds, guildAdministration, progressions));
+        console.register(new AchievementCommands(achievements, progressions));
+        console.register(new MerchantCommands(merchants, stands, progressions));
         return console;
     }
 

@@ -42,6 +42,12 @@ public final class JdbcGuildRepository implements GuildRepository {
     }
 
     @Override
+    public List<Guild> findAll() {
+        return jdbc.sql("SELECT id FROM guilds ORDER BY id").query(Long.class).list().stream()
+                .flatMap(id -> find(new GuildId(id)).stream()).toList();
+    }
+
+    @Override
     public Optional<Guild> findByName(String name) {
         return jdbc.sql("SELECT id FROM guilds WHERE name_key = ?").param(name.toLowerCase(Locale.ROOT))
                 .query(Long.class).optional().map(GuildId::new).flatMap(this::find);
@@ -126,11 +132,13 @@ public final class JdbcGuildRepository implements GuildRepository {
         GuildBoosts boosts = guild.boosts();
         long id = guild.id().value();
         jdbc.sql("""
-                        UPDATE guilds SET experience = ?, prospecting = ?, wisdom = ?, pods = ?, tax_collectors = ?,
+                        UPDATE guilds SET name = ?, name_key = ?, experience = ?,
+                            prospecting = ?, wisdom = ?, pods = ?, tax_collectors = ?,
                             note = ?, note_author = ?, note_at = ?,
                             information = ?, information_author = ?, information_at = ?, size_waived = ?
                         WHERE id = ?""")
-                .params(guild.experience(), boosts.valueOf(GuildCharacteristic.PROSPECTING),
+                .params(guild.name().value(), guild.name().key(), guild.experience(),
+                        boosts.valueOf(GuildCharacteristic.PROSPECTING),
                         boosts.valueOf(GuildCharacteristic.WISDOM), boosts.valueOf(GuildCharacteristic.PODS),
                         boosts.valueOf(GuildCharacteristic.TAX_COLLECTORS),
                         guild.note().text(), guild.note().author(), guild.note().writtenAt().toEpochMilli(),

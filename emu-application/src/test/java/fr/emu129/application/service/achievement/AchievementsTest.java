@@ -204,4 +204,22 @@ class AchievementsTest {
 
         assertThat(achievements.trialsAgainst(1001, Set.of(player.id()))).isEmpty();
     }
+
+    @Test
+    void aGameMasterGrantsAnAchievementThatBringsItsRewardAndTakesItBack() {
+        enterGame();
+        Achievement walk = achievements.find(WALK).orElseThrow();
+
+        assertThat(achievements.grant(player.id(), walk)).isTrue();
+        assertThat(achievements.grant(player.id(), walk)).as("only once").isFalse();
+
+        assertThat(received(GameNotification.AchievementCompleted.class)).singleElement()
+                .satisfies(completed -> assertThat(completed.rewardAvailable()).isTrue());
+        assertThat(achievements.scoreOf(player.id())).isEqualTo(1);
+        assertThat(achievements.forget(player.id(), walk)).isTrue();
+        assertThat(achievements.forget(player.id(), walk)).isFalse();
+        assertThat(achievements.scoreOf(player.id())).isZero();
+        achievements.mapDiscovered(player.id(), MAP);
+        assertThat(achievements.scoreOf(player.id())).as("it can be earned again").isEqualTo(1);
+    }
 }

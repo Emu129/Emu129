@@ -5,6 +5,7 @@ import static fr.emu129.application.service.admin.Replies.number;
 import static fr.emu129.application.service.admin.Replies.success;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiFunction;
@@ -21,11 +22,12 @@ import fr.emu129.domain.character.PlayerCharacter;
 
 /**
  * Commandes de la console sur le camp d'un personnage (toi par défaut, sinon par son nom, en jeu ou non) : le lui
- * faire rejoindre, fixer son honneur, son déshonneur, son niveau d'alignement et sa spécialisation.
+ * faire rejoindre, fixer son grade, son honneur, son déshonneur, son niveau d'alignement et sa spécialisation.
  */
 public final class AllegianceCommands {
 
-    static final String ALIGN_USAGE = "Usage : ALIGN <0 neutre|1 Bonta|2 Brâkmar|3 mercenaire> [personnage]";
+    static final String ALIGN_USAGE = "Usage : ALIGN <INFO|0 neutre|1 Bonta|2 Brâkmar|3 mercenaire> [personnage]";
+    static final String GRADE_USAGE = "Usage : GRADE <1 à " + HonourGrades.MAX_GRADE + "|UP|DOWN> [personnage]";
     private static final int LAST_SPECIALIZATION = 40;
 
     private final Allegiances allegiances;
@@ -36,8 +38,12 @@ public final class AllegianceCommands {
         this.progressions = Objects.requireNonNull(progressions, "progressions");
     }
 
-    /** ALIGN &lt;camp&gt; [personnage] : rejoindre ce camp, comme chez son recruteur. */
+    /** ALIGN &lt;camp&gt; [personnage] : rejoindre ce camp, comme chez son recruteur ; ALIGN INFO : voir le sien. */
     ConsoleReply align(OnlinePlayer admin, List<String> arguments) {
+        if (!arguments.isEmpty() && arguments.size() <= 2 && arguments.getFirst().equalsIgnoreCase("INFO")) {
+            return target(admin, arguments.subList(1, arguments.size()))
+                    .map(target -> success(describe(target))).orElseGet(() -> notFound(arguments.get(1)));
+        }
         Optional<Alignment> alignment = arguments.isEmpty() || arguments.size() > 2 ? Optional.empty()
                 : number(arguments.getFirst()).flatMap(Alignment::fromId);
         if (alignment.isEmpty()) {
@@ -50,6 +56,37 @@ public final class AllegianceCommands {
         return allegiances.join(target.get().id(), alignment.get())
                 ? success(describe(target.get()))
                 : error(target.get().name().value() + " est déjà de ce camp.");
+    }
+
+    /**
+     * GRADE &lt;grade|UP|DOWN&gt; [personnage] : lui donner l'honneur auquel commence ce grade. En jeu, il voit
+     * l'honneur gagné ou perdu et son nouveau grade, comme après un combat.
+     */
+    ConsoleReply grade(OnlinePlayer admin, List<String> arguments) {
+        if (arguments.isEmpty() || arguments.size() > 2) {
+            return error(GRADE_USAGE);
+        }
+        Optional<PlayerCharacter> target = target(admin, arguments.subList(1, arguments.size()));
+        if (target.isEmpty()) {
+            return notFound(arguments.get(1));
+        }
+        Allegiance current = allegiances.of(target.get().id());
+        if (!current.alignment().hasGrades()) {
+            return neutral(target.get());
+        }
+        Optional<Integer> grade = switch (arguments.getFirst().toUpperCase(Locale.ROOT)) {
+            case "UP" -> Optional.of(Math.min(HonourGrades.MAX_GRADE, current.grade() + 1));
+            case "DOWN" -> Optional.of(Math.max(1, current.grade() - 1));
+            default -> number(arguments.getFirst()).filter(asked -> asked >= 1 && asked <= HonourGrades.MAX_GRADE);
+        };
+        if (grade.isEmpty()) {
+            return error(GRADE_USAGE);
+        }
+        if (grade.get() == current.grade()) {
+            return error(target.get().name().value() + " est déjà au grade " + grade.get() + ".");
+        }
+        allegiances.reachGrade(target.get().id(), grade.get());
+        return success(describe(target.get()));
     }
 
     /** HONOUR &lt;points&gt; [personnage] : fixer son honneur, donc son grade. */
@@ -88,7 +125,7 @@ public final class AllegianceCommands {
             return notFound(arguments.get(1));
         }
         if (!allegiances.of(target.get().id()).alignment().hasGrades()) {
-            return error(target.get().name().value() + " est neutre : donne-lui d'abord un camp avec ALIGN.");
+            return neutral(target.get());
         }
         allegiances.change(target.get().id(), current -> change.apply(current, value.get()));
         return success(describe(target.get()));
@@ -115,6 +152,10 @@ public final class AllegianceCommands {
     private Optional<PlayerCharacter> target(OnlinePlayer admin, List<String> nameArgument) {
         return nameArgument.isEmpty() ? progressions.find(admin.character().id())
                 : progressions.findByName(nameArgument.getFirst());
+    }
+
+    private static ConsoleReply neutral(PlayerCharacter target) {
+        return error(target.name().value() + " est neutre : donne-lui d'abord un camp avec ALIGN.");
     }
 
     private static ConsoleReply notFound(String name) {

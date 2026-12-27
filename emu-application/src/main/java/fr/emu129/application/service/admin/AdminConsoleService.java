@@ -242,9 +242,12 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     }
 
     private void registerAllegianceCommands(AllegianceCommands camps) {
-        register(new Command("ALIGN", "ALIGN <camp> [personnage]",
-                "faire rejoindre un camp (0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire) ; il y repart de zéro",
+        register(new Command("ALIGN", "ALIGN <camp|INFO> [personnage]",
+                "faire rejoindre un camp (0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire), où il repart de zéro ; INFO : "
+                        + "voir son camp, son grade et son honneur",
                 camps::align), "ALIGNEMENT");
+        register(new Command("GRADE", "GRADE <1 à 10|UP|DOWN> [personnage]",
+                "changer le grade d'un personnage aligné (UP : un de plus, DOWN : un de moins)", camps::grade));
         register(new Command("HONOUR", "HONOUR <points> [personnage]",
                 "fixer l'honneur d'un personnage aligné (0 à 18000), donc son grade", camps::honour), "HONNEUR");
         register(new Command("DISGRACE", "DISGRACE <points> [personnage]",
@@ -260,9 +263,27 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
     /** Ajoute les commandes des guildes (GUILD). */
     public void register(GuildCommands guilds) {
         register(new Command("GUILD", GuildCommands.SYNTAX,
-                "ouvrir la création d'une guilde sans guildalogemme, fixer son niveau (1 à 200), ou la dispenser des "
-                        + "10 membres nécessaires aux percepteurs (toi par défaut, sinon [personnage] à la fin)",
-                guilds::guild), "GUILDE");
+                "gérer les guildes : les voir, ouvrir la création sans guildalogemme (CREATE) ou fonder d'office (NEW), "
+                        + "faire entrer ou sortir, rang (1 : meneur), droits, niveau (1 à 200), nom (« _ » pour une "
+                        + "espace), dispense des 10 membres nécessaires aux percepteurs (FREE), dissolution ; toi par "
+                        + "défaut, sinon [personnage] à la fin", guilds::guild), "GUILDE");
+    }
+
+    /** Ajoute les commandes des succès (ACHIEVEMENTS, ACHIEVEMENT, UNACHIEVEMENT). */
+    public void register(AchievementCommands achievements) {
+        register(new Command("ACHIEVEMENTS", "ACHIEVEMENTS [personnage]",
+                "les succès d'un personnage : nombre, points, récompenses à réclamer", achievements::known));
+        register(new Command("ACHIEVEMENT", "ACHIEVEMENT <numéro|nom> [personnage]",
+                "donner un succès par son numéro, ou chercher un succès par son nom", achievements::grant), "SUCCES");
+        register(new Command("UNACHIEVEMENT", "UNACHIEVEMENT <numéro> [personnage]",
+                "retirer un succès à un personnage, qui peut le refaire", achievements::forget));
+    }
+
+    /** Ajoute la commande des marchands (UNMERCHANT). */
+    public void register(MerchantCommands merchants) {
+        register(new Command("UNMERCHANT", "UNMERCHANT <personnage>",
+                "fermer l'étal d'un personnage en mode marchand ; ses objets et ses gains l'attendent",
+                merchants::close));
     }
 
     private void registerForgeCommands(ForgeCommands forge) {
@@ -278,6 +299,8 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                 "QUETES");
         register(new Command("QUEST", "QUEST <quête> [personnage]", "commencer une quête par son numéro",
                 quests::start), "QUETE");
+        register(new Command("QUESTNEXT", "QUESTNEXT <quête> [personnage]",
+                "finir l'étape en cours d'une quête et recevoir sa récompense", quests::finishStep));
         register(new Command("UNQUEST", "UNQUEST <quête> [personnage]",
                 "effacer une quête d'un personnage, qui pourra la refaire depuis le début", quests::forget));
     }

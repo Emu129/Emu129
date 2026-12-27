@@ -66,6 +66,9 @@ class ServerMessageEncodingTest {
         assertThat(new InGameResponse.CraftQuantity(7).encode()).isEqualTo("EQ7");
         assertThat(new InGameResponse.CraftLoopStart(7).encode()).isEqualTo("Ed7");
         assertThat(new JointCraftResponse.Signature(true).encode()).isEqualTo("Ex1");
+        assertThat(new JointCraftResponse.Forge(true, List.of(new ItemView(26, 40, 1, -1, List.of()),
+                new ItemView(27, 1519, 3, -1, List.of())), 26, 0, 0).encode())
+                .isEqualTo("EF1|1a~28~1~~;1b~5ef~3~~;|26;0;0");
         assertThat(new InGameResponse.CraftLoopEnd(1).encode()).isEqualTo("Ea1");
         assertThat(new InGameResponse.InteractiveObjectFrames(List.of(
                 new InGameResponse.InteractiveObjectFrames.Frame(268, 3, false),

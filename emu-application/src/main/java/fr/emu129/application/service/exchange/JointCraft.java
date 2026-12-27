@@ -17,6 +17,8 @@ final class JointCraft implements ExchangeService.Activity {
     private final CharacterId client;
     private final int skillId;
     private final int slots;
+    /** L'établi d'une forgemagie ; nul pour une fabrication. */
+    private final ForgeBench bench;
     private boolean open;
     private TradeOffer crafterIngredients = TradeOffer.EMPTY;
     private TradeOffer clientIngredients = TradeOffer.EMPTY;
@@ -28,12 +30,13 @@ final class JointCraft implements ExchangeService.Activity {
     /** La série en cours ; nul en dehors. */
     private CraftLoop loop;
 
-    JointCraft(CharacterId initiator, CharacterId crafter, CharacterId client, int skillId, int slots) {
+    JointCraft(CharacterId initiator, CharacterId crafter, CharacterId client, int skillId, int slots, ForgeBench bench) {
         this.initiator = initiator;
         this.crafter = crafter;
         this.client = client;
         this.skillId = skillId;
         this.slots = slots;
+        this.bench = bench;
     }
 
     @Override
@@ -63,6 +66,10 @@ final class JointCraft implements ExchangeService.Activity {
 
     int slots() {
         return slots;
+    }
+
+    Optional<ForgeBench> bench() {
+        return Optional.ofNullable(bench);
     }
 
     boolean isOpen() {

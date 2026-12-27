@@ -2,11 +2,13 @@ package fr.emu129.application.port.out;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.exchange.CraftPayment;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.world.MapActor;
 
@@ -82,6 +84,29 @@ public sealed interface JointCraftEvent {
 
     /** L'artisan signera, ou non, ce qu'il fabrique. */
     record SignatureChanged(boolean signed) implements JointCraftEvent {
+    }
+
+    /** Un objet du sac qu'un client confie au forgemage, et combien d'exemplaires. */
+    record BagItem(Item item, int quantity) {
+        public BagItem {
+            Objects.requireNonNull(item, "item");
+        }
+    }
+
+    /**
+     * Forgemagie à deux : le sac du client et ce que l'artisan en a posé sur l'établi.
+     *
+     * @param locked vrai quand le client a validé son sac
+     * @param forged l'objet posé sur l'établi
+     * @param rune   les runes posées, au nombre de runes
+     */
+    record ForgeChanged(boolean locked, List<BagItem> bag, Optional<ItemId> forged, Optional<ItemId> rune, int runes)
+            implements JointCraftEvent {
+        public ForgeChanged {
+            bag = List.copyOf(bag);
+            Objects.requireNonNull(forged, "forged");
+            Objects.requireNonNull(rune, "rune");
+        }
     }
 
     /** L'objet est fabriqué ou amélioré ; partner : l'autre joueur. */

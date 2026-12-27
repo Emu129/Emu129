@@ -110,6 +110,18 @@ public final class Workshops {
         return jobs.catalog().forgedItemType(skillId).isPresent();
     }
 
+    /** Vrai si cet atelier de forgemagie améliore les objets de ce type. */
+    public boolean isForgeable(int skillId, ItemTemplate template) {
+        OptionalInt type = jobs.catalog().forgedItemType(skillId);
+        return type.isPresent() && type.getAsInt() == template.typeId();
+    }
+
+    /** Vrai si cet objet peut servir dans cet atelier de forgemagie : à améliorer, ou comme rune ou potion. */
+    public boolean canForgeWith(int skillId, ItemTemplate template) {
+        return isForgeable(skillId, template) || jobs.catalog().rune(template.id()).isPresent()
+                || jobs.catalog().potion(template.id()).isPresent();
+    }
+
     /** Issue d'une recette. */
     public sealed interface Outcome {
         /** L'objet est fabriqué ; item est la pile du sac où il a été rangé. */

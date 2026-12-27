@@ -151,7 +151,7 @@ final class InGameHandler {
         this.auctions = new AuctionHandler(sink, useCases.auctions(), character.id(), Clock.systemUTC());
         this.merchants = new MerchantHandler(sink, useCases.merchants(), character.id());
         this.afterlife = new AfterlifeHandler(sink, useCases.afterlife(), character.id());
-        this.jointCrafts = new JointCraftHandler(sink, useCases.jointCrafts(), character.id());
+        this.jointCrafts = new JointCraftHandler(sink, useCases.jointCrafts(), useCases.jointForges(), character.id());
         this.achievements = new AchievementHandler(sink, useCases.achievements(), character.id());
     }
 
@@ -470,6 +470,10 @@ final class InGameHandler {
                 }
             }
             case GameRequest.CraftSignature signature -> jointCrafts.sign(signature.signed());
+            case GameRequest.ForgeBagChange change -> jointCrafts.changeBag(change);
+            case GameRequest.ForgeBenchMove move -> jointCrafts.moveOnBench(move);
+            case GameRequest.ForgeBagLock lock -> jointCrafts.lockBag(lock.locked());
+            case GameRequest.ForgeAll all -> jointCrafts.forgeAll(all.started());
             case GameRequest.CraftReplay replay -> useCases.exchange().replayCraft(character.id());
             default -> {
                 return false;
@@ -758,6 +762,8 @@ final class InGameHandler {
             sink.send(new InGameResponse.MapLoaded());
             return;
         }
+        // Une téléportation interrompt la marche sans que le client l'annonce.
+        moving = false;
         List<ActorView> actors = new ArrayList<>(
                 InGameMapper.toActors(useCases.describeMap().describeMapOf(character.id())));
         actors.addAll(merchants.merchantsAround());

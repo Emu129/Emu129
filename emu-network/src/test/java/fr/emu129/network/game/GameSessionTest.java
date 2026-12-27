@@ -881,7 +881,7 @@ class GameSessionTest {
                     public void approachPhoenix(CharacterId characterId) {
                         // Bien vivant.
                     }
-                }, new NoJointCrafts(), new FakeAchievements(), mountBags, fightsToWatch, documents),
+                }, new NoJointCrafts(), new NoJointForges(), new FakeAchievements(), mountBags, fightsToWatch, documents),
                 connections);
     }
 
@@ -1662,6 +1662,11 @@ class GameSessionTest {
         session.onMessage("dV");
         assertThat(sink.last()).isEqualTo("dV");
         assertThat(documents.calls).as("an interrupted walk reads nothing").hasSize(3).endsWith("quest 29");
+
+        session.onMessage("GA001bfr");
+        session.onMessage("GI");
+        session.onMessage("GA001baa");
+        assertThat(documents.calls).as("a teleportation ends the walk").hasSize(4).endsWith("read 0");
 
         connection.notify(new GameNotification.DocumentOpened(
                 new ReadableDocument(61, "0802081743", OptionalInt.of(29))));

@@ -4,13 +4,16 @@ import java.util.List;
 import java.util.Objects;
 
 import fr.emu129.application.port.in.exchange.JointCraftUseCase;
+import fr.emu129.application.port.in.exchange.JointForgeUseCase;
 import fr.emu129.application.port.out.JointCraftEvent;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.exchange.CraftPayment;
+import fr.emu129.domain.item.ItemId;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.ItemView;
 import fr.emu129.protocol.outgoing.JointCraftResponse;
 import fr.emu129.protocol.outgoing.JointCraftResponse.Role;
 import fr.emu129.protocol.outgoing.ServerMessage;
@@ -26,11 +29,13 @@ final class JointCraftHandler {
 
     private final MessageSink sink;
     private final JointCraftUseCase crafts;
+    private final JointForgeUseCase forges;
     private final CharacterId characterId;
 
-    JointCraftHandler(MessageSink sink, JointCraftUseCase crafts, CharacterId characterId) {
+    JointCraftHandler(MessageSink sink, JointCraftUseCase crafts, JointForgeUseCase forges, CharacterId characterId) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.crafts = Objects.requireNonNull(crafts, "crafts");
+        this.forges = Objects.requireNonNull(forges, "forges");
         this.characterId = Objects.requireNonNull(characterId, "characterId");
     }
 
@@ -79,7 +84,9 @@ final class JointCraftHandler {
         return crafts.accept(characterId);
     }
 
+    /** EK : pour l'artisan d'une forgemagie, passer une rune. */
     boolean toggleReady() {
+        forges.forgeOnce(characterId);
         return crafts.toggleReady(characterId);
     }
 
@@ -93,6 +100,22 @@ final class JointCraftHandler {
 
     boolean stop() {
         return crafts.stop(characterId);
+    }
+
+    void changeBag(GameRequest.ForgeBagChange change) {
+        forges.changeBag(characterId, change.itemId(), change.quantity(), change.added());
+    }
+
+    void moveOnBench(GameRequest.ForgeBenchMove move) {
+        forges.moveOnBench(characterId, move.itemId(), move.quantity(), move.placed());
+    }
+
+    void lockBag(boolean locked) {
+        forges.lockBag(characterId, locked);
+    }
+
+    void forgeAll(boolean started) {
+        forges.forgeAll(characterId, started);
     }
 
     /** EMO : faux si le joueur ne travaille pas avec un autre. */
@@ -131,6 +154,11 @@ final class JointCraftHandler {
                 listed.job().options().minSlots());
     }
 
+    private static ItemView toBagItem(JointCraftEvent.BagItem placed) {
+        ItemView item = InGameMapper.toItem(placed.item());
+        return new ItemView(item.id(), item.templateId(), placed.quantity(), item.position(), item.effects());
+    }
+
     static List<ServerMessage> toMessages(JointCraftEvent event) {
         return switch (event) {
             case JointCraftEvent.PublicModeChanged mode -> List.of(new JointCraftResponse.PublicMode(mode.enabled()));
@@ -151,6 +179,10 @@ final class JointCraftHandler {
                     List.of(new JointCraftResponse.PaymentKamas(barOf(kamas.payment()), kamas.kamas()));
             case JointCraftEvent.SignatureChanged signature ->
                     List.of(new JointCraftResponse.Signature(signature.signed()));
+            case JointCraftEvent.ForgeChanged forge -> List.of(new JointCraftResponse.Forge(forge.locked(),
+                    forge.bag().stream().map(JointCraftHandler::toBagItem).toList(),
+                    forge.forged().map(ItemId::value).orElse(0L), forge.rune().map(ItemId::value).orElse(0L),
+                    forge.runes()));
             // L'objet d'abord : EcK fait relire son sac au client.
             case JointCraftEvent.Succeeded done -> List.of(
                     new JointCraftResponse.Result(InGameMapper.toItem(done.item())),

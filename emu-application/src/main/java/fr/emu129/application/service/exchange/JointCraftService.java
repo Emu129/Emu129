@@ -33,7 +33,6 @@ import fr.emu129.domain.exchange.TradeOffer;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
-import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.job.JobSkill;
@@ -56,6 +55,7 @@ public final class JointCraftService implements JointCraftUseCase {
     private final MapRepository maps;
     private final InteractiveObjectRepository objects;
     private final FightScheduler scheduler;
+    private final JointCraftRoom room;
     /** Artisans en mode public ; ils en sortent en quittant le jeu. */
     private final Set<CharacterId> publicCrafters = ConcurrentHashMap.newKeySet();
     /** Artisans dont les clients de la carte affichent les services : il faudra les leur retirer. */
@@ -72,6 +72,7 @@ public final class JointCraftService implements JointCraftUseCase {
         this.maps = Objects.requireNonNull(maps, "maps");
         this.objects = Objects.requireNonNull(objects, "objects");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
+        this.room = new JointCraftRoom(exchanges, presence, inventories);
         inventories.onWeaponChanged(this::refresh);
     }
 
@@ -83,9 +84,9 @@ public final class JointCraftService implements JointCraftUseCase {
                 : publicCrafters.remove(characterId);
         if (changed) {
             craftJobsOf(characterId).forEach(job ->
-                    tell(characterId, new JointCraftEvent.Referenced(job.jobId(), enabled)));
+                    room.tell(characterId, new JointCraftEvent.Referenced(job.jobId(), enabled)));
         }
-        tell(characterId, new JointCraftEvent.PublicModeChanged(publicCrafters.contains(characterId)));
+        room.tell(characterId, new JointCraftEvent.PublicModeChanged(publicCrafters.contains(characterId)));
         if (!enabled) {
             presence.find(characterId).ifPresent(player -> {
                 show(player, List.of());
@@ -106,7 +107,7 @@ public final class JointCraftService implements JointCraftUseCase {
                 .forEach(other -> {
                     List<Integer> skills = skillsWithinReach(other);
                     if (!skills.isEmpty()) {
-                        tell(characterId, new JointCraftEvent.CrafterSkillsChanged(other.character().id(), skills));
+                        room.tell(characterId, new JointCraftEvent.CrafterSkillsChanged(other.character().id(), skills));
                     }
                 });
         // Sur une nouvelle carte, aucun client n'affiche encore ses services.
@@ -131,7 +132,7 @@ public final class JointCraftService implements JointCraftUseCase {
         if (skills.isEmpty() && !offered) {
             return;
         }
-        tell(characterId, new JointCraftEvent.CrafterSkillsChanged(characterId, skills));
+        room.tell(characterId, new JointCraftEvent.CrafterSkillsChanged(characterId, skills));
         if (isPublic(player.get())) {
             show(player.get(), skills);
         }
@@ -158,7 +159,7 @@ public final class JointCraftService implements JointCraftUseCase {
             publicCrafters.stream().flatMap(id -> presence.find(id).stream())
                     .sorted(Comparator.comparing(player -> player.character().name().value()))
                     .forEach(player -> listing(player, jobId, skillsWithinReach(player))
-                            .ifPresent(listed -> tell(characterId, listed)));
+                            .ifPresent(listed -> room.tell(characterId, listed)));
         }
     }
 
@@ -167,7 +168,7 @@ public final class JointCraftService implements JointCraftUseCase {
         CharacterId crafterId = crafter.character().id();
         synchronized (exchanges) {
             exchanges.occupiedWith(CrafterBook.class).forEach((reader, book) ->
-                    listing(crafter, book.jobId(), skills).ifPresent(listed -> tell(reader, isPublic(crafter) ? listed
+                    listing(crafter, book.jobId(), skills).ifPresent(listed -> room.tell(reader, isPublic(crafter) ? listed
                             : new JointCraftEvent.CrafterUnlisted(crafterId, book.jobId()))));
         }
     }
@@ -195,7 +196,7 @@ public final class JointCraftService implements JointCraftUseCase {
         presence.playersOn(crafter.mapId()).stream()
                 .map(other -> other.character().id())
                 .filter(other -> !other.equals(crafterId))
-                .forEach(other -> tell(other, new JointCraftEvent.CrafterSkillsChanged(crafterId, skills)));
+                .forEach(other -> room.tell(other, new JointCraftEvent.CrafterSkillsChanged(crafterId, skills)));
     }
 
     /** Les compétences d'atelier du métier dont il porte l'outil, pour les ateliers à quelques pas de lui. */
@@ -246,12 +247,13 @@ public final class JointCraftService implements JointCraftUseCase {
             if (!skillsWithinReach(crafter).contains(skillId)) {
                 return Request.TOO_FAR;
             }
-            JointCraft craft = new JointCraft(characterId, crafterId, clientId, skillId, opened.slots());
+            JointCraft craft = new JointCraft(characterId, crafterId, clientId, skillId, opened.slots(),
+                    workshops.isForge(skillId) ? new ForgeBench() : null);
             exchanges.begin(crafterId, craft);
             exchanges.begin(clientId, craft);
             CharacterId targetCharacter = craft.partnerOf(characterId);
-            tell(crafterId, new JointCraftEvent.Requested(characterId, targetCharacter, true));
-            tell(clientId, new JointCraftEvent.Requested(characterId, targetCharacter, false));
+            room.tell(crafterId, new JointCraftEvent.Requested(characterId, targetCharacter, true));
+            room.tell(clientId, new JointCraftEvent.Requested(characterId, targetCharacter, false));
             return Request.SENT;
         }
     }
@@ -267,8 +269,8 @@ public final class JointCraftService implements JointCraftUseCase {
             craft.filter(found -> !found.isOpen() && !found.initiator().equals(characterId)).ifPresent(found -> {
                 found.open();
                 int level = workshops.levelFor(found.crafter(), found.skillId());
-                tell(found.crafter(), new JointCraftEvent.Opened(true, found.slots(), found.skillId(), level));
-                tell(found.client(), new JointCraftEvent.Opened(false, found.slots(), found.skillId(), level));
+                room.tell(found.crafter(), new JointCraftEvent.Opened(true, found.slots(), found.skillId(), level));
+                room.tell(found.client(), new JointCraftEvent.Opened(false, found.slots(), found.skillId(), level));
             });
             return craft.isPresent();
         }
@@ -278,7 +280,7 @@ public final class JointCraftService implements JointCraftUseCase {
     public boolean offerItem(CharacterId characterId, long itemId, int quantity) {
         synchronized (exchanges) {
             Optional<JointCraft> craft = openCraftOf(characterId);
-            craft.filter(found -> found.loop() == null).ifPresent(found -> inventories
+            craft.filter(found -> isRecipeOpen(found)).ifPresent(found -> inventories
                     .findToHandOver(characterId, inventories.of(characterId), itemId)
                     .filter(item -> hasRoomFor(found, item))
                     .ifPresent(item -> {
@@ -294,11 +296,22 @@ public final class JointCraftService implements JointCraftUseCase {
     public boolean withdrawItem(CharacterId characterId, long itemId, int quantity) {
         synchronized (exchanges) {
             Optional<JointCraft> craft = openCraftOf(characterId);
-            craft.filter(found -> found.loop() == null)
+            craft.filter(found -> isRecipeOpen(found))
                     .ifPresent(found -> itemOf(characterId, itemId).ifPresent(item -> changeIngredients(found, characterId,
                             item, found.ingredientsOf(characterId).removing(item.id(), quantity))));
             return craft.isPresent();
         }
+    }
+
+    /** Une recette que l'on prépare ; la forgemagie a son propre sac, voir {@link JointForgeService}. */
+    private static boolean isRecipeOpen(JointCraft craft) {
+        return craft.loop() == null && craft.bench().isEmpty();
+    }
+
+    /** Une forgemagie n'a qu'un paiement, que le client fixe avant de valider son sac. */
+    private static boolean canPay(JointCraft craft, CraftPayment payment) {
+        return craft.loop() == null
+                && craft.bench().filter(bench -> bench.isLocked() || payment != CraftPayment.ALWAYS).isEmpty();
     }
 
     private void changeIngredients(JointCraft craft, CharacterId side, Item item, TradeOffer updated) {
@@ -308,8 +321,8 @@ public final class JointCraftService implements JointCraftUseCase {
         craft.setIngredients(side, updated);
         cancelReadiness(craft);
         int quantity = updated.quantityOf(item.id());
-        notify(side, new GameNotification.TradeItemChanged(true, item, quantity));
-        notify(craft.partnerOf(side), new GameNotification.TradeItemChanged(false, item, quantity));
+        room.notify(side, new GameNotification.TradeItemChanged(true, item, quantity));
+        room.notify(craft.partnerOf(side), new GameNotification.TradeItemChanged(false, item, quantity));
     }
 
     /** Les cases de l'artisan sont communes ; un même modèle posé par les deux n'en prend qu'une. */
@@ -332,7 +345,7 @@ public final class JointCraftService implements JointCraftUseCase {
                                boolean added) {
         synchronized (exchanges) {
             Optional<JointCraft> craft = openCraftOf(characterId);
-            craft.filter(found -> found.loop() == null && found.client().equals(characterId)).ifPresent(found ->
+            craft.filter(found -> isRecipeOpen(found) && found.client().equals(characterId)).ifPresent(found ->
                     itemOf(characterId, itemId).ifPresent(item -> {
                         TradeOffer offer = found.payment(payment);
                         TradeOffer updated = added
@@ -344,8 +357,8 @@ public final class JointCraftService implements JointCraftUseCase {
                         found.setPayment(payment, updated);
                         cancelReadiness(found);
                         int placed = updated.quantityOf(item.id());
-                        tell(characterId, new JointCraftEvent.PaymentItemChanged(true, payment, item, placed));
-                        tell(found.crafter(), new JointCraftEvent.PaymentItemChanged(false, payment, item, placed));
+                        room.tell(characterId, new JointCraftEvent.PaymentItemChanged(true, payment, item, placed));
+                        room.tell(found.crafter(), new JointCraftEvent.PaymentItemChanged(false, payment, item, placed));
                     }));
             return craft.isPresent();
         }
@@ -355,14 +368,14 @@ public final class JointCraftService implements JointCraftUseCase {
     public boolean payWithKamas(CharacterId characterId, CraftPayment payment, long amount) {
         synchronized (exchanges) {
             Optional<JointCraft> craft = openCraftOf(characterId);
-            craft.filter(found -> found.loop() == null && found.client().equals(characterId)).ifPresent(found -> {
+            craft.filter(found -> found.client().equals(characterId) && canPay(found, payment)).ifPresent(found -> {
                 CraftPayment other = payment == CraftPayment.ALWAYS ? CraftPayment.ON_SUCCESS : CraftPayment.ALWAYS;
                 long owned = inventories.kamasOf(characterId).map(Kamas::amount).orElse(0L)
                         - found.payment(other).kamas();
                 long offered = Math.max(0, Math.min(amount, owned));
                 found.setPayment(payment, found.payment(payment).withKamas(offered));
                 cancelReadiness(found);
-                tellBoth(found, new JointCraftEvent.PaymentKamasChanged(payment, offered));
+                room.tellBoth(found, new JointCraftEvent.PaymentKamasChanged(payment, offered));
             });
             return craft.isPresent();
         }
@@ -372,11 +385,10 @@ public final class JointCraftService implements JointCraftUseCase {
     public boolean setQuantity(CharacterId characterId, int quantity) {
         synchronized (exchanges) {
             Optional<JointCraft> craft = openCraftOf(characterId);
-            craft.filter(found -> found.loop() == null && found.client().equals(characterId)
-                    && !workshops.isForge(found.skillId())).ifPresent(found -> {
+            craft.filter(found -> isRecipeOpen(found) && found.client().equals(characterId)).ifPresent(found -> {
                         found.setQuantity(Math.clamp(quantity, 1, ExchangeService.MAX_QUANTITY));
                         cancelReadiness(found);
-                        notifyBoth(found, new GameNotification.CraftQuantityChanged(found.quantity()));
+                        room.notifyBoth(found, new GameNotification.CraftQuantityChanged(found.quantity()));
                     });
             return craft.isPresent();
         }
@@ -389,7 +401,7 @@ public final class JointCraftService implements JointCraftUseCase {
             craft.filter(found -> found.loop() == null && found.crafter().equals(characterId)).ifPresent(found -> {
                 found.setSigned(signed && workshops.hasSignatureRune(characterId));
                 cancelReadiness(found);
-                tellBoth(found, new JointCraftEvent.SignatureChanged(found.isSigned()));
+                room.tellBoth(found, new JointCraftEvent.SignatureChanged(found.isSigned()));
             });
             return craft.isPresent();
         }
@@ -399,7 +411,7 @@ public final class JointCraftService implements JointCraftUseCase {
     public boolean stop(CharacterId characterId) {
         synchronized (exchanges) {
             Optional<JointCraft> craft = exchanges.activityOf(characterId, JointCraft.class);
-            craft.filter(found -> found.loop() != null)
+            craft.filter(found -> found.loop() != null && found.bench().isEmpty())
                     .ifPresent(found -> endLoop(found, GameNotification.CraftLoopEnd.INTERRUPTED));
             return craft.isPresent();
         }
@@ -409,14 +421,14 @@ public final class JointCraftService implements JointCraftUseCase {
     public boolean toggleReady(CharacterId characterId) {
         synchronized (exchanges) {
             Optional<JointCraft> craft = openCraftOf(characterId);
-            craft.filter(found -> found.loop() == null).ifPresent(found -> {
+            craft.filter(found -> isRecipeOpen(found)).ifPresent(found -> {
                 setReady(found, characterId, !found.isReady(characterId));
                 if (!found.areBothReady()) {
                     return;
                 }
                 if (found.quantity() > 1) {
                     found.setLoop(new CraftLoop(found.quantity()));
-                    notifyBoth(found, new GameNotification.CraftLoopStarted(found.quantity()));
+                    room.notifyBoth(found, new GameNotification.CraftLoopStarted(found.quantity()));
                     workOnceMore(found);
                 } else {
                     workOnce(found);
@@ -428,7 +440,7 @@ public final class JointCraftService implements JointCraftUseCase {
 
     private void setReady(JointCraft craft, CharacterId side, boolean ready) {
         craft.setReady(side, ready);
-        notifyBoth(craft, new GameNotification.TradeReadinessChanged(side, ready));
+        room.notifyBoth(craft, new GameNotification.TradeReadinessChanged(side, ready));
     }
 
     /** Toute modification annule les validations : chacun doit revoir ce qu'il donne. */
@@ -438,37 +450,37 @@ public final class JointCraftService implements JointCraftUseCase {
     }
 
     private void workOnce(JointCraft craft) {
-        Worked worked;
+        JointCraftRoom.Worked worked;
         try {
             worked = work(craft);
         } finally {
             craft.clear();
             cancelReadiness(craft);
         }
-        report(craft, worked);
+        room.report(craft, worked);
     }
 
     /** Une recette de la série, puis la suivante un peu plus tard : ce qui est posé sert à toutes. */
     private void workOnceMore(JointCraft craft) {
         CraftLoop loop = craft.loop();
-        Worked worked = work(craft);
+        JointCraftRoom.Worked worked = work(craft);
         if (worked.outcome() instanceof Workshops.Outcome.MissingIngredients) {
             endLoop(craft, GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
             return;
         }
-        report(craft, worked);
-        notifyBoth(craft, new GameNotification.CraftLoopProgressed(loop.next(), loop.total()));
+        room.report(craft, worked);
+        room.notifyBoth(craft, new GameNotification.CraftLoopProgressed(loop.next(), loop.total()));
         if (worked.outcome() instanceof Workshops.Outcome.NoRecipe) {
             endLoop(craft, GameNotification.CraftLoopEnd.NO_RECIPE);
         } else if (loop.isOver()) {
             endLoop(craft, GameNotification.CraftLoopEnd.DONE);
-        } else if (!stillOwns(craft, craft.crafter()) || !stillOwns(craft, craft.client())) {
+        } else if (!room.stillOwns(craft, craft.crafter()) || !room.stillOwns(craft, craft.client())) {
             endLoop(craft, GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
         } else {
             showIngredientsAgain(craft);
             scheduler.schedule(ExchangeService.CRAFT_INTERVAL, () -> {
                 synchronized (exchanges) {
-                    if (craft.loop() == loop && isStillShared(craft)) {
+                    if (craft.loop() == loop && room.isStillShared(craft)) {
                         workOnceMore(craft);
                     }
                 }
@@ -481,54 +493,39 @@ public final class JointCraftService implements JointCraftUseCase {
         for (CharacterId side : List.of(craft.crafter(), craft.client())) {
             Inventory inventory = inventories.of(side);
             craft.ingredientsOf(side).items().forEach((id, quantity) -> inventory.find(id).ifPresent(item -> {
-                notify(side, new GameNotification.TradeItemChanged(true, item, quantity));
-                notify(craft.partnerOf(side), new GameNotification.TradeItemChanged(false, item, quantity));
+                room.notify(side, new GameNotification.TradeItemChanged(true, item, quantity));
+                room.notify(craft.partnerOf(side), new GameNotification.TradeItemChanged(false, item, quantity));
             }));
         }
-    }
-
-    private boolean isStillShared(JointCraft craft) {
-        return Stream.of(craft.crafter(), craft.client()).allMatch(side -> presence.find(side).isPresent()
-                && exchanges.activityOf(side, JointCraft.class).filter(craft::equals).isPresent());
     }
 
     private void endLoop(JointCraft craft, GameNotification.CraftLoopEnd end) {
         craft.setLoop(null);
         craft.clear();
         cancelReadiness(craft);
-        notifyBoth(craft, new GameNotification.CraftLoopEnded(end));
-    }
-
-    /** Ce qu'une recette a donné. */
-    private record Worked(Workshops.Outcome outcome, PlayerCharacter crafter, PlayerCharacter client) {
+        room.notifyBoth(craft, new GameNotification.CraftLoopEnded(end));
     }
 
     /** La recette et son paiement ont lieu ensemble, ou pas du tout. */
-    private Worked work(JointCraft craft) {
+    private JointCraftRoom.Worked work(JointCraft craft) {
         PlayerCharacter crafter = presence.find(craft.crafter()).orElseThrow().character();
         PlayerCharacter client = presence.find(craft.client()).orElseThrow().character();
         AtomicReference<Workshops.Outcome> done = new AtomicReference<>(new Workshops.Outcome.MissingIngredients());
-        if (Stream.of(crafter.id(), client.id()).allMatch(side -> stillOwns(craft, side))) {
+        if (Stream.of(crafter.id(), client.id()).allMatch(side -> room.stillOwns(craft, side))) {
             exchanges.atomically(List.of(crafter.id(), client.id()), () -> {
                 done.set(workshops.craft(new Workshops.Order(crafter, craft.skillId(),
                         Map.of(crafter.id(), craft.ingredientsOf(crafter.id()).items(),
                                 client.id(), craft.ingredientsOf(client.id()).items()), client.id(),
                         craft.isSigned())));
                 if (wasAttempted(done.get())) {
-                    pay(craft, CraftPayment.ALWAYS);
+                    room.pay(craft, CraftPayment.ALWAYS);
                 }
-                if (hasSucceeded(done.get())) {
-                    pay(craft, CraftPayment.ON_SUCCESS);
+                if (JointCraftRoom.hasSucceeded(done.get())) {
+                    room.pay(craft, CraftPayment.ON_SUCCESS);
                 }
             });
         }
-        return new Worked(done.get(), crafter, client);
-    }
-
-    private boolean stillOwns(JointCraft craft, CharacterId side) {
-        return inventories.kamasOf(side)
-                .filter(kamas -> craft.everythingFrom(side).isCoveredBy(inventories.of(side), kamas))
-                .isPresent();
+        return new JointCraftRoom.Worked(done.get(), crafter, client);
     }
 
     private static boolean wasAttempted(Workshops.Outcome outcome) {
@@ -542,50 +539,6 @@ public final class JointCraftService implements JointCraftUseCase {
         };
     }
 
-    private static boolean hasSucceeded(Workshops.Outcome outcome) {
-        return outcome instanceof Workshops.Outcome.Crafted
-                || outcome instanceof Workshops.Outcome.Forged forged
-                        && forged.outcome() != Forgemagic.Outcome.FAILURE;
-    }
-
-    private void pay(JointCraft craft, CraftPayment payment) {
-        TradeOffer due = craft.payment(payment);
-        if (!due.items().isEmpty()) {
-            exchanges.receive(craft.crafter(),
-                    exchanges.handOver(craft.client(), inventories.of(craft.client()), due));
-        }
-        if (due.kamas() > 0) {
-            inventories.setKamas(craft.client(), inventories.kamasOf(craft.client()).orElseThrow().minus(due.kamas()));
-            inventories.setKamas(craft.crafter(), inventories.kamasOf(craft.crafter()).orElseThrow().plus(due.kamas()));
-        }
-    }
-
-    private void report(JointCraft craft, Worked worked) {
-        Workshops.Outcome outcome = worked.outcome();
-        PlayerCharacter crafter = worked.crafter();
-        PlayerCharacter client = worked.client();
-        if (outcome instanceof Workshops.Outcome.Forged forged) {
-            notifyBoth(craft, new GameNotification.ForgemagicApplied(forged.outcome(), forged.lostPower()));
-        }
-        if (hasSucceeded(outcome)) {
-            Item item = switch (outcome) {
-                case Workshops.Outcome.Crafted crafted -> crafted.item();
-                case Workshops.Outcome.Forged forged -> forged.item();
-                default -> throw new IllegalStateException("Nothing was crafted: " + outcome);
-            };
-            tell(crafter.id(), new JointCraftEvent.Succeeded(item, client.name(), true));
-            tell(client.id(), new JointCraftEvent.Succeeded(item, crafter.name(), false));
-            return;
-        }
-        notifyBoth(craft, switch (outcome) {
-            case Workshops.Outcome.Failed failed ->
-                    new GameNotification.CraftEnded(GameNotification.CraftResult.FAILED, failed.templateId());
-            case Workshops.Outcome.Forged forged -> new GameNotification.CraftEnded(
-                    GameNotification.CraftResult.FAILED, forged.item().template().id());
-            default -> new GameNotification.CraftEnded(GameNotification.CraftResult.NO_RECIPE, 0);
-        });
-    }
-
     private Optional<JointCraft> openCraftOf(CharacterId characterId) {
         return exchanges.activityOf(characterId, JointCraft.class).filter(JointCraft::isOpen);
     }
@@ -593,22 +546,5 @@ public final class JointCraftService implements JointCraftUseCase {
     private Optional<Item> itemOf(CharacterId characterId, long itemId) {
         return itemId <= 0 ? Optional.empty()
                 : inventories.of(characterId).find(new ItemId(itemId)).filter(item -> !item.isEquipped());
-    }
-
-    private void tell(CharacterId characterId, JointCraftEvent event) {
-        notify(characterId, new GameNotification.JointCraftChanged(event));
-    }
-
-    private void tellBoth(JointCraft craft, JointCraftEvent event) {
-        notifyBoth(craft, new GameNotification.JointCraftChanged(event));
-    }
-
-    private void notifyBoth(JointCraft craft, GameNotification notification) {
-        notify(craft.crafter(), notification);
-        notify(craft.client(), notification);
-    }
-
-    private void notify(CharacterId characterId, GameNotification notification) {
-        presence.find(characterId).ifPresent(player -> player.connection().notify(notification));
     }
 }

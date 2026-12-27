@@ -117,8 +117,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   ingrédients, dans les cases de l'artisan. Le client reçoit l'objet et paie en objets ou en kamas, dans tous les cas
   ou seulement en cas de réussite. Le client choisit
   combien d'objets il commande, chacun avec son paiement ; l'artisan signe en cochant une case, avec une de ses runes.
-  Vaut aussi pour la forgemagie. Le livre posé dans chaque atelier liste les artisans en mode public, avec leur niveau,
+  Le livre posé dans chaque atelier liste les artisans en mode public, avec leur niveau,
   leur position et leurs conditions (payant, gratuit en cas d'échec, sans ressources, nombre minimal d'ingrédients).
+- Forgemagie à deux : le client confie un sac d'objets et de runes au forgemage, fixe son paiement et valide. L'artisan
+  pose alors un objet et des runes de ce sac sur l'établi, les fusionne une fois ou à la suite, et peut signer avec ses
+  runes. Tout reste au client, qui peut rouvrir son sac à tout moment ; le paiement est dû une seule fois, à la première
+  tentative. Nous avons choisi cette règle : celle du Retro n'est pas publique.
 - Forgemagie (15 ateliers, 48 runes, 12 potions) : l'atelier de forgemagie améliore un objet de son type avec une
   rune ou une potion, une de chaque par tentative. Chaque point d'effet a un poids (celui de la plus petite rune de
   l'effet : 1 pour la force, 1/3 pour la vitalité, 100 pour un PA…). La chance de réussite d'une rune est celle

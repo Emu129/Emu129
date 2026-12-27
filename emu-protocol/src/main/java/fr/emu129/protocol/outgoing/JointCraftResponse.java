@@ -147,6 +147,23 @@ public sealed interface JointCraftResponse extends ServerMessage {
         }
     }
 
+    /**
+     * EF validé|sac|objet;rune;nombre de runes : la forgemagie à deux, en entier. Le sac s'écrit comme un inventaire, et
+     * les places vides de l'établi valent 0.
+     */
+    record Forge(boolean locked, List<ItemView> bag, long forgedId, long runeId, int runes)
+            implements JointCraftResponse {
+        public Forge {
+            bag = List.copyOf(bag);
+        }
+
+        @Override
+        public String encode() {
+            return "EF" + (locked ? 1 : 0) + '|' + ItemView.encodeAll(bag) + '|' + forgedId + ';' + runeId + ';'
+                    + runes;
+        }
+    }
+
     /** ErKO+objet|1|modèle|effets : l'objet obtenu, que le client range dans son sac. */
     record Result(ItemView item) implements JointCraftResponse {
         public Result {

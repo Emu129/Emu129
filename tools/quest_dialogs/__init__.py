@@ -124,6 +124,7 @@ CREATE TABLE quest_jobs (
 );
 """),
     'last_quests': (('last_quests',), "La faux Maudite et les recrues de Snori Nairb (EMU129-170)", ''),
+    'lost_quests': (('lost_quests',), "Quêtes d'Amakna, d'Astrub et d'Otomaï absentes de la base (EMU129-201)", ''),
 }
 
 

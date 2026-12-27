@@ -8,6 +8,8 @@ placements = []                 # (carte, cellule ou vide, PNJ, orientation)
 objective_maps = defaultdict(list)
 objective_changes = {}          # objectif : colonnes changées
 step_items = defaultdict(list)  # étape : objets donnés en plus par sa récompense
+barters = []  # (PNJ, objet, nombre, objets demandés)
+withdrawals = []  # (PNJ, carte)
 drops = []                      # (monstre, objet, quête en cours ou vide, chances sur 100)
 sales = []
 new_quests, new_steps, new_objectives = [], [], []
@@ -125,6 +127,11 @@ def place(npc, map_id, cell=None, orientation=1):
     placements.append((map_id, cell, npc, orientation))
 
 
+def withdraw(npc, map_id):
+    """Le PNJ n'est plus sur cette carte."""
+    withdrawals.append((npc, map_id))
+
+
 def npc(npc_id, name, gfx, gender=0, greeting=None):
     """PNJ que le client nomme mais dont la base n'a pas l'allure."""
     new_npcs.append((npc_id, name, gfx, gender, greeting))
@@ -178,6 +185,11 @@ def step_gives(step, *items):
 def sell(npc, *items):
     """Objets ajoutés à la boutique du PNJ."""
     sales.extend((npc, item) for item in items)
+
+
+def barter(npc, item, cost, quantity=1):
+    """Ce que le PNJ échange contre ces objets : cost = [(objet, quantité)]."""
+    barters.append((npc, item, quantity, tuple(cost)))
 
 
 def drop(monster, item, quest=None, percent=100):

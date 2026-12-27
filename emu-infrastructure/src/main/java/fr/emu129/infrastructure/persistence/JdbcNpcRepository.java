@@ -170,6 +170,13 @@ public final class JdbcNpcRepository implements NpcRepository {
                 id));
         actions.addAll(jdbc.query("SELECT step_id FROM dialog_answer_quest_steps WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.MoveToStep(row.getInt("step_id")), id));
+        // Un objectif de l'étape où la réponse vient de mener la quête.
+        actions.addAll(jdbc.query("""
+                SELECT o.id FROM dialog_answer_quest_steps s
+                JOIN dialog_answer_quests q ON q.answer_id = s.answer_id AND q.action = 'COMPLETE_OBJECTIVE'
+                JOIN quest_objectives o ON o.id = q.objective_id AND o.step_id = s.step_id
+                WHERE s.answer_id = ? ORDER BY q.position""",
+                (row, rowNumber) -> new AnswerAction.CompleteObjective(row.getInt("id")), id));
         List<SummonedMonster> summoned = new ArrayList<>(jdbc.query("""
                 SELECT monster_id, grade FROM dialog_answer_fights WHERE answer_id = ? ORDER BY position""",
                 (row, rowNumber) -> new SummonedMonster(row.getInt("monster_id"), row.getInt("grade")), id));

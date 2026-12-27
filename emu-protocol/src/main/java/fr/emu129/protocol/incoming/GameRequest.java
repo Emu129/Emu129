@@ -308,6 +308,10 @@ public sealed interface GameRequest extends ClientMessage {
     record ItemDestruction(long itemId, int quantity) implements GameRequest {
     }
 
+    /** OD : poser des exemplaires d'un objet du sac au sol. */
+    record ItemDrop(long itemId, int quantity) implements GameRequest {
+    }
+
     /**
      * OU id[|cible[|cellule[|quantité]]] : utiliser un objet du sac, sur soi, sur un autre joueur ou sur une cellule
      * visée (fée d'artifice), une ou plusieurs fois de suite (Dofus Retro).

@@ -181,6 +181,7 @@ class GameSessionTest {
     private int wornTitle;
     private Optional<EquipmentSet> equipmentSet = Optional.empty();
     private final Map<Integer, ItemShortcut> itemShortcuts = new TreeMap<>();
+    private final FakeGroundItems groundItems = new FakeGroundItems();
     private final FakeHouses houses = new FakeHouses();
     private final FakeMarriages marriages = new FakeMarriages();
     private final FakeMerchants merchants = new FakeMerchants();
@@ -443,6 +444,7 @@ class GameSessionTest {
                         return new InventoryResult.Done();
                     }
                 },
+                groundItems,
                 new ManageLivingItemsUseCase() {
                     @Override
                     public InventoryResult feed(CharacterId characterId, long itemId, long foodId) {
@@ -1678,6 +1680,14 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("OAE");
         session.onMessage("Od97|1");
         assertThat(sink.last()).as("a favorite is not destroyed").isEqualTo("Im1900");
+        session.onMessage("OD12|2");
+        assertThat(groundItems.dropped).containsExactly("12x2");
+        groundItems.dropping = new InventoryResult.Refused(InventoryResult.Reason.NO_ROOM_ON_GROUND);
+        session.onMessage("OD12|2");
+        assertThat(sink.last()).isEqualTo("ODEF");
+        groundItems.dropping = new InventoryResult.Refused(InventoryResult.Reason.NOT_DROPPABLE);
+        session.onMessage("OD12|2");
+        assertThat(sink.last()).isEqualTo("ODEE");
         session.onMessage("Ol12,1");
         session.onMessage("ET2|9");
         session.onMessage("OU77|||4");

@@ -162,7 +162,8 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "bar position is not a number"));
             case "OM" -> parseItemMove(raw, body);
             case "Or" -> parseItemShortcut(raw, body);
-            case "Od" -> parseItemDestruction(raw, body);
+            case "OD" -> parseItemQuantity(raw, body, GameRequest.ItemDrop::new);
+            case "Od" -> parseItemQuantity(raw, body, GameRequest.ItemDestruction::new);
             case "Ol" -> parseItemFavorite(raw, body);
             case "ET" -> parseTransferAll(raw, body);
             case "OU" -> parseItemUse(raw, body);
@@ -307,8 +308,9 @@ public final class GameMessageParser {
         return new ClientMessage.Malformed(raw, "expected Aposition;item, Mposition;position or Rposition");
     }
 
-    /** Od id|quantité. */
-    private static ClientMessage parseItemDestruction(String raw, String body) {
+    /** Od id|quantité (détruire) ou OD id|quantité (poser au sol). */
+    private static ClientMessage parseItemQuantity(String raw, String body,
+                                                   BiFunction<Long, Integer, GameRequest> request) {
         String[] fields = body.split("\\|");
         if (fields.length != 2) {
             return new ClientMessage.Malformed(raw, "expected id|quantity");
@@ -316,7 +318,7 @@ public final class GameMessageParser {
         Optional<Long> id = Numbers.parseLong(fields[0]);
         Optional<Integer> quantity = Numbers.parseInt(fields[1]);
         return id.isPresent() && quantity.isPresent()
-                ? new GameRequest.ItemDestruction(id.get(), quantity.get())
+                ? request.apply(id.get(), quantity.get())
                 : new ClientMessage.Malformed(raw, "id and quantity must be numbers");
     }
 

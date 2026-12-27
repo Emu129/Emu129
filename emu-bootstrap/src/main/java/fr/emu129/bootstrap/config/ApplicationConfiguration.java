@@ -135,6 +135,7 @@ import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.EquipmentSetsService;
 import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.item.GroundItemsService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ItemShortcutsService;
 import fr.emu129.application.service.item.LivingItemsService;
@@ -655,6 +656,13 @@ class ApplicationConfiguration {
         Boosts boosts = new Boosts(inventories);
         fights.onFightFought(boosts::fightFought);
         return boosts;
+    }
+
+    @Bean
+    GroundItemsService groundItemsService(PresenceRegistry presence, Inventories inventories, MapRepository maps,
+                                          TeleporterRepository teleporters, LaidObjectRepository laidObjects,
+                                          HouseRepository houses, FightScheduler scheduler) {
+        return new GroundItemsService(presence, inventories, maps, teleporters, laidObjects, houses, scheduler);
     }
 
     /** Les familiers dévorent l'âme des monstres vaincus, et souffrent des défaites. */

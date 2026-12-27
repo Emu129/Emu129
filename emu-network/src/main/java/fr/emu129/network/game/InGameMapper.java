@@ -39,6 +39,7 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.guild.TaxCollector;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.GroundItem;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
@@ -556,5 +557,11 @@ final class InGameMapper {
             case ERROR -> 1;
             case SUCCESS -> 2;
         };
+    }
+
+    static InGameResponse.GroundItemsShown toGroundItems(List<GroundItem> items) {
+        return new InGameResponse.GroundItemsShown(items.stream()
+                .map(item -> new InGameResponse.GroundItemsShown.GroundItemView(item.cellId(), item.template().id()))
+                .toList());
     }
 }

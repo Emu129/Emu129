@@ -43,6 +43,12 @@ public sealed interface InventoryResult {
         /** Le familier ne mange pas de cette ressource. */
         PET_DISLIKES_FOOD,
         /** L'objet est marqué comme favori : il ne se détruit pas. */
-        FAVORITE_ITEM
+        FAVORITE_ITEM,
+        /** Lié à son propriétaire, ou objet de quête : il ne se pose pas au sol. */
+        NOT_DROPPABLE,
+        /** Aucune cellule libre autour du personnage pour poser l'objet. */
+        NO_ROOM_ON_GROUND,
+        /** Trop lourd pour ce que le personnage peut encore porter. */
+        INVENTORY_FULL
     }
 }

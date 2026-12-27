@@ -20,11 +20,12 @@ import fr.emu129.domain.quest.QuestProgress;
 
 /**
  * Commandes de la console sur les quêtes d'un personnage (toi par défaut, sinon par son nom, en jeu ou non) :
- * voir ses quêtes, en commencer une, en effacer une pour la refaire (recette).
+ * voir ses quêtes, en commencer une, finir une étape, en effacer une pour la refaire (recette).
  */
 public final class QuestCommands {
 
     static final String QUEST_USAGE = "Usage : QUEST <quête> [personnage]";
+    static final String NEXT_USAGE = "Usage : QUESTNEXT <quête> [personnage]";
     static final String UNQUEST_USAGE = "Usage : UNQUEST <quête> [personnage]";
 
     private final Quests quests;
@@ -84,6 +85,27 @@ public final class QuestCommands {
         return quests.start(target.get().id(), questId.get())
                 ? success(name + " commence la quête " + questId.get() + ".")
                 : error("Aucune quête numéro " + questId.get() + ".");
+    }
+
+    /** QUESTNEXT &lt;quête&gt; [personnage] : finir l'étape en cours et recevoir sa récompense. */
+    ConsoleReply finishStep(OnlinePlayer admin, List<String> arguments) {
+        Optional<Integer> questId = arguments.isEmpty() || arguments.size() > 2 ? Optional.empty()
+                : number(arguments.getFirst());
+        if (questId.isEmpty()) {
+            return error(NEXT_USAGE);
+        }
+        List<String> rest = arguments.subList(1, arguments.size());
+        Optional<PlayerCharacter> target = target(admin, rest);
+        if (target.isEmpty()) {
+            return notFound(rest.getFirst());
+        }
+        String name = target.get().name().value();
+        if (!quests.finishStep(target.get().id(), questId.get())) {
+            return error(name + " n'a pas la quête " + questId.get() + " en cours.");
+        }
+        QuestProgress progress = quests.find(target.get().id(), questId.get()).orElseThrow();
+        return success(progress.finished() ? name + " a terminé la quête " + questId.get() + "."
+                : name + " passe à l'étape " + progress.stepId() + " de la quête " + questId.get() + ".");
     }
 
     /** UNQUEST &lt;quête&gt; [personnage] : l'effacer, pour la refaire depuis le début. */

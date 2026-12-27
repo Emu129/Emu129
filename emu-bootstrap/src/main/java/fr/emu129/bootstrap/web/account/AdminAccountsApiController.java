@@ -1,8 +1,5 @@
 package fr.emu129.bootstrap.web.account;
 
-import java.util.Optional;
-import java.util.function.Function;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +13,6 @@ import fr.emu129.application.port.in.account.AccountUpdateResult;
 import fr.emu129.application.port.in.account.AdministerAccountsUseCase;
 import fr.emu129.application.port.in.account.CreateAccountResult;
 import fr.emu129.application.port.in.account.NewAccountCommand;
-import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -27,11 +23,13 @@ import jakarta.servlet.http.HttpServletRequest;
 class AdminAccountsApiController {
 
     private final AdministerAccountsUseCase administer;
+    private final GameMasterGuard guard;
     private final CurrentAccount currentAccount;
     private final WebSessions sessions;
 
-    AdminAccountsApiController(AdministerAccountsUseCase administer, CurrentAccount currentAccount,
-                               WebSessions sessions) {
+    AdminAccountsApiController(AdministerAccountsUseCase administer, GameMasterGuard guard,
+                               CurrentAccount currentAccount, WebSessions sessions) {
+        this.guard = guard;
         this.administer = administer;
         this.currentAccount = currentAccount;
         this.sessions = sessions;
@@ -56,7 +54,7 @@ class AdminAccountsApiController {
 
     @GetMapping
     ResponseEntity<Object> list(HttpServletRequest request) {
-        return guarded(request, gameMaster -> ResponseEntity.ok(administer.list().stream()
+        return guard.guarded(request, gameMaster -> ResponseEntity.ok(administer.list().stream()
                 .map(summary -> new AccountRow(summary.account().id().value(), summary.account().username().value(),
                         summary.account().nickname(), summary.account().gameMasterLevel(), summary.account().banned(),
                         summary.characterCount()))
@@ -65,7 +63,7 @@ class AdminAccountsApiController {
 
     @PostMapping
     ResponseEntity<Object> create(@RequestBody NewAccount account, HttpServletRequest request) {
-        return guarded(request, gameMaster -> switch (administer.create(new NewAccountCommand(account.username(),
+        return guard.guarded(request, gameMaster -> switch (administer.create(new NewAccountCommand(account.username(),
                 account.password(), account.nickname(), account.secretQuestion(), account.secretAnswer(),
                 account.gameMasterLevel() == null ? 0 : account.gameMasterLevel()))) {
             case CreateAccountResult.Created created -> ResponseEntity.status(HttpStatus.CREATED)
@@ -84,7 +82,7 @@ class AdminAccountsApiController {
     @PostMapping("/{id:[1-9]\\d{0,17}}/password")
     ResponseEntity<Object> resetPassword(@PathVariable long id, @RequestBody PasswordReset reset,
                                          HttpServletRequest request) {
-        return guarded(request, gameMaster -> {
+        return guard.guarded(request, gameMaster -> {
             AccountId target = new AccountId(id);
             AccountUpdateResult result = administer.resetPassword(target, reset.password());
             if (result instanceof AccountUpdateResult.Updated) {
@@ -97,7 +95,7 @@ class AdminAccountsApiController {
     @PostMapping("/{id:[1-9]\\d{0,17}}/banned")
     ResponseEntity<Object> setBanned(@PathVariable long id, @RequestBody BanChange change,
                                      HttpServletRequest request) {
-        return guarded(request, gameMaster -> {
+        return guard.guarded(request, gameMaster -> {
             AccountId target = new AccountId(id);
             boolean banned = Boolean.TRUE.equals(change.banned());
             AccountUpdateResult result = administer.setBanned(gameMaster.id(), target, banned);
@@ -111,19 +109,7 @@ class AdminAccountsApiController {
     @PostMapping("/{id:[1-9]\\d{0,17}}/game-master-level")
     ResponseEntity<Object> setGameMasterLevel(@PathVariable long id, @RequestBody LevelChange change,
                                               HttpServletRequest request) {
-        return guarded(request, gameMaster -> ApiErrors.of(administer.setGameMasterLevel(gameMaster.id(),
+        return guard.guarded(request, gameMaster -> ApiErrors.of(administer.setGameMasterLevel(gameMaster.id(),
                 new AccountId(id), change.level() == null ? -1 : change.level())));
-    }
-
-    private ResponseEntity<Object> guarded(HttpServletRequest request,
-                                           Function<Account, ResponseEntity<Object>> action) {
-        Optional<Account> account = currentAccount.resolve(request);
-        if (account.isEmpty()) {
-            return ApiErrors.unauthorized();
-        }
-        if (!account.get().isGameMaster()) {
-            return ApiErrors.forbidden();
-        }
-        return action.apply(account.get());
     }
 }

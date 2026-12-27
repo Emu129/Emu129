@@ -18,8 +18,18 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.Progress;
 
 /** L'API des comptes du site, sur l'application assemblée et en vrai HTTP. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -43,6 +53,9 @@ class AccountApiTest {
 
     @Autowired
     private AccountRepository accounts;
+
+    @Autowired
+    private CharacterRepository characters;
 
     @Autowired
     private PasswordHasher passwordHasher;
@@ -161,5 +174,57 @@ class AccountApiTest {
         return browser().send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Authorization", "Bearer " + key)
                 .method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private long character(String name) {
+        return characters.add(new CharacterDraft(accounts.findByUsername(new Username("admin")).orElseThrow().id(),
+                new CharacterName(name), Breed.IOP, Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT,
+                Kamas.ZERO, new MapPosition(7411, 311))).id().value();
+    }
+
+    @Test
+    void aGameMasterManagesGuildsAndCharacters() throws Exception {
+        assertThat(send(browser(), "GET", "/api/admin/guilds", null).statusCode()).isEqualTo(401);
+        assertThat(send(browser(), "GET", "/api/admin/characters", null).statusCode()).isEqualTo(401);
+        HttpClient admin = browser();
+        send(admin, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        long leader = character("Fondateur");
+        long recruit = character("Recrue");
+
+        assertThat(send(admin, "POST", "/api/admin/guilds", "{\"name\":\"Les Bouftous\",\"leader\":\"personne\"}")
+                .body()).contains("character_not_found");
+        assertThat(send(admin, "POST", "/api/admin/guilds",
+                "{\"name\":\"Les Bouftous\",\"leader\":\"fondateur\"}").statusCode()).isEqualTo(204);
+        String created = send(admin, "GET", "/api/admin/guilds", null).body();
+        assertThat(created).contains("\"name\":\"Les Bouftous\"").contains("\"leader\":true");
+        String guild = "/api/admin/guilds/" + created.replaceAll("^\\[\\{\"id\":(\\d+).*$", "$1");
+
+        assertThat(send(admin, "POST", guild + "/members", "{\"character\":\"Recrue\"}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", "/api/admin/guilds/members/" + leader + "/rank", "{\"rank\":3}").body())
+                .contains("leader_stays");
+        assertThat(send(admin, "POST", "/api/admin/guilds/members/" + recruit + "/rank", "{\"rank\":3}")
+                .statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", "/api/admin/guilds/members/" + recruit + "/rights", "{\"all\":true}")
+                .statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", guild + "/level", "{\"level\":20}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", guild + "/size-waiver", "{\"waived\":true}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", guild + "/name", "{\"name\":\"Les Larves\"}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/admin/guilds", null).body()).contains("\"name\":\"Les Larves\"")
+                .contains("\"level\":20").contains("\"sizeWaived\":true")
+                .contains("\"rank\":3,\"leader\":false,\"allRights\":true");
+
+        String character = "/api/admin/characters/" + recruit;
+        assertThat(send(admin, "POST", character + "/grade", "{\"grade\":4}").body()).contains("neutral");
+        assertThat(send(admin, "POST", character + "/alignment", "{\"alignment\":9}").statusCode()).isEqualTo(400);
+        assertThat(send(admin, "POST", character + "/alignment", "{\"alignment\":1}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", character + "/grade", "{\"grade\":4}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", character + "/level", "{\"level\":60}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/admin/characters", null).body()).contains(
+                "\"level\":60,\"alignment\":1,\"grade\":4,\"honour\":3000,\"guild\":\"Les Larves\"");
+
+        assertThat(send(admin, "DELETE", "/api/admin/guilds/members/" + leader, null).statusCode()).isEqualTo(204);
+        assertThat(send(admin, "DELETE", guild, null).statusCode()).isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/admin/guilds", null).body()).isEqualTo("[]");
+        assertThat(send(admin, "DELETE", guild, null).statusCode()).isEqualTo(404);
     }
 }

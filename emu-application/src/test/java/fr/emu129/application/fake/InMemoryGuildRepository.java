@@ -27,6 +27,11 @@ public final class InMemoryGuildRepository implements GuildRepository {
     }
 
     @Override
+    public List<Guild> findAll() {
+        return guilds.values().stream().sorted(Comparator.comparingLong(guild -> guild.id().value())).toList();
+    }
+
+    @Override
     public Optional<Guild> findByName(String name) {
         return guilds.values().stream().filter(guild -> guild.name().value().equalsIgnoreCase(name)).findFirst();
     }

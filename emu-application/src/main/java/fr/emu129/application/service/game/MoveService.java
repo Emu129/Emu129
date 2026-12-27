@@ -38,6 +38,7 @@ public final class MoveService implements MoveUseCase {
     private final Inventories inventories;
     private final MapTransfer transfer;
     private final Lives lives;
+    private Passages passages = (characterId, from, to) -> true;
     private Consumer<CharacterId> mapChangeListener = characterId -> { };
 
     public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
@@ -51,6 +52,18 @@ public final class MoveService implements MoveUseCase {
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.transfer = new MapTransfer(presence, characters, events);
         this.lives = Objects.requireNonNull(lives, "lives");
+    }
+
+    /** Des passages qui ne sont pas ouverts à tous. */
+    @FunctionalInterface
+    public interface Passages {
+
+        /** Faux si ce passage lui est fermé ; le joueur sait alors pourquoi. */
+        boolean mayPass(CharacterId characterId, MapPosition from, MapPosition to);
+    }
+
+    public void guardPassagesWith(Passages guard) {
+        this.passages = Objects.requireNonNull(guard, "guard");
     }
 
     /** Prévient listener quand un personnage change de carte en marchant. */
@@ -99,7 +112,9 @@ public final class MoveService implements MoveUseCase {
 
         Optional<Teleporter> teleporter = teleporters.findAt(arrived.character().position());
         Optional<GameMap> destinationMap = teleporter.flatMap(target -> maps.findById(target.destination().mapId()));
-        if (teleporter.isPresent() && destinationMap.isPresent() && payTolls(arrived, teleporter.get())) {
+        if (teleporter.isPresent() && destinationMap.isPresent()
+                && passages.mayPass(characterId, teleporter.get().location(), teleporter.get().destination())
+                && payTolls(arrived, teleporter.get())) {
             transfer.transfer(arrived, destinationMap.get(), teleporter.get().destination());
             mapChangeListener.accept(characterId);
             return new MovementResult.ChangedMap(destinationMap.get(), teleporter.get().destination().cellId());

@@ -30,6 +30,7 @@ import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.exchange.MountBagUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.fight.WatchFightUseCase;
+import fr.emu129.application.port.in.conquest.ConquestUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
@@ -99,7 +100,7 @@ class NetworkConfiguration {
                           AchievementsUseCase achievements, MountBagUseCase mountBags,
                           WatchFightUseCase watchFights, ReadDocumentUseCase documents,
                           GuildUseCase guilds, TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings,
-                          HouseUseCase houses, MarriageUseCase marriages) {
+                          HouseUseCase houses, MarriageUseCase marriages, ConquestUseCase conquest) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
@@ -108,7 +109,7 @@ class NetworkConfiguration {
                 dropItems, livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
                 jointCrafts, jointForges, achievements, mountBags, watchFights, documents, guilds,
-                taxCollectors, showWings, houses, marriages);
+                taxCollectors, showWings, houses, marriages, conquest);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

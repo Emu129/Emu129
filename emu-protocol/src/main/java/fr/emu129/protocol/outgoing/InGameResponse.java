@@ -1165,8 +1165,8 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
-    /** GA;909 : un joueur attaque un percepteur de la carte. */
-    record TaxCollectorAttacked(long attackerId, long targetId) implements InGameResponse {
+    /** GA;909 : un joueur attaque un percepteur ou un prisme de la carte. */
+    record DefendedActorAttacked(long attackerId, long targetId) implements InGameResponse {
         @Override
         public String encode() {
             return "GA;909;" + attackerId + ';' + targetId;

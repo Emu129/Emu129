@@ -24,6 +24,11 @@ public enum Alignment {
         return Arrays.stream(values()).filter(alignment -> alignment.id == id).findFirst();
     }
 
+    /** Bonta et Brâkmar se disputent les prismes et leurs zones ; ni les neutres, ni les mercenaires. */
+    public boolean isCity() {
+        return this == BONTA || this == BRAKMAR;
+    }
+
     /** Bonta, Brâkmar et les mercenaires ont des grades et des ailes ; pas les neutres. */
     public boolean hasGrades() {
         return this != NEUTRAL;

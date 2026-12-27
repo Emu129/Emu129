@@ -289,7 +289,13 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.PetResurrectionOpened(opened.npcActorId()));
             case GameNotification.TaxCollectorAppeared appeared -> sink.send(new InGameResponse.ActorsAdded(List.of(
                     TaxCollectorMapper.toActor(appeared.collector(), appeared.guild(), appeared.level()))));
-            case GameNotification.TaxCollectorAggressed aggressed -> sink.send(new InGameResponse.TaxCollectorAttacked(
+            case GameNotification.PrismAppeared appeared ->
+                    sink.send(new InGameResponse.ActorsAdded(List.of(ConquestMapper.toActor(appeared.prism()))));
+            case GameNotification.PrismAggressed aggressed -> sink.send(new InGameResponse.DefendedActorAttacked(
+                    aggressed.attackerId().value(), aggressed.prism().id().actorId()));
+            case GameNotification.ConquestChanged changed ->
+                    ConquestMapper.toMessages(changed.event()).forEach(sink::send);
+            case GameNotification.TaxCollectorAggressed aggressed -> sink.send(new InGameResponse.DefendedActorAttacked(
                     aggressed.attackerId().value(), aggressed.targetId().actorId()));
             case GameNotification.MerchantAppeared appeared ->
                     sink.send(new InGameResponse.ActorsAdded(List.of(InGameMapper.toMerchant(appeared.merchant()))));

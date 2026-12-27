@@ -45,6 +45,7 @@ public final class MapPopulations {
     private final MapPopulator populator;
     private final Clock clock;
     private final Map<Integer, MapPopulation> populations = new ConcurrentHashMap<>();
+    private volatile Substitution substitution = (mapId, monsterId) -> monsterId;
 
     public MapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
                           MapPopulator populator) {
@@ -58,6 +59,29 @@ public final class MapPopulations {
         this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
         this.populator = Objects.requireNonNull(populator, "populator");
         this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    /** Des monstres qui changent selon la carte où ils apparaissent. */
+    @FunctionalInterface
+    public interface Substitution {
+
+        /** Le monstre qui apparaît sur cette carte à la place de celui-ci. */
+        int monsterOn(int mapId, int monsterId);
+    }
+
+    public void replaceMonstersWith(Substitution chosen) {
+        this.substitution = Objects.requireNonNull(chosen, "chosen");
+    }
+
+    private Optional<MapMonsterRules> rulesOf(int mapId) {
+        return monsters.findRules(mapId).map(rules -> rules.withPool(rules.pool().stream()
+                .map(monster -> new MonsterGrade(substitution.monsterOn(mapId, monster.monsterId()), monster.level()))
+                .toList()));
+    }
+
+    /** Cartes déjà peuplées. */
+    public Set<Integer> populatedMaps() {
+        return Set.copyOf(populations.keySet());
     }
 
     /** Bonus en pour cent des étoiles du groupe, à cet instant. */
@@ -185,7 +209,7 @@ public final class MapPopulations {
         if (defeated.temporary()) {
             return Optional.empty();
         }
-        Optional<MapMonsterRules> rules = monsters.findRules(map.id()).filter(found -> !found.spawnsNothing());
+        Optional<MapMonsterRules> rules = rulesOf(map.id()).filter(found -> !found.spawnsNothing());
         if (rules.isEmpty()) {
             return Optional.of(returnGroup(map, defeated.withSpawnedAt(clock.instant())));
         }
@@ -224,7 +248,7 @@ public final class MapPopulations {
 
     private MapPopulation populate(GameMap map) {
         List<NpcSpawn> spawns = npcs.findSpawnsOn(map.id());
-        Optional<MapMonsterRules> rules = monsters.findRules(map.id());
+        Optional<MapMonsterRules> rules = rulesOf(map.id());
         List<FixedMonsterGroup> fixedGroups = monsters.findFixedGroups(map.id());
         Set<Integer> monsterIds = Stream.concat(
                         rules.stream().flatMap(found -> found.pool().stream()).map(MonsterGrade::monsterId),

@@ -180,6 +180,9 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 case "FORGET_JOB" -> new UseAction.ForgetJob(first);
                 case "CHANGE_LOOK" -> new UseAction.ChangeLook(first);
                 case "RETURN_HOME" -> new UseAction.ReturnHome();
+                case "PLACE_PRISM" -> new UseAction.PlacePrism();
+                case "RETURN_TO_PRISM" -> new UseAction.ReturnToPrism();
+                case "GO_TO_VILLAGE" -> new UseAction.GoToVillage(first);
                 case "GIVE_ITEM" -> new UseAction.GiveItem(first, second);
                 case "GAIN_JOB_EXPERIENCE" -> new UseAction.GainJobExperience(first, second);
                 case "LEARN_JOB" -> new UseAction.LearnJob(first);

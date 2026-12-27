@@ -43,7 +43,7 @@ final class RunningFight {
     private final Set<CharacterId> spectators = new LinkedHashSet<>();
     private boolean closedToSpectators;
     /** Attaque d'un percepteur ; nul pour les autres combats. */
-    private Siege siege;
+    private Siege<?> siege;
     /** Agression entre ennemis aux ailes déployées. */
     private boolean honourAtStake;
     /** Énergie que les vaincus perdent en plus de l'ordinaire. */
@@ -135,11 +135,11 @@ final class RunningFight {
         return trialAchievements.getOrDefault(trialNumber, 0);
     }
 
-    Optional<Siege> siege() {
+    Optional<Siege<?>> siege() {
         return Optional.ofNullable(siege);
     }
 
-    void besiege(Siege started) {
+    void besiege(Siege<?> started) {
         siege = started;
     }
 

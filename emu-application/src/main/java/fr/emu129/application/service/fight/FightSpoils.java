@@ -22,6 +22,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.character.Progressions;
+import fr.emu129.application.service.conquest.ZoneBonus;
 import fr.emu129.application.service.guild.GuildExperience;
 import fr.emu129.application.service.guild.TaxCollectorWatch;
 import fr.emu129.application.service.item.Gifts;
@@ -63,6 +64,7 @@ final class FightSpoils {
     private final List<Consumer<CharacterId>> duelListeners = new CopyOnWriteArrayList<>();
     private volatile BiPredicate<CharacterId, MonsterLoot.Drop> dropConditions = (character, drop) -> false;
     private volatile GuildExperience guildExperience = GuildExperience.NONE;
+    private volatile ZoneBonus zoneBonus = ZoneBonus.NONE;
     private volatile MountHunt mountHunt = MountHunt.NONE;
     private volatile SoulHunt soulHunt = SoulHunt.NONE;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
@@ -103,6 +105,11 @@ final class FightSpoils {
     /** @param sharing part de l'expérience des vainqueurs que prend leur guilde, avant leur dragodinde */
     void shareExperienceWith(GuildExperience sharing) {
         this.guildExperience = Objects.requireNonNull(sharing, "sharing");
+    }
+
+    /** @param bonus ce que la zone du combat ajoute à l'expérience et à la prospection de chaque vainqueur */
+    void enrichWith(ZoneBonus bonus) {
+        this.zoneBonus = Objects.requireNonNull(bonus, "bonus");
     }
 
     /** @param hunt la capture des dragodindes sauvages par les vainqueurs qui apprivoisent */
@@ -164,7 +171,8 @@ final class FightSpoils {
         Map<Integer, Integer> defeatedSpecies = remains.species();
         Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, remains.defeated(), remains.loot(),
                 EXPERIENCE_RATE, bonusOf(running),
-                (winner, drop) -> dropConditions.test(new CharacterId(winner.id()), drop), random);
+                (winner, drop) -> dropConditions.test(new CharacterId(winner.id()), drop),
+                winner -> zoneBonus.percentFor(new CharacterId(winner.id())), random);
         FightSteps.attempt("mount capture", () -> hunt(fight, winners, defeatedSpecies.keySet(), rewards));
         Map<Long, FightRewards.Reward> shown = new HashMap<>(rewards);
         rewards.forEach((fighterId, reward) -> FightSteps.attempt("reward of fighter " + fighterId, () -> {

@@ -920,7 +920,7 @@ class GameSessionTest {
                         allegiance = shown ? allegiance.showingWings() : allegiance.hidingWings();
                         return changes;
                     }
-                }, houses, marriages),
+                }, houses, marriages, new NoConquest()),
                 connections);
     }
 

@@ -603,12 +603,12 @@ class JdbcWorldRepositoriesTest {
 
     @Test
     void mostMonstersMetInTheWorldLeaveSomething() {
-        // Restent sans butin : fantômes, gardes, coeurs de village, cibles d'entraînement, protecteurs…
+        // Restent sans butin : fantômes, gardes, cibles d'entraînement, protecteurs…
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(75);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(71);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),
@@ -1422,7 +1422,7 @@ class JdbcWorldRepositoriesTest {
 
     @Test
     void placedMonstersCanAffordAtLeastOneOfTheirSpells() {
-        // Restent à part : Ecureuil Chenapan, Poutch Ingball (cible), Cochon de Farle, coeurs du village des Zoths.
+        // Restent à part : Ecureuil Chenapan, Poutch Ingball (cible), Cochon de Farle.
         assertThat(jdbc.queryForList("""
                 SELECT DISTINCT stats.monster_id FROM monster_grades stats
                 JOIN monster_grade_spells known ON known.monster_id = stats.monster_id AND known.grade = stats.grade
@@ -1431,7 +1431,7 @@ class JdbcWorldRepositoriesTest {
                    OR stats.monster_id IN (SELECT monster_id FROM fixed_monster_group_members)
                 GROUP BY stats.monster_id, stats.grade
                 HAVING MIN(spell.action_points) > stats.action_points""", Integer.class))
-                .containsExactlyInAnyOrder(395, 494, 603, 1109, 1110);
+                .containsExactlyInAnyOrder(395, 494, 603);
     }
 
     @Test

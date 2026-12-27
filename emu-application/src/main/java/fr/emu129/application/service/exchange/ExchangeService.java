@@ -319,6 +319,11 @@ public final class ExchangeService implements ExchangeUseCase {
         });
     }
 
+    /** Il est dans un échange ou devant un coffre : on ne peut pas l'emmener au combat. */
+    public synchronized boolean isExchanging(CharacterId characterId) {
+        return isBusy(characterId);
+    }
+
     // ------------------------------------------------- hôtels de vente et marchands (AuctionService, MerchantService)
 
     boolean isBusy(CharacterId characterId) {

@@ -269,6 +269,23 @@ public sealed interface UseAction {
         }
     }
 
+    /** Pose un prisme là où se tient le joueur : son camp prend la zone. */
+    record PlacePrism() implements UseAction {
+    }
+
+    /** Emmène au prisme de son camp le plus proche (Potion de rappel prismatique). */
+    record ReturnToPrism() implements UseAction {
+    }
+
+    /** Emmène dans un village de conquête, si son camp le tient. */
+    record GoToVillage(int subAreaId) implements UseAction {
+        public GoToVillage {
+            if (subAreaId <= 0) {
+                throw new IllegalArgumentException("Invalid village " + subAreaId);
+            }
+        }
+    }
+
     /** Une action dont la valeur est tirée dans une fourchette. */
     sealed interface Ranged permits RestoreLife, RestoreEnergy, GainExperience, GainCharacteristic,
             GainCharacteristicPoints, GainSpellPoints, GainKamas {

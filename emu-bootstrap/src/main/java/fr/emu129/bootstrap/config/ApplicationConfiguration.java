@@ -54,10 +54,12 @@ import fr.emu129.application.port.out.PhoenixStatueRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.RememberedLoginStore;
+import fr.emu129.application.port.out.PrismRepository;
 import fr.emu129.application.port.out.RestPlaceRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TaxCollectorRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.application.port.out.TerritoryRepository;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.port.out.UnitOfWork;
@@ -77,6 +79,7 @@ import fr.emu129.application.service.admin.AchievementCommands;
 import fr.emu129.application.service.admin.AllegianceCommands;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.admin.CombatCommands;
+import fr.emu129.application.service.admin.ConquestCommands;
 import fr.emu129.application.service.admin.ForgeCommands;
 import fr.emu129.application.service.admin.GuildCommands;
 import fr.emu129.application.service.admin.IdentityCommands;
@@ -106,6 +109,10 @@ import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.chat.ChatCommandService;
 import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.encyclopedia.EncyclopediaService;
+import fr.emu129.application.service.conquest.ConquestService;
+import fr.emu129.application.service.conquest.Dominion;
+import fr.emu129.application.service.conquest.VillageGates;
+import fr.emu129.application.service.conquest.VillageGuards;
 import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.exchange.HouseChests;
@@ -350,6 +357,32 @@ class ApplicationConfiguration {
     }
 
     @Bean
+    Dominion dominion(PrismRepository prisms, TerritoryRepository territories) {
+        return new Dominion(prisms, territories, Clock.systemUTC());
+    }
+
+    /** La conquête de territoire, et tout ce qu'elle change : combats, récoltes, passages, gardiens et objets. */
+    @Bean
+    ConquestService conquestService(PresenceRegistry presence, MapRepository maps, Dominion dominion,
+                                    Allegiances allegiances, FightService fights, Inventories inventories,
+                                    TeleportService teleport, FightScheduler scheduler, ExchangeService exchanges,
+                                    MapPopulations populations, MoveService moves, Consumables consumables,
+                                    UseInteractiveObjectService interactiveObjects) {
+        ConquestService created = new ConquestService(presence, maps, dominion,
+                new VillageGates(dominion, Clock.systemUTC()), allegiances, fights.prismSieges(), inventories,
+                teleport, scheduler, Clock.systemUTC(), exchanges::isExchanging);
+        fights.prismSieges().reportTo(created);
+        fights.onMonstersDefeated((winner, defeated) -> created.monstersDefeated(winner, defeated.keySet()));
+        fights.enrichWith(created);
+        interactiveObjects.enrichWith(created);
+        moves.guardPassagesWith(created::mayPass);
+        consumables.conquerWith(created);
+        populations.replaceMonstersWith(created::guardOn);
+        created.onVillageTaken(new VillageGuards(populations, maps, presence, dominion)::relieve);
+        return created;
+    }
+
+    @Bean
     GuildAdministration guildAdministration(GuildService service, GuildRepository guilds,
                                             CharacterRepository characters, UnitOfWork unitOfWork) {
         return new GuildAdministration(service, guilds, characters, unitOfWork);
@@ -428,7 +461,7 @@ class ApplicationConfiguration {
                                             MountService mounts, Jobs jobs, Quests quests, GuildService guilds,
                                             GuildAdministration guildAdministration, Allegiances allegiances,
                                             Achievements achievements, MerchantService merchants,
-                                            MerchantRepository stands, SoulArena souls) {
+                                            MerchantRepository stands, SoulArena souls, ConquestService conquest) {
         AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives, energies), Optional.of(fights),
@@ -443,6 +476,7 @@ class ApplicationConfiguration {
                 Optional.of(new AllegianceCommands(allegiances, progressions)));
         console.register(new GuildCommands(guilds, guildAdministration, progressions));
         console.register(new AchievementCommands(achievements, progressions));
+        console.register(new ConquestCommands(conquest));
         console.register(souls);
         console.register(new MerchantCommands(merchants, stands, progressions));
         return console;

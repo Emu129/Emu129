@@ -23,6 +23,7 @@ import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.conquest.ZoneBonus;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.job.Jobs;
@@ -78,6 +79,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     static final int NOVICE_LEVEL = 5;
     /** Au-delà, Incarnam n'est plus accessible par les statues. */
     static final int INCARNAM_MAX_LEVEL = 15;
+    private static final int PERCENT = 100;
 
     private final PresenceRegistry presence;
     private final MapRepository maps;
@@ -91,6 +93,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     private final MapPosition incarnam;
     private final Optional<Jobs> jobs;
     private final Optional<ExchangeUseCase> exchanges;
+    private volatile ZoneBonus zoneBonus = ZoneBonus.NONE;
     /** Objets qui ne sont pas pleins, par carte puis par cellule ; un objet absent est plein. */
     private final Map<Integer, Map<Integer, InteractiveObjectFrame>> frames = new ConcurrentHashMap<>();
 
@@ -195,6 +198,11 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
      * La ressource s'épuise pendant la récolte (plus longue aux bas niveaux), rapporte quelques exemplaires et
      * de l'expérience de métier, puis repousse trois minutes plus tard.
      */
+    /** La zone change ce que chacun y récolte, selon le camp qui la tient. */
+    public void enrichWith(ZoneBonus bonus) {
+        this.zoneBonus = Objects.requireNonNull(bonus, "bonus");
+    }
+
     private InteractionResult harvest(OnlinePlayer player, int cellId, int skillId, Jobs jobs) {
         if (jobs.catalog().skill(skillId).filter(skill -> !skill.isHarvest()).isPresent()) {
             return openWorkshop(player.character().id(), skillId);
@@ -220,7 +228,8 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
         }
         int level = job.get().level();
         int duration = skill.harvestMillisAt(level);
-        int quantity = random.nextInt(skill.minQuantityAt(level), skill.maxQuantityAt(level) + 1);
+        int gathered = random.nextInt(skill.minQuantityAt(level), skill.maxQuantityAt(level) + 1);
+        int quantity = Math.max(1, gathered + gathered * zoneBonus.percentFor(characterId) / PERCENT);
         notifyMap(mapId, new GameNotification.InteractiveObjectUsed(characterId, cellId, duration,
                 OptionalInt.empty()));
         notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTYING,

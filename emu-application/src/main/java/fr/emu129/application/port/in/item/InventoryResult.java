@@ -8,6 +8,10 @@ public sealed interface InventoryResult {
     record Done() implements InventoryResult {
     }
 
+    /** Le document s'est ouvert ; il reste dans le sac. */
+    record Read() implements InventoryResult {
+    }
+
     record Refused(Reason reason) implements InventoryResult {
         public Refused {
             Objects.requireNonNull(reason, "reason");

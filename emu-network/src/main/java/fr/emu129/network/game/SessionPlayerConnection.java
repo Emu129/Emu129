@@ -320,6 +320,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.FightWatched(watched.type().code()));
                 sink.send(new InGameResponse.LifeRegenerationStopped(0));
             }
+            case GameNotification.DocumentOpened opened -> sink.send(new InGameResponse.DocumentOpened(
+                    opened.document().id(), opened.document().version()));
             case GameNotification.SpectatorArrived arrived ->
                     sink.send(new ChatResponse.InfoMessage(SPECTATOR_ARRIVED, arrived.name()));
             case GameNotification.SpectatorsAllowed spectators -> sink.send(new ChatResponse.InfoMessage(

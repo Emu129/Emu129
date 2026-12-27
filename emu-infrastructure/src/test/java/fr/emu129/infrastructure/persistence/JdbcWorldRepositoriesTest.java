@@ -87,6 +87,7 @@ import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PhoenixStatue;
+import fr.emu129.domain.world.ReadableDocument;
 import fr.emu129.domain.world.Skill;
 import fr.emu129.domain.world.Teleporter;
 import fr.emu129.infrastructure.lang.LangSource;
@@ -237,6 +238,19 @@ class JdbcWorldRepositoriesTest {
         assertThat(fromStart).isNotEmpty();
         assertThat(exits.findAt(fromStart.getFirst().location())).contains(fromStart.getFirst());
         assertThat(new JdbcZaapRepository(jdbc).count()).isEqualTo(33);
+    }
+
+    @Test
+    void booksPostersAndSignsHaveTheirDocument() {
+        JdbcDocumentRepository documents = new JdbcDocumentRepository(jdbc);
+
+        assertThat(documents.findOnMap(7460)).as("the posts of the prison of Astrub").hasSize(13)
+                .containsEntry(119, new ReadableDocument(61, "0802081743", OptionalInt.of(29)))
+                .containsEntry(234, new ReadableDocument(71, "0706251229", OptionalInt.empty()));
+        assertThat(documents.findOnMap(7411)).hasSize(1);
+        assertThat(documents.findOnMap(1)).isEmpty();
+        assertThat(new JdbcItemTemplateRepository(jdbc).findUseActions(1512)).containsExactly(
+                new UseAction.ReadDocument(new ReadableDocument(17, "0707021529", OptionalInt.empty())));
     }
 
     @Test

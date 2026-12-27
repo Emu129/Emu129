@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.character.Characteristic;
+import fr.emu129.domain.world.ReadableDocument;
 
 /**
  * Ce que fait un objet à usage unique quand on l'utilise. Les valeurs en fourchette sont tirées à l'usage.
@@ -129,6 +130,13 @@ public sealed interface UseAction {
             if (gfx <= 0 || size <= 0) {
                 throw new IllegalArgumentException("Invalid firework " + gfx + ", " + size);
             }
+        }
+    }
+
+    /** Ouvre un livre : l'objet reste dans le sac. */
+    record ReadDocument(ReadableDocument document) implements UseAction {
+        public ReadDocument {
+            Objects.requireNonNull(document, "document");
         }
     }
 

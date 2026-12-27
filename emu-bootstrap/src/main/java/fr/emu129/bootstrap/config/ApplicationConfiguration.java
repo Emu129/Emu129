@@ -21,6 +21,7 @@ import fr.emu129.application.port.out.ClientMapLibrary;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.ContactRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
+import fr.emu129.application.port.out.DocumentRepository;
 import fr.emu129.application.port.out.DungeonRepository;
 import fr.emu129.application.port.out.EncyclopediaSource;
 import fr.emu129.application.port.out.EncyclopediaTexts;
@@ -128,6 +129,7 @@ import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
+import fr.emu129.application.service.world.ReadDocumentService;
 import fr.emu129.application.service.world.UseInteractiveObjectService;
 import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.UseZaapiService;
@@ -387,6 +389,12 @@ class ApplicationConfiguration {
     Defeats defeats(Energies energies, SavePoints savePoints, CharacterRepository characters,
                     PresenceRegistry presence, Dungeons dungeons) {
         return new Defeats(energies, savePoints, characters, presence, Optional.of(dungeons));
+    }
+
+    @Bean
+    ReadDocumentService readDocumentService(PresenceRegistry presence, MapRepository maps,
+                                            DocumentRepository documents, Quests quests) {
+        return new ReadDocumentService(presence, maps, documents, quests);
     }
 
     @Bean

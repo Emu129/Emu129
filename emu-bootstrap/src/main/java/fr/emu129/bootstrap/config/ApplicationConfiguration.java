@@ -97,6 +97,7 @@ import fr.emu129.application.service.exchange.JointCraftService;
 import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.exchange.MountBagService;
 import fr.emu129.application.service.fight.FightService;
+import fr.emu129.application.service.fight.FightSpectators;
 import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
@@ -370,6 +371,11 @@ class ApplicationConfiguration {
         return new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
                 progressions, gifts, defeats, scheduler, Optional.of(dungeons), Clock.systemUTC(),
                 randoms.forUser(FightService.class), mounts::shareFightExperience);
+    }
+
+    @Bean
+    FightSpectators fightSpectators(FightService fights) {
+        return fights.spectators();
     }
 
     @Bean

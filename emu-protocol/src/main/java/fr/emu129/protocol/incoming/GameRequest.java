@@ -531,7 +531,23 @@ public sealed interface GameRequest extends ClientMessage {
     }
 
     /** GA976 combat;joueur : regarder le combat d'un ami. */
-    record FightWatching(int fightId, long playerId) implements GameRequest {
+    record FriendFightWatching(int fightId, long playerId) implements GameRequest {
+    }
+
+    /** GA903 combat, sans équipe : regarder un combat de la liste. */
+    record FightWatching(int fightId) implements GameRequest {
+    }
+
+    /** fL : les combats de la carte. */
+    record FightList() implements GameRequest {
+    }
+
+    /** fD combat : qui se bat dans ce combat. */
+    record FightDetails(int fightId) implements GameRequest {
+    }
+
+    /** fS : fermer son combat aux spectateurs, ou le rouvrir. */
+    record SpectatorsToggle() implements GameRequest {
     }
 
     /** GA903 combat;équipe : rejoindre un combat en placement. */

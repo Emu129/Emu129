@@ -112,8 +112,14 @@ class GameMessageParserTest {
         assertThat(parser.parse("GA90212")).isEqualTo(new GameRequest.ChallengeAnswer(12, false));
         assertThat(parser.parse("GA90612")).isEqualTo(new GameRequest.Aggression(12));
         assertThat(parser.parse("GA9035;12")).isEqualTo(new GameRequest.FightJoin(5, 12));
-        assertThat(parser.parse("GA9035")).isInstanceOf(ClientMessage.Malformed.class);
-        assertThat(parser.parse("GA9765;12")).isEqualTo(new GameRequest.FightWatching(5, 12));
+        assertThat(parser.parse("GA9035")).isEqualTo(new GameRequest.FightWatching(5));
+        assertThat(parser.parse("GA903x")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("GA9035;")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("fL")).isEqualTo(new GameRequest.FightList());
+        assertThat(parser.parse("fD5")).isEqualTo(new GameRequest.FightDetails(5));
+        assertThat(parser.parse("fD")).isInstanceOf(ClientMessage.Malformed.class);
+        assertThat(parser.parse("fS")).isEqualTo(new GameRequest.SpectatorsToggle());
+        assertThat(parser.parse("GA9765;12")).isEqualTo(new GameRequest.FriendFightWatching(5, 12));
         assertThat(parser.parse("GA9765")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("PL12")).isEqualTo(new GameRequest.PartyPromotion(12));
         assertThat(parser.parse("PL")).isInstanceOf(ClientMessage.Malformed.class);

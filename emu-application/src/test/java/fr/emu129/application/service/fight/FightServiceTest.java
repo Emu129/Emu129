@@ -31,6 +31,7 @@ import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Energies;
@@ -155,6 +156,14 @@ class FightServiceTest {
 
     private <T extends GameNotification> List<T> received(RecordingConnection recording, Class<T> type) {
         return recording.received().stream().filter(type::isInstance).map(type::cast).toList();
+    }
+
+    /** Un troisième joueur, resté sur la carte. */
+    private RecordingConnection passerby() {
+        RecordingConnection passerby = new RecordingConnection();
+        enterGame.enterGame(characters.add(character("Passant", 402)), passerby);
+        passerby.received().clear();
+        return passerby;
     }
 
     private void startOnStoredPlaces() {
@@ -581,6 +590,113 @@ class FightServiceTest {
         assertThat(received(back, GameNotification.FightStarted.class)).hasSize(1);
         assertThat(received(back, GameNotification.TurnStarted.class)).isNotEmpty();
         assertThat(fights.rejoin(player.id())).as("only once").isFalse();
+    }
+
+    @Test
+    void aSpectatorSeesTheFightAndComesBackToTheMapAtItsEnd() {
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+        FightSpectators spectators = fights.spectators();
+        int fightId = received(witnessConnection, GameNotification.FightFlagShown.class).getFirst().fightId();
+        assertThat(spectators.watch(witness.id(), fightId)).as("still placing")
+                .isEqualTo(WatchFightUseCase.WatchResult.REFUSED);
+        assertThat(spectators.fightsAround(witness.id()).getFirst().startedAt()).isEmpty();
+        fights.setReady(player.id(), true);
+        RecordingConnection passerby = passerby();
+        witnessConnection.received().clear();
+
+        assertThat(spectators.watchPlayer(witness.id(), player.id())).isEqualTo(
+                WatchFightUseCase.WatchResult.WATCHING);
+
+        assertThat(witnessConnection.received()).startsWith(new GameNotification.FightWatched(FightType.PVM));
+        assertThat(received(witnessConnection, GameNotification.FightStarted.class)).hasSize(1);
+        assertThat(received(witnessConnection, GameNotification.TurnStarted.class)).hasSize(1);
+        assertThat(received(connection, GameNotification.SpectatorArrived.class))
+                .containsExactly(new GameNotification.SpectatorArrived("Spectateur"));
+        assertThat(passerby.received()).containsExactly(new GameNotification.PlayerDisappeared(witness.id()));
+        assertThat(fights.isFighting(witness.id())).isTrue();
+        assertThat(fights.teammatesOf(witness.id())).containsExactly(witness.id());
+        assertThat(fights.teammatesOf(player.id())).containsExactly(player.id());
+        assertThat(spectators.watch(witness.id(), fightId)).as("already watching")
+                .isEqualTo(WatchFightUseCase.WatchResult.REFUSED);
+
+        int life = lives.current(witness).lifeLost();
+        fights.winFight(player.id());
+
+        assertThat(received(witnessConnection, GameNotification.FightEnded.class)).hasSize(1);
+        assertThat(received(witnessConnection, GameNotification.FightLeft.class))
+                .as("the end screen already leaves the fight").isEmpty();
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(presence.find(witness.id()).orElseThrow().fighting()).isFalse();
+        assertThat(presence.find(witness.id()).orElseThrow().character().position()).isEqualTo(witness.position());
+        assertThat(lives.current(witness).lifeLost()).isEqualTo(life);
+    }
+
+    @Test
+    void aSpectatorLeavesWhenHeWantsAndTheFightGoesOn() {
+        startOnStoredPlaces();
+        RecordingConnection passerby = passerby();
+        assertThat(fights.spectators().watchPlayer(witness.id(), player.id())).isEqualTo(
+                WatchFightUseCase.WatchResult.WATCHING);
+        witnessConnection.received().clear();
+
+        fights.flee(witness.id());
+
+        assertThat(witnessConnection.received()).containsExactly(new GameNotification.FightLeft());
+        assertThat(received(passerby, GameNotification.PlayerAppeared.class)).hasSize(1);
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(fights.isFighting(player.id())).isTrue();
+        fights.passTurn(player.id());
+        assertThat(received(witnessConnection, GameNotification.TurnStarted.class)).isEmpty();
+
+        fights.spectators().watchPlayer(witness.id(), player.id());
+        fights.disconnect(witness.id());
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(fights.isFighting(player.id())).isTrue();
+    }
+
+    @Test
+    void aFighterClosesTheFightToSpectators() {
+        startOnStoredPlaces();
+        FightSpectators spectators = fights.spectators();
+        spectators.watchPlayer(witness.id(), player.id());
+        spectators.toggleSpectators(witness.id());
+        assertThat(fights.isFighting(witness.id())).as("only a fighter decides").isTrue();
+
+        spectators.toggleSpectators(player.id());
+
+        assertThat(fights.isFighting(witness.id())).isFalse();
+        assertThat(received(witnessConnection, GameNotification.FightLeft.class)).hasSize(1);
+        assertThat(received(connection, GameNotification.SpectatorsAllowed.class))
+                .containsExactly(new GameNotification.SpectatorsAllowed(false));
+        assertThat(spectators.watchPlayer(witness.id(), player.id())).isEqualTo(
+                WatchFightUseCase.WatchResult.REFUSED);
+
+        spectators.toggleSpectators(player.id());
+        assertThat(spectators.watchPlayer(witness.id(), player.id())).isEqualTo(
+                WatchFightUseCase.WatchResult.WATCHING);
+    }
+
+    @Test
+    void fightsOfTheMapAreListedWithTheirFighters() {
+        startOnStoredPlaces();
+        FightSpectators spectators = fights.spectators();
+        assertThat(received(witnessConnection, GameNotification.FightCountChanged.class))
+                .containsExactly(new GameNotification.FightCountChanged(1));
+
+        WatchFightUseCase.FightSummary fight = spectators.fightsAround(witness.id()).getFirst();
+        assertThat(fight.startedAt()).isPresent();
+        assertThat(fight.challengers()).isEqualTo(new WatchFightUseCase.TeamSummary(false, 1));
+        assertThat(fight.defenders()).isEqualTo(new WatchFightUseCase.TeamSummary(true, 2));
+        WatchFightUseCase.FightMembers members = spectators.membersOf(witness.id(), fight.fightId()).orElseThrow();
+        assertThat(members.challengers()).extracting(WatchFightUseCase.Member::name).containsExactly("Combattant");
+        assertThat(members.defenders()).extracting(WatchFightUseCase.Member::level).containsExactly(2, 4);
+        assertThat(spectators.membersOf(witness.id(), 999)).isEmpty();
+        assertThat(spectators.watch(witness.id(), 999)).isEqualTo(WatchFightUseCase.WatchResult.REFUSED);
+
+        fights.winFight(player.id());
+        assertThat(received(witnessConnection, GameNotification.FightCountChanged.class).getLast())
+                .isEqualTo(new GameNotification.FightCountChanged(0));
+        assertThat(spectators.fightsAround(witness.id())).isEmpty();
     }
 
     @Test

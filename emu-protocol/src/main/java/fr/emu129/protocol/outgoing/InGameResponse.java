@@ -211,6 +211,55 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /**
+     * fL : combats de la carte, « numéro;début en millisecondes (-1 pendant le placement);équipe;équipe », où une
+     * équipe est « sorte (0 joueurs, 1 monstres),alignement,nombre ».
+     */
+    record FightList(List<Entry> fights) implements InGameResponse {
+        public FightList {
+            fights = List.copyOf(fights);
+        }
+
+        @Override
+        public String encode() {
+            return "fL" + fights.stream()
+                    .map(fight -> fight.id() + ";" + fight.startMillis() + ';' + fight.challengers().encode() + ';'
+                            + fight.defenders().encode())
+                    .collect(Collectors.joining("|"));
+        }
+
+        /** @param startMillis -1 pendant le placement */
+        public record Entry(int id, long startMillis, Team challengers, Team defenders) {
+        }
+
+        public record Team(boolean monsters, int size) {
+            String encode() {
+                return (monsters ? "1" : "0") + ",0," + size;
+            }
+        }
+    }
+
+    /** fD : combattants d'un combat, « numéro|nom~niveau;…|nom~niveau;… » ; un monstre est nommé par son espèce. */
+    record FightDetails(int fightId, List<Member> challengers, List<Member> defenders) implements InGameResponse {
+        public FightDetails {
+            challengers = List.copyOf(challengers);
+            defenders = List.copyOf(defenders);
+        }
+
+        @Override
+        public String encode() {
+            return "fD" + fightId + '|' + encode(challengers) + '|' + encode(defenders);
+        }
+
+        private static String encode(List<Member> members) {
+            return members.stream().map(member -> member.name() + '~' + member.level())
+                    .collect(Collectors.joining(";"));
+        }
+
+        public record Member(String name, int level) {
+        }
+    }
+
     /** GDK : fin de la description de la carte. */
     record MapLoaded() implements InGameResponse {
         @Override
@@ -952,6 +1001,22 @@ public sealed interface InGameResponse extends ServerMessage {
         @Override
         public String encode() {
             return "GJK" + PLACEMENT_STATE + "|0|1|0|" + placementMillis + '|' + fightType;
+        }
+    }
+
+    /** GJK : le joueur entre dans un combat déjà commencé, en spectateur (quatrième champ). */
+    record FightWatched(int fightType) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "GJK2|0|0|1|0|" + fightType;
+        }
+    }
+
+    /** Go : les épées de ce meneur montrent, ou non, que le combat est fermé aux spectateurs. */
+    record SpectatorsBlocked(long leaderId, boolean blocked) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "Go" + (blocked ? '+' : '-') + 'S' + leaderId;
         }
     }
 

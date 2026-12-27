@@ -119,6 +119,7 @@ final class InGameHandler {
     /** Rechargé quand un maître du jeu le renomme. */
     private volatile PlayerCharacter character;
     private final MountHandler mounts;
+    private final FightWatchingHandler fightWatching;
     private final EquipmentSetHandler equipmentSets;
     private final ItemShortcutHandler itemShortcuts;
     private final AuctionHandler auctions;
@@ -140,6 +141,7 @@ final class InGameHandler {
         this.selected = Objects.requireNonNull(selected, "selected");
         this.character = selected.character();
         this.mounts = new MountHandler(sink, useCases.mounts(), useCases.mountBags(), character.id());
+        this.fightWatching = new FightWatchingHandler(useCases.watchFights(), character.id(), sink);
         this.equipmentSets = new EquipmentSetHandler(sink, useCases.equipmentSets(), character.id());
         this.itemShortcuts = new ItemShortcutHandler(sink, useCases.itemShortcuts(), character.id());
         this.auctions = new AuctionHandler(sink, useCases.auctions(), character.id(), Clock.systemUTC());
@@ -299,11 +301,11 @@ final class InGameHandler {
                     sink.send(new InGameResponse.ActionRefused());
                 }
             }
-            case GameRequest.FightWatching watching -> {
-                sink.send(new InGameResponse.ActionRefused());
-                sink.send(new ChatResponse.ServerNotice("Le mode spectateur n'est pas encore disponible.",
-                        COMMAND_COLOR));
-            }
+            case GameRequest.FightWatching watching -> fightWatching.watch(watching.fightId());
+            case GameRequest.FriendFightWatching watching -> fightWatching.watchPlayer(watching.playerId());
+            case GameRequest.FightList list -> fightWatching.list();
+            case GameRequest.FightDetails details -> fightWatching.describe(details.fightId());
+            case GameRequest.SpectatorsToggle toggle -> useCases.watchFights().toggleSpectators(character.id());
             case GameRequest.Aggression aggression -> {
                 if (!useCases.fight().aggress(character.id(), new CharacterId(aggression.targetId()))) {
                     sink.send(new InGameResponse.ActionRefused());

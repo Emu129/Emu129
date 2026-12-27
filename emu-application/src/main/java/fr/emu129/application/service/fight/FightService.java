@@ -3,7 +3,6 @@ package fr.emu129.application.service.fight;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -42,7 +41,6 @@ import fr.emu129.domain.ai.core.AiStep;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.MapPosition;
-import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightFormulas;
@@ -119,6 +117,7 @@ public final class FightService implements FightUseCase {
     private final RandomGenerator random;
     private final FighterFactory fighterFactory;
     private final FightSpoils spoils;
+    private final FightSpectators spectators;
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
     private volatile TrialSource trialSource = (monsterId, players) -> Map.of();
     private final List<Consumer<CharacterId>> participationListeners = new CopyOnWriteArrayList<>();
@@ -163,6 +162,12 @@ public final class FightService implements FightUseCase {
         this.random = Objects.requireNonNull(random, "random");
         fighterFactory = new FighterFactory(combatData, monsters, inventories, spellbooks);
         this.spoils = new FightSpoils(presence, combatData, inventories, progressions, gifts, riderExperience, random);
+        spectators = new FightSpectators(presence, fightsByCharacter);
+    }
+
+    /** Ceux qui regardent les combats. */
+    public FightSpectators spectators() {
+        return spectators;
     }
 
     /** Appelle listener pour chaque joueur qui perd un combat ou l'abandonne, sauf un défi. */
@@ -293,6 +298,7 @@ public final class FightService implements FightUseCase {
             player.connection().notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS, places,
                     (int) PLACEMENT_TIME.toMillis(), FightType.PVM));
             player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
+            spectators.showFightCount(map.id());
             running.plantFlags(player.cellId(), group.actorId(), group.cellId());
             GameNotification flags = flagsOf(running);
             presence.playersOn(map.id()).stream().filter(other -> !other.fighting())
@@ -416,6 +422,7 @@ public final class FightService implements FightUseCase {
                     player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
                 });
             }
+            spectators.showFightCount(map.get().id());
         }
         scheduler.schedule(PLACEMENT_TIME, () -> {
             synchronized (running) {
@@ -441,12 +448,15 @@ public final class FightService implements FightUseCase {
 
     @Override
     public boolean isFighting(CharacterId characterId) {
-        return fightsByCharacter.containsKey(characterId);
+        return fightsByCharacter.containsKey(characterId) || spectators.isWatching(characterId);
     }
 
-    /** Les joueurs de l'équipe de ce joueur, lui compris ; vide s'il ne combat pas. */
+    /**
+     * Les joueurs de l'équipe de ce joueur, lui compris, ou les autres spectateurs s'il regarde un combat ; vide s'il
+     * n'est dans aucun combat.
+     */
     public List<CharacterId> teammatesOf(CharacterId characterId) {
-        List<CharacterId> teammates = new ArrayList<>();
+        List<CharacterId> teammates = new ArrayList<>(spectators.companionsOf(characterId));
         withFight(characterId, running -> running.fight().fighter(characterId.value()).ifPresent(self ->
                 running.fight().fighters().stream()
                         .filter(fighter -> fighter.isPlayer() && fighter.team() == self.team()
@@ -479,36 +489,15 @@ public final class FightService implements FightUseCase {
 
     @Override
     public void showFighters(CharacterId characterId) {
-        withFight(characterId, running -> presence.find(characterId).ifPresent(player -> {
-            Fight fight = running.fight();
-            player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
-            if (fight.state() == Fight.State.ACTIVE) {
-                // Retour en plein combat : le combat a déjà commencé, et quelqu'un joue.
-                player.connection().notify(new GameNotification.FightStarted(fight.fighters(), fight.order()));
-                Map<Long, List<Buff>> buffs = new LinkedHashMap<>();
-                // L'état « Chevauchant » est déjà remontré avec le début du combat
-                fight.fighters().stream().filter(Fighter::alive).forEach(fighter -> {
-                    List<Buff> shown = fight.buffs(fighter.id()).stream()
-                            .filter(buff -> !Fight.isRidingState(buff)).toList();
-                    if (!shown.isEmpty()) {
-                        buffs.put(fighter.id(), shown);
-                    }
-                });
-                if (!buffs.isEmpty()) {
-                    player.connection().notify(new GameNotification.BuffsShown(buffs));
-                }
-                if (!fight.marks().isEmpty()) {
-                    player.connection().notify(new GameNotification.MarksShown(fight.marks()));
-                }
-                fight.current().ifPresent(current -> player.connection().notify(
-                        new GameNotification.TurnStarted(current.id(), (int) TURN_TIME.toMillis(), fight.round())));
-            }
-        }));
+        withFight(characterId, running -> presence.find(characterId)
+                .ifPresent(player -> FightReplay.show(running, player.connection())));
+        spectators.show(characterId);
     }
 
     @Override
     public void disconnect(CharacterId characterId) {
         cancelChallengesOf(characterId);
+        spectators.leave(characterId);
         withFight(characterId, running -> {
             Fight fight = running.fight();
             if (fight.state() != Fight.State.ACTIVE) {
@@ -586,7 +575,7 @@ public final class FightService implements FightUseCase {
                 continue;
             }
             FightChallenges trials = FightChallenges.trials(fight, achievements.keySet(), fighter.id(), random);
-            running.trials(trials);
+            running.trials(trials, achievements);
             for (Challenge trial : trials.challenges()) {
                 int number = trials.numberOf(trial.type());
                 notifyPlayers(running, new GameNotification.TrialShown(number, trial.target(),
@@ -917,6 +906,7 @@ public final class FightService implements FightUseCase {
 
     @Override
     public void flee(CharacterId characterId) {
+        spectators.leave(characterId);
         withFight(characterId, running -> {
             Fight fight = running.fight();
             if (fight.type() != FightType.PVM) {
@@ -1056,6 +1046,9 @@ public final class FightService implements FightUseCase {
                     count++;
                     if (running.flagsShown()) {
                         player.get().connection().notify(flagsOf(running));
+                        if (running.closedToSpectators()) {
+                            spectators.showClosure(running, player.get());
+                        }
                     }
                 }
             }
@@ -1149,6 +1142,8 @@ public final class FightService implements FightUseCase {
                 fightFought(fight, new CharacterId(fighter.id()));
             }
         }
+        spectators.dismiss(running, winner.isEmpty());
+        spectators.showFightCount(running.map().id());
         fight.group().ifPresent(group -> {
             if (winner.filter(team -> team == FightTeam.CHALLENGERS).isEmpty()) {
                 showGroup(running.map(), populations.returnGroup(running.map(), group));
@@ -1264,5 +1259,6 @@ public final class FightService implements FightUseCase {
                         .ifPresent(player -> player.connection().notify(notification));
             }
         }
+        spectators.notifySpectators(running, notification);
     }
 }

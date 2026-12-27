@@ -27,6 +27,7 @@ import fr.emu129.application.port.in.exchange.JointCraftUseCase;
 import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.exchange.MountBagUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
+import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
@@ -85,7 +86,8 @@ class NetworkConfiguration {
                           ManageItemShortcutsUseCase itemShortcuts, AuctionUseCase auctions,
                           MerchantUseCase merchants, UseZaapiUseCase useZaapi,
                           AfterlifeUseCase afterlife, JointCraftUseCase jointCrafts,
-                          AchievementsUseCase achievements, MountBagUseCase mountBags) {
+                          AchievementsUseCase achievements, MountBagUseCase mountBags,
+                          WatchFightUseCase watchFights) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
@@ -93,7 +95,7 @@ class NetworkConfiguration {
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,
                 livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
-                jointCrafts, achievements, mountBags);
+                jointCrafts, achievements, mountBags, watchFights);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

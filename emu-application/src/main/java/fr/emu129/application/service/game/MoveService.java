@@ -92,11 +92,27 @@ public final class MoveService implements MoveUseCase {
 
         Optional<Teleporter> teleporter = teleporters.findAt(arrived.character().position());
         Optional<GameMap> destinationMap = teleporter.flatMap(target -> maps.findById(target.destination().mapId()));
-        if (teleporter.isPresent() && destinationMap.isPresent()) {
+        if (teleporter.isPresent() && destinationMap.isPresent() && payTolls(arrived, teleporter.get())) {
             transfer.transfer(arrived, destinationMap.get(), teleporter.get().destination());
             return new MovementResult.ChangedMap(destinationMap.get(), teleporter.get().destination().cellId());
         }
         return new MovementResult.Arrived(path.destination());
+    }
+
+    /** Prend les objets que le passage demande ; faux, avec un message au joueur, s'il ne les a pas tous sur lui. */
+    private boolean payTolls(OnlinePlayer player, Teleporter teleporter) {
+        if (teleporter.tolls().isEmpty()) {
+            return true;
+        }
+        CharacterId characterId = player.character().id();
+        if (!teleporter.opensTo(inventories.of(characterId))) {
+            player.connection().notify(new GameNotification.Information(
+                    "Pour passer par ici, il vous faut : " + teleporter.describeTolls() + "."));
+            return false;
+        }
+        teleporter.tolls().stream().filter(Teleporter.Toll::consumed)
+                .forEach(toll -> inventories.take(characterId, toll.itemTemplateId(), toll.quantity()));
+        return true;
     }
 
     @Override

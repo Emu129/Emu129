@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 /** Hôtels de vente. */
 public sealed interface AuctionResponse extends ServerMessage {
@@ -112,7 +111,7 @@ public sealed interface AuctionResponse extends ServerMessage {
      *
      * @param prices dans l'ordre des tailles ; vide pour une taille qui n'est pas en vente
      */
-    record LineView(int id, List<ItemView.Effect> effects, List<OptionalLong> prices) {
+    record LineView(int id, List<ItemView.Effect> effects, List<PriceView> prices) {
 
         public LineView {
             effects = List.copyOf(effects);
@@ -120,9 +119,17 @@ public sealed interface AuctionResponse extends ServerMessage {
         }
 
         private String encodePrices(String separator) {
-            return IntStream.range(0, prices.size())
-                    .mapToObj(rank -> prices.get(rank).isPresent() ? String.valueOf(prices.get(rank).getAsLong()) : "")
-                    .collect(Collectors.joining(separator));
+            return prices.stream().map(PriceView::encode).collect(Collectors.joining(separator));
+        }
+    }
+
+    /** Un prix, suivi de « ,1 » si le lot est au joueur qui regarde. */
+    record PriceView(OptionalLong price, boolean own) {
+
+        public static final PriceView NONE = new PriceView(OptionalLong.empty(), false);
+
+        private String encode() {
+            return price.isEmpty() ? "" : price.getAsLong() + (own ? ",1" : "");
         }
     }
 
@@ -164,8 +171,11 @@ public sealed interface AuctionResponse extends ServerMessage {
         }
     }
 
-    /** EHP modèle|prix : prix moyen d'un exemplaire dans cet hôtel. */
+    /** EHP modèle|prix : prix moyen d'un exemplaire dans cet hôtel ; {@link #NEVER_SOLD} sans vente récente. */
     record AveragePrice(int templateId, long price) implements AuctionResponse {
+
+        public static final long NEVER_SOLD = -1;
+
         @Override
         public String encode() {
             return "EHP" + templateId + '|' + price;

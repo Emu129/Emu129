@@ -1,10 +1,11 @@
 package fr.emu129.protocol.incoming;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.IntFunction;
@@ -401,6 +402,10 @@ public final class GameMessageParser {
         if (body.length() < 2 || body.charAt(0) != 'O' || body.charAt(1) != '+' && body.charAt(1) != '-') {
             return new ClientMessage.Unknown(raw);
         }
+        String[] moves = body.substring(1).split("(?=[+-])");
+        if (moves.length > 1) {
+            return parseExchangeMoves(raw, moves);
+        }
         String[] fields = body.substring(2).split("\\|");
         if (fields.length < 2) {
             return new ClientMessage.Malformed(raw, "expected item|quantity");
@@ -416,6 +421,17 @@ public final class GameMessageParser {
         return item.isPresent() && quantity.isPresent()
                 ? new GameRequest.ExchangeItemMove(body.charAt(1) == '+', item.get(), quantity.get())
                 : new ClientMessage.Malformed(raw, "item and quantity must be numbers");
+    }
+
+    private static ClientMessage parseExchangeMoves(String raw, String[] moves) {
+        List<GameRequest.ExchangeItemMove> parsed = new ArrayList<>(moves.length);
+        for (String move : moves) {
+            if (!(parseExchangeMove(raw, 'O' + move) instanceof GameRequest.ExchangeItemMove item)) {
+                return new ClientMessage.Malformed(raw, "every item needs a quantity and no price");
+            }
+            parsed.add(item);
+        }
+        return new GameRequest.ExchangeItemMoves(parsed);
     }
 
     private static ClientMessage contactName(String raw, String body, Function<String, GameRequest> request) {

@@ -259,7 +259,9 @@ class AuctionServiceTest {
         List<AuctionLine> lines = auctions.browseTemplate(buyer.id(), HAT.id()).orElseThrow();
         assertThat(lines).extracting(AuctionLine::prices)
                 .containsExactly(Map.of(LotSize.ONE, 300L), Map.of(LotSize.ONE, 800L));
-        assertThat(auctions.browseTemplate(seller.id(), HAT.id())).as("not in the buying window").isEmpty();
+        assertThat(lines).extracting(AuctionLine::ownLots).containsOnly(Set.of());
+        assertThat(auctions.browseTemplate(seller.id(), HAT.id()).orElseThrow()).as("the seller compares the prices")
+                .extracting(AuctionLine::ownLots).containsOnly(Set.of(LotSize.ONE));
     }
 
     @Test
@@ -285,7 +287,7 @@ class AuctionServiceTest {
                 new AuctionEvent.ListingEnded(new AuctionNotice(AuctionNotice.Kind.SOLD, BREAD.id(), 10, 400)),
                 new AuctionEvent.ListingRemoved(cheap.id()));
         assertThat(eventsOf(buyerConnection)).containsExactly(new AuctionEvent.LineChanged(
-                new AuctionLine(line, BREAD, List.of(), Map.of(LotSize.TEN, 500L))));
+                new AuctionLine(line, BREAD, List.of(), Map.of(LotSize.TEN, 500L), Set.of())));
         assertThat(auctions.averagePrice(buyer.id(), BREAD.id())).isEqualTo(OptionalLong.of(40));
         assertThat(auctions.takeNotices(seller.id())).as("already told").isEmpty();
 
@@ -325,6 +327,20 @@ class AuctionServiceTest {
                 .isEqualTo(new AuctionEvent.TemplateAppeared(BREAD.id()));
         assertThat(((AuctionEvent.LineChanged) eventsOf(buyerConnection).getLast()).line().prices())
                 .isEqualTo(Map.of(LotSize.ONE, 40L));
+    }
+
+    @Test
+    void aSellerSeesTheLinesChangeAndWhichLotsAreTheirs() {
+        Item bread = give(seller, BREAD, 2);
+        openBoth();
+        assertThat(auctions.browseTemplate(seller.id(), BREAD.id())).contains(List.of());
+
+        AuctionListing first = list(bread, 1, 50);
+        assertThat(((AuctionEvent.LineChanged) eventsOf(sellerConnection).getLast()).line().ownLots())
+                .containsExactly(LotSize.ONE);
+
+        auctions.withdraw(seller.id(), first.id());
+        assertThat(eventsOf(sellerConnection).getLast()).isInstanceOf(AuctionEvent.LineRemoved.class);
     }
 
     @Test

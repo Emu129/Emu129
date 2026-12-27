@@ -39,6 +39,10 @@ class AuctionJourneyTest extends EndToEndTest {
                 assertThat(added).startsWith("EmK+" + listing + "|10|" + BREAD + '|').contains("|1000|3");
                 seller.client().send("EMO+" + itemId + "|2|2000");
                 readUntilPrefix(seller.client(), "EmK+");
+                seller.client().send("EHl" + BREAD, "EHP" + BREAD);
+                assertThat(readUntilPrefix(seller.client(), "EHl")).as("the price is that of their own lot")
+                        .endsWith(";;1000,1;");
+                assertThat(readUntilPrefix(seller.client(), "EHP")).as("never sold").isEqualTo("EHP" + BREAD + "|-1");
 
                 buyer.client().send("ER11|" + clerk, "EHT" + BREAD_TYPE);
                 assertThat(readUntilPrefix(buyer.client(), "ECK")).startsWith("ECK11|1,10,100;33,42;");

@@ -139,7 +139,8 @@ final class AuctionHandler {
             case GameRequest.AuctionRequest.AveragePrice average -> auctions
                     .averagePrice(characterId, average.templateId())
                     .ifPresentOrElse(price -> sink.send(new AuctionResponse.AveragePrice(average.templateId(), price)),
-                            () -> sink.send(new AuctionResponse.AveragePrice(average.templateId(), 0)));
+                            () -> sink.send(new AuctionResponse.AveragePrice(average.templateId(),
+                                    AuctionResponse.AveragePrice.NEVER_SOLD)));
             case GameRequest.AuctionRequest.Search search -> search(search);
             case GameRequest.AuctionRequest.Purchase purchase -> inform(switch (auctions.buy(characterId,
                     purchase.lineId(), purchase.lotRank(), purchase.price())) {

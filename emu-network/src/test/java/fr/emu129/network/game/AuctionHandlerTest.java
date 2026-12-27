@@ -104,10 +104,11 @@ class AuctionHandlerTest {
         assertThat(newMessages()).containsExactly("EHSE", "EHSE");
 
         auctions.templates = Optional.of(List.of(468, 469));
-        auctions.lines = Optional.of(List.of(new AuctionLine(4, BREAD, List.of(), Map.of(LotSize.TEN, 1500L))));
+        auctions.lines = Optional.of(List.of(new AuctionLine(4, BREAD, List.of(), Map.of(LotSize.TEN, 1500L),
+                Set.of(LotSize.TEN))));
         handler.handle(new GameRequest.AuctionRequest.Search(33, 468));
         handler.handle(new GameRequest.AuctionRequest.AveragePrice(468));
-        assertThat(newMessages()).containsExactly("EHSK", "EHL33|468;469", "EHl468|4;;;1500;", "EHP468|0");
+        assertThat(newMessages()).containsExactly("EHSK", "EHL33|468;469", "EHl468|4;;;1500,1;", "EHP468|-1");
     }
 
     @Test

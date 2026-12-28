@@ -81,6 +81,7 @@ import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.port.out.UnitOfWork;
 import fr.emu129.application.port.out.KnownZaapRepository;
+import fr.emu129.application.port.out.VillageOwnerRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.port.out.ZaapiRepository;
 import fr.emu129.application.service.account.AdministerAccountsService;
@@ -465,8 +466,8 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    Dominion dominion(PrismRepository prisms, TerritoryRepository territories) {
-        return new Dominion(prisms, territories, Clock.systemUTC());
+    Dominion dominion(PrismRepository prisms, VillageOwnerRepository villages, TerritoryRepository territories) {
+        return new Dominion(prisms, villages, territories, Clock.systemUTC());
     }
 
     /** Les traques : contrats, parchemins de recherche, et ce que rapporte l'agression qui les règle. */
@@ -496,6 +497,7 @@ class ApplicationConfiguration {
                 teleport, scheduler, Clock.systemUTC(), exchanges::isExchanging);
         fights.prismSieges().reportTo(created);
         fights.onMonstersDefeated((winner, defeated) -> created.monstersDefeated(winner, defeated.keySet()));
+        fights.shieldMonstersWith(created::mayAttack);
         fights.onBackOnMap(created::fightEnded);
         fights.enrichWith(created);
         interactiveObjects.enrichWith(created);

@@ -40,13 +40,11 @@ class ConquestTest {
     }
 
     @Test
-    void aPrismGrowsWithItsHonourAndStartsAgainWhenTaken() {
+    void aPrismGrowsWithItsHonourAndIsProtectedAtFirst() {
         assertThat(PRISM.level()).isEqualTo(1);
         assertThat(PRISM.gainingHonour(1500).level()).isEqualTo(3);
         assertThat(PRISM.gainingHonour(100_000).level()).isEqualTo(Prism.MAX_LEVEL);
-        Prism taken = PRISM.gainingHonour(1500).takenBy(Alignment.BRAKMAR, NOON.plusSeconds(5));
-        assertThat(taken.honour()).isZero();
-        assertThat(taken.monsterId()).isEqualTo(1112);
+        assertThat(Prism.monsterOf(Alignment.BRAKMAR)).isEqualTo(1112);
         assertThat(PRISM.isProtectedAt(NOON.plus(Prism.PROTECTION).minusMillis(1))).isTrue();
         assertThat(PRISM.isProtectedAt(NOON.plus(Prism.PROTECTION))).isFalse();
     }

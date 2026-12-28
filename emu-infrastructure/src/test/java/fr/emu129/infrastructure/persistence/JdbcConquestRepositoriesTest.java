@@ -8,6 +8,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.flywaydb.core.Flyway;
@@ -28,6 +29,7 @@ import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.prison.PenalCode;
 import fr.emu129.domain.prison.Prison;
 import fr.emu129.domain.world.MapLayout;
@@ -128,12 +130,33 @@ class JdbcConquestRepositoriesTest {
     void villagesAreWhereOneCanStand() {
         JdbcMapRepository maps = maps();
         for (Village village : territories.villages()) {
-            for (MapPosition place : List.of(village.prism(), village.arrival())) {
+            for (MapPosition place : List.of(village.heart().position(), village.arrival())) {
                 assertThat(MapLayout.of(maps.findById(place.mapId()).orElseThrow()).isWalkable(place.cellId()))
                         .as("%s", place).isTrue();
             }
             assertThat(world.queryForObject("SELECT COUNT(*) FROM map_exits WHERE target_map_id = ? AND map_id <> ?",
-                    Integer.class, village.prism().mapId(), village.prism().mapId())).as("a way in").isPositive();
+                    Integer.class, village.heart().mapId(), village.heart().mapId())).as("a way in").isPositive();
+        }
+    }
+
+    /** Le cœur du village, et non un prisme, attend au fond de sa salle : le client en a un par cité. */
+    @Test
+    void everyVillageHasItsHeart() {
+        for (Village village : territories.villages()) {
+            MapPosition place = village.heart().position();
+            assertThat(new JdbcMonsterRepository(world, new TransactionTemplate(
+                    new DataSourceTransactionManager(world.getDataSource()))).findFixedGroups(place.mapId()))
+                    .as("heart of %d", village.subAreaId()).singleElement().satisfies(group -> {
+                        assertThat(group.position()).isEqualTo(place);
+                        assertThat(group.motionless()).isTrue();
+                        assertThat(group.members()).extracting(FixedMonsterGroup.Member::monsterId)
+                                .containsExactly(village.heart().monsterOf(Alignment.BONTA));
+                    });
+            for (Alignment city : List.of(Alignment.BONTA, Alignment.BRAKMAR)) {
+                assertThat(world.queryForMap("SELECT alignment, name LIKE 'Coeur d%' AS heart FROM monsters WHERE id = ?",
+                        village.heart().monsterOf(city))).containsEntry("alignment", city.id()).containsEntry("heart", 1);
+            }
+            assertThat(maps().findFightPlaces(place.mapId())).as("one can fight there").isPresent();
         }
     }
 
@@ -166,14 +189,33 @@ class JdbcConquestRepositoriesTest {
         Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
         JdbcPrismRepository prisms = new JdbcPrismRepository(JdbcClient.create(dataSource));
         Instant noon = Instant.parse("2026-12-27T12:00:00Z");
-        MapPosition heart = new MapPosition(GREEN_HEART, 239);
 
-        Prism placed = prisms.add(62, Alignment.NEUTRAL, heart, noon);
+        Prism placed = prisms.add(54, Alignment.BRAKMAR, new MapPosition(1770, 200), noon);
         Prism other = prisms.add(68, Alignment.BONTA, new MapPosition(2579, 200), noon);
-        Prism taken = placed.takenBy(Alignment.BRAKMAR, noon.plusSeconds(9)).gainingHonour(250);
-        prisms.update(taken);
-        assertThat(prisms.findAll()).containsExactlyInAnyOrder(taken, other);
+        Prism stronger = placed.gainingHonour(250);
+        prisms.update(stronger);
+        assertThat(prisms.findAll()).containsExactlyInAnyOrder(stronger, other);
         prisms.remove(other.id());
-        assertThat(prisms.findAll()).containsExactly(taken);
+        assertThat(prisms.findAll()).containsExactly(stronger);
+    }
+
+    @Test
+    void anOldSaveLosesItsVillagePrismsButNotTheirOwners(@TempDir Path saveDirectory) {
+        SQLiteDataSource dataSource = sqlite(saveDirectory.resolve("save.db"));
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").target("54").load().migrate();
+        JdbcClient jdbc = JdbcClient.create(dataSource);
+        JdbcPrismRepository prisms = new JdbcPrismRepository(jdbc);
+        prisms.add(62, Alignment.BONTA, new MapPosition(GREEN_HEART, 239), Instant.EPOCH);
+        prisms.add(76, Alignment.NEUTRAL, new MapPosition(6848, 240), Instant.EPOCH);
+        Prism plain = prisms.add(68, Alignment.BRAKMAR, new MapPosition(2579, 200), Instant.EPOCH);
+
+        Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
+
+        assertThat(prisms.findAll()).containsExactly(plain);
+        JdbcVillageOwnerRepository owners = new JdbcVillageOwnerRepository(jdbc);
+        assertThat(owners.findAll()).containsExactly(Map.entry(62, Alignment.BONTA));
+        owners.save(62, Alignment.BRAKMAR);
+        owners.save(468, Alignment.BONTA);
+        assertThat(owners.findAll()).containsOnly(Map.entry(62, Alignment.BRAKMAR), Map.entry(468, Alignment.BONTA));
     }
 }

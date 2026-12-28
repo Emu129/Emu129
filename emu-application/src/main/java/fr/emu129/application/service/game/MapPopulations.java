@@ -93,6 +93,14 @@ public final class MapPopulations {
                 .toList()));
     }
 
+    private List<FixedMonsterGroup> fixedGroupsOf(int mapId) {
+        return monsters.findFixedGroups(mapId).stream().map(group -> new FixedMonsterGroup(group.position(),
+                group.members().stream().map(member -> new FixedMonsterGroup.Member(
+                        substitution.monsterOn(mapId, member.monsterId()), member.minLevel(), member.maxLevel()))
+                        .toList(),
+                group.motionless(), group.returnDelay())).toList();
+    }
+
     /** Cartes déjà peuplées. */
     public Set<Integer> populatedMaps() {
         return Set.copyOf(populations.keySet());
@@ -239,7 +247,7 @@ public final class MapPopulations {
         ifPopulated(map.id()).ifPresent(old -> old.monsterGroups()
                 .forEach(group -> archmonsters.dismissed(map.id(), group)));
         MapPopulation fresh = populate(map);
-        monsters.findFixedGroups(map.id()).stream().flatMap(group -> group.members().stream())
+        fixedGroupsOf(map.id()).stream().flatMap(group -> group.members().stream())
                 .forEach(member -> returns.remove(member.monsterId()));
         MapPopulation previous = populations.put(map.id(), fresh);
         return new Repopulation(previous == null ? MapPopulation.EMPTY : previous, fresh);
@@ -274,7 +282,7 @@ public final class MapPopulations {
         if (defeated.temporary()) {
             return Optional.empty();
         }
-        List<FixedMonsterGroup> alike = monsters.findFixedGroups(map.id()).stream()
+        List<FixedMonsterGroup> alike = fixedGroupsOf(map.id()).stream()
                 .filter(fixed -> fixed.isComposedLike(defeated)).toList();
         long present = alike.isEmpty() ? 0 : of(map).monsterGroups().stream()
                 .filter(other -> !other.temporary() && alike.getFirst().isComposedLike(other)).count();
@@ -284,7 +292,7 @@ public final class MapPopulations {
     /**
      * Fait réapparaître des monstres à la place d'un groupe vaincu : un nouveau groupe tiré selon les règles de
      * la carte, ou le même groupe à sa place si c'est un groupe fixe (donjon, quête). Un groupe posé par un
-     * maître du jeu ne revient pas, ni un groupe fixe déjà revenu.
+     * maître du jeu ne revient pas, ni un groupe fixe déjà revenu ou relevé.
      *
      * @return le groupe posé ; vide si rien ne revient
      */
@@ -298,10 +306,9 @@ public final class MapPopulations {
         archmonsters.defeated(map.id(), defeated);
         Optional<MapMonsterRules> rules = rulesOf(map.id()).filter(found -> !found.spawnsNothing());
         if (rules.isEmpty()) {
-            boolean alreadyBack = monsters.findFixedGroups(map.id()).stream()
-                    .anyMatch(fixed -> fixed.isComposedLike(defeated));
-            return alreadyBack ? Optional.empty()
-                    : Optional.of(returnGroup(map, defeated.withSpawnedAt(clock.instant())));
+            // Un groupe fixe déjà revenu, ou relevé par celui de l'autre camp.
+            return fixedGroupsOf(map.id()).isEmpty()
+                    ? Optional.of(returnGroup(map, defeated.withSpawnedAt(clock.instant()))) : Optional.empty();
         }
         Map<Integer, MonsterTemplate> templates = monsters.findMonsters(rules.get().pool().stream()
                 .map(MonsterGrade::monsterId).collect(Collectors.toSet()));
@@ -336,7 +343,7 @@ public final class MapPopulations {
     private MapPopulation populate(GameMap map) {
         List<NpcSpawn> spawns = npcs.findSpawnsOn(map.id());
         Optional<MapMonsterRules> rules = rulesOf(map.id());
-        List<FixedMonsterGroup> fixedGroups = monsters.findFixedGroups(map.id());
+        List<FixedMonsterGroup> fixedGroups = fixedGroupsOf(map.id());
         Set<Integer> monsterIds = Stream.concat(
                         rules.stream().flatMap(found -> found.pool().stream()).map(MonsterGrade::monsterId),
                         fixedGroups.stream().flatMap(group -> group.members().stream())

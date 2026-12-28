@@ -13,7 +13,9 @@ import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.world.GameMap;
 
-/** La relève des gardiens : quand un village change de camp, ceux du vaincu laissent la place à ceux du vainqueur. */
+/**
+ * La relève : quand un village change de camp, les gardiens et le cœur du vaincu laissent la place à ceux du vainqueur.
+ */
 public final class VillageGuards {
 
     private final MapPopulations populations;
@@ -34,7 +36,7 @@ public final class VillageGuards {
         populations.populatedMaps().stream().flatMap(mapId -> maps.findById(mapId).stream())
                 .filter(map -> dominion.territories().territoryOf(map.coordinates().subAreaId())
                         .filter(zone -> zone == village.subAreaId()).isPresent())
-                .filter(this::isGuarded).forEach(this::repopulate);
+                .filter(map -> map.id() == village.heart().mapId() || isGuarded(map)).forEach(this::repopulate);
     }
 
     private boolean isGuarded(GameMap map) {

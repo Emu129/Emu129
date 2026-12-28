@@ -14,6 +14,7 @@ import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
+import fr.emu129.domain.conquest.VillageHeart;
 
 /** Zones à conquérir et villages, dans la base monde. */
 public final class JdbcTerritoryRepository implements TerritoryRepository {
@@ -37,7 +38,8 @@ public final class JdbcTerritoryRepository implements TerritoryRepository {
                         .add(new MapPosition(row.getInt("map_id"), row.getInt("cell_id"))); });
         List<Village> villages = jdbc.query("SELECT * FROM conquest_villages ORDER BY sub_area_id",
                 (row, rowNumber) -> new Village(row.getInt("sub_area_id"),
-                        new MapPosition(row.getInt("prism_map_id"), row.getInt("prism_cell_id")),
+                        new VillageHeart(new MapPosition(row.getInt("heart_map_id"), row.getInt("heart_cell_id")),
+                                row.getInt("bonta_heart_id"), row.getInt("brakmar_heart_id")),
                         row.getInt("door_map_id"), doors.getOrDefault(row.getInt("sub_area_id"), Set.of()),
                         new MapPosition(row.getInt("arrival_map_id"), row.getInt("arrival_cell_id")),
                         Alignment.fromId(row.getInt("founder")).orElseThrow()));

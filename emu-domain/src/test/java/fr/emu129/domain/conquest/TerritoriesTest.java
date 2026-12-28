@@ -14,9 +14,11 @@ import fr.emu129.domain.character.MapPosition;
 
 class TerritoriesTest {
 
-    private static final Village VILLAGE = new Village(50, new MapPosition(500, 1), 501, Set.of(),
+    private static final Village VILLAGE = new Village(50,
+            new VillageHeart(new MapPosition(500, 1), 5001, 5002), 501, Set.of(),
             new MapPosition(502, 2), Alignment.BONTA);
-    private static final Village OTHER_VILLAGE = new Village(40, new MapPosition(400, 1), 401, Set.of(),
+    private static final Village OTHER_VILLAGE = new Village(40,
+            new VillageHeart(new MapPosition(400, 1), 4001, 4002), 401, Set.of(),
             new MapPosition(402, 2), Alignment.BRAKMAR);
     /**
      * Sous-zones 10 et 20 à conquérir (zone 1), village 50 et sa dépendance 51 (zone 2), village 40 (zone 3),
@@ -74,7 +76,8 @@ class TerritoriesTest {
     @Test
     void aVillageAlwaysBelongsToACity() {
         MapPosition somewhere = new MapPosition(500, 1);
-        assertThatThrownBy(() -> new Village(50, somewhere, 501, Set.of(), somewhere, Alignment.NEUTRAL))
+        assertThatThrownBy(() -> new Village(50, new VillageHeart(somewhere, 1, 2), 501, Set.of(), somewhere,
+                Alignment.NEUTRAL))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -83,6 +86,9 @@ class TerritoriesTest {
         assertThat(TERRITORIES.isGuard(1000)).isTrue();
         assertThat(TERRITORIES.isGuard(2000)).isTrue();
         assertThat(TERRITORIES.isGuard(3000)).isFalse();
+        assertThat(TERRITORIES.isGuard(5001)).as("its heart too").isTrue();
+        assertThat(TERRITORIES.guardOf(5001, Alignment.BRAKMAR)).isEqualTo(VILLAGE.heart().monsterOf(Alignment.BRAKMAR));
+        assertThat(TERRITORIES.guardOf(5002, Alignment.BONTA)).isEqualTo(VILLAGE.heart().monsterOf(Alignment.BONTA));
         assertThat(TERRITORIES.guardOf(1000, Alignment.BRAKMAR)).isEqualTo(2000);
         assertThat(TERRITORIES.guardOf(2000, Alignment.BRAKMAR)).isEqualTo(2000);
         assertThat(TERRITORIES.guardOf(2000, Alignment.BONTA)).isEqualTo(1000);

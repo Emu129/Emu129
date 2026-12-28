@@ -132,6 +132,8 @@ public final class FightService implements FightUseCase {
     private final TaxCollectorSieges sieges;
     private final PrismSieges prismSieges;
     private final MonsterAggressions aggressions;
+    /** Ce joueur peut attaquer cette espèce de monstre. */
+    private volatile BiPredicate<CharacterId, Integer> mayAttack = (characterId, monsterId) -> true;
     private final Sentries sentries;
     private final TeamOptions teamOptions;
     private final Knights knights;
@@ -263,6 +265,11 @@ public final class FightService implements FightUseCase {
         spoils.onMonstersDefeated(listener);
     }
 
+    /** Un joueur n'attaque que les monstres que lui laisse ce choix. */
+    public void shieldMonstersWith(BiPredicate<CharacterId, Integer> allowed) {
+        mayAttack = Objects.requireNonNull(allowed, "allowed");
+    }
+
     /** Appelle listener pour chaque joueur qui gagne un défi contre d'autres joueurs. */
     public void onDuelWon(Consumer<CharacterId> listener) {
         spoils.onDuelWon(listener);
@@ -339,6 +346,8 @@ public final class FightService implements FightUseCase {
         }
         Optional<MonsterGroup> target = populations.ifPopulated(player.mapId()).stream()
                 .flatMap(population -> population.monsterGroups().stream())
+                .filter(group -> group.members().stream()
+                        .allMatch(member -> mayAttack.test(characterId, member.monster().id())))
                 .filter(group -> group.cellId() == player.cellId()
                         || layout.areNeighbours(group.cellId(), player.cellId()))
                 // Celui qu'il a rejoint, avant un autre qui se tient juste à côté.

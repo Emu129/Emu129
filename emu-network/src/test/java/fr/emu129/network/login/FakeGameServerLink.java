@@ -1,9 +1,11 @@
 package fr.emu129.network.login;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import fr.emu129.application.port.out.CharacterSummary;
 import fr.emu129.application.port.out.GameAdmission;
 import fr.emu129.application.port.out.GameServerLink;
 import fr.emu129.application.port.out.GameTicket;
@@ -38,8 +40,8 @@ final class FakeGameServerLink implements GameServerLink {
     }
 
     @Override
-    public int countCharacters(AccountId accountId) {
-        return 2;
+    public List<CharacterSummary> characters(AccountId accountId) {
+        return List.of(new CharacterSummary("Iop", 8, 12), new CharacterSummary("Cra-Cra", 9, 1));
     }
 
     @Override

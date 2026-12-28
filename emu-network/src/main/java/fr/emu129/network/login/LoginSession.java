@@ -149,7 +149,7 @@ public final class LoginSession implements ConnectionSession {
             case LoginRequest.QueueStatus queue -> sink.send(new LoginResponse.QueuePosition(1, 1, 0, true, 1));
             case LoginRequest.ServerCharacterCounts counts -> sink.send(new LoginResponse.ServerCharacterCounts(
                     settings.subscriptionMillis(), settings.serverId(),
-                    gameServer.countCharacters(account.id())));
+                    gameServer.characters(account.id()).size()));
             case LoginRequest.ServerSelection selection -> selectServer(selection.serverId());
             case ClientMessage.Malformed malformed ->
                     LOGGER.warn("Malformed login message '{}': {}", PacketSecrets.maskReceived(malformed.raw()),

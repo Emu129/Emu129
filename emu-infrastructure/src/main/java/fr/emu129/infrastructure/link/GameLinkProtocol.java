@@ -1,5 +1,10 @@
 package fr.emu129.infrastructure.link;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
+import fr.emu129.application.port.out.CharacterSummary;
+
 /** Ce que partagent les deux bouts du lien entre le serveur de connexion et un serveur de jeu. */
 final class GameLinkProtocol {
 
@@ -18,6 +23,19 @@ final class GameLinkProtocol {
 
     static String accountPath(long accountId, String resource) {
         return ACCOUNTS + accountId + '/' + resource;
+    }
+
+    /** Un personnage par ligne : classe, niveau, nom. */
+    static String encode(List<CharacterSummary> characters) {
+        return characters.stream()
+                .map(character -> character.breedId() + " " + character.level() + ' ' + character.name())
+                .collect(Collectors.joining("\n"));
+    }
+
+    static List<CharacterSummary> decode(String lines) {
+        return lines.lines().map(line -> line.split(" ", 3))
+                .map(parts -> new CharacterSummary(parts[2], Integer.parseInt(parts[0]), Integer.parseInt(parts[1])))
+                .toList();
     }
 
     static String requireSecret(String secret) {

@@ -11,35 +11,28 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.InMemoryAccountRepository;
-import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.FakeGameServer;
 import fr.emu129.application.fake.InMemoryRememberedLoginStore;
 import fr.emu129.application.fake.PlainPasswordHasher;
 import fr.emu129.application.port.in.account.AccountSummary;
 import fr.emu129.application.port.in.account.AccountUpdateResult;
 import fr.emu129.application.port.in.account.CreateAccountResult;
 import fr.emu129.application.port.in.account.NewAccountCommand;
+import fr.emu129.application.port.out.CharacterSummary;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Breed;
-import fr.emu129.domain.character.CharacterDraft;
-import fr.emu129.domain.character.CharacterName;
-import fr.emu129.domain.character.Colors;
-import fr.emu129.domain.character.Gender;
-import fr.emu129.domain.character.Kamas;
-import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
-import fr.emu129.domain.character.Progress;
 
 class AdministerAccountsServiceTest {
 
     private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
-    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final FakeGameServer gameServer = new FakeGameServer();
     private final InMemoryRememberedLoginStore rememberedLogins = new InMemoryRememberedLoginStore();
     private final PlainPasswordHasher hasher = new PlainPasswordHasher();
     private final List<AccountId> disconnected = new ArrayList<>();
     private final AdministerAccountsService service =
-            new AdministerAccountsService(accounts, characters, hasher, disconnected::add, rememberedLogins);
+            new AdministerAccountsService(accounts, gameServer, hasher, disconnected::add, rememberedLogins);
 
     private Account admin;
 
@@ -80,8 +73,7 @@ class AdministerAccountsServiceTest {
 
     @Test
     void listsAccountsWithTheirCharacterCount() {
-        characters.add(new CharacterDraft(admin.id(), new CharacterName("Gardien"), Breed.IOP, Gender.MALE,
-                new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(7411, 311)));
+        gameServer.addCharacter(admin.id(), new CharacterSummary("Gardien", Breed.IOP.id(), 1));
 
         assertThat(service.list()).extracting(AccountSummary::characterCount).containsExactly(1);
     }

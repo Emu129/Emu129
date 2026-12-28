@@ -8,34 +8,26 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.InMemoryAccountRepository;
-import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.FakeGameServer;
 import fr.emu129.application.fake.InMemoryRememberedLoginStore;
 import fr.emu129.application.fake.PlainPasswordHasher;
 import fr.emu129.application.port.in.account.AccountOverview;
 import fr.emu129.application.port.in.account.AccountUpdateResult;
-import fr.emu129.application.port.in.account.CharacterSummary;
+import fr.emu129.application.port.out.CharacterSummary;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Breed;
-import fr.emu129.domain.character.CharacterDraft;
-import fr.emu129.domain.character.CharacterName;
-import fr.emu129.domain.character.Colors;
-import fr.emu129.domain.character.Gender;
-import fr.emu129.domain.character.Kamas;
-import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
-import fr.emu129.domain.character.Progress;
 
 class ManageOwnAccountServiceTest {
 
     private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
-    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final FakeGameServer gameServer = new FakeGameServer();
     private final InMemoryRememberedLoginStore rememberedLogins = new InMemoryRememberedLoginStore();
     private final PlainPasswordHasher hasher = new PlainPasswordHasher();
     private final ManageOwnAccountService service =
-            new ManageOwnAccountService(accounts, characters, hasher, rememberedLogins);
+            new ManageOwnAccountService(accounts, gameServer, hasher, rememberedLogins);
 
     private Account player;
 
@@ -47,8 +39,7 @@ class ManageOwnAccountServiceTest {
 
     @Test
     void overviewListsTheCharacters() {
-        characters.add(new CharacterDraft(player.id(), new CharacterName("Bouftou"), Breed.IOP, Gender.MALE,
-                new Level(12), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(7411, 311)));
+        gameServer.addCharacter(player.id(), new CharacterSummary("Bouftou", Breed.IOP.id(), 12));
 
         AccountOverview overview = service.overview(player.id()).orElseThrow();
 

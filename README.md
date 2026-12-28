@@ -850,6 +850,12 @@ processus de la même machine, le serveur de jeu ouvre `GameLinkEndpoint` sur un
 serveur de connexion l'interroge par `RemoteGameServerLink` (`emu.login.game-link-port`), avec le même
 `emu.network.link-secret`. Un serveur de jeu qui ne répond pas apparaît hors ligne, sans bloquer la connexion.
 
+L'API du site suit le même partage : `web.login` (sessions, comptes, Uplauncher, écran de connexion, fichiers lang) et
+`web.game` (personnages, guildes, encyclopédie). Le site ne parle qu'au processus de connexion, aux mêmes adresses :
+`GameApiRouter` transmet les pages du jeu au port HTTP du serveur de jeu (`emu.login.game-web-port`) en annonçant le
+compte connecté, dont le serveur de jeu vérifie lui-même le niveau. `/api/servers/{id}/…` nomme un serveur de jeu ; sans
+ce préfixe, c'est le premier.
+
 Le câblage Spring est rangé par fonctionnalité dans `emu-bootstrap` : `config.login` pour les comptes, `config.game`
 pour tout le jeu (personnages, monde, combats, objets, guildes…). Une seule horloge, dans `ClockConfiguration`, est
 injectée partout où le câblage a besoin de l'heure.

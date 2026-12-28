@@ -101,6 +101,21 @@ class ArchitectureTest {
                     .and(not(resideInAnyPackage("fr.emu129.domain.account..",
                             "fr.emu129.application.port.in.account.."))));
 
+    /** L'API du site : les pages des comptes et celles d'un serveur de jeu ne partagent que les droits. */
+    @ArchTest
+    static final ArchRule ACCOUNT_PAGES_DO_NOT_USE_THE_GAME = noClasses().that()
+            .resideInAPackage("fr.emu129.bootstrap.web.login..")
+            .should().dependOnClassesThat(resideInAnyPackage("fr.emu129.bootstrap.web.game..", DOMAIN,
+                    "fr.emu129.application.port.in..", "fr.emu129.application.service..")
+                    .and(not(resideInAnyPackage("fr.emu129.domain.account..",
+                            "fr.emu129.application.port.in.account.."))));
+
+    @ArchTest
+    static final ArchRule GAME_PAGES_DO_NOT_USE_THE_ACCOUNTS = noClasses().that()
+            .resideInAPackage("fr.emu129.bootstrap.web.game..")
+            .should().dependOnClassesThat().resideInAnyPackage("fr.emu129.bootstrap.web.login..",
+                    "fr.emu129.application.port.in.account..", "fr.emu129.application.service.account..");
+
     /** Le transport TCP ne transporte que des messages : aucune règle de jeu, aucun cas d'usage. */
     @ArchTest
     static final ArchRule TRANSPORT_KNOWS_NO_GAME_RULE = noClasses().that()

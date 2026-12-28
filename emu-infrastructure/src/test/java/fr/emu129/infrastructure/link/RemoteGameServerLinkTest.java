@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.port.out.CharacterSummary;
 import fr.emu129.application.port.out.GameAdmission;
 import fr.emu129.application.port.out.GameServerLink;
 import fr.emu129.application.port.out.GameTicket;
@@ -29,6 +31,8 @@ class RemoteGameServerLinkTest {
 
     private static final AccountId ACCOUNT = new AccountId(3);
     private static final String SECRET = "secret";
+    private static final List<CharacterSummary> CHARACTERS = List.of(
+            new CharacterSummary("Iop", 8, 12), new CharacterSummary("Cra-Cra", 9, 1));
 
     private final FakeGameServer gameServer = new FakeGameServer();
     private final AdjustableClock clock = new AdjustableClock();
@@ -53,11 +57,11 @@ class RemoteGameServerLinkTest {
         }
 
         @Override
-        public int countCharacters(AccountId accountId) {
+        public List<CharacterSummary> characters(AccountId accountId) {
             if (broken) {
                 throw new IllegalStateException("broken on purpose");
             }
-            return 4;
+            return CHARACTERS;
         }
 
         @Override
@@ -104,7 +108,7 @@ class RemoteGameServerLinkTest {
 
         assertThat(link.online()).isTrue();
         assertThat(link.admit(ACCOUNT)).contains(new GameAdmission(5555, new GameTicket("t3")));
-        assertThat(link.countCharacters(ACCOUNT)).isEqualTo(4);
+        assertThat(link.characters(ACCOUNT)).isEqualTo(CHARACTERS);
         assertThat(link.disconnect(ACCOUNT)).isTrue();
         assertThat(gameServer.playing).isEmpty();
         assertThat(link.disconnect(ACCOUNT)).isFalse();
@@ -122,7 +126,7 @@ class RemoteGameServerLinkTest {
     void aFailureOfTheGameServerStaysOnItsSide() {
         gameServer.broken = true;
 
-        assertThat(link.countCharacters(ACCOUNT)).isZero();
+        assertThat(link.characters(ACCOUNT)).isEmpty();
         assertThat(link.online()).isTrue();
     }
 
@@ -132,7 +136,7 @@ class RemoteGameServerLinkTest {
         endpoint.stop();
         assertThat(link.online()).isFalse();
         assertThat(link.admit(ACCOUNT)).isEmpty();
-        assertThat(link.countCharacters(ACCOUNT)).isZero();
+        assertThat(link.characters(ACCOUNT)).isEmpty();
         assertThat(link.disconnect(ACCOUNT)).isFalse();
 
         GameLinkEndpoint restarted = new GameLinkEndpoint(gameServer, SECRET, port);

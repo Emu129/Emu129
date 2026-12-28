@@ -12,12 +12,13 @@ import java.util.Optional;
 
 import org.springframework.http.HttpHeaders;
 
+import fr.emu129.bootstrap.config.GameAddress;
 import fr.emu129.bootstrap.web.RelayHeaders;
 import fr.emu129.domain.account.AccountId;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/** Transmet une requête du site au serveur HTTP d'un serveur de jeu de la même machine, et rend sa réponse. */
+/** Transmet une requête du site au serveur HTTP d'un serveur de jeu d'un autre processus ou conteneur, et rend sa réponse. */
 final class GameApiRelay {
 
     private static final Duration PATIENCE = Duration.ofSeconds(10);
@@ -32,8 +33,8 @@ final class GameApiRelay {
     private final String address;
     private final String secret;
 
-    GameApiRelay(int port, String secret) {
-        this.address = "http://127.0.0.1:" + port;
+    GameApiRelay(GameAddress gameServer, String secret) {
+        this.address = "http://" + gameServer.host() + ':' + gameServer.webPort();
         this.secret = secret;
     }
 

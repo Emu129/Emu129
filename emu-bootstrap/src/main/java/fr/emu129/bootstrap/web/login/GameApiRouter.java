@@ -40,8 +40,8 @@ class GameApiRouter extends OncePerRequestFilter {
     GameApiRouter(CurrentAccount currentAccount, EmuProperties properties) {
         this.currentAccount = currentAccount;
         this.serverId = properties.login().serverId();
-        this.relay = properties.login().gameWebPorts().stream().findFirst()
-                .map(port -> new GameApiRelay(port, properties.network().linkSecret()));
+        this.relay = properties.login().gameAddresses().stream().findFirst()
+                .map(address -> new GameApiRelay(address, properties.network().linkSecret()));
     }
 
     @Override

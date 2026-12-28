@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
@@ -27,7 +28,10 @@ import org.junit.jupiter.api.io.TempDir;
 import fr.emu129.bootstrap.Emu129Application;
 import fr.emu129.protocol.codec.AddressCipher;
 
-/** Le lanceur de l'image Docker, avec de vrais processus : la connexion d'un côté, le jeu de l'autre. */
+/**
+ * Le lanceur de l'image Docker, avec de vrais processus : la connexion d'un côté, le jeu de l'autre, dans un ou deux
+ * conteneurs.
+ */
 @Tag("e2e")
 class LauncherTest {
 
@@ -46,6 +50,7 @@ class LauncherTest {
     private int gamePort;
     private int webPort;
     private Process launcher;
+    private Process gameContainer;
 
     @BeforeEach
     void prepare() throws IOException {
@@ -60,6 +65,9 @@ class LauncherTest {
 
     @AfterEach
     void stopEverything() throws InterruptedException {
+        if (gameContainer != null) {
+            stop(gameContainer);
+        }
         if (launcher != null) {
             stop();
         }
@@ -148,6 +156,47 @@ class LauncherTest {
         assertThat(directory.resolve("logs/packets-22.log")).isNotEmptyFile();
     }
 
+    /** Un lanceur par conteneur : la connexion met les bases à jour, le jeu l'attend puis vit sa vie. */
+    @Test
+    void theLoginAndTheGameRunInTwoContainers() throws Exception {
+        int linkPort = freePort();
+        int gameWebPort = freePort();
+        String[] game = {"--emu.role=game", "--emu.game.link-port=" + linkPort};
+        gameContainer = start("game.txt", gameWebPort, game);
+        waitForOutput("game.txt", "Waiting for the databases to be updated");
+
+        launch("--emu.role=login", "--emu.login.game-addresses=localhost:" + linkPort + ":" + gameWebPort);
+        waitForGameServer(ONLINE);
+        assertThat(get("/api/encyclopedia/filters")).isEqualTo(200);
+        try (FakeClient player = joinGame()) {
+            player.send("AV");
+            player.send("AL");
+            EndToEndTest.readUntilPrefix(player, "ALK");
+            EndToEndTest.createCharacter(player, CHARACTER + "|8|0|-1|-1|-1");
+            stop(gameContainer);
+            waitForClosing(player);
+        }
+        assertThat(serverList()).isEqualTo(OFFLINE);
+
+        gameContainer = start("game.txt", gameWebPort, game);
+        waitForGameServer(ONLINE);
+        try (FakeClient player = joinGame()) {
+            assertThat(savedCharacter(player)).isNotBlank();
+        }
+        assertThat(output()).contains("[migration] ", "[login] ")
+                .doesNotContain("[game] ", "restarting", "SQLITE_BUSY");
+        assertThat(output("game.txt")).contains("[game] ")
+                .doesNotContain("[migration] ", "[login] ", "restarting", "SQLITE_BUSY");
+    }
+
+    @Test
+    void separateContainersNeedACommonSecret() throws Exception {
+        launcher = process("output.txt", webPort, Map.of(), "--emu.role=game").start();
+        assertThat(launcher.waitFor(PATIENCE.toSeconds(), TimeUnit.SECONDS)).isTrue();
+        assertThat(launcher.exitValue()).isEqualTo(2);
+        assertThat(output()).contains("EMU_NETWORK_LINKSECRET is missing").doesNotContain("started");
+    }
+
     @Test
     void nothingStartsWhenTheDatabasesCannotBeUpdated() throws Exception {
         launch("--emu.world.database.url=jdbc:sqlite:" + directory.resolve("missing/world.db"));
@@ -157,18 +206,28 @@ class LauncherTest {
     }
 
     private void launch(String... settings) throws IOException {
+        launcher = start("output.txt", webPort, settings);
+    }
+
+    private Process start(String output, int httpPort, String... settings) throws IOException {
+        return process(output, httpPort, Map.of("EMU_NETWORK_LINKSECRET", "test-launcher"), settings).start();
+    }
+
+    private ProcessBuilder process(String output, int httpPort, Map<String, String> environment,
+                                   String... settings) {
         List<String> command = new ArrayList<>(List.of(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-cp", System.getProperty("java.class.path"), Emu129Application.class.getName(), "launch",
                 "--emu.login.port=" + loginPort,
                 "--emu.game.port=" + gamePort,
-                "--server.port=" + webPort,
+                "--server.port=" + httpPort,
                 "--emu.characters.max-per-account=20",
                 "--emu.characters.start-map-id=7411",
                 "--emu.characters.start-cell-id=311"));
         command.addAll(List.of(settings));
         ProcessBuilder process = new ProcessBuilder(command).directory(directory.toFile())
-                .redirectErrorStream(true).redirectOutput(directory.resolve("output.txt").toFile());
+                .redirectErrorStream(true).redirectOutput(directory.resolve(output).toFile());
+        process.environment().putAll(environment);
         // Les journaux de ces processus restent dans leur dossier.
         process.environment().remove("EMU_LOG_DIR");
         String postgresql = System.getenv("EMU_TEST_POSTGRESQL_URL");
@@ -176,16 +235,32 @@ class LauncherTest {
             process.environment().put("SPRING_DATASOURCE_URL", postgresql + "/emu129?currentSchema=" + SCHEMA);
             process.environment().put("EMU_WORLD_DATABASE_URL", postgresql + "/emu129_world");
         }
-        launcher = process.start();
+        return process;
     }
 
     private void stop() throws InterruptedException {
-        launcher.destroy();
-        assertThat(launcher.waitFor(30, TimeUnit.SECONDS)).isTrue();
+        stop(launcher);
+    }
+
+    private static void stop(Process container) throws InterruptedException {
+        container.destroy();
+        assertThat(container.waitFor(30, TimeUnit.SECONDS)).isTrue();
     }
 
     private String output() throws IOException {
-        return Files.readString(directory.resolve("output.txt"));
+        return output("output.txt");
+    }
+
+    private String output(String file) throws IOException {
+        return Files.readString(directory.resolve(file));
+    }
+
+    private void waitForOutput(String file, String wanted) throws Exception {
+        long deadline = System.nanoTime() + PATIENCE.toNanos();
+        while (!output(file).contains(wanted)) {
+            assertThat(System.nanoTime()).as(output(file)).isLessThan(deadline);
+            Thread.sleep(200);
+        }
     }
 
     /** Le dernier processus que le lanceur dit avoir démarré pour ce serveur. */

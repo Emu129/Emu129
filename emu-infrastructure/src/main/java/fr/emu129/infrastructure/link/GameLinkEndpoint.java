@@ -22,8 +22,9 @@ import fr.emu129.application.port.out.GameServerLink;
 import fr.emu129.domain.account.AccountId;
 
 /**
- * Le bout du lien côté serveur de jeu : répond au serveur de connexion d'un autre processus. N'écoute que sur
- * l'interface locale, donc rien ne l'atteint depuis l'extérieur de la machine ou du conteneur.
+ * Le bout du lien côté serveur de jeu : répond au serveur de connexion d'un autre processus. Sur
+ * l'interface locale, rien ne l'atteint depuis l'extérieur de la machine ou du conteneur ; sur le réseau interne de
+ * Docker, seul le secret le protège : son port ne doit jamais être publié.
  */
 public final class GameLinkEndpoint {
 
@@ -37,6 +38,7 @@ public final class GameLinkEndpoint {
 
     private final GameServerLink gameServer;
     private final byte[] secret;
+    private final String address;
     private final int port;
     private HttpServer server;
     private ExecutorService workers;
@@ -44,16 +46,20 @@ public final class GameLinkEndpoint {
     private record Answer(int status, String body) {
     }
 
-    /** @param port port local à ouvrir, 0 pour en choisir un libre */
-    public GameLinkEndpoint(GameServerLink gameServer, String secret, int port) {
+    /**
+     * @param address interface où écouter
+     * @param port    port à ouvrir, 0 pour en choisir un libre
+     */
+    public GameLinkEndpoint(GameServerLink gameServer, String secret, String address, int port) {
         this.gameServer = Objects.requireNonNull(gameServer, "gameServer");
         this.secret = GameLinkProtocol.requireSecret(secret).getBytes(StandardCharsets.UTF_8);
+        this.address = Objects.requireNonNull(address, "address");
         this.port = port;
     }
 
     public synchronized void start() {
         try {
-            server = HttpServer.create(new InetSocketAddress(GameLinkProtocol.HOST, port), 0);
+            server = HttpServer.create(new InetSocketAddress(address, port), 0);
         } catch (IOException failure) {
             throw new UncheckedIOException("Cannot open the game link on port " + port, failure);
         }

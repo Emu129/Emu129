@@ -821,6 +821,31 @@ L'image démarre un petit lanceur, qui met les bases à jour puis lance deux pro
   régler, et aucun port de plus à ouvrir.
 - Mémoire : environ 300 Mo de plus qu'avec un seul processus.
 
+### Un conteneur par serveur
+
+Par défaut, un seul conteneur tient tout : c'est le plus simple, pour le développement. En ligne, on peut donner un
+conteneur à la connexion et un à chaque serveur de jeu, avec la même image : on redémarre un serveur de jeu sans couper
+les autres, et chacun a ses journaux et sa mémoire. [docker/compose.split.yaml](docker/compose.split.yaml) en donne un
+exemple.
+
+| Variable | Conteneur de la connexion | Conteneur d'un serveur de jeu |
+| --- | --- | --- |
+| `EMU_ROLE` | `login` | `game` |
+| `EMU_NETWORK_LINKSECRET` | un secret long, le même partout | le même |
+| `EMU_LOGIN_GAMEADDRESSES` | nom des conteneurs de jeu, dans l'ordre de `emu.servers` : `game,fast` | inutile |
+| `EMU_SERVERID` | inutile | avec `emu.servers`, l'identifiant de celui qu'il tient |
+
+- Tout le reste (bases, `emu.servers`, règles) est identique dans tous les conteneurs. Le plus simple est de partager le
+  volume `/emu129` et de tout écrire dans `config/application.yml`. Avec SQLite, ce partage est obligatoire.
+- La connexion met les bases à jour. Un serveur de jeu attend qu'elle ait fini, et elle attend l'arrêt des serveurs de
+  jeu de l'ancienne version : tous les conteneurs se mettent à jour ensemble, dans n'importe quel ordre.
+- Les conteneurs se parlent par le réseau interne de Docker, sur les ports 5600 (lien) et 8080 (pages du site). Seuls le
+  port de connexion, le site et les ports de jeu se publient ; **jamais le 5600**.
+- Le client navigateur doit savoir où est le jeu : `EMU_GAME_PORT=game:5555`
+  (voir [Emu129-client-ruffle](https://github.com/Emu129/Emu129-client-ruffle)).
+- Retour arrière : arrête les conteneurs de jeu, puis enlève `EMU_ROLE` et `EMU_LOGIN_GAMEADDRESSES` de celui de la
+  connexion. Les données ne changent pas de place.
+
 ### Plusieurs serveurs de jeu
 
 Sans rien régler, il y a un seul serveur de jeu, décrit par les réglages généraux. Pour en avoir plusieurs, on les
@@ -868,6 +893,8 @@ Après chaque push sur `main`, une fois l'image `latest` publiée, la CI appelle
 le serveur hébergé se met à jour tout seul. L'URL du webhook est dans le secret `DOKPLOY_DEPLOY_URL` du dépôt
 (Settings, Secrets and variables, Actions) ; sans lui, la CI publie l'image sans déployer. Le client navigateur
 ([Emu129-client-ruffle](https://github.com/Emu129/Emu129-client-ruffle)) fait de même avec son propre secret.
+Avec un conteneur pour le jeu, son webhook va dans un second secret, `DOKPLOY_GAME_DEPLOY_URL` : les deux se mettent à
+jour ensemble.
 
 ## Architecture
 
@@ -910,13 +937,13 @@ dans `ServerRules`. `ServerRulesConfiguration` est le seul endroit qui les lit d
 reçoivent.
 
 Par défaut les deux serveurs tournent dans le même processus et `LocalGameServerLink` répond en mémoire. Entre deux
-processus de la même machine, le serveur de jeu ouvre `GameLinkEndpoint` sur un port local (`emu.game.link-port`) et le
-serveur de connexion l'interroge par `RemoteGameServerLink` (`emu.login.game-link-ports`), avec le même
+processus ou deux conteneurs, le serveur de jeu ouvre `GameLinkEndpoint` (`emu.game.link-port` et `link-address`) et le
+serveur de connexion l'interroge par `RemoteGameServerLink` (`emu.login.game-addresses`), avec le même
 `emu.network.link-secret`. Un serveur de jeu qui ne répond pas apparaît hors ligne, sans bloquer la connexion.
 
 L'API du site suit le même partage : `web.login` (sessions, comptes, Uplauncher, écran de connexion, fichiers lang) et
 `web.game` (personnages, guildes, encyclopédie). Le site ne parle qu'au processus de connexion, aux mêmes adresses :
-`GameApiRouter` transmet les pages du jeu au port HTTP du serveur de jeu (`emu.login.game-web-ports`) en annonçant le
+`GameApiRouter` transmet les pages du jeu au port HTTP du serveur de jeu (`emu.login.game-addresses`) en annonçant le
 compte connecté, dont le serveur de jeu vérifie lui-même le niveau. `/api/servers/{id}/…` nomme un serveur de jeu ; sans
 ce préfixe, c'est le premier.
 

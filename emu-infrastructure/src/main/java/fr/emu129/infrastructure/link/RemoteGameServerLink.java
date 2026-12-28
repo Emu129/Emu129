@@ -22,8 +22,8 @@ import fr.emu129.application.port.out.GameTicket;
 import fr.emu129.domain.account.AccountId;
 
 /**
- * Le bout du lien côté serveur de connexion, quand le serveur de jeu tourne dans un autre processus de la même
- * machine. Un serveur de jeu qui ne répond pas est tenu pour hors ligne pendant {@link #PAUSE} : les joueurs qui
+ * Le bout du lien côté serveur de connexion, quand le serveur de jeu tourne dans un autre processus ou un autre
+ * conteneur. Un serveur de jeu qui ne répond pas est tenu pour hors ligne pendant {@link #PAUSE} : les joueurs qui
  * se connectent n'attendent pas chacun leur tour la fin du délai.
  */
 public final class RemoteGameServerLink implements GameServerLink, AutoCloseable {
@@ -45,8 +45,8 @@ public final class RemoteGameServerLink implements GameServerLink, AutoCloseable
     private final Clock clock;
     private volatile Instant silentUntil = Instant.MIN;
 
-    public RemoteGameServerLink(int port, String secret, Clock clock) {
-        this.address = URI.create("http://" + GameLinkProtocol.HOST + ':' + port);
+    public RemoteGameServerLink(String host, int port, String secret, Clock clock) {
+        this.address = URI.create("http://" + host + ':' + port);
         this.secret = GameLinkProtocol.requireSecret(secret);
         this.clock = Objects.requireNonNull(clock, "clock");
     }

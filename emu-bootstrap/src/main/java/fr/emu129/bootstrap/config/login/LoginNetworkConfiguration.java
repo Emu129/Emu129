@@ -31,8 +31,8 @@ class LoginNetworkConfiguration {
     /** Les serveurs de jeu des autres processus ; aucun quand le jeu est dans celui-ci. */
     @Bean(destroyMethod = "close")
     RemoteGameServers remoteGameServers(EmuProperties properties, AnnouncedServers announced, Clock clock) {
-        return RemoteGameServers.connect(announced.servers(), properties.login().gameLinkPorts(),
-                properties.network().linkSecret(), clock);
+        return RemoteGameServers.connect(announced.servers(), properties.login().gameAddresses(),
+                properties.network().linkSecret(), clock, !properties.role().hasGame());
     }
 
     @Bean

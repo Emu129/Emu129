@@ -45,6 +45,11 @@ public final class ConnectionRegistry {
         connections.values().forEach(sink -> sink.send(message));
     }
 
+    /** La même chose, sauf à cette connexion. */
+    public void broadcastToOthers(ServerMessage message, MessageSink except) {
+        connections.values().stream().filter(sink -> sink != except).forEach(sink -> sink.send(message));
+    }
+
     /** Oublie cette connexion, si c'est bien encore celle du compte. */
     public void closed(AccountId accountId, MessageSink sink) {
         connections.remove(accountId, sink);

@@ -136,6 +136,7 @@ class GameNetworkConfiguration {
     @Bean(initMethod = "start", destroyMethod = "stop")
     @ConditionalOnExpression("${emu.game.link-port:0} > 0")
     GameLinkEndpoint gameLinkEndpoint(LocalGameServerLink gameServer, EmuProperties properties) {
-        return new GameLinkEndpoint(gameServer, properties.network().linkSecret(), properties.game().linkPort());
+        return new GameLinkEndpoint(gameServer, properties.network().linkSecret(), properties.game().linkAddress(),
+                properties.game().linkPort());
     }
 }

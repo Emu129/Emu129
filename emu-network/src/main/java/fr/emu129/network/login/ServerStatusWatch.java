@@ -10,7 +10,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.out.GameServers;
-import fr.emu129.protocol.outgoing.LoginResponse;
 
 /**
  * Surveille les serveurs de jeu des autres processus : quand l'un s'arrête ou revient, ceux qui sont devant la liste
@@ -24,7 +23,6 @@ public final class ServerStatusWatch implements AutoCloseable {
     private final LoginConnections connections;
     private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(
             Thread.ofPlatform().daemon().name("server-status").factory());
-    private LoginResponse.ServerList known;
 
     public ServerStatusWatch(GameServers gameServers, LoginConnections connections) {
         this.gameServers = Objects.requireNonNull(gameServers, "gameServers");
@@ -45,11 +43,7 @@ public final class ServerStatusWatch implements AutoCloseable {
     }
 
     void check() {
-        LoginResponse.ServerList current = ServerListing.of(gameServers);
-        if (known != null && !known.equals(current)) {
-            connections.broadcast(current);
-        }
-        known = current;
+        connections.refreshServers(ServerListing.of(gameServers));
     }
 
     @Override

@@ -7,7 +7,7 @@ import fr.emu129.application.port.out.GameServers;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.network.account.ConnectionRegistry;
 import fr.emu129.network.transport.MessageSink;
-import fr.emu129.protocol.outgoing.ServerMessage;
+import fr.emu129.protocol.outgoing.LoginResponse;
 
 /**
  * Vu du serveur de connexion : un compte ne joue que d'un endroit à la fois. Il ferme lui-même ses propres
@@ -17,6 +17,8 @@ public final class LoginConnections implements AccountDisconnector {
 
     private final ConnectionRegistry logins = new ConnectionRegistry("login");
     private final GameServers gameServers;
+    /** Le dernier état des serveurs que voient tous ceux qui sont devant la liste. */
+    private LoginResponse.ServerList shown;
 
     public LoginConnections(GameServers gameServers) {
         this.gameServers = Objects.requireNonNull(gameServers, "gameServers");
@@ -43,9 +45,21 @@ public final class LoginConnections implements AccountDisconnector {
         logins.opened(accountId, sink);
     }
 
-    /** Envoie ce message à tous ceux qui choisissent leur serveur. */
-    void broadcast(ServerMessage message) {
-        logins.broadcast(message);
+    /** Envoie la liste à ce joueur, et aux autres si elle a changé depuis la leur. */
+    synchronized void showServers(LoginResponse.ServerList servers, MessageSink newcomer) {
+        if (!servers.equals(shown)) {
+            logins.broadcastToOthers(servers, newcomer);
+            shown = servers;
+        }
+        newcomer.send(servers);
+    }
+
+    /** Envoie la liste à tous ceux qui choisissent leur serveur, si elle a changé. */
+    synchronized void refreshServers(LoginResponse.ServerList servers) {
+        if (!servers.equals(shown)) {
+            logins.broadcast(servers);
+            shown = servers;
+        }
     }
 
     void closed(AccountId accountId, MessageSink sink) {

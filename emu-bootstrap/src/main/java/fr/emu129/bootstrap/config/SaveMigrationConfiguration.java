@@ -20,14 +20,21 @@ class SaveMigrationConfiguration {
 
     @Bean
     FlywayMigrationStrategy saveMigration(EmuProperties properties, DeclaredServers declared, Environment environment) {
-        if (!properties.role().migrates()) {
-            return untouched -> { };
-        }
         SaveLocation own = SaveLocation.main(environment);
+        EmuProperties.LoginDatabase accounts = properties.login().database();
+        if (!properties.role().migrates()) {
+            return flyway -> {
+                SchemaUpdate.awaitDone(flyway);
+                if (!accounts.url().isBlank()) {
+                    SchemaUpdate.awaitDone(forSave(flyway, SaveLocation.of(accounts)));
+                }
+            };
+        }
+        List<GameAddress> gameServers = properties.gameServersToStop();
         return flyway -> {
-            flyway.migrate();
-            otherSaves(own, properties.login().database(), declared)
-                    .forEach(save -> forSave(flyway, save).migrate());
+            SchemaUpdate.apply(flyway, gameServers);
+            otherSaves(own, accounts, declared)
+                    .forEach(save -> SchemaUpdate.apply(forSave(flyway, save), gameServers));
             writePlan(properties.launchPlan(), declared);
         };
     }

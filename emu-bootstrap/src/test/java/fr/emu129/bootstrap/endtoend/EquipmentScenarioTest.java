@@ -27,8 +27,8 @@ class EquipmentScenarioTest extends EndToEndTest {
 
     @BeforeEach
     void addHatType() {
-        world.update("INSERT OR IGNORE INTO item_types (id, super_type_id, name) VALUES (?, 10, 'Chapeau d''essai')",
-                HAT_TYPE);
+        world.update("INSERT INTO item_types (id, super_type_id, name) VALUES (?, 10, 'Chapeau d''essai') "
+                + "ON CONFLICT DO NOTHING", HAT_TYPE);
     }
 
     @Test

@@ -63,7 +63,7 @@ INSERT INTO resource_protectors (monster_id, item_template_id) VALUES
     (782, 472);
 
 -- Leur âme ne se capture pas.
-UPDATE monsters SET capturable = 0 WHERE id IN (SELECT monster_id FROM resource_protectors);
+UPDATE monsters SET capturable = FALSE WHERE id IN (SELECT monster_id FROM resource_protectors);
 
 -- Ce que chaque pêche peut remonter : un poisson au hasard parmi ceux-là, et non toujours le même.
 CREATE TABLE fishing_catches (

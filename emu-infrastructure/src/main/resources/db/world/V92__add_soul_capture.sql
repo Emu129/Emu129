@@ -2,7 +2,7 @@
 -- Ne pas modifier à la main : relancer le générateur.
 
 -- 0 : son âme ne se laisse pas capturer.
-ALTER TABLE monsters ADD COLUMN capturable BOOLEAN NOT NULL DEFAULT 1;
+ALTER TABLE monsters ADD COLUMN capturable BOOLEAN NOT NULL DEFAULT TRUE;
 -- Réponses par lesquelles on donne à un PNJ les pierres d'âme que ses quêtes demandent.
 CREATE TABLE dialog_answer_soul_deliveries (
     answer_id       INTEGER NOT NULL PRIMARY KEY REFERENCES dialog_answers (id),
@@ -509,4 +509,4 @@ UPDATE item_template_effects SET min_value = 100, max_value = 250 WHERE template
 UPDATE item_template_effects SET min_value = 100, max_value = 300 WHERE template_id = 9689 AND effect_id = 705;
 UPDATE item_template_effects SET min_value = 100, max_value = 1100 WHERE template_id = 9690 AND effect_id = 705;
 UPDATE item_template_effects SET min_value = 100, max_value = 2100 WHERE template_id = 9718 AND effect_id = 705;
-UPDATE monsters SET capturable = 0 WHERE id IN (160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 246, 290, 455, 865, 866, 1108, 2630, 2691);
+UPDATE monsters SET capturable = FALSE WHERE id IN (160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 246, 290, 455, 865, 866, 1108, 2630, 2691);

@@ -50,8 +50,47 @@ jobs:
       - name: End-to-end tests
         run: ./mvnw -B verify -Dgroups=e2e
 
+  # Les mêmes parcours sur PostgreSQL, la base du serveur en ligne : elle refuse du SQL que SQLite accepte.
+  e2e-postgresql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:16
+        env:
+          POSTGRES_USER: emu129
+          POSTGRES_PASSWORD: emu129
+          POSTGRES_DB: emu129
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U emu129"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      EMU_TEST_POSTGRESQL_URL: jdbc:postgresql://localhost:5432
+      SPRING_PROFILES_ACTIVE: postgres
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Create the world database
+        run: psql -h localhost -U emu129 -c 'CREATE DATABASE emu129_world'
+        env:
+          PGPASSWORD: emu129
+
+      - name: End-to-end tests on PostgreSQL
+        run: ./mvnw -B verify -Dgroups=e2e
+
   docker:
-    needs: [verify, e2e]
+    needs: [verify, e2e, e2e-postgresql]
     runs-on: ubuntu-latest
     permissions:
       contents: read

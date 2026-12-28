@@ -30,14 +30,18 @@ class TradeJourneyTest extends EndToEndTest {
             giver.send("BAITEM " + TEMPLATE);
             readUntilPrefix(giver, "BAT2");
 
-            save.execute("CREATE TRIGGER refuse_items BEFORE INSERT ON character_items WHEN NEW.template_id = "
-                    + TEMPLATE + " BEGIN SELECT RAISE(ABORT, 'simulated failure'); END");
+            save.execute(onPostgresql()
+                    ? "ALTER TABLE character_items ADD CONSTRAINT refuse_items CHECK (template_id <> " + TEMPLATE
+                            + ") NOT VALID"
+                    : "CREATE TRIGGER refuse_items BEFORE INSERT ON character_items WHEN NEW.template_id = " + TEMPLATE
+                            + " BEGIN SELECT RAISE(ABORT, 'simulated failure'); END");
             try {
                 trade(giver, receiver, giverId, receiverId);
                 assertThat(readUntilPrefix(giver, "EV")).as("cancelled").isEqualTo("EV");
                 assertThat(readUntilPrefix(receiver, "EV")).as("cancelled").isEqualTo("EV");
             } finally {
-                save.execute("DROP TRIGGER refuse_items");
+                save.execute(onPostgresql() ? "ALTER TABLE character_items DROP CONSTRAINT refuse_items"
+                        : "DROP TRIGGER refuse_items");
             }
             assertThat(itemsOf(giverId)).as("the giver keeps the item").isEqualTo(1);
             assertThat(itemsOf(receiverId)).isZero();

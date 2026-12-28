@@ -330,7 +330,7 @@ for stone, (chance, power) in sorted(script.soul_powers.items()):
     lines.append(f'UPDATE item_template_effects SET min_value = {chance}, max_value = {chance + power} '
                  f'WHERE template_id = {stone} AND effect_id = {CAPTURE_CHANCE};')
 if script.uncapturable:
-    lines.append(f"UPDATE monsters SET capturable = 0 WHERE id IN ({', '.join(map(str, sorted(script.uncapturable)))});")
+    lines.append(f"UPDATE monsters SET capturable = FALSE WHERE id IN ({', '.join(map(str, sorted(script.uncapturable)))});")
 
 for monster, rows in sorted(script.graded.items()):
     known = dict(q('SELECT 0, MAX(grade) FROM monster_grades WHERE monster_id = ?', monster))[0]

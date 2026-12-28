@@ -1,5 +1,8 @@
 package fr.emu129.bootstrap.config;
 
+import java.util.Arrays;
+import java.util.Map;
+
 import javax.sql.DataSource;
 
 import org.flywaydb.core.Flyway;
@@ -21,6 +24,9 @@ class WorldDatabaseConfiguration {
 
     private static final String POSTGRESQL_PREFIX = "jdbc:postgresql:";
 
+    /** Empreintes, par version, des migrations réécrites après leur livraison (EMU129-215). */
+    private static final Map<String, Integer> FORMER_CHECKSUMS = Map.of("92", -112809587, "108", 1220924486);
+
     @Bean(destroyMethod = "close")
     WorldDatabase worldDatabase(EmuProperties properties) {
         EmuProperties.Database settings = properties.world().database();
@@ -34,14 +40,32 @@ class WorldDatabaseConfiguration {
         dataSource.setPoolName("world");
         // SQLite n'accepte qu'un écrivain à la fois.
         dataSource.setMaximumPoolSize(postgresql ? 4 : 1);
-        Flyway.configure()
+        migrate(dataSource);
+        return new WorldDatabase(dataSource);
+    }
+
+    static void migrate(DataSource dataSource) {
+        Flyway flyway = Flyway.configure()
                 .dataSource(dataSource)
                 .locations("classpath:db/world")
                 // Deux chantiers parallèles peuvent livrer leurs migrations dans le désordre.
                 .outOfOrder(true)
-                .load()
-                .migrate();
-        return new WorldDatabase(dataSource);
+                .load();
+        acceptRewrittenMigrations(flyway);
+        flyway.migrate();
+    }
+
+    /**
+     * Une base SQLite a pu recevoir ces migrations avant leur réécriture pour PostgreSQL. Leur effet est le même :
+     * on y note la nouvelle empreinte. Toute autre migration modifiée arrête toujours le démarrage.
+     */
+    private static void acceptRewrittenMigrations(Flyway flyway) {
+        boolean outdated = Arrays.stream(flyway.info().applied())
+                .anyMatch(migration -> migration.getVersion() != null && migration.getChecksum() != null
+                        && migration.getChecksum().equals(FORMER_CHECKSUMS.get(migration.getVersion().getVersion())));
+        if (outdated) {
+            flyway.repair();
+        }
     }
 
     /** La base monde et ses outils d'accès. */

@@ -103,7 +103,7 @@ class ConquestHandlerTest {
         handler.handle(new ConquestRequest.BalanceQuery());
         handler.handle(new ConquestRequest.WorldWatch());
 
-        assertThat(sink.sent()).containsExactly("al43;1|53;2", "CB4,4,4;2,2,2;5,5,5", "Cb40;60",
+        assertThat(sink.sent()).containsExactly("al|43;1|53;2", "CB4,4,4;2,2,2;5,5,5", "Cb40;60",
                 "CW1|1|17|62,1,1,5383,1|1|1|13,1,1,0");
     }
 

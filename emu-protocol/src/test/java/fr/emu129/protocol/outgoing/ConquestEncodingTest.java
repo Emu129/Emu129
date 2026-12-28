@@ -12,7 +12,7 @@ class ConquestEncodingTest {
     @Test
     void zonesTellTheirSide() {
         assertThat(new ConquestResponse.Zones(List.of(new ConquestResponse.Zones.Owner(43, 1),
-                new ConquestResponse.Zones.Owner(53, 2))).encode()).isEqualTo("al43;1|53;2");
+                new ConquestResponse.Zones.Owner(53, 2))).encode()).isEqualTo("al|43;1|53;2");
         assertThat(new ConquestResponse.ZoneChanged(68, 1, false).encode()).isEqualTo("am68|1|0");
         assertThat(new ConquestResponse.ZoneChanged(68, ConquestResponse.ZoneChanged.PRISM_DESTROYED, true).encode())
                 .isEqualTo("am68|-1|1");

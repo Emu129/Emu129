@@ -30,15 +30,15 @@ INSERT INTO dialog_answer_effects (answer_id, position, effect, next_question_id
 -- suit son vainqueur jusqu'à Otomaï. Le Retro donne leur région et ce qu'en dit Otomaï. Estimé : la carte, le retour au
 -- bout de six heures et la récompense (cent kamas par niveau, et autant d'expérience que l'archimonstre).
 INSERT INTO fixed_monster_groups (id, map_id, cell_id, return_seconds) VALUES
-    (10374, 4108, 239, NULL),
-    (10375, 10574, 239, 21600),
+    (10374, 4108, 286, NULL),
+    (10375, 10574, 180, 21600),
     (10376, 11059, 239, 21600),
-    (10377, 10597, 239, 21600),
-    (10378, 10667, 239, 21600),
-    (10379, 10701, 239, 21600),
-    (10380, 10466, 239, 21600),
-    (10381, 10822, 239, 21600),
-    (10382, 11124, 239, 21600);
+    (10377, 10597, 240, 21600),
+    (10378, 10667, 196, 21600),
+    (10379, 10701, 300, 21600),
+    (10380, 10466, 282, 21600),
+    (10381, 10822, 286, 21600),
+    (10382, 11124, 238, 21600);
 INSERT INTO fixed_monster_group_members (group_id, position, monster_id, min_grade, max_grade) VALUES
     (10374, 0, 3018, 1, 5),
     (10374, 1, 297, 1, 5),

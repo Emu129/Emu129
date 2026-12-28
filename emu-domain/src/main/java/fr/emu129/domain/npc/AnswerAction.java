@@ -44,6 +44,17 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Le PNJ donne au hasard un seul de ces lots ; le dialogue continue avec l'effet suivant. */
+    record GiveOneOf(List<GiveItem> lots) implements Gift {
+
+        public GiveOneOf {
+            lots = List.copyOf(lots);
+            if (lots.isEmpty()) {
+                throw new IllegalArgumentException("No lot to draw");
+            }
+        }
+    }
+
     /** Le PNJ donne des kamas ; le dialogue continue avec l'effet suivant. */
     record GiveKamas(long amount) implements Gift {
 

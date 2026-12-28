@@ -2,6 +2,7 @@ package fr.emu129.domain.world;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -23,6 +24,9 @@ public final class MapLayout {
     private static final int BYTE_OBJECT_FLAGS = 7;
     private static final int BYTE_OBJECT_MIDDLE = 8;
     private static final int BYTE_OBJECT_LOW = 9;
+
+    /** Type de déplacement du sol ordinaire. */
+    private static final int GROUND_MOVEMENT = 4;
 
     /** Distances à l'écran (une ligne vaut 1 en x, 1 en y) : voisin est-ouest 1, diagonale 1,12. */
     private static final double MAX_NEIGHBOUR_DISTANCE = 1.2;
@@ -63,6 +67,22 @@ public final class MapLayout {
         boolean interactive = (values[BYTE_OBJECT_FLAGS] & OBJECT_INTERACTIVE_MASK) != 0;
         return new MapCell(id, walkable, lineOfSight, interactive ? object : MapCell.NO_OBJECT, active,
                 movement);
+    }
+
+    /**
+     * La même carte, dont ces cellules ont changé.
+     *
+     * @param passages cellules qu'on peut traverser (vrai) ou non (faux), quoi qu'en disent les données du client
+     */
+    public MapLayout withPassages(Map<Integer, Boolean> passages) {
+        if (passages.isEmpty()) {
+            return this;
+        }
+        return new MapLayout(width, cells.stream().map(cell -> {
+            Boolean open = passages.get(cell.id());
+            return open == null ? cell : new MapCell(cell.id(), open, cell.lineOfSight(), cell.interactiveObject(),
+                    cell.active(), open ? GROUND_MOVEMENT : 0);
+        }).toList());
     }
 
     public int width() {

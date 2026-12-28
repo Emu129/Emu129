@@ -161,6 +161,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.InteractiveObjectFrames(List.of(new InGameResponse
                             .InteractiveObjectFrames.Frame(changed.cellId(), changed.frame().frame(),
                             changed.usable()))));
+            case GameNotification.PassagesChanged changed ->
+                    sink.send(new InGameResponse.PassagesChanged(changed.cellIds(), changed.open()));
             case GameNotification.DirectionChanged turn ->
                     sink.send(new InGameResponse.DirectionChanged(turn.characterId().value(), turn.orientation().id()));
             case GameNotification.ItemAdded added -> sink.send(new InGameResponse.ItemAdded(

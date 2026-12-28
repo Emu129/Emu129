@@ -326,6 +326,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private void give(CharacterId characterId, AnswerAction.Gift gift) {
         switch (gift) {
             case AnswerAction.GiveItem item -> gifts.giveItem(characterId, item.templateId(), item.quantity(), false);
+            case AnswerAction.GiveOneOf draw -> give(characterId, draw.lots().get(dice.applyAsInt(draw.lots().size())));
             case AnswerAction.GiveKamas kamas -> gifts.giveKamas(characterId, kamas.amount());
             case AnswerAction.GiveExperience experience ->
                     quests.ifPresent(known -> known.giveExperience(characterId, experience.amount()));

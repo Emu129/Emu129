@@ -2,9 +2,12 @@ package fr.emu129.application.port.in.world;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 import fr.emu129.application.port.in.game.TeleportResult;
+import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 
 /**
@@ -14,6 +17,16 @@ import fr.emu129.domain.world.InteractiveObjectFrame;
 public interface UseInteractiveObjectUseCase {
 
     InteractionResult use(CharacterId characterId, int cellId, int skillId);
+
+    /**
+     * Touche un objet du décor qui n'a pas de menu : un passage, une statue, un champignon qui cache un levier.
+     *
+     * @return {@link Reason#NO_SUCH_OBJECT} s'il ne s'y passe rien
+     */
+    InteractionResult touch(CharacterId characterId, int cellId);
+
+    /** Les cellules de sa carte qui se traversent, ou non, autrement que ne le disent les données de la carte. */
+    List<Passage> passagesAround(CharacterId characterId);
 
     /** Les objets de sa carte qui ne sont pas dans leur état normal (puits vides…). */
     List<ObjectFrame> objectsAround(CharacterId characterId);
@@ -40,10 +53,29 @@ public interface UseInteractiveObjectUseCase {
     record Healed(int points) implements InteractionResult {
     }
 
-    /** Le joueur est envoyé ailleurs (statue de classe). */
-    record Teleported(TeleportResult.Teleported teleported) implements InteractionResult {
+    /** Le joueur est envoyé ailleurs (statue de classe, passage), parfois avec une cinématique. */
+    record Teleported(TeleportResult.Teleported teleported, OptionalInt cinematicId) implements InteractionResult {
         public Teleported {
             Objects.requireNonNull(teleported, "teleported");
+            Objects.requireNonNull(cinematicId, "cinematicId");
+        }
+
+        public Teleported(TeleportResult.Teleported teleported) {
+            this(teleported, OptionalInt.empty());
+        }
+    }
+
+    /** Une poubelle s'ouvre, dans la même fenêtre que le coffre en banque. */
+    record ChestOpened(Bank content) implements InteractionResult {
+        public ChestOpened {
+            Objects.requireNonNull(content, "content");
+        }
+    }
+
+    /** Un monstre sort de l'objet et attaque. */
+    record FightRequested(SummonedMonster monster) implements InteractionResult {
+        public FightRequested {
+            Objects.requireNonNull(monster, "monster");
         }
     }
 
@@ -67,8 +99,13 @@ public interface UseInteractiveObjectUseCase {
         LEVEL_TOO_HIGH,
         /** Plus accessible au-delà du niveau 15. */
         INCARNAM_CLOSED,
+        /** Il manque au joueur un objet que le passage demande. */
+        TOLL_REQUIRED,
         /** Compétence que le serveur ne sait pas encore faire. */
         NOT_SUPPORTED
+    }
+
+    record Passage(int cellId, boolean open) {
     }
 
     record ObjectFrame(int cellId, InteractiveObjectFrame frame) {

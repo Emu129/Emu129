@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +36,7 @@ import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.alignment.Sanction;
+import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.PlayerCharacter;
@@ -901,6 +903,10 @@ final class InGameHandler {
     /** Maisons de la carte (pour le menu de leurs portes), puis objets du décor qui ne sont pas pleins. */
     private void describeObjects() {
         houses.showSigns();
+        useCases.useInteractiveObject().passagesAround(character.id()).stream()
+                .collect(Collectors.groupingBy(UseInteractiveObjectUseCase.Passage::open,
+                        Collectors.mapping(UseInteractiveObjectUseCase.Passage::cellId, Collectors.toList())))
+                .forEach((open, cells) -> sink.send(new InGameResponse.PassagesChanged(cells, open)));
         List<UseInteractiveObjectUseCase.ObjectFrame> objects = useCases.useInteractiveObject()
                 .objectsAround(character.id());
         if (!objects.isEmpty()) {
@@ -1003,9 +1009,7 @@ final class InGameHandler {
                 if (opened.paid() > 0) {
                     sink.send(new ChatResponse.InfoMessage(BANK_PAID_MESSAGE_ID, String.valueOf(opened.paid())));
                 }
-                sink.send(new InGameResponse.BankOpened());
-                sink.send(new InGameResponse.StorageContent(opened.bank().items().items().stream()
-                        .map(InGameMapper::toItem).toList(), opened.bank().kamas().amount()));
+                showStorage(opened.bank());
             }
             case BankOpening.TooExpensive expensive -> sink.send(new ChatResponse.InfoMessage(
                     BANK_TOO_EXPENSIVE_MESSAGE_ID, String.valueOf(expensive.cost())));
@@ -1052,6 +1056,13 @@ final class InGameHandler {
         }
     }
 
+    /** Un coffre dans la fenêtre de la banque. */
+    private void showStorage(Bank content) {
+        sink.send(new InGameResponse.BankOpened());
+        sink.send(new InGameResponse.StorageContent(content.items().items().stream()
+                .map(InGameMapper::toItem).toList(), content.kamas().amount()));
+    }
+
     /** Le déshonneur qui ferme ce service. */
     private static Optional<Sanction> sanctionOn(int skillId) {
         return switch (skillId) {
@@ -1064,11 +1075,14 @@ final class InGameHandler {
 
     /** Puits, sources, statues, ressources et ateliers des métiers. */
     private void useObject(GameRequest.Interaction interaction) {
-        UseInteractiveObjectUseCase.InteractionResult result = useCases.useInteractiveObject()
-                .use(character.id(), interaction.cellId(), interaction.skillId());
+        show(useCases.useInteractiveObject().use(character.id(), interaction.cellId(), interaction.skillId()),
+                interaction.cellId());
+    }
+
+    private void show(UseInteractiveObjectUseCase.InteractionResult result, int cellId) {
         switch (result) {
             case UseInteractiveObjectUseCase.Started started -> LOGGER.debug("{} uses the object on cell {}",
-                    character.name().value(), interaction.cellId());
+                    character.name().value(), cellId);
             case UseInteractiveObjectUseCase.WorkshopOpened workshop ->
                     sink.send(new InGameResponse.WorkshopOpened(workshop.slots(), workshop.skillId()));
             case UseInteractiveObjectUseCase.CrafterBookOpened book ->
@@ -1077,12 +1091,15 @@ final class InGameHandler {
                     character.name().value(), healed.points());
             case UseInteractiveObjectUseCase.Teleported teleported -> {
                 LOGGER.info("{} went to map {} through the object on cell {}", character.name().value(),
-                        teleported.teleported().map().id(), interaction.cellId());
-                sendMapChange(teleported.teleported().map());
+                        teleported.teleported().map().id(), cellId);
+                sendMapChange(teleported.teleported().map(), teleported.cinematicId());
             }
+            case UseInteractiveObjectUseCase.ChestOpened chest -> showStorage(chest.content());
+            case UseInteractiveObjectUseCase.FightRequested fight ->
+                    useCases.fight().fightMonsters(character.id(), List.of(fight.monster()));
             case UseInteractiveObjectUseCase.Refused refused -> {
-                LOGGER.debug("Skill {} on cell {} refused to {}: {}", interaction.skillId(), interaction.cellId(),
-                        character.name().value(), refused.reason());
+                LOGGER.debug("Object on cell {} refused to {}: {}", cellId, character.name().value(),
+                        refused.reason());
                 switch (refused.reason()) {
                     case JOB_REQUIRED -> sink.send(new ChatResponse.InfoMessage(JOB_REQUIRED_MESSAGE_ID, ""));
                     case TOOL_REQUIRED -> sink.send(new ChatResponse.InfoMessage(TOOL_REQUIRED_MESSAGE_ID, ""));
@@ -1141,7 +1158,11 @@ final class InGameHandler {
 
     /** GA;2 puis GDM : le client quitte sa carte et charge la nouvelle, puis demandera son contenu (GI). */
     private void sendMapChange(GameMap map) {
-        sink.send(new InGameResponse.MapChangeStarted(character.id().value()));
+        sendMapChange(map, OptionalInt.empty());
+    }
+
+    private void sendMapChange(GameMap map, OptionalInt cinematicId) {
+        sink.send(new InGameResponse.MapChangeStarted(character.id().value(), cinematicId));
         sink.send(new InGameResponse.MapData(map.id(), map.version(), map.key()));
         sink.send(new InGameResponse.FightCount(0));
     }
@@ -1219,10 +1240,11 @@ final class InGameHandler {
         }
     }
 
-    /** Il est devant l'objet cliqué : un panneau ou un avis à lire, ou l'objet qui fonde une guilde. */
+    /** Il est devant l'objet cliqué : celui qui fonde une guilde, un panneau ou un avis à lire, ou un objet à toucher. */
     private void examine(int cellId) {
-        if (!useCases.guilds().openCreation(character.id(), cellId)) {
-            useCases.documents().read(character.id(), cellId);
+        if (!useCases.guilds().openCreation(character.id(), cellId)
+                && !useCases.documents().read(character.id(), cellId)) {
+            show(useCases.useInteractiveObject().touch(character.id(), cellId), cellId);
         }
     }
 

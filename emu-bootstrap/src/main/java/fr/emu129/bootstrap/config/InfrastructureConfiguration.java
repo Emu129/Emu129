@@ -40,6 +40,7 @@ import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
 import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
 import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
+import fr.emu129.infrastructure.persistence.JdbcGateRepository;
 import fr.emu129.infrastructure.persistence.JdbcGuildRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseChestRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseRepository;
@@ -66,6 +67,7 @@ import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
 import fr.emu129.infrastructure.persistence.JdbcPrismRepository;
 import fr.emu129.infrastructure.persistence.JdbcRestPlaceRepository;
+import fr.emu129.infrastructure.persistence.JdbcSceneryTouchRepository;
 import fr.emu129.infrastructure.persistence.JdbcSpellbookRepository;
 import fr.emu129.infrastructure.persistence.JdbcTaxCollectorRepository;
 import fr.emu129.infrastructure.persistence.JdbcTerritoryRepository;
@@ -236,6 +238,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcZaapiRepository zaapiRepository(WorldDatabase world) {
         return new JdbcZaapiRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcGateRepository gateRepository(WorldDatabase world) {
+        return new JdbcGateRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcSceneryTouchRepository sceneryTouchRepository(WorldDatabase world) {
+        return new JdbcSceneryTouchRepository(world.jdbc());
     }
 
     @Bean

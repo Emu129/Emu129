@@ -153,6 +153,13 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Des portes de la carte s'ouvrent ou se ferment : ces cellules se traversent (open), ou ne se traversent plus. */
+    record PassagesChanged(List<Integer> cellIds, boolean open) implements GameNotification {
+        public PassagesChanged {
+            cellIds = List.copyOf(cellIds);
+        }
+    }
+
     /** Un personnage joue une attitude ; sans attitude, il reprend sa pose normale. */
     record EmotePlayed(CharacterId characterId, OptionalInt emoteId) implements GameNotification {
         public EmotePlayed {

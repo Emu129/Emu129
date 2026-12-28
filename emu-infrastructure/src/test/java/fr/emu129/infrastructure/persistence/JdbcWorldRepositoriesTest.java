@@ -587,6 +587,14 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void merchantsKnownToSellSomethingHaveAStall() {
+        String stall = "SELECT item_template_id FROM npc_sales WHERE npc_template_id = ? ORDER BY position";
+        assertThat(jdbc.queryForList(stall, Integer.class, 166)).containsExactly(1468, 1463, 1460, 1459, 1473);
+        assertThat(jdbc.queryForList(stall, Integer.class, 277)).containsExactly(491);
+        assertThat(jdbc.queryForList(stall, Integer.class, 409)).containsExactly(6601);
+    }
+
+    @Test
     void someNpcsBarterTheirGoods() {
         JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
 

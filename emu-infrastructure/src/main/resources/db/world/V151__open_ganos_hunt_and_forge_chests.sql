@@ -143,10 +143,10 @@ DELETE FROM monster_drops WHERE monster_id = 252;
 UPDATE monsters SET min_kamas = 0, max_kamas = 0 WHERE id = 252;
 UPDATE dungeon_rooms SET target_map_id = 2103, target_cell_id = 382 WHERE map_id = 2163;
 INSERT INTO npc_placements (map_id, cell_id, template_id, orientation) VALUES
-    (2103, 167, 1278, 1),
-    (2103, 169, 1279, 1),
-    (2103, 171, 1280, 1),
-    (2103, 196, 1281, 1);
+    (2103, 166, 1278, 1),
+    (2103, 168, 1279, 1),
+    (2103, 170, 1280, 1),
+    (2103, 172, 1281, 1);
 INSERT INTO dialog_question_answers (question_id, position, answer_id) VALUES
     (7674, 0, 7695),
     (7674, 1, 7696),

@@ -1976,6 +1976,30 @@ class GameSessionTest {
     }
 
     @Test
+    void aRefusedFightActionIsToldAndAnAcceptedOneStaysSilent() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        fightCalls.clear();
+
+        int before = sink.sent().size();
+        session.onMessage("GA90012");
+        session.onMessage("GA90612");
+        session.onMessage("GA303241");
+        assertThat(sink.sent()).as("nothing to add when the fight takes the action").hasSize(before);
+
+        for (String refused : List.of("GA3030", "GA9035;12")) {
+            before = sink.sent().size();
+            session.onMessage(refused);
+            assertThat(sink.sent().subList(before, sink.sent().size())).as(refused).containsExactly("GA;0");
+        }
+        assertThat(fightCalls).containsExactly("challenge 12", "aggress 12", "weapon on 241", "weapon on 0",
+                "join 5 12");
+    }
+
+    @Test
     void theButtonsOfAFightReachItAndItsOptionsShowOnTheMap() {
         GameSession session = session(Optional.of(CRA), true);
         session.onConnected();

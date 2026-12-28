@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -1987,6 +1988,37 @@ class GameSessionTest {
         connection.notify(new GameNotification.DocumentOpened(
                 new ReadableDocument(61, "0802081743", OptionalInt.of(29))));
         assertThat(sink.last()).isEqualTo("dCK61_0802081743");
+    }
+
+    @Test
+    void anExchangeThatCannotOpenIsRefusedWithItsReason() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+
+        Map<String, String> refusals = new LinkedHashMap<>();
+        refusals.put("ER0|-7", "EREE");
+        refusals.put("ER0|99999999999", "EREE");
+        refusals.put("ER1|0", "EREE");
+        refusals.put("ER1|-4", "EREE");
+        refusals.put("ER1|6", "EREE");
+        refusals.put("ER1|5", "EREO");
+        refusals.put("ER2|-7", "EREE");
+        refusals.put("ER18|-7", "EREE");
+        refusals.put("ER8|-7", "EREE");
+        refusals.put("ER9|-7", "EREE");
+        refusals.put("ER17|-7", "EREE");
+        refusals.put("ER15|", "EREE");
+        refusals.put("ER12|12|44", "ERET");
+        refusals.forEach((request, refusal) -> {
+            int before = sink.sent().size();
+            session.onMessage(request);
+            assertThat(sink.sent().subList(before, sink.sent().size())).as(request).containsExactly(refusal);
+        });
+        assertThat(exchanges).as("an id out of range never reaches the shops").contains("barter with -7")
+                .noneMatch(call -> call.contains("99999999999"));
     }
 
     @Test

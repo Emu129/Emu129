@@ -384,24 +384,26 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   contre les voleurs de Milone (253) ou les vaincre, et payer, jouer ou vaincre le tacticien de Bonta (271), ouvre à
   chaque fois une quête différente. Les mêmes choix s'y ajoutent, et rien n'attend la nuit. La quête 312, que rien n'ouvre dans les textes du client, n'est pas donnée.
 - **Prismes et conquête de territoire** : à partir du niveau 10 et du grade 3, ailes déployées depuis cinq minutes, un
-  Prisme de conquête posé sur une zone neutre voisine d'une zone de son camp la lui donne. Il y a 119 zones, soit dix-sept
-  pour chacun des sept villages (Amakna, Brigandins, les quatre de Pandala, Zoths) : un camp ne tient que dix-sept zones par
-  village qu'il possède. Un prisme est protégé une heure, puis l'autre camp peut l'attaquer depuis une zone voisine ; son
-  camp a 45 secondes pour venir le défendre par la fenêtre Conquête, sept combattants et des réservistes qui prennent la place
-  des absents. Vaincu, il disparaît et la zone redevient neutre ; un village, lui, passe au vainqueur avec ses gardiens. Vaincre
-  un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du prisme cinq minutes ; les deux camps en sont
-  prévenus, et ceux de la cité vaincue qui sont encore au village finissent devant sa porte (`VillageAlarms`). Ailes déployées, les
-  zones de son camp donnent un bonus d'expérience, de butin et de récolte selon le grade, celles de l'ennemi un malus. Les
-  prismes de son camp mènent les uns aux autres contre des kamas.
-- **Potions des ordres** (V128) : camouflage total (jusqu'au premier combat) ou immobile (jusqu'au premier pas), allure de
-  poubelle, tonneau, tombe, rocher, tabouret, souche ou plante, remouflage qui révèle toute la carte. Les potions d'agression
-  font attaquer d'office l'ennemi qui passe à 2 à 6 cases selon leur rang (portée déduite, dans `item_use_actions`). Toutes
-  les transformations, sauf `MORPH`, cessent au premier combat. Les dessins 9900 à 9907 sont dans notre client.
-- **Prisons** (V131, sauvegarde V53) : qui perd une agression dans la cité ennemie ou dans un village qu'elle tient, ou
-  échoue contre un prisme ennemi, est enfermé dans la prison de cette cité avec son papier de détention. Le gardien
-  (Essacarf à Bonta, Pritt Ganslante à Brâkmar) le laisse sortir après une peine de 2 minutes à 1 h 20 selon son grade, ou
-  contre 1 000 à 128 000 kamas (`prison_sentences`). Aux grades 9 et 10, seul un compatriote le délivre, en entrant dans la
-  prison (geste déduit) ; il y délivre alors tous les siens. La peine court aussi hors ligne.
+  Prisme de conquête posé sur une zone neutre voisine d'une zone de son camp la lui donne. Il y a 109 zones, neutres
+  tant que personne ne les prend ; Astrub et Incarnam n'en sont pas. Les sept villages (Amakna, Brigandins, les quatre
+  de Pandala, Zoths) sont toujours à une cité (`conquest_villages.founder` au départ) : un camp ne tient que dix-sept
+  zones par village qu'il possède. Un prisme est protégé une heure, puis l'autre camp peut l'attaquer depuis une zone
+  voisine ; son camp a 45 secondes pour venir le défendre par la fenêtre Conquête, sept combattants et des réservistes
+  qui prennent la place des absents. Vaincu, il disparaît et la zone redevient neutre ; un village, lui, passe au
+  vainqueur avec ses gardiens. Vaincre un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du
+  prisme cinq minutes ; les deux camps en sont prévenus, et ceux de la cité vaincue qui sont encore au village finissent
+  devant sa porte (`VillageAlarms`). Ailes déployées, les zones de son camp donnent un bonus d'expérience, de butin et
+  de récolte selon le grade, celles de l'ennemi un malus. Les prismes de son camp mènent les uns aux autres contre des
+  kamas. - **Potions des ordres** (V128) : camouflage total (jusqu'au premier combat) ou immobile (jusqu'au premier
+  pas), allure de poubelle, tonneau, tombe, rocher, tabouret, souche ou plante, remouflage qui révèle toute la carte.
+  Les potions d'agression font attaquer d'office l'ennemi qui passe à 2 à 6 cases selon leur rang (portée déduite, dans
+  `item_use_actions`). Toutes les transformations, sauf `MORPH`, cessent au premier combat. Les dessins 9900 à 9907 sont
+  dans notre client. - **Prisons** (V131, sauvegarde V53) : qui perd une agression dans la cité ennemie ou dans un
+  village qu'elle tient, ou échoue contre un prisme ennemi, est enfermé dans la prison de cette cité avec son papier de
+  détention. Le gardien (Essacarf à Bonta, Pritt Ganslante à Brâkmar) le laisse sortir après une peine de 2 minutes à 1
+  h 20 selon son grade, ou contre 1 000 à 128 000 kamas (`prison_sentences`). Aux grades 9 et 10, seul un compatriote le
+  délivre, en entrant dans la prison (geste déduit) ; il y délivre alors tous les siens. La peine court aussi hors
+  ligne.
 - **Traques** : la fenêtre d'alignement (« Lancer une traque ») ou un membre de la famille Sacre (Thomas à Bonta, Emma à
   Brâkmar) donne à un citoyen de niveau 50, ailes déployées, une cible de l'autre cité en jeu, ailes déployées, à vingt
   niveaux au plus. La cible trouvée est réservée une minute (« accepter » dans le tchat) ; sans cible, la recherche continue. Dix
@@ -575,7 +577,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `GRADE <1 à 10\|UP\|DOWN> [personnage]` | changer le grade d'un personnage aligné : il reçoit l'honneur auquel ce grade commence |
 | `ALIGN <0\|1\|2\|3> [personnage]` | faire rejoindre un camp (0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire), en jeu ou non : il y repart de zéro |
 | `HONOUR <points> [personnage]` / `DISGRACE <points> [personnage]` | fixer l'honneur (0 à 18000, il fait le grade) ou le déshonneur (0 à 500) d'un personnage qui a un camp |
-| `PRISM INFO` / `PRISM GIVE <BONTA\|BRAKMAR\|NEUTRAL>` | à qui est la zone de conquête où l'on se trouve, ou la donner à un camp sans combat |
+| `PRISM INFO` / `PRISM GIVE <BONTA\|BRAKMAR\|NEUTRAL>` | à qui est la zone de conquête où l'on se trouve, ou la donner à un camp sans combat (un village n'est jamais neutre) |
 | `PRISM UNPROTECT` / `PRISM GATES` | lever l'heure de protection de son prisme, ou ouvrir les portes de son village |
 | `HUNT INFO` / `HUNT RESET` `[personnage]` | qui un personnage chasse, ou oublier ses contrats : il peut en relancer un tout de suite, sur les mêmes joueurs |
 | `ALIGNLEVEL <niveau> [personnage]` / `SPECIALIZATION <numéro> [personnage]` | fixer son niveau d'alignement (0 à 100) ou sa place dans son camp (numéro du client, ex. 2 à 6 : Coeur Vaillant) |

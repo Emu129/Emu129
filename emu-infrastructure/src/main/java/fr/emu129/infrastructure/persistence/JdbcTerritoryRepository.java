@@ -10,6 +10,7 @@ import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.TerritoryRepository;
+import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
@@ -38,7 +39,8 @@ public final class JdbcTerritoryRepository implements TerritoryRepository {
                 (row, rowNumber) -> new Village(row.getInt("sub_area_id"),
                         new MapPosition(row.getInt("prism_map_id"), row.getInt("prism_cell_id")),
                         row.getInt("door_map_id"), doors.getOrDefault(row.getInt("sub_area_id"), Set.of()),
-                        new MapPosition(row.getInt("arrival_map_id"), row.getInt("arrival_cell_id"))));
+                        new MapPosition(row.getInt("arrival_map_id"), row.getInt("arrival_cell_id")),
+                        Alignment.fromId(row.getInt("founder")).orElseThrow()));
         return new Territories(pairs("SELECT id, area_id FROM sub_areas"), neighbours, villages,
                 pairs("SELECT bonta_monster_id, brakmar_monster_id FROM conquest_village_guards"));
     }

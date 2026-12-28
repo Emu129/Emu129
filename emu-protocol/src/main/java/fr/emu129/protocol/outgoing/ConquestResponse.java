@@ -14,7 +14,7 @@ public sealed interface ConquestResponse extends ServerMessage {
         return Long.toString(value, Character.MAX_RADIX);
     }
 
-    /** al sous-zone;camp|… : le camp de chaque sous-zone qui en a un. */
+    /** al|sous-zone;camp|… : le camp des sous-zones, 0 si elle est neutre ; le client laisse les autres sans camp. */
     record Zones(List<Owner> owners) implements ConquestResponse {
 
         public record Owner(int subAreaId, int alignment) {
@@ -26,7 +26,7 @@ public sealed interface ConquestResponse extends ServerMessage {
 
         @Override
         public String encode() {
-            return "al" + owners.stream().map(owner -> owner.subAreaId() + ";" + owner.alignment())
+            return "al|" + owners.stream().map(owner -> owner.subAreaId() + ";" + owner.alignment())
                     .collect(Collectors.joining("|"));
         }
     }

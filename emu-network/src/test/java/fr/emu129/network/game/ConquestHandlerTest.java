@@ -103,7 +103,7 @@ class ConquestHandlerTest {
         handler.handle(new ConquestRequest.BalanceQuery());
         handler.handle(new ConquestRequest.WorldWatch());
 
-        assertThat(sink.sent()).containsExactly("al43;1|53;2", "CB4,4,4;2,2,2;5,5,5", "Cb40;60",
+        assertThat(sink.sent()).containsExactly("al|43;1|53;2", "CB4,4,4;2,2,2;5,5,5", "Cb40;60",
                 "CW1|1|17|62,1,1,5383,1|1|1|13,1,1,0");
     }
 
@@ -150,7 +150,7 @@ class ConquestHandlerTest {
         assertThat(sentFor(new ConquestEvent.ZonesChanged(62, List.of(63), Alignment.BRAKMAR, false)))
                 .containsExactly("am62|2|0", "am63|2|1");
         assertThat(sentFor(new ConquestEvent.ZonesChanged(68, List.of(), Alignment.NEUTRAL, true)))
-                .containsExactly("am68|-1|0");
+                .containsExactly("am68|-1|0", "am68|0|1");
         assertThat(sentFor(new ConquestEvent.PrismAlert(Fate.SURVIVED, 5383, 4, -19)))
                 .containsExactly("CS5383|4|-19");
         Duration none = Duration.ZERO;

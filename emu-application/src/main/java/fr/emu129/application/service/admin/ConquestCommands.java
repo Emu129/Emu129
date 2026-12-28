@@ -61,7 +61,7 @@ public final class ConquestCommands {
             return error(USAGE);
         }
         return conquest.grant(id, side.get()) ? success("La zone est maintenant : " + nameOf(side.get()) + ".")
-                : error(NOT_A_TERRITORY + " Ou son prisme est attaqué.");
+                : error(NOT_A_TERRITORY + " Ou son prisme est attaqué, ou c'est un village, toujours à une cité.");
     }
 
     private static ConsoleReply describe(ZoneState zone) {

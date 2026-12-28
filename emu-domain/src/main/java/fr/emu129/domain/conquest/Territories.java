@@ -87,9 +87,10 @@ public final class Territories {
         };
     }
 
-    /** Les sous-zones des deux cités. */
-    public List<Integer> citySubAreas() {
-        return areas.keySet().stream().filter(subArea -> cityOf(subArea).isPresent()).sorted().toList();
+    /** Les sous-zones qui ont un camp, neutre compris : celles des cités, et celles qui se conquièrent. */
+    public List<Integer> alignedSubAreas() {
+        return areas.keySet().stream().filter(subArea -> cityOf(subArea).isPresent()
+                || territoryOf(subArea).isPresent()).sorted().toList();
     }
 
     public boolean isGuard(int monsterId) {

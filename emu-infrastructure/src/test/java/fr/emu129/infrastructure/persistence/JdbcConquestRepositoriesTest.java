@@ -36,6 +36,9 @@ import fr.emu129.domain.world.MapLayout;
 class JdbcConquestRepositoriesTest {
 
     private static final int VILLAGES = 7;
+    private static final int ZONES = 109;
+    private static final int ASTRUB_AREA = 18;
+    private static final int INCARNAM_AREA = 45;
     private static final int BONTA_AREA = 7;
     private static final int BRAKMAR_AREA = 11;
     private static final int GREEN_HEART = 5383;
@@ -61,9 +64,27 @@ class JdbcConquestRepositoriesTest {
     }
 
     @Test
-    void thereAreSeventeenZonesPerVillage() {
-        assertThat(territories.villages()).hasSize(VILLAGES);
-        assertThat(territories.all()).hasSize(VILLAGES * Territories.PER_VILLAGE);
+    void villagesAreSharedBetweenTheCities() {
+        assertThat(territories.villages()).hasSize(VILLAGES).extracting(Village::founder)
+                .contains(Alignment.BONTA, Alignment.BRAKMAR);
+    }
+
+    @Test
+    void astrubAndIncarnamCannotBeConquered() {
+        assertThat(territories.all()).hasSize(ZONES)
+                .noneMatch(territory -> Set.of(ASTRUB_AREA, INCARNAM_AREA).contains(territories.areaOf(territory)));
+    }
+
+    /** Une zone affichée neutre est une zone où un prisme se pose. */
+    @Test
+    void aPrismFitsInEveryTerritory() {
+        List<Integer> welcoming = world.queryForList("""
+                SELECT DISTINCT maps.sub_area_id FROM maps
+                JOIN map_fight_places ON map_fight_places.map_id = maps.id
+                LEFT JOIN map_capabilities ON map_capabilities.map_id = maps.id
+                WHERE COALESCE(capabilities, 0) & 64 = 0""", Integer.class);
+        assertThat(territories.all()).filteredOn(territory -> territories.village(territory).isEmpty())
+                .isSubsetOf(welcoming);
     }
 
     private static JdbcMapRepository maps() {
@@ -91,7 +112,6 @@ class JdbcConquestRepositoriesTest {
     void eachCityCanReachTheWholeContinent(int cityArea) {
         Set<Integer> reached = new HashSet<>();
         Deque<Integer> toVisit = new ArrayDeque<>();
-        territories.villages().forEach(village -> toVisit.add(village.subAreaId()));
         territories.all().stream().filter(territory -> territories.neighboursOf(territory).stream()
                 .anyMatch(neighbour -> territories.areaOf(neighbour) == cityArea)).forEach(toVisit::add);
         while (!toVisit.isEmpty()) {

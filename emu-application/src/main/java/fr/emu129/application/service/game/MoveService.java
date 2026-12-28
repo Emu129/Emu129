@@ -68,8 +68,11 @@ public final class MoveService implements MoveUseCase {
         boolean mayPass(CharacterId characterId, MapPosition from, MapPosition to);
     }
 
+    /** Ajoute un gardien : un passage n'est ouvert que si tous laissent passer. */
     public void guardPassagesWith(Passages guard) {
-        this.passages = Objects.requireNonNull(guard, "guard");
+        Passages others = passages;
+        this.passages = (characterId, from, to) -> others.mayPass(characterId, from, to)
+                && guard.mayPass(characterId, from, to);
     }
 
     /** Ce qui arrête un joueur en chemin, comme des monstres agressifs. */

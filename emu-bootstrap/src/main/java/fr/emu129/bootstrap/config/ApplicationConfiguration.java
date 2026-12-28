@@ -66,6 +66,8 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.RememberedLoginStore;
 import fr.emu129.application.port.out.PrismRepository;
+import fr.emu129.application.port.out.PrisonRepository;
+import fr.emu129.application.port.out.PrisonerRepository;
 import fr.emu129.application.port.out.RestPlaceRepository;
 import fr.emu129.application.port.out.SceneryTouchRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
@@ -187,6 +189,7 @@ import fr.emu129.application.service.npc.Minigames;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.SpellForgetting;
 import fr.emu129.application.service.npc.TalkToNpcService;
+import fr.emu129.application.service.prison.Prisons;
 import fr.emu129.application.service.quest.CityLoyalty;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.ExpressService;
@@ -484,6 +487,20 @@ class ApplicationConfiguration {
         populations.replaceMonstersWith(created::guardOn);
         dialogs.foretellWith(new FortuneTelling(populations, dominion, gates)::sees);
         created.onVillageTaken(new VillageGuards(populations, maps, presence, dominion)::relieve);
+        return created;
+    }
+
+    /** Les prisons des cités, où finissent ceux qui perdent en terre ennemie. */
+    @Bean
+    Prisons prisons(PrisonRepository repository, PrisonerRepository prisoners, PresenceRegistry presence,
+                    CharacterRepository characters, MapRepository maps, Allegiances allegiances, Dominion dominion,
+                    Energies energies, SavePoints savePoints, Gifts gifts, FightService fights, MoveService moves,
+                    TalkToNpcService dialogs) {
+        Prisons created = new Prisons(repository, prisoners, presence, characters, maps, allegiances, dominion,
+                energies, savePoints, gifts, Clock.systemUTC());
+        fights.holdLosersWith(created);
+        moves.guardPassagesWith(created);
+        dialogs.guardPrisonsWith(created);
         return created;
     }
 

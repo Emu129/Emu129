@@ -65,7 +65,8 @@ class GuildHandlerTest {
     void aSelectedCharacterLearnsHisGuildAndItsRanks() {
         handler.welcome();
 
-        assertThat(sink.sent()).containsExactly("gSLes Bouftous|9|73|10|0|1", "gRE2;Bouclier");
+        assertThat(sink.sent()).containsExactly("gSLes Bouftous|9|73|10|0|1", "gRE2;Bouclier",
+                "gIG1|11|100|0|200|5|Bou-Tal|Ce soir | donjon");
     }
 
     @Test

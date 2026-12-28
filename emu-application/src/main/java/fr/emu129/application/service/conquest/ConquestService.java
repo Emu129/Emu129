@@ -304,8 +304,8 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
                     prism.filter(found -> assailants.containsKey(found.id())).isPresent(),
                     prism.map(found -> found.position().mapId()).orElse(0),
                     side.isCity() && isExposed(territory, owner, side)));
-            village.ifPresent(found -> villages.add(new WorldSheet.VillageSheet(territory, owner,
-                    gates.isDoorOpen(found), gates.isPrismOpen(found))));
+            village.ifPresent(found -> villages.add(new WorldSheet.VillageSheet(
+                    territories.areaOf(territory), owner, gates.isDoorOpen(found), gates.isPrismOpen(found))));
         }
         return new WorldSheet(side.isCity() ? (int) dominion.zonesOf(side) : 0,
                 side.isCity() ? (int) capacityOf(side) : 0, side.isCity() ? (int) dominion.villagesOf(side) : 0,

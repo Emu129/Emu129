@@ -596,7 +596,10 @@ class ConquestServiceTest {
         assertThat(world.ownedVillages()).isEqualTo(1);
         assertThat(world.zones()).hasSize(4).filteredOn(WorldSheet.Zone::attackable)
                 .extracting(WorldSheet.Zone::subAreaId).containsExactly(WHITE_PLAIN, MIDDLE_PLAIN, VILLAGE);
-        assertThat(world.villages()).singleElement().satisfies(sheet -> assertThat(sheet.doorOpen()).isFalse());
+        assertThat(world.villages()).singleElement().satisfies(sheet -> {
+            assertThat(sheet.areaId()).as("the client names it after its area").isEqualTo(20);
+            assertThat(sheet.doorOpen()).isFalse();
+        });
 
         conquest.attack(id(DARK_KNIGHT), dominion.prismOf(WHITE_PLAIN).orElseThrow().id().actorId());
         assertThat(events(WHITE_SQUIRE, ConquestEvent.WorldChanged.class)).last().satisfies(changed ->

@@ -25,8 +25,8 @@ class ConquestEncodingTest {
         assertThat(new ConquestResponse.World(1, 17,
                 List.of(new ConquestResponse.World.Zone(62, 1, true, 5383, true),
                         new ConquestResponse.World.Zone(68, 0, false, 0, false)),
-                1, List.of(new ConquestResponse.World.Village(62, 1, true, false))).encode())
-                .isEqualTo("CW1|2|17|62,1,1,5383,1;68,0,0,0,0|1|1|62,1,1,0");
+                1, List.of(new ConquestResponse.World.Village(13, 1, true, false))).encode())
+                .isEqualTo("CW1|2|17|62,1,1,5383,1;68,0,0,0,0|1|1|13,1,1,0");
     }
 
     @Test

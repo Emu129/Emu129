@@ -29,6 +29,15 @@ public enum Alignment {
         return this == BONTA || this == BRAKMAR;
     }
 
+    /** La cité ennemie ; vide pour qui n'est d'aucune cité. */
+    public Optional<Alignment> enemyCity() {
+        return switch (this) {
+            case BONTA -> Optional.of(BRAKMAR);
+            case BRAKMAR -> Optional.of(BONTA);
+            case NEUTRAL, MERCENARY -> Optional.empty();
+        };
+    }
+
     /** Bonta, Brâkmar et les mercenaires ont des grades et des ailes ; pas les neutres. */
     public boolean hasGrades() {
         return this != NEUTRAL;

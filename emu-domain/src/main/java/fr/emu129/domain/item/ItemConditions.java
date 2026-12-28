@@ -32,7 +32,8 @@ import fr.emu129.domain.character.Stats;
  *       depuis son dernier changement de camp, {@code AM} cité qui compte le moins de citoyens, {@code AO} ordre
  *       (numéroté comme le client, 0 sans ordre), {@code AR} rang dans cet ordre, {@code Qo} objectif déjà rempli
  *       d'une quête en cours, {@code Qf} quête terminée, {@code SK} sort connu, {@code SC=153,3} porte trois
- *       âmes de ce monstre (une seule sans deuxième nombre) ;</li>
+ *       âmes de ce monstre (une seule sans deuxième nombre), {@code SF=13081} porte ce fragment de Dofus plein
+ *       d'âmes ;</li>
  *   <li>{@code PJ} métier appris ({@code PJ=43}, ou {@code PJ>2,20} au-dessus du niveau 20), {@code Pj} métier dont
  *       il porte l'outil, {@code PR} marié (1) ou non (0), {@code PX} réservé aux maîtres du jeu,
  *       {@code PB} sous-zone où il se trouve ;</li>
@@ -52,7 +53,7 @@ public final class ItemConditions {
      */
     public static final Set<String> NOT_APPLICABLE = Set.of("PZ", "SI", "Sc", "MK", "PM", "PW");
     private static final Set<String> CHECKED = Set.of("BI", "PL", "PG", "PS", "PK", "PN", "PO", "Qa", "Qo", "Qf", "SK",
-            "SC", "Ps", "Pa", "PP", "Pg", "AG", "AD", "AM", "AO", "AR", "PJ", "Pj", "PR", "PX", "PB", "CS", "Cs", "CI",
+            "SC", "SF", "Ps", "Pa", "PP", "Pg", "AG", "AD", "AM", "AO", "AR", "PJ", "Pj", "PR", "PX", "PB", "CS", "Cs", "CI",
             "Ci", "CA", "Ca", "CW", "Cw", "CC", "Cc", "CV", "Cv", "CM", "CP");
 
     private final String expression;
@@ -172,6 +173,7 @@ public final class ItemConditions {
                 case "Qf" -> includes(subject.finishedQuestIds());
                 case "SK" -> includes(subject.knownSpellIds());
                 case "SC" -> carriesSouls(subject);
+                case "SF" -> includes(subject.fullVesselIds());
                 case "Ps" -> compare(subject.allegiance().allegiance().alignment().id());
                 case "Pa" -> compare(subject.allegiance().allegiance().level());
                 case "PP" -> compare(subject.allegiance().allegiance().shownGrade());

@@ -5,11 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
@@ -20,6 +26,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.sqlite.SQLiteDataSource;
 
+import fr.emu129.domain.item.SoulVessel;
 import fr.emu129.domain.scene.SceneryTouch;
 import fr.emu129.domain.world.MapPosition;
 
@@ -50,7 +57,8 @@ class RetroContentDataTest {
 
     @ParameterizedTest
     @CsvSource({"monsters, monsters, 1170, 1220", "items, item_templates, 11474, 11701",
-            "monsters, monsters, 2973, 3006", "items, item_templates, 13162, 13182"})
+            "monsters, monsters, 2973, 3006", "items, item_templates, 13162, 13182",
+            "items, item_templates, 13081, 13095"})
     void theClientKnowsEachMonsterAndItemByItsName(String text, String table, int first, int last)
             throws IOException {
         Map<Integer, String> names = new HashMap<>();
@@ -172,5 +180,51 @@ class RetroContentDataTest {
     private static int number(String query) {
         Integer value = jdbc.queryForObject(query, Integer.class);
         return value == null ? 0 : value;
+    }
+
+    /** Aucune phrase de Jack Kitshan n'est perdue, et chaque réponse mène quelque part. */
+    @Test
+    void jackKitshanSaysEverythingTheRetroGaveHim() {
+        Set<Integer> heard = new HashSet<>(jdbc.queryForList(
+                "SELECT question_id FROM npc_quest_greetings WHERE npc_template_id = 1485", Integer.class));
+        heard.add(number("SELECT greeting_question_id FROM npc_templates WHERE id = 1485"));
+        Deque<Integer> next = new ArrayDeque<>(heard);
+        while (!next.isEmpty()) {
+            int question = next.pop();
+            List<Integer> leads = new ArrayList<>(jdbc.queryForList(
+                    "SELECT target_question_id FROM dialog_question_redirects WHERE question_id = " + question,
+                    Integer.class));
+            leads.addAll(jdbc.queryForList("""
+                    SELECT e.next_question_id FROM dialog_question_answers a
+                    JOIN dialog_answer_effects e ON e.answer_id = a.answer_id
+                    WHERE e.next_question_id IS NOT NULL AND a.question_id = """ + " " + question, Integer.class));
+            leads.stream().filter(heard::add).forEach(next::push);
+        }
+
+        assertThat(heard).containsAll(IntStream.rangeClosed(9869, 9929).boxed().toList());
+        assertThat(jdbc.queryForList("""
+                SELECT a.answer_id FROM dialog_question_answers a WHERE a.question_id BETWEEN 9869 AND 9929
+                AND a.answer_id NOT IN (SELECT answer_id FROM dialog_answer_effects)""", Integer.class)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"13081, 6000, 107, 557", "13082, 12000, 121, 558", "13083, 15000, 113, 559", "13084, 20000, 1045, 560",
+            "13085, 25000, 1170, 561", "13086, 35000, 1195, 562"})
+    void aDofusFragmentFeedsOnTheGuardianOfItsDofusAndFinishesItsQuest(int fragment, int capacity, int guardian,
+                                                                      int quest) {
+        SoulVessel vessel = new JdbcSoulVesselRepository(jdbc).findSoulVessel(fragment).orElseThrow();
+
+        assertThat(vessel.capacity()).isEqualTo(capacity);
+        assertThat(vessel.companions()).hasSize(1);
+        assertThat(vessel.monsterIds()).contains(guardian);
+        assertThat(vessel.objectiveIds()).hasSize(2);
+        assertThat(number("""
+                SELECT s.quest_id FROM quest_objectives o JOIN quest_steps s ON s.id = o.step_id
+                WHERE o.id =""" + " " + vessel.objectiveIds().getFirst())).isEqualTo(quest);
+        assertThat(number("""
+                SELECT s.quest_id FROM quest_objectives o JOIN quest_steps s ON s.id = o.step_id
+                WHERE o.id =""" + " " + vessel.objectiveIds().getLast())).isEqualTo(556);
+        assertThat(number("SELECT item_template_id FROM quest_step_reward_items r JOIN quest_steps s ON s.id = r.step_id"
+                + " WHERE s.quest_id = " + quest)).as("its bright version").isEqualTo(fragment + 6);
     }
 }

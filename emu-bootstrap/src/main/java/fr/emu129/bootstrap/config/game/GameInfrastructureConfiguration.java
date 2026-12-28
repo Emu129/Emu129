@@ -66,6 +66,7 @@ import fr.emu129.infrastructure.persistence.JdbcPrisonerRepository;
 import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcRestPlaceRepository;
 import fr.emu129.infrastructure.persistence.JdbcSceneryTouchRepository;
+import fr.emu129.infrastructure.persistence.JdbcSoulVesselRepository;
 import fr.emu129.infrastructure.persistence.JdbcSpellbookRepository;
 import fr.emu129.infrastructure.persistence.JdbcTaxCollectorRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
@@ -220,6 +221,11 @@ class GameInfrastructureConfiguration {
     @Bean
     JdbcGateRepository gateRepository(WorldDatabase world) {
         return new JdbcGateRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcSoulVesselRepository soulVesselRepository(WorldDatabase world) {
+        return new JdbcSoulVesselRepository(world.jdbc());
     }
 
     @Bean

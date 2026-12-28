@@ -61,6 +61,8 @@ final class FightSpoils {
     /** Prévenus des monstres vaincus par chaque joueur vainqueur (objectifs de quête). */
     private final List<BiConsumer<CharacterId, Map<Integer, Integer>>> victoryListeners =
             new CopyOnWriteArrayList<>();
+    /** Prévenus des âmes que libèrent les monstres vaincus par chaque joueur vainqueur. */
+    private final List<BiConsumer<CharacterId, List<SoulStone.Soul>>> soulListeners = new CopyOnWriteArrayList<>();
     private final List<Consumer<CharacterId>> duelListeners = new CopyOnWriteArrayList<>();
     private volatile BiPredicate<CharacterId, MonsterLoot.Drop> dropConditions = (character, drop) -> false;
     private volatile BiPredicate<CharacterId, Long> incarnations = (character, gained) -> false;
@@ -94,6 +96,10 @@ final class FightSpoils {
 
     void onMonstersDefeated(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
         victoryListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    void onSoulsFreed(BiConsumer<CharacterId, List<SoulStone.Soul>> listener) {
+        soulListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     void onDefeat(BiConsumer<CharacterId, Set<Integer>> listener) {
@@ -207,8 +213,14 @@ final class FightSpoils {
             }
             reward.items().forEach((templateId, quantity) -> gifts.giveItem(id, templateId, quantity, false));
         }));
-        FightSteps.attempt("soul capture", () -> captureSouls(running, winners, remains.defeated().stream()
-                .map(defeated -> new SoulStone.Soul(defeated.monsterId(), defeated.level())).toList(), shown));
+        List<SoulStone.Soul> souls = remains.defeated().stream()
+                .map(defeated -> new SoulStone.Soul(defeated.monsterId(), defeated.level())).toList();
+        FightSteps.attempt("soul capture", () -> captureSouls(running, winners, souls, shown));
+        if (!SoulStone.isArena(running.map().id())) {
+            winners.forEach(winner -> soulListeners.forEach(listener -> FightSteps.attempt(
+                    "souls freed by fighter " + winner.id(),
+                    () -> listener.accept(new CharacterId(winner.id()), souls))));
+        }
         winners.forEach(winner -> victoryListeners.forEach(listener -> FightSteps.attempt(
                 "victory of fighter " + winner.id(),
                 () -> listener.accept(new CharacterId(winner.id()), Map.copyOf(defeatedSpecies)))));

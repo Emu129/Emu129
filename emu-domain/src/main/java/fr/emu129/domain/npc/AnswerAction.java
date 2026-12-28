@@ -299,6 +299,10 @@ public sealed interface AnswerAction {
     record HandOverSouls(int npcTemplateId) implements Gift {
     }
 
+    /** Le PNJ prend le fragment de Dofus plein d'âmes (ou le bouclier) et remplit ses objectifs ; le dialogue continue. */
+    record HandOverSoulVessel() implements Gift {
+    }
+
     /** Cet objectif de quête est rempli, si le joueur en est là ; le dialogue continue. */
     record CompleteObjective(int objectiveId) implements Gift {
     }

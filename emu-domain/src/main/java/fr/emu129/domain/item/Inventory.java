@@ -265,7 +265,8 @@ public final class Inventory {
     private ConditionSubject subject(Wearer wearer, Predicate<Item> keptEquipment) {
         Stats equipment = statsOf(items.stream().filter(Item::isEquipped).filter(keptEquipment).toList());
         Set<Integer> owned = items.stream().map(item -> item.template().id()).collect(Collectors.toSet());
-        return wearer.with(equipment, owned, SoulStone.soulsCarried(items));
+        return wearer.with(equipment, owned, SoulStone.soulsCarried(items),
+                SoulVessel.fullAmong(items));
     }
 
     /** Range dans le sac tout ce qui est porté, en empilant les exemplaires identiques ; une friandise mangée reste. */

@@ -105,9 +105,9 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
         return template.superType() == ItemSuperType.CURSE;
     }
 
-    /** Dans le sac, et libre d'en sortir : ni porté, ni favori, ni malédiction. */
+    /** Dans le sac, et libre d'en sortir : ni porté, ni favori, ni malédiction, ni chargé d'âmes. */
     public boolean canLeaveBag() {
-        return !isEquipped() && !isFavorite() && !isCurse();
+        return !isEquipped() && !isFavorite() && !isCurse() && !SoulVessel.isVessel(this);
     }
 
     /** Les effets de l'objet une fois marqué favori, ou une fois la marque retirée. */

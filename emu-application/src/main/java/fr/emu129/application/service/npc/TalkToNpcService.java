@@ -80,6 +80,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private final Optional<Allegiances> allegiances;
     private volatile BiConsumer<CharacterId, AnswerAction.Reset.Kind> resets = (character, kind) -> { };
     private volatile Consumer<CharacterId> hunts = character -> { };
+    private volatile Consumer<CharacterId> soulVessels = character -> { };
     private volatile BiConsumer<CharacterId, Integer> looks = (character, gfxId) -> { };
     private volatile IntUnaryOperator dice = sides -> {
         throw new IllegalStateException("Aucun dé : appeler gambleWith");
@@ -179,6 +180,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     /** @param search cherche une cible à traquer pour ce joueur */
     public void huntWith(Consumer<CharacterId> search) {
         this.hunts = Objects.requireNonNull(search, "search");
+    }
+
+    /** @param delivery remet au PNJ le fragment de Dofus plein d'âmes de ce joueur */
+    public void handOverSoulVesselsWith(Consumer<CharacterId> delivery) {
+        this.soulVessels = Objects.requireNonNull(delivery, "delivery");
     }
 
     /** @param roll tire un nombre de 0 au nombre donné, exclu ; 0 fait gagner */
@@ -421,6 +427,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     .ifPresent(spellId -> quests.ifPresent(known -> known.learnSpells(characterId, List.of(spellId))));
             case AnswerAction.Reset reset -> resets.accept(characterId, reset.kind());
             case AnswerAction.StartHunt hunt -> hunts.accept(characterId);
+            case AnswerAction.HandOverSoulVessel vessel -> soulVessels.accept(characterId);
             case AnswerAction.ChangeLook look -> looks.accept(characterId, look.gfxId());
             case AnswerAction.Divorce divorce -> marriages.ifPresent(known -> known.divorce(characterId));
             case AnswerAction.JoinAlignment camp ->

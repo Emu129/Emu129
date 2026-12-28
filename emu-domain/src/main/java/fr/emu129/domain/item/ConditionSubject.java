@@ -19,14 +19,15 @@ import fr.emu129.domain.character.Stats;
  * @param finishedQuestIds quêtes terminées
  * @param knownSpellIds    sorts connus
  * @param carriedSouls     nombre d'âmes de chaque espèce dans ses pierres
+ * @param fullVesselIds    fragments de Dofus (et bouclier) pleins d'âmes
  * @param allegiance       son camp
  * @param civilStatus      ses métiers, son mariage et son rang
  */
 public record ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
                                Stats totalStats, Set<Integer> ownedTemplateIds, Set<Integer> ongoingQuestIds,
                                Set<Integer> fulfilledObjectiveIds, Set<Integer> finishedQuestIds,
-                               Set<Integer> knownSpellIds, Map<Integer, Integer> carriedSouls, AllegianceView allegiance,
-                               CivilStatus civilStatus) {
+                               Set<Integer> knownSpellIds, Map<Integer, Integer> carriedSouls, Set<Integer> fullVesselIds,
+                               AllegianceView allegiance, CivilStatus civilStatus) {
 
     /** Sans métier ni conjoint. */
     public ConditionSubject(int level, int breedId, int genderId, long kamas, String name, Stats baseStats,
@@ -35,7 +36,7 @@ public record ConditionSubject(int level, int breedId, int genderId, long kamas,
                             Set<Integer> knownSpellIds, Map<Integer, Integer> carriedSouls,
                             AllegianceView allegiance) {
         this(level, breedId, genderId, kamas, name, baseStats, totalStats, ownedTemplateIds, ongoingQuestIds,
-                fulfilledObjectiveIds, finishedQuestIds, knownSpellIds, carriedSouls, allegiance, CivilStatus.NONE);
+                fulfilledObjectiveIds, finishedQuestIds, knownSpellIds, carriedSouls, Set.of(), allegiance, CivilStatus.NONE);
     }
 
     /** Personnage neutre. */
@@ -63,5 +64,6 @@ public record ConditionSubject(int level, int breedId, int genderId, long kamas,
         finishedQuestIds = Set.copyOf(finishedQuestIds);
         knownSpellIds = Set.copyOf(knownSpellIds);
         carriedSouls = Map.copyOf(carriedSouls);
+        fullVesselIds = Set.copyOf(fullVesselIds);
     }
 }

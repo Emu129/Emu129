@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Vérifie une image avant sa publication, tout dans un conteneur puis un conteneur par serveur : les deux serveurs
-# répondent, la connexion survit au jeu, l'arrêt est propre.
+# répondent, la connexion survit au jeu, l'arrêt est propre, un second serveur de jeu ouvre sans arrêter le premier.
 # Usage : docker/smoke-test.sh <image>
 set -euo pipefail
 
@@ -81,7 +81,39 @@ split() {
     docker start "$run-game" >/dev/null
     game=$(port "$run-game" 5555)
     wait_for_game
+    stop_cleanly "$run-login"
+    docker rm "$run-login" >/dev/null
+    open_second_game
     stop_cleanly "$run-game"
+}
+
+# Le conteneur du premier serveur de jeu n'est ni arrêté ni modifié.
+open_second_game() {
+    local first=$game
+    local servers=(-e EMU_SERVERS_0_ID=4007 -e EMU_SERVERS_0_PORT=5555
+        -e EMU_SERVERS_1_ID=1 -e EMU_SERVERS_1_NAME=Second -e EMU_SERVERS_1_PORT=5556
+        -e EMU_SERVERS_1_SAVE_URL=jdbc:sqlite:./data/second.db)
+    containers+=("$run-second")
+    docker run -d --name "$run-second" "${shared[@]}" "${servers[@]}" -e EMU_ROLE=game -e EMU_SERVERID=1 \
+        -p 127.0.0.1::5556 "$image" >/dev/null
+    docker run -d --name "$run-login" "${shared[@]}" "${servers[@]}" -e EMU_ROLE=login \
+        -e "EMU_LOGIN_GAMEADDRESSES=$run-game,$run-second" \
+        -p 127.0.0.1::450 -p 127.0.0.1::8080 "$image" >/dev/null
+    login=$(port "$run-login" 450)
+    web=$(port "$run-login" 8080)
+
+    game=$(port "$run-second" 5556)
+    wait_for_game
+    [ "$(greeting "$first")" = HG ] || fail "the first game server fell when the second one opened"
+
+    # Second serveur fermé : la connexion redémarre sans lui.
+    stop_cleanly "$run-second"
+    docker restart -t 30 "$run-login" >/dev/null
+    login=$(port "$run-login" 450)
+    web=$(port "$run-login" 8080)
+    game=$first
+    wait_for_game
+    [ "$(greeting "$login")" = HC ] || fail "the login server needs the closed game server"
     stop_cleanly "$run-login"
 }
 

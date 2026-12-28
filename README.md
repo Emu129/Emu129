@@ -891,6 +891,29 @@ emu:
 - L'écran de connexion les propose tous, avec leur état et le nombre de personnages du joueur sur chacun, même éteint ; un serveur qui
   s'arrête ou revient change d'état sous ses yeux. Le site ne connaît encore que le premier de la liste.
 
+#### Ouvrir un serveur de plus, un conteneur par serveur
+
+Le conteneur du premier serveur de jeu reste tel quel : ni réglage, ni redémarrage. Exemple en variables d'environnement,
+à donner à la connexion et au nouveau conteneur :
+
+```
+EMU_SERVERS_0_ID=4007
+EMU_SERVERS_0_PORT=5555
+EMU_SERVERS_1_ID=1
+EMU_SERVERS_1_NAME=Classique
+EMU_SERVERS_1_DESCRIPTION=Les règles d'origine.
+EMU_SERVERS_1_PORT=5556
+EMU_SERVERS_1_SAVE_SCHEMA=classic
+```
+
+- Le premier garde l'identifiant qu'il a déjà (`EMU_LOGIN_SERVERID`, 4007 par défaut) : le nombre de personnages annoncé en
+  dépend. Son nom et sa description restent ceux des réglages généraux.
+- La connexion ajoute le nouveau conteneur à `EMU_LOGIN_GAMEADDRESSES` ; le nouveau conteneur prend `EMU_ROLE=game` et
+  `EMU_SERVERID=1`. Le client navigateur ajoute `nouveau:5556` à `EMU_GAME_PORT`.
+- Sa sauvegarde est créée au démarrage de la connexion.
+- Pour le fermer un temps, arrêter son conteneur : ses joueurs le voient hors ligne et ses personnages restent. Ne pas
+  l'enlever de `EMU_SERVERS`.
+
 Sans Docker (`Lancer.bat`, éditeur), `emu.role` vaut `all` : tout reste dans un seul processus. Pour essayer le
 lanceur : `java -jar emu129.jar launch`.
 
@@ -903,7 +926,11 @@ le serveur hébergé se met à jour tout seul. L'URL du webhook est dans le secr
 (Settings, Secrets and variables, Actions) ; sans lui, la CI publie l'image sans déployer. Le client navigateur
 ([Emu129-client-ruffle](https://github.com/Emu129/Emu129-client-ruffle)) fait de même avec son propre secret.
 Avec un conteneur pour le jeu, son webhook va dans un second secret, `DOKPLOY_GAME_DEPLOY_URL` : les deux se mettent à
-jour ensemble.
+jour ensemble. Les webhooks des autres serveurs de jeu vont dans `DOKPLOY_EXTRA_GAME_DEPLOY_URLS`, un par ligne : sans lui,
+la connexion attendrait à la prochaine mise à jour des bases l'arrêt d'un serveur que personne ne met à jour.
+
+Pour qu'un de ces serveurs reste fermé, l'arrêter dans Dokploy (Stop) et couper son interrupteur Autodeploy : la CI le
+laisse alors tel quel. Pour le rouvrir, remettre Autodeploy et cliquer sur Deploy.
 
 ## Architecture
 

@@ -147,18 +147,19 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
       # Redéploie sur Dokploy une fois l'image latest publiée. L'URL du webhook est un secret :
-      # quiconque la connaît peut lancer un déploiement. Le second ne sert qu'avec un conteneur par serveur.
+      # quiconque la connaît peut lancer un déploiement. Les suivants ne servent qu'avec un conteneur par serveur.
       - name: Deploy on Dokploy
         if: github.ref == 'refs/heads/main'
         env:
           DEPLOY_URL: ${{ secrets.DOKPLOY_DEPLOY_URL }}
           GAME_DEPLOY_URL: ${{ secrets.DOKPLOY_GAME_DEPLOY_URL }}
+          EXTRA_GAME_DEPLOY_URLS: ${{ secrets.DOKPLOY_EXTRA_GAME_DEPLOY_URLS }}
         run: |
           if [ -z "$DEPLOY_URL" ]; then
             echo "::warning::Secret DOKPLOY_DEPLOY_URL missing, no deployment."
             exit 0
           fi
-          for url in "$DEPLOY_URL" ${GAME_DEPLOY_URL:+"$GAME_DEPLOY_URL"}; do
-            curl -fsS --retry 3 --retry-all-errors --retry-delay 5 -o /dev/null "$url"
-          done
+          docker/request-deployment.sh "$DEPLOY_URL" ${GAME_DEPLOY_URL:+"$GAME_DEPLOY_URL"}
+          # Une adresse par ligne ; un serveur fermé dans Dokploy reste fermé.
+          docker/request-deployment.sh --may-be-closed $EXTRA_GAME_DEPLOY_URLS
           echo "Deployment requested."

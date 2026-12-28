@@ -1,0 +1,187 @@
+package fr.emu129.application.service.character;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.FixedBreeds;
+import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemorySpellbookRepository;
+import fr.emu129.application.fake.RecordingConnection;
+import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+
+/** L'expérience gagnée, son verrou, et les sorts qu'un personnage oublie ou remet à zéro. */
+class ProgressionsTest {
+
+    private static final int MAP = 7411;
+    private static final CharacterId NOBODY = new CharacterId(9999);
+
+    private final InMemoryMapRepository maps = new InMemoryMapRepository();
+    private final InMemoryPresence presence = new InMemoryPresence();
+    private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
+            new FixedExperience(), new Lives(characters, presence, new TestClock()));
+    private final Spellbooks spellbooks = new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds());
+    private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
+            spellbooks, inventories);
+    private final RecordingConnection connection = new RecordingConnection();
+    private final PlayerCharacter player;
+    private final PlayerCharacter absent;
+
+    ProgressionsTest() {
+        maps.saveAll(List.of(new GameMap(MAP, "v", "", 15, 17, MapCoordinates.UNKNOWN, "HhGaeaaaaa".repeat(479))));
+        player = character("Joueur", 1);
+        absent = character("Absent", 2);
+        new EnterGameService(maps, inventories, presence, new RecordingEventPublisher(), characters,
+                new MapPosition(MAP, 311)).enterGame(player, connection);
+        connection.received().clear();
+    }
+
+    private PlayerCharacter character(String name, long account) {
+        return characters.add(new CharacterDraft(new AccountId(account), new CharacterName(name), Breed.IOP,
+                Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
+                new MapPosition(MAP, 100)));
+    }
+
+    private PlayerCharacter saved(PlayerCharacter character) {
+        return characters.findById(character.id()).orElseThrow();
+    }
+
+    private <T extends GameNotification> List<T> received(Class<T> type) {
+        return connection.received().stream().filter(type::isInstance).map(type::cast).toList();
+    }
+
+    @Test
+    void experienceAddsUpAndShowsTheSheetWithoutChangingLevel() {
+        PlayerCharacter richer = progressions.gainExperience(player.id(), 500).orElseThrow();
+
+        assertThat(richer.progress().experience()).isEqualTo(500);
+        assertThat(richer.level().value()).isEqualTo(1);
+        assertThat(saved(player).progress().experience()).isEqualTo(500);
+        assertThat(presence.find(player.id()).orElseThrow().character().progress().experience()).isEqualTo(500);
+        assertThat(received(GameNotification.PodsChanged.class)).hasSize(1);
+        assertThat(received(GameNotification.LevelChanged.class)).isEmpty();
+    }
+
+    @Test
+    void enoughExperienceRaisesTheLevel() {
+        PlayerCharacter raised = progressions.gainExperience(player.id(), FixedExperience.floorOf(3) + 100)
+                .orElseThrow();
+
+        assertThat(raised.level().value()).isEqualTo(3);
+        assertThat(received(GameNotification.LevelChanged.class))
+                .containsExactly(new GameNotification.LevelChanged(3));
+        assertThat(saved(player).level().value()).isEqualTo(3);
+    }
+
+    @Test
+    void theExactFloorOfALevelIsEnoughToReachIt() {
+        assertThat(progressions.gainExperience(absent.id(), FixedExperience.floorOf(2)).orElseThrow().level().value())
+                .isEqualTo(2);
+        assertThat(progressions.gainExperience(player.id(), FixedExperience.floorOf(2) - 1).orElseThrow().level()
+                .value()).isEqualTo(1);
+    }
+
+    @Test
+    void nothingIsGainedWithoutExperienceOrWithTheLockOn() {
+        assertThat(progressions.gainExperience(player.id(), 0).orElseThrow().progress().experience()).isZero();
+        assertThat(progressions.gainExperience(player.id(), -5).orElseThrow().progress().experience()).isZero();
+        assertThat(progressions.gainExperience(NOBODY, 500)).isEmpty();
+        assertThat(connection.received()).isEmpty();
+
+        progressions.lockExperience(player.id(), true);
+        assertThat(progressions.isExperienceLocked(player.id())).isTrue();
+        assertThat(progressions.gainExperience(player.id(), 500).orElseThrow().progress().experience()).isZero();
+        assertThat(connection.received()).isEmpty();
+
+        progressions.lockExperience(player.id(), false);
+        assertThat(progressions.gainExperience(player.id(), 1).orElseThrow().progress().experience()).isEqualTo(1);
+    }
+
+    @Test
+    void aForgottenSpellGoesBackToLevelOneAndRefundsItsPoints() {
+        spellbooks.save(player.id(), spellbooks.load(player.id()).teach(FixedBreeds.PRESSION, 4));
+
+        assertThat(progressions.forgetSpell(player.id(), FixedBreeds.PRESSION)).isTrue();
+
+        assertThat(spellbooks.load(player.id()).find(FixedBreeds.PRESSION).orElseThrow().level()).isEqualTo(1);
+        assertThat(saved(player).progress().spellPoints()).as("1 + 2 + 3 points").isEqualTo(6);
+        assertThat(received(GameNotification.SpellLevelForgotten.class))
+                .containsExactly(new GameNotification.SpellLevelForgotten(4, 6));
+        assertThat(received(GameNotification.SpellsChanged.class))
+                .containsExactly(new GameNotification.SpellsChanged(spellbooks.load(player.id())));
+        assertThat(received(GameNotification.PodsChanged.class)).as("the sheet follows").hasSize(1);
+    }
+
+    @Test
+    void aSpellUnknownOrAlreadyAtLevelOneIsNotForgotten() {
+        spellbooks.save(player.id(), spellbooks.load(player.id()).teach(FixedBreeds.PRESSION, 1));
+
+        assertThat(progressions.forgetSpell(player.id(), FixedBreeds.PRESSION)).isFalse();
+        assertThat(progressions.forgetSpell(player.id(), FixedBreeds.EPEE_DIVINE)).isFalse();
+        assertThat(progressions.forgetSpell(NOBODY, FixedBreeds.PRESSION)).isFalse();
+        assertThat(saved(player).progress().spellPoints()).isZero();
+        assertThat(connection.received()).isEmpty();
+    }
+
+    @Test
+    void resettingSpellsTellsThePlayerHisNewSpellbookAndSheet() {
+        progressions.changeLevel(player.id(), new Level(10));
+        spellbooks.save(player.id(), spellbooks.load(player.id()).teach(FixedBreeds.PRESSION, 3));
+        connection.received().clear();
+
+        PlayerCharacter reset = progressions.resetSpells(player.id()).orElseThrow();
+
+        assertThat(reset.progress().spellPoints()).isEqualTo(9);
+        assertThat(spellbooks.load(player.id()).find(FixedBreeds.PRESSION).orElseThrow().level()).isEqualTo(1);
+        assertThat(received(GameNotification.SpellsChanged.class))
+                .containsExactly(new GameNotification.SpellsChanged(spellbooks.load(player.id())));
+        assertThat(received(GameNotification.PodsChanged.class)).hasSize(1);
+        assertThat(progressions.resetSpells(NOBODY)).isEmpty();
+    }
+
+    @Test
+    void resettingCharacteristicsShowsTheSheet() {
+        assertThat(progressions.resetCharacteristics(player.id())).isPresent();
+        assertThat(received(GameNotification.PodsChanged.class)).hasSize(1);
+        assertThat(progressions.resetCharacteristics(NOBODY)).isEmpty();
+    }
+
+    @Test
+    void aLevelChangeKnowsWhetherItWentDown() {
+        Progressions.LevelChange up = progressions.changeLevel(player.id(), new Level(10)).orElseThrow();
+        Progressions.LevelChange same = progressions.changeLevel(player.id(), new Level(10)).orElseThrow();
+        Progressions.LevelChange down = progressions.changeLevel(player.id(), new Level(9)).orElseThrow();
+
+        assertThat(up.lowered()).isFalse();
+        assertThat(same.lowered()).isFalse();
+        assertThat(down.lowered()).isTrue();
+        assertThat(up.learned()).extracting(spell -> spell.id())
+                .contains(FixedBreeds.CONCENTRATION, FixedBreeds.EPEE_DIVINE);
+        assertThat(progressions.changeLevel(NOBODY, new Level(2))).isEmpty();
+    }
+}

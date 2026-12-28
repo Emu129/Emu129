@@ -464,6 +464,27 @@ class FightServiceTest {
     }
 
     @Test
+    void aWoundedWinnerKeepsHisWoundsUnlessHeGainsALevel() {
+        lives.setLifeLost(player.id(), 20);
+        startOnStoredPlaces();
+        assertThat(fights.winFight(player.id())).isTrue();
+
+        assertThat(characters.findById(player.id()).orElseThrow().level().value()).isEqualTo(1);
+        assertThat(characters.findById(player.id()).orElseThrow().lifeLost()).isEqualTo(20);
+
+        progressions.gainExperience(player.id(), FixedExperience.floorOf(2) - 1
+                - characters.findById(player.id()).orElseThrow().progress().experience());
+        monsters.saveMonsters(List.of(LARVA));
+        assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).isTrue();
+        fights.setReady(player.id(), true);
+        assertThat(fights.winFight(player.id())).isTrue();
+
+        assertThat(characters.findById(player.id()).orElseThrow().level().value()).isEqualTo(2);
+        assertThat(characters.findById(player.id()).orElseThrow().lifeLost()).isZero();
+        assertThat(lives.current(presence.find(player.id()).orElseThrow().character()).lifeLost()).isZero();
+    }
+
+    @Test
     void winningInADungeonRoomLeadsToTheNextRoom() {
         GameMap nextRoom = new GameMap(ASTRUB + 1, "v", "", 15, 17, MapCoordinates.UNKNOWN, WALKABLE.repeat(479));
         maps.saveAll(List.of(nextRoom));

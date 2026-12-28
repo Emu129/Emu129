@@ -46,8 +46,9 @@ class ProgressionsTest {
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
+    private final Lives lives = new Lives(characters, presence, new TestClock());
     private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
-            new FixedExperience(), new Lives(characters, presence, new TestClock()));
+            new FixedExperience(), lives);
     private final Spellbooks spellbooks = new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds());
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             spellbooks, inventories);
@@ -99,6 +100,33 @@ class ProgressionsTest {
         assertThat(received(CharacterNotification.LevelChanged.class))
                 .containsExactly(new CharacterNotification.LevelChanged(3));
         assertThat(saved(player).level().value()).isEqualTo(3);
+    }
+
+    @Test
+    void aGainedLevelGivesAllTheLifeBack() {
+        lives.setLifeLost(player.id(), 30);
+        lives.setLifeLost(absent.id(), 30);
+
+        progressions.gainExperience(player.id(), FixedExperience.floorOf(2) - 1);
+        assertThat(saved(player).lifeLost()).as("no level gained yet").isEqualTo(30);
+
+        progressions.gainExperience(player.id(), 1);
+        progressions.gainExperience(absent.id(), FixedExperience.floorOf(2));
+
+        assertThat(saved(player).lifeLost()).isZero();
+        assertThat(saved(absent).lifeLost()).as("even out of the game").isZero();
+        assertThat(received(CharacterNotification.CharacteristicsChanged.class).getLast().sheet().character()
+                .lifeLost()).as("the sheet shows it").isZero();
+    }
+
+    @Test
+    void stayingAtTheSameLevelGivesNoLifeBack() {
+        progressions.changeLevel(player.id(), new Level(10));
+        lives.setLifeLost(player.id(), 30);
+
+        progressions.changeLevel(player.id(), new Level(10));
+
+        assertThat(saved(player).lifeLost()).isEqualTo(30);
     }
 
     @Test

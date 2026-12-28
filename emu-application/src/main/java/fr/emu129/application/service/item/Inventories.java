@@ -158,6 +158,11 @@ public final class Inventories {
         return mounts.findEquipped(owner).filter(Mount::ridden);
     }
 
+    /** Rend au personnage toute sa vie, en jeu ou non ; sa fiche reste à montrer. */
+    public void restoreLife(CharacterId owner) {
+        lives.setLifeLost(owner, 0);
+    }
+
     /** Envoie au joueur, s'il est en jeu, sa fiche à jour. */
     public void showSheet(CharacterId owner) {
         presence.find(owner).ifPresent(player -> tellSheet(player, sheetOf(player.character(), of(owner))));

@@ -886,6 +886,9 @@ emu:
           start-level: 60
 ```
 
+- `type` (`classic` par défaut, ou `temporis`) est seulement affiché dans la liste des serveurs : il ne change aucune règle.
+- `emu.server.name` reste le nom commun, dans les textes du client (« Compte Alaxar ») et les news. Un serveur sans `name` le
+  porte aussi.
 - `rules` accepte les mêmes noms que sous `emu` : `characters`, `fights`, `drops`, `jobs`, `guilds`, `archmonsters`,
   `zaaps`, `plugins` et `game.welcome-message` / `welcome-color`. Ce qui n'y est pas vient des réglages généraux.
 - Rien ne démarre si deux serveurs ont le même identifiant, le même port ou la même sauvegarde, ou si une règle est mal
@@ -904,18 +907,22 @@ Le conteneur du premier serveur de jeu reste tel quel : ni réglage, ni redémar
 
 ```
 EMU_SERVERS_0_ID=4007
+EMU_SERVERS_0_NAME=Eratz
 EMU_SERVERS_0_PORT=5555
-EMU_SERVERS_1_ID=1
-EMU_SERVERS_1_NAME=Classique
-EMU_SERVERS_1_DESCRIPTION=Les règles d'origine.
+EMU_SERVERS_1_ID=643
+EMU_SERVERS_1_NAME=Lithiniel
+EMU_SERVERS_1_DESCRIPTION=Le serveur Temporis.
+EMU_SERVERS_1_TYPE=temporis
 EMU_SERVERS_1_PORT=5556
-EMU_SERVERS_1_SAVE_SCHEMA=classic
+EMU_SERVERS_1_SAVE_SCHEMA=lithiniel
 ```
 
 - Le premier garde l'identifiant qu'il a déjà (`EMU_LOGIN_SERVERID`, 4007 par défaut) : le nombre de personnages annoncé en
-  dépend. Son nom et sa description restent ceux des réglages généraux.
+  dépend. Son nom, lui, change librement.
+- L'identifiant du nouveau choisit son illustration (`clips/artworks/servers/643.swf` du client). Il ne change plus une fois
+  le serveur ouvert.
 - La connexion ajoute le nouveau conteneur à `EMU_LOGIN_GAMEADDRESSES` ; le nouveau conteneur prend `EMU_ROLE=game` et
-  `EMU_SERVERID=1`. Le client navigateur ajoute `nouveau:5556` à `EMU_GAME_PORT`.
+  `EMU_SERVERID=643`. Le client navigateur ajoute `nouveau:5556` à `EMU_GAME_PORT`.
 - Sa sauvegarde est créée au démarrage de la connexion.
 - Pour le fermer un temps, arrêter son conteneur : ses joueurs le voient hors ligne et ses personnages restent. Ne pas
   l'enlever de `EMU_SERVERS`.

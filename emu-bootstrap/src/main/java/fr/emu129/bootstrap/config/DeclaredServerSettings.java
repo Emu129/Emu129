@@ -29,8 +29,8 @@ public class DeclaredServerSettings implements EnvironmentPostProcessor {
         }
         Map<String, Object> settings = switch (Binder.get(environment).bind(ServerRole.PROPERTY, ServerRole.class)
                 .orElse(ServerRole.ALL)) {
-            // Il garde la base principale, celle des comptes. Les textes du client portent le nom du premier serveur.
-            case LOGIN -> identity(declared.servers().getFirst());
+            // Il garde la base principale, celle des comptes, et le nom général : il parle pour tous les serveurs.
+            case LOGIN -> Map.of("emu.login.server-id", declared.servers().getFirst().id());
             case MIGRATION -> Map.of();
             case GAME, ALL -> declared.choose(environment.getProperty(DeclaredServers.CHOICE, Integer.class))
                     .map(server -> all(server, declared)).orElseThrow();
@@ -38,17 +38,12 @@ public class DeclaredServerSettings implements EnvironmentPostProcessor {
         environment.getPropertySources().addFirst(new MapPropertySource("declared-server", settings));
     }
 
-    private static Map<String, Object> identity(DeclaredServer server) {
+    private static Map<String, Object> all(DeclaredServer server, DeclaredServers declared) {
         Map<String, Object> settings = new HashMap<>();
         settings.put("emu.login.server-id", server.id());
         putIfSet(settings, "emu.server.name", server.name());
         putIfSet(settings, "emu.server.description", server.description());
         putIfSet(settings, "emu.server.image", server.image());
-        return settings;
-    }
-
-    private static Map<String, Object> all(DeclaredServer server, DeclaredServers declared) {
-        Map<String, Object> settings = identity(server);
         settings.put("emu.game.port", server.port());
         server.rules().forEach((name, value) -> settings.put("emu." + indexed(name), value));
         SaveLocation main = declared.main();

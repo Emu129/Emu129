@@ -8,13 +8,15 @@ import java.util.Objects;
  * @param id          identifiant annoncé dans la liste des serveurs (AH)
  * @param name        nom affiché
  * @param description texte affiché quand on survole le serveur
+ * @param type        type affiché
  * @param website     adresse du site du serveur, sans « / » final, visée par les liens des textes du client
  */
-public record ServerIdentity(int id, String name, String description, String website) {
+public record ServerIdentity(int id, String name, String description, ServerType type, String website) {
 
     public ServerIdentity {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(description, "description");
+        Objects.requireNonNull(type, "type");
         Objects.requireNonNull(website, "website");
         if (name.isBlank()) {
             throw new IllegalArgumentException("Server name is blank");

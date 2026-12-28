@@ -5,10 +5,13 @@ import java.util.Map;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.core.env.Environment;
 
+import fr.emu129.infrastructure.lang.ServerType;
+
 /**
  * Un serveur de jeu de la liste {@code emu.servers}. Ce qu'il ne dit pas vient des réglages généraux.
  *
  * @param id    identifiant annoncé au client, différent pour chaque serveur
+ * @param type  type affiché dans la liste des serveurs ; il ne change aucune règle
  * @param port  port de jeu, différent pour chaque serveur
  * @param save  sa sauvegarde ; vide : la base principale, qu'un seul serveur peut prendre
  * @param rules règles qui lui sont propres, avec les mêmes noms que sous {@code emu} : {@code fights.drop-rate}…
@@ -18,6 +21,7 @@ record DeclaredServer(
         @DefaultValue("") String name,
         @DefaultValue("") String description,
         @DefaultValue("") String image,
+        @DefaultValue("classic") ServerType type,
         Integer port,
         @DefaultValue Save save,
         @DefaultValue Map<String, String> rules) {
@@ -26,7 +30,7 @@ record DeclaredServer(
     DeclaredServer announcedLike(Environment general) {
         return new DeclaredServer(id, firstSet(name, general.getProperty("emu.server.name", "")),
                 firstSet(description, general.getProperty("emu.server.description", "")),
-                firstSet(image, general.getProperty("emu.server.image", "")), port, save, rules);
+                firstSet(image, general.getProperty("emu.server.image", "")), type, port, save, rules);
     }
 
     private static String firstSet(String own, String general) {

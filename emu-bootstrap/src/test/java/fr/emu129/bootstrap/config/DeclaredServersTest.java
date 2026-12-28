@@ -13,6 +13,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
 
+import fr.emu129.infrastructure.lang.ServerType;
+
 class DeclaredServersTest {
 
     private static final String MAIN = "jdbc:postgresql://db:5432/emu129";
@@ -88,11 +90,20 @@ class DeclaredServersTest {
     }
 
     @Test
-    void theLoginServerKeepsTheAccounts() {
+    void theLoginServerKeepsTheAccountsAndTheCommonName() {
+        settings.put("emu.server.name", "Kingdom");
         assertThat(environment("login")).satisfies(server -> {
             assertThat(server.getProperty("emu.login.server-id")).isEqualTo("4007");
+            assertThat(server.getProperty("emu.server.name")).isEqualTo("Kingdom");
             assertThat(server.getProperty("spring.datasource.url")).isEqualTo(MAIN);
         });
+    }
+
+    @Test
+    void aServerIsClassicUnlessItSaysOtherwise() {
+        settings.put("emu.servers[1].type", "temporis");
+        assertThat(DeclaredServers.read(environment("migration")).servers()).extracting(DeclaredServer::type)
+                .containsExactly(ServerType.CLASSIC, ServerType.TEMPORIS);
     }
 
     @Test

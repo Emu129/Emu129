@@ -28,7 +28,8 @@ COPY lang /dofus/lang/lang
 # Ordre de lecture (le dernier gagne) : réglages du jar, défauts Docker, puis le fichier facultatif
 # /emu129/config/application.yml du volume. Les variables d'environnement passent par-dessus tout.
 ENV SPRING_CONFIG_LOCATION="classpath:/,file:/opt/emu129/defaults/,optional:file:/emu129/config/" \
-    JAVA_OPTS=""
+    JAVA_OPTS="" \
+    LOGIN_JAVA_OPTS="-Xmx128m -XX:+UseSerialGC -XX:TieredStopAtLevel=1"
 
 # Bases SQLite (data/), journaux (logs/) et réglages (config/) persistent dans ce volume.
 WORKDIR /emu129
@@ -38,4 +39,6 @@ VOLUME ["/emu129"]
 EXPOSE 450 5555 8080
 
 USER emu129
-ENTRYPOINT ["sh", "-c", "exec java --enable-native-access=ALL-UNNAMED $JAVA_OPTS -jar /opt/emu129/emu129.jar \"$@\"", "--"]
+# Le lanceur met les bases à jour, puis démarre un processus pour la connexion et le site (LOGIN_JAVA_OPTS) et un
+# autre pour le jeu (JAVA_OPTS). Lui ne fait qu'attendre : ses propres options le gardent petit.
+ENTRYPOINT ["java", "-Xmx32m", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-jar", "/opt/emu129/emu129.jar", "launch"]

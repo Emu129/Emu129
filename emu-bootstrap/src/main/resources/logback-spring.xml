@@ -4,12 +4,13 @@
     <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
 
     <property name="LOG_DIR" value="${EMU_LOG_DIR:-logs}"/>
+    <property name="PACKETS_LOG" value="${EMU_PACKETS_LOG:-packets}"/>
 
     <!-- Tous les paquets échangés avec le client, horodatés : logs/packets.log -->
     <appender name="PACKETS" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>${LOG_DIR}/packets.log</file>
+        <file>${LOG_DIR}/${PACKETS_LOG}.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <fileNamePattern>${LOG_DIR}/packets.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <fileNamePattern>${LOG_DIR}/${PACKETS_LOG}.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
             <maxFileSize>20MB</maxFileSize>
             <maxHistory>7</maxHistory>
             <totalSizeCap>500MB</totalSizeCap>

@@ -17,10 +17,17 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
-/** Tous les réglages de l'émulateur (préfixe {@code emu}), validés au démarrage. */
+import fr.emu129.network.transport.TcpServerSettings;
+
+/**
+ * Tous les réglages de l'émulateur (préfixe {@code emu}), validés au démarrage.
+ *
+ * @param role ce que ce processus tient : tout, la connexion ou le jeu
+ */
 @Validated
 @ConfigurationProperties(prefix = "emu")
 public record EmuProperties(
+        @NotNull @DefaultValue("all") ServerRole role,
         @Valid @DefaultValue Network network,
         @Valid @DefaultValue Login login,
         @Valid @DefaultValue Game game,
@@ -55,6 +62,10 @@ public record EmuProperties(
             @NotNull @DefaultValue("1m") Duration ticketTimeToLive,
             @NotNull @DefaultValue("5m") Duration loginTokenTimeToLive,
             @NotNull @DefaultValue("") String linkSecret) {
+
+        public TcpServerSettings listener(String name, int port) {
+            return new TcpServerSettings(name, bindAddress, port, maxFrameLength, idleTimeout);
+        }
     }
 
     /**

@@ -142,6 +142,13 @@ class ArchitectureTest {
             .resideInAPackage("fr.emu129.bootstrap.config.game..")
             .should().dependOnClassesThat().resideInAPackage("fr.emu129.bootstrap.config.login..");
 
+    /** Le lanceur ne fait qu'attendre : sans Spring ni serveur, son processus reste petit. */
+    @ArchTest
+    static final ArchRule LAUNCHER_ONLY_STARTS_PROCESSES = noClasses().that()
+            .resideInAPackage("fr.emu129.bootstrap.launcher..")
+            .should().dependOnClassesThat().resideInAnyPackage(DOMAIN, APPLICATION, PROTOCOL, NETWORK, INFRASTRUCTURE,
+                    "org..", "io..", "com..", "jakarta..");
+
     /** Une seule horloge, injectée : les tests et chaque serveur peuvent la remplacer d'un coup. */
     @ArchTest
     static final ArchRule BOOTSTRAP_HAS_A_SINGLE_CLOCK = noClasses().that().resideInAPackage(BOOTSTRAP)

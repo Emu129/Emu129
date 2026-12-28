@@ -1,0 +1,65 @@
+package fr.emu129.bootstrap.config.login;
+
+import java.net.URI;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.Map;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.util.function.SingletonSupplier;
+
+import fr.emu129.application.port.out.LoginScreenRepository;
+import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.bootstrap.config.LoginDatabase;
+import fr.emu129.bootstrap.config.WorldDatabase;
+import fr.emu129.infrastructure.client.RssLoginNewsFeed;
+import fr.emu129.infrastructure.lang.LangFiles;
+import fr.emu129.infrastructure.lang.ServerIdentity;
+import fr.emu129.infrastructure.persistence.DropScope;
+import fr.emu129.infrastructure.persistence.JdbcBestiaryText;
+import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
+import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
+import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
+import fr.emu129.infrastructure.security.BcryptPasswordHasher;
+import fr.emu129.infrastructure.ticket.InMemoryLoginTokenStore;
+import fr.emu129.network.game.ItemStatisticsText;
+
+/** Adaptateurs de sortie du serveur de connexion et du site. */
+@Configuration(proxyBeanMethods = false)
+class LoginInfrastructureConfiguration {
+
+    @Bean
+    JdbcRememberedLoginStore rememberedLoginStore(LoginDatabase login) {
+        return new JdbcRememberedLoginStore(login.jdbc());
+    }
+
+    // Les news viennent du flux du site quand emu.server.news-feed est réglé, sinon de la table login_news.
+    @Bean
+    LoginScreenRepository loginScreenRepository(LoginDatabase login, EmuProperties properties, Clock clock) {
+        JdbcLoginScreenRepository database = new JdbcLoginScreenRepository(login.jdbc());
+        String feed = properties.server().newsFeed();
+        return feed.isBlank() ? database : RssLoginNewsFeed.fromUrl(database, URI.create(feed), clock);
+    }
+
+    @Bean
+    BcryptPasswordHasher passwordHasher() {
+        return new BcryptPasswordHasher();
+    }
+
+    @Bean
+    InMemoryLoginTokenStore loginTokenStore(EmuProperties properties, Clock clock) {
+        return new InMemoryLoginTokenStore(clock, properties.network().loginTokenTimeToLive());
+    }
+
+    @Bean
+    LangFiles langFiles(EmuProperties properties, JdbcItemTemplateRepository templates, WorldDatabase world) {
+        return new LangFiles(Path.of(properties.lang().directory()).toAbsolutePath().normalize(),
+                new ServerIdentity(properties.login().serverId(), properties.server().name(),
+                        properties.server().description(), properties.server().website()),
+                Map.of(ItemStatisticsText.FILE, SingletonSupplier.of(
+                        () -> ItemStatisticsText.write(templates.findAll())),
+                        JdbcBestiaryText.FILE, SingletonSupplier.of(
+                                new JdbcBestiaryText(world.jdbc(), DropScope.of(properties.drops().allItems()))::write)));
+    }
+}

@@ -9,9 +9,6 @@ import org.flywaydb.core.Flyway;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import com.zaxxer.hikari.HikariDataSource;
 
@@ -40,7 +37,9 @@ class WorldDatabaseConfiguration {
         dataSource.setPoolName("world");
         // SQLite n'accepte qu'un écrivain à la fois.
         dataSource.setMaximumPoolSize(postgresql ? 4 : 1);
-        migrate(dataSource);
+        if (properties.role().migrates()) {
+            migrate(dataSource);
+        }
         return new WorldDatabase(dataSource);
     }
 
@@ -65,22 +64,6 @@ class WorldDatabaseConfiguration {
                         && migration.getChecksum().equals(FORMER_CHECKSUMS.get(migration.getVersion().getVersion())));
         if (outdated) {
             flyway.repair();
-        }
-    }
-
-    /** La base monde et ses outils d'accès. */
-    record WorldDatabase(HikariDataSource dataSource, JdbcTemplate jdbc, TransactionTemplate transaction) {
-
-        WorldDatabase(HikariDataSource dataSource) {
-            this(dataSource, new JdbcTemplate(dataSource), transactionOn(dataSource));
-        }
-
-        private static TransactionTemplate transactionOn(DataSource dataSource) {
-            return new TransactionTemplate(new DataSourceTransactionManager(dataSource));
-        }
-
-        void close() {
-            dataSource.close();
         }
     }
 }

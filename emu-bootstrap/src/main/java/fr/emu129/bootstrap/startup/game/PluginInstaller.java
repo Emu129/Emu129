@@ -1,4 +1,4 @@
-package fr.emu129.bootstrap.startup;
+package fr.emu129.bootstrap.startup.game;
 
 import java.util.List;
 import java.util.Map;

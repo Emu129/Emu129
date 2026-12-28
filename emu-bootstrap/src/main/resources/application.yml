@@ -1,5 +1,6 @@
 # Réglages de l'émulateur. Chaque clé "emu" est décrite et validée dans EmuProperties.java.
 emu:
+  role: all                        # all : tout dans ce processus ; login, game, migration : choisis par le lanceur (image Docker)
   network:
     bind-address: 127.0.0.1        # n'écoute que sur ce PC
     public-address: 127.0.0.1      # adresse annoncée au client pour rejoindre le serveur de jeu
@@ -89,7 +90,7 @@ spring:
   main:
     banner-mode: off
   datasource:
-    url: jdbc:sqlite:./data/save.db?foreign_keys=true
+    url: jdbc:sqlite:./data/save.db?foreign_keys=true&transaction_mode=IMMEDIATE&busy_timeout=10000   # la connexion et le jeu y écrivent chacun leur tour
     hikari:
       maximum-pool-size: 1          # SQLite n'accepte qu'un écrivain à la fois
   flyway:

@@ -125,15 +125,26 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=short
 
-      - name: Build and push
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: emu129:candidate
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Une image dont un des deux serveurs ne démarre pas n'est jamais publiée.
+      - name: Smoke test
+        run: docker/smoke-test.sh emu129:candidate
+
+      - name: Push
         uses: docker/build-push-action@v7
         with:
           context: .
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       # Redéploie sur Dokploy une fois l'image latest publiée. L'URL du webhook est un secret :
       # quiconque la connaît peut lancer un déploiement.

@@ -801,8 +801,27 @@ comptes et personnages restent dans le volume.
 
 Réglages, du plus faible au plus fort : ceux du jar, ceux de l'image (`docker/application.yml` : écoute
 sur `0.0.0.0`, chemins ci-dessus), `/emu129/config/application.yml`, puis les variables d'environnement
-(`EMU_SERVER_NAME`, `EMU_GAME_WELCOMEMESSAGE`, `EMU_PLUGINS_ENABLED_0=start-boost`…). `JAVA_OPTS` passe des
-options à Java, par exemple `-e JAVA_OPTS="-Xmx512m"`.
+(`EMU_SERVER_NAME`, `EMU_GAME_WELCOMEMESSAGE`, `EMU_PLUGINS_ENABLED_0=start-boost`…).
+
+### Un processus par serveur
+
+L'image démarre un petit lanceur, qui met les bases à jour puis lance deux processus à partir du même jar :
+
+| Processus | Rôle (`emu.role`) | Options Java | Paquets échangés |
+| --- | --- | --- | --- |
+| connexion, comptes, site et textes du jeu | `login` | `LOGIN_JAVA_OPTS` (`-Xmx128m` par défaut) | `logs/packets-login.log` |
+| jeu | `game` | `JAVA_OPTS`, par exemple `-e JAVA_OPTS="-Xmx512m"` | `logs/packets.log` |
+
+- Dans `docker logs`, chaque ligne commence par son processus : `[login]`, `[game]`, `[migration]` ou `[launcher]`.
+- Un processus tombé est relancé seul, après 1 s, puis 2, 4… jusqu'à une minute. Sans le jeu, on peut toujours se
+  connecter : le serveur est affiché hors ligne.
+- `docker stop` arrête les deux : le jeu ferme ses connexions et enregistre avant de finir.
+- Les deux processus se parlent sur des ports locaux du conteneur, avec un secret tiré à chaque lancement. Rien à
+  régler, et aucun port de plus à ouvrir.
+- Mémoire : environ 300 Mo de plus qu'avec un seul processus.
+
+Sans Docker (`Lancer.bat`, éditeur), `emu.role` vaut `all` : tout reste dans un seul processus. Pour essayer le
+lanceur : `java -jar emu129.jar launch`.
 
 Construire l'image soi-même : `docker build -t emu129 .`
 

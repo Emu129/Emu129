@@ -517,6 +517,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   correspondant. Porté avec lui, le fragment absorbe l'âme des monstres vaincus de ses espèces, chacun pour son niveau
   (tables `soul_vessels*`) ; plein, il se remet à Jack. Les six fragments et le Bouclier des âmes donnent la recette de la
   Dofusteuse Éclatante. Estimé : l'apparence de Jack, sa cellule et la liste exacte des espèces.
+- La Source (V148 et V149) : le Père Stocar, en [4,6], raconte l'histoire de Dardondakal ; son rêve prête l'Épée d'Hyrkul,
+  dont le porteur a la vie et les forces du monstre (`incarnation_bodies`). Kebenil, au port de Sufokia, emmène ensuite sur
+  l'île. S'arrêter devant la statue (`shrines`, `shrine_gifts`) accorde un don tiré au hasard : deux heures, un seul à la
+  fois, sans effet entre joueurs. Le zaap de Sufokia est ouvert. Estimés : le niveau demandé (50), la place et l'allure des
+  PNJ, les monstres qui attaquent Kebenil, la force de Dardondakal et d'Hyrkul, et la corde à sauter vendue à la foire.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
   Pour en ajouter une dans le code : `ChatCommandService.register`, en disant qui peut l'utiliser.

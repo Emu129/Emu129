@@ -25,9 +25,12 @@ final class SchemaUpdate {
     private SchemaUpdate() {
     }
 
-    /** Un serveur de jeu de l'ancienne version ne doit pas enregistrer ses personnages dans le nouveau schéma. */
+    /**
+     * Un serveur de jeu de l'ancienne version ne doit pas enregistrer ses personnages dans le nouveau schéma. Une base
+     * encore vide, celle d'un serveur qui ouvre, n'en a aucun : les serveurs déjà en ligne continuent.
+     */
     static void apply(Flyway database, List<GameAddress> gameServers) {
-        if (isPending(database)) {
+        if (isPending(database) && database.info().applied().length > 0) {
             for (GameAddress gameServer : gameServers) {
                 await("game server " + gameServer.host() + " to stop, before updating the databases",
                         () -> !answers(gameServer));

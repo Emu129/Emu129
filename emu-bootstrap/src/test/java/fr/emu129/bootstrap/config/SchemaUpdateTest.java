@@ -38,13 +38,24 @@ class SchemaUpdateTest {
 
     @Test
     void theUpdateWaitsForARunningGameServer() throws Exception {
+        database.migrate();
+        addMigration(2);
         CompletableFuture<Void> update;
         try (ServerSocket link = new ServerSocket(0, 5, InetAddress.getLoopbackAddress())) {
             update = CompletableFuture.runAsync(() -> SchemaUpdate.apply(database, List.of(address(link))));
             assertStillWaiting(update);
-            assertThat(database.info().applied()).isEmpty();
+            assertThat(database.info().applied()).hasSize(1);
         }
         update.get(20, TimeUnit.SECONDS);
+        assertThat(database.info().applied()).hasSize(2);
+    }
+
+    @Test
+    void theEmptyDatabaseOfANewServerLeavesTheOthersRunning() throws Exception {
+        try (ServerSocket link = new ServerSocket(0, 5, InetAddress.getLoopbackAddress())) {
+            CompletableFuture.runAsync(() -> SchemaUpdate.apply(database, List.of(address(link))))
+                    .get(20, TimeUnit.SECONDS);
+        }
         assertThat(database.info().applied()).hasSize(1);
     }
 

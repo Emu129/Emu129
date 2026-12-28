@@ -144,6 +144,8 @@ final class InGameHandler {
     private final AvailabilityHandler availability;
     private final HouseHandler houses;
     private boolean inGame;
+    /** Le personnage n'a pas encore chargé sa première carte depuis la connexion. */
+    private boolean arriving = true;
     private SessionPlayerConnection connection;
     private boolean moving;
     private GameRequest.Interaction pendingInteraction;
@@ -909,6 +911,12 @@ final class InGameHandler {
         List<GroundItem> groundItems = useCases.dropItems().itemsAround(character.id());
         if (!groundItems.isEmpty()) {
             sink.send(InGameMapper.toGroundItems(groundItems));
+        }
+        if (arriving) {
+            arriving = false;
+            if (useCases.enterGame().introduce(character.id())) {
+                sink.send(new InGameResponse.Introduction());
+            }
         }
     }
 

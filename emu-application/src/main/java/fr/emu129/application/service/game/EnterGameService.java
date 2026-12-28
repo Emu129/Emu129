@@ -10,6 +10,7 @@ import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.IntroductionRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PlayerConnection;
@@ -37,6 +38,7 @@ public final class EnterGameService implements EnterGameUseCase {
     private final MapPosition fallback;
     private final Optional<TitleRepository> titles;
     private final Function<CharacterId, Optional<GuildIdentity>> guildOf;
+    private final IntroductionRepository introductions;
 
     /**
      * @param fallback où ramener un personnage dont la carte n'existe plus (retirée de la base monde)
@@ -47,14 +49,25 @@ public final class EnterGameService implements EnterGameUseCase {
                 characterId -> Optional.empty());
     }
 
-    /**
-     * @param titles  titres des personnages, pour celui qu'il porte en entrant ; vide pour aucun
-     * @param guildOf la guilde d'un personnage, dont tous voient le blason
-     */
+    /** Sans introduction pour les nouveaux personnages. */
     public EnterGameService(MapRepository maps, Inventories inventories, PresenceRegistry presence,
                             DomainEventPublisher events, CharacterRepository characters, MapPosition fallback,
                             Optional<TitleRepository> titles,
                             Function<CharacterId, Optional<GuildIdentity>> guildOf) {
+        this(maps, inventories, presence, events, characters, fallback, titles, guildOf, characterId -> false);
+    }
+
+    /**
+     * @param titles        titres des personnages, pour celui qu'il porte en entrant ; vide pour aucun
+     * @param guildOf       la guilde d'un personnage, dont tous voient le blason
+     * @param introductions personnages qui ont déjà vu l'introduction du jeu
+     */
+    public EnterGameService(MapRepository maps, Inventories inventories, PresenceRegistry presence,
+                            DomainEventPublisher events, CharacterRepository characters, MapPosition fallback,
+                            Optional<TitleRepository> titles,
+                            Function<CharacterId, Optional<GuildIdentity>> guildOf,
+                            IntroductionRepository introductions) {
+        this.introductions = Objects.requireNonNull(introductions, "introductions");
         this.guildOf = Objects.requireNonNull(guildOf, "guildOf");
         this.titles = Objects.requireNonNull(titles, "titles");
         this.maps = Objects.requireNonNull(maps, "maps");
@@ -88,6 +101,11 @@ public final class EnterGameService implements EnterGameUseCase {
                     Inventory inventory = inventories.of(characterId);
                     return new GameEntry(inventories.sheetOf(player.character(), inventory), map, inventory);
                 }));
+    }
+
+    @Override
+    public boolean introduce(CharacterId characterId) {
+        return introductions.markShown(characterId);
     }
 
     private EnterGameResult enter(PlayerCharacter character, GameMap map, PlayerConnection connection,

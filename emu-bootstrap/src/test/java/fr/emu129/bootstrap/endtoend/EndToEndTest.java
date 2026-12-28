@@ -243,8 +243,15 @@ abstract class EndToEndTest {
         return messages;
     }
 
-    /** Sélectionne le personnage et entre sur sa carte ; renvoie la description de la carte (GM). */
+    /** Première entrée en jeu d'un personnage : une fois sur sa carte, il voit l'introduction. */
     protected static String enterGame(FakeClient game, String id, String name) throws Exception {
+        String actors = returnToGame(game, id, name);
+        assertThat(game.read()).isEqualTo("TB");
+        return actors;
+    }
+
+    /** Sélectionne le personnage et entre sur sa carte ; renvoie la description de la carte (GM). */
+    protected static String returnToGame(FakeClient game, String id, String name) throws Exception {
         game.send("AS" + id);
         assertThat(game.read()).startsWith("ASK|" + id + "|" + name + "|");
         // Les canaux @ et ¤ ne s'ouvrent qu'aux maîtres du jeu.

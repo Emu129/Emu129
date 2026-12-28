@@ -36,6 +36,7 @@ import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.application.port.in.game.EnterGameResult;
+import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.GameEntry;
 import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.in.game.MoveUseCase;
@@ -195,6 +196,7 @@ class GameSessionTest {
     private final FakeDocuments documents = new FakeDocuments();
     private final FakeFightsToWatch fightsToWatch = new FakeFightsToWatch();
     private PlayerConnection connection;
+    private boolean newcomer;
     private Inventory inventory = Inventory.EMPTY;
     private final List<String> exchanges = new ArrayList<>();
     private BankOpening bankOpening = new BankOpening.TooExpensive(3);
@@ -218,6 +220,25 @@ class GameSessionTest {
         return session(sink, selectable, mapExists);
     }
 
+    private EnterGameUseCase arrival(boolean mapExists) {
+        return new EnterGameUseCase() {
+            @Override
+            public EnterGameResult enterGame(PlayerCharacter character, PlayerConnection playerConnection,
+                                             boolean gameMaster) {
+                connection = playerConnection;
+                return mapExists
+                        ? new EnterGameResult.Entered(new GameEntry(new CharacterSheet(character,
+                                Characteristics.of(character), 0, 110), ASTRUB, inventory))
+                        : new EnterGameResult.MapNotFound(7411);
+            }
+
+            @Override
+            public boolean introduce(CharacterId characterId) {
+                return newcomer;
+            }
+        };
+    }
+
     private GameSession session(RecordingSink target, Optional<PlayerCharacter> selectable, boolean mapExists) {
         return new GameSession(target, new GameSettings(1, 1000, "Bienvenue !", "00ff00"), new GameUseCases(
                 ticket -> ticket.value().equals("good") ? Optional.of(ADMIN) : Optional.empty(),
@@ -227,13 +248,7 @@ class GameSessionTest {
                 (accountId, characterId) -> selectable.map(character -> new SelectedCharacter(character, inventory,
                         Characteristics.of(character, inventory.equipmentStats()), SPELLS)),
                 () -> new CharacterName("Random"),
-                (character, playerConnection, gameMaster) -> {
-                    connection = playerConnection;
-                    return mapExists
-                            ? new EnterGameResult.Entered(new GameEntry(new CharacterSheet(character,
-                                    Characteristics.of(character), 0, 110), ASTRUB, inventory))
-                            : new EnterGameResult.MapNotFound(7411);
-                },
+                arrival(mapExists),
                 characterId -> new MapContents(List.of(new MapActor(CRA, Orientation.DEFAULT)), new MapPopulation(
                         List.of(new Npc(-1, new NpcTemplate(772, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1),
                                 262, Orientation.SOUTH_EAST)),
@@ -1022,6 +1037,21 @@ class GameSessionTest {
             session.onMessage(closed);
             assertThat(sink.sent().subList(before, sink.sent().size())).as(closed).containsExactly("Im183");
         }
+    }
+
+    @Test
+    void aNewcomerSeesTheIntroductionOnceTheMapIsLoaded() {
+        newcomer = true;
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        assertThat(sink.sent()).doesNotContain("TB");
+        session.onMessage("GI");
+        assertThat(sink.sent()).endsWith("TB");
+        session.onMessage("GI");
+        assertThat(sink.sent()).containsOnlyOnce("TB");
     }
 
     @Test

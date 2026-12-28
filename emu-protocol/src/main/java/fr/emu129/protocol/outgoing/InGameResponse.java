@@ -172,6 +172,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** TB : cinématique d'introduction, puis fenêtre de bienvenue ; pour un nouveau personnage. */
+    record Introduction() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "TB";
+        }
+    }
+
     /** As : fiche complète, dans l'ordre exact attendu par le client 1.29.1. */
     record Characteristics(CharacteristicsSheet sheet) implements InGameResponse {
 

@@ -124,6 +124,7 @@ import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
+import fr.emu129.application.service.game.Archmonsters;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.RollDiceService;
@@ -399,8 +400,13 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    MapPopulations mapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters) {
-        return new MapPopulations(npcs, monsters, teleporters, new MapPopulator(randoms.forUser(MapPopulator.class)));
+    MapPopulations mapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
+                                  EmuProperties properties) {
+        Clock clock = Clock.systemUTC();
+        EmuProperties.Archmonsters settings = properties.archmonsters();
+        return new MapPopulations(npcs, monsters, teleporters, new MapPopulator(randoms.forUser(MapPopulator.class)),
+                clock, new Archmonsters(monsters, randoms.forUser(Archmonsters.class), clock,
+                        new Archmonsters.Settings(settings.chance(), settings.respawnDelay())));
     }
 
     @Bean

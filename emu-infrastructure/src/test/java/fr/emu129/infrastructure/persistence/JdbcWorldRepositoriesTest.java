@@ -282,13 +282,28 @@ class JdbcWorldRepositoriesTest {
     void someWeaponsTransformTheirBearer() {
         List<Incarnation> incarnations = new JdbcIncarnationRepository(jdbc).findAll();
 
-        assertThat(incarnations).hasSize(9).allSatisfy(incarnation ->
+        assertThat(incarnations).hasSize(19).allSatisfy(incarnation ->
                 assertThat(incarnation.experience().size()).isEqualTo(Incarnation.MAX_LEVEL));
         assertThat(incarnations.getFirst().spellIds()).containsExactly(1283, 1284, 1285, 1286, 1287);
         assertThat(incarnations.getFirst().experience().floorsByLevel()).containsEntry(2, 600L)
                 .containsEntry(50, 319_000L);
-        assertThat(incarnations.getLast().spellIds()).hasSize(20).endsWith(1620);
-        assertThat(incarnations.getLast().experience().floorsByLevel()).containsEntry(50, 1_237_750L);
+        Incarnation lastBandit = incarnations.stream()
+                .filter(incarnation -> incarnation.weaponTemplateId() == 10133).findFirst().orElseThrow();
+        assertThat(lastBandit.spellIds()).hasSize(20).endsWith(1620);
+        assertThat(lastBandit.experience().floorsByLevel()).containsEntry(50, 1_237_750L);
+        assertThat(incarnations.getLast().spellIds()).hasSize(20).startsWith(1921).endsWith(1925);
+    }
+
+    @Test
+    void everySpellOfAnIncarnationOrAMonsterSummonsAKnownCreature() {
+        assertThat(jdbc.queryForList("""
+                SELECT s.name FROM spell_effects e JOIN spells s ON s.id = e.spell_id
+                WHERE e.effect_id IN (181, 185)
+                  AND NOT EXISTS (SELECT 1 FROM monster_grades g WHERE g.monster_id = e.param_1 AND g.grade = e.param_2)
+                  AND (e.spell_id IN (SELECT i.spell_id FROM incarnation_spells i)
+                    OR EXISTS (SELECT 1 FROM monster_grade_spells m WHERE m.spell_id = e.spell_id
+                                                                     AND m.spell_level = e.grade))
+                """, String.class)).isEmpty();
     }
 
     @Test

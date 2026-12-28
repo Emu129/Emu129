@@ -3,6 +3,7 @@ package fr.emu129.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +57,7 @@ class MonsterTacticsTest {
     private static final int WIDTH = 15;
     private static final int ROUNDS = 5;
     private static final long PLAYER = 7;
+    private static final int TOFU = 43;
     private static final FightGrid GRID = new FightGrid(MapLayout.of(
             new GameMap(1, "v", "", WIDTH, 17, MapCoordinates.UNKNOWN, "HhGaeaaaaa".repeat(479))));
 
@@ -94,9 +96,30 @@ class MonsterTacticsTest {
                         .forEach(cast -> casts.merge(SpellRole.of(cast.outcome().level()), 1, Integer::sum));
             }
         }
-        assertThat(behaviors).containsKeys(BehaviorKind.values());
+        // Personne ne blesse les monstres ici : le fuyard, qui ne joue que blessé, est vérifié à part
+        assertThat(behaviors).containsKeys(Arrays.stream(BehaviorKind.values())
+                .filter(kind -> kind != BehaviorKind.COWARD).toArray(BehaviorKind[]::new));
+        assertTofuHitsThenRunsAway(monsters.get(TOFU), combat, ai);
         assertThat(casts).containsKeys(SpellRole.ATTACK, SpellRole.SUMMON, SpellRole.BOOST, SpellRole.HINDER,
                 SpellRole.MOVE);
+    }
+
+    private static void assertTofuHitsThenRunsAway(MonsterTemplate tofu, JdbcCombatDataRepository combat, MonsterAi ai) {
+        MonsterGradeStats grade = combat.findMonsterGrades(TOFU).getLast();
+        Fighter player = player();
+        Fight fight = new Fight(1, 1, new MonsterGroup(-1, 1, Orientation.SOUTH_EAST,
+                List.of(new MonsterGroup.Member(tofu, 1))), new FightPlaces(List.of(1), List.of(2)),
+                List.of(player, monster(-1, tofu, grade, combat, GRID.cellAt(12, -2).orElseThrow())));
+        fight.start();
+        while (fight.beginNextTurn().orElseThrow().isPlayer()) {
+            // Au tour du tofu
+        }
+        MonsterAi.Turn turn = ai.playTurn(fight, GRID, -1, () -> Long.MAX_VALUE / 2);
+
+        assertThat(turn.behavior()).isEqualTo(BehaviorKind.HIT_AND_RUN);
+        assertThat(turn.steps()).hasAtLeastOneElementOfType(AiStep.Cast.class);
+        assertThat(turn.steps().getLast()).isInstanceOf(AiStep.Move.class);
+        assertThat(GRID.distance(fight.fighter(-1).orElseThrow().cellId(), player.cellId())).isGreaterThan(6);
     }
 
     private static Fighter player() {

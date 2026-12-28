@@ -28,6 +28,11 @@ public final class Conditions {
         return turn -> !turn.spells(role).isEmpty();
     }
 
+    /** Il peut frapper un ennemi ce tour-ci, d'où il est ou en marchant. */
+    public static Condition canAttack() {
+        return AiTurn::canAttackThisTurn;
+    }
+
     /** Un ennemi est à son contact. */
     public static Condition inContact() {
         return AiTurn::inContact;

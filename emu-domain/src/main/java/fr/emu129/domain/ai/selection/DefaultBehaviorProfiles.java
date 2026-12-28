@@ -24,13 +24,13 @@ import fr.emu129.domain.spell.SpellLevel;
  */
 public final class DefaultBehaviorProfiles implements BehaviorProfiles {
 
-    /** Sous cette part de sa vie, un monstre fuyard s'enfuit. */
+    /** Sous cette part de sa vie, un monstre fuyard ne s'approche plus que pour frapper. */
     public static final int FLEE_BELOW_PERCENT = 50;
 
     /** À partir de cette portée, une attaque se lance de loin. */
     public static final int RANGED_REACH = 8;
-    private static final BehaviorProfile HIT_AND_RUN = BehaviorProfile.always(BehaviorKind.MELEE)
-            .first(Conditions.lifeBelow(FLEE_BELOW_PERCENT), BehaviorKind.COWARD);
+    private static final BehaviorProfile HIT_AND_RUN = BehaviorProfile.always(BehaviorKind.HIT_AND_RUN)
+            .first(Conditions.lifeBelow(FLEE_BELOW_PERCENT).and(Conditions.canAttack().negate()), BehaviorKind.COWARD);
     private static final BehaviorProfile PASSIVE = BehaviorProfile.always(BehaviorKind.PASSIVE);
 
     /** Monstres au comportement connu, par numéro de monstre. */
@@ -58,8 +58,9 @@ public final class DefaultBehaviorProfiles implements BehaviorProfiles {
     private static Map<Integer, BehaviorProfile> known() {
         Map<Integer, BehaviorProfile> profiles = new HashMap<>();
         profiles.put(252, PASSIVE); // Coffre au trésor
-        // Les tofus, d'Incarnam au Tofulailler
-        List.of(43, 98, 111, 794, 796, 801, 805, 806, 807, 841, 868, 970, 2788)
+        // Les tofus, d'Incarnam au Tofulailler, avec le Batofu, le Tofu Royal et les archimonstres. Pas le Tofukaz,
+        // la Tofoune ni les tofus obèses, qui viennent au contact.
+        List.of(43, 98, 111, 120, 382, 473, 794, 796, 800, 801, 803, 805, 807, 841, 868, 970, 2355, 2356, 2357, 2788)
                 .forEach(tofu -> profiles.put(tofu, HIT_AND_RUN));
         // Les pissenlits, archimonstre compris
         List.of(79, 979, 2348).forEach(dandelion -> profiles.put(dandelion, HIT_AND_RUN));

@@ -2,16 +2,28 @@ package fr.emu129.bootstrap.endtoend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+
+import fr.emu129.application.port.out.MapRepository;
+import fr.emu129.domain.world.MapLayout;
+import fr.emu129.protocol.codec.PathCodec;
 
 /** Ce qu'il faut pour jouer une quête comme un client, sur la vraie base monde : PNJ, dialogues, combats, journal. */
 abstract class QuestPlaythroughTest extends EndToEndTest {
 
     protected static final int START_MAP = 7411;
+
+    /** Direction du client selon l'écart entre deux cellules voisines. */
+    protected static final Map<Integer, Integer> DIRECTIONS = Map.of(15, 1, 14, 3, -15, 5, -14, 7);
+
+    @Autowired
+    private MapRepository maps;
 
     protected final JdbcTemplate world = database("world.db");
 
@@ -139,5 +151,49 @@ abstract class QuestPlaythroughTest extends EndToEndTest {
     protected int kamas(TestPlayer player) {
         return database("test.db").queryForObject("SELECT kamas FROM characters WHERE id = ?", Integer.class,
                 Long.valueOf(player.id()));
+    }
+
+    /** @return faux si le joueur ne va pas jusqu'au bout du chemin */
+    protected static boolean walk(TestPlayer player, int from, int cell) throws Exception {
+        int step = Math.abs(cell - from) > 15 ? (cell - from) / 2 : cell - from;
+        String path = PathCodec.encode(List.of(new PathCodec.Segment(DIRECTIONS.get(step), cell)));
+        player.client().send("GA001" + path);
+        String reply;
+        do {
+            reply = player.client().read();
+        } while (!reply.startsWith("GA"));
+        return reply.startsWith("GA0;1;" + player.id()) && reply.endsWith(PathCodec.encodeCell(cell));
+    }
+
+    protected MapLayout layoutOf(int map) {
+        return MapLayout.of(maps.findById(map).orElseThrow());
+    }
+
+    protected static int neighbourOf(MapLayout layout, int cell) {
+        return DIRECTIONS.keySet().stream().map(step -> cell - step)
+                .filter(from -> layout.isWalkable(from) && layout.areNeighbours(from, cell)).findFirst().orElseThrow();
+    }
+
+    /** « +cellule;orientation;bonus;id;modèles;-3;… » */
+    protected static List<String[]> groupsIn(List<String> arrival) {
+        List<String[]> groups = new ArrayList<>();
+        arrival.stream().filter(message -> message.startsWith("GM"))
+                .flatMap(message -> Arrays.stream(message.split("\\|"))).map(actor -> actor.split(";"))
+                .filter(actor -> actor.length > 5 && actor[5].equals("-3")).forEach(groups::add);
+        return groups;
+    }
+
+    protected void attack(TestPlayer player, int room, int cell) throws Exception {
+        int start = neighbourOf(layoutOf(room), cell);
+        goTo(player, room, start);
+        assertThat(walk(player, start, cell)).as("step to the monsters of room " + room).isTrue();
+        player.client().send("GKK0");
+        readUntilPrefix(player.client(), "GJK");
+        win(player);
+    }
+
+    /** Gagne dès la phase de placement : aucun monstre n'a le temps de jouer. */
+    protected static void win(TestPlayer player) throws Exception {
+        player.command("WIN");
     }
 }

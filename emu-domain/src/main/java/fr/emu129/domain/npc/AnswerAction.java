@@ -22,6 +22,14 @@ public sealed interface AnswerAction {
     record AskQuestion(int questionId) implements AnswerAction {
     }
 
+    /** Une voyante enchaîne sur la question de la première vision qui se vérifie ; si aucune, le dialogue se ferme. */
+    record Foretell(List<Vision> visions) implements AnswerAction {
+
+        public Foretell {
+            visions = List.copyOf(visions);
+        }
+    }
+
     /** Le joueur est envoyé ailleurs (porte, passeur, entrée de donjon…). */
     record Teleport(MapPosition destination) implements AnswerAction {
 

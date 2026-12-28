@@ -125,6 +125,7 @@ import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.encyclopedia.EncyclopediaService;
 import fr.emu129.application.service.conquest.ConquestService;
 import fr.emu129.application.service.conquest.Dominion;
+import fr.emu129.application.service.conquest.FortuneTelling;
 import fr.emu129.application.service.conquest.VillageGates;
 import fr.emu129.application.service.conquest.VillageGuards;
 import fr.emu129.application.service.exchange.AuctionService;
@@ -467,9 +468,10 @@ class ApplicationConfiguration {
                                     Allegiances allegiances, FightService fights, Inventories inventories,
                                     TeleportService teleport, FightScheduler scheduler, ExchangeService exchanges,
                                     MapPopulations populations, MoveService moves, Consumables consumables,
-                                    UseInteractiveObjectService interactiveObjects) {
+                                    UseInteractiveObjectService interactiveObjects, TalkToNpcService dialogs) {
+        VillageGates gates = new VillageGates(dominion, Clock.systemUTC());
         ConquestService created = new ConquestService(presence, maps, dominion,
-                new VillageGates(dominion, Clock.systemUTC()), allegiances, fights.prismSieges(), inventories,
+                gates, allegiances, fights.prismSieges(), inventories,
                 teleport, scheduler, Clock.systemUTC(), exchanges::isExchanging);
         fights.prismSieges().reportTo(created);
         fights.onMonstersDefeated((winner, defeated) -> created.monstersDefeated(winner, defeated.keySet()));
@@ -478,6 +480,7 @@ class ApplicationConfiguration {
         moves.guardPassagesWith(created::mayPass);
         consumables.conquerWith(created);
         populations.replaceMonstersWith(created::guardOn);
+        dialogs.foretellWith(new FortuneTelling(populations, dominion, gates)::sees);
         created.onVillageTaken(new VillageGuards(populations, maps, presence, dominion)::relieve);
         return created;
     }

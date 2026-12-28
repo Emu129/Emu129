@@ -68,6 +68,8 @@ final class InGameHandler {
     static final String DEFAULT_CHANNELS = "*#%!pi$:?^e";
     static final String GAME_MASTER_CHANNELS = "@¤";
     /** « Vous avez récupéré %1 points d'énergie en vous reposant. » */
+    private static final String FLOOD_MESSAGE_ID = "0115";
+    private static final String REPEATED_MESSAGE_ID = "184";
     static final String RESTED_MESSAGE_ID = "092";
     static final int LIFE_REGENERATION_MILLIS = 2000;
     static final String WELCOME_MESSAGE_ID = "189";
@@ -189,7 +191,8 @@ final class InGameHandler {
         sink.send(new ChatResponse.ChannelsEnabled(
                 DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")));
         sendCharacterState(selected);
-        sink.send(new InGameResponse.FriendConnectionAlerts(true));
+        sink.send(new InGameResponse.FriendConnectionAlerts(
+                useCases.manageContacts().wantsFriendAlerts(account.id())));
         sink.send(new ChatResponse.InfoMessage(WELCOME_MESSAGE_ID, ""));
         sink.send(new ChatResponse.InfoMessage(CURRENT_ADDRESS_MESSAGE_ID, hostOf(sink.remoteAddress())));
         if (!settings.welcomeMessage().isBlank()) {
@@ -416,8 +419,10 @@ final class InGameHandler {
             }
             case GameRequest.ContactRemoval removal -> sink.send(new InGameResponse.ContactRemoved(removal.kind(),
                     useCases.manageContacts().remove(character.id(), kindOf(removal.kind()), removal.target())));
-            case GameRequest.FriendConnectionNotice notice ->
-                    sink.send(new InGameResponse.FriendConnectionAlerts(notice.enabled()));
+            case GameRequest.FriendConnectionNotice notice -> {
+                useCases.manageContacts().changeFriendAlerts(character.id(), notice.enabled());
+                sink.send(new InGameResponse.FriendConnectionAlerts(notice.enabled()));
+            }
             case GameRequest.EmoteUse emote -> {
                 if (!useCases.express().useEmote(character.id(), emote.emoteId())) {
                     sink.send(new InGameResponse.EmoteRefused());
@@ -861,6 +866,7 @@ final class InGameHandler {
                 auctions.tellNotices();
                 useCases.houses().welcome(character.id());
                 useCases.hunts().enterGame(character.id());
+                useCases.manageContacts().announceArrival(character.id());
                 useCases.guildParks().welcome(character.id());
                 useCases.merchants().collectEarnings(character.id());
             }
@@ -971,6 +977,10 @@ final class InGameHandler {
             }
             case SpeakResult.RecipientUnreachable away -> availability.explainUnreachable(away.name());
             case SpeakResult.RecipientNotFound notFound -> sink.send(new ChatResponse.RecipientOffline(notFound.name()));
+            case SpeakResult.TooSoon early ->
+                    sink.send(new ChatResponse.InfoMessage(FLOOD_MESSAGE_ID, String.valueOf(early.secondsLeft())));
+            case SpeakResult.Repeated repeated ->
+                    sink.send(new ChatResponse.InfoMessage(REPEATED_MESSAGE_ID, ""));
             case SpeakResult.Unavailable closed when channel == ChatChannel.ALIGNMENT -> allegiance.explainChannel();
             case SpeakResult result -> LOGGER.debug("Message of {} not sent: {}", character.name().value(), result);
         }

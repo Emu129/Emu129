@@ -11,6 +11,7 @@ import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ContactRepository;
+import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.account.Account;
@@ -89,6 +90,31 @@ public final class ManageContactsService implements ManageContactsUseCase {
     public void writeNote(CharacterId characterId, ContactKind kind, String accountNickname, String note) {
         ownerOf(characterId).ifPresent(owner -> accounts.findByNickname(accountNickname).ifPresent(contact ->
                 contacts.changeNote(owner, contact.id(), kind, ContactNote.written(note))));
+    }
+
+    @Override
+    public void announceArrival(CharacterId characterId) {
+        presence.find(characterId).ifPresent(arrived -> accounts.findById(arrived.character().accountId())
+                .ifPresent(account -> presence.all().stream()
+                        .filter(player -> !player.character().accountId().equals(account.id()))
+                        .filter(player -> awaits(player, account.id()) && seenBy.test(player, arrived))
+                        .forEach(player -> player.connection().notify(new GameNotification.FriendArrived(
+                                account.nickname(), arrived.character().name().value())))));
+    }
+
+    private boolean awaits(OnlinePlayer player, AccountId arrived) {
+        AccountId owner = player.character().accountId();
+        return contacts.isContact(owner, arrived, ContactKind.FRIEND) && contacts.wantsFriendAlerts(owner);
+    }
+
+    @Override
+    public boolean wantsFriendAlerts(AccountId accountId) {
+        return contacts.wantsFriendAlerts(accountId);
+    }
+
+    @Override
+    public void changeFriendAlerts(CharacterId characterId, boolean wanted) {
+        ownerOf(characterId).ifPresent(owner -> contacts.changeFriendAlerts(owner, wanted));
     }
 
     private Optional<AccountId> ownerOf(CharacterId characterId) {

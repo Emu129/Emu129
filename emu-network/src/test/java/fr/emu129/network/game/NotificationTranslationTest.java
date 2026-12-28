@@ -26,6 +26,7 @@ import fr.emu129.network.transport.RecordingSink;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.ServerMessage;
+import fr.emu129.protocol.outgoing.Tip;
 
 /** Ce que le serveur de jeu envoie au client pour chaque notification simple des cas d'usage. */
 class NotificationTranslationTest {
@@ -73,7 +74,8 @@ class NotificationTranslationTest {
                 sends(new GameNotification.SpellPointsGained(2), info(SessionPlayerConnection.SPELL_POINTS_GAINED, "2")),
                 sends(new GameNotification.SpellForgettingOpened(), new InGameResponse.SpellForgettingOpened()),
                 sends(new GameNotification.ForbiddenOnMap(), info(SessionPlayerConnection.FORBIDDEN_ON_MAP, "")),
-                sends(new GameNotification.JobLearned(28), info(SessionPlayerConnection.JOB_LEARNED, "28")),
+                sends(new GameNotification.JobLearned(28), info(SessionPlayerConnection.JOB_LEARNED, "28"),
+                        new InGameResponse.TipShown(Tip.RESOURCE_GATHERING)),
                 sends(new GameNotification.JobLearningRefused(CharacterJobs.Refusal.ALREADY_KNOWN, 28),
                         info(SessionPlayerConnection.JOB_ALREADY_KNOWN, "")),
                 sends(new GameNotification.JobLearningRefused(CharacterJobs.Refusal.OTHER_JOBS_TOO_LOW, 28),

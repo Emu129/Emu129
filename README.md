@@ -128,6 +128,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   avec un démonteur. L'émote « Faire signe » appelle ses dragodindes. La fatigue (240 au plus) redescend de 10 par
   heure. Une dragodinde se monte une fois adulte, avec de l'énergie : elle en perd 1 par changement de carte et en
   retrouve en mangeant (poisson, viande ou kaliptus). `emu.mounts.wandering=false` fige les enclos.
+  Du Dofus Retro 1.50 : 66 objets d'enclos de plus, fabriqués par les bricoleurs, dont l'efficacité est écrite sur
+  l'objet (`breeding_items.gain`) ; les filets amélioré (20 %) et robuste (40 %), à porter sans monture équipée ; les
+  certificats sans poids. La Potion Kraméléhone (2), que préparent les alchimistes selon une recette à nous, donne le
+  gène Caméléon à la dragodinde équipée.
   Reproduction : une femelle et un mâle adultes, de niveau 5 (dès le niveau 1 pour une sauvage), avec 7 500 d'amour et
   d'endurance, se cherchent dans l'enclos et s'accouplent en se rencontrant, même s'ils n'ont pas le même
   propriétaire. La gestation dure 48 h, plus 12 h par génération. À terme, la femelle met bas (1 à 3 petits) quand son

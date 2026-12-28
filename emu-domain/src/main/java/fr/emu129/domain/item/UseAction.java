@@ -219,6 +219,10 @@ public sealed interface UseAction {
     record CallMount() implements UseAction {
     }
 
+    /** Donne à la monture équipée le gène Caméléon : elle prend les couleurs de son cavalier. */
+    record MakeMountChameleon() implements UseAction {
+    }
+
     /** Inscrit la cible sur ce nombre de parchemins liés (parchemins de recherche et de mercenariat vierges). */
     record MarkTarget(int boundTemplateId, int quantity) implements UseAction {
         public MarkTarget {

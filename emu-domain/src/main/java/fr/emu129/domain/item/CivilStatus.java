@@ -12,12 +12,19 @@ import java.util.OptionalInt;
  * @param married      marié à un autre personnage (PR)
  * @param staff        maître du jeu (PX)
  * @param subAreaId    sous-zone où il se trouve (PB)
+ * @param mountEquipped une monture est équipée, chevauchée ou non (Pq)
  */
 public record CivilStatus(Map<Integer, Integer> jobLevels, OptionalInt currentJobId, boolean married, boolean staff,
-                          OptionalInt subAreaId) {
+                          OptionalInt subAreaId, boolean mountEquipped) {
 
     /** Un joueur sans métier ni conjoint. */
     public static final CivilStatus NONE = new CivilStatus(Map.of(), OptionalInt.empty(), false, false);
+
+    /** Sans monture équipée. */
+    public CivilStatus(Map<Integer, Integer> jobLevels, OptionalInt currentJobId, boolean married, boolean staff,
+                       OptionalInt subAreaId) {
+        this(jobLevels, currentJobId, married, staff, subAreaId, false);
+    }
 
     /** On ne sait pas où il est. */
     public CivilStatus(Map<Integer, Integer> jobLevels, OptionalInt currentJobId, boolean married, boolean staff) {

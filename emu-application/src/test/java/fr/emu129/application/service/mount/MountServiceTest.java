@@ -437,6 +437,18 @@ class MountServiceTest {
     }
 
     @Test
+    void aChameleonPotionChangesTheEquippedMountOnce() {
+        assertThat(mounts.canBecomeChameleon(rider.id())).as("no mount").isFalse();
+        Mount mount = equipNewMount(rider);
+        assertThat(mounts.canBecomeChameleon(rider.id())).isTrue();
+
+        mounts.makeChameleon(rider.id());
+
+        assertThat(mountRepository.findById(mount.id()).orElseThrow().has(MountAbility.CHAMELEON)).isTrue();
+        assertThat(mounts.canBecomeChameleon(rider.id())).isFalse();
+    }
+
+    @Test
     void aMountCanBeRenamedOrFreed() {
         Mount mount = equipNewMount(rider);
         assertThat(mounts.rename(rider.id(), "  Ful:gur|  ")).isTrue();

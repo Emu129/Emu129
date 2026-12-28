@@ -9,6 +9,7 @@ import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SoulVessel;
 import fr.emu129.domain.item.SpellModifierEffect;
+import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.protocol.outgoing.ItemView;
 
 class InGameMapperTest {
@@ -37,6 +38,14 @@ class InGameMapperTest {
                 .isEqualTo(ItemView.Effect.raw(806, 7, 0, 7));
         assertThat(InGameMapper.toEffect(new ItemEffect(Pets.DEVOURED_EFFECT, 101, 152)))
                 .isEqualTo(ItemView.Effect.raw(717, 101, 0, 51));
+    }
+
+    @Test
+    void theEfficiencyAndTheDurabilityOfAnEnclosureObjectAreSentLikeTheRetroDoes() {
+        assertThat(InGameMapper.toEffect(ItemEffect.fixed(BreedingItem.EFFICIENCY_EFFECT, 90)))
+                .isEqualTo(ItemView.Effect.raw(448, 0, 0, 90));
+        assertThat(InGameMapper.toEffect(new ItemEffect(BreedingItem.DURABILITY_EFFECT, 12, 7000)))
+                .isEqualTo(ItemView.Effect.raw(812, 0, 12, 7000));
     }
 
     @Test

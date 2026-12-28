@@ -919,6 +919,16 @@ public final class MountService implements MountUseCase {
         return Optional.of(new LevelChange(equipped.get(), changed));
     }
 
+    /** Vrai s'il a une dragodinde équipée qui n'a pas encore le gène Caméléon. */
+    public boolean canBecomeChameleon(CharacterId characterId) {
+        return mounts.findEquipped(characterId).filter(mount -> !mount.has(MountAbility.CHAMELEON)).isPresent();
+    }
+
+    /** Donne le gène Caméléon à sa dragodinde équipée. */
+    public void makeChameleon(CharacterId characterId) {
+        changeAbility(characterId, MountAbility.CHAMELEON, true);
+    }
+
     /**
      * Donne une capacité à la dragodinde équipée, ou la lui retire (maître du jeu). Si son cavalier la chevauche,
      * toute la carte le redessine aussitôt : une caméléone prend ses couleurs.

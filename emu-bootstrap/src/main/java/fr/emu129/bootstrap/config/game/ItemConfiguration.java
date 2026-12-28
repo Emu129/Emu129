@@ -75,9 +75,11 @@ class ItemConfiguration {
     }
 
     @Bean
-    Wearers wearers(CharacterQuestRepository quests, Jobs jobs, MarriageRepository marriages, MapRepository maps) {
+    Wearers wearers(CharacterQuestRepository quests, Jobs jobs, MarriageRepository marriages, MapRepository maps,
+                    MountRepository mounts) {
         return new Wearers(quests, Optional.of(jobs), Optional.of(marriages), mapId -> maps.findById(mapId)
-                .map(map -> OptionalInt.of(map.coordinates().subAreaId())).orElse(OptionalInt.empty()));
+                .map(map -> OptionalInt.of(map.coordinates().subAreaId())).orElse(OptionalInt.empty()),
+                id -> mounts.findEquipped(id).isPresent());
     }
 
     @Bean
@@ -108,6 +110,7 @@ class ItemConfiguration {
         created.shareCraftPositionsWith(craftPositions);
         created.teachEmotesWith(emotes);
         created.callMountsWith(mounts::toggleRide);
+        created.changeMountsWith(mounts::canBecomeChameleon, mounts::makeChameleon);
         created.divorceWith(marriages::isMarried, marriages::divorce);
         created.freeSoulsWith(id -> afterlife.releaseSoul(id).ifPresent(map -> presence.find(id).ifPresent(
                 soul -> soul.connection().notify(new MapNotification.TeleportedAway(id, map)))));

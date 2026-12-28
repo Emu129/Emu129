@@ -37,6 +37,7 @@ class LauncherTest {
     private static final String CHARACTER = "Rescape";
     /** Une sauvegarde à part : les autres tests partagent celle du compte admin. */
     private static final String SCHEMA = "launcher";
+    private static final String OTHER_SCHEMA = "launcher_other";
 
     @TempDir
     private Path directory;
@@ -52,7 +53,7 @@ class LauncherTest {
         gamePort = freePort();
         webPort = freePort();
         if (EndToEndTest.onPostgresql()) {
-            EndToEndTest.database("test.db").execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
+            dropSchemas();
             EndToEndTest.database("test.db").execute("CREATE SCHEMA " + SCHEMA);
         }
     }
@@ -63,7 +64,13 @@ class LauncherTest {
             stop();
         }
         if (EndToEndTest.onPostgresql()) {
-            EndToEndTest.database("test.db").execute("DROP SCHEMA " + SCHEMA + " CASCADE");
+            dropSchemas();
+        }
+    }
+
+    private static void dropSchemas() {
+        for (String schema : List.of(SCHEMA, OTHER_SCHEMA)) {
+            EndToEndTest.database("test.db").execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
         }
     }
 
@@ -106,6 +113,39 @@ class LauncherTest {
                 .doesNotContain("killed", "SQLITE_BUSY", "output closed");
         assertThat(directory.resolve("logs/packets.log")).isNotEmptyFile();
         assertThat(directory.resolve("logs/packets-login.log")).isNotEmptyFile();
+    }
+
+    @Test
+    void eachDeclaredServerHasItsOwnProcess() throws Exception {
+        int otherPort = freePort();
+        launch("--emu.servers[0].id=4007",
+                "--emu.servers[0].port=" + gamePort,
+                "--emu.servers[1].id=22",
+                "--emu.servers[1].port=" + otherPort,
+                EndToEndTest.onPostgresql()
+                        ? "--emu.servers[1].save.schema=" + OTHER_SCHEMA
+                        : "--emu.servers[1].save.url=jdbc:sqlite:./data/other.db");
+        waitForGameServer(ONLINE);
+        joinGame().close();
+        waitForPort(otherPort);
+
+        assertThat(server("game-4007")).isNotEqualTo(server("game-22"));
+        stop();
+        assertThat(output()).contains("[game-4007] ", "[game-22] ").doesNotContain("restarting", "SQLITE_BUSY");
+        assertThat(directory.resolve("logs/packets-22.log")).isNotEmptyFile();
+    }
+
+    private void waitForPort(int port) throws Exception {
+        long deadline = System.nanoTime() + PATIENCE.toNanos();
+        while (System.nanoTime() < deadline) {
+            try (FakeClient game = new FakeClient(port)) {
+                assertThat(game.read()).isEqualTo("HG");
+                return;
+            } catch (IOException notYet) {
+                Thread.sleep(500);
+            }
+        }
+        fail("Nobody on port " + port + "\n" + output());
     }
 
     @Test

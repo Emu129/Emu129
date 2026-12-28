@@ -1,6 +1,7 @@
 # Réglages de l'émulateur. Chaque clé "emu" est décrite et validée dans EmuProperties.java.
 emu:
   role: all                        # all : tout dans ce processus ; login, game, migration : choisis par le lanceur (image Docker)
+  servers: []                      # plusieurs serveurs de jeu : id, name, port, save, rules… (README) ; vide : un seul, décrit ici
   network:
     bind-address: 127.0.0.1        # n'écoute que sur ce PC
     public-address: 127.0.0.1      # adresse annoncée au client pour rejoindre le serveur de jeu

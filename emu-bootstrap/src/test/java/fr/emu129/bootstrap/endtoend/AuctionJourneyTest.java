@@ -81,7 +81,7 @@ class AuctionJourneyTest extends EndToEndTest {
     }
 
     /** Se rend à l'hôtel et renvoie le numéro d'acteur de son vendeur. */
-    private static String goToMarket(TestPlayer player) throws Exception {
+    static String goToMarket(TestPlayer player) throws Exception {
         player.command("TELEPORT " + BAKERS_MAP);
         player.client().send("GI");
         return Arrays.stream(readUntilPrefix(player.client(), "GM|+").split("\\|\\+"))

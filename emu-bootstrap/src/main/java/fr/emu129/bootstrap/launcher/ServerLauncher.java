@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -39,15 +41,24 @@ public final class ServerLauncher {
      * @param arguments réglages donnés à chaque serveur
      * @return code de sortie du lanceur
      */
-    public static int launch(List<String> arguments) throws InterruptedException {
+    public static int launch(List<String> arguments) throws InterruptedException, IOException {
         ServerLauncher launcher = new ServerLauncher();
         Runtime.getRuntime().addShutdownHook(new Thread(launcher::stop, "launcher-stop"));
         return launcher.run(new JavaCommand(arguments, System.getenv()));
     }
 
-    private int run(JavaCommand java) throws InterruptedException {
+    private int run(JavaCommand java) throws InterruptedException, IOException {
+        Path plan = Files.createTempFile("emu129-servers", ".txt");
+        try {
+            return run(java, plan);
+        } finally {
+            Files.deleteIfExists(plan);
+        }
+    }
+
+    private int run(JavaCommand java, Path plan) throws InterruptedException, IOException {
         ServerProcess migration = new ServerProcess("migration", java.server(ServerRole.MIGRATION,
-                List.of("--spring.main.web-application-type=none"), Map.of()));
+                List.of("--spring.main.web-application-type=none", "--emu.launch-plan=" + plan), Map.of()));
         if (!start(migration)) {
             return 0;
         }
@@ -56,19 +67,23 @@ public final class ServerLauncher {
             LauncherLog.write("database migration failed (exit code " + migrated + "), nothing started");
             return migrated;
         }
-        int linkPort = freeLocalPort();
-        int webPort = freeLocalPort();
         // Par l'environnement : la ligne de commande d'un processus se lit de partout.
         Map<String, String> secret = Map.of("EMU_NETWORK_LINKSECRET", newSecret());
+        List<GameProcess> games = gameProcesses(Files.readAllLines(plan));
+        // La connexion ne connaît encore qu'un serveur de jeu : le premier déclaré.
         keepAlive(new ServerProcess("login", java.server(ServerRole.LOGIN, List.of(
-                "--emu.login.game-link-port=" + linkPort,
-                "--emu.login.game-web-port=" + webPort), secret)));
-        keepAlive(new ServerProcess("game", java.server(ServerRole.GAME, List.of(
-                "--emu.game.link-port=" + linkPort,
-                "--server.address=" + InetAddress.getLoopbackAddress().getHostAddress(),
-                "--server.port=" + webPort), secret)));
+                "--emu.login.game-link-port=" + games.getFirst().linkPort(),
+                "--emu.login.game-web-port=" + games.getFirst().webPort()), secret)));
+        games.forEach(game -> keepAlive(new ServerProcess(game.name(),
+                java.server(ServerRole.GAME, game.settings(), game.environment(secret)))));
         stopped.await();
         return 0;
+    }
+
+    /** @param serverIds serveurs déclarés ; aucun : les réglages généraux décrivent le seul serveur */
+    private static List<GameProcess> gameProcesses(List<String> serverIds) {
+        List<String> ids = serverIds.isEmpty() ? List.of("") : serverIds;
+        return ids.stream().map(id -> new GameProcess(id, freeLocalPort(), freeLocalPort())).toList();
     }
 
     private void keepAlive(ServerProcess server) {

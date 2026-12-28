@@ -821,6 +821,41 @@ L'image démarre un petit lanceur, qui met les bases à jour puis lance deux pro
   régler, et aucun port de plus à ouvrir.
 - Mémoire : environ 300 Mo de plus qu'avec un seul processus.
 
+### Plusieurs serveurs de jeu
+
+Sans rien régler, il y a un seul serveur de jeu, décrit par les réglages généraux. Pour en avoir plusieurs, on les
+déclare dans `config/application.yml` ; le lanceur démarre un processus pour chacun (`[game-4007]`, `[game-22]`…) :
+
+```yaml
+emu:
+  servers:
+    - id: 4007                 # le client choisit l'illustration d'après ce numéro
+      name: Classique
+      port: 5555               # sans "save" : il garde la base principale, celle des comptes
+    - id: 22
+      name: Rapide
+      description: Trois fois plus d'expérience.
+      port: 5556
+      save:
+        schema: rapide         # PostgreSQL : un schéma de la base principale, créé au premier lancement
+        # url: jdbc:sqlite:./data/rapide.db      ou bien une base à part (username, password)
+      rules:
+        fights:
+          experience-rate: 3
+        characters:
+          start-level: 60
+```
+
+- `rules` accepte les mêmes noms que sous `emu` : `characters`, `fights`, `drops`, `jobs`, `guilds`, `archmonsters`,
+  `zaaps`, `plugins` et `game.welcome-message` / `welcome-color`. Ce qui n'y est pas vient des réglages généraux.
+- Rien ne démarre si deux serveurs ont le même identifiant, le même port ou la même sauvegarde, ou si une règle est mal
+  écrite.
+- Personnages, banques, amis, guildes et ventes sont propres à chaque serveur ; les comptes sont communs.
+- Le monde est commun aussi : ce qu'un maître du jeu y change par la console (PNJ, téléporteurs, groupes de monstres,
+  places de combat) vaut pour tous, les autres serveurs le voyant à leur prochain lancement.
+- Les paquets de chacun vont dans `logs/packets-<id>.log`. Chaque port de jeu doit être ouvert (`-p 5556:5556`).
+- L'écran de connexion et le site ne connaissent encore que le premier serveur de la liste.
+
 Sans Docker (`Lancer.bat`, éditeur), `emu.role` vaut `all` : tout reste dans un seul processus. Pour essayer le
 lanceur : `java -jar emu129.jar launch`.
 

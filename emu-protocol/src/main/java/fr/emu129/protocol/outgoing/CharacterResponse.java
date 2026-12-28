@@ -48,6 +48,17 @@ public sealed interface CharacterResponse extends ServerMessage {
         }
     }
 
+    /**
+     * Ai : ce serveur de jeu ajoute (1) ou non (0) tous les équipements au butin des monstres. Le bestiaire du client
+     * montre les butins en conséquence ; un client d'avant EMU129-318 ignore le message.
+     */
+    record AllItemDrops(boolean enabled) implements CharacterResponse {
+        @Override
+        public String encode() {
+            return "Ai" + (enabled ? '1' : '0');
+        }
+    }
+
     /** SL : sorts connus, « id~niveau~case; » ; la case est une lettre (b = 1, c = 2…), « _ » hors barre. */
     record SpellList(List<Spell> spells) implements CharacterResponse {
 

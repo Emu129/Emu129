@@ -1548,11 +1548,11 @@ class JdbcWorldRepositoriesTest {
                 availability);
     }
 
-    /** L'encyclopédie du client montre les butins que tirent les combats, ni plus ni moins. */
+    /** L'encyclopédie du client montre les butins que tirent les combats, ni plus ni moins (d, plus e en all-items). */
     @ParameterizedTest
     @EnumSource(DropScope.class)
     void theClientEncyclopediaShowsTheLootOfTheFights(DropScope scope) {
-        String text = new JdbcBestiaryText(jdbc, scope).write();
+        String text = new JdbcBestiaryText(jdbc).write();
         JdbcCombatDataRepository fights = new JdbcCombatDataRepository(jdbc, scope);
 
         assertThat(LangSource.toText(LangSource.compile(text, 1))).isEqualTo(text);
@@ -1562,9 +1562,10 @@ class JdbcWorldRepositoriesTest {
         while (monster.find()) {
             int id = Integer.parseInt(monster.group(1));
             monsters++;
-            Matcher loot = Pattern.compile("\\bd: \"([^\"]*)\"").matcher(monster.group(2));
+            Matcher loot = Pattern.compile((scope == DropScope.ALL_ITEMS ? "\\b[de]" : "\\bd") + ": \"([^\"]*)\"")
+                    .matcher(monster.group(2));
             List<MonsterLoot.Drop> shown = new ArrayList<>();
-            if (loot.find()) {
+            while (loot.find()) {
                 for (String drop : loot.group(1).split(",")) {
                     String[] values = drop.split(":");
                     shown.add(new MonsterLoot.Drop(Integer.parseInt(values[0]), Double.parseDouble(values[1]),
@@ -1580,13 +1581,14 @@ class JdbcWorldRepositoriesTest {
         assertThat(monsters).isGreaterThan(500);
 
         Map<Integer, Set<Integer>> shownOwners = new HashMap<>();
-        Matcher item = Pattern.compile("BSD\\[(\\d+)] = \"([^\"]*)\";").matcher(text);
+        Matcher item = Pattern.compile((scope == DropScope.ALL_ITEMS ? "BS[DE]" : "BSD")
+                + "\\[(\\d+)] = \"([^\"]*)\";").matcher(text);
         while (item.find()) {
             Set<Integer> ids = new HashSet<>();
             for (String id : item.group(2).split(",")) {
                 ids.add(Integer.parseInt(id));
             }
-            shownOwners.put(Integer.parseInt(item.group(1)), ids);
+            shownOwners.computeIfAbsent(Integer.parseInt(item.group(1)), key -> new HashSet<>()).addAll(ids);
         }
         assertThat(shownOwners).isEqualTo(owners);
     }

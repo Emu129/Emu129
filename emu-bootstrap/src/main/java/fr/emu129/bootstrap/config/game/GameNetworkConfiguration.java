@@ -61,6 +61,7 @@ import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.application.port.out.GameTicketIssuer;
+import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.GameServer;
 import fr.emu129.infrastructure.link.GameLinkEndpoint;
@@ -110,10 +111,10 @@ class GameNetworkConfiguration {
                           HouseUseCase houses, MarriageUseCase marriages, GuildParkUseCase guildParks,
                           GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
                           AvailabilityUseCase availability, RecordConnectionUseCase recordConnection,
-                          Clock clock) {
+                          ServerRules rules, Clock clock) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor(),
-                clock.withZone(ZoneId.systemDefault()));
+                rules.allItemsDrop(), clock.withZone(ZoneId.systemDefault()));
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, rollDice, move,
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,

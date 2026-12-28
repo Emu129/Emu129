@@ -182,6 +182,8 @@ class SocialAndTradeEncodingTest {
     void smallStatesOfTheGameHaveTheirOwnMessage() {
         assertThat(new CharacterResponse.ExperienceLock(true).encode()).isEqualTo("Au1");
         assertThat(new CharacterResponse.ExperienceLock(false).encode()).isEqualTo("Au0");
+        assertThat(new CharacterResponse.AllItemDrops(true).encode()).isEqualTo("Ai1");
+        assertThat(new CharacterResponse.AllItemDrops(false).encode()).isEqualTo("Ai0");
         assertThat(new ItemResponse.DropRefused(true).encode()).isEqualTo("ODEF");
         assertThat(new ItemResponse.DropRefused(false).encode()).isEqualTo("ODEE");
         assertThat(new SocialResponse.EmotePlayed(7, OptionalInt.of(3)).encode()).isEqualTo("eUK7|3");

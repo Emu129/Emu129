@@ -12,6 +12,7 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryAccountRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryContactRepository;
+import fr.emu129.application.fake.InMemoryEmoteRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryPresence;
@@ -61,11 +62,13 @@ class SocialTest {
     private final TestClock clock = new TestClock();
     private final Lives lives = new Lives(characters, presence, clock);
     private final InMemoryContactRepository contacts = new InMemoryContactRepository();
-    private final EnterGameService enterGame = new EnterGameService(maps,
-            new Inventories(new InMemoryInventoryRepository(), characters, presence, new FixedExperience(), lives), presence,
+    private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
+            new FixedExperience(), lives);
+    private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
             new RecordingEventPublisher(), characters, new MapPosition(MAP, 311));
     private final ManageContactsService social = new ManageContactsService(presence, accounts, characters, contacts);
-    private final ExpressService express = new ExpressService(presence, lives);
+    private final ExpressService express = new ExpressService(presence, lives,
+            new KnownEmotes(presence, new InMemoryEmoteRepository(), inventories, List.of()));
     private final RecordingConnection aliceConnection = new RecordingConnection();
     private final RecordingConnection bobConnection = new RecordingConnection();
     private final PlayerCharacter alice;
@@ -202,6 +205,7 @@ class SocialTest {
     void emotesAreSeenByTheWholeMapAndTheSameEmoteStopsIt() {
         assertThat(express.useEmote(alice.id(), 1)).isTrue();
         assertThat(express.useEmote(alice.id(), 1)).isTrue();
+        assertThat(express.useEmote(alice.id(), 2)).as("not learned yet").isFalse();
         assertThat(express.useEmote(alice.id(), 64)).isFalse();
 
         assertThat(bobConnection.received()).containsExactly(

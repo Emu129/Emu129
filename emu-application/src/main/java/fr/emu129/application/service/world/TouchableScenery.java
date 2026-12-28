@@ -9,31 +9,35 @@ import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.FightRequ
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.InteractionResult;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Reason;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Refused;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Started;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Teleported;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.SceneryTouchRepository;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.SceneryTouch;
 import fr.emu129.domain.world.Teleporter;
 
-/** Les objets du décor sans menu : grille à clef, statue qui ramène chez soi, crânes, pierres gardées par un monstre. */
+/** Les objets du décor sans menu : grille à clef, statue qui ramène chez soi, crânes, socles des attitudes… */
 public final class TouchableScenery {
 
     private final SceneryTouchRepository touches;
     private final TeleportUseCase teleport;
     private final SavePoints savePoints;
     private final Inventories inventories;
+    private final KnownEmotes emotes;
 
     public TouchableScenery(SceneryTouchRepository touches, TeleportUseCase teleport, SavePoints savePoints,
-                            Inventories inventories) {
+                            Inventories inventories, KnownEmotes emotes) {
         this.touches = Objects.requireNonNull(touches, "touches");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.savePoints = Objects.requireNonNull(savePoints, "savePoints");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
+        this.emotes = Objects.requireNonNull(emotes, "emotes");
     }
 
     InteractionResult touch(OnlinePlayer player, MapPosition position) {
@@ -42,6 +46,10 @@ public final class TouchableScenery {
             case SceneryTouch.Travel travel -> travel(player, travel);
             case SceneryTouch.ReturnToSavedPosition home ->
                     send(characterId, savePoints.of(characterId), OptionalInt.empty());
+            case SceneryTouch.TeachEmote plinth -> {
+                emotes.learn(characterId, plinth.emoteId());
+                yield new Started(0);
+            }
             case SceneryTouch.Fight fight -> new FightRequested(fight.monster());
         }).orElseGet(() -> new Refused(Reason.NO_SUCH_OBJECT));
     }

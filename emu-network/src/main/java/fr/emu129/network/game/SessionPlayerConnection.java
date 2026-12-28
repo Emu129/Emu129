@@ -150,6 +150,10 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.ActorRemoved(removed.actorId()));
             case GameNotification.PlayerDisappeared disappeared ->
                     sink.send(new InGameResponse.ActorRemoved(disappeared.characterId().value()));
+            case GameNotification.EmotesChanged changed ->
+                    sink.send(new InGameResponse.EmoteList(changed.emotes().mask(), 0));
+            case GameNotification.EmoteLearned learned ->
+                    sink.send(new InGameResponse.EmoteLearned(learned.emoteId()));
             case GameNotification.EmotePlayed emote ->
                     sink.send(new InGameResponse.EmotePlayed(emote.characterId().value(), emote.emoteId()));
             case GameNotification.SmileyShown smiley ->

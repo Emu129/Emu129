@@ -1,9 +1,13 @@
 package fr.emu129.application.port.in.social;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.social.Emotes;
 
 /** Attitudes, smileys et orientation : tout ce que les joueurs de la carte voient sans un mot. */
 public interface ExpressUseCase {
+
+    /** Les attitudes que ce personnage peut prendre. */
+    Emotes emotesOf(CharacterId characterId);
 
     /**
      * Joue l'attitude ; la même attitude sans avoir bougé entre-temps la termine (se relever, par exemple).

@@ -37,10 +37,12 @@ import fr.emu129.infrastructure.persistence.JdbcCombatDataRepository;
 import fr.emu129.infrastructure.persistence.JdbcContactRepository;
 import fr.emu129.infrastructure.persistence.JdbcDocumentRepository;
 import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
+import fr.emu129.infrastructure.persistence.JdbcEmoteRepository;
 import fr.emu129.infrastructure.persistence.JdbcEncyclopediaSource;
 import fr.emu129.infrastructure.persistence.JdbcEquipmentSetRepository;
 import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcGateRepository;
+import fr.emu129.infrastructure.persistence.JdbcGearExpressionRepository;
 import fr.emu129.infrastructure.persistence.JdbcGuildRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseChestRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseRepository;
@@ -149,6 +151,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcItemShortcutRepository itemShortcutRepository(JdbcClient jdbc) {
         return new JdbcItemShortcutRepository(jdbc);
+    }
+
+    @Bean
+    JdbcEmoteRepository emoteRepository(JdbcClient jdbc) {
+        return new JdbcEmoteRepository(jdbc);
+    }
+
+    @Bean
+    JdbcGearExpressionRepository gearExpressionRepository(WorldDatabase world) {
+        return new JdbcGearExpressionRepository(world.jdbc());
     }
 
     @Bean

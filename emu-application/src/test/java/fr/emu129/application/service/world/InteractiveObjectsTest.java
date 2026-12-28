@@ -17,6 +17,7 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryBankRepository;
 import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryEmoteRepository;
 import fr.emu129.application.fake.InMemoryInteractiveObjects;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
@@ -52,6 +53,7 @@ import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.ResourceProtectors;
+import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -107,6 +109,7 @@ class InteractiveObjectsTest {
     private final Lives lives = new Lives(characters, presence, new TestClock());
     private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
             new FixedExperience(), lives);
+    private final KnownEmotes emotes = new KnownEmotes(presence, new InMemoryEmoteRepository(), inventories, List.of());
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates().save(
             new ItemTemplate(311, "Eau", 48, ItemSuperType.RESOURCE, 1, 1, 2, List.of()))
             .save(new ItemTemplate(537, "Patate", 48, ItemSuperType.RESOURCE, 1, 1, 2, List.of()))
@@ -368,6 +371,15 @@ class InteractiveObjectsTest {
         assertThat(service.use(veteran.id(), CAULDRON_CELL, 111)).isEqualTo(new Healed(10));
     }
 
+    @Test
+    void aPlinthTeachesItsEmoteForGood() {
+        UseInteractiveObjectService fitted = fitted(1, Map.of(new MapPosition(MAP, SKULL_CELL), new SceneryTouch.TeachEmote(5)));
+        assertThat(emotes.of(player.id()).knows(5)).isFalse();
+        assertThat(fitted.touch(player.id(), SKULL_CELL)).isEqualTo(new Started(0));
+        assertThat(emotes.of(player.id()).knows(5)).isTrue();
+        assertThat(emotes.of(other.id()).knows(5)).isFalse();
+    }
+
     /** Branche leviers, poubelles et objets à toucher sur le service. */
     private UseInteractiveObjectService fitted(int seed, Map<MapPosition, SceneryTouch> touches) {
         TeleportService teleport = new TeleportService(presence, maps, characters, events);
@@ -383,7 +395,7 @@ class InteractiveObjectsTest {
         fitted.fitWith(new Gates(() -> List.of(gate), presence, maps, scheduler),
                 new MovingMaze(List::of, presence, new SplittableRandom(1)),
                 new TouchableScenery(position -> Optional.ofNullable(touches.get(position)), teleport,
-                        new SavePoints(characters, new MapPosition(INCARNAM, 210)), inventories),
+                        new SavePoints(characters, new MapPosition(INCARNAM, 210)), inventories, emotes),
                 new TrashBins(exchanges), inventories);
         return fitted;
     }

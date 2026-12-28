@@ -15,7 +15,7 @@ import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.SceneryTouch;
 import fr.emu129.domain.world.Teleporter;
 
-/** Objets à toucher de la base monde (table touchable_objects). */
+/** Objets à toucher de la base monde (tables touchable_objects et emote_plinths). */
 public final class JdbcSceneryTouchRepository implements SceneryTouchRepository {
 
     private final JdbcTemplate jdbc;
@@ -30,7 +30,14 @@ public final class JdbcSceneryTouchRepository implements SceneryTouchRepository 
                 SELECT o.*, t.name AS toll_name FROM touchable_objects o
                 LEFT JOIN item_templates t ON t.id = o.toll_item_id
                 WHERE o.map_id = ? AND o.cell_id = ?""",
-                (row, rowNumber) -> toTouch(row, position), position.mapId(), position.cellId()).stream().findFirst();
+                (row, rowNumber) -> toTouch(row, position), position.mapId(), position.cellId()).stream().findFirst()
+                .or(() -> plinthAt(position));
+    }
+
+    private Optional<SceneryTouch> plinthAt(MapPosition position) {
+        return jdbc.query("SELECT emote_id FROM emote_plinths WHERE map_id = ? AND cell_id = ?",
+                (row, rowNumber) -> (SceneryTouch) new SceneryTouch.TeachEmote(row.getInt("emote_id")),
+                position.mapId(), position.cellId()).stream().findFirst();
     }
 
     private static SceneryTouch toTouch(ResultSet row, MapPosition position) throws SQLException {

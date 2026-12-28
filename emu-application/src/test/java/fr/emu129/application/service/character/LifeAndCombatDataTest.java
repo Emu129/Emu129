@@ -15,6 +15,7 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
+import fr.emu129.application.fake.InMemoryEmoteRepository;
 import fr.emu129.application.fake.InMemoryHouses;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
@@ -48,6 +49,7 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.social.ExpressService;
+import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -106,7 +108,8 @@ class LifeAndCombatDataTest {
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final LeaveGameService leaveGame = new LeaveGameService(presence, events, lives);
-    private final ExpressService express = new ExpressService(presence, lives);
+    private final ExpressService express = new ExpressService(presence, lives,
+            new KnownEmotes(presence, new InMemoryEmoteRepository(), inventories, List.of()));
     private final Spellbooks spellbooks = new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds());
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             spellbooks, inventories);

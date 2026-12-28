@@ -307,6 +307,7 @@ class ServerMessageEncodingTest {
                 new InGameResponse.SpellList.Spell(169, 1, 2), new InGameResponse.SpellList.Spell(1, 5, 0)))
                 .encode()).isEqualTo("SL161~1~b;169~1~c;1~5~_;");
         assertThat(new InGameResponse.EmoteList(7667711, 0).encode()).isEqualTo("eL7667711|0");
+        assertThat(new InGameResponse.EmoteLearned(19).encode()).isEqualTo("eA19");
         assertThat(new InGameResponse.Pods(0, 1000).encode()).isEqualTo("Ow0|1000");
         assertThat(new InGameResponse.JobSkills(List.of(new InGameResponse.JobSkills.KnownJob(2, List.of(
                 new InGameResponse.JobSkills.Skill(6, 1, 2, 11_900),

@@ -15,11 +15,11 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Title;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.mount.MountLook;
@@ -36,7 +36,7 @@ public final class EnterGameService implements EnterGameUseCase {
     private final DomainEventPublisher events;
     private final CharacterRepository characters;
     private final MapPosition fallback;
-    private final Optional<TitleRepository> titles;
+    private final Function<CharacterId, Optional<Title>> titleOf;
     private final Function<CharacterId, Optional<GuildIdentity>> guildOf;
     private final IntroductionRepository introductions;
 
@@ -45,31 +45,31 @@ public final class EnterGameService implements EnterGameUseCase {
      */
     public EnterGameService(MapRepository maps, Inventories inventories, PresenceRegistry presence,
                             DomainEventPublisher events, CharacterRepository characters, MapPosition fallback) {
-        this(maps, inventories, presence, events, characters, fallback, Optional.empty(),
+        this(maps, inventories, presence, events, characters, fallback, characterId -> Optional.empty(),
                 characterId -> Optional.empty());
     }
 
     /** Sans introduction pour les nouveaux personnages. */
     public EnterGameService(MapRepository maps, Inventories inventories, PresenceRegistry presence,
                             DomainEventPublisher events, CharacterRepository characters, MapPosition fallback,
-                            Optional<TitleRepository> titles,
+                            Function<CharacterId, Optional<Title>> titleOf,
                             Function<CharacterId, Optional<GuildIdentity>> guildOf) {
-        this(maps, inventories, presence, events, characters, fallback, titles, guildOf, characterId -> false);
+        this(maps, inventories, presence, events, characters, fallback, titleOf, guildOf, characterId -> false);
     }
 
     /**
-     * @param titles        titres des personnages, pour celui qu'il porte en entrant ; vide pour aucun
+     * @param titleOf       le titre qu'un personnage affiche en entrant
      * @param guildOf       la guilde d'un personnage, dont tous voient le blason
      * @param introductions personnages qui ont déjà vu l'introduction du jeu
      */
     public EnterGameService(MapRepository maps, Inventories inventories, PresenceRegistry presence,
                             DomainEventPublisher events, CharacterRepository characters, MapPosition fallback,
-                            Optional<TitleRepository> titles,
+                            Function<CharacterId, Optional<Title>> titleOf,
                             Function<CharacterId, Optional<GuildIdentity>> guildOf,
                             IntroductionRepository introductions) {
         this.introductions = Objects.requireNonNull(introductions, "introductions");
         this.guildOf = Objects.requireNonNull(guildOf, "guildOf");
-        this.titles = Objects.requireNonNull(titles, "titles");
+        this.titleOf = Objects.requireNonNull(titleOf, "titleOf");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -114,7 +114,7 @@ public final class EnterGameService implements EnterGameUseCase {
         Optional<MountLook> mount = inventories.riddenMount(character.id()).map(MountLook::of);
         OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, connection, Optional.empty(), gameMaster,
                 inventory.accessories(), false, mount, Appearance.NORMAL,
-                titles.flatMap(repository -> repository.worn(character.id())), guildOf.apply(character.id()));
+                titleOf.apply(character.id()), guildOf.apply(character.id()));
         GameNotification appeared = new GameNotification.PlayerAppeared(player.toActor());
         presence.playersOn(map.id()).stream()
                 .filter(other -> !other.character().id().equals(character.id()))

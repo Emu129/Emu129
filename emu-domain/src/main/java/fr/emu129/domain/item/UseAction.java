@@ -101,6 +101,13 @@ public sealed interface UseAction {
         }
     }
 
+    /** Apprend une attitude (parchemins « Vent de panique » et « Pointer du doigt »). */
+    record LearnEmote(int emoteId) implements UseAction {
+        public LearnEmote {
+            checkPositive(emoteId);
+        }
+    }
+
     /** Fait oublier un niveau d'un sort et rend les points de sorts qu'il avait coûtés (potions d'oubli). */
     record ForgetSpellLevel(int spellId) implements UseAction {
         public ForgetSpellLevel {

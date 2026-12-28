@@ -266,12 +266,24 @@ public final class Inventory {
         return changes;
     }
 
+    /** Modèles des objets portés. */
+    public Set<Integer> wornTemplateIds() {
+        return items.stream().filter(Item::isEquipped).map(item -> item.template().id())
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
     /** Commence une friandise. Une seule compte à la fois : elle remplace celle qui était en cours. */
     public List<InventoryChange> startBoost(ItemTemplate template, List<ItemEffect> effects) {
         List<InventoryChange> changes = new ArrayList<>();
         equippedIn(EquipmentSlot.BOOST).ifPresent(current -> changes.add(new InventoryChange.Deleted(current.id())));
         changes.add(new InventoryChange.Created(new ItemDraft(template, 1, Optional.of(EquipmentSlot.BOOST), effects)));
         return changes;
+    }
+
+    /** Les effets posés par un PNJ prennent fin dès le premier combat (la clairvoyance de l'écureuil). */
+    public List<InventoryChange> dropBlessings() {
+        return items.stream().filter(item -> item.template().superType() == ItemSuperType.ROLEPLAY_BUFF)
+                .<InventoryChange>map(item -> new InventoryChange.Deleted(item.id())).toList();
     }
 
     /** Un combat de moins pour la friandise en cours, qui disparaît après le dernier. */

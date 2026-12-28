@@ -15,10 +15,12 @@ import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Titles;
+import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Title;
 import fr.emu129.domain.character.TitleTemplate;
+import fr.emu129.domain.social.Emotes;
 
 /**
  * Commandes de la console sur ce qui s'affiche au-dessus d'un personnage (toi par défaut, sinon par son nom, en
@@ -32,10 +34,12 @@ public final class IdentityCommands {
 
     private final Titles titles;
     private final Progressions progressions;
+    private final KnownEmotes emotes;
 
-    public IdentityCommands(Titles titles, Progressions progressions) {
+    public IdentityCommands(Titles titles, Progressions progressions, KnownEmotes emotes) {
         this.titles = Objects.requireNonNull(titles, "titles");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+        this.emotes = Objects.requireNonNull(emotes, "emotes");
     }
 
     /**
@@ -77,6 +81,21 @@ public final class IdentityCommands {
         titles.grant(target.get().id(), new Title(id.get(), parameter));
         return success(target.get().name().value() + " porte désormais le titre « "
                 + template.get().describe(parameter) + " ».");
+    }
+
+    /** EMOTE &lt;numéro&gt; [personnage] : apprendre une attitude, celles du fichier lang « emotes » du client. */
+    ConsoleReply emote(OnlinePlayer admin, List<String> arguments) {
+        Optional<Integer> id = arguments.isEmpty() || arguments.size() > 2 ? Optional.empty()
+                : number(arguments.getFirst()).filter(value -> value > 1 && value <= Emotes.LAST_OF_CLIENT);
+        if (id.isEmpty()) {
+            return error("Usage : EMOTE <numéro de 2 à " + Emotes.LAST_OF_CLIENT + "> [personnage]");
+        }
+        Optional<PlayerCharacter> target = target(admin, arguments.subList(1, arguments.size()));
+        if (target.isEmpty()) {
+            return notFound(arguments.get(1));
+        }
+        emotes.learn(target.get().id(), id.get());
+        return success(target.get().name().value() + " connaît l'attitude " + id.get() + ".");
     }
 
     /** TITLES [personnage] : les titres d'un personnage, et celui qu'il porte. */

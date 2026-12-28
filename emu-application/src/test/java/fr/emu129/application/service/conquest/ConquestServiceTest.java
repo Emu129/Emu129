@@ -117,7 +117,7 @@ class ConquestServiceTest {
     private final Inventories inventories = new Inventories(new InMemoryInventoryRepository(), characters, presence,
             new FixedExperience(), lives);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
-            new RecordingEventPublisher(), characters, new MapPosition(SAVE_POINT, 311), Optional.empty(),
+            new RecordingEventPublisher(), characters, new MapPosition(SAVE_POINT, 311), id -> Optional.empty(),
             id -> Optional.empty());
     private final ManualFightScheduler scheduler = new ManualFightScheduler();
     private final InMemorySpellbookRepository spellbooks = new InMemorySpellbookRepository();

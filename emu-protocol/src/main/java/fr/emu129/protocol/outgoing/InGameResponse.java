@@ -121,6 +121,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** eA : annonce une attitude tout juste apprise ; le client relit la liste reçue juste avant. */
+    record EmoteLearned(int emoteId) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "eA" + emoteId;
+        }
+    }
+
     /** AR : restrictions du personnage, en base 36 (6bk = aucune restriction particulière). */
     record Restrictions(String encoded) implements InGameResponse {
         @Override

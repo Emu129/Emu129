@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Function;
 
 import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.out.CharacterRepository;
@@ -29,6 +30,7 @@ public final class Titles implements ChooseTitleUseCase {
     private final TitleRepository titles;
     private final CharacterRepository characters;
     private final PresenceRegistry presence;
+    private volatile Function<CharacterId, Optional<Title>> gear = characterId -> Optional.empty();
 
     public Titles(TitleCatalog catalog, TitleRepository titles, CharacterRepository characters,
                   PresenceRegistry presence) {
@@ -36,6 +38,23 @@ public final class Titles implements ChooseTitleUseCase {
         this.titles = Objects.requireNonNull(titles, "titles");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.presence = Objects.requireNonNull(presence, "presence");
+    }
+
+    /** @param shownByGear le titre qu'affiche un objet porté : il passe devant celui que le joueur a choisi */
+    public void showGearWith(Function<CharacterId, Optional<Title>> shownByGear) {
+        this.gear = Objects.requireNonNull(shownByGear, "shownByGear");
+    }
+
+    /** Le titre que tous voient : celui d'un objet porté, sinon celui qu'il a choisi. */
+    public Optional<Title> shown(CharacterId characterId) {
+        return gear.apply(characterId).or(() -> worn(characterId));
+    }
+
+    /** Son équipement a changé, et peut-être le titre qu'il affiche. */
+    public void gearChanged(CharacterId characterId) {
+        Optional<Title> title = shown(characterId);
+        presence.find(characterId).filter(player -> !player.title().equals(title))
+                .ifPresent(player -> redraw(player.titled(title)));
     }
 
     public List<TitleTemplate> catalog() {
@@ -134,7 +153,7 @@ public final class Titles implements ChooseTitleUseCase {
     }
 
     private void show(CharacterId characterId, Optional<Title> title) {
-        presence.find(characterId).ifPresent(player -> redraw(player.titled(title)));
+        presence.find(characterId).ifPresent(player -> redraw(player.titled(gear.apply(characterId).or(() -> title))));
     }
 
     private void redraw(OnlinePlayer changed) {

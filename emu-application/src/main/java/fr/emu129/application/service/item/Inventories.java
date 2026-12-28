@@ -55,6 +55,7 @@ public final class Inventories {
     private final CharacterJobRepository jobs;
     /** Prévenus quand l'arme d'un joueur en jeu change : un outil fait exercer son métier. */
     private final List<Consumer<CharacterId>> weaponListeners = new CopyOnWriteArrayList<>();
+    private final List<GearListener> gearListeners = new CopyOnWriteArrayList<>();
     private final List<Consumer<CharacterId>> sheetListeners = new CopyOnWriteArrayList<>();
 
     /** Sans dragodindes. */
@@ -85,6 +86,17 @@ public final class Inventories {
     /** Appelle listener à chaque fois que l'arme portée par un joueur en jeu change (ou qu'il l'enlève). */
     public void onWeaponChanged(Consumer<CharacterId> listener) {
         weaponListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** Appelle listener à chaque fois que les objets portés par un joueur en jeu changent. */
+    public void onGearChanged(GearListener listener) {
+        gearListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** Prévenu quand un joueur en jeu met ou enlève un objet. */
+    @FunctionalInterface
+    public interface GearListener {
+        void gearChanged(CharacterId characterId, Inventory before, Inventory after);
     }
 
     /** Appelle listener à chaque fois que la fiche d'un joueur en jeu change (vie, niveau, caractéristiques). */
@@ -289,6 +301,9 @@ public final class Inventories {
                 sheet.characteristics().maxPods()));
         if (!weaponOf(before).equals(weaponOf(after))) {
             weaponListeners.forEach(listener -> listener.accept(player.character().id()));
+        }
+        if (!before.wornTemplateIds().equals(after.wornTemplateIds())) {
+            gearListeners.forEach(listener -> listener.gearChanged(player.character().id(), before, after));
         }
     }
 

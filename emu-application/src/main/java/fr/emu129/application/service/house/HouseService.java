@@ -124,8 +124,9 @@ public final class HouseService implements HouseUseCase {
                 priceOf(houseId, house) > 0, emblem);
     }
 
+    /** Vide si le compte a disparu de la base des comptes : la maison, elle, reste dans la sauvegarde. */
     String nameOf(AccountId accountId) {
-        return accounts.findById(accountId).map(Account::nickname).orElseThrow();
+        return accounts.findById(accountId).map(Account::nickname).orElse("");
     }
 
     /** Ce que coûte la maison en ce moment ; 0 si elle n'est pas à vendre. */

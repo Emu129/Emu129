@@ -55,12 +55,27 @@ public record EmuProperties(
             @NotNull @DefaultValue("5m") Duration loginTokenTimeToLive) {
     }
 
+    /**
+     * @param database base des comptes, quand elle n'est pas la sauvegarde de ce serveur de jeu
+     */
     public record Login(
             @Min(0) @Max(65535) @DefaultValue("450") int port,
             @NotBlank @DefaultValue("1.29.1") String clientVersion,
             @Min(1) @DefaultValue("4007") int serverId,
             @Min(0) @DefaultValue("31536000000") long subscriptionMillis,
-            @DefaultValue("true") boolean encryptedAddress) {
+            @DefaultValue("true") boolean encryptedAddress,
+            @Valid @DefaultValue LoginDatabase database) {
+    }
+
+    /**
+     * Base commune à tous les serveurs de jeu : comptes, connexions mémorisées, écran de connexion.
+     *
+     * @param url vide : les comptes sont dans la sauvegarde (spring.datasource)
+     */
+    public record LoginDatabase(
+            @NotNull @DefaultValue("") String url,
+            @NotNull @DefaultValue("") String username,
+            @NotNull @DefaultValue("") String password) {
     }
 
     /**

@@ -277,9 +277,9 @@ final class InGameMapper {
                 result.reward().kamas(), fighter.combatant().gfxId(), result.experienceLocked());
     }
 
-    /** Le tableau de fin d'une agression montre l'honneur ; celui des autres combats, l'expérience. */
+    /** Le tableau d'une agression ou de l'attaque d'un prisme montre l'honneur ; celui des autres combats, l'expérience. */
     static InGameResponse toFightEnd(GameNotification.FightEnded ended) {
-        if (ended.type() != FightType.AGGRESSION) {
+        if (ended.type() != FightType.AGGRESSION && ended.type() != FightType.PRISM) {
             return new InGameResponse.FightEnded(ended.durationMillis(), ended.starBonus(), ended.rounds(),
                     ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList(),
                     ended.harvest().map(InGameMapper::toResultLine));

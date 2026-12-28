@@ -47,7 +47,7 @@ final class RunningFight {
     private boolean closedToSpectators;
     private final Map<FightTeam, Set<TeamOption>> options = new EnumMap<>(FightTeam.class);
     /** Attaque d'un percepteur ; nul pour les autres combats. */
-    private Siege siege;
+    private Siege<?> siege;
     /** Agression entre ennemis aux ailes déployées. */
     private boolean honourAtStake;
     /** Énergie que les vaincus perdent en plus de l'ordinaire. */
@@ -139,11 +139,11 @@ final class RunningFight {
         return trialAchievements.getOrDefault(trialNumber, 0);
     }
 
-    Optional<Siege> siege() {
+    Optional<Siege<?>> siege() {
         return Optional.ofNullable(siege);
     }
 
-    void besiege(Siege started) {
+    void besiege(Siege<?> started) {
         siege = started;
     }
 

@@ -357,4 +357,26 @@ class GameMessageParserTest {
         }
         assertThat(parser.parse("gIZ")).isInstanceOf(ClientMessage.Unknown.class);
     }
+
+    @Test
+    void parsesConquestMessages() {
+        assertThat(parser.parse("CB")).isEqualTo(new GameRequest.ConquestRequest.BonusQuery());
+        assertThat(parser.parse("Cb")).isEqualTo(new GameRequest.ConquestRequest.BalanceQuery());
+        assertThat(parser.parse("CWJ")).isEqualTo(new GameRequest.ConquestRequest.WorldWatch());
+        assertThat(parser.parse("CWV")).isEqualTo(new GameRequest.ConquestRequest.WorldWatchEnd());
+        assertThat(parser.parse("CIJ")).isEqualTo(new GameRequest.ConquestRequest.PrismWatch());
+        assertThat(parser.parse("CIV")).isEqualTo(new GameRequest.ConquestRequest.PrismWatchEnd());
+        assertThat(parser.parse("CFJ")).isEqualTo(new GameRequest.ConquestRequest.Defence());
+        assertThat(parser.parse("CFV")).isEqualTo(new GameRequest.ConquestRequest.DefenceEnd());
+        assertThat(parser.parse("CFS12")).isEqualTo(new GameRequest.ConquestRequest.PlaceExchange(12));
+        assertThat(parser.parse("GA912-150003")).isEqualTo(new GameRequest.ConquestRequest.PrismAttack(-150003));
+        assertThat(parser.parse("GA512-150003")).isEqualTo(new GameRequest.ConquestRequest.PrismUse(-150003));
+        assertThat(parser.parse("Wp5383")).isEqualTo(new GameRequest.ConquestRequest.PrismTravel(5383));
+        assertThat(parser.parse("Ww")).isEqualTo(new GameRequest.ConquestRequest.PrismListClose());
+        for (String malformed : List.of("CFS", "CFSx", "CFS-1", "GA912", "GA912x", "GA512", "Wp", "Wpx")) {
+            assertThat(parser.parse(malformed)).as(malformed).isInstanceOf(ClientMessage.Malformed.class);
+        }
+        assertThat(parser.parse("C")).isInstanceOf(ClientMessage.Unknown.class);
+        assertThat(parser.parse("CZ")).isInstanceOf(ClientMessage.Unknown.class);
+    }
 }

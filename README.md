@@ -219,7 +219,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   pendant 5, 20 ou 30 combats, défis exclus, gagnés ou perdus ; une seule à la fois, la nouvelle remplace l'autre.
   Les potions d'oubli de sort enlèvent un niveau au sort et rendent ses points, celles de métier font oublier le
   métier. Pains, bières, potions de soin, poissons et viandes s'utilisent aussi sur un autre joueur de la carte
-  (« Cibler »). Pas encore : potions de village aligné (elles demandent un ordre), objets d'élevage.
+  (« Cibler »). Les potions de village mènent à un village de conquête que tient son camp. Pas encore : objets d'élevage.
 - Données de combat : tous les sorts du client niveau par niveau (PA, portée, taux de
   coups critiques et d'échecs, limites de lancer, effets normaux et critiques avec leur zone, états requis ou
   interdits) et chaque grade de monstre (vie, PA, PM, initiative, expérience, caractéristiques, résistances,
@@ -351,7 +351,15 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   La suite d'Oto Mustam (36 quêtes, de 246 à 446, V90) mène de même jusqu'au niveau 71, dont on ne joue que 33 : perdre
   contre les voleurs de Milone (253) ou les vaincre, et payer, jouer ou vaincre le tacticien de Bonta (271), ouvre à
   chaque fois une quête différente. Les mêmes choix s'y ajoutent, et rien n'attend la nuit. La quête 312, que rien n'ouvre dans les textes du client, n'est pas donnée.
-  Pas encore : prismes et conquête de territoires.
+- **Prismes et conquête de territoire** : à partir du niveau 10 et du grade 3, ailes déployées depuis cinq minutes, un
+  Prisme de conquête posé sur une zone neutre voisine d'une zone de son camp la lui donne. Il y a 119 zones, soit dix-sept
+  pour chacun des sept villages (Amakna, Brigandins, les quatre de Pandala, Zoths) : un camp ne tient que dix-sept zones par
+  village qu'il possède. Un prisme est protégé une heure, puis l'autre camp peut l'attaquer depuis une zone voisine ; son
+  camp a 45 secondes pour venir le défendre par la fenêtre Conquête, sept combattants et des réservistes qui prennent la place
+  des absents. Vaincu, il disparaît et la zone redevient neutre ; un village, lui, passe au vainqueur avec ses gardiens. Vaincre
+  un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du prisme cinq minutes. Ailes déployées, les
+  zones de son camp donnent un bonus d'expérience, de butin et de récolte selon le grade, celles de l'ennemi un malus. Les
+  prismes de son camp mènent les uns aux autres contre des kamas.
 - Trocs : 51 PNJ échangent des objets contre d'autres (« Échanger » dans leur menu). Le PNJ montre ce qu'il donne dès que le
   compte exact, ou un multiple, est posé. Garde Montay prend un certificat de dragodinde contre un parchemin, et Oshimo
   rend la vie à un fantôme de familier contre une poudre d'Eniripsa. Trocs en base par
@@ -501,6 +509,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `GRADE <1 à 10\|UP\|DOWN> [personnage]` | changer le grade d'un personnage aligné : il reçoit l'honneur auquel ce grade commence |
 | `ALIGN <0\|1\|2\|3> [personnage]` | faire rejoindre un camp (0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire), en jeu ou non : il y repart de zéro |
 | `HONOUR <points> [personnage]` / `DISGRACE <points> [personnage]` | fixer l'honneur (0 à 18000, il fait le grade) ou le déshonneur (0 à 500) d'un personnage qui a un camp |
+| `PRISM INFO` / `PRISM GIVE <BONTA\|BRAKMAR\|NEUTRAL>` | à qui est la zone de conquête où l'on se trouve, ou la donner à un camp sans combat |
+| `PRISM UNPROTECT` / `PRISM GATES` | lever l'heure de protection de son prisme, ou ouvrir les portes de son village |
 | `ALIGNLEVEL <niveau> [personnage]` / `SPECIALIZATION <numéro> [personnage]` | fixer son niveau d'alignement (0 à 100) ou sa place dans son camp (numéro du client, ex. 2 à 6 : Coeur Vaillant) |
 | `ACHIEVEMENTS [personnage]` | ses succès : nombre, points et récompenses à réclamer |
 | `ACHIEVEMENT <numéro> [personnage]` / `ACHIEVEMENT <mots du nom>` | lui donner un succès (la récompense reste à réclamer) / chercher un succès, ex. `ACHIEVEMENT niveau 100` |
@@ -623,7 +633,7 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- prismes et conquête de territoire.
+- traques, parchemins de recherche et mercenaires.
 
 ## Lancer
 

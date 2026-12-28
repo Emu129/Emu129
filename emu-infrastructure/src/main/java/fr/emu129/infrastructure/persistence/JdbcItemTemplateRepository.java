@@ -183,6 +183,9 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 case "RETURN_HOME" -> new UseAction.ReturnHome();
                 case "OPEN_GUILD_HOUSES" -> new UseAction.OpenGuildEstates(GuildEstate.HOUSES);
                 case "OPEN_GUILD_PARKS" -> new UseAction.OpenGuildEstates(GuildEstate.MOUNT_PARKS);
+                case "PLACE_PRISM" -> new UseAction.PlacePrism();
+                case "RETURN_TO_PRISM" -> new UseAction.ReturnToPrism();
+                case "GO_TO_VILLAGE" -> new UseAction.GoToVillage(first);
                 case "GIVE_ITEM" -> new UseAction.GiveItem(first, second);
                 case "GAIN_JOB_EXPERIENCE" -> new UseAction.GainJobExperience(first, second);
                 case "ENHANCE_PET" -> new UseAction.EnhancePet(first);

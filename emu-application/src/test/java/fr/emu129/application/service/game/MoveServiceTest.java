@@ -171,6 +171,16 @@ class MoveServiceTest {
     }
 
     @Test
+    void aClosedPassageKeepsThePlayerOnTheMap() {
+        move.guardPassagesWith((id, from, to) -> !from.equals(new MapPosition(MAP_ID, 103))
+                || !to.equals(new MapPosition(NEXT_MAP_ID, 300)));
+        move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 103)));
+
+        assertThat(move.finishMovement(walkerCharacter.id())).isNotInstanceOf(MovementResult.ChangedMap.class);
+        assertThat(presence.find(walkerCharacter.id()).orElseThrow().mapId()).isEqualTo(MAP_ID);
+    }
+
+    @Test
     void aTollIsTakenFromThePlayerWhoPassesAndStopsTheOthers() {
         ItemTemplate nut = new ItemTemplate(997, "Noix de Kokoko", 15, ItemSuperType.RESOURCE, 1, 1, 1, List.of());
         ItemTemplate key = new ItemTemplate(961, "Clé Wabbit", 15, ItemSuperType.RESOURCE, 1, 1, 1, List.of());

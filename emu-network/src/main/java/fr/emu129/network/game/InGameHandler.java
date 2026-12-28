@@ -138,6 +138,7 @@ final class InGameHandler {
     private final GuildHandler guilds;
     private final TaxCollectorHandler taxCollectors;
     private final SpouseHandler spouses;
+    private final ConquestHandler conquest;
     private final HouseHandler houses;
     private boolean inGame;
     private SessionPlayerConnection connection;
@@ -167,6 +168,7 @@ final class InGameHandler {
         this.achievements = new AchievementHandler(sink, useCases.achievements(), character.id());
         this.taxCollectors = new TaxCollectorHandler(sink, useCases.taxCollectors(), character.id());
         this.spouses = new SpouseHandler(sink, useCases.marriages(), character.id());
+        this.conquest = new ConquestHandler(sink, useCases.conquest(), character.id(), this::sendMapChange);
         this.houses = new HouseHandler(sink, useCases.houses(), useCases.guildHouses(), character);
         this.guilds = new GuildHandler(sink, useCases.guilds(), taxCollectors, useCases.guildParks(),
                 useCases.guildHouses(), character.id());
@@ -210,6 +212,7 @@ final class InGameHandler {
         }
         achievements.sendAll();
         guilds.welcome();
+        conquest.welcome();
         houses.showEstate();
         state.currentJob().ifPresent(jobId -> sink.send(new InGameResponse.CurrentJob(OptionalInt.of(jobId))));
     }
@@ -513,6 +516,11 @@ final class InGameHandler {
                     spouses.handle(asked);
                 }
             }
+            case GameRequest.ConquestRequest asked -> {
+                if (inGame) {
+                    conquest.handle(asked);
+                }
+            }
             case GameRequest.HouseRequest house -> {
                 if (inGame) {
                     houses.handle(house);
@@ -767,6 +775,7 @@ final class InGameHandler {
             inGame = false;
             attempt("fight", () -> useCases.fight().disconnect(character.id()));
             attempt("tax collector", () -> useCases.taxCollectors().leaveGame(character.id()));
+            attempt("conquest", () -> useCases.conquest().leaveGame(character.id()));
             attempt("house", () -> useCases.houses().leaveGame(character.id()));
             attempt("exchange", () -> useCases.exchange().leave(character.id()));
             attempt("public workshop", () -> jointCrafts.setPublic(false));
@@ -872,6 +881,7 @@ final class InGameHandler {
                 InGameMapper.toActors(useCases.describeMap().describeMapOf(character.id())));
         actors.addAll(merchants.merchantsAround());
         actors.addAll(taxCollectors.collectorsAround());
+        actors.addAll(conquest.prismsAround());
         actors.addAll(mounts.mountsAround());
         sink.send(new InGameResponse.ActorsAdded(actors));
         afterlife.describe();

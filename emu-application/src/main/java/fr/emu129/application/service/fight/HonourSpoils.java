@@ -28,6 +28,8 @@ final class HonourSpoils {
     /** Énergie que perd en plus l'ennemi battu, par niveau du don d'affaiblissement. */
     private static final int ENERGY_PER_WEAKENING_LEVEL = 200;
 
+    private static final int PRISM_LOSS_PERCENT = 1;
+
     private final Allegiances allegiances;
 
     HonourSpoils(Allegiances allegiances) {
@@ -73,7 +75,7 @@ final class HonourSpoils {
             CharacterId id = new CharacterId(fighter.id());
             boolean counts = running.honourAtStake() && !running.departed(fighter.id());
             results.put(fighter.id(), counts ? share(id, stakes, fighter.team() == winner)
-                    : new HonourResult(allegiances.of(id), 0, 0));
+                    : unchanged(id));
         }
         return results;
     }
@@ -97,9 +99,23 @@ final class HonourSpoils {
                 .max().orElse(0);
     }
 
-    private HonourResult share(CharacterId id, HonourStakes stakes, boolean won) {
+    /** Il a gagné ou perdu l'attaque d'un prisme : les vaincus y perdent une petite part de leur honneur. */
+    HonourResult sharePrism(CharacterId id, boolean won, int gain) {
         Allegiance before = allegiances.of(id);
-        int honour = won ? stakes.gain() : -stakes.loss(before.honour());
+        return apply(id, won ? gain : -before.honour() * PRISM_LOSS_PERCENT / 100, won);
+    }
+
+    /** Il n'est plus du combat : rien ne change pour lui. */
+    HonourResult unchanged(CharacterId id) {
+        return new HonourResult(allegiances.of(id), 0, 0);
+    }
+
+    private HonourResult share(CharacterId id, HonourStakes stakes, boolean won) {
+        return apply(id, won ? stakes.gain() : -stakes.loss(allegiances.of(id).honour()), won);
+    }
+
+    private HonourResult apply(CharacterId id, int honour, boolean won) {
+        Allegiance before = allegiances.of(id);
         int disgrace = won && before.isDisgraced() ? -DISGRACE_REDEEMED_PER_VICTORY : 0;
         Allegiance after = allegiances.fought(id, honour, disgrace);
         return new HonourResult(after, after.honour() - before.honour(), after.disgrace() - before.disgrace());

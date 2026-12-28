@@ -19,6 +19,7 @@ import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.chat.Dice;
+import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightPlaces;
@@ -679,6 +680,18 @@ public sealed interface GameNotification {
 
     /** Un joueur attaque un percepteur : le combat commence. */
     record TaxCollectorAggressed(CharacterId attackerId, TaxCollectorId targetId) implements GameNotification {
+    }
+
+    /** Un joueur attaque un prisme : les joueurs de la carte le lisent. */
+    record PrismAggressed(CharacterId attackerId, Prism prism) implements GameNotification {
+    }
+
+    /** Un prisme apparaît sur la carte : il vient d'être posé, ou il a résisté. */
+    record PrismAppeared(Prism prism) implements GameNotification {
+    }
+
+    /** Ce qu'il advient de la conquête de territoire. */
+    record ConquestChanged(ConquestEvent event) implements GameNotification {
     }
 
     /** Les combattants du combat, à dessiner sur leurs cellules. */

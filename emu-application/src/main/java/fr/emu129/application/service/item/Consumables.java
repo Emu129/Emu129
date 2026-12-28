@@ -2,6 +2,7 @@ package fr.emu129.application.service.item;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -16,6 +17,7 @@ import fr.emu129.application.port.out.HouseEvent;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.conquest.ConquestItems;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
@@ -59,6 +61,7 @@ public final class Consumables {
     private Predicate<CharacterId> married = characterId -> false;
     private Consumer<CharacterId> divorces = characterId -> { };
     private BiConsumer<OnlinePlayer, List<SoulStone.Soul>> soulRelease = (player, souls) -> { };
+    private ConquestItems conquest = ConquestItems.NONE;
     private BiConsumer<CharacterId, Integer> looks = (characterId, gfxId) -> { };
 
     public Consumables(PresenceRegistry presence, Lives lives, Energies energies, Progressions progressions,
@@ -110,6 +113,11 @@ public final class Consumables {
         this.divorces = Objects.requireNonNull(divorce, "divorce");
     }
 
+    /** @param items ce que font le prisme, le rappel prismatique et les potions de village */
+    public void conquerWith(ConquestItems items) {
+        this.conquest = Objects.requireNonNull(items, "items");
+    }
+
     /** Ce qu'il advient de l'objet. */
     public enum Outcome {
         /** Utilisé : il faut en retirer un exemplaire. */
@@ -132,6 +140,13 @@ public final class Consumables {
      */
     public Outcome use(OnlinePlayer user, OnlinePlayer player, ItemUse use, OptionalInt cell, Runnable consume) {
         PlayerCharacter character = lives.current(player.character());
+        if (use.actions().contains(new UseAction.PlacePrism())) {
+            boolean placed = conquest.place(character.id());
+            if (placed) {
+                consume.run();
+            }
+            return placed ? Outcome.USED : Outcome.USELESS;
+        }
         List<UseAction> useful = use.actions().stream()
                 .filter(action -> verdict(user, player, character, action, cell) == Verdict.USEFUL)
                 .toList();
@@ -146,6 +161,12 @@ public final class Consumables {
             }
             return Outcome.USELESS;
         }
+        Optional<MapPosition> conquered = useful.stream().flatMap(action -> conquestDestination(character.id(), action)
+                .stream()).findFirst();
+        if (useful.stream().anyMatch(Consumables::isConquestTravel)
+                && conquered.filter(destination -> destination.mapId() != player.mapId()).isEmpty()) {
+            return Outcome.USELESS;
+        }
         boolean reading = useful.stream().anyMatch(action -> action instanceof UseAction.ReadDocument
                 || action instanceof UseAction.OpenGuildEstates || action instanceof UseAction.CallMount);
         if (!reading) {
@@ -154,7 +175,21 @@ public final class Consumables {
         use.emote().ifPresent(emote -> tellMap(player,
                 new GameNotification.EmotePlayed(character.id(), OptionalInt.of(emote))));
         useful.forEach(action -> apply(user, player, action, cell));
+        conquered.ifPresent(destination -> bringTo(character.id(), destination));
         return reading ? Outcome.READ : Outcome.USED;
+    }
+
+    private static boolean isConquestTravel(UseAction action) {
+        return action instanceof UseAction.ReturnToPrism || action instanceof UseAction.GoToVillage;
+    }
+
+    /** Où mène un objet de la conquête ; vide s'il ne mène nulle part, et le joueur sait pourquoi. */
+    private Optional<MapPosition> conquestDestination(CharacterId id, UseAction action) {
+        return switch (action) {
+            case UseAction.ReturnToPrism back -> conquest.nearestPrismOf(id);
+            case UseAction.GoToVillage village -> conquest.arrivalIn(id, village.subAreaId());
+            default -> Optional.empty();
+        };
     }
 
     private enum Verdict { USEFUL, USELESS, FORBIDDEN_ON_MAP }
@@ -199,6 +234,9 @@ public final class Consumables {
             case UseAction.SpiritAction spirit -> usefulIf(!spirits.beneficiaries(user, player, spirit).isEmpty());
             case UseAction.ReadDocument reading -> Verdict.USEFUL;
             case UseAction.OpenGuildEstates opening -> Verdict.USEFUL;
+            case UseAction.PlacePrism prism -> Verdict.USEFUL;
+            case UseAction.ReturnToPrism back -> conquestVerdict(player);
+            case UseAction.GoToVillage village -> conquestVerdict(player);
         };
     }
 
@@ -217,6 +255,10 @@ public final class Consumables {
             return Verdict.FORBIDDEN_ON_MAP;
         }
         return player.mapId() == destinationMapId ? Verdict.USELESS : Verdict.USEFUL;
+    }
+
+    private Verdict conquestVerdict(OnlinePlayer player) {
+        return maps.findCapabilities(player.mapId()).allowsTeleport() ? Verdict.USEFUL : Verdict.FORBIDDEN_ON_MAP;
     }
 
     private void apply(OnlinePlayer user, OnlinePlayer player, UseAction action, OptionalInt cell) {
@@ -263,6 +305,10 @@ public final class Consumables {
                     progressions.showSheet(id);
                 });
             }
+            // Déjà traités par use : ils peuvent être refusés au dernier moment.
+            case UseAction.PlacePrism prism -> { }
+            case UseAction.ReturnToPrism back -> { }
+            case UseAction.GoToVillage village -> { }
             case UseAction.GainKamas kamas -> inventories.giveKamas(id, kamas.roll(random));
             case UseAction.ReturnToSavePoint back -> bringTo(id, savePoints.of(id));
             case UseAction.Teleport destination ->

@@ -6,6 +6,8 @@ public enum FightType {
     CHALLENGE(0),
     /** Agression d'un joueur par un autre : le perdant revient à son point de sauvegarde. */
     AGGRESSION(1),
+    /** Attaque d'un prisme : les joueurs de son camp viennent le défendre. */
+    PRISM(2),
     /** Contre un groupe de monstres. */
     PVM(4),
     /** Attaque du percepteur d'une guilde : ses membres viennent le défendre. */

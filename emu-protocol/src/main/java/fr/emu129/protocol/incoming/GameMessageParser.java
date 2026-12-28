@@ -30,6 +30,8 @@ public final class GameMessageParser {
     private static final String ACCEPT_CHALLENGE_ACTION = "901";
     private static final String REFUSE_CHALLENGE_ACTION = "902";
     private static final String AGGRESSION_ACTION = "906";
+    private static final String USE_PRISM_ACTION = "512";
+    private static final String ATTACK_PRISM_ACTION = "912";
     private static final String ATTACK_TAX_COLLECTOR_ACTION = "909";
     private static final String JOIN_FIGHT_ACTION = "903";
     private static final String WATCH_FIGHT_ACTION = "976";
@@ -93,6 +95,10 @@ public final class GameMessageParser {
             case "Wu" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.ZaapiTravel::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));
+            case "Wp" -> Numbers.parseInt(body)
+                    .<ClientMessage>map(GameRequest.ConquestRequest.PrismTravel::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));
+            case "Ww" -> new GameRequest.ConquestRequest.PrismListClose();
             case "Wv" -> new GameRequest.ZaapiClose();
             case "GK" -> parseActionEnd(raw, body);
             case "Gp" -> Numbers.parseInt(body)
@@ -223,6 +229,7 @@ public final class GameMessageParser {
                             .<ClientMessage>map(id -> new GameRequest.PartyLeave(OptionalLong.of(id)))
                             .orElseGet(() -> new ClientMessage.Malformed(raw, "member id is not a positive number"));
             default -> switch (raw.charAt(0)) {
+                case 'C' -> ConquestMessageParser.parse(raw);
                 case 'g' -> GuildMessageParser.parse(raw, body);
                 case 'h' -> HouseMessageParser.parseHouse(raw, body);
                 case 'K' -> HouseMessageParser.parseCode(raw, body);
@@ -757,6 +764,12 @@ public final class GameMessageParser {
             return Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH))
                     .<ClientMessage>map(GameRequest.TaxCollectorRequest.Attack::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "tax collector is not a number"));
+        }
+        if (body.startsWith(USE_PRISM_ACTION) || body.startsWith(ATTACK_PRISM_ACTION)) {
+            return Numbers.parseInt(body.substring(ACTION_TYPE_LENGTH))
+                    .<ClientMessage>map(body.startsWith(USE_PRISM_ACTION) ? GameRequest.ConquestRequest.PrismUse::new
+                            : GameRequest.ConquestRequest.PrismAttack::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "prism is not a number"));
         }
         if (body.length() > ACTION_TYPE_LENGTH && body.charAt(0) == '9') {
             return parsePlayerAction(raw, body);

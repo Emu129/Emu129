@@ -63,9 +63,11 @@ import fr.emu129.infrastructure.persistence.JdbcOwnedParkRepository;
 import fr.emu129.infrastructure.persistence.JdbcPhoenixStatueRepository;
 import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
+import fr.emu129.infrastructure.persistence.JdbcPrismRepository;
 import fr.emu129.infrastructure.persistence.JdbcRestPlaceRepository;
 import fr.emu129.infrastructure.persistence.JdbcSpellbookRepository;
 import fr.emu129.infrastructure.persistence.JdbcTaxCollectorRepository;
+import fr.emu129.infrastructure.persistence.JdbcTerritoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.persistence.JdbcTitleRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
@@ -293,6 +295,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcTaxCollectorRepository taxCollectorRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
         return new JdbcTaxCollectorRepository(jdbc, templates);
+    }
+
+    @Bean
+    JdbcPrismRepository prismRepository(JdbcClient jdbc) {
+        return new JdbcPrismRepository(jdbc);
+    }
+
+    @Bean
+    JdbcTerritoryRepository territoryRepository(WorldDatabase world) {
+        return new JdbcTerritoryRepository(world.jdbc());
     }
 
     @Bean

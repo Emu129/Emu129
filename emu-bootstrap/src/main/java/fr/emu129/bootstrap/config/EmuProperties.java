@@ -33,6 +33,7 @@ public record EmuProperties(
         @Valid @DefaultValue Jobs jobs,
         @Valid @DefaultValue Drops drops,
         @Valid @DefaultValue Guilds guilds,
+        @Valid @DefaultValue Archmonsters archmonsters,
         @Valid @DefaultValue Plugins plugins,
         @Valid @DefaultValue Web web) {
 
@@ -175,6 +176,16 @@ public record EmuProperties(
      *                   (10 en 1.29 ; 1 pour n'en demander aucun de plus que son meneur)
      */
     public record Guilds(@Min(1) @Max(40) @DefaultValue("10") int minMembers) {
+    }
+
+    /**
+     * Archimonstres. Leurs vraies valeurs n'ont jamais été publiées.
+     *
+     * @param chance       chance en pour cent, pour chaque groupe qui apparaît hors donjon, d'en compter un
+     * @param respawnDelay temps avant qu'un archimonstre vaincu puisse revenir dans sa sous-zone
+     */
+    public record Archmonsters(@DecimalMin("0") @DecimalMax("100") @DefaultValue("2") double chance,
+                               @NotNull @DefaultValue("2h") Duration respawnDelay) {
     }
 
     /** Plugins à installer, et leurs réglages : settings.&lt;id&gt;.&lt;clé&gt;. */

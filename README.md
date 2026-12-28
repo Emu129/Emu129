@@ -258,6 +258,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   Fossoyeur, Casino Royal et Araknophile ne sont tirés que si un joueur connaît le sort demandé, Contamination qu'à
   plusieurs, Les mules d'abord que si un joueur a plus de dix niveaux de moins que les autres. Le bonus des
   étoiles et des challenges réussis s'ajoute à l'expérience et à la prospection de l'équipe pour le butin.
+- Archimonstres : les 286 archimonstres ne sortent plus comme des monstres ordinaires. Un groupe qui apparaît hors
+  donjon a 2 % de chances d'en compter un, à la place d'un de ses congénères et au même niveau (tables
+  `archmonster_bases` et `archmonster_barred_maps`, `Archmonsters`). Chacun n'a qu'un exemplaire par sous-zone, et n'y
+  revient que deux heures après sa défaite ou sa capture. Les vraies valeurs n'ayant jamais été publiées, elles se
+  règlent : `emu.archmonsters.chance` et `emu.archmonsters.respawn-delay`.
 - Documents : les livres du sac s'ouvrent sans être consommés (table `item_documents`), les avis de recherche de la
   prison d'Astrub et les panneaux de route se lisent en cliquant dessus (table `map_documents`, `ReadDocumentService`).
   Le contenu est dans les fichiers `data/docs` du client, ouverts par `dCK`. Le lien au bas d'un avis commence sa quête

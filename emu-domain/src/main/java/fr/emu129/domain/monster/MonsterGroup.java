@@ -65,6 +65,11 @@ public record MonsterGroup(int actorId, int cellId, Orientation orientation, Lis
         return GroupStars.DEFAULT.bonusOf(this, now);
     }
 
+    /** Le même groupe, avec d'autres monstres. */
+    public MonsterGroup withMembers(List<Member> newMembers) {
+        return new MonsterGroup(actorId, cellId, orientation, newMembers, temporary, spawnedAt, motionless);
+    }
+
     /** Le même groupe, apparu à ce moment-là. */
     public MonsterGroup withSpawnedAt(Instant instant) {
         return new MonsterGroup(actorId, cellId, orientation, members, temporary, instant, motionless);

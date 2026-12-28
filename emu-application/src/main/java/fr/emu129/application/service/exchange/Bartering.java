@@ -45,18 +45,24 @@ final class Bartering implements ExchangeService.Activity {
         proposed = item;
     }
 
-    /** Le troc que paie exactement ce qui est posé, et combien de fois. */
+    /**
+     * Le troc que paie exactement ce qui est posé, et combien de fois. Quand plusieurs conviennent, c'est le plus cher :
+     * Agrid Shakoku donne son amulette pour 100 ailes de Moskito d'un coup, et non dix haches.
+     */
     Optional<Deal> deal(Inventory inventory) {
         Map<Integer, Integer> offered = new HashMap<>();
         offer.items().forEach((id, quantity) -> inventory.find(id)
                 .ifPresent(item -> offered.merge(item.template().id(), quantity, Integer::sum)));
+        Deal best = null;
+        int fewest = Integer.MAX_VALUE;
         for (NpcBarter barter : barters) {
             OptionalInt times = barter.timesPaidBy(offered);
-            if (times.isPresent()) {
-                return Optional.of(new Deal(barter.itemTemplateId(), barter.quantity() * times.getAsInt()));
+            if (times.isPresent() && times.getAsInt() < fewest) {
+                fewest = times.getAsInt();
+                best = new Deal(barter.itemTemplateId(), barter.quantity() * fewest);
             }
         }
-        return Optional.empty();
+        return Optional.ofNullable(best);
     }
 
     record Deal(int itemTemplateId, int quantity) {

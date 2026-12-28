@@ -15,8 +15,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import fr.emu129.domain.monster.MonsterGroup;
-import fr.emu129.domain.spell.AreaOfEffect;
-import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MovementPath;
@@ -45,7 +43,6 @@ public final class Fight {
     public static final int ROOTED_STATE = 6;
     /** État du client « Chevauchant » : le joueur combat sur sa dragodinde. */
     public static final int RIDING_STATE = 11;
-    private static final int STATE_EFFECT = 950;
 
     private final int id;
     private final int mapId;
@@ -60,26 +57,17 @@ public final class Fight {
     private int round;
     private int remainingMovementPoints;
     private int remainingActionPoints;
-    private final Map<Integer, Integer> castsThisTurn = new HashMap<>();
-    private final Map<Integer, Map<Long, Integer>> castsOnTargets = new HashMap<>();
-    /** Tours à attendre avant de relancer un sort, par combattant puis par sort. */
-    private final Map<Long, Map<Integer, Integer>> cooldowns = new HashMap<>();
+    private final CastHistory casts = new CastHistory();
+    private final CastRules castRules = new CastRules(this, casts);
     private Optional<PendingMove> pendingMove = Optional.empty();
     /** PA dépensés en sorts par celui qui joue, depuis le début de son tour. */
     private int actionPointsUsed;
-    /** Effets de sort qui durent, par combattant qui les porte, dans l'ordre où ils ont été posés. */
-    private final Map<Long, List<Buff>> buffs = new HashMap<>();
-    /** Effets partis depuis le dernier appel (fin de durée, mort de leur lanceur), sur des porteurs debout. */
-    private final List<EndedBuff> endedBuffs = new ArrayList<>();
+    private final LastingEffects effects = new LastingEffects(this::standing, this::revert);
     /** Combattants qui passeront leur prochain tour. */
     private final Set<Long> skippingTurn = new HashSet<>();
-    /** Invoqués, avec qui les a invoqués. */
-    private final Map<Long, Long> summoners = new HashMap<>();
-    /** Invocations statiques : elles ne jouent pas. */
-    private final Set<Long> staticSummons = new HashSet<>();
+    private final Summons summons = new Summons();
     /** Pièges et glyphes au sol. */
-    private final List<Mark> marks = new ArrayList<>();
-    private final List<Mark> expiredMarks = new ArrayList<>();
+    private final GroundMarks marks = new GroundMarks();
     private CombatCatalog catalog = CombatCatalog.NONE;
     /** Qui porte qui (Pandawa) : le porté reste sur la case de son porteur. */
     private final Map<Long, Long> carried = new HashMap<>();
@@ -253,7 +241,7 @@ public final class Fight {
         // Qui est monté le reste tout le combat
         fighters.values().stream()
                 .filter(fighter -> fighter.combatant() instanceof Combatant.Player player && player.riding())
-                .forEach(fighter -> addState(fighter.id(), RIDING_STATE));
+                .forEach(fighter -> effects.addState(fighter.id(), RIDING_STATE));
     }
 
     /** Ce combattant est un joueur sur sa dragodinde. */
@@ -278,8 +266,8 @@ public final class Fight {
         }
         pendingMove = Optional.empty();
         if (turnIndex >= 0) {
-            expireBuffsOf(order.get(turnIndex));
-            expireMarksOf(order.get(turnIndex));
+            effects.elapseOn(order.get(turnIndex));
+            marks.elapseOf(order.get(turnIndex));
         }
         for (int tries = 0; tries < order.size(); tries++) {
             turnIndex = (turnIndex + 1) % order.size();
@@ -292,11 +280,7 @@ public final class Fight {
                 remainingMovementPoints = Math.max(0, next.movementPoints());
                 remainingActionPoints = Math.max(0, next.actionPoints());
                 actionPointsUsed = 0;
-                castsThisTurn.clear();
-                castsOnTargets.clear();
-                Map<Integer, Integer> waits = cooldowns.getOrDefault(next.id(), new HashMap<>());
-                waits.replaceAll((spellId, turns) -> turns - 1);
-                waits.values().removeIf(turns -> turns <= 0);
+                casts.beginTurnOf(next.id());
                 return Optional.of(next);
             }
         }
@@ -389,7 +373,7 @@ public final class Fight {
      * invocation qui ne joue pas (l'Arbre du Sadida).
      */
     public boolean isRooted(long fighterId) {
-        return states(fighterId).contains(ROOTED_STATE) || staticSummons.contains(fighterId);
+        return states(fighterId).contains(ROOTED_STATE) || summons.isStatic(fighterId);
     }
 
     /** Les ennemis debout au contact de ce combattant. */
@@ -436,18 +420,7 @@ public final class Fight {
      */
     public Optional<CastRefusal> castRefusalFrom(long casterId, int spellId, int fromCell, int targetCell,
                                                  FightGrid grid) {
-        Fighter caster = fighters.get(casterId);
-        if (caster == null || !isTurnOf(casterId)) {
-            return Optional.of(CastRefusal.NOT_YOUR_TURN);
-        }
-        if (pendingMove.isPresent()) {
-            return Optional.of(CastRefusal.BUSY);
-        }
-        Optional<SpellLevel> known = caster.spell(spellId);
-        if (known.isEmpty()) {
-            return Optional.of(CastRefusal.UNKNOWN_SPELL);
-        }
-        return levelRefusal(caster, known.get(), fromCell, targetCell, grid);
+        return castRules.spellRefusal(casterId, spellId, fromCell, targetCell, grid);
     }
 
     /**
@@ -458,77 +431,7 @@ public final class Fight {
      */
     public Optional<CastRefusal> closeCombatRefusal(long casterId, SpellLevel weapon, int targetCell,
                                                     FightGrid grid) {
-        Fighter caster = fighters.get(casterId);
-        if (caster == null || !isTurnOf(casterId)) {
-            return Optional.of(CastRefusal.NOT_YOUR_TURN);
-        }
-        if (pendingMove.isPresent()) {
-            return Optional.of(CastRefusal.BUSY);
-        }
-        return levelRefusal(caster, weapon, caster.cellId(), targetCell, grid);
-    }
-
-    private Optional<CastRefusal> levelRefusal(Fighter caster, SpellLevel level, int fromCell, int targetCell,
-                                               FightGrid grid) {
-        long casterId = caster.id();
-        Set<Integer> states = states(casterId);
-        if (!states.containsAll(level.requiredStates()) || level.forbiddenStates().stream().anyMatch(states::contains)) {
-            return Optional.of(CastRefusal.STATE);
-        }
-        if (level.actionPoints() > remainingActionPoints) {
-            return Optional.of(CastRefusal.NOT_ENOUGH_ACTION_POINTS);
-        }
-        if (!grid.walkable(targetCell)) {
-            return Optional.of(CastRefusal.INVALID_CELL);
-        }
-        return rangeRefusal(caster, fromCell, level, targetCell, grid)
-                .or(() -> limitRefusal(caster, level, targetCell));
-    }
-
-    private Optional<CastRefusal> rangeRefusal(Fighter caster, int fromCell, SpellLevel level, int targetCell,
-                                               FightGrid grid) {
-        SpellLevel.CastRange range = level.range();
-        int max = Math.max(range.min(), range.max() + (range.boostable() ? caster.stats().range() : 0));
-        int distance = grid.distance(fromCell, targetCell);
-        if (distance < range.min() || distance > max) {
-            return Optional.of(CastRefusal.OUT_OF_RANGE);
-        }
-        if (range.lineOnly() && !grid.inLine(fromCell, targetCell)) {
-            return Optional.of(CastRefusal.NOT_IN_LINE);
-        }
-        if (range.freeCell() && occupant(targetCell).isPresent()) {
-            return Optional.of(CastRefusal.CELL_NOT_FREE);
-        }
-        if (range.lineOfSight() && !grid.lineOfSight(fromCell, targetCell, sightBlockers(caster, fromCell))) {
-            return Optional.of(CastRefusal.NO_LINE_OF_SIGHT);
-        }
-        return Optional.empty();
-    }
-
-    /** Les combattants qui coupent la vue ; le lanceur n'en fait plus partie s'il lance d'ailleurs. */
-    private Set<Integer> sightBlockers(Fighter caster, int fromCell) {
-        Set<Integer> occupied = occupiedCells();
-        if (fromCell != caster.cellId()) {
-            occupied.remove(caster.cellId());
-        }
-        return occupied;
-    }
-
-    private Optional<CastRefusal> limitRefusal(Fighter caster, SpellLevel level, int targetCell) {
-        int spellId = level.spellId();
-        if (cooldowns.getOrDefault(caster.id(), Map.of()).containsKey(spellId)) {
-            return Optional.of(CastRefusal.COOLDOWN);
-        }
-        SpellLevel.CastLimits limits = level.limits();
-        if (limits.perTurn() > 0 && castsThisTurn.getOrDefault(spellId, 0) >= limits.perTurn()) {
-            return Optional.of(CastRefusal.TOO_MANY_CASTS);
-        }
-        Optional<Fighter> target = occupant(targetCell);
-        if (limits.perTarget() > 0 && target.isPresent() && castsOnTargets.getOrDefault(spellId, Map.of())
-                .getOrDefault(target.get().id(), 0) >= limits.perTarget()) {
-            return Optional.of(CastRefusal.TOO_MANY_ON_TARGET);
-        }
-        return Optional.empty();
+        return castRules.closeCombatRefusal(casterId, weapon, targetCell, grid);
     }
 
     /**
@@ -537,27 +440,7 @@ public final class Fight {
      * restait de la place.
      */
     public boolean couldHaveCast(long casterId, int spellId) {
-        Fighter caster = fighters.get(casterId);
-        if (caster == null || !isTurnOf(casterId)) {
-            return false;
-        }
-        Optional<SpellLevel> known = caster.spell(spellId);
-        if (known.isEmpty() || castsThisTurn.containsKey(spellId)
-                || cooldowns.getOrDefault(casterId, Map.of()).containsKey(spellId)) {
-            return false;
-        }
-        SpellLevel level = known.get();
-        Set<Integer> states = states(casterId);
-        return states.containsAll(level.requiredStates())
-                && level.forbiddenStates().stream().noneMatch(states::contains)
-                && level.actionPoints() <= remainingActionPoints + actionPointsUsed
-                && (!summonsPlayingCreature(level) || canSummon(casterId));
-    }
-
-    private static boolean summonsPlayingCreature(SpellLevel level) {
-        return level.effects().stream().map(effect -> SpellCasting.EffectKind.of(effect.effectId()))
-                .flatMap(Optional::stream)
-                .anyMatch(kind -> kind instanceof SpellCasting.EffectKind.Summon summon && summon.playing());
+        return castRules.couldHaveCast(casterId, spellId);
     }
 
     /** Le sort part (même en échec critique) : PA dépensés, lancer compté, délai de relance posé. */
@@ -567,12 +450,7 @@ public final class Fight {
         }
         remainingActionPoints -= level.actionPoints();
         actionPointsUsed += level.actionPoints();
-        castsThisTurn.merge(level.spellId(), 1, Integer::sum);
-        occupant(targetCell).ifPresent(target -> castsOnTargets
-                .computeIfAbsent(level.spellId(), spellId -> new HashMap<>()).merge(target.id(), 1, Integer::sum));
-        if (level.limits().cooldown() > 0) {
-            cooldowns.computeIfAbsent(casterId, id -> new HashMap<>()).put(level.spellId(), level.limits().cooldown());
-        }
+        casts.record(casterId, level, occupant(targetCell));
     }
 
     /**
@@ -636,8 +514,8 @@ public final class Fight {
         }
         carried.put(carrierId, carriedId);
         fighters.put(carriedId, target.at(carrier.cellId()));
-        addState(carrierId, CARRYING_STATE);
-        addState(carriedId, CARRIED_STATE);
+        effects.addState(carrierId, CARRYING_STATE);
+        effects.addState(carriedId, CARRIED_STATE);
         return true;
     }
 
@@ -654,12 +532,6 @@ public final class Fight {
         fighters.put(target, fighters.get(target).at(cellId));
         removeState(carrierId, CARRYING_STATE);
         removeState(target, CARRIED_STATE);
-    }
-
-    private void addState(long fighterId, int stateId) {
-        buffs.computeIfAbsent(fighterId, id -> new ArrayList<>()).add(new Buff(fighterId, 0,
-                new SpellEffect(STATE_EFFECT, 0, 0, stateId, -1, 0, "", AreaOfEffect.SINGLE_CELL), Buff.FOREVER,
-                new Buff.Effect.State(stateId)));
     }
 
     private void bringCarried(long carrierId, int cellId) {
@@ -684,14 +556,12 @@ public final class Fight {
     // ------------------------------------------------------------------ invisibilité, érosion
 
     public boolean isInvisible(long fighterId) {
-        return buffs.getOrDefault(fighterId, List.of()).stream()
-                .anyMatch(buff -> buff.effect() instanceof Buff.Effect.Invisible);
+        return effects.invisible(fighterId);
     }
 
     /** @return il était invisible */
     public boolean reveal(long fighterId) {
-        return buffs.getOrDefault(fighterId, new ArrayList<>())
-                .removeIf(buff -> buff.effect() instanceof Buff.Effect.Invisible);
+        return effects.reveal(fighterId);
     }
 
     /** Vie maximale perdue pour le reste du combat. */
@@ -714,17 +584,17 @@ public final class Fight {
     // ------------------------------------------------------------------ invocations
 
     public boolean isSummon(long fighterId) {
-        return summoners.containsKey(fighterId);
+        return summons.contains(fighterId);
     }
 
     /** Celui qui a invoqué ce combattant ; vide si ce n'est pas une invocation. */
     public Optional<Long> summonerOf(long fighterId) {
-        return Optional.ofNullable(summoners.get(fighterId));
+        return summons.summonerOf(fighterId);
     }
 
     /** Une invocation ne joue pas son tour (invocation statique). */
     public boolean playsTurns(long fighterId) {
-        return !staticSummons.contains(fighterId);
+        return !summons.isStatic(fighterId);
     }
 
     /** Identifiant libre pour un nouvel invoqué : sous tous les autres. */
@@ -736,9 +606,8 @@ public final class Fight {
      * Il peut encore invoquer une créature qui joue : une, plus ses bonus d'invocations.
      */
     public boolean canSummon(long casterId) {
-        long alive = summoners.entrySet().stream().filter(entry -> entry.getValue() == casterId)
-                .filter(entry -> !staticSummons.contains(entry.getKey()))
-                .filter(entry -> fighters.get(entry.getKey()).alive()).count();
+        long alive = summons.of(casterId).stream()
+                .filter(summonId -> !summons.isStatic(summonId) && fighters.get(summonId).alive()).count();
         return alive < 1 + bonus(casterId, Statistic.SUMMONS);
     }
 
@@ -748,10 +617,7 @@ public final class Fight {
             throw new IllegalArgumentException("Cannot summon " + summon.id() + " for " + summonerId);
         }
         fighters.put(summon.id(), summon);
-        summoners.put(summon.id(), summonerId);
-        if (!playing) {
-            staticSummons.add(summon.id());
-        }
+        summons.add(summon.id(), summonerId, playing);
         List<Long> sequence = new ArrayList<>(order);
         int position = sequence.indexOf(summonerId) + 1;
         sequence.add(position, summon.id());
@@ -767,12 +633,8 @@ public final class Fight {
      * @return les invoqués qui tombent
      */
     public List<Long> dropSummonsOf(long summonerId) {
-        List<Long> dropped = new ArrayList<>();
-        summoners.forEach((summonId, owner) -> {
-            if (owner == summonerId && fighters.get(summonId).alive()) {
-                dropped.add(summonId);
-            }
-        });
+        List<Long> dropped = new ArrayList<>(summons.of(summonerId).stream()
+                .filter(summonId -> fighters.get(summonId).alive()).toList());
         dropped.forEach(summonId -> {
             fighters.put(summonId, fighters.get(summonId).killed());
             fallen(summonId);
@@ -784,11 +646,11 @@ public final class Fight {
     // ------------------------------------------------------------------ pièges et glyphes
 
     public List<Mark> marks() {
-        return List.copyOf(marks);
+        return marks.all();
     }
 
     public void addMark(Mark mark) {
-        marks.add(Objects.requireNonNull(mark, "mark"));
+        marks.add(mark);
     }
 
     public void removeMark(Mark mark) {
@@ -797,12 +659,12 @@ public final class Fight {
 
     /** Le piège dans lequel ce combattant vient d'entrer. */
     public Optional<Mark> trapAt(int cellId) {
-        return marks.stream().filter(mark -> mark.trap() && mark.cells().contains(cellId)).findFirst();
+        return marks.trapAt(cellId);
     }
 
     /** Les glyphes qui couvrent cette cellule. */
     public List<Mark> glyphsAt(int cellId) {
-        return marks.stream().filter(mark -> !mark.trap() && mark.cells().contains(cellId)).toList();
+        return marks.glyphsAt(cellId);
     }
 
     /** Le trajet coupé à la première cellule piégée : on s'y arrête. */
@@ -817,23 +679,7 @@ public final class Fight {
 
     /** Les glyphes arrivés au bout depuis le dernier appel, à retirer de l'écran. */
     public List<Mark> takeExpiredMarks() {
-        List<Mark> taken = List.copyOf(expiredMarks);
-        expiredMarks.clear();
-        return taken;
-    }
-
-    private void expireMarksOf(long casterId) {
-        List<Mark> kept = new ArrayList<>();
-        for (Mark mark : marks) {
-            Mark next = mark.casterId() == casterId ? mark.elapsed() : mark;
-            if (next.expired()) {
-                expiredMarks.add(mark);
-            } else {
-                kept.add(next);
-            }
-        }
-        marks.clear();
-        marks.addAll(kept);
+        return marks.takeExpired();
     }
 
     /** Hors de combat d'un coup, quelle que soit sa vie. */
@@ -888,19 +734,17 @@ public final class Fight {
 
     /** Les effets qui durent sur ce combattant. */
     public List<Buff> buffs(long fighterId) {
-        return List.copyOf(buffs.getOrDefault(fighterId, List.of()));
+        return effects.of(fighterId);
     }
 
     /** Ce que son apprivoisement en cours ajoute, en pour cent, à ses chances de capture ; vide s'il n'apprivoise pas. */
     public OptionalInt taming(long fighterId) {
-        return buffs(fighterId).stream().map(Buff::effect).filter(Buff.Effect.Taming.class::isInstance)
-                .mapToInt(effect -> ((Buff.Effect.Taming) effect).percent()).max();
+        return effects.taming(fighterId);
     }
 
     /** Ce que sa capture d'âmes en cours ajoute, en pour cent, aux chances de sa pierre ; vide s'il ne capture pas. */
     public OptionalInt soulCapture(long fighterId) {
-        return buffs(fighterId).stream().map(Buff::effect).filter(Buff.Effect.SoulCapture.class::isInstance)
-                .mapToInt(effect -> ((Buff.Effect.SoulCapture) effect).percent()).max();
+        return effects.soulCapture(fighterId);
     }
 
     /**
@@ -919,9 +763,7 @@ public final class Fight {
 
     /** Somme des bonus et malus de ses effets sur cette valeur. */
     public int buffTotal(long fighterId, Statistic statistic) {
-        return buffs.getOrDefault(fighterId, List.of()).stream().map(Buff::effect)
-                .filter(effect -> effect instanceof Buff.Effect.Modifier modifier && modifier.statistic() == statistic)
-                .mapToInt(effect -> ((Buff.Effect.Modifier) effect).amount()).sum();
+        return effects.total(fighterId, statistic);
     }
 
     /**
@@ -929,9 +771,7 @@ public final class Fight {
      * combattants encore debout : à retirer de l'écran (états, invisibilité, apparence, PA et PM).
      */
     public List<EndedBuff> takeEndedBuffs() {
-        List<EndedBuff> taken = List.copyOf(endedBuffs);
-        endedBuffs.clear();
-        return taken;
+        return effects.takeEnded();
     }
 
     /**
@@ -948,9 +788,7 @@ public final class Fight {
 
     /** Les états dans lesquels est ce combattant. */
     public Set<Integer> states(long fighterId) {
-        return buffs.getOrDefault(fighterId, List.of()).stream().map(Buff::effect)
-                .filter(Buff.Effect.State.class::isInstance).map(effect -> ((Buff.Effect.State) effect).stateId())
-                .collect(Collectors.toUnmodifiableSet());
+        return effects.states(fighterId);
     }
 
     /**
@@ -965,7 +803,7 @@ public final class Fight {
         if (buff.effect() instanceof Buff.Effect.Modifier modifier) {
             modify(targetId, modifier.statistic(), modifier.amount());
         }
-        buffs.computeIfAbsent(targetId, id -> new ArrayList<>()).add(buff);
+        effects.add(targetId, buff);
     }
 
     /**
@@ -974,27 +812,12 @@ public final class Fight {
      * @return les effets retirés
      */
     public List<Buff> removeBuffs(long targetId) {
-        List<Buff> carried = buffs.remove(targetId);
-        if (carried == null) {
-            return List.of();
-        }
-        // Désenvoûter ne fait pas descendre de sa monture
-        List<Buff> removed = new ArrayList<>();
-        for (Buff buff : carried) {
-            if (isRidingState(buff)) {
-                buffs.computeIfAbsent(targetId, id -> new ArrayList<>()).add(buff);
-            } else {
-                removed.add(buff);
-            }
-        }
-        removed.forEach(buff -> revert(targetId, buff));
-        return List.copyOf(removed);
+        return effects.dispel(targetId);
     }
 
     /** @return le combattant était dans cet état */
     public boolean removeState(long targetId, int stateId) {
-        List<Buff> carried = buffs.getOrDefault(targetId, new ArrayList<>());
-        return carried.removeIf(buff -> buff.effect() instanceof Buff.Effect.State state && state.stateId() == stateId);
+        return effects.removeState(targetId, stateId);
     }
 
     /** Ce combattant passera son prochain tour. */
@@ -1013,50 +836,21 @@ public final class Fight {
         return skippingTurn.remove(fighterId);
     }
 
-    /** Fin du tour de ce combattant : ses effets perdent un tour, ceux qui arrivent à 0 s'en vont. */
-    private void expireBuffsOf(long fighterId) {
-        List<Buff> carried = buffs.get(fighterId);
-        if (carried == null) {
-            return;
-        }
-        List<Buff> kept = new ArrayList<>();
-        for (Buff buff : carried) {
-            Buff elapsed = buff.elapsed();
-            if (elapsed.expired()) {
-                revert(fighterId, buff);
-                ended(fighterId, buff, false);
-            } else {
-                kept.add(elapsed);
-            }
-        }
-        buffs.put(fighterId, kept);
-    }
-
     /**
      * Il vient de tomber : ses propres effets s'arrêtent, et ceux qu'il avait posés sur les autres aussi, comme en
      * 1.29 (un sacrifice, un vol de PA ou un poison cessent avec leur lanceur).
      */
     private void fallen(long fighterId) {
         fallenOrder.remove(Long.valueOf(fighterId));
-        if (!summoners.containsKey(fighterId)) {
+        if (!summons.contains(fighterId)) {
             fallenOrder.add(fighterId);
         }
-        buffs.remove(fighterId);
-        endedBuffs.removeIf(ended -> ended.fighterId() == fighterId);
-        buffs.forEach((carrierId, carried) -> carried.removeIf(buff -> {
-            boolean cast = buff.casterId() == fighterId;
-            if (cast) {
-                revert(carrierId, buff);
-                ended(carrierId, buff, true);
-            }
-            return cast;
-        }));
+        effects.fallen(fighterId);
     }
 
-    private void ended(long carrierId, Buff buff, boolean casterFell) {
-        if (fighters.get(carrierId) != null && fighters.get(carrierId).alive()) {
-            endedBuffs.add(new EndedBuff(carrierId, buff, casterFell));
-        }
+    private boolean standing(long fighterId) {
+        Fighter fighter = fighters.get(fighterId);
+        return fighter != null && fighter.alive();
     }
 
     private void revert(long fighterId, Buff buff) {
@@ -1137,7 +931,7 @@ public final class Fight {
     /** Les combattants debout de cette équipe, sans les invocations (elles ne gagnent pas un combat). */
     private Stream<Fighter> living(FightTeam team) {
         return fighters.values().stream().filter(fighter -> fighter.team() == team && fighter.alive()
-                && !summoners.containsKey(fighter.id()));
+                && !summons.contains(fighter.id()));
     }
 
     /** Le combattant debout sur la case ; un porté est caché par son porteur. */

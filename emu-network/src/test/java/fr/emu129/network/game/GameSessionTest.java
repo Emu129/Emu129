@@ -261,7 +261,8 @@ class GameSessionTest {
     }
 
     private GameSession session(RecordingSink target, Optional<PlayerCharacter> selectable, boolean mapExists) {
-        return new GameSession(target, new GameSettings(1, 1000, "Bienvenue !", "00ff00", Clock.systemUTC()), new GameUseCases(
+        return new GameSession(target, new GameSettings(1, 1000, "Bienvenue !", "00ff00", true,
+                Clock.systemUTC()), new GameUseCases(
                 ticket -> ticket.value().equals("good") ? Optional.of(ADMIN) : Optional.empty(),
                 accountId -> List.of(),
                 command -> creation,
@@ -1520,7 +1521,7 @@ class GameSessionTest {
         assertThat(sink.last()).as("GC is ignored before a character is selected").isEqualTo("ATK0");
 
         session.onMessage("AS9");
-        assertThat(sink.sent()).containsSubsequence("ASK|9|Archer|1|9|0|90|-1|-1|-1|", "Rx0", "ZS0",
+        assertThat(sink.sent()).containsSubsequence("ASK|9|Archer|1|9|0|90|-1|-1|-1|", "Ai1", "Rx0", "ZS0",
                 "cC+*#%!pi$:?^e", "SL161~1~b;169~1~c;164~1~d;", "Au0", "eL1|0", "AR6bk", "Ow0|1000", "FO+",
                 "Im189", "Im0153;***.***.***.214", "cs<font color='#00ff00'>Bienvenue !</font>", "ILS2000");
 

@@ -17,7 +17,6 @@ import fr.emu129.bootstrap.config.WorldDatabase;
 import fr.emu129.infrastructure.client.RssLoginNewsFeed;
 import fr.emu129.infrastructure.lang.LangFiles;
 import fr.emu129.infrastructure.lang.ServerIdentity;
-import fr.emu129.infrastructure.persistence.DropScope;
 import fr.emu129.infrastructure.persistence.JdbcBestiaryText;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
@@ -63,6 +62,6 @@ class LoginInfrastructureConfiguration {
                 Map.of(ItemStatisticsText.FILE, SingletonSupplier.of(
                         () -> ItemStatisticsText.write(templates.findAll())),
                         JdbcBestiaryText.FILE, SingletonSupplier.of(
-                                new JdbcBestiaryText(world.jdbc(), DropScope.of(properties.drops().allItems()))::write)));
+                                new JdbcBestiaryText(world.jdbc())::write)));
     }
 }

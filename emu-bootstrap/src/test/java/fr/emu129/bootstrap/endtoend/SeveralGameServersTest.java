@@ -98,6 +98,7 @@ class SeveralGameServersTest {
                 "--emu.servers[1].name=Rapide",
                 "--emu.servers[1].port=0",
                 "--emu.servers[1].rules.fights.experience-rate=3",
+                "--emu.servers[1].rules.drops.all-items=true",
                 "--emu.servers[1].rules.characters.start-level=60"));
         if (EndToEndTest.onPostgresql()) {
             String postgresql = System.getenv("EMU_TEST_POSTGRESQL_URL");
@@ -156,6 +157,21 @@ class SeveralGameServersTest {
                 GuildJourneyTest.foundGuildFromAnywhere(there);
                 assertThat(breadOnSale(there)).isEqualTo("EHL33|");
             }
+        }
+    }
+
+    /** EMU129-318 : le bestiaire est commun aux deux serveurs, chacun dit au client quels butins y montrer. */
+    @Test
+    void eachServerTellsWhichDropsTheBestiaryShows() throws Exception {
+        assertThat(dropsAnnouncedBy(classic, account("sobre"), "Sobre")).isEqualTo("Ai0");
+        assertThat(dropsAnnouncedBy(heroic, account("genereux"), "Genereux")).isEqualTo("Ai1");
+    }
+
+    private static String dropsAnnouncedBy(ConfigurableApplicationContext server, AccountId account, String name)
+            throws Exception {
+        try (FakeClient game = join(server, account)) {
+            game.send("AS" + created(game, name).split("\\|")[2].split(";")[0]);
+            return readUntilPrefix(game, "Ai");
         }
     }
 

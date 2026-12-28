@@ -16,6 +16,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * <p>BST[monstre] = {g1: "niveau,vie,PA,PM,initiative,cinq résistances (neutre, terre, feu, eau, air),esquive PA,esquive
  * PM", …, s1: "sort:niveau,…", …, d: "objet:pourcentage:seuil:maximum,…", a: "sous-zones", m: "cartes des groupes
  * fixes"} et BSD[objet] = "monstres qui le laissent".
+ *
+ * <p>Ce fichier est commun à tous les serveurs de jeu, qui n'ont pas tous le même réglage emu.drops.all-items. Les butins
+ * que ce mode ajoute y sont donc à part, dans e (même format que d) et BSE (même format que BSD) : le client les montre
+ * si le serveur de jeu l'annonce à l'entrée en jeu (message Ai).
  */
 public final class JdbcBestiaryText {
 
@@ -27,24 +31,18 @@ public final class JdbcBestiaryText {
     private static final String LIST = ",";
 
     private final JdbcTemplate jdbc;
-    private final DropScope dropScope;
 
     public JdbcBestiaryText(JdbcTemplate jdbc) {
-        this(jdbc, DropScope.PERMANENT);
-    }
-
-    /** @param dropScope butins qui comptent */
-    public JdbcBestiaryText(JdbcTemplate jdbc, DropScope dropScope) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
-        this.dropScope = Objects.requireNonNull(dropScope, "dropScope");
     }
 
     public String write() {
         Map<Integer, Map<String, StringJoiner>> monsters = new TreeMap<>();
         Map<Integer, StringJoiner> owners = new TreeMap<>();
+        Map<Integer, StringJoiner> addedOwners = new TreeMap<>();
         readGrades(monsters);
         readSpells(monsters);
-        readDrops(monsters, owners);
+        readDrops(monsters, owners, addedOwners);
         readPlaces(monsters);
         StringBuilder text = new StringBuilder("BST = new Object();\n");
         monsters.forEach((id, properties) -> {
@@ -52,9 +50,15 @@ public final class JdbcBestiaryText {
             properties.forEach((key, value) -> object.add(key + ": \"" + value + '"'));
             text.append("BST[").append(id).append("] = ").append(object).append(";\n");
         });
-        text.append("BSD = new Object();\n");
-        owners.forEach((id, value) -> text.append("BSD[").append(id).append("] = \"").append(value).append("\";\n"));
+        writeOwners(text, "BSD", owners);
+        writeOwners(text, "BSE", addedOwners);
         return text.toString();
+    }
+
+    private static void writeOwners(StringBuilder text, String variable, Map<Integer, StringJoiner> owners) {
+        text.append(variable).append(" = new Object();\n");
+        owners.forEach((id, value) -> text.append(variable).append('[').append(id).append("] = \"").append(value)
+                .append("\";\n"));
     }
 
     private void readGrades(Map<Integer, Map<String, StringJoiner>> monsters) {
@@ -79,15 +83,18 @@ public final class JdbcBestiaryText {
                 });
     }
 
-    private void readDrops(Map<Integer, Map<String, StringJoiner>> monsters, Map<Integer, StringJoiner> owners) {
+    private void readDrops(Map<Integer, Map<String, StringJoiner>> monsters, Map<Integer, StringJoiner> owners,
+                           Map<Integer, StringJoiner> addedOwners) {
         jdbc.query("""
-                SELECT monster_id, item_template_id, percent, threshold, max_per_fight
-                FROM monster_drops WHERE monster_id IN\040""" + MET + " AND " + dropScope.condition()
+                SELECT monster_id, item_template_id, percent, threshold, max_per_fight, availability
+                FROM monster_drops WHERE monster_id IN\040""" + MET + " AND " + DropScope.ALL_ITEMS.condition()
                 + " ORDER BY monster_id, percent DESC, item_template_id", row -> {
+            boolean permanent = row.getString("availability").equals(DropScope.PERMANENT.name());
             BigDecimal percent = row.getBigDecimal("percent").stripTrailingZeros();
-            list(monsters, row.getInt("monster_id"), "d").add(row.getInt("item_template_id") + ":"
+            list(monsters, row.getInt("monster_id"), permanent ? "d" : "e").add(row.getInt("item_template_id") + ":"
                     + percent.toPlainString() + ":" + row.getInt("threshold") + ":" + row.getInt("max_per_fight"));
-            owners.computeIfAbsent(row.getInt("item_template_id"), joiner()).add(row.getString("monster_id"));
+            (permanent ? owners : addedOwners).computeIfAbsent(row.getInt("item_template_id"), joiner())
+                    .add(row.getString("monster_id"));
         });
     }
 

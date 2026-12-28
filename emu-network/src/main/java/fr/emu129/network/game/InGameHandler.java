@@ -128,6 +128,7 @@ final class InGameHandler {
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
     void welcome() {
+        sink.send(new CharacterResponse.AllItemDrops(settings.allItemDrops()));
         mounts.welcome();
         allegiance.sendSpecialization();
         sink.send(new ChatResponse.ChannelsEnabled(

@@ -181,10 +181,13 @@ class SeparateLoginServerTest extends EndToEndTest {
         createAccount("rescape", 0);
         String token = issueToken("rescape");
         try (FakeClient game = play("rescape", token)) {
+            createCharacter(game, "Rescape|8|0|-1|-1|-1");
             servers.stop();
             assertThat(game.isClosedByServer()).isTrue();
             try (FakeClient login = connect("rescape", token)) {
                 assertThat(readUntilPrefix(login, "AH")).isEqualTo("AH4007;0;110;1");
+                login.send("Ax");
+                assertThat(readUntilPrefix(login, "AxK")).endsWith("|4007,1");
                 login.send("AX4007");
                 assertThat(readUntilPrefix(login, "AX")).isEqualTo("AXEd");
             }

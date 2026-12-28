@@ -15,10 +15,13 @@ public final class DeleteCharacterService implements DeleteCharacterUseCase {
 
     private final CharacterRepository characters;
     private final DomainEventPublisher events;
+    private final CharacterCounts counts;
 
-    public DeleteCharacterService(CharacterRepository characters, DomainEventPublisher events) {
+    public DeleteCharacterService(CharacterRepository characters, DomainEventPublisher events,
+                                  CharacterCounts counts) {
         this.characters = Objects.requireNonNull(characters, "characters");
         this.events = Objects.requireNonNull(events, "events");
+        this.counts = Objects.requireNonNull(counts, "counts");
     }
 
     @Override
@@ -34,6 +37,7 @@ public final class DeleteCharacterService implements DeleteCharacterUseCase {
             return new DeleteCharacterResult.WrongSecretAnswer();
         }
         characters.remove(character.id());
+        counts.refresh(command.account().id());
         events.publish(new CharacterDeleted(character));
         return new DeleteCharacterResult.Deleted();
     }

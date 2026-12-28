@@ -28,13 +28,15 @@ public final class CreateCharacterService implements CreateCharacterUseCase {
     private final DomainEventPublisher events;
     private final CharacterRules rules;
     private final ExperienceRepository experience;
+    private final CharacterCounts counts;
 
     public CreateCharacterService(CharacterRepository characters, DomainEventPublisher events, CharacterRules rules,
-                                  ExperienceRepository experience) {
+                                  ExperienceRepository experience, CharacterCounts counts) {
         this.characters = Objects.requireNonNull(characters, "characters");
         this.events = Objects.requireNonNull(events, "events");
         this.rules = Objects.requireNonNull(rules, "rules");
         this.experience = Objects.requireNonNull(experience, "experience");
+        this.counts = Objects.requireNonNull(counts, "counts");
     }
 
     /** Synchronisé : deux créations simultanées ne doivent pas obtenir le même nom. */
@@ -68,6 +70,7 @@ public final class CreateCharacterService implements CreateCharacterUseCase {
         PlayerCharacter created = characters.add(new CharacterDraft(command.accountId(), name.get(), breed.get(),
                 gender.get(), start.level(), Progress.startingAt(start.level(), experience.load()), colors,
                 start.kamas(), start.position()));
+        counts.refresh(command.accountId());
         events.publish(new CharacterCreated(created));
         return new CreateCharacterResult.Created(created);
     }

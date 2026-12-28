@@ -4,6 +4,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -89,6 +90,15 @@ public final class JdbcCharacterRepository implements CharacterRepository {
                 .param(accountId.value())
                 .query(Integer.class)
                 .single();
+    }
+
+    @Override
+    public Map<AccountId, Integer> countByAccounts() {
+        Map<AccountId, Integer> counts = new HashMap<>();
+        jdbc.sql("SELECT account_id, COUNT(*) AS characters FROM characters GROUP BY account_id").query(row -> {
+            counts.put(new AccountId(row.getLong("account_id")), row.getInt("characters"));
+        });
+        return counts;
     }
 
     @Override

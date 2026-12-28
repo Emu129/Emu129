@@ -2,9 +2,12 @@ package fr.emu129.application.service.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryCharacterCountStore;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.port.in.character.CreateCharacterCommand;
@@ -30,8 +33,10 @@ class CreateCharacterServiceTest {
 
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final RecordingEventPublisher events = new RecordingEventPublisher();
+    private final InMemoryCharacterCountStore counts = new InMemoryCharacterCountStore();
     private final CreateCharacterService service =
-            new CreateCharacterService(characters, events, new CharacterRules(START, 2), new FixedExperience());
+            new CreateCharacterService(characters, events, new CharacterRules(START, 2), new FixedExperience(),
+                    new CharacterCounts(4007, characters, counts));
 
     private CreateCharacterResult create(AccountId account, String name, int breedId) {
         return service.createCharacter(new CreateCharacterCommand(account, name, breedId, 1, 0xFF0000, -1, 0xFF));
@@ -64,6 +69,7 @@ class CreateCharacterServiceTest {
         create(ACCOUNT, "Alpha", 1);
         create(ACCOUNT, "Beta", 1);
         assertThat(create(ACCOUNT, "Gamma", 1)).isInstanceOf(CreateCharacterResult.AccountFull.class);
+        assertThat(counts.findByAccount(ACCOUNT)).isEqualTo(Map.of(4007, 2));
     }
 
     @Test

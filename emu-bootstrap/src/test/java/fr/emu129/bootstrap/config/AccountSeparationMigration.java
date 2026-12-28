@@ -86,6 +86,17 @@ abstract class AccountSeparationMigration {
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM bank_kamas", Integer.class)).isOne();
     }
 
+    /** V57 : le serveur de connexion connaît les personnages avant le premier démarrage du jeu. */
+    @Test
+    void countsTheCharactersOfEachAccount() {
+        jdbc.update("INSERT INTO characters (account_id, name, breed, gender, level, map_id, cell_id) "
+                + "VALUES (1, 'Seconde', 8, 1, 1, 7411, 311)");
+        migrateTo("latest");
+
+        assertThat(jdbc.queryForList("SELECT account_id || ':' || characters FROM character_counts "
+                + "WHERE server_id = 4007 ORDER BY account_id", String.class)).containsExactly("1:2", "2:1");
+    }
+
     @Test
     void acceptsAccountsStoredElsewhere() {
         migrateTo("latest");

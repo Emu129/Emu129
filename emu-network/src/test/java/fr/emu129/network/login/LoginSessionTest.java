@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.port.in.account.AuthenticationResult;
 import fr.emu129.application.port.in.account.LoginTokenUseCase;
+import fr.emu129.application.port.out.CharacterCountStore;
 import fr.emu129.application.port.out.GameServerLink;
 import fr.emu129.application.port.out.GameServers;
 import fr.emu129.application.port.out.LoginToken;
@@ -37,7 +38,7 @@ class LoginSessionTest {
             (username, password) -> username.equals("admin") && password.equals("secret")
                     ? new AuthenticationResult.Authenticated(ADMIN)
                     : new AuthenticationResult.InvalidCredentials(),
-            loginTokens);
+            loginTokens, new FakeCharacterCounts(Map.of(1, 2, 7, 3, 99, 5)));
     private final LoginSession session = newSession(sink);
 
     private ConnectionKey key;
@@ -74,6 +75,25 @@ class LoginSessionTest {
         @Override
         public void consumeLoginToken(String token) {
             throw new UnsupportedOperationException("The game keeps its token");
+        }
+    }
+
+    /** Ce que les serveurs de jeu ont enregistré pour le compte admin. */
+    private record FakeCharacterCounts(Map<Integer, Integer> counts) implements CharacterCountStore {
+
+        @Override
+        public Map<Integer, Integer> findByAccount(AccountId accountId) {
+            return accountId.equals(ADMIN.id()) ? counts : Map.of();
+        }
+
+        @Override
+        public void update(int serverId, AccountId accountId, int characters) {
+            throw new UnsupportedOperationException("Written by the game servers");
+        }
+
+        @Override
+        public void replaceAll(int serverId, Map<AccountId, Integer> characters) {
+            throw new UnsupportedOperationException("Written by the game servers");
         }
     }
 
@@ -130,13 +150,13 @@ class LoginSessionTest {
         links.put(7, stopped);
         gameServers = new GameServers(links);
         second.listenOn(5556);
-        second.withoutCharacters();
         LoginSession choosing = newSession(sink);
 
         logIn(choosing, sink);
         assertThat(sink.sent()).contains("AH22;1;110;1|1;1;110;1|7;0;110;1");
         choosing.onMessage("Ax");
-        assertThat(sink.last()).isEqualTo("AxK1000|1,2");
+        // le serveur 7 est éteint, le 99 n'est plus déclaré
+        assertThat(sink.last()).isEqualTo("AxK1000|1,2|7,3");
         choosing.onMessage("AX22");
         assertThat(sink.last()).isEqualTo("AYK127.0.0.1:5556;ticket");
         choosing.onMessage("AX7");

@@ -3,6 +3,8 @@ package fr.emu129.network.game;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -20,15 +22,20 @@ import fr.emu129.domain.guild.GuildEmblem;
 import fr.emu129.domain.guild.GuildId;
 import fr.emu129.domain.guild.GuildMember;
 import fr.emu129.domain.guild.GuildName;
+import fr.emu129.domain.guild.GuildRights;
 import fr.emu129.domain.guild.GuildText;
 import fr.emu129.network.transport.RecordingSink;
 import fr.emu129.protocol.incoming.GameRequest.GuildRequest;
+import fr.emu129.protocol.incoming.GameRequest.GuildTravelRequest;
 
 class GuildHandlerTest {
 
     private static final CharacterId ID = new CharacterId(7);
 
     private final RecordingSink sink = new RecordingSink();
+    private final List<String> calls = new ArrayList<>();
+    private final FakeGuildParks parks = new FakeGuildParks();
+    private final FakeGuildHouses houses = new FakeGuildHouses();
     private boolean valid = true;
     private NoGuilds.Creation creation = NoGuilds.Creation.CREATED;
     private NoGuilds.Invitation invitation = NoGuilds.Invitation.SENT;
@@ -58,8 +65,63 @@ class GuildHandlerTest {
         public Departure dismiss(CharacterId authorId, String memberName) {
             return new Departure(outcome, "Bou-Tal", memberName);
         }
-    }, new TaxCollectorHandler(sink, new NoTaxCollectors(), ID), new FakeGuildParks(),
-            new FakeGuildHouses(), ID);
+
+        @Override
+        public void cancelCreation(CharacterId characterId) {
+            calls.add("cancel " + characterId.value());
+        }
+
+        @Override
+        public void acceptInvitation(CharacterId invitedId) {
+            calls.add("accept " + invitedId.value());
+        }
+
+        @Override
+        public void refuseInvitation(CharacterId characterId) {
+            calls.add("refuse " + characterId.value());
+        }
+
+        @Override
+        public void changeMember(CharacterId authorId, CharacterId memberId, int rank, int experiencePercent,
+                                 GuildRights rights) {
+            calls.add("member " + authorId.value() + " " + memberId.value() + " " + rank + " " + experiencePercent
+                    + " " + rights.equals(GuildRights.granted(3)));
+        }
+
+        @Override
+        public boolean writeNote(CharacterId authorId, String text) {
+            calls.add("note " + authorId.value() + " " + text);
+            return true;
+        }
+
+        @Override
+        public boolean writeInformation(CharacterId authorId, String text) {
+            calls.add("information " + authorId.value() + " " + text);
+            return true;
+        }
+
+        @Override
+        public void renameRanks(CharacterId authorId, Map<Integer, String> names) {
+            calls.add("ranks " + authorId.value() + " " + names);
+        }
+
+        @Override
+        public void resetRankNames(CharacterId authorId) {
+            calls.add("reset ranks " + authorId.value());
+        }
+
+        @Override
+        public boolean improve(CharacterId authorId, GuildCharacteristic characteristic) {
+            calls.add("improve " + authorId.value() + " " + characteristic);
+            return true;
+        }
+
+        @Override
+        public boolean improveSpell(CharacterId authorId, int spellId) {
+            calls.add("spell " + authorId.value() + " " + spellId);
+            return true;
+        }
+    }, new TaxCollectorHandler(sink, new NoTaxCollectors(), ID), parks, houses, ID);
 
     @Test
     void aSelectedCharacterLearnsHisGuildAndItsRanks() {
@@ -115,6 +177,54 @@ class GuildHandlerTest {
         handler.handle(new GuildRequest.Dismissal("Compere"));
 
         assertThat(sink.sent()).containsExactly(message);
+    }
+
+    @Test
+    void invitationsAndTheCreationWindowReachTheGuilds() {
+        handler.handle(new GuildRequest.CreationCancel());
+        handler.handle(new GuildRequest.Accept());
+        handler.handle(new GuildRequest.Refuse());
+
+        assertThat(calls).containsExactly("cancel 7", "accept 7", "refuse 7");
+        assertThat(sink.sent()).containsExactly("gV");
+    }
+
+    @Test
+    void theLeaderManagesMembersAndRanks() {
+        handler.handle(new GuildRequest.MemberProfile(12, 2, 15, 3));
+        handler.handle(new GuildRequest.RankNamesEdition(Map.of(2, "Bouclier")));
+        handler.handle(new GuildRequest.RankNamesReset());
+
+        assertThat(calls).containsExactly("member 7 12 2 15 true", "ranks 7 {2=Bouclier}", "reset ranks 7");
+        assertThat(sink.sent()).isEmpty();
+    }
+
+    @Test
+    void anEditedTextIsShownBackInItsTab() {
+        handler.handle(new GuildRequest.NoteEdition("Ce soir"));
+        handler.handle(new GuildRequest.InformationEdition("Bienvenue"));
+
+        assertThat(calls).containsExactly("note 7 Ce soir", "information 7 Bienvenue");
+        assertThat(sink.sent()).containsExactly("gIG1|11|100|0|200|5|Bou-Tal|Ce soir | donjon", "gII0||");
+    }
+
+    @Test
+    void anImprovementRefreshesTheBoosts() {
+        handler.handle(new GuildRequest.Improvement('o'));
+        handler.handle(new GuildRequest.Improvement('?'));
+        handler.handle(new GuildRequest.SpellImprovement(451));
+
+        assertThat(calls).containsExactly("improve 7 PODS", "spell 7 451");
+        assertThat(sink.sent()).hasSize(3).allMatch(message -> message.startsWith("gIB1100|11|1020|"));
+    }
+
+    @Test
+    void travelsGoToTheParksAndTheHousesOfTheGuild() {
+        handler.handle(new GuildTravelRequest.ToMountPark(7411));
+        handler.handle(new GuildTravelRequest.ToHouse(68));
+
+        assertThat(parks.calls).containsExactly("travel 7411");
+        assertThat(houses.calls).containsExactly("travel 68");
     }
 
     @Test

@@ -527,6 +527,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   vainqueur jusqu'à Otomaï, qui le reprend contre des kamas et de l'expérience. Au donjon des Forgerons, le Coffre au trésor
   ne donne plus rien : sa défaite mène à une salle où l'on ouvre un coffre parmi quatre. Estimés : cartes, récompenses et
   contenu des coffres. Pas repris : les groupes d'archimonstres de l'assistant d'Otomaï, que rien ne décrit.
+- Halouine (V152 et V153) : du 20 octobre au 3 novembre, sept monstres maudits remplacent ceux de leurs sous-zones
+  (`event_monsters`). Qui en vainc un sans porter la Tête de Citwouille prend son allure pendant trois combats, ou jusqu'à ce
+  qu'il batte un autre joueur (`monster_curses`). Le Jack'O Lent et Terne, seul de son espèce, n'affronte que les maudits et
+  reparaît dix minutes après sa défaite (`event_wanderers`). Un masque posé sur une coiffe attire parfois un cadeau et s'use en
+  trente combats (`event_masks`). Les dates se règlent (`emu.events.halloween`). Estimés : les dates, le contenu des
+  cadeaux, la chance d'en trouver, la force des monstres et celle du Jack'O Lent et Terne.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
   Pour en ajouter une dans le code : `ChatCommandService.register`, en disant qui peut l'utiliser.
@@ -618,6 +624,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `HONOUR <points> [personnage]` / `DISGRACE <points> [personnage]` | fixer l'honneur (0 à 18000, il fait le grade) ou le déshonneur (0 à 500) d'un personnage qui a un camp |
 | `PRISM INFO` / `PRISM GIVE <BONTA\|BRAKMAR\|NEUTRAL>` | à qui est la zone de conquête où l'on se trouve, ou la donner à un camp sans combat (un village n'est jamais neutre) |
 | `PRISM UNPROTECT` / `PRISM GATES` | lever l'heure de protection de son prisme, ou ouvrir les portes de son village |
+| `EVENT LIST` / `EVENT <événement> <ON\|OFF\|AUTO>` | les événements de l'année et la carte de leur monstre unique ; en lancer ou en couper un jusqu'au prochain démarrage, ou lui rendre ses dates |
 | `HUNT INFO` / `HUNT RESET` `[personnage]` | qui un personnage chasse, ou oublier ses contrats : il peut en relancer un tout de suite, sur les mêmes joueurs |
 | `ALIGNLEVEL <niveau> [personnage]` / `SPECIALIZATION <numéro> [personnage]` | fixer son niveau d'alignement (0 à 100) ou sa place dans son camp (numéro du client, ex. 2 à 6 : Coeur Vaillant) |
 | `ACHIEVEMENTS [personnage]` | ses succès : nombre, points et récompenses à réclamer |
@@ -916,7 +923,7 @@ emu:
 - `emu.server.name` reste le nom commun, dans les textes du client (« Compte Alaxar ») et les news. Un serveur sans `name` le
   porte aussi.
 - `rules` accepte les mêmes noms que sous `emu` : `characters`, `fights`, `drops`, `jobs`, `guilds`, `archmonsters`,
-  `zaaps`, `plugins` et `game.welcome-message` / `welcome-color`. Ce qui n'y est pas vient des réglages généraux.
+  `zaaps`, `events`, `plugins` et `game.welcome-message` / `welcome-color`. Ce qui n'y est pas vient des réglages généraux.
 - Rien ne démarre si deux serveurs ont le même identifiant, le même port ou la même sauvegarde, ou si une règle est mal
   écrite.
 - Personnages, banques, amis, guildes et ventes sont propres à chaque serveur ; les comptes sont communs.

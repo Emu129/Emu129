@@ -30,9 +30,9 @@ class HalloweenJourneyTest extends QuestPlaythroughTest {
                 assertThat(speciesOn(player, GOBBALL_FIELD)).contains(CURSED_GOBBALL).doesNotContain(GOBBALL);
 
                 defeat(player, CURSED_GOBBALL);
-                assertThat(database("test.db").queryForMap("SELECT slot, quantity FROM character_items "
+                assertThat(database("test.db").queryForMap("SELECT position, quantity FROM character_items "
                         + "WHERE character_id = ? AND template_id = ?", player.id(), GOBBALL_CURSE))
-                        .containsEntry("slot", TRANSFORMATION_SLOT).containsEntry("quantity", 1);
+                        .containsEntry("position", TRANSFORMATION_SLOT).containsEntry("quantity", 1);
                 int sprite = world.queryForObject("SELECT gfx_id FROM monsters WHERE id = ?", Integer.class,
                         CURSED_GOBBALL);
                 assertThat(goTo(player, GOBBALL_FIELD, TestPlayer.PLAYER_CELL)).as("seen as a gobball")
@@ -52,7 +52,7 @@ class HalloweenJourneyTest extends QuestPlaythroughTest {
             long mask = database("test.db").queryForObject("SELECT id FROM character_items WHERE character_id = ? "
                     + "AND template_id = ?", Long.class, player.id(), GOBBALL_MASK);
             player.client().send("OU" + mask + '|');
-            assertThat(readUntilPrefix(player.client(), "OCO")).as("30 / 30").contains("865#0#1e#1e");
+            assertThat(readUntilPrefix(player.client(), "OCK")).as("30 / 30").contains("865#0#1e#1e");
 
             defeat(player, GOBBALL);
             assertThat(carried(player, GOBBALL_MASK)).as("on the hat").isZero();

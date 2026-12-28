@@ -344,6 +344,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Alignements : Amayiro (milice de Bonta) et Oto Mustam (milice de Brâkmar) recrutent un neutre contre dix armes de
   boisaille. Un citoyen repart au niveau d'alignement 1, sans honneur, ailes déployées. Il agresse les ennemis et les
   neutres sur les cartes qui le permettent ; pendant le placement, d'autres joueurs peuvent aider l'un ou l'autre camp.
+  Hors des terres de Bonta et de Brâkmar, un Chevalier de la force de l'agresseur (niveaux 50 à 200) défend le neutre.
   Battre un ennemi aux ailes déployées rapporte de l'honneur (plus il est fort, plus il rapporte ; rien au-delà de
   vingt niveaux d'écart) et rachète un point de déshonneur ; le vaincu perd 5 % du sien, 50 points au moins. L'honneur
   fait le grade, de 1 à 10. Agresser un neutre ou un ennemi aux ailes rangées coûte un point de déshonneur, qui ferme peu

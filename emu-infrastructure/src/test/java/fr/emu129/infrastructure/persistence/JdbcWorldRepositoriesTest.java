@@ -707,6 +707,15 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void theKnightIsReadyToFightAtEveryLevel() {
+        assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(394))
+                .extracting(MonsterGradeStats::level, MonsterGradeStats::life, MonsterGradeStats::actionPoints,
+                        grade -> grade.spells().size())
+                .containsExactly(tuple(50, 300, 5, 4), tuple(80, 675, 6, 4), tuple(110, 1050, 7, 4),
+                        tuple(140, 1425, 8, 4), tuple(170, 1800, 9, 4), tuple(200, 2175, 10, 4));
+    }
+
+    @Test
     void questItemsFallOnlyWhereAndWhenTheyAreNeeded() {
         JdbcCombatDataRepository combat = new JdbcCombatDataRepository(jdbc);
         // La cuisse que demande Unterix, dans le combat qu'il lance.

@@ -400,6 +400,20 @@ class GameSessionTest {
                                           String note) {
                         notes.add(kind + " " + accountNickname + " " + note);
                     }
+
+                    @Override
+                    public void announceArrival(CharacterId characterId) {
+                    }
+
+                    @Override
+                    public boolean wantsFriendAlerts(AccountId accountId) {
+                        return true;
+                    }
+
+                    @Override
+                    public void changeFriendAlerts(CharacterId characterId, boolean wanted) {
+                        notes.add("alerts " + wanted);
+                    }
                 },
                 new ExpressUseCase() {
                     @Override

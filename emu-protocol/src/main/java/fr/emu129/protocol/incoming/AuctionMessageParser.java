@@ -35,8 +35,11 @@ final class AuctionMessageParser {
     private static ClientMessage numbers(String raw, String body,
                                          BiFunction<Integer, Integer, ClientMessage> request) {
         String[] fields = body.split("\\|");
+        if (fields.length < 2) {
+            return new ClientMessage.Malformed(raw, "expected type|template");
+        }
         Optional<Integer> first = Numbers.parseInt(fields[0]);
-        Optional<Integer> second = fields.length < 2 ? Optional.empty() : Numbers.parseInt(fields[1]);
+        Optional<Integer> second = Numbers.parseInt(fields[1]);
         return first.isPresent() && second.isPresent() ? request.apply(first.get(), second.get())
                 : new ClientMessage.Malformed(raw, "expected type|template");
     }

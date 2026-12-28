@@ -206,6 +206,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `emu.jobs.forgemagic-rate` multiplie les chances des runes (1 par défaut). Une rune de signature
   inscrit « Modifié par » si la tentative réussit.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
+- Un ami qui entre en jeu est annoncé, sauf si on a coupé l'avertissement (retenu par compte).
+- Une annonce toutes les 30 s dans les canaux commerce et recrutement, et jamais deux fois de suite le même message ; les
+  maîtres du jeu en sont dispensés (`FloodGuard`).
 - **Attitudes à apprendre** (table `character_emotes`, V41 de la sauvegarde) : un nouveau personnage ne sait que
   s'asseoir ; ceux d'avant gardent leurs vingt attitudes. Les autres viennent des socles rouges des grottes
   (`emote_plinths`), des parchemins « Vent de panique » et « Pointer du doigt », de PNJ (`dialog_question_emotes` :
@@ -389,6 +392,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   poubelle, tonneau, tombe, rocher, tabouret, souche ou plante, remouflage qui révèle toute la carte. Les potions d'agression
   font attaquer d'office l'ennemi qui passe à 2 à 6 cases selon leur rang (portée déduite, dans `item_use_actions`). Toutes
   les transformations, sauf `MORPH`, cessent au premier combat. Les dessins 9900 à 9907 sont dans notre client.
+- **Prisons** (V131, sauvegarde V53) : qui perd une agression dans la cité ennemie ou dans un village qu'elle tient, ou
+  échoue contre un prisme ennemi, est enfermé dans la prison de cette cité avec son papier de détention. Le gardien
+  (Essacarf à Bonta, Pritt Ganslante à Brâkmar) le laisse sortir après une peine de 2 minutes à 1 h 20 selon son grade, ou
+  contre 1 000 à 128 000 kamas (`prison_sentences`). Aux grades 9 et 10, seul un compatriote le délivre, en entrant dans la
+  prison (geste déduit) ; il y délivre alors tous les siens. La peine court aussi hors ligne.
 - **Traques** : la fenêtre d'alignement (« Lancer une traque ») ou un membre de la famille Sacre (Thomas à Bonta, Emma à
   Brâkmar) donne à un citoyen de niveau 50, ailes déployées, une cible de l'autre cité en jeu, ailes déployées, à vingt
   niveaux au plus. La cible trouvée est réservée une minute (« accepter » dans le tchat) ; sans cible, la recherche continue. Dix

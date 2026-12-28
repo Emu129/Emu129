@@ -2,6 +2,7 @@ package fr.emu129.application.port.in.social;
 
 import java.util.List;
 
+import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.social.ContactKind;
 
@@ -20,4 +21,12 @@ public interface ManageContactsUseCase {
 
     /** Garde ce que le joueur a noté sur ce compte ; rien s'il n'est pas dans la liste. */
     void writeNote(CharacterId characterId, ContactKind kind, String accountNickname, String note);
+
+    /** Ce joueur vient d'entrer en jeu : ceux qui l'ont pour ami l'apprennent, s'ils le veulent. */
+    void announceArrival(CharacterId characterId);
+
+    boolean wantsFriendAlerts(AccountId accountId);
+
+    /** Ce joueur veut, ou non, être prévenu quand un ami se connecte. */
+    void changeFriendAlerts(CharacterId characterId, boolean wanted);
 }

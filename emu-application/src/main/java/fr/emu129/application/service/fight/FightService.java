@@ -136,6 +136,7 @@ public final class FightService implements FightUseCase {
     private final TeamOptions teamOptions;
     private final Knights knights;
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
+    private volatile Captures captures = (fight, loser, sentTo) -> sentTo;
     private volatile TrialSource trialSource = (monsterId, players) -> Map.of();
     private final List<Consumer<CharacterId>> participationListeners = new CopyOnWriteArrayList<>();
     private final MonsterAi monsterAi = new MonsterAi();
@@ -279,6 +280,11 @@ public final class FightService implements FightUseCase {
     /** La zone du combat change ce que gagne chaque vainqueur, selon le camp qui la tient. */
     public void enrichWith(ZoneBonus bonus) {
         spoils.enrichWith(bonus);
+    }
+
+    /** Des vaincus peuvent finir ailleurs qu'à leur point de sauvegarde. */
+    public void holdLosersWith(Captures captors) {
+        this.captures = Objects.requireNonNull(captors, "captors");
     }
 
     /** Une agression règle les contrats de traque entre les deux équipes. */
@@ -694,6 +700,7 @@ public final class FightService implements FightUseCase {
             Fighter fighter = running.fight().fighter(characterId.value()).orElseThrow();
             player.get().connection().notify(new GameNotification.FightJoined(fighter.team(),
                     running.fight().places(), 0, running.fight().type()));
+            notifyPlayers(running, new GameNotification.FighterBack(nameOf(fighter)));
         });
         return rejoined[0];
     }
@@ -783,12 +790,16 @@ public final class FightService implements FightUseCase {
             }
         }
         if (running.disconnected(fighter.id())) {
-            if (running.missTurn(fighter.id()) > MAX_MISSED_TURNS) {
+            int turnsLeft = MAX_MISSED_TURNS - running.missTurn(fighter.id());
+            if (turnsLeft < 0) {
                 fight.kill(fighter.id());
                 fight.forbidRevival(fighter.id());
                 notifyPlayers(running, new GameNotification.FighterAbandoned(fighter.id(), nameOf(fighter)));
                 afterAction(running, fighter.id(), false);
             } else {
+                if (turnsLeft > 0) {
+                    notifyPlayers(running, new GameNotification.FighterStillAway(nameOf(fighter), turnsLeft));
+                }
                 endTurn(running);
             }
             return;
@@ -1174,8 +1185,8 @@ public final class FightService implements FightUseCase {
         prismSieges.concede(running, fighter);
         fightLost(running.fight(), characterId);
         fightFought(running.fight(), characterId);
-        MapPosition sentTo = fight.type() == FightType.CHALLENGE ? defeats.sendBack(characterId)
-                : defeats.suffer(characterId);
+        MapPosition sentTo = captures.hold(fight, fighter, fight.type() == FightType.CHALLENGE
+                ? defeats.sendBack(characterId) : defeats.suffer(characterId));
         presence.find(characterId).ifPresentOrElse(player -> {
             player.connection().notify(new GameNotification.FightLeft());
             rejoinMap(player, fighter, Optional.of(sentTo), true);
@@ -1462,7 +1473,8 @@ public final class FightService implements FightUseCase {
         if (lost && keepsLife) {
             // Défaite (ou fuite) : de l'énergie perdue, puis le point de sauvegarde ou la tombe.
             fightLost(fight, id);
-            MapPosition sentTo = defeats.suffer(id, winner.isPresent() ? running.extraEnergyLoss() : 0);
+            MapPosition sentTo = captures.hold(fight, fighter,
+                    defeats.suffer(id, winner.isPresent() ? running.extraEnergyLoss() : 0));
             presence.find(id).ifPresentOrElse(
                     player -> rejoinMap(player, fighter, Optional.of(sentTo), true),
                     () -> keepLife(id, fighter));

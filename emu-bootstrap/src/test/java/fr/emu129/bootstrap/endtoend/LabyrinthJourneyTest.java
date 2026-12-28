@@ -56,10 +56,8 @@ class LabyrinthJourneyTest extends QuestPlaythroughTest {
             assertThat(readUntilPrefix(thesee.client(), "GDC443;aaG")).isNotEmpty();
             assertThat(passes(thesee, 9572, 443, 457)).as("opened by the lever").isTrue();
 
-            defeatGuardian(thesee, MOMINOTOR);
-            defeatGuardian(thesee, DEMINOBOULE);
-            assertThat(carried(thesee, MOMINOTOR_RELIC)).isEqualTo(1);
-            assertThat(carried(thesee, DEMINOBOULE_RELIC)).isEqualTo(1);
+            defeatGuardian(thesee, MOMINOTOR, MOMINOTOR_RELIC);
+            defeatGuardian(thesee, DEMINOBOULE, DEMINOBOULE_RELIC);
 
             goTo(thesee, 9576, stepBefore(441, 455));
             goTo(ariane, 9571, stepBefore(428, 442));
@@ -193,12 +191,14 @@ class LabyrinthJourneyTest extends QuestPlaythroughTest {
     }
 
     /** Cherche ce gardien dans les salles qui entourent le centre et le vainc. */
-    private void defeatGuardian(TestPlayer player, int guardian) throws Exception {
+    private void defeatGuardian(TestPlayer player, int guardian, int relic) throws Exception {
         for (int room : List.of(9575, 9576, 9577, 9556, 9561, 9562, 9563)) {
             List<String> arrival = goTo(player, room, 238);
             for (String[] group : groupsIn(arrival)) {
                 if (List.of(group[4].split(",")).contains(String.valueOf(guardian))) {
-                    attack(player, room, Integer.parseInt(group[0].substring(1)));
+                    List<String> fight = attack(player, room, Integer.parseInt(group[0].substring(1)));
+                    assertThat(carried(player, relic)).as("relic of %s, seen in room %s as %s, after the fight %s",
+                            guardian, room, String.join(";", group), fight).isEqualTo(1);
                     return;
                 }
             }

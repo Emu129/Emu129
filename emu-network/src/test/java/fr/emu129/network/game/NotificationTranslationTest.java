@@ -120,8 +120,11 @@ class NotificationTranslationTest {
                 sends(new GameNotification.ChallengeAnswered(7, 8, false),
                         new InGameResponse.ChallengeAnswered(7, 8, false)),
                 sends(new GameNotification.PlayerAggressed(7, 8), new InGameResponse.PlayerAggressed(7, 8)),
-                sends(new GameNotification.FighterDisconnected(7, "Absent", 20), new ChatResponse.ServerNotice(
-                        "Absent s'est déconnecté : il a 20 tours pour revenir.", NOTICE_COLOR)),
+                sends(new GameNotification.FighterDisconnected(7, "Absent", 20),
+                        new ChatResponse.InfoMessage("1182", "Absent~20")),
+                sends(new GameNotification.FighterStillAway("Absent", 19),
+                        new ChatResponse.InfoMessage("0162", "Absent~19")),
+                sends(new GameNotification.FighterBack("Absent"), new ChatResponse.InfoMessage("1184", "Absent")),
                 sends(new GameNotification.FighterAbandoned(7, "Absent"), new InGameResponse.FighterDied(7, 7),
                         new ChatResponse.ServerNotice("Absent n'est pas revenu à temps.", NOTICE_COLOR)));
     }

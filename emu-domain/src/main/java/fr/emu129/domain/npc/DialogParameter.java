@@ -7,5 +7,8 @@ public enum DialogParameter {
     PLAYER_NAME,
 
     /** Prix d'une consultation du coffre en banque : un kama par objet différent qu'il contient. */
-    BANK_COST
+    BANK_COST,
+
+    /** Kamas que contient la cagnotte mise en jeu par l'une des réponses. */
+    JACKPOT
 }

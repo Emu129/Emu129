@@ -21,6 +21,8 @@ import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.DialogPassage;
+import fr.emu129.domain.npc.Jackpot;
+import fr.emu129.domain.npc.Minigame;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
@@ -198,6 +200,11 @@ public final class JdbcNpcRepository implements NpcRepository {
         actions.addAll(jdbc.query("SELECT one_in, prize, lost_question_id FROM dialog_answer_gambles WHERE answer_id = ?",
                 (row, rowNumber) -> new AnswerAction.Gamble(row.getInt("one_in"), row.getLong("prize"),
                         row.getInt("lost_question_id")), id));
+        findMinigame(id).map(AnswerAction.PlayMinigame::new).ifPresent(actions::add);
+        actions.addAll(jdbc.query("SELECT * FROM dialog_answer_jackpots WHERE answer_id = ?",
+                (row, rowNumber) -> new AnswerAction.SpinWheel(new Jackpot(id, row.getInt("one_in"),
+                        row.getInt("lost_scenario_id"), row.getInt("won_scenario_id"), row.getLong("start_kamas"),
+                        row.getLong("increase"), row.getInt("final_cell_id"))), id));
         actions.addAll(jdbc.query("SELECT service FROM dialog_answer_services WHERE answer_id = ?",
                 (row, rowNumber) -> switch (row.getString("service")) {
                     case "OPEN_BANK" -> new AnswerAction.OpenBank();
@@ -224,6 +231,25 @@ public final class JdbcNpcRepository implements NpcRepository {
                 },
                 id));
         return actions.isEmpty() ? Optional.empty() : Optional.of(new NpcAnswer(id, actions));
+    }
+
+    private Optional<Minigame> findMinigame(int answerId) {
+        List<Minigame.Prize> prizes = jdbc.query("""
+                SELECT outcome, item_template_id, quantity FROM dialog_answer_minigame_prizes
+                WHERE answer_id = ? ORDER BY outcome, item_template_id""",
+                (row, rowNumber) -> new Minigame.Prize(row.getInt("outcome"), row.getInt("item_template_id"),
+                        row.getInt("quantity")), answerId);
+        return jdbc.query("SELECT * FROM dialog_answer_minigames WHERE answer_id = ?",
+                        (row, rowNumber) -> new Minigame(row.getInt("scenario_id"),
+                                position(row, "arena_map_id", "arena_cell_id"),
+                                position(row, "exit_map_id", "exit_cell_id"), prizes), answerId).stream()
+                .findFirst();
+    }
+
+    private static Optional<MapPosition> position(ResultSet row, String mapColumn, String cellColumn)
+            throws SQLException {
+        int mapId = row.getInt(mapColumn);
+        return row.wasNull() ? Optional.empty() : Optional.of(new MapPosition(mapId, row.getInt(cellColumn)));
     }
 
     private Optional<AnswerAction> findCost(int answerId) {

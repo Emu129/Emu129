@@ -45,6 +45,7 @@ import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.LaidObjectRepository;
 import fr.emu129.application.port.out.LoginTokenStore;
+import fr.emu129.application.port.out.JackpotRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MarriageRepository;
 import fr.emu129.application.port.out.MerchantRepository;
@@ -176,6 +177,7 @@ import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.mount.Paddocks;
 import fr.emu129.application.service.mount.ParkAccess;
 import fr.emu129.application.service.npc.DialogConditions;
+import fr.emu129.application.service.npc.Minigames;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.SpellForgetting;
 import fr.emu129.application.service.npc.TalkToNpcService;
@@ -640,7 +642,8 @@ class ApplicationConfiguration {
                                       NpcRepository npcs, TeleportService teleport, Gifts gifts,
                                       BankRepository banks, Jobs jobs, Quests quests, Inventories inventories,
                                       Wearers wearers, Allegiances allegiances,
-                                      Spellbooks spellbooks, Progressions progressions, MarriageService marriages) {
+                                      Spellbooks spellbooks, Progressions progressions, MarriageService marriages,
+                                      JackpotRepository jackpots) {
         Passages passages = new Passages(npcs, inventories, Clock.systemUTC());
         TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks,
                 Optional.of(jobs), Optional.of(quests), Optional.of(passages),
@@ -649,6 +652,7 @@ class ApplicationConfiguration {
         talk.resetWith(progressions::reset, new SpellForgetting(presence, progressions, passages));
         talk.marryWith(marriages);
         talk.changeLooksWith(new Disguises(presence)::change);
+        talk.playWith(new Minigames(presence, teleport, gifts, jackpots));
         talk.gambleWith(randoms.forUser(TalkToNpcService.class)::nextInt);
         return talk;
     }

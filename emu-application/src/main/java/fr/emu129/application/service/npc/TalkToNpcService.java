@@ -75,6 +75,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private volatile IntUnaryOperator dice = sides -> ThreadLocalRandom.current().nextInt(sides);
     private volatile Optional<SpellForgetting> forgetting = Optional.empty();
     private volatile Optional<MarriageService> marriages = Optional.empty();
+    private volatile Optional<Minigames> minigames = Optional.empty();
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
 
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
@@ -148,6 +149,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     /** @param weddings les mariages, que célèbre et défait un prêtre */
     public void marryWith(MarriageService weddings) {
         this.marriages = Optional.of(weddings);
+    }
+
+    /** @param games les jeux de la foire */
+    public void playWith(Minigames games) {
+        this.minigames = Optional.of(games);
     }
 
     /** @param change donne ce dessin à ce joueur ; 0 lui rend le sien */
@@ -285,6 +291,17 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                         gifts.giveKamas(characterId, gamble.prize());
                     }
                 }
+                case AnswerAction.PlayMinigame play -> {
+                    conversations.remove(characterId);
+                    return minigames.map(known -> known.start(characterId, play.game()))
+                            .orElseGet(DialogStep.Ended::new);
+                }
+                case AnswerAction.SpinWheel spin -> {
+                    conversations.remove(characterId);
+                    boolean won = dice.applyAsInt(spin.jackpot().oneIn()) == 0;
+                    return minigames.map(known -> known.spin(characterId, spin.jackpot(), won))
+                            .orElseGet(DialogStep.Ended::new);
+                }
                 case AnswerAction.LearnJob learn -> {
                     boolean learned = jobs.map(known -> known.learn(characterId, learn.jobId()))
                             .filter(Jobs.Learning.Learned.class::isInstance)
@@ -378,6 +395,16 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 () -> known.cancel(characterId)));
     }
 
+    @Override
+    public Optional<TeleportResult.Teleported> finishScenario(CharacterId characterId, int outcome) {
+        return minigames.flatMap(known -> known.finish(characterId, outcome));
+    }
+
+    @Override
+    public void leaveScenario(CharacterId characterId) {
+        minigames.ifPresent(known -> known.leave(characterId));
+    }
+
     /** Pose cette question, ou celle qui la remplace pour ce joueur. */
     private DialogStep ask(OnlinePlayer player, int npcActorId, int askedQuestionId) {
         int questionId = npcs.findQuestion(askedQuestionId).stream()
@@ -409,7 +436,20 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 ? banks.load(player.character().accountId()).openingCost()
                 : 0;
         return new DialogStep.Question(npcActorId, questionId,
-                question.get().parametersFor(player.character().name().value(), bankCost), conversation.answers());
+                question.get().parametersFor(player.character().name().value(), bankCost, jackpotOf(question.get())),
+                conversation.answers());
+    }
+
+    /** La cagnotte que met en jeu l'une des réponses de cette question. */
+    private long jackpotOf(NpcQuestion question) {
+        if (!question.mentionsJackpot() || minigames.isEmpty()) {
+            return 0;
+        }
+        return question.answers().stream().flatMap(answerId -> npcs.findAnswer(answerId).stream())
+                .flatMap(answer -> answer.actions().stream())
+                .filter(AnswerAction.SpinWheel.class::isInstance).map(AnswerAction.SpinWheel.class::cast)
+                .mapToLong(spin -> minigames.get().amountOf(spin.jackpot()))
+                .findFirst().orElse(0);
     }
 
     /** Le personnage tel qu'il est maintenant : une réponse a pu le changer depuis le début du dialogue. */

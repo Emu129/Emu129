@@ -779,6 +779,10 @@ public sealed interface GameRequest extends ClientMessage {
     record SpellForgetting(OptionalInt spellId) implements GameRequest {
     }
 
+    /** TV résultat[|cellule|direction] : le client a fini de jouer un scénario ; seul son résultat sert. */
+    record ScenarioEnd(int outcome) implements GameRequest {
+    }
+
     /** SR case : vider une case de la barre de sorts (Dofus Retro). */
     record SpellRemoval(int position) implements GameRequest {
     }

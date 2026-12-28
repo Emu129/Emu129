@@ -2119,6 +2119,18 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** TC scénario|version : le client joue ce scénario (« data/tutorials/scénario_version.swf »), puis répond TV. */
+    record ScenarioStarted(int scenarioId) implements InGameResponse {
+
+        /** Version des scénarios livrés avec le client 1.29.1. */
+        private static final String VERSION = "7001010000";
+
+        @Override
+        public String encode() {
+            return "TC" + scenarioId + '|' + VERSION;
+        }
+    }
+
     /** SF+ : la fenêtre « Oublier un sort » s'ouvre ; le client y montre les sorts de sa classe au-dessus du niveau 1. */
     record SpellForgettingOpened() implements InGameResponse {
         @Override

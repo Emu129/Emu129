@@ -204,6 +204,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `emu.jobs.forgemagic-rate` multiplie les chances des runes (1 par défaut). Une rune de signature
   inscrit « Modifié par » si la tentative réussit.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
+- Un ami qui entre en jeu est annoncé, sauf si on a coupé l'avertissement (retenu par compte).
+- Une annonce toutes les 30 s dans les canaux commerce et recrutement, et jamais deux fois de suite le même message ; les
+  maîtres du jeu en sont dispensés (`FloodGuard`).
 - **Attitudes à apprendre** (table `character_emotes`, V41 de la sauvegarde) : un nouveau personnage ne sait que
   s'asseoir ; ceux d'avant gardent leurs vingt attitudes. Les autres viennent des socles rouges des grottes
   (`emote_plinths`), des parchemins « Vent de panique » et « Pointer du doigt », de PNJ (`dialog_question_emotes` :

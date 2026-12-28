@@ -98,6 +98,10 @@ final class SessionPlayerConnection implements PlayerConnection {
     /** « Cette action n'est pas autorisée sur cette carte. » */
     static final String FORBIDDEN_ON_MAP = "113";
     static final String DIVORCED = "047";
+    static final String FRIEND_ONLINE = "0143";
+    static final String FIGHTER_STILL_AWAY = "0162";
+    static final String FIGHTER_GONE = "1182";
+    static final String FIGHTER_BACK = "1184";
     /** Couleur des messages du serveur (combat, objets d'apparat…). */
     private static final String NOTICE_COLOR = "888888";
     /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
@@ -518,8 +522,16 @@ final class SessionPlayerConnection implements PlayerConnection {
                     answered.challengerId(), answered.targetId(), answered.accepted()));
             case GameNotification.PlayerAggressed aggressed ->
                     sink.send(new InGameResponse.PlayerAggressed(aggressed.attackerId(), aggressed.targetId()));
-            case GameNotification.FighterDisconnected gone -> sink.send(new ChatResponse.ServerNotice(gone.name()
-                    + " s'est déconnecté : il a " + gone.turnsToComeBack() + " tours pour revenir.", NOTICE_COLOR));
+            case GameNotification.FighterDisconnected gone -> sink.send(new ChatResponse.InfoMessage(FIGHTER_GONE,
+                    gone.name() + '~' + gone.turnsToComeBack()));
+            case GameNotification.FighterStillAway away -> sink.send(new ChatResponse.InfoMessage(FIGHTER_STILL_AWAY,
+                    away.name() + '~' + away.turnsToComeBack()));
+            case GameNotification.FighterBack back ->
+                    sink.send(new ChatResponse.InfoMessage(FIGHTER_BACK, back.name()));
+            // Le nom du personnage ouvre le menu d'un joueur, comme dans le tchat.
+            case GameNotification.FriendArrived friend -> sink.send(new ChatResponse.InfoMessage(FRIEND_ONLINE,
+                    friend.accountNickname() + " (<b><a href='asfunction:onHref,ShowPlayerPopupMenu,"
+                            + friend.characterName() + "'>" + friend.characterName() + "</a></b>)"));
             case GameNotification.FighterAbandoned abandoned -> {
                 sink.send(new InGameResponse.FighterDied(abandoned.fighterId(), abandoned.fighterId()));
                 sink.send(new ChatResponse.ServerNotice(abandoned.name() + " n'est pas revenu à temps.",

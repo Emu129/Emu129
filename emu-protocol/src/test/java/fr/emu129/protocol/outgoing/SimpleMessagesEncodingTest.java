@@ -122,7 +122,7 @@ class SimpleMessagesEncodingTest {
                 of("PR", new PartyResponse.PartyInvitationClosed()),
                 of("PCKAlma", new PartyResponse.PartyCreated("Alma")),
                 of("PL7", new PartyResponse.PartyLeader(7)),
-                of("PM~7;Alma;81;ff0000;-1;ff;,,,,;40,55;12;100;110;0", new PartyResponse.PartyMemberChanged(ALMA)),
+                of("PM~7;Alma;81;16711680;-1;255;,,,,;40,55;12;100;110;0", new PartyResponse.PartyMemberChanged(ALMA)),
                 of("PM-7", new PartyResponse.PartyMemberRemoved(7)));
     }
 

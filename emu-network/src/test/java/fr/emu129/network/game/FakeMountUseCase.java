@@ -28,6 +28,10 @@ final class FakeMountUseCase implements MountUseCase {
     MoveResult move = MoveResult.MOVED;
     RideResult ride = RideResult.REFUSED;
     ExperienceShare share = ExperienceShare.NONE;
+    /** Ce que répond l'élevage aux demandes qui peuvent être refusées. */
+    boolean accepts = true;
+    boolean inPark;
+    boolean breedingItem;
 
     @Override
     public Status status(CharacterId characterId) {
@@ -36,7 +40,7 @@ final class FakeMountUseCase implements MountUseCase {
 
     @Override
     public boolean standsInPark(CharacterId characterId) {
-        return false;
+        return inPark;
     }
 
     @Override
@@ -59,13 +63,13 @@ final class FakeMountUseCase implements MountUseCase {
     @Override
     public boolean renameIn(CharacterId characterId, MountPlace place, MountId mountId, String name) {
         calls.add("rename in " + place + " " + mountId.value() + " " + name);
-        return true;
+        return accepts;
     }
 
     @Override
     public boolean freeIn(CharacterId characterId, MountPlace place, MountId mountId) {
         calls.add("free in " + place + " " + mountId.value());
-        return true;
+        return accepts;
     }
 
     @Override
@@ -90,31 +94,31 @@ final class FakeMountUseCase implements MountUseCase {
 
     @Override
     public boolean useBreedingItem(CharacterId characterId, long itemId, OptionalInt cellId) {
-        return false;
+        return breedingItem;
     }
 
     @Override
     public boolean feedEquipped(CharacterId characterId, long foodId, int quantity) {
         calls.add("feed " + foodId + " x" + quantity);
-        return true;
+        return accepts;
     }
 
     @Override
     public boolean feedIn(CharacterId characterId, MountPlace place, MountId mountId, long foodId, int quantity) {
         calls.add("feed in " + place + " " + mountId.value() + " " + foodId + " x" + quantity);
-        return true;
+        return accepts;
     }
 
     @Override
     public boolean castrate(CharacterId characterId) {
         calls.add("castrate");
-        return true;
+        return accepts;
     }
 
     @Override
     public boolean castrateIn(CharacterId characterId, MountPlace place, MountId mountId) {
         calls.add("castrate in " + place + " " + mountId.value());
-        return true;
+        return accepts;
     }
 
     @Override

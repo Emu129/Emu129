@@ -17,7 +17,7 @@ class OrderPotionsJourneyTest extends QuestPlaythroughTest {
 
     @Test
     void aBarrelIsFoundOutWhenItWalksAndAGuardAttacksWhoComesClose() throws Exception {
-        try (TestPlayer guard = newPlayer("Sentinelle", IOP); TestPlayer enemy = newPlayer("Maraudeur", IOP)) {
+        try (TestPlayer guard = newPlayer("Factionnaire", IOP); TestPlayer enemy = newPlayer("Maraudeur", IOP)) {
             guard.command("ALIGN 1").command("ALIGNLEVEL 30").command("SPECIALIZATION " + ATTENTIVE_EYE);
             enemy.command("ALIGN 2");
             goTo(enemy, FIELD, TestPlayer.TARGET_CELL);

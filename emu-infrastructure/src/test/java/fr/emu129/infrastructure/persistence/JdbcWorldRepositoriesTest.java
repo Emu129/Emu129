@@ -468,6 +468,22 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void noNpcIsHiddenByAMapExit() {
+        assertThat(jdbc.queryForList("""
+                SELECT p.template_id FROM npc_placements p
+                JOIN map_exits e ON e.map_id = p.map_id AND e.cell_id = p.cell_id""", Integer.class)).isEmpty();
+    }
+
+    @Test
+    void noAnswerClosesTheDialogBeforeItsOtherEffects() {
+        assertThat(jdbc.queryForList("""
+                SELECT closing.answer_id FROM dialog_answer_effects closing
+                JOIN dialog_answer_effects later
+                    ON later.answer_id = closing.answer_id AND later.position > closing.position
+                WHERE closing.effect = 'CLOSE'""", Integer.class)).isEmpty();
+    }
+
+    @Test
     void npcDialogsAreCompletedFromPublicSources() {
         // EMU129-7 : Bowisse propose aussi de parler de l'ordre du cul botté, qui enchaîne sur sa question.
         JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);

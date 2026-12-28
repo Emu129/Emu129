@@ -123,23 +123,27 @@ class AdminConsoleServiceTest {
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             spellbooks, inventories);
     private final InMemoryCombatData combatData = new InMemoryCombatData();
-    private final AdminConsoleService console = new AdminConsoleService(presence, maps,
-            new TeleportService(presence, maps, characters, events),
-            new Gifts(itemTemplates, inventories, new SplittableRandom(1)),
-            new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom(5)),
-            progressions,
+    private final TravelCommands travel = new TravelCommands(
+            new TeleportService(presence, maps, characters, events), maps);
+    private final AdminConsoleService console = new AdminConsoleService(presence, travel, new ConsoleCommandRegistry(List.of(
+            travel,
+            new GiftCommands(new Gifts(itemTemplates, inventories, new SplittableRandom(1)), progressions),
+            new LevelCommands(progressions),
             new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives,
                     new Energies(characters, presence)),
-            Optional.empty(), Optional.of(new Dungeons(new InMemoryDungeonRepository()
+            new MapCommands(presence, maps, populations, npcs, monsters, new SplittableRandom(5)),
+            new FightCommands(character -> false),
+            new DungeonCommands(new Dungeons(new InMemoryDungeonRepository()
                     .save(new Dungeon(1, "Bouftou", OptionalInt.of(1568), START_MAP, new MapPosition(OTHER_MAP, 201)))
                     .save(new Dungeon(2, "Blop", OptionalInt.empty(), START_MAP, new MapPosition(OTHER_MAP, 203)))
                     .save(new Dungeon(3, "Blop Multicolore", OptionalInt.empty(), START_MAP,
                             new MapPosition(OTHER_MAP, 205))),
-                    characters, new SplittableRandom(6))),
-            Optional.of(new PlayerCommands(presence, new TeleportService(presence, maps, characters, events))),
-            Optional.of(new CharacterCommands(progressions, spellbooks, combatData, presence)),
-            Optional.of(new WorldEditCommands(maps, teleporters)),
-            Optional.of(new IdentityCommands(titles, progressions, emotes)));
+                    characters, new SplittableRandom(6)),
+                    new TeleportService(presence, maps, characters, events), maps),
+            new PlayerCommands(presence, new TeleportService(presence, maps, characters, events)),
+            new CharacterCommands(progressions, spellbooks, combatData, presence),
+            new WorldEditCommands(maps, teleporters),
+            new IdentityCommands(titles, progressions, emotes))));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;
@@ -369,10 +373,10 @@ class AdminConsoleServiceTest {
 
     @Test
     void namesCommandsOnceAndResolvesAliases() {
-        assertThat(console.commandNames()).startsWith("HELP", "WHERE", "TELEPORT").contains("DUNGEON")
-                .doesNotContain("TP").doesNotHaveDuplicates();
-        assertThat(console.commandName("tp")).hasValue("TELEPORT");
-        assertThat(console.commandName("hop")).isEmpty();
+        List<String> help = console.execute(admin.id(), "").lines().stream().map(ConsoleLine::text).toList();
+        assertThat(help).extracting(line -> line.split(" ")[0]).startsWith("HELP", "WHERE", "TELEPORT")
+                .contains("DUNGEON").doesNotContain("TP").doesNotHaveDuplicates();
+        assertThat(console.execute(admin.id(), "?").lines()).extracting(ConsoleLine::text).isEqualTo(help);
     }
 
     @Test
@@ -465,7 +469,6 @@ class AdminConsoleServiceTest {
         assertThat(errorOf("TP 1")).contains("aucune cellule praticable");
         assertThat(errorOf("TP abc")).startsWith("Usage");
         assertThat(errorOf("DANSE")).contains("Commande inconnue");
-        assertThat(console.execute(admin.id(), "help").lines()).hasSize(console.commandNames().size());
         assertThat(errorOf("WIN")).as("no fight here").contains("pas en combat");
     }
 

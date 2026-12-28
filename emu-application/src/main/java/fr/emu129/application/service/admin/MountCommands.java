@@ -22,7 +22,7 @@ import fr.emu129.domain.mount.MountAbility;
 import fr.emu129.domain.mount.MountGauges;
 
 /** Commandes de la console sur la dragodinde équipée d'un personnage (toi par défaut, sinon par son nom). */
-public final class MountCommands {
+public final class MountCommands implements ConsoleCommands {
 
     private final MountService mounts;
     private final Progressions progressions;
@@ -32,6 +32,26 @@ public final class MountCommands {
         this.mounts = Objects.requireNonNull(mounts, "mounts");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
         this.clock = Objects.requireNonNull(clock, "clock");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("DDGAUGE",
+                        "DDGAUGE <ENERGY|MATURITY|STAMINA|LOVE|SERENITY|TIREDNESS> <valeur> [personnage]",
+                        "changer une jauge de la dragodinde équipée d'un personnage (toi par défaut)", this::gauge),
+                ConsoleCommand.of("DDABILITY", "DDABILITY <1 à 9> [ON|OFF] [personnage]",
+                        "donner une capacité à la dragodinde équipée d'un personnage (toi par défaut), ou la retirer",
+                        this::ability),
+                ConsoleCommand.of("DDBIRTH", "DDBIRTH [personnage]",
+                        "mener à terme la gestation de la dragodinde équipée d'un personnage (toi par défaut)",
+                        this::birth),
+                ConsoleCommand.of("DDLEVEL", "DDLEVEL <niveau> [personnage]",
+                        "changer le niveau de la dragodinde équipée d'un personnage (toi par défaut)", this::level,
+                        "MOUNTLEVEL"),
+                ConsoleCommand.of("DDCHAMELEON", "DDCHAMELEON [ON|OFF] [personnage]",
+                        "rendre caméléone la dragodinde équipée d'un personnage (toi par défaut) : elle prend ses couleurs ; "
+                        + "OFF lui rend les siennes", this::chameleon, "CAMELEONE", "DDCAMELEON"));
     }
 
     /** DDLEVEL &lt;niveau&gt; [personnage] : niveau de la dragodinde équipée. */

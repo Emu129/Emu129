@@ -23,7 +23,7 @@ import fr.emu129.domain.character.PlayerCharacter;
  * Commandes de la console sur les succès d'un personnage (toi par défaut, sinon par son nom, en jeu ou non) : voir où il
  * en est, chercher un succès, le donner ou le retirer.
  */
-public final class AchievementCommands {
+public final class AchievementCommands implements ConsoleCommands {
 
     static final String USAGE = "Usage : ACHIEVEMENT <numéro> [personnage], ou ACHIEVEMENT <mots du nom>";
     static final String REMOVE_USAGE = "Usage : UNACHIEVEMENT <numéro> [personnage]";
@@ -35,6 +35,17 @@ public final class AchievementCommands {
     public AchievementCommands(Achievements achievements, Progressions progressions) {
         this.achievements = Objects.requireNonNull(achievements, "achievements");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("ACHIEVEMENTS", "ACHIEVEMENTS [personnage]",
+                        "les succès d'un personnage : nombre, points, récompenses à réclamer", this::known),
+                ConsoleCommand.of("ACHIEVEMENT", "ACHIEVEMENT <numéro|nom> [personnage]",
+                        "donner un succès par son numéro, ou chercher un succès par son nom", this::grant, "SUCCES"),
+                ConsoleCommand.of("UNACHIEVEMENT", "UNACHIEVEMENT <numéro> [personnage]",
+                        "retirer un succès à un personnage, qui peut le refaire", this::forget));
     }
 
     /** ACHIEVEMENTS [personnage] : ses points, et les succès dont la récompense attend. */

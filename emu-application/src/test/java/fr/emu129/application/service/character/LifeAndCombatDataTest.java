@@ -30,14 +30,19 @@ import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
-import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
+import fr.emu129.application.service.admin.ConsoleCommandRegistry;
+import fr.emu129.application.service.admin.FightCommands;
+import fr.emu129.application.service.admin.GiftCommands;
+import fr.emu129.application.service.admin.LevelCommands;
 import fr.emu129.application.service.admin.MapCommands;
+import fr.emu129.application.service.admin.TravelCommands;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
 import fr.emu129.application.service.game.MapPopulations;
@@ -123,14 +128,17 @@ class LifeAndCombatDataTest {
                     new TeleportService(presence, maps, characters, events), maps, new SplittableRandom(1)));
     private final InMemoryMonsterRepository monsters = new InMemoryMonsterRepository();
     private final InMemoryCombatData combatData = new InMemoryCombatData();
-    private final AdminConsoleService console = new AdminConsoleService(presence, maps,
-            new TeleportService(presence, maps, characters, events),
-            new Gifts(templates, inventories, new SplittableRandom(1)),
+    private final TravelCommands travel = new TravelCommands(
+            new TeleportService(presence, maps, characters, events), maps);
+    private final AdminConsoleService console = new AdminConsoleService(presence, travel, new ConsoleCommandRegistry(List.of(
+            travel,
+            new GiftCommands(new Gifts(templates, inventories, new SplittableRandom(1)), progressions),
+            new LevelCommands(progressions),
+            new CombatCommands(combatData, monsters, progressions, inventories, lives, new Energies(characters, presence)),
             new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(), monsters,
                     new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
                     new InMemoryNpcRepository(), monsters, new SplittableRandom(1)),
-            progressions,
-            new CombatCommands(combatData, monsters, progressions, inventories, lives, new Energies(characters, presence)));
+            new FightCommands(character -> false))));
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter admin;
 

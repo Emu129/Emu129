@@ -29,7 +29,7 @@ import fr.emu129.domain.spell.SpellLevel;
  * Commandes de la console autour du combat : consulter un sort ou les grades d'un monstre, par numéro, et
  * régler la vie d'un personnage.
  */
-public final class CombatCommands {
+public final class CombatCommands implements ConsoleCommands {
 
     private final CombatDataRepository combat;
     private final MonsterRepository monsters;
@@ -46,6 +46,23 @@ public final class CombatCommands {
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.lives = Objects.requireNonNull(lives, "lives");
         this.energies = Objects.requireNonNull(energies, "energies");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("LIFE", "LIFE <points|MAX> [personnage]",
+                        "fixer la vie actuelle d'un personnage (toi par défaut), pour essayer la régénération ou le pain",
+                        this::life, "VIE"),
+                ConsoleCommand.of("ENERGY", "ENERGY <points|MAX> [personnage]",
+                        "fixer l'énergie d'un personnage (toi par défaut) ; à 0 il meurt, au-dessus il revient à la vie",
+                        this::energy, "ENERGIE"),
+                ConsoleCommand.of("SPELL", "SPELL <sort> [niveau]",
+                        "coût, portée, taux et effets d'un niveau de sort (1 par défaut), ex. SPELL 141 6",
+                        this::spell, "SORT"),
+                ConsoleCommand.of("MOBINFO", "MOBINFO <monstre> [grade]",
+                        "grades d'un monstre (vie, PA, PM, XP), ou le détail d'un grade : caractéristiques, résistances, sorts",
+                        this::monster));
     }
 
     /** SPELL &lt;sort&gt; [niveau] : coût, portée, taux et effets d'un niveau de sort (le premier par défaut). */

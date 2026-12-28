@@ -20,6 +20,7 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.StartingConditions;
 import fr.emu129.domain.shared.DomainEvent;
 import fr.emu129.plugin.api.EventSubscriptions;
+import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginSettings;
 
@@ -43,6 +44,11 @@ class StartBoostPluginTest {
             @Override
             public PluginSettings settings() {
                 return new PluginSettings(Map.of("level", "150", "kamas", "42"));
+            }
+
+            @Override
+            public void addConsoleCommand(PluginCommand command) {
+                throw new AssertionError("This plugin has no command");
             }
         };
         new StartBoostPlugin().install(context);

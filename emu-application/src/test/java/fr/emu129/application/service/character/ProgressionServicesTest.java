@@ -32,7 +32,12 @@ import fr.emu129.application.port.in.character.SpellBoostResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
+import fr.emu129.application.service.admin.ConsoleCommandRegistry;
+import fr.emu129.application.service.admin.FightCommands;
+import fr.emu129.application.service.admin.GiftCommands;
+import fr.emu129.application.service.admin.LevelCommands;
 import fr.emu129.application.service.admin.MapCommands;
+import fr.emu129.application.service.admin.TravelCommands;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
@@ -94,15 +99,18 @@ class ProgressionServicesTest {
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final InMemoryCombatData combatData = new InMemoryCombatData();
-    private final AdminConsoleService console = new AdminConsoleService(presence, maps,
-            new TeleportService(presence, maps, characters, events),
-            new Gifts(templates, inventories, new SplittableRandom(1)),
+    private final TravelCommands travel = new TravelCommands(
+            new TeleportService(presence, maps, characters, events), maps);
+    private final AdminConsoleService console = new AdminConsoleService(presence, travel, new ConsoleCommandRegistry(List.of(
+            travel,
+            new GiftCommands(new Gifts(templates, inventories, new SplittableRandom(1)), progressions),
+            new LevelCommands(progressions),
+            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives,
+                    new Energies(characters, presence)),
             new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(),
                     new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
                     new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
-            progressions,
-            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives,
-                    new Energies(characters, presence)));
+            new FightCommands(character -> false))));
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
             new Consumables(presence, lives, new Energies(characters, presence), progressions, spellbooks,
                     new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence, inventories, 1),

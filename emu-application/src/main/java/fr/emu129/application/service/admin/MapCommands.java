@@ -42,7 +42,7 @@ import fr.emu129.domain.world.Orientation;
  * désigne par numéro. Les PNJ et les règles d'apparition sont enregistrés dans la base monde ; les groupes posés
  * par MOBSPAWN ne vivent qu'en mémoire.
  */
-public final class MapCommands {
+public final class MapCommands implements ConsoleCommands {
 
     /** Un groupe de Dofus compte au plus huit monstres. */
     static final int MAX_GROUP_SIZE = 8;
@@ -65,6 +65,25 @@ public final class MapCommands {
         this.npcs = Objects.requireNonNull(npcs, "npcs");
         this.monsters = Objects.requireNonNull(monsters, "monsters");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("MOBSPAWN", "MOBSPAWN <monstre>[:niveau] …",
+                        "poser sur ta cellule un groupe temporaire (jamais réapparu), ex. MOBSPAWN 31 31:4 34",
+                        this::spawnGroup, "SPAWNMOB"),
+                ConsoleCommand.of("MOBRELOAD", "MOBRELOAD", "replacer les monstres et PNJ de la carte d'après la base",
+                        this::reload, "RELOADMOBS"),
+                ConsoleCommand.of("MOBRULES", "MOBRULES [groupes taille]",
+                        "voir ou changer le nombre de groupes et leur taille maximale sur la carte", this::rules,
+                        "MOBPROPS"),
+                ConsoleCommand.of("MOBPOOL", "MOBPOOL [ADD|DEL <monstre> [niveau]]",
+                        "voir, ajouter ou retirer les monstres possibles sur la carte", this::pool),
+                ConsoleCommand.of("NPCADD", "NPCADD <pnj> [orientation]", "poser un PNJ sur ta cellule (enregistré)",
+                        this::addNpc, "ADDNPC"),
+                ConsoleCommand.of("NPCDEL", "NPCDEL [cellule]", "retirer le PNJ sur ou à côté de toi (enregistré)",
+                        this::removeNpc, "DELNPC"));
     }
 
     /** MOBSPAWN &lt;monstre&gt;[:niveau] … : groupe temporaire sur la cellule du maître du jeu. */

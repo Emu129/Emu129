@@ -33,16 +33,21 @@ import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
-import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.quest.QuestJournalEntry;
 import fr.emu129.application.port.in.quest.QuestJournalPage;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
+import fr.emu129.application.service.admin.ConsoleCommandRegistry;
+import fr.emu129.application.service.admin.FightCommands;
+import fr.emu129.application.service.admin.GiftCommands;
+import fr.emu129.application.service.admin.LevelCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.admin.QuestCommands;
+import fr.emu129.application.service.admin.TravelCommands;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
@@ -140,13 +145,18 @@ class QuestsTest {
             spellbooks);
     private final TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts,
             new InMemoryBankRepository(), Optional.empty(), Optional.of(quests));
-    private final AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
+    private final TravelCommands travel = new TravelCommands(
+            teleport, maps);
+    private final AdminConsoleService console = new AdminConsoleService(presence, travel, new ConsoleCommandRegistry(List.of(
+            travel,
+            new GiftCommands(gifts, progressions),
+            new LevelCommands(progressions),
+            new CombatCommands(new InMemoryCombatData(), new InMemoryMonsterRepository(), progressions,
+                    inventories, lives, new Energies(characters, presence)),
             new MapCommands(presence, maps, populations, npcs, new InMemoryMonsterRepository(),
                     new SplittableRandom(1)),
-            progressions, new CombatCommands(new InMemoryCombatData(), new InMemoryMonsterRepository(), progressions,
-                    inventories, lives, new Energies(characters, presence)),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(new QuestCommands(quests, progressions)));
+            new FightCommands(character -> false),
+            new QuestCommands(quests, progressions))));
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter player;
 

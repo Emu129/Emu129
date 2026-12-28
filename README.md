@@ -72,6 +72,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   son humeur. Porté, il parle de temps en temps (toutes les trente minutes environ, plus tôt après un combat ou un
   coup critique) : le client choisit la phrase selon l'humeur (effet 971) et le niveau (effet 974) que lui donne le
   serveur, et l'envoie une fois sur cent à toute la carte, que le serveur relaie telle quelle.
+- Incarnations : les cinq Tourmenteurs et les quatre armes des bandits Magik Riktus donnent leur allure et leurs sorts à
+  celui qui les porte (V134). L'arme gagne l'expérience de ses combats contre des monstres, jusqu'au niveau 50 ; ses bonus
+  grandissent avec elle, et ses sorts prennent un niveau tous les dix niveaux. Une incarnation va à pied, et il faut une
+  minute de repos entre deux.
 - Objets d'apparat Retro : utilisés, ils donnent leur apparence à l'objet porté au même emplacement (bouton
   « Dissocier » pour la retirer) ; ils ne se portent jamais à la place de cet objet.
 - Familiers (54 du client 1.29, `V53`) : neufs, ils n'ont aucun bonus. Une ressource qu'ils aiment, déposée sur

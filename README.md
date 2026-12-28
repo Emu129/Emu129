@@ -146,8 +146,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   niveau requis et un de plus tous les 5 niveaux (toujours un poisson à la pêche), affiche la quantité au-dessus du
   personnage et donne l'expérience de métier de la ressource. Tous les joueurs de la carte voient la ressource
   s'épuiser ; elle repousse trois minutes plus tard. Une pêche remonte l'un des poissons de l'endroit, au hasard
-  (`V105`, d'après la base publique StarLoco).
-- Protecteurs de ressources (57, `V105`, d'après la base publique StarLoco) : dès le niveau 30 du métier, une récolte
+  (`V108`, d'après la base publique StarLoco).
+- Protecteurs de ressources (57, `V108`, d'après la base publique StarLoco) : dès le niveau 30 du métier, une récolte
   sur cent réveille le protecteur de la ressource, qui attaque aussitôt. Il est de niveau 10 contre un personnage de
   moins de 40, puis gagne 10 niveaux tous les 40 (50 au plus). `emu.jobs.protector-chance` règle la chance, en
   pour cent. Les vaincre fait avancer leurs trois succès ; leur âme ne se capture pas.

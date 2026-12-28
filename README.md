@@ -55,7 +55,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   niveau débloque une apparence à choisir. Un second repas en moins de douze heures le rend obèse, et obèse il refuse
   de manger jusqu'à ce que les douze heures soient passées ; trois jours sans repas le rendent maigre (l'humeur est
   mise à jour à la connexion et à chaque action). Dissocié, il revient dans le sac avec son niveau, son apparence et
-  son humeur. Pas encore : les phrases des objets vivants.
+  son humeur. Porté, il parle de temps en temps (toutes les trente minutes environ, plus tôt après un combat ou un
+  coup critique) : le client choisit la phrase selon l'humeur (effet 971) et le niveau (effet 974) que lui donne le
+  serveur, et l'envoie une fois sur cent à toute la carte, que le serveur relaie telle quelle.
 - Objets d'apparat Retro : utilisés, ils donnent leur apparence à l'objet porté au même emplacement (bouton
   « Dissocier » pour la retirer) ; ils ne se portent jamais à la place de cet objet.
 - Familiers (54 du client 1.29, `V53`) : neufs, ils n'ont aucun bonus. Une ressource qu'ils aiment, déposée sur

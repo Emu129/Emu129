@@ -15,6 +15,7 @@ import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.SceneryTouchRepository;
 import fr.emu129.application.service.character.SavePoints;
+import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.domain.character.CharacterId;
@@ -30,14 +31,16 @@ public final class TouchableScenery {
     private final SavePoints savePoints;
     private final Inventories inventories;
     private final KnownEmotes emotes;
+    private final Gifts gifts;
 
     public TouchableScenery(SceneryTouchRepository touches, TeleportUseCase teleport, SavePoints savePoints,
-                            Inventories inventories, KnownEmotes emotes) {
+                            Inventories inventories, KnownEmotes emotes, Gifts gifts) {
         this.touches = Objects.requireNonNull(touches, "touches");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.savePoints = Objects.requireNonNull(savePoints, "savePoints");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.emotes = Objects.requireNonNull(emotes, "emotes");
+        this.gifts = Objects.requireNonNull(gifts, "gifts");
     }
 
     InteractionResult touch(OnlinePlayer player, MapPosition position) {
@@ -50,8 +53,16 @@ public final class TouchableScenery {
                 emotes.learn(characterId, plinth.emoteId());
                 yield new Started(0);
             }
+            case SceneryTouch.RelicCandle candle -> extinguish(characterId, candle);
             case SceneryTouch.Fight fight -> new FightRequested(fight.monster());
         }).orElseGet(() -> new Refused(Reason.NO_SUCH_OBJECT));
+    }
+
+    private InteractionResult extinguish(CharacterId characterId, SceneryTouch.RelicCandle candle) {
+        if (inventories.of(characterId).carried(candle.relicTemplateId()) == 0) {
+            gifts.giveItem(characterId, candle.relicTemplateId(), 1, false);
+        }
+        return send(characterId, candle.destination(), OptionalInt.empty());
     }
 
     private InteractionResult travel(OnlinePlayer player, SceneryTouch.Travel travel) {

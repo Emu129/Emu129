@@ -191,7 +191,7 @@ class WorldConfiguration {
                 Optional.of(new ResourceProtectors(jobs.catalog(),
                         (harvester, protector) -> fights.fightMonsters(harvester, List.of(protector)),
                         randoms.forUser(ResourceProtectors.class), rules.jobs().protectorChance())));
-        service.fitWith(gates, maze, new TouchableScenery(touches, teleport, savePoints, inventories, emotes),
+        service.fitWith(gates, maze, new TouchableScenery(touches, teleport, savePoints, inventories, emotes, gifts),
                 new TrashBins(exchanges), inventories);
         return service;
     }

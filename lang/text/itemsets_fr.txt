@@ -152,3 +152,4 @@ IS[153] = {i: [10854, 10850, 10848, 10857], n: "Panoplie de Klüme"};
 IS[154] = {i: [10853, 10858, 10851, 10855], n: "Panoplie de Kloug"};
 IS[163] = {i: [11539, 11542, 11543, 11545], n: "Panoplie d'Ilyzaelle"};
 IS[164] = {i: [11546, 11547, 11544, 11548], n: "Panoplie de Qu'Tan"};
+IS[216] = {i: [13166, 13169, 13168, 13167], n: "Panoplie Grobe"};

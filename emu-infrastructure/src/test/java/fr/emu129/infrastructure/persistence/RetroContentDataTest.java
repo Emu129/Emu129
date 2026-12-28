@@ -20,6 +20,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.sqlite.SQLiteDataSource;
 
+import fr.emu129.domain.scene.SceneryTouch;
+import fr.emu129.domain.world.MapPosition;
+
 /** Les contenus repris du Dofus Retro (tools/generate_retro_content_migration.py) sont complets et jouables. */
 class RetroContentDataTest {
 
@@ -46,8 +49,10 @@ class RetroContentDataTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"monsters, monsters", "items, item_templates"})
-    void theClientKnowsEachMonsterAndItemByItsName(String text, String table) throws IOException {
+    @CsvSource({"monsters, monsters, 1170, 1220", "items, item_templates, 11474, 11701",
+            "monsters, monsters, 2973, 3006", "items, item_templates, 13162, 13182"})
+    void theClientKnowsEachMonsterAndItemByItsName(String text, String table, int first, int last)
+            throws IOException {
         Map<Integer, String> names = new HashMap<>();
         for (String line : Files.readAllLines(TEXT.resolve(text + "_fr.txt"))) {
             Matcher found = NAME.matcher(line);
@@ -55,7 +60,7 @@ class RetroContentDataTest {
                 names.put(Integer.valueOf(found.group(1)), found.group(2).strip());
             }
         }
-        jdbc.query("SELECT id, name FROM " + table + " WHERE id BETWEEN 1170 AND 1220 OR id BETWEEN 11474 AND 11701",
+        jdbc.query("SELECT id, name FROM " + table + " WHERE id BETWEEN " + first + " AND " + last,
                 row -> {
                     assertThat(names.get(row.getInt("id"))).as(table + " " + row.getInt("id"))
                             .isEqualTo(row.getString("name").strip());
@@ -88,7 +93,7 @@ class RetroContentDataTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"163", "164"})
+    @CsvSource({"163", "164", "216"})
     void aNewItemSetCanBeCraftedAndRewardsEachItem(int set) {
         List<Integer> items = jdbc.queryForList("SELECT item_template_id FROM item_set_items WHERE set_id = ?",
                 Integer.class, set);
@@ -109,6 +114,53 @@ class RetroContentDataTest {
 
         assertThat(summoned).containsExactlyInAnyOrder(1198, 1199, 1200, 1203).allSatisfy(monster -> assertThat(number(
                 "SELECT COUNT(DISTINCT grade) FROM monster_grade_spells WHERE monster_id = " + monster)).isEqualTo(5));
+    }
+
+    /** Deux combats, puis la bougie qui laisse la relique de la branche et ramène à l'entrée. */
+    @ParameterizedTest
+    @CsvSource({"264, 12281, 12283, 2996, 13164", "288, 12284, 12286, 2976, 13162",
+            "120, 12287, 12289, 2984, 13163", "442, 12290, 12292, 2973, 13165"})
+    void aBranchOfTheSanctuaryLeadsToItsRelic(int sun, int firstRoom, int candleRoom, int master, int relic) {
+        assertThat(number("SELECT target_map_id FROM map_exits WHERE map_id = 12280 AND cell_id = " + sun))
+                .isEqualTo(firstRoom);
+        int secondRoom = number("SELECT target_map_id FROM dungeon_rooms WHERE map_id = " + firstRoom);
+
+        assertThat(monstersIn(firstRoom)).hasSize(6).doesNotContain(master);
+        assertThat(monstersIn(secondRoom)).hasSize(5).contains(master);
+        assertThat(number("SELECT target_map_id FROM dungeon_rooms WHERE map_id = " + secondRoom))
+                .isEqualTo(candleRoom);
+        assertThat(new JdbcSceneryTouchRepository(jdbc).findAt(new MapPosition(candleRoom,
+                number("SELECT cell_id FROM relic_candles WHERE map_id = " + candleRoom))))
+                .hasValueSatisfying(touch -> assertThat(touch).isInstanceOfSatisfying(SceneryTouch.RelicCandle.class,
+                        candle -> {
+                            assertThat(candle.relicTemplateId()).isEqualTo(relic);
+                            assertThat(candle.destination().mapId()).isEqualTo(12280);
+                        }));
+    }
+
+    /** Une réponse par choix de reliques : chaque maître dont on n'a pas la relique se bat près du boss. */
+    @Test
+    void theFewerRelicsAreGivenTheMoreMastersHelpTheGhost() {
+        Map<Integer, Integer> masters = Map.of(13162, 2976, 13163, 2984, 13164, 2996, 13165, 2973);
+        List<Integer> answers = jdbc.queryForList("""
+                SELECT answer_id FROM dialog_question_answers WHERE question_id = 9942 AND position < 15""",
+                Integer.class);
+
+        assertThat(answers).hasSize(15).allSatisfy(answer -> {
+            List<Integer> relics = jdbc.queryForList("""
+                    SELECT item_template_id FROM dialog_answer_cost_items WHERE answer_id = ? AND consumed = 1""",
+                    Integer.class, answer);
+            int room = number("SELECT map_id FROM dialog_answer_effects WHERE answer_id = " + answer);
+            String condition = jdbc.queryForObject("SELECT expression FROM dialog_answer_conditions WHERE answer_id = ?",
+                    String.class, answer);
+            assertThat(masters.keySet()).allSatisfy(relic ->
+                    assertThat(condition).contains((relics.contains(relic) ? "PO=" : "PO!") + relic));
+            assertThat(monstersIn(room)).contains(2997).hasSize(5 - relics.size())
+                    .doesNotContainAnyElementsOf(relics.stream().map(masters::get).toList());
+            assertThat(number("SELECT target_map_id FROM dungeon_rooms WHERE map_id = " + room)).isEqualTo(12279);
+        });
+        assertThat(answers.stream().map(answer -> number("SELECT map_id FROM dialog_answer_effects WHERE answer_id = "
+                + answer))).doesNotHaveDuplicates();
     }
 
     private static List<Integer> monstersIn(int map) {

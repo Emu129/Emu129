@@ -491,7 +491,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Foire du Trool (V124) : Tofu Smash, Tir au ballon, Mémoire de Blop et course de larves se jouent dans le client (`TC` lance le
   scénario, `TV` en rend le résultat) et rapportent des jetons, à échanger chez Hinss Hairt. La Roulette du Bouftou gagne une
   fois sur 200 ; sa cagnotte, sauvegardée, prend 50 kamas à chaque partie perdue (`jackpots`).
-- Donjons (39) : le gardien à l'entrée ne propose d'entrer qu'à qui porte la clef du donjon, qu'il prend, ou un
+- Donjons (40) : le gardien à l'entrée ne propose d'entrer qu'à qui porte la clef du donjon, qu'il prend, ou un
   trousseau de clefs où elle reste. Une clef du trousseau sert une fois par jour ; le « Maître des clés » de Duty Free
   vend le trousseau, faute de l'épreuve du temple. Un gardien muet ailleurs parle sur les cartes où il garde une porte
   (`npc_map_greetings`). Chaque victoire dans une salle envoie les vainqueurs, ensemble, dans la salle suivante (au
@@ -504,6 +504,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   salle de passage et un boss : entrer chez lui sans la potion de protection donne la « Fatigue » (−200 dans chaque
   caractéristique). Une malédiction comme elle pèse depuis le sac, ne se jette ni ne s'échange, et part au premier combat
   fini hors défi. Expérience et kamas de ces monstres sont estimés, faute de source.
+- Sanctuaire de Pandala (V143) : la capitaine Morgane, au pied du pont de Grobe, fait traverser pour 500 kamas ; Vasco de
+  Kama échange un Grobouclier contre l'entrée. Quatre branches (Eau, Air, Terre, Feu) ont deux combats et une bougie
+  spectrale ; l'éteindre donne la relique de la branche. Chez le Fantôme de Péki Garou, chaque maître dont on n'a pas donné
+  la relique se bat à ses côtés : quinze salles, une par choix de reliques. Composition des groupes et caractéristiques des
+  monstres sont estimées.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
   Pour en ajouter une dans le code : `ChatCommandService.register`, en disant qui peut l'utiliser.

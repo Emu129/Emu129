@@ -60,11 +60,8 @@ import fr.emu129.domain.item.WeaponStats;
 import fr.emu129.domain.job.ForgePotion;
 import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.JobSkill;
-<<<<<<< HEAD
 import fr.emu129.domain.monster.Aggression;
-=======
 import fr.emu129.domain.monster.DropCondition;
->>>>>>> origin/main
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;

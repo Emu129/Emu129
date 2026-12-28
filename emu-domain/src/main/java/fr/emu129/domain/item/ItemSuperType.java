@@ -33,6 +33,7 @@ public enum ItemSuperType {
     FOLLOWER(20, EnumSet.noneOf(EquipmentSlot.class)),
     MOUNT(21, EnumSet.noneOf(EquipmentSlot.class)),
     LIVING_ITEM(22, EnumSet.noneOf(EquipmentSlot.class)),
+    SOURCE_GIFT(28, EnumSet.noneOf(EquipmentSlot.class)),
     /** Toute famille que le serveur ne sait pas encore traiter. */
     OTHER(0, EnumSet.noneOf(EquipmentSlot.class));
 

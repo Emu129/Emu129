@@ -36,6 +36,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.fight.Combatant;
+import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.Gear;
@@ -47,7 +48,10 @@ import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.StatEffect;
+import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterGradeStats.MonsterCharacteristics;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
@@ -64,7 +68,8 @@ class WornItemsInFightTest {
     private final InMemoryInventoryRepository items = new InMemoryInventoryRepository();
     private final Inventories inventories = new Inventories(items, characters, presence, new FixedExperience(),
             new Lives(characters, presence, new TestClock()));
-    private final FighterFactory fighters = new FighterFactory(new InMemoryCombatData(),
+    private final InMemoryCombatData combatData = new InMemoryCombatData();
+    private final FighterFactory fighters = new FighterFactory(combatData,
             new InMemoryMonsterRepository(), inventories, new InMemorySpellbookRepository());
     private final PlayerCharacter character = characters.add(new CharacterDraft(new AccountId(1),
             new CharacterName("Porteur"), Breed.IOP, Gender.MALE, new Level(200), new Progress(0, 0, 0),
@@ -122,6 +127,34 @@ class WornItemsInFightTest {
     }
 
     @Test
+    void aGiftOfTheSourceOnlyCountsAgainstMonsters() {
+        Map<String, Integer> bare = values();
+
+        wear(template(1, ItemSuperType.SOURCE_GIFT), EquipmentSlot.SOURCE_GIFT, ItemEffect.fixed(112, 5));
+
+        assertThat(changesSince(bare)).isEqualTo(Map.of("dommages", 5));
+        assertThat(values(FightType.CHALLENGE)).isEqualTo(bare);
+        assertThat(values(FightType.AGGRESSION)).isEqualTo(bare);
+    }
+
+    @Test
+    void anIncarnatedPlayerFightsWithTheBodyOfItsMonster() {
+        combatData.save(3034, List.of(new MonsterGradeStats(3034, 1, 120, 4000, 12, 6, 300, 0,
+                new MonsterCharacteristics(10, 20, 30, 40, 50), Resistances.NONE, List.of())));
+        fighters.embodyWith(player -> player.equals(character.id())
+                ? Optional.of(new SummonedMonster(3034, 1)) : Optional.empty());
+
+        Fighter hyrkul = fighters.playerFighter(new OnlinePlayer(character, Orientation.SOUTH_EAST,
+                new RecordingConnection()), CELL);
+
+        assertThat(hyrkul.life()).isEqualTo(4000);
+        assertThat(hyrkul.maxLife()).isEqualTo(4000);
+        assertThat(hyrkul.actionPoints()).isEqualTo(12);
+        assertThat(hyrkul.movementPoints()).isEqualTo(6);
+        assertThat(hyrkul.combatant()).as("still the player").isInstanceOf(Combatant.Player.class);
+    }
+
+    @Test
     void anItemSetBonusCountsOnceEnoughOfItIsWorn() {
         ItemSet set = new ItemSet(1, "Panoplie", List.of(1, 2), Map.of(2, List.of(ItemEffect.fixed(138, 25))));
         Map<String, Integer> bare = values();
@@ -164,6 +197,7 @@ class WornItemsInFightTest {
             case SUMMONS -> Map.of("invocations", change);
             case DAMAGE -> Map.of("dommages", change);
             case DAMAGE_PERCENT -> Map.of("% dommages", change);
+            case FINAL_DAMAGE_PERCENT -> Map.of("% dommages finaux", change);
             case PHYSICAL_DAMAGE -> Map.of("dommages physiques", change);
             case HEALS -> Map.of("soins", change);
             case TRAP_DAMAGE -> Map.of("dommages de pièges", change);
@@ -202,8 +236,12 @@ class WornItemsInFightTest {
 
     /** Toutes les valeurs du combattant qu'un objet peut changer, par nom. */
     private Map<String, Integer> values() {
+        return values(FightType.PVM);
+    }
+
+    private Map<String, Integer> values(FightType type) {
         Fighter fighter = fighters.playerFighter(new OnlinePlayer(character, Orientation.SOUTH_EAST,
-                new RecordingConnection()), CELL);
+                new RecordingConnection()), CELL, type);
         FighterStats stats = fighter.stats();
         Resistances percent = fighter.resistances();
         Gear gear = ((Combatant.Player) fighter.combatant()).gear();
@@ -237,6 +275,7 @@ class WornItemsInFightTest {
         values.put("esquive PA", percent.dodgeActionPoints());
         values.put("esquive PM", percent.dodgeMovementPoints());
         values.put("dommages physiques", gear.physicalDamage());
+        values.put("% dommages finaux", gear.finalDamagePercent());
         values.put("réduction physique", gear.physicalReduction());
         values.put("réduction magique", gear.magicReduction());
         values.put("échecs critiques", gear.criticalFailures());

@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Function;
 
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.MonsterRepository;
@@ -13,6 +14,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.service.guild.TaxCollectorProfile;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.SpellSlot;
@@ -21,6 +23,7 @@ import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.fight.CombatCatalog;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.fight.Gear;
@@ -31,10 +34,12 @@ import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.SourceGift;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.spell.SpellLevel;
 
 /**
@@ -65,6 +70,7 @@ final class FighterFactory implements CombatCatalog {
     private final MonsterRepository monsters;
     private final Inventories inventories;
     private final SpellbookRepository spellbooks;
+    private volatile Function<CharacterId, Optional<SummonedMonster>> bodies = player -> Optional.empty();
 
     FighterFactory(CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
                    SpellbookRepository spellbooks) {
@@ -92,9 +98,34 @@ final class FighterFactory implements CombatCatalog {
         return Optional.of(team == monster.team() ? monster : monster.inTeam(team));
     }
 
-    /** Un joueur, avec sa vie, ses sorts et ce que son équipement lui apporte. */
+    /** @param bodies monstre dont un joueur incarné prend la vie et les forces ; vide pour les autres */
+    void embodyWith(Function<CharacterId, Optional<SummonedMonster>> bodies) {
+        this.bodies = Objects.requireNonNull(bodies, "bodies");
+    }
+
+    /** Un joueur, avec sa vie, ses sorts et ce que son équipement lui apporte, contre des monstres. */
     Fighter playerFighter(OnlinePlayer player, int cellId) {
-        Inventory inventory = inventories.of(player.character().id());
+        return playerFighter(player, cellId, FightType.PVM);
+    }
+
+    /** Un joueur dans un combat de ce type : les dons de la Source ne comptent que contre les monstres. */
+    Fighter playerFighter(OnlinePlayer player, int cellId, FightType type) {
+        Inventory owned = inventories.of(player.character().id());
+        Fighter own = ownFighter(player, cellId, type == FightType.PVM ? owned : SourceGift.withoutGift(owned));
+        return bodies.apply(player.character().id())
+                .flatMap(body -> combatData.findMonsterGrades(body.monsterId()).stream()
+                        .filter(stats -> stats.grade() == body.grade()).findFirst())
+                .map(stats -> embodied(own, stats)).orElse(own);
+    }
+
+    private static Fighter embodied(Fighter own, MonsterGradeStats stats) {
+        int life = Math.max(1, stats.life());
+        return new Fighter(own.id(), own.team(), own.combatant(), own.level(), own.cellId(), life, life,
+                stats.actionPoints(), stats.movementPoints(), stats.initiative(), stats.resistances(),
+                FighterStats.ofMonster(stats.characteristics()), own.spells(), false, false);
+    }
+
+    private Fighter ownFighter(OnlinePlayer player, int cellId, Inventory inventory) {
         CharacterSheet sheet = inventories.sheetOf(player.character(), inventory);
         Characteristics stats = sheet.characteristics();
         Resistances resistances = new Resistances(stats.total(Stat.NEUTRAL_RESISTANCE_PERCENT),
@@ -130,7 +161,7 @@ final class FighterFactory implements CombatCatalog {
         return new Gear(stats.total(Stat.PHYSICAL_DAMAGE), stats.total(Stat.PHYSICAL_REDUCTION),
                 stats.total(Stat.MAGIC_REDUCTION), stats.total(Stat.CRITICAL_FAILURES), stats.total(Stat.SUMMONS),
                 stats.total(Stat.DAMAGE_REFLECTION), stats.total(Stat.TRAP_DAMAGE),
-                stats.total(Stat.TRAP_DAMAGE_PERCENT),
+                stats.total(Stat.TRAP_DAMAGE_PERCENT), stats.total(Stat.FINAL_DAMAGE_PERCENT),
                 new Gear.Elemental(stats.total(Stat.NEUTRAL_PVP_RESISTANCE_PERCENT),
                         stats.total(Stat.EARTH_PVP_RESISTANCE_PERCENT), stats.total(Stat.FIRE_PVP_RESISTANCE_PERCENT),
                         stats.total(Stat.WATER_PVP_RESISTANCE_PERCENT), stats.total(Stat.AIR_PVP_RESISTANCE_PERCENT)),

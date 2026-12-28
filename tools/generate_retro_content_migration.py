@@ -28,10 +28,11 @@ SPLIT_EFFECTS = {2182: (211, 210, 212, 213, 214), 2183: (216, 215, 217, 218, 219
 ZONE_EFFECTS = {400, 401, 402}
 # Marqueur interne aux sorts du Retro, sans équivalent en 1.29.
 IGNORED_SPELL_EFFECTS = {300}
-# Marqueurs sans effet en jeu : lié au compte, échangeable à partir d'une date.
-IGNORED_EFFECTS = {521, 983}
-# Effets dont la valeur tient dans le troisième paramètre : efficacité et résistance d'un objet d'élevage, gène d'une monture.
-THIRD_VALUE_EFFECTS = {448, 812, 945}
+# Marqueurs sans effet en jeu : lié au compte ou au personnage, échangeable à partir d'une date.
+IGNORED_EFFECTS = {521, 983, 2151}
+# Effets dont la valeur tient dans le troisième paramètre : efficacité et résistance d'un objet d'élevage,
+# durée d'un don de la Source, gène d'une monture.
+THIRD_VALUE_EFFECTS = {448, 812, 945, 2196, 2197}
 # Critère que le client ne sait pas nommer (aucune monture équipée) : seul le serveur le vérifie.
 SERVER_CRITERION = re.compile(r'&?Pq=0')
 HUNTING_TYPE = 63
@@ -260,14 +261,24 @@ class Importer:
         self.import_monsters()
         self.import_dialogs()
         self.import_quests()
+        self.import_areas()
         self.import_sub_areas()
         self.import_maps()
+        self.replace_maps()
         self.import_interactive_objects()
         for number, state in entries(f'{self.retro}/states_fr.txt', 'ST').items():
             if number in self.plan.get('states', []):
                 self.lang('states').add(f'ST[{number}]', written({key: state[key] for key in ('p', 'n', 'd', 's')}))
 
     # --- Cartes et décor ---
+
+    def import_areas(self):
+        areas = entries(f'{self.retro}/maps_fr.txt', 'MA.a')
+        known = self.known('SELECT id FROM areas')
+        for number in self.plan.get('areas', []):
+            self.lang('maps').add(f'MA.a[{number}]', written(areas[number]))
+            if number not in known:
+                self.add('areas', number, areas[number]['sua'], areas[number]['n'])
 
     def import_sub_areas(self):
         areas = entries(f'{self.retro}/maps_fr.txt', 'MA.sa')
@@ -296,6 +307,19 @@ class Importer:
             if 'p1' in entry:
                 teams = [','.join(map(str, cells_of(entry[team]))) for team in ('p1', 'p2')]
                 self.add('map_fight_places', number, *teams)
+
+    def replace_maps(self):
+        """Cartes de 1.29 que le Retro a redessinées : leurs cellules, leur version et leurs places de combat."""
+        places = entries(f'{self.retro}/maps_fr.txt', 'MA.m')
+        for number in self.plan.get('redrawn_maps', []):
+            entry = places[number]
+            version, cipher_key, cells = self.maps[number]
+            teams = [','.join(map(str, cells_of(entry[team]))) for team in ('p1', 'p2')]
+            self.statements.append(
+                f'UPDATE maps SET version = {quoted(version)}, cipher_key = {quoted(cipher_key)}, '
+                f'cells = {quoted(cells)} WHERE id = {number};')
+            self.statements.append(f'UPDATE map_fight_places SET first_team = {quoted(teams[0])}, '
+                                   f'second_team = {quoted(teams[1])} WHERE map_id = {number};')
 
     def import_interactive_objects(self):
         wanted = self.plan.get('interactive_objects', [])
@@ -629,7 +653,7 @@ class Importer:
     # --- Écriture ---
 
     ORDER = {
-        'sub_areas': None, 'maps': 'id, sub_area_id, x, y, width, height, version, cipher_key, cells',
+        'areas': None, 'sub_areas': None, 'maps': 'id, sub_area_id, x, y, width, height, version, cipher_key, cells',
         'map_fight_places': None, 'interactive_object_types': None, 'interactive_object_graphics': None, 'skills': None,
         'item_types': None,
         'item_templates': 'id, type_id, name, level, weight, price',
@@ -695,7 +719,7 @@ def main():
               '-- textes du Dofus Retro 1.50 et base publique de StarLoco. Estimé, faute de source : expérience et kamas des monstres, niveaux de '
               'chasseur.\n')
     importer = Importer(world, retro, starloco, plan, texts, header)
-    if plan.get('maps'):
+    if plan.get('maps') or plan.get('redrawn_maps'):
         importer.maps = recovered_maps(sys.argv[7])
     importer.run()
     importer.save(out)

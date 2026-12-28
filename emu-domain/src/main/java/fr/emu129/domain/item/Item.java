@@ -120,9 +120,9 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
         return result;
     }
 
-    /** Friandise mangée, dont les bonus comptent encore pour quelques combats. */
+    /** Friandise mangée ou don de la Source : ses bonus ne comptent qu'un temps. */
     public boolean isBoost() {
-        return slot.filter(EquipmentSlot.BOOST::equals).isPresent();
+        return slot.filter(worn -> worn == EquipmentSlot.BOOST || worn == EquipmentSlot.SOURCE_GIFT).isPresent();
     }
 
     /** Même modèle, mêmes effets : des exemplaires rangés dans le sac s'empilent. */

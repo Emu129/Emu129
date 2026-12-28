@@ -26,6 +26,7 @@ import fr.emu129.domain.item.Incarnation;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.Appearance;
 
 /**
@@ -71,6 +72,11 @@ public final class Incarnations {
     /** Les sorts de l'incarnation que porte ce personnage ; vide s'il a les siens. */
     public Optional<Spellbook> spellbookOf(CharacterId characterId) {
         return wornIn(inventories.of(characterId)).map(Worn::spellbook);
+    }
+
+    /** Le monstre dont ce personnage a la vie et les forces en combat ; vide s'il a les siennes. */
+    public Optional<SummonedMonster> bodyOf(CharacterId characterId) {
+        return wornIn(inventories.of(characterId)).flatMap(worn -> worn.kind().body());
     }
 
     /** L'allure de ce personnage quand il entre en jeu. */

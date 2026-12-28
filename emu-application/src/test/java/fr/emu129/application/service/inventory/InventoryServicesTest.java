@@ -197,6 +197,21 @@ class InventoryServicesTest {
     }
 
     @Test
+    void anNpcMakesAPlayerWearAnItemOfTheBag() {
+        manage.wear(admin.id(), OTHER_HAT);
+        assertThat(items()).as("nothing to wear").isEmpty();
+
+        console.execute(admin.id(), "ITEM " + OTHER_HAT);
+        manage.wear(admin.id(), OTHER_HAT);
+        assertThat(items()).singleElement().satisfies(item ->
+                assertThat(item.slot()).contains(EquipmentSlot.HAT));
+
+        manage.wear(admin.id(), OTHER_HAT);
+        assertThat(items()).as("already worn").singleElement().satisfies(item ->
+                assertThat(item.slot()).contains(EquipmentSlot.HAT));
+    }
+
+    @Test
     void usingACosmeticGivesItsLookToTheWornItemUntilItIsDissociated() {
         console.execute(admin.id(), "ITEM 8243 MAX");
         console.execute(admin.id(), "ITEM 10958");

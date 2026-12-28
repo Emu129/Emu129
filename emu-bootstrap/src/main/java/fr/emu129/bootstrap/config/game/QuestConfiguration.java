@@ -65,7 +65,7 @@ class QuestConfiguration {
                                       BankRepository banks, Jobs jobs, Quests quests, Inventories inventories,
                                       Wearers wearers, Allegiances allegiances,
                                       Spellbooks spellbooks, Progressions progressions, MarriageService marriages,
-                                      JackpotRepository jackpots,
+                                      JackpotRepository jackpots, ManageInventoryService equipment,
                                       KnownEmotes emotes, Clock clock) {
         Passages passages = new Passages(npcs, inventories, clock);
         TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks,
@@ -75,6 +75,7 @@ class QuestConfiguration {
         talk.resetWith(progressions::reset, new SpellForgetting(presence, progressions, passages));
         talk.marryWith(marriages);
         talk.changeLooksWith(new Disguises(presence)::change);
+        talk.dressWith(equipment::wear);
         talk.teachEmotesWith(emotes);
         talk.playWith(new Minigames(presence, teleport, gifts, jackpots));
         talk.tellHourWith(() -> LocalTime.now(clock.withZone(ZoneId.systemDefault())).getHour());

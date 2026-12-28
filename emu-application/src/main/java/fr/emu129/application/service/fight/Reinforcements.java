@@ -67,7 +67,7 @@ final class Reinforcements {
                 honour.showWings(characterId);
                 player = presence.find(characterId).orElse(player);
             }
-            Fighter newcomer = fighterFactory.playerFighter(player, free.getFirst()).inTeam(team.get());
+            Fighter newcomer = fighterFactory.playerFighter(player, free.getFirst(), fight.type()).inTeam(team.get());
             if (!fight.join(newcomer)) {
                 return FightUseCase.Joining.REFUSED;
             }

@@ -52,6 +52,10 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Le joueur met cet objet de son sac, s'il le peut ; le dialogue continue avec l'effet suivant. */
+    record WearItem(int templateId) implements Gift {
+    }
+
     /** Le PNJ donne au hasard un seul de ces lots ; le dialogue continue avec l'effet suivant. */
     record GiveOneOf(List<GiveItem> lots) implements Gift {
 

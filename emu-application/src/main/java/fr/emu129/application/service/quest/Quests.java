@@ -355,7 +355,7 @@ public final class Quests implements QuestJournalUseCase {
     }
 
     private void find(CharacterId characterId, QuestObjective objective) {
-        int missing = objective.quantity() - inventories.of(characterId).carried(objective.foundItemId());
+        int missing = objective.quantity() - inventories.of(characterId).owned(objective.foundItemId());
         if (missing > 0) {
             gifts.giveItem(characterId, objective.foundItemId(), missing, false);
         }

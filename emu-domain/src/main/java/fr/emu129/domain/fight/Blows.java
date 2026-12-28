@@ -30,6 +30,10 @@ final class Blows {
         this.lasting = Objects.requireNonNull(lasting, "lasting");
     }
 
+    private int finalDamage(Fighter caster, int boosted) {
+        return Math.max(0, boosted) * (PERCENT + fight.gear(caster.id()).finalDamagePercent()) / PERCENT;
+    }
+
     /**
      * @param roll  jet de l'effet, avant les caractéristiques du lanceur
      * @param steal le lanceur récupère la moitié de la vie perdue
@@ -44,7 +48,7 @@ final class Blows {
                 .mapToInt(found -> ((Buff.Effect.DamageMultiplier) found).factor()).reduce(1, (a, b) -> a * b);
         int boosted = FightFormulas.damage(roll, element, caster.stats())
                 + (element.physical() ? fight.bonus(caster.id(), Statistic.PHYSICAL_DAMAGE) : 0);
-        int dealt = FightFormulas.afterResistances(Math.max(0, boosted) * multiplier, element, current);
+        int dealt = FightFormulas.afterResistances(finalDamage(caster, boosted) * multiplier, element, current);
         dealt = Math.max(0, dealt - fight.bonus(current.id(), element.physical()
                 ? Statistic.PHYSICAL_REDUCTION : Statistic.MAGIC_REDUCTION));
         dealt = againstPlayer(caster, current, element, dealt);

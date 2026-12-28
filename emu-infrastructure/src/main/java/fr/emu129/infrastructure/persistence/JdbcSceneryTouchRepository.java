@@ -32,7 +32,18 @@ public final class JdbcSceneryTouchRepository implements SceneryTouchRepository 
                 WHERE o.map_id = ? AND o.cell_id = ?""",
                 (row, rowNumber) -> toTouch(row, position), position.mapId(), position.cellId()).stream().findFirst()
                 .or(() -> plinthAt(position))
-                .or(() -> candleAt(position));
+                .or(() -> candleAt(position))
+                .or(() -> shrineAt(position));
+    }
+
+    private Optional<SceneryTouch> shrineAt(MapPosition position) {
+        List<Integer> gifts = jdbc.query("""
+                SELECT item_template_id FROM shrine_gifts
+                WHERE map_id = ? AND cell_id = ? ORDER BY item_template_id""",
+                (row, rowNumber) -> row.getInt("item_template_id"), position.mapId(), position.cellId());
+        return jdbc.query("SELECT objective_id FROM shrines WHERE map_id = ? AND cell_id = ?",
+                (row, rowNumber) -> (SceneryTouch) new SceneryTouch.Shrine(optional(row, "objective_id"), gifts),
+                position.mapId(), position.cellId()).stream().findFirst();
     }
 
     private Optional<SceneryTouch> candleAt(MapPosition position) {

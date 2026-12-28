@@ -59,6 +59,7 @@ class FightConfiguration {
                 progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), clock,
                 randoms.forUser(FightService.class), mounts::shareFightExperience, rules.fights());
         service.captureMountsWith(mounts::capture);
+        service.embodyWith(incarnations::bodyOf);
         service.absorbExperienceWith(incarnations::absorb);
         service.captureSoulsWith(souls);
         moves.limitWith((player, layout, path) -> service.sentries().stopNearSentries(player, layout,

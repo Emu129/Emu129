@@ -70,6 +70,7 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.SummonedMonster;
@@ -123,7 +124,9 @@ class InteractiveObjectsTest {
                     ItemSuperType.WEAPON, 1, 10, 50, List.of()))
             .save(new ItemTemplate(13162, "Brise d'Aerdala", 24, ItemSuperType.QUEST, 1, 1, 0, List.of()))
             .save(new ItemTemplate(6661, "Canne à Koinkoin", 20, ItemSuperType.WEAPON, 1, 10, 50, List.of()))
-            .save(new ItemTemplate(6659, "Faux Koinkoin", 48, ItemSuperType.RESOURCE, 1, 10, 50, List.of()));
+            .save(new ItemTemplate(6659, "Faux Koinkoin", 48, ItemSuperType.RESOURCE, 1, 10, 50, List.of()))
+            .save(new ItemTemplate(13818, "Don Ébène", 136, ItemSuperType.SOURCE_GIFT, 1, 0, 0,
+                    List.of(ItemEffect.fixed(112, 5), ItemEffect.fixed(2196, 120), ItemEffect.fixed(2197, 250))));
     private final InMemoryInteractiveObjects objects = new InMemoryInteractiveObjects()
             .graphic(7519, 84).skill(new Skill(102, 84, Skill.BASIC_JOB_ID))
             .graphic(7510, 48).skill(new Skill(42, 48, Skill.BASIC_JOB_ID))
@@ -138,6 +141,9 @@ class InteractiveObjectsTest {
             .graphic(7546, 102).skill(new Skill(150, 102, Skill.BASIC_JOB_ID))
             .graphic(1016, 132).skill(new Skill(190, 132, Skill.BASIC_JOB_ID));
     private final ManualFightScheduler scheduler = new ManualFightScheduler();
+    private final TestClock clock = new TestClock();
+    private final List<Integer> objectives = new ArrayList<>();
+    private final Shrines shrines = shrines();
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final UseInteractiveObjectService service = new UseInteractiveObjectService(presence, maps, objects,
@@ -403,7 +409,7 @@ class InteractiveObjectsTest {
                 new MovingMaze(List::of, presence, new SplittableRandom(1)),
                 new TouchableScenery(position -> Optional.ofNullable(touches.get(position)), teleport,
                         new SavePoints(characters, new MapPosition(INCARNAM, 210)), inventories, emotes,
-                        new Gifts(templates, inventories, new SplittableRandom(1))),
+                        new Gifts(templates, inventories, new SplittableRandom(1)), shrines),
                 new TrashBins(exchanges), inventories);
         return fitted;
     }
@@ -493,5 +499,63 @@ class InteractiveObjectsTest {
         assertThat(fitted(1, Map.of(skull, new SceneryTouch.ReturnToSavedPosition())).touch(other.id(), SKULL_CELL))
                 .isInstanceOf(Teleported.class);
         assertThat(presence.find(other.id()).orElseThrow().cellId()).isEqualTo(210);
+    }
+
+    @Test
+    void theSourceGrantsOneGiftForTwoHours() {
+        UseInteractiveObjectService fitted = fitted(1, Map.of(new MapPosition(MAP, SKULL_CELL),
+                new SceneryTouch.Shrine(OptionalInt.of(4695), List.of(13818))));
+
+        assertThat(fitted.touch(player.id(), SKULL_CELL)).isEqualTo(new Started(0));
+        assertThat(objectives).containsExactly(4695);
+        assertThat(gift()).hasValueSatisfying(gift -> assertThat(gift.effects().getFirst())
+                .isEqualTo(ItemEffect.fixed(112, 5)));
+        assertThat(scheduler.delays()).containsExactly(Duration.ofMinutes(120).plusSeconds(1));
+
+        Optional<Item> first = gift();
+        clock.advance(Duration.ofMinutes(119));
+        shrines.refresh(player.id());
+        fitted.touch(player.id(), SKULL_CELL);
+        assertThat(gift().map(Item::id)).as("un seul à la fois").isEqualTo(first.map(Item::id));
+        assertThat(gift().orElseThrow().effects()).contains(ItemEffect.fixed(2196, 1));
+
+        clock.advance(Duration.ofMinutes(1));
+        scheduler.runNext();
+        assertThat(gift()).isEmpty();
+        fitted.touch(player.id(), SKULL_CELL);
+        assertThat(gift()).isPresent();
+    }
+
+    @Test
+    void theEmeraldGiftHealsAfterEachFight() {
+        fitted(1, Map.of(new MapPosition(MAP, SKULL_CELL), new SceneryTouch.Shrine(OptionalInt.empty(),
+                List.of(13818)))).touch(player.id(), SKULL_CELL);
+        lives.setLifeLost(player.id(), 300);
+        lives.setLifeLost(other.id(), 300);
+
+        shrines.backFromFight(player.id());
+        shrines.backFromFight(other.id());
+
+        assertThat(characters.findById(player.id()).orElseThrow().lifeLost()).isEqualTo(50);
+        assertThat(characters.findById(other.id()).orElseThrow().lifeLost()).isEqualTo(300);
+    }
+
+    @Test
+    void aFrescoOnlyFulfilsItsObjective() {
+        fitted(1, Map.of(new MapPosition(MAP, SKULL_CELL), new SceneryTouch.Shrine(OptionalInt.of(4690), List.of())))
+                .touch(player.id(), SKULL_CELL);
+
+        assertThat(objectives).containsExactly(4690);
+        assertThat(gift()).isEmpty();
+    }
+
+    private Optional<Item> gift() {
+        return inventories.of(player.id()).equippedIn(EquipmentSlot.SOURCE_GIFT);
+    }
+
+    private Shrines shrines() {
+        Shrines created = new Shrines(presence, inventories, templates, scheduler, lives, clock, new SplittableRandom(1));
+        created.completeObjectivesWith((characterId, objectiveId) -> objectives.add(objectiveId));
+        return created;
     }
 }

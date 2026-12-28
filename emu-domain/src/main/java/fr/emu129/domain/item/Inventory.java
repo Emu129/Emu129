@@ -100,6 +100,11 @@ public final class Inventory {
                 .sum();
     }
 
+    /** Nombre d'exemplaires qu'il a, portés compris. */
+    public int owned(int templateId) {
+        return items.stream().filter(item -> item.template().id() == templateId).mapToInt(Item::quantity).sum();
+    }
+
     /** Nombre d'âmes de chaque espèce dans ses pierres d'âme. */
     public Map<Integer, Integer> souls() {
         return SoulStone.soulsCarried(items);

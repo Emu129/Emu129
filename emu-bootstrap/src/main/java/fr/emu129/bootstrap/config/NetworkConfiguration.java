@@ -15,7 +15,7 @@ import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.character.AfterlifeUseCase;
 import fr.emu129.application.port.in.character.ChooseTitleUseCase;
-import fr.emu129.application.port.in.character.CountCharactersUseCase;
+import fr.emu129.application.port.in.character.SummarizeCharactersUseCase;
 import fr.emu129.application.port.in.character.CreateCharacterUseCase;
 import fr.emu129.application.port.in.character.DeleteCharacterUseCase;
 import fr.emu129.application.port.in.character.ListCharactersUseCase;
@@ -133,9 +133,9 @@ class NetworkConfiguration {
     /** Ce que ce serveur de jeu répond au serveur de connexion, où qu'il soit. */
     @Bean
     LocalGameServerLink localGameServerLink(GameServer gameServer, GameTicketIssuer tickets,
-                                            CountCharactersUseCase countCharacters,
+                                            SummarizeCharactersUseCase summarizeCharacters,
                                             ConnectionRegistry gameConnections) {
-        return new LocalGameServerLink(gameServer.server(), tickets, countCharacters, gameConnections);
+        return new LocalGameServerLink(gameServer.server(), tickets, summarizeCharacters, gameConnections);
     }
 
     /** Ouvre ces réponses à un serveur de connexion qui tourne dans un autre processus. */

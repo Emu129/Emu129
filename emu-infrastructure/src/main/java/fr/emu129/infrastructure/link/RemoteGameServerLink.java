@@ -8,12 +8,14 @@ import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import fr.emu129.application.port.out.CharacterSummary;
 import fr.emu129.application.port.out.GameAdmission;
 import fr.emu129.application.port.out.GameServerLink;
 import fr.emu129.application.port.out.GameTicket;
@@ -61,9 +63,9 @@ public final class RemoteGameServerLink implements GameServerLink, AutoCloseable
     }
 
     @Override
-    public int countCharacters(AccountId accountId) {
+    public List<CharacterSummary> characters(AccountId accountId) {
         return askUnlessSilent("GET", GameLinkProtocol.accountPath(accountId.value(), GameLinkProtocol.CHARACTERS))
-                .map(Integer::parseInt).orElse(0);
+                .map(GameLinkProtocol::decode).orElse(List.of());
     }
 
     /** Toujours tenté, même après un silence : un compte banni ne doit pas rester en jeu. */

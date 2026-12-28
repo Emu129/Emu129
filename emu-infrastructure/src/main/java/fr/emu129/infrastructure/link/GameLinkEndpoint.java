@@ -111,7 +111,7 @@ public final class GameLinkEndpoint {
         AccountId account = new AccountId(Long.parseLong(parts.group(2)));
         return switch (parts.group(1) + ' ' + parts.group(3)) {
             case "POST " + GameLinkProtocol.ADMISSION -> admit(account);
-            case "GET " + GameLinkProtocol.CHARACTERS -> ok(gameServer.countCharacters(account));
+            case "GET " + GameLinkProtocol.CHARACTERS -> ok(GameLinkProtocol.encode(gameServer.characters(account)));
             case "DELETE " + GameLinkProtocol.CONNECTION -> ok(gameServer.disconnect(account));
             default -> new Answer(NOT_FOUND, "");
         };

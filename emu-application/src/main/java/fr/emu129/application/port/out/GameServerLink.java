@@ -1,5 +1,6 @@
 package fr.emu129.application.port.out;
 
+import java.util.List;
 import java.util.Optional;
 
 import fr.emu129.domain.account.AccountId;
@@ -16,8 +17,8 @@ public interface GameServerLink {
     /** Ouvre l'entrée du serveur de jeu à ce compte ; vide si le serveur est hors ligne. */
     Optional<GameAdmission> admit(AccountId accountId);
 
-    /** Nombre de personnages du compte sur ce serveur ; 0 s'il est hors ligne. */
-    int countCharacters(AccountId accountId);
+    /** Personnages du compte sur ce serveur ; aucun s'il est hors ligne. */
+    List<CharacterSummary> characters(AccountId accountId);
 
     /**
      * Ferme la connexion au jeu du compte, ce qui déclenche sa sortie de jeu habituelle.

@@ -4,15 +4,16 @@ import java.util.List;
 import java.util.Objects;
 
 import fr.emu129.application.port.in.character.CharacterOverview;
-import fr.emu129.application.port.in.character.CountCharactersUseCase;
+import fr.emu129.application.port.in.character.SummarizeCharactersUseCase;
 import fr.emu129.application.port.in.character.ListCharactersUseCase;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.CharacterSummary;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.domain.account.AccountId;
 
 /** Lecture seule des personnages d'un compte. */
-public final class ListCharactersService implements ListCharactersUseCase, CountCharactersUseCase {
+public final class ListCharactersService implements ListCharactersUseCase, SummarizeCharactersUseCase {
 
     private final CharacterRepository characters;
     private final InventoryRepository inventories;
@@ -35,7 +36,10 @@ public final class ListCharactersService implements ListCharactersUseCase, Count
     }
 
     @Override
-    public int countCharacters(AccountId accountId) {
-        return characters.countByAccount(accountId);
+    public List<CharacterSummary> summarizeCharacters(AccountId accountId) {
+        return characters.findByAccount(accountId).stream()
+                .map(character -> new CharacterSummary(character.name().value(), character.breed().id(),
+                        character.level().value()))
+                .toList();
     }
 }

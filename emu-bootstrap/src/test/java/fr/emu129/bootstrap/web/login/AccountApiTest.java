@@ -1,0 +1,230 @@
+package fr.emu129.bootstrap.web.login;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.CookieManager;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.PasswordHasher;
+import fr.emu129.domain.account.Username;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.Progress;
+
+/** L'API des comptes du site, sur l'application assemblée et en vrai HTTP. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+    "emu.login.port=0",
+    "emu.game.port=0",
+})
+class AccountApiTest {
+
+    @TempDir
+    static Path databaseDirectory;
+
+    @DynamicPropertySource
+    static void database(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url",
+                () -> "jdbc:sqlite:" + databaseDirectory.resolve("test.db") + "?foreign_keys=true");
+        registry.add("emu.world.database.url", () -> "jdbc:sqlite:" + databaseDirectory.resolve("world.db"));
+    }
+
+    @LocalServerPort
+    private int port;
+
+    @Autowired
+    private AccountRepository accounts;
+
+    @Autowired
+    private CharacterRepository characters;
+
+    @Autowired
+    private PasswordHasher passwordHasher;
+
+    private HttpClient browser() {
+        return HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+    }
+
+    private HttpResponse<String> send(HttpClient client, String method, String path, String json) throws Exception {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path));
+        if (json == null) {
+            request.method(method, HttpRequest.BodyPublishers.noBody());
+        } else {
+            request.header("Content-Type", "application/json")
+                    .method(method, HttpRequest.BodyPublishers.ofString(json));
+        }
+        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test
+    void aGameMasterCreatesAnAccountThatCanThenManageItself() throws Exception {
+        HttpClient admin = browser();
+        assertThat(send(admin, "GET", "/api/admin/accounts", null).statusCode()).isEqualTo(401);
+
+        HttpResponse<String> wrong = send(admin, "POST", "/api/session",
+                "{\"username\":\"admin\",\"password\":\"nope\"}");
+        assertThat(wrong.statusCode()).isEqualTo(401);
+
+        HttpResponse<String> login = send(admin, "POST", "/api/session",
+                "{\"username\":\"admin\",\"password\":\"admin\"}");
+        assertThat(login.statusCode()).isEqualTo(200);
+        assertThat(login.body()).contains("\"gameMaster\":true");
+        assertThat(login.headers().firstValue("Set-Cookie")).hasValueSatisfying(cookie ->
+                assertThat(cookie).contains("HttpOnly").contains("SameSite=Strict").contains("Path=/;"));
+
+        assertThat(send(admin, "GET", "/api/session/game-master", null).statusCode()).isEqualTo(204);
+
+        HttpResponse<String> created = send(admin, "POST", "/api/admin/accounts",
+                "{\"username\":\"Nouveau\",\"password\":\"motdepasse\",\"nickname\":\"Nouveau\",\"gameMasterLevel\":0}");
+        assertThat(created.statusCode()).isEqualTo(201);
+        assertThat(send(admin, "POST", "/api/admin/accounts",
+                "{\"username\":\"nouveau\",\"password\":\"motdepasse\",\"nickname\":\"Autre\"}").body())
+                .contains("username_taken");
+        assertThat(send(admin, "GET", "/api/admin/accounts", null).body()).contains("\"username\":\"nouveau\"");
+
+        HttpClient player = browser();
+        assertThat(send(player, "POST", "/api/session",
+                "{\"username\":\"nouveau\",\"password\":\"motdepasse\"}").statusCode()).isEqualTo(200);
+        assertThat(send(player, "GET", "/api/account", null).body())
+                .contains("\"nickname\":\"Nouveau\"").contains("\"characters\":[]");
+        assertThat(send(player, "GET", "/api/admin/accounts", null).statusCode()).isEqualTo(403);
+        assertThat(send(player, "GET", "/api/session/game-master", null).statusCode()).isEqualTo(403);
+        assertThat(send(browser(), "GET", "/api/session/game-master", null).statusCode()).isEqualTo(401);
+        assertThat(send(player, "POST", "/api/account/password",
+                "{\"currentPassword\":\"motdepasse\",\"newPassword\":\"autremot\"}").statusCode()).isEqualTo(204);
+        assertThat(passwordHasher.matches("autremot",
+                accounts.findByUsername(new Username("nouveau")).orElseThrow().passwordHash())).isTrue();
+
+        long id = accounts.findByUsername(new Username("nouveau")).orElseThrow().id().value();
+        assertThat(send(admin, "POST", "/api/admin/accounts/" + id + "/banned", "{\"banned\":true}").statusCode())
+                .isEqualTo(204);
+        // banni : la session du joueur ne vaut plus rien, et il ne peut plus se reconnecter
+        assertThat(send(player, "GET", "/api/account", null).statusCode()).isEqualTo(401);
+        assertThat(send(player, "POST", "/api/session",
+                "{\"username\":\"nouveau\",\"password\":\"autremot\"}").body()).contains("banned");
+
+        // un ancien cookie sur /api, envoyé avant le bon, ne fait pas perdre la session
+        String token = login.headers().allValues("Set-Cookie").get(0).replaceAll("^emu129_session=([^;]+);.*$", "$1");
+        HttpResponse<String> withLegacyCookie = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + port + "/api/session/game-master"))
+                .header("Cookie", "emu129_session=stale; emu129_session=" + token).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(withLegacyCookie.statusCode()).isEqualTo(204);
+
+        assertThat(send(admin, "DELETE", "/api/session", null).statusCode()).isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/session", null).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void aSignedInPlayerGetsASingleUseTokenForTheBrowserGame() throws Exception {
+        assertThat(send(browser(), "POST", "/api/session/play-token", null).statusCode()).isEqualTo(401);
+
+        HttpClient player = browser();
+        assertThat(send(player, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}")
+                .statusCode()).isEqualTo(200);
+        HttpResponse<String> first = send(player, "POST", "/api/session/play-token", null);
+        assertThat(first.statusCode()).isEqualTo(200);
+        assertThat(first.body()).contains("\"username\":\"admin\"").containsPattern("\"token\":\"~[a-z0-9]{24}\"");
+        // chaque appel donne un nouveau jeton
+        assertThat(send(player, "POST", "/api/session/play-token", null).body()).isNotEqualTo(first.body());
+    }
+
+    @Test
+    void theUplauncherStaysLoggedInWithItsKey() throws Exception {
+        HttpClient admin = browser();
+        send(admin, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        String playToken = send(admin, "POST", "/api/session/play-token", null).body();
+
+        assertThat(send(browser(), "POST", "/api/launcher/login", "{\"username\":\"admin\",\"token\":\"~no\"}")
+                .statusCode()).isEqualTo(401);
+        HttpResponse<String> login = send(browser(), "POST", "/api/launcher/login", playToken);
+        assertThat(login.statusCode()).isEqualTo(200);
+        String key = login.body().replaceAll("^.*\"key\":\"([^\"]+)\".*$", "$1");
+
+        HttpResponse<String> access = sendWithKey("POST", "/api/launcher/play-token", key);
+        assertThat(access.statusCode()).isEqualTo(200);
+        assertThat(access.body()).contains("\"username\":\"admin\"")
+                .containsPattern("\"token\":\"~[a-z0-9]{24}\"");
+        assertThat(send(browser(), "POST", "/api/launcher/play-token", null).statusCode()).isEqualTo(401);
+
+        assertThat(sendWithKey("DELETE", "/api/launcher/login", key).statusCode()).isEqualTo(204);
+        assertThat(sendWithKey("POST", "/api/launcher/play-token", key).statusCode()).isEqualTo(401);
+    }
+
+    private HttpResponse<String> sendWithKey(String method, String path, String key) throws Exception {
+        return browser().send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Authorization", "Bearer " + key)
+                .method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private long character(String name) {
+        return characters.add(new CharacterDraft(accounts.findByUsername(new Username("admin")).orElseThrow().id(),
+                new CharacterName(name), Breed.IOP, Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT,
+                Kamas.ZERO, new MapPosition(7411, 311))).id().value();
+    }
+
+    @Test
+    void aGameMasterManagesGuildsAndCharacters() throws Exception {
+        assertThat(send(browser(), "GET", "/api/admin/guilds", null).statusCode()).isEqualTo(401);
+        assertThat(send(browser(), "GET", "/api/admin/characters", null).statusCode()).isEqualTo(401);
+        HttpClient admin = browser();
+        send(admin, "POST", "/api/session", "{\"username\":\"admin\",\"password\":\"admin\"}");
+        long leader = character("Fondateur");
+        long recruit = character("Recrue");
+
+        assertThat(send(admin, "POST", "/api/admin/guilds", "{\"name\":\"Les Bouftous\",\"leader\":\"personne\"}")
+                .body()).contains("character_not_found");
+        assertThat(send(admin, "POST", "/api/admin/guilds",
+                "{\"name\":\"Les Bouftous\",\"leader\":\"fondateur\"}").statusCode()).isEqualTo(204);
+        String created = send(admin, "GET", "/api/admin/guilds", null).body();
+        assertThat(created).contains("\"name\":\"Les Bouftous\"").contains("\"leader\":true");
+        String guild = "/api/admin/guilds/" + created.replaceAll("^\\[\\{\"id\":(\\d+).*$", "$1");
+
+        assertThat(send(admin, "POST", guild + "/members", "{\"character\":\"Recrue\"}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", "/api/admin/guilds/members/" + leader + "/rank", "{\"rank\":3}").body())
+                .contains("leader_stays");
+        assertThat(send(admin, "POST", "/api/admin/guilds/members/" + recruit + "/rank", "{\"rank\":3}")
+                .statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", "/api/admin/guilds/members/" + recruit + "/rights", "{\"all\":true}")
+                .statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", guild + "/level", "{\"level\":20}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", guild + "/size-waiver", "{\"waived\":true}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", guild + "/name", "{\"name\":\"Les Larves\"}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/admin/guilds", null).body()).contains("\"name\":\"Les Larves\"")
+                .contains("\"level\":20").contains("\"sizeWaived\":true")
+                .contains("\"rank\":3,\"leader\":false,\"allRights\":true");
+
+        String character = "/api/admin/characters/" + recruit;
+        assertThat(send(admin, "POST", character + "/grade", "{\"grade\":4}").body()).contains("neutral");
+        assertThat(send(admin, "POST", character + "/alignment", "{\"alignment\":9}").statusCode()).isEqualTo(400);
+        assertThat(send(admin, "POST", character + "/alignment", "{\"alignment\":1}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", character + "/grade", "{\"grade\":4}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "POST", character + "/level", "{\"level\":60}").statusCode()).isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/admin/characters", null).body()).contains(
+                "\"level\":60,\"alignment\":1,\"grade\":4,\"honour\":3000,\"guild\":\"Les Larves\"");
+
+        assertThat(send(admin, "DELETE", "/api/admin/guilds/members/" + leader, null).statusCode()).isEqualTo(204);
+        assertThat(send(admin, "DELETE", guild, null).statusCode()).isEqualTo(204);
+        assertThat(send(admin, "GET", "/api/admin/guilds", null).body()).isEqualTo("[]");
+        assertThat(send(admin, "DELETE", guild, null).statusCode()).isEqualTo(404);
+    }
+}

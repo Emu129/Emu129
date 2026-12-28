@@ -1,9 +1,11 @@
 package fr.emu129.network.game;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import fr.emu129.application.port.in.character.CountCharactersUseCase;
+import fr.emu129.application.port.in.character.SummarizeCharactersUseCase;
+import fr.emu129.application.port.out.CharacterSummary;
 import fr.emu129.application.port.out.GameAdmission;
 import fr.emu129.application.port.out.GameServerLink;
 import fr.emu129.application.port.out.GameTicketIssuer;
@@ -16,10 +18,10 @@ public final class LocalGameServerLink implements GameServerLink {
 
     private final TcpServer server;
     private final GameTicketIssuer tickets;
-    private final CountCharactersUseCase characters;
+    private final SummarizeCharactersUseCase characters;
     private final ConnectionRegistry connections;
 
-    public LocalGameServerLink(TcpServer server, GameTicketIssuer tickets, CountCharactersUseCase characters,
+    public LocalGameServerLink(TcpServer server, GameTicketIssuer tickets, SummarizeCharactersUseCase characters,
                                ConnectionRegistry connections) {
         this.server = Objects.requireNonNull(server, "server");
         this.tickets = Objects.requireNonNull(tickets, "tickets");
@@ -39,8 +41,8 @@ public final class LocalGameServerLink implements GameServerLink {
     }
 
     @Override
-    public int countCharacters(AccountId accountId) {
-        return characters.countCharacters(accountId);
+    public List<CharacterSummary> characters(AccountId accountId) {
+        return characters.summarizeCharacters(accountId);
     }
 
     @Override

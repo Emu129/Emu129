@@ -91,7 +91,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre super-zone, la 2, avec sa propre carte du monde ; on y vient par `!shop`, et son zaap ramène
-  gratuitement à Incarnam ou au village d'Amakna, sans retour : table `waypoint_links` de la base monde) : des vendeurs qui
+  gratuitement à tous ceux d'Incarnam et du continent, même jamais découverts, sans retour : table `waypoint_links` de la base monde) : des vendeurs qui
   vendent tous les objets de leur catégorie (amulettes, anneaux, bottes, ceintures, coiffes, capes et sacs, Dofus,
   boucliers, familiers, pierres d'âme, un vendeur par type d'arme, sans les armes éthérées), plus le pain, les
   potions, les potions d'oubli, les parchemins, les runes, les clés, et des vendeurs de cosmétiques (obvijevants

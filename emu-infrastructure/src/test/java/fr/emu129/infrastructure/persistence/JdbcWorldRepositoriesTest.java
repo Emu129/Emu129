@@ -344,14 +344,14 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
-    void dutyFreeZaapLeadsOneWayToIncarnamAndAmakna() {
+    void dutyFreeZaapLeadsOneWayToEveryOtherZaap() {
         JdbcZaapRepository zaaps = new JdbcZaapRepository(jdbc);
 
-        assertThat(zaaps.findOneWayFrom(10114)).containsExactly(zaaps.findOnMap(951).orElseThrow(),
-                zaaps.findOnMap(10297).orElseThrow());
-        assertThat(maps.findPlace(951).orElseThrow().area()).isEqualTo("Amakna");
-        assertThat(maps.findPlace(10297).orElseThrow().area()).isEqualTo("Incarnam");
-        assertThat(zaaps.findOneWayFrom(951)).as("no way back").isEmpty();
+        assertThat(zaaps.findOneWayFrom(10114)).hasSize(32).doesNotHaveDuplicates()
+                .extracting(zaap -> maps.findPlace(zaap.mapId()).orElseThrow().superArea())
+                .containsOnly("Continent Amaknien", "Zone de départ");
+        assertThat(zaaps.findAll()).filteredOn(zaap -> zaap.mapId() != 10114)
+                .as("no way back").allMatch(zaap -> zaaps.findOneWayFrom(zaap.mapId()).isEmpty());
     }
 
     @Test

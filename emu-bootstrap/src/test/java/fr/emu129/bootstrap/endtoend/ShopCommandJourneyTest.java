@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-/** EMU129-264 : « !shop » mène au Duty Free, dont le zaap ramène à Incarnam ou en Amakna, sans retour. */
+/** EMU129-264 : « !shop » mène au Duty Free, dont le zaap ramène à tous les autres, sans retour. */
 class ShopCommandJourneyTest extends EndToEndTest {
 
     private static final int DUTY_FREE = 10114;
@@ -22,7 +22,7 @@ class ShopCommandJourneyTest extends EndToEndTest {
 
             client.send("GI", OPEN_LIST);
             assertThat(readUntilPrefix(client, "WC").split("\\|")).as("free ways out")
-                    .contains(DUTY_FREE + ";0", INCARNAM + ";0", AMAKNA_VILLAGE + ";0").hasSize(4);
+                    .contains(DUTY_FREE + ";0", INCARNAM + ";0", AMAKNA_VILLAGE + ";0").hasSize(34);
             client.send("WU" + AMAKNA_VILLAGE);
             assertThat(readUntilPrefix(client, "GDM")).startsWith("GDM|" + AMAKNA_VILLAGE + '|');
 

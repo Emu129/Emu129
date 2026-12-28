@@ -6,7 +6,6 @@ CREATE TABLE waypoint_links (
     PRIMARY KEY (map_id, target_map_id)
 );
 
--- Du Duty Free vers Incarnam (sortie du temple, 1,3) et le village d'Amakna (-2,0). On y vient par « !shop ».
-INSERT INTO waypoint_links (map_id, target_map_id) VALUES
-    (10114, 10297),
-    (10114, 951);
+-- Du Duty Free vers tous les zaaps d'Incarnam et du continent amaknien. On y vient par « !shop ».
+INSERT INTO waypoint_links (map_id, target_map_id)
+SELECT 10114, map_id FROM waypoints WHERE map_id <> 10114;

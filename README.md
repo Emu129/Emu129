@@ -846,6 +846,10 @@ personnages d'un compte, fermer sa partie) passe par le port `GameServerLink`, e
 `GameTicketIssuer` et `GameTicketRedeemer`. Les deux serveurs tournent encore dans le même processus :
 `LocalGameServerLink` et `InMemoryGameTicketStore` répondent en mémoire.
 
+Le câblage Spring est rangé par fonctionnalité dans `emu-bootstrap` : `config.login` pour les comptes, `config.game`
+pour tout le jeu (personnages, monde, combats, objets, guildes…). Une seule horloge, dans `ClockConfiguration`, est
+injectée partout où le câblage a besoin de l'heure.
+
 ## Conventions
 
 - Code entièrement en anglais, commentaires en français.

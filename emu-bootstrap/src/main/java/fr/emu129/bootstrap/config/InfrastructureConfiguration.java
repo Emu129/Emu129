@@ -184,10 +184,10 @@ class InfrastructureConfiguration {
 
     // Les news viennent du flux du site quand emu.server.news-feed est réglé, sinon de la table login_news.
     @Bean
-    LoginScreenRepository loginScreenRepository(JdbcClient jdbc, EmuProperties properties) {
+    LoginScreenRepository loginScreenRepository(JdbcClient jdbc, EmuProperties properties, Clock clock) {
         JdbcLoginScreenRepository database = new JdbcLoginScreenRepository(jdbc);
         String feed = properties.server().newsFeed();
-        return feed.isBlank() ? database : RssLoginNewsFeed.fromUrl(database, URI.create(feed), Clock.systemUTC());
+        return feed.isBlank() ? database : RssLoginNewsFeed.fromUrl(database, URI.create(feed), clock);
     }
 
     @Bean
@@ -196,13 +196,13 @@ class InfrastructureConfiguration {
     }
 
     @Bean
-    InMemoryGameTicketStore gameTicketStore(EmuProperties properties) {
-        return new InMemoryGameTicketStore(Clock.systemUTC(), properties.network().ticketTimeToLive());
+    InMemoryGameTicketStore gameTicketStore(EmuProperties properties, Clock clock) {
+        return new InMemoryGameTicketStore(clock, properties.network().ticketTimeToLive());
     }
 
     @Bean
-    InMemoryLoginTokenStore loginTokenStore(EmuProperties properties) {
-        return new InMemoryLoginTokenStore(Clock.systemUTC(), properties.network().loginTokenTimeToLive());
+    InMemoryLoginTokenStore loginTokenStore(EmuProperties properties, Clock clock) {
+        return new InMemoryLoginTokenStore(clock, properties.network().loginTokenTimeToLive());
     }
 
     @Bean
@@ -446,8 +446,8 @@ class InfrastructureConfiguration {
     }
 
     @Bean
-    JdbcMerchantRepository merchantRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
-        return new JdbcMerchantRepository(jdbc, templates, Clock.systemUTC());
+    JdbcMerchantRepository merchantRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates, Clock clock) {
+        return new JdbcMerchantRepository(jdbc, templates, clock);
     }
 
     @Bean

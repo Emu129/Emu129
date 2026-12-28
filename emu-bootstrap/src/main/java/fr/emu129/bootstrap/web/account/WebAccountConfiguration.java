@@ -16,19 +16,19 @@ import tools.jackson.databind.json.JsonMapper;
 class WebAccountConfiguration {
 
     @Bean
-    WebSessions webSessions() {
-        return new WebSessions(Clock.systemUTC());
+    WebSessions webSessions(Clock clock) {
+        return new WebSessions(clock);
     }
 
     @Bean
-    LoginThrottle loginThrottle() {
-        return new LoginThrottle(Clock.systemUTC());
+    LoginThrottle loginThrottle(Clock clock) {
+        return new LoginThrottle(clock);
     }
 
     @Bean
-    OidcLogin oidcLogin(EmuProperties properties) {
+    OidcLogin oidcLogin(EmuProperties properties, Clock clock) {
         HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
                 .followRedirects(HttpClient.Redirect.NEVER).build();
-        return new OidcLogin(properties.web().oidc(), http, JsonMapper.builder().build(), Clock.systemUTC());
+        return new OidcLogin(properties.web().oidc(), http, JsonMapper.builder().build(), clock);
     }
 }

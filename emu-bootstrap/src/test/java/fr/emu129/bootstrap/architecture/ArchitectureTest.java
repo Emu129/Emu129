@@ -3,8 +3,11 @@ package fr.emu129.bootstrap.architecture;
 import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZonedDateTime;
 
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -73,6 +76,22 @@ class ArchitectureTest {
     static final ArchRule AI_BEHAVIORS_DO_NOT_KNOW_SELECTION = noClasses().that()
             .resideInAPackage("fr.emu129.domain.ai.behavior..")
             .should().dependOnClassesThat().resideInAPackage("fr.emu129.domain.ai.selection..");
+
+    /** Aucun paquet du domaine n'en connaît un autre en rond : chacun se lit, se teste et s'extrait seul. */
+    @ArchTest
+    static final ArchRule DOMAIN_HAS_NO_PACKAGE_CYCLE = slices().matching("fr.emu129.domain.(*)..")
+            .should().beFreeOfCycles();
+
+    @ArchTest
+    static final ArchRule USE_CASES_HAVE_NO_PACKAGE_CYCLE = slices().matching("fr.emu129.application.port.in.(*)..")
+            .should().beFreeOfCycles();
+
+    /** Le réseau reçoit l'heure du serveur, il ne la lit pas sur la machine. */
+    @ArchTest
+    static final ArchRule NETWORK_DOES_NOT_READ_THE_CLOCK = noClasses().that().resideInAPackage(NETWORK)
+            .should().callMethod(Clock.class, "systemUTC")
+            .orShould().callMethod(Instant.class, "now")
+            .orShould().callMethod(ZonedDateTime.class, "now");
 
     /** Un plugin (bots, Temporis...) se retire sans toucher au serveur : personne ne dépend de son code. */
     @ArchTest

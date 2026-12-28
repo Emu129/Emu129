@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -54,7 +55,7 @@ class NotificationTranslationTest {
 
     private final RecordingSink sink = new RecordingSink();
     private int reloads;
-    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> reloads++);
+    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> reloads++, Clock.systemUTC());
 
     private static Arguments sends(GameNotification notification, ServerMessage... messages) {
         return Arguments.of(notification.getClass().getSimpleName(), notification,

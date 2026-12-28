@@ -38,7 +38,6 @@ import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.world.Disguises;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Energy;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
@@ -46,6 +45,7 @@ import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Applique ce que fait un objet à usage unique. Un objet n'est consommé que s'il sert à quelque chose : à vie

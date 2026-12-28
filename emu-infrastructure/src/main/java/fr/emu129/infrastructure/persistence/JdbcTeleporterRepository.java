@@ -12,8 +12,8 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.TeleporterRepository;
-import fr.emu129.domain.character.MapPosition;
-import fr.emu129.domain.world.Teleporter;
+import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.MapPosition;
 
 /** Sorties de carte de la base monde (tables map_exits et map_exit_items). */
 public final class JdbcTeleporterRepository implements TeleporterRepository {

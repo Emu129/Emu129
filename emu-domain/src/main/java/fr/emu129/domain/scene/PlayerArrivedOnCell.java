@@ -1,4 +1,4 @@
-package fr.emu129.domain.world;
+package fr.emu129.domain.scene;
 
 import java.util.Objects;
 

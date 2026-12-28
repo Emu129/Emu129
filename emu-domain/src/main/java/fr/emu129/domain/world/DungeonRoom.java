@@ -4,8 +4,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
 
-import fr.emu129.domain.character.MapPosition;
-
 /**
  * Salle de donjon : les vainqueurs de ses monstres passent à la salle suivante.
  *

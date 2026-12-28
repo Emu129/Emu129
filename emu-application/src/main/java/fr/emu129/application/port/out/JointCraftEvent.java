@@ -11,7 +11,7 @@ import fr.emu129.domain.exchange.CraftPayment;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.job.CharacterJob;
-import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.scene.MapActor;
 
 /** Ce que voit un joueur du travail à deux : les artisans de la carte, puis l'atelier partagé. */
 public sealed interface JointCraftEvent {

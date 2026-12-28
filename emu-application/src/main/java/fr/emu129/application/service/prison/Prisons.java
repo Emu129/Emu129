@@ -24,7 +24,6 @@ import fr.emu129.application.service.item.Gifts;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
@@ -32,6 +31,7 @@ import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.prison.PenalCode;
 import fr.emu129.domain.prison.Prison;
 import fr.emu129.domain.prison.Prisoner;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Les prisons de Bonta et de Brâkmar. Qui perd une agression dans la cité ennemie ou dans un village qu'elle tient, ou

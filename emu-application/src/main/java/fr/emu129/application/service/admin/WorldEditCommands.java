@@ -12,16 +12,16 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.TeleporterRepository;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
-import fr.emu129.domain.world.Teleporter;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Commandes de la console qui modifient la carte du maître du jeu dans la base monde : cellules de placement des

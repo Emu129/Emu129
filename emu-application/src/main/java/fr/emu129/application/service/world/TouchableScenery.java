@@ -18,9 +18,9 @@ import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
-import fr.emu129.domain.world.SceneryTouch;
-import fr.emu129.domain.world.Teleporter;
+import fr.emu129.domain.scene.SceneryTouch;
+import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.MapPosition;
 
 /** Les objets du décor sans menu : grille à clef, statue qui ramène chez soi, crânes, socles des attitudes… */
 public final class TouchableScenery {

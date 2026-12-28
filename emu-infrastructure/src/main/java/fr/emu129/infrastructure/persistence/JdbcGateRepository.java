@@ -17,8 +17,8 @@ import java.util.TreeMap;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.GateRepository;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.Gate;
+import fr.emu129.domain.world.MapPosition;
 
 /** Portes à leviers et à dalles de la base monde (tables gates, gate_cells, gate_levers et gate_conditions). */
 public final class JdbcGateRepository implements GateRepository {

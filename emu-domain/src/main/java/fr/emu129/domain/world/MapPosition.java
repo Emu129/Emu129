@@ -1,4 +1,4 @@
-package fr.emu129.domain.character;
+package fr.emu129.domain.world;
 
 /** Position d'un personnage : une carte et une cellule de cette carte. */
 public record MapPosition(int mapId, int cellId) {

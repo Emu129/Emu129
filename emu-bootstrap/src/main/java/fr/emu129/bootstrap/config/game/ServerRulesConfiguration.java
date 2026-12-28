@@ -9,9 +9,9 @@ import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.StartingConditions;
 import fr.emu129.domain.fight.FightRates;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.ZaapFares;
 
 /** Seul endroit où les règles du serveur de jeu sortent de la configuration. */

@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
 
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Réponse qui fait passer le joueur ailleurs depuis une carte précise : entrée ou sortie de donjon. Elle n'est

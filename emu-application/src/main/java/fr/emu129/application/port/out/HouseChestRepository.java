@@ -5,12 +5,12 @@ import java.util.Optional;
 
 import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.Kamas;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.house.AccessCode;
 import fr.emu129.domain.house.HouseChest;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Les coffres des maisons, dans la sauvegarde. Comme ceux de la banque, leurs objets ont leurs propres identifiants.

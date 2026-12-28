@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 
@@ -72,7 +73,7 @@ class AfterlifeHandlerTest {
 
     @Test
     void thePlayerIsToldAboutHisEnergy() {
-        SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { });
+        SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { }, Clock.systemUTC());
         connection.notify(new CharacterNotification.EnergyLost(300));
         connection.notify(new CharacterNotification.EnergyLow(900));
         connection.notify(new CharacterNotification.EnergyRestored(150));

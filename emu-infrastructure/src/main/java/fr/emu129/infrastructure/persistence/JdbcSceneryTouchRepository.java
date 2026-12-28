@@ -10,10 +10,10 @@ import java.util.OptionalInt;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.SceneryTouchRepository;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.SummonedMonster;
-import fr.emu129.domain.world.SceneryTouch;
-import fr.emu129.domain.world.Teleporter;
+import fr.emu129.domain.scene.SceneryTouch;
+import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.MapPosition;
 
 /** Objets à toucher de la base monde (tables touchable_objects et emote_plinths). */
 public final class JdbcSceneryTouchRepository implements SceneryTouchRepository {

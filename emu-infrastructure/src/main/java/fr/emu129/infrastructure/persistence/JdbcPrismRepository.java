@@ -10,9 +10,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.PrismRepository;
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.conquest.PrismId;
+import fr.emu129.domain.world.MapPosition;
 
 /** Prismes, dans la sauvegarde. SQL identique sur SQLite et PostgreSQL. */
 public final class JdbcPrismRepository implements PrismRepository {

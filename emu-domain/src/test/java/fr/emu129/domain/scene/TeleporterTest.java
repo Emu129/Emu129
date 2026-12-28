@@ -1,4 +1,4 @@
-package fr.emu129.domain.world;
+package fr.emu129.domain.scene;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -8,12 +8,12 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.world.MapPosition;
 
 /** Un passage qui demande parfois des objets pour s'ouvrir. */
 class TeleporterTest {

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.util.List;
-
 import javax.sql.DataSource;
 
 import org.flywaydb.core.Flyway;
@@ -27,13 +26,13 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.EquipmentSet;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.world.MapPosition;
 
 /** Ensembles d'équipement rapide, dans la sauvegarde SQLite. */
 class JdbcEquipmentSetRepositoryTest {

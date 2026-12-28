@@ -14,10 +14,10 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
+import fr.emu129.domain.world.MapPosition;
 
 public final class TeleportService implements TeleportUseCase {
 

@@ -59,9 +59,9 @@ import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.character.Stat;
 import fr.emu129.domain.house.House;
 import fr.emu129.domain.house.OwnedHouse;
 import fr.emu129.domain.item.EquipmentSlot;
@@ -71,13 +71,13 @@ import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.SoulStone;
-import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.ReadableDocument;
 
 /** Pains, bières, potions, parchemins et fées d'artifice : ce qu'ils font, et quand ils restent dans le sac. */

@@ -1,4 +1,4 @@
-package fr.emu129.domain.world;
+package fr.emu129.domain.scene;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -11,7 +11,6 @@ import java.util.SplittableRandom;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
@@ -20,6 +19,10 @@ import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
+import fr.emu129.domain.world.Orientation;
 
 class MapPopulatorTest {
 

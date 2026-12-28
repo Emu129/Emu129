@@ -25,11 +25,13 @@ final class FightWatchingHandler {
     private final WatchFightUseCase fights;
     private final CharacterId characterId;
     private final MessageSink sink;
+    private final ZoneId zone;
 
-    FightWatchingHandler(WatchFightUseCase fights, CharacterId characterId, MessageSink sink) {
+    FightWatchingHandler(WatchFightUseCase fights, CharacterId characterId, MessageSink sink, ZoneId zone) {
         this.fights = Objects.requireNonNull(fights, "fights");
         this.characterId = Objects.requireNonNull(characterId, "characterId");
         this.sink = Objects.requireNonNull(sink, "sink");
+        this.zone = Objects.requireNonNull(zone, "zone");
     }
 
     void watch(int fightId) {
@@ -53,7 +55,7 @@ final class FightWatchingHandler {
 
     void list() {
         sink.send(new FightFlagResponse.FightList(fights.fightsAround(characterId).stream()
-                .map(FightWatchingHandler::toEntry).toList()));
+                .map(this::toEntry).toList()));
     }
 
     void describe(int fightId) {
@@ -61,9 +63,9 @@ final class FightWatchingHandler {
                 toMembers(members.challengers()), toMembers(members.defenders()))));
     }
 
-    private static FightFlagResponse.FightList.Entry toEntry(FightSummary fight) {
+    private FightFlagResponse.FightList.Entry toEntry(FightSummary fight) {
         return new FightFlagResponse.FightList.Entry(fight.fightId(),
-                fight.startedAt().map(FightWatchingHandler::clientMillis).orElse(-1L), toTeam(fight.challengers()),
+                fight.startedAt().map(this::clientMillis).orElse(-1L), toTeam(fight.challengers()),
                 toTeam(fight.defenders()));
     }
 
@@ -78,7 +80,7 @@ final class FightWatchingHandler {
     }
 
     /** L'heure du serveur telle que le client la connaît (BT) : celle du fuseau, comptée comme en temps universel. */
-    private static long clientMillis(Instant instant) {
-        return instant.toEpochMilli() + ZoneId.systemDefault().getRules().getOffset(instant).getTotalSeconds() * 1000L;
+    private long clientMillis(Instant instant) {
+        return instant.toEpochMilli() + zone.getRules().getOffset(instant).getTotalSeconds() * 1000L;
     }
 }

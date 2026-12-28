@@ -9,9 +9,9 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.HouseRepository;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.house.House;
 import fr.emu129.domain.world.HouseDoor;
+import fr.emu129.domain.world.MapPosition;
 
 /** Maisons de la base monde (tables houses, house_maps, house_doors). */
 public final class JdbcHouseRepository implements HouseRepository {

@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Groupe toujours présent sur la carte et qui apparaît au même endroit (gardiens de donjon, boss…).

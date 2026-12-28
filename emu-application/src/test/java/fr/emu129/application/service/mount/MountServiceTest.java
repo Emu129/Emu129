@@ -50,9 +50,9 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.character.Stat;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
@@ -60,7 +60,6 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
-import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountAbility;
 import fr.emu129.domain.mount.MountId;
@@ -72,6 +71,7 @@ import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
 
 /** L'enclos public de Bonta, un cavalier de niveau 60 et un débutant. */
 class MountServiceTest {

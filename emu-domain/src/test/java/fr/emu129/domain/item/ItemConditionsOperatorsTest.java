@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.alignment.AllegianceView;
+import fr.emu129.domain.character.Stat;
+import fr.emu129.domain.character.Stats;
 
 /** Chaque opérateur des conditions, aux bornes, et ce qu'on sait dire d'une expression. */
 class ItemConditionsOperatorsTest {

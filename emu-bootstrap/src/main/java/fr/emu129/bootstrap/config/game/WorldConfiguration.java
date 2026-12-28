@@ -60,7 +60,7 @@ import fr.emu129.application.service.world.WanderMonstersService;
 import fr.emu129.application.service.world.ZaapDiscoveries;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.domain.monster.MonsterGroup;
-import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.scene.MapPopulator;
 
 /** Le monde : cartes, déplacements, décor, zaaps et monstres qui s'y promènent. */
 @Configuration(proxyBeanMethods = false)

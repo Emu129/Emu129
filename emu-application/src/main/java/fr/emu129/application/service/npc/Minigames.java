@@ -15,9 +15,9 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.npc.Jackpot;
 import fr.emu129.domain.npc.Minigame;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Parties en cours à la foire du Trool. Le client joue le scénario et annonce son résultat : seul celui d'une partie

@@ -4,7 +4,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Un village de conquête. Il n'a pas de prisme : on le prend en battant son cœur, au fond d'une salle dont ses gardiens

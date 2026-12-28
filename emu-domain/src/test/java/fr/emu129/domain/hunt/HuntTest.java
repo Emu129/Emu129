@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.item.HuntMark;
 import fr.emu129.domain.item.ItemEffect;
 
 class HuntTest {

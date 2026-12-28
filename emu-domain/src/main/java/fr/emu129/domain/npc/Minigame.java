@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Jeu de la foire du Trool. Le client en joue lui-même le scénario (« data/tutorials »), puis annonce le résultat.

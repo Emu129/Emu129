@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.tuple;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-
 import javax.sql.DataSource;
 
 import org.flywaydb.core.Flyway;
@@ -34,7 +33,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.EquipmentSlot;
@@ -45,6 +43,7 @@ import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.world.MapPosition;
 
 /** Modèles d'objets de la base monde et objets des personnages dans la sauvegarde, sur de vraies bases SQLite. */
 class JdbcInventoryRepositoryTest {

@@ -36,7 +36,6 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.ResourceProtectors;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
@@ -46,6 +45,7 @@ import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapCell;
 import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Skill;
 
 /**

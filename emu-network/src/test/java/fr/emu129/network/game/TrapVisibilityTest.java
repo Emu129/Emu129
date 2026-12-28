@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Set;
 
@@ -28,7 +29,7 @@ class TrapVisibilityTest {
     private static final Mark GLYPH = new Mark(2, FightTeam.DEFENDERS, 300, Set.of(300), 0, 5, SPELL, false, 2);
 
     private final RecordingSink sink = new RecordingSink();
-    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { });
+    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { }, Clock.systemUTC());
 
     private static Mark trap(FightTeam team, int cell) {
         return new Mark(team == FightTeam.CHALLENGERS ? 1 : 2, team, cell, Set.of(cell), 0, 7, SPELL, true, 1);

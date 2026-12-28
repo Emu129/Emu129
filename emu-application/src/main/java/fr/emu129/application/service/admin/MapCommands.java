@@ -24,7 +24,6 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.fight.SoulArena;
 import fr.emu129.application.service.game.MapPopulations;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
@@ -33,9 +32,10 @@ import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.scene.MapPopulation;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
-import fr.emu129.domain.world.MapPopulation;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
 /**

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-
 import javax.sql.DataSource;
 
 import org.flywaydb.core.Flyway;
@@ -24,7 +23,6 @@ import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Kamas;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.guild.GuildEmblem;
 import fr.emu129.domain.guild.GuildId;
 import fr.emu129.domain.guild.GuildName;
@@ -37,6 +35,7 @@ import fr.emu129.domain.house.OwnedHouse;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.world.MapPosition;
 
 /** Maisons possédées et leurs coffres dans une vraie sauvegarde SQLite. */
 class JdbcOwnedHouseRepositoryTest {

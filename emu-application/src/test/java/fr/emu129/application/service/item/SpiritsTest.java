@@ -37,12 +37,12 @@ import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.LifeState;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
 
 /** Les objets qui soignent, ressuscitent ou libèrent les âmes : à qui ils servent, et ce qu'ils font. */
 class SpiritsTest {

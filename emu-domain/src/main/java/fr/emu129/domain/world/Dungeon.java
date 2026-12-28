@@ -3,8 +3,6 @@ package fr.emu129.domain.world;
 import java.util.Objects;
 import java.util.OptionalInt;
 
-import fr.emu129.domain.character.MapPosition;
-
 /**
  * Donjon : son gardien se tient sur la carte d'entrée et fait entrer dans la première salle.
  *

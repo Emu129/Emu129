@@ -68,7 +68,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.conquest.Prism;
@@ -79,9 +78,10 @@ import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Vision;
+import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
-import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
 /** La conquête de territoire avec les vrais combats : pose, attaque, défense, villages, bonus et voyages. */

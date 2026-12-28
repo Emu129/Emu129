@@ -15,7 +15,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.npc.AnswerAction;
@@ -28,6 +27,7 @@ import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.npc.Vision;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
 /** Personnages non joueurs et dialogues de la base monde. */

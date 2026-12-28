@@ -6,8 +6,8 @@ import java.util.Optional;
 import fr.emu129.application.port.out.HouseRepository;
 import fr.emu129.application.port.out.OwnedHouseRepository;
 import fr.emu129.domain.account.AccountId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.HouseDoor;
+import fr.emu129.domain.world.MapPosition;
 
 /** Où chacun habite. */
 public final class Homes {

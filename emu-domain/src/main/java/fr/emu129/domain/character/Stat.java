@@ -1,4 +1,4 @@
-package fr.emu129.domain.item;
+package fr.emu129.domain.character;
 
 /** Caractéristiques qu'un objet peut modifier. */
 public enum Stat {

@@ -6,6 +6,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 
+import fr.emu129.domain.character.Stat;
+
 /**
  * Ce qu'il faut savoir pour élever un familier : ce qu'il mange, à quel rythme, et jusqu'où montent ses bonus.
  *

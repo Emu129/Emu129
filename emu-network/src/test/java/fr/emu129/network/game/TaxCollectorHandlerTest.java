@@ -21,11 +21,11 @@ import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Presentation;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Removal;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Roster;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.guild.GuildId;
 import fr.emu129.domain.guild.TaxCollector;
 import fr.emu129.domain.guild.TaxCollectorId;
 import fr.emu129.domain.guild.TaxCollectorName;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.network.transport.RecordingSink;
 import fr.emu129.protocol.incoming.GameRequest.TaxCollectorRequest;
 

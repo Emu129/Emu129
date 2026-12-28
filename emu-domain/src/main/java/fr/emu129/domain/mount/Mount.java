@@ -11,7 +11,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.character.Stats;
 
 /**
  * Une dragodinde. Elle appartient à un personnage et se trouve équipée, à l'étable d'un enclos, en liberté dans cet

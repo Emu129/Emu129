@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.PhoenixStatueRepository;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.PhoenixStatue;
 
 /** Statues de phénix de la base monde (table phoenix_statues). */

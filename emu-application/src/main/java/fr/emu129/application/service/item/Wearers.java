@@ -43,7 +43,7 @@ public record Wearers(CharacterQuestRepository quests, Optional<Jobs> jobs, Opti
         CharacterId id = player.character().id();
         List<QuestProgress> all = quests.load(id);
         List<QuestProgress> ongoing = all.stream().filter(QuestProgress::ongoing).toList();
-        return player.character().wearer().withQuests(
+        return Wearer.of(player.character()).withQuests(
                 ongoing.stream().map(QuestProgress::questId).collect(Collectors.toUnmodifiableSet()),
                 ongoing.stream().flatMap(quest -> quest.completedObjectives().stream())
                         .collect(Collectors.toUnmodifiableSet()),

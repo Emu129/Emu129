@@ -23,7 +23,6 @@ import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.guild.GuildTravel;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.guild.GuildId;
@@ -31,6 +30,7 @@ import fr.emu129.domain.guild.GuildRight;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.OwnedPark;
 import fr.emu129.domain.mount.ParkSale;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Les enclos des guildes, comme en 1.29.1 : le meneur achète à la barrière un enclos sans propriétaire ou mis en vente,

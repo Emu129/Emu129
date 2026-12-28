@@ -40,7 +40,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.Item;
@@ -52,9 +51,10 @@ import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountBag;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
-import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.MapPosition;
 
 /** Un cavalier confie des objets à sa dragodinde de niveau 1, qui porte 515 pods. */
 class MountBagServiceTest {

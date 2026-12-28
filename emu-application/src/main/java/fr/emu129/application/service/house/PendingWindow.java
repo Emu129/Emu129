@@ -1,7 +1,7 @@
 package fr.emu129.application.service.house;
 
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.HouseDoor;
+import fr.emu129.domain.world.MapPosition;
 
 /** La fenêtre de vente ou de code qu'un joueur a sous les yeux, et la carte où il l'a ouverte. */
 sealed interface PendingWindow {

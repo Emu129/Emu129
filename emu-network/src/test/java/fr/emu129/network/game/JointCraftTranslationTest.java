@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -27,7 +28,7 @@ class JointCraftTranslationTest {
     private static final CharacterId CUSTOMER = new CharacterId(8);
 
     private final RecordingSink sink = new RecordingSink();
-    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { });
+    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { }, Clock.systemUTC());
 
     private static Arguments sends(JointCraftEvent event, ServerMessage message) {
         return Arguments.of(event.getClass().getSimpleName(), event, message.encode());

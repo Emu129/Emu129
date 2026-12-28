@@ -18,16 +18,16 @@ import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Title;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.mount.MountLook;
+import fr.emu129.domain.scene.PlayerEnteredMap;
 import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
-import fr.emu129.domain.world.PlayerEnteredMap;
 
 public final class EnterGameService implements EnterGameUseCase {
 

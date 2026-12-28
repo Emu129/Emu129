@@ -4,9 +4,6 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 
-import fr.emu129.domain.item.Stat;
-import fr.emu129.domain.item.Stats;
-
 /**
  * Caractéristiques d'un personnage, calculées comme en 1.29.1 : la base (niveau, classe, points investis) plus
  * ce que donne l'équipement.

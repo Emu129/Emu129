@@ -1,4 +1,4 @@
-package fr.emu129.domain.world;
+package fr.emu129.domain.scene;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -17,6 +17,10 @@ import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCell;
+import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.Orientation;
 
 /**
  * Place les PNJ et les groupes de monstres d'une carte. Les PNJ ont une place fixe ; les groupes

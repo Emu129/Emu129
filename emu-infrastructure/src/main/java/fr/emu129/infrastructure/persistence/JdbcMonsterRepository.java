@@ -20,13 +20,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.ArchmonsterZone;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Monstres de la base monde. Les tables parlent en grades ; le domaine travaille en niveaux, que l'on

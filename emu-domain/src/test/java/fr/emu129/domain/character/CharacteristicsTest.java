@@ -7,8 +7,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.account.AccountId;
-import fr.emu129.domain.item.Stat;
-import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.world.MapPosition;
 
 class CharacteristicsTest {
 

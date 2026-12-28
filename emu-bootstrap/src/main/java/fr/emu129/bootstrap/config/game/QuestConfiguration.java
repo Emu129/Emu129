@@ -1,6 +1,8 @@
 package fr.emu129.bootstrap.config.game;
 
 import java.time.Clock;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 import org.springframework.context.annotation.Bean;
@@ -73,6 +75,7 @@ class QuestConfiguration {
         talk.changeLooksWith(new Disguises(presence)::change);
         talk.teachEmotesWith(emotes);
         talk.playWith(new Minigames(presence, teleport, gifts, jackpots));
+        talk.tellHourWith(() -> LocalTime.now(clock.withZone(ZoneId.systemDefault())).getHour());
         talk.gambleWith(randoms.forUser(TalkToNpcService.class)::nextInt);
         return talk;
     }

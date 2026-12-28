@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.application.port.out.HouseEvent;
 import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.Kamas;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.guild.GuildEmblem;
 import fr.emu129.domain.guild.GuildId;
@@ -19,6 +18,7 @@ import fr.emu129.domain.guild.GuildName;
 import fr.emu129.domain.house.HouseRights;
 import fr.emu129.domain.house.HouseSale;
 import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.protocol.outgoing.ServerMessage;
 
 /** Ce que le client 1.29.1 attend pour chaque nouvelle des maisons. */

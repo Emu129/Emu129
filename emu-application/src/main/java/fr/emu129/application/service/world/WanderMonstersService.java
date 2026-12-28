@@ -16,9 +16,9 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.scene.MapPopulation;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
-import fr.emu129.domain.world.MapPopulation;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Wandering;
 

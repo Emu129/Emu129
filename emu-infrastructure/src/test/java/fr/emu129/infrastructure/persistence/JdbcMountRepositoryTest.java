@@ -9,7 +9,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.SplittableRandom;
-
 import javax.sql.DataSource;
 
 import org.flywaydb.core.Flyway;
@@ -34,11 +33,10 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.character.Stat;
 import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.mount.Ancestry;
 import fr.emu129.domain.mount.Breeding;
 import fr.emu129.domain.mount.BreedingItem;
@@ -53,6 +51,7 @@ import fr.emu129.domain.mount.MountParent;
 import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.Pregnancy;
+import fr.emu129.domain.world.MapPosition;
 
 /** Races et enclos de la base monde migrée, dragodindes des personnages dans la sauvegarde SQLite. */
 class JdbcMountRepositoryTest {

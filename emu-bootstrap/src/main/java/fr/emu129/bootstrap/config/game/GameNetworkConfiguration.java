@@ -1,5 +1,8 @@
 package fr.emu129.bootstrap.config.game;
 
+import java.time.Clock;
+import java.time.ZoneId;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -105,9 +108,10 @@ class GameNetworkConfiguration {
                           GuildUseCase guilds, TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings,
                           HouseUseCase houses, MarriageUseCase marriages, GuildParkUseCase guildParks,
                           GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
-                          AvailabilityUseCase availability) {
+                          AvailabilityUseCase availability, Clock clock) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
-                properties.game().welcomeMessage(), properties.game().welcomeColor());
+                properties.game().welcomeMessage(), properties.game().welcomeColor(),
+                clock.withZone(ZoneId.systemDefault()));
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
                 selectCharacter, suggestCharacterName, enterGame, describeMap, leaveGame, speak, rollDice, move,
                 adminConsole, talkToNpc, useZaap, useInteractiveObject, manageContacts, express, manageInventory,

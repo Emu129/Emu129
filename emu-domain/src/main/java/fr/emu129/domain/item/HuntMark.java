@@ -1,10 +1,9 @@
-package fr.emu129.domain.hunt;
+package fr.emu129.domain.item;
 
 import java.util.List;
 import java.util.Optional;
 
 import fr.emu129.domain.alignment.Allegiance;
-import fr.emu129.domain.item.ItemEffect;
 
 /** Le nom, le camp, le grade et le niveau du joueur que recherche un parchemin lié ou un ordre d'exécution. */
 public final class HuntMark {

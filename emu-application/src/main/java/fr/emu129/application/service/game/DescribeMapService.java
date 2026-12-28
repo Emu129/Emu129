@@ -10,7 +10,7 @@ import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.world.MapPopulation;
+import fr.emu129.domain.scene.MapPopulation;
 
 public final class DescribeMapService implements DescribeMapUseCase {
 

@@ -9,7 +9,7 @@ import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.domain.mount.ParkSale;
-import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.scene.MapActor;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 

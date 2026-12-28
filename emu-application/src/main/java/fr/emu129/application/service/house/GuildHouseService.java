@@ -11,12 +11,11 @@ import fr.emu129.application.port.out.HouseRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.OwnedHouseRepository;
-import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.guild.GuildDirectory.Membership;
+import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.guild.GuildTravel;
 import fr.emu129.application.service.world.Scenery;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.guild.GuildId;
 import fr.emu129.domain.house.GuildShare;
@@ -26,6 +25,7 @@ import fr.emu129.domain.house.OwnedHouse;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Les maisons de guilde, comme en 1.29.1 : un propriétaire partage la sienne depuis l'intérieur et choisit ce que sa

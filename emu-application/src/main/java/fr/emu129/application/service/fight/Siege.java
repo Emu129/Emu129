@@ -13,9 +13,9 @@ import java.util.function.Predicate;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.siege.SiegeBattles.Defender;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Attaque de ce que des joueurs viennent défendre, percepteur ou prisme : qui le défend, et d'où il vient. Gardé par le

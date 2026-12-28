@@ -33,6 +33,8 @@ import fr.emu129.domain.character.Color;
 import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.character.Stat;
+import fr.emu129.domain.character.Stats;
 import fr.emu129.domain.character.Title;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.fight.Combatant;
@@ -40,10 +42,10 @@ import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.guild.TaxCollector;
-import fr.emu129.domain.hunt.HuntMark;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.GroundItem;
+import fr.emu129.domain.item.HuntMark;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
@@ -54,8 +56,6 @@ import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.SpellModifierEffect;
-import fr.emu129.domain.item.Stat;
-import fr.emu129.domain.item.Stats;
 import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.merchant.Shop;
@@ -66,7 +66,7 @@ import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
-import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.scene.MapActor;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
@@ -116,11 +116,11 @@ final class InGameMapper {
     }
 
     /** Joueurs, puis PNJ, puis groupes de monstres : tout ce que le message GM d'arrivée sur la carte décrit. */
-    static List<ActorView> toActors(MapContents contents) {
+    static List<ActorView> toActors(MapContents contents, Instant now) {
         List<ActorView> actors = new ArrayList<>();
         contents.players().forEach(player -> actors.add(toActor(player)));
         contents.population().npcs().forEach(npc -> actors.add(toNpc(npc)));
-        contents.population().monsterGroups().forEach(group -> actors.add(toMonsterGroup(group)));
+        contents.population().monsterGroups().forEach(group -> actors.add(toMonsterGroup(group, now)));
         return actors;
     }
 
@@ -133,8 +133,8 @@ final class InGameMapper {
     }
 
     /** Le bonus des étoiles est celui du moment où le groupe est montré. */
-    static MonsterGroupView toMonsterGroup(MonsterGroup group) {
-        return new MonsterGroupView(group.cellId(), group.orientation().id(), group.starBonus(Instant.now()),
+    static MonsterGroupView toMonsterGroup(MonsterGroup group, Instant now) {
+        return new MonsterGroupView(group.cellId(), group.orientation().id(), group.starBonus(now),
                 group.actorId(),
                 group.members().stream()
                         .map(member -> new MonsterGroupView.Member(member.monster().id(), member.monster().gfxId(),

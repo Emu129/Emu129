@@ -9,6 +9,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.Stat;
+import fr.emu129.domain.character.Stats;
 
 class ItemSetTest {
 

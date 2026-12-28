@@ -16,8 +16,8 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.conquest.Village;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Ce que les deux camps apprennent de l'attaque d'un village, et ce qui arrive aux vaincus : ceux qui s'y trouvent encore

@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,7 +25,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.fight.Combatant;
@@ -41,6 +41,7 @@ import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.network.transport.RecordingSink;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.FightFlagResponse;
@@ -62,7 +63,7 @@ class FightFlowTranslationTest {
             354, 12, 12, 4, 2, 0, Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
 
     private final RecordingSink sink = new RecordingSink();
-    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { });
+    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { }, Clock.systemUTC());
 
     private static List<String> encoded(ServerMessage... messages) {
         return List.of(messages).stream().map(ServerMessage::encode).toList();

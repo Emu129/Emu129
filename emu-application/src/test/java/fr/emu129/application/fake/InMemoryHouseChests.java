@@ -9,12 +9,12 @@ import fr.emu129.application.port.out.HouseChestRepository;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.Kamas;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.house.AccessCode;
 import fr.emu129.domain.house.HouseChest;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.world.MapPosition;
 
 public final class InMemoryHouseChests implements HouseChestRepository {
 

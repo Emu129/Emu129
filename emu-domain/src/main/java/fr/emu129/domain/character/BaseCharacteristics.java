@@ -4,9 +4,6 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 
-import fr.emu129.domain.item.Stat;
-import fr.emu129.domain.item.Stats;
-
 /**
  * Ce que le personnage a gagné en investissant ses points et en lisant des parchemins, hors équipement. Nul par
  * défaut. La part des parchemins est comptée dans le total, et connue à part.

@@ -68,7 +68,6 @@ import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.LifeState;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
@@ -92,6 +91,7 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.SoulStone;
+import fr.emu129.domain.item.Wearer;
 import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -99,6 +99,7 @@ import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.monster.SummonedMonster;
+import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellEffect;
@@ -107,7 +108,7 @@ import fr.emu129.domain.world.DungeonRoom;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapLayout;
-import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
@@ -390,7 +391,7 @@ class FightServiceTest {
         spellbooks.save(player.id(), new Spellbook(List.of(new SpellSlot(413, 1, 1))));
         inventories.give(player.id(), soulStone(EMPTY_STONE, 83, power), 1, List.of(power));
         Inventory bag = inventories.of(player.id());
-        assertThat(bag.move(bag.items().getFirst().id(), Optional.of(EquipmentSlot.WEAPON), player.wearer()))
+        assertThat(bag.move(bag.items().getFirst().id(), Optional.of(EquipmentSlot.WEAPON), Wearer.of(player)))
                 .isInstanceOfSatisfying(Inventory.MoveResult.Moved.class,
                         moved -> inventories.apply(player.id(), bag, moved.changes()));
         startOnStoredPlaces();

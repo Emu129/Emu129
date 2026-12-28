@@ -3,8 +3,6 @@ package fr.emu129.domain.world;
 import java.util.Objects;
 import java.util.Optional;
 
-import fr.emu129.domain.character.MapPosition;
-
 /**
  * La porte d'une maison posée sur une carte.
  *

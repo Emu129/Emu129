@@ -1,11 +1,11 @@
-package fr.emu129.domain.world;
+package fr.emu129.domain.scene;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Cellule qui envoie ailleurs le joueur qui s'y arrête : bord de carte, porte, escalier…

@@ -21,15 +21,15 @@ import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Characteristics;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.scene.PlayerArrivedOnCell;
+import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
-import fr.emu129.domain.world.PlayerArrivedOnCell;
-import fr.emu129.domain.world.Teleporter;
 
 public final class MoveService implements MoveUseCase {
 

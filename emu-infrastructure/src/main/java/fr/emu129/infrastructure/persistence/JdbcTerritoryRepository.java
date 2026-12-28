@@ -11,10 +11,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.TerritoryRepository;
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
 import fr.emu129.domain.conquest.VillageHeart;
+import fr.emu129.domain.world.MapPosition;
 
 /** Zones à conquérir et villages, dans la base monde. */
 public final class JdbcTerritoryRepository implements TerritoryRepository {

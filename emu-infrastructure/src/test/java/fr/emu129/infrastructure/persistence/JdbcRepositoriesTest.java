@@ -37,7 +37,6 @@ import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
@@ -51,6 +50,7 @@ import fr.emu129.domain.guild.GuildRights;
 import fr.emu129.domain.guild.GuildText;
 import fr.emu129.domain.social.ContactKind;
 import fr.emu129.domain.social.ContactNote;
+import fr.emu129.domain.world.MapPosition;
 
 /** Vérifie les requêtes et les migrations sur une vraie base SQLite. */
 class JdbcRepositoriesTest {

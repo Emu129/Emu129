@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -32,7 +33,7 @@ class FightEventTranslationTest {
     private static final int EFFECT_ID = 950;
 
     private final RecordingSink sink = new RecordingSink();
-    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { });
+    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { }, Clock.systemUTC());
 
     private static Buff buff(Buff.Effect effect) {
         return new Buff(SOURCE, SPELL, new SpellEffect(EFFECT_ID, 11, 0, 13, TURNS, 0, "", AreaOfEffect.SINGLE_CELL),

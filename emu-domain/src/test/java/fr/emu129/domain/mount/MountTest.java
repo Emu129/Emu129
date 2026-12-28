@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Stat;
 import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.Stat;
 
 class MountTest {
 

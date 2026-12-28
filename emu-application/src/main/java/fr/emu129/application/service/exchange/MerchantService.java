@@ -19,7 +19,6 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Kamas;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
@@ -28,8 +27,9 @@ import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.merchant.MerchantStand;
 import fr.emu129.domain.merchant.Shop;
 import fr.emu129.domain.merchant.ShopItem;
+import fr.emu129.domain.scene.MapActor;
 import fr.emu129.domain.world.Appearance;
-import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
 /**

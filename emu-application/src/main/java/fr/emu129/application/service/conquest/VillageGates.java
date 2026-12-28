@@ -9,8 +9,8 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.conquest.Village;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Les portes des villages. Ceux de son camp y passent toujours ; les autres doivent battre les gardiens de la porte, qui

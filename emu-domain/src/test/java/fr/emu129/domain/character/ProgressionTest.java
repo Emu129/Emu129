@@ -9,6 +9,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.world.MapPosition;
 
 class ProgressionTest {
 
@@ -76,7 +77,7 @@ class ProgressionTest {
         assertThat(expensive.baseCharacteristics().get(Characteristic.STRENGTH)).isEqualTo(3);
         assertThat(expensive.progress().characteristicPoints()).isZero();
         assertThat(expensive.boost(Characteristic.STRENGTH, costs)).isEmpty();
-        assertThat(Characteristics.of(expensive).total(fr.emu129.domain.item.Stat.STRENGTH)).isEqualTo(3);
+        assertThat(Characteristics.of(expensive).total(fr.emu129.domain.character.Stat.STRENGTH)).isEqualTo(3);
         assertThat(Characteristics.of(expensive).maxPods()).isEqualTo(1015);
     }
 

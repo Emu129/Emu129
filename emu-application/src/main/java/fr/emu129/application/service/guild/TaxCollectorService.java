@@ -29,7 +29,6 @@ import fr.emu129.application.port.out.TaxCollectorRepository;
 import fr.emu129.application.service.exchange.TaxCollectorChests;
 import fr.emu129.application.service.guild.GuildDirectory.Membership;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.FightRewards;
@@ -47,6 +46,7 @@ import fr.emu129.domain.guild.TaxCollectorName;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Les percepteurs de guilde. Leur récolte est gardée par {@link TaxCollectorChests}, leurs combats sont livrés par

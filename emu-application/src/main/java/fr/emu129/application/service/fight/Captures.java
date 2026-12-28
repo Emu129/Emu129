@@ -1,8 +1,8 @@
 package fr.emu129.application.service.fight;
 
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.world.MapPosition;
 
 /** Où finit un joueur vaincu quand ses ennemis le retiennent. */
 @FunctionalInterface

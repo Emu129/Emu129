@@ -15,7 +15,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
@@ -24,6 +23,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.merchant.MerchantStand;
 import fr.emu129.domain.merchant.Shop;
 import fr.emu129.domain.merchant.ShopItem;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
 /**

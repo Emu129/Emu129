@@ -48,7 +48,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.EquipmentSlot;
@@ -63,9 +62,10 @@ import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.Crafting;
 import fr.emu129.domain.job.Crushing;
 import fr.emu129.domain.job.Forgemagic;
+import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
-import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.MapPosition;
 
 /** Scier des planches à l'atelier du bûcheron : deux bois de frêne donnent une planche. */
 class WorkshopsTest {

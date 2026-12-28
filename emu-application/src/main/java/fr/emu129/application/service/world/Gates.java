@@ -25,12 +25,12 @@ import fr.emu129.application.port.out.GateRepository;
 import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.Gate;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapCell;
 import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Les portes que des joueurs ouvrent ensemble, comme en 1.29 : chacun sur sa dalle, ou l'objet attendu posé dessus, puis

@@ -18,8 +18,8 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.Kamas;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.world.MapPosition;
 
 public final class InMemoryCharacterRepository implements CharacterRepository {
 

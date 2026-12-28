@@ -59,7 +59,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
@@ -76,15 +75,16 @@ import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.scene.MapPopulator;
+import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
-import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
-import fr.emu129.domain.world.Teleporter;
 
 class AdminConsoleServiceTest {
 

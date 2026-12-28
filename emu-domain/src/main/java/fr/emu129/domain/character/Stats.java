@@ -1,6 +1,5 @@
-package fr.emu129.domain.item;
+package fr.emu129.domain.character;
 
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
@@ -24,16 +23,6 @@ public final class Stats {
             }
         });
         return new Stats(copy);
-    }
-
-    /** Somme des effets de caractéristique d'une liste d'effets. */
-    public static Stats fromEffects(Collection<ItemEffect> effects) {
-        EnumMap<Stat, Integer> sum = new EnumMap<>(Stat.class);
-        for (ItemEffect effect : effects) {
-            StatEffect.fromEffectId(effect.effectId())
-                    .ifPresent(stat -> sum.merge(stat.stat(), stat.contribution(effect.min()), Integer::sum));
-        }
-        return of(sum);
     }
 
     public int get(Stat stat) {

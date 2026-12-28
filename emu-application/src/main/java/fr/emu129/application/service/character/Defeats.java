@@ -10,8 +10,8 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Energy;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Ce que coûte une défaite : de l'énergie, puis le retour au point de sauvegarde. Le personnage qui n'a plus

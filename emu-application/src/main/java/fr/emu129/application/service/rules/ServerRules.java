@@ -4,8 +4,8 @@ import java.util.Objects;
 
 import fr.emu129.application.service.game.Archmonsters;
 import fr.emu129.domain.character.CharacterRules;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.FightRates;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.ZaapFares;
 
 /**

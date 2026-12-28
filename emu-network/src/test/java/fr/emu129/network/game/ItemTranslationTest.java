@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
@@ -30,7 +31,7 @@ class ItemTranslationTest {
             List.of());
 
     private final RecordingSink sink = new RecordingSink();
-    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { });
+    private final SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { }, Clock.systemUTC());
 
     @Test
     void aSoulStoneShowsItsChanceAndItsPowerThenTheSoulsItHolds() {

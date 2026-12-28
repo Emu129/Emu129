@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
+import fr.emu129.domain.item.Wearer;
+import fr.emu129.domain.world.MapPosition;
 
 /** Chaque changement d'un personnage ne touche qu'à ce qu'il annonce. */
 class PlayerCharacterCopiesTest {
@@ -75,10 +77,10 @@ class PlayerCharacterCopiesTest {
 
     @Test
     void theInventorySeesTheCharacterAsItIs() {
-        assertThat(IOP.wearer().level()).isEqualTo(new Level(10));
-        assertThat(IOP.wearer().breedId()).isEqualTo(Breed.IOP.id());
-        assertThat(IOP.wearer().genderId()).isEqualTo(Gender.FEMALE.id());
-        assertThat(IOP.wearer().kamas()).isEqualTo(100);
-        assertThat(IOP.wearer().name()).isEqualTo("Iopette");
+        assertThat(Wearer.of(IOP).level()).isEqualTo(new Level(10));
+        assertThat(Wearer.of(IOP).breedId()).isEqualTo(Breed.IOP.id());
+        assertThat(Wearer.of(IOP).genderId()).isEqualTo(Gender.FEMALE.id());
+        assertThat(Wearer.of(IOP).kamas()).isEqualTo(100);
+        assertThat(Wearer.of(IOP).name()).isEqualTo("Iopette");
     }
 }

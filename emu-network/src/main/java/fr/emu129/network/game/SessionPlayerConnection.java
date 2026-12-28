@@ -1,5 +1,7 @@
 package fr.emu129.network.game;
 
+import java.time.Clock;
+
 import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.ChatNotification;
@@ -30,9 +32,12 @@ final class SessionPlayerConnection implements PlayerConnection {
     private final PartyNotificationTranslator party;
     private final AllegianceNotificationTranslator allegiance;
 
-    /** @param reload renvoie au client tout ce qu'il reçoit à la sélection du personnage */
-    SessionPlayerConnection(MessageSink sink, Runnable reload) {
-        this.maps = new MapNotificationTranslator(sink, reload);
+    /**
+     * @param reload renvoie au client tout ce qu'il reçoit à la sélection du personnage
+     * @param clock  l'heure à laquelle un groupe de monstres est montré
+     */
+    SessionPlayerConnection(MessageSink sink, Runnable reload, Clock clock) {
+        this.maps = new MapNotificationTranslator(sink, reload, clock);
         this.chat = new ChatNotificationTranslator(sink);
         this.items = new ItemNotificationTranslator(sink);
         this.quests = new QuestNotificationTranslator(sink);

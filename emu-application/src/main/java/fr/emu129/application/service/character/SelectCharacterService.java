@@ -24,11 +24,11 @@ import fr.emu129.domain.character.CharacterSelected;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Stats;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.LivingItems;
-import fr.emu129.domain.item.Stats;
 
 public final class SelectCharacterService implements SelectCharacterUseCase {
 

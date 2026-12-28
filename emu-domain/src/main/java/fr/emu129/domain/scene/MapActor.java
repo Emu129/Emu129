@@ -1,4 +1,4 @@
-package fr.emu129.domain.world;
+package fr.emu129.domain.scene;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -8,6 +8,8 @@ import fr.emu129.domain.character.Title;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.mount.MountLook;
+import fr.emu129.domain.world.Appearance;
+import fr.emu129.domain.world.Orientation;
 
 /**
  * Un personnage tel que les autres le voient sur la carte : qui il est, sur quelle cellule, tourné vers où,

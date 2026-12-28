@@ -14,12 +14,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Passage;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapLayout;
-import fr.emu129.domain.world.MazeDoor;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.MazeDoor.Side;
+import fr.emu129.domain.world.MazeDoor;
 
 /** Un labyrinthe de cinq salles sur cinq, dont les bords se rejoignent : porte 100 + côté, sortie 200 + côté. */
 class MovingMazeTest {

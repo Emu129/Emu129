@@ -1,7 +1,5 @@
 package fr.emu129.domain.character;
 
-import fr.emu129.domain.item.Stat;
-
 /** Les caractéristiques dans lesquelles un personnage investit ses points. */
 public enum Characteristic {
     STRENGTH(Stat.STRENGTH),

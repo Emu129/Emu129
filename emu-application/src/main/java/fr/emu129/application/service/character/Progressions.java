@@ -68,8 +68,8 @@ public final class Progressions {
 
     /**
      * Place le personnage à un autre niveau. En montant, il gagne les points des niveaux passés, apprend
-     * les sorts de sa classe et retrouve toute sa vie ; en descendant, il retire tout son équipement, ses caractéristiques et ses
-     * sorts repartent de zéro (il récupère tous les points de son nouveau niveau).
+     * les sorts de sa classe et retrouve toute sa vie ; en descendant, il retire tout son équipement, ses
+     * caractéristiques et ses sorts repartent de zéro (il récupère tous les points de son nouveau niveau).
      *
      * @return vide si le personnage n'existe pas
      */

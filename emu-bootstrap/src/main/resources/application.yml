@@ -56,6 +56,9 @@ emu:
   archmonsters:
     chance: 2                      # chance en % qu'un groupe qui apparaît (hors donjon) compte un archimonstre
     respawn-delay: 2h              # temps avant qu'un archimonstre vaincu revienne dans sa zone
+  zaaps:
+    kamas-per-map: 10              # prix d'un trajet en zaap, par carte de distance (0 : gratuit)
+    known-from-start: false        # true : tous les zaaps sont connus sans les avoir découverts
   plugins:
     enabled: []                    # aucun plugin : règles fidèles à la 1.29.1
     settings:

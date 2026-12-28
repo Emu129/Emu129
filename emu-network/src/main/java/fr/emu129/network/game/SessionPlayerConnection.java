@@ -38,6 +38,7 @@ final class SessionPlayerConnection implements PlayerConnection {
 
     /** « Votre compte en banque a été crédité de %1 kamas suite à la vente de '%3'. » */
     private static final String AUCTION_SOLD_MESSAGE_ID = "065";
+    private static final String ZAAP_DISCOVERED_MESSAGE_ID = "024";
     /** « Tu as obtenu %1 × %2 » (quantité~modèle). */
     static final String ITEMS_RECEIVED = "021";
     /** « Votre arme vient de se dématérialiser entre votre mains. » */
@@ -275,6 +276,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.MapData(away.map().id(), away.map().version(), away.map().key()));
                 sink.send(new InGameResponse.FightCount(0));
             }
+            case GameNotification.ZaapDiscovered discovered ->
+                    sink.send(new ChatResponse.InfoMessage(ZAAP_DISCOVERED_MESSAGE_ID, ""));
             case GameNotification.Information information ->
                     sink.send(new ChatResponse.ServerNotice(information.text(), NOTICE_COLOR));
             case GameNotification.Announcement announcement ->

@@ -15,7 +15,7 @@ class ShopCommandJourneyTest extends EndToEndTest {
 
     @Test
     void shopLeadsToTheDutyFreeAndItsZaapLeadsBack() throws Exception {
-        try (TestPlayer buyer = newPlayer("Acheteuse", 8)) {
+        try (TestPlayer buyer = newPlayer("Flaneuse", 8)) {
             FakeClient client = buyer.client();
             client.send("BM*|!shop|");
             assertThat(readUntilPrefix(client, "GDM")).startsWith("GDM|" + DUTY_FREE + '|');

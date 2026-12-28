@@ -37,6 +37,7 @@ import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.HouseChestRepository;
 import fr.emu129.application.port.out.HouseRepository;
 import fr.emu129.application.port.out.HuntRepository;
+import fr.emu129.application.port.out.IntroductionRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemShortcutRepository;
@@ -364,9 +365,11 @@ class ApplicationConfiguration {
     EnterGameService enterGameService(MapRepository maps, Inventories inventories,
                                       PresenceRegistry presence, DomainEventPublisher events,
                                       CharacterRepository characters, CharacterRules rules,
-                                      TitleRepository titles, GuildService guilds) {
+                                      TitleRepository titles, GuildService guilds,
+                                      IntroductionRepository introductions) {
         return new EnterGameService(maps, inventories, presence, events, characters,
-                rules.startingConditions().position(), Optional.of(titles), guilds::identityOf);
+                rules.startingConditions().position(), Optional.of(titles), guilds::identityOf,
+                introductions);
     }
 
     @Bean

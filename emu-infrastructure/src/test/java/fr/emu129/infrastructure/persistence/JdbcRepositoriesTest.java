@@ -58,6 +58,7 @@ class JdbcRepositoriesTest {
     @TempDir
     Path directory;
 
+    private JdbcIntroductionRepository introductions;
     private JdbcAccountRepository accounts;
     private JdbcCharacterRepository characters;
     private JdbcContactRepository contacts;
@@ -74,6 +75,7 @@ class JdbcRepositoriesTest {
         dataSource.setUrl("jdbc:sqlite:" + directory.resolve("test.db"));
         Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
         JdbcClient jdbc = JdbcClient.create(dataSource);
+        introductions = new JdbcIntroductionRepository(jdbc);
         accounts = new JdbcAccountRepository(jdbc);
         characters = new JdbcCharacterRepository(jdbc);
         contacts = new JdbcContactRepository(jdbc);
@@ -139,6 +141,17 @@ class JdbcRepositoriesTest {
         rememberedLogins.add(account.id(), "third", now.plusSeconds(60));
         rememberedLogins.removeAll(account.id());
         assertThat(rememberedLogins.find("third", now)).isEmpty();
+    }
+
+    @Test
+    void showsTheIntroductionOncePerCharacter() {
+        Account owner = anAccount();
+        CharacterId newcomer = characters.add(aCharacter(owner, "Nouvelle")).id();
+        CharacterId other = characters.add(aCharacter(owner, "Voisine")).id();
+
+        assertThat(introductions.markShown(newcomer)).isTrue();
+        assertThat(introductions.markShown(newcomer)).isFalse();
+        assertThat(introductions.markShown(other)).isTrue();
     }
 
     @Test

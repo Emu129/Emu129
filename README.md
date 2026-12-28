@@ -8,6 +8,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 
 - Connexion, liste des serveurs (nom, description et illustration réglables), création, suppression et
   choix des personnages.
+- Première connexion d'un personnage : cinématique d'introduction (qu'on peut passer), puis fenêtre de bienvenue.
 - Entrée en jeu, déplacements, changements de carte par les bords, les portes et les escaliers.
 - Discussion sur tous les canaux, messages privés.
 - PNJ et groupes de monstres sur les cartes ; les groupes se promènent tout seuls.

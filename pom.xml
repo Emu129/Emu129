@@ -36,6 +36,14 @@
         <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
         <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
         <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
+        <jacoco.version>0.8.16</jacoco.version>
+        <pitest.version>1.31.1</pitest.version>
+        <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
+        <!-- Seuils du profil « mutation » : chaque module fixe les siens, ils ne font que monter. -->
+        <pitest.skip>true</pitest.skip>
+        <pitest.mutation-threshold>0</pitest.mutation-threshold>
+        <pitest.coverage-threshold>0</pitest.coverage-threshold>
+        <pitest.threads>4</pitest.threads>
     </properties>
 
     <dependencyManagement>
@@ -132,6 +140,48 @@
                     <artifactId>maven-install-plugin</artifactId>
                     <version>${maven-install-plugin.version}</version>
                 </plugin>
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco.version}</version>
+                </plugin>
+                <!--
+                    Tests de mutation : pitest modifie le code compilé (une condition inversée, un calcul
+                    changé...) et vérifie qu'au moins un test échoue. Un mutant qui survit montre du code
+                    exécuté mais pas vérifié. Lancé par le profil « mutation ».
+                -->
+                <plugin>
+                    <groupId>org.pitest</groupId>
+                    <artifactId>pitest-maven</artifactId>
+                    <version>${pitest.version}</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.pitest</groupId>
+                            <artifactId>pitest-junit5-plugin</artifactId>
+                            <version>${pitest-junit5-plugin.version}</version>
+                        </dependency>
+                    </dependencies>
+                    <configuration>
+                        <skip>${pitest.skip}</skip>
+                        <targetClasses>
+                            <param>fr.emu129.*</param>
+                        </targetClasses>
+                        <targetTests>
+                            <param>fr.emu129.*</param>
+                        </targetTests>
+                        <excludedGroups>
+                            <excludedGroup>e2e</excludedGroup>
+                        </excludedGroups>
+                        <threads>${pitest.threads}</threads>
+                        <timestampedReports>false</timestampedReports>
+                        <outputFormats>
+                            <outputFormat>HTML</outputFormat>
+                            <outputFormat>XML</outputFormat>
+                        </outputFormats>
+                        <mutationThreshold>${pitest.mutation-threshold}</mutationThreshold>
+                        <coverageThreshold>${pitest.coverage-threshold}</coverageThreshold>
+                    </configuration>
+                </plugin>
             </plugins>
         </pluginManagement>
         <plugins>
@@ -150,6 +200,26 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${maven-surefire-plugin.version}</version>
+            </plugin>
+            <!-- Couverture des tests : rapport par module dans target/site/jacoco. -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>jacoco-prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>jacoco-report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
             <!-- Conventions de nommage et hygiène du code, vérifiées à chaque build. -->
             <plugin>
@@ -182,4 +252,31 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!--
+            ./mvnw -Pmutation verify -DexcludedGroups=e2e : tests de mutation des modules qui l'activent
+            (pitest.skip=false), rapport dans target/pit-reports. Le build échoue sous les seuils du module.
+        -->
+        <profile>
+            <id>mutation</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <executions>
+                            <execution>
+                                <id>pitest</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>mutationCoverage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

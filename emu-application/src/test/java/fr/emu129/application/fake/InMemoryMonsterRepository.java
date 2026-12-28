@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.domain.monster.Aggression;
+import fr.emu129.domain.monster.ArchmonsterZone;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -22,6 +23,7 @@ public final class InMemoryMonsterRepository implements MonsterRepository {
     private final Map<Integer, MapMonsterRules> rules = new HashMap<>();
     private final Map<Integer, Aggression> aggressions = new HashMap<>();
     private final Set<Integer> uncapturable = new HashSet<>();
+    private final Map<Integer, ArchmonsterZone> archmonsters = new HashMap<>();
     private final List<FixedMonsterGroup> fixedGroups = new ArrayList<>();
 
     @Override
@@ -67,6 +69,15 @@ public final class InMemoryMonsterRepository implements MonsterRepository {
     @Override
     public List<FixedMonsterGroup> findFixedGroups(int mapId) {
         return fixedGroups.stream().filter(group -> group.position().mapId() == mapId).toList();
+    }
+
+    @Override
+    public ArchmonsterZone findArchmonsters(int mapId) {
+        return archmonsters.getOrDefault(mapId, ArchmonsterZone.NONE);
+    }
+
+    public void saveArchmonsters(int mapId, ArchmonsterZone zone) {
+        archmonsters.put(mapId, zone);
     }
 
     public void saveMonsters(Collection<MonsterTemplate> newMonsters) {

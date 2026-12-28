@@ -53,6 +53,9 @@ emu:
     all-items: false               # true : tous les équipements tombent aussi sur les monstres de leur niveau (Temporis)
   guilds:
     min-members: 10                # membres qu'il faut pour voir toute la guilde et avoir des percepteurs (1 : aucun minimum)
+  archmonsters:
+    chance: 2                      # chance en % qu'un groupe qui apparaît (hors donjon) compte un archimonstre
+    respawn-delay: 2h              # temps avant qu'un archimonstre vaincu revienne dans sa zone
   plugins:
     enabled: []                    # aucun plugin : règles fidèles à la 1.29.1
     settings:

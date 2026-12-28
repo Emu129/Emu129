@@ -2,7 +2,9 @@ package fr.emu129.application.service.item;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.OptionalLong;
@@ -59,6 +61,7 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.world.GameMap;
@@ -97,6 +100,14 @@ class ConsumablesTest {
     private static final int LUMBERJACK = 2;
     private static final int CANDY = 8952;
     private static final int OTHER_CANDY = 8949;
+    private static final int JOB_SCROLL = 695;
+    private static final int JOB_MANUAL = 966;
+    private static final int DISGUISE_POTION = 9050;
+    private static final int HEALING_POTION = 9898;
+    private static final int PHOENIX_BLOOD = 1741;
+    private static final int SURPRISE = 8335;
+    private static final int BWAK_EGG = 1515;
+    private static final int MOUNT_WHISTLE = 7799;
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -131,15 +142,28 @@ class ConsumablesTest {
                     consumable(JOB_POTION, "Potion d'oubli de métier : Bûcheron", 44, ItemEffect.fixed(615, LUMBERJACK)),
                     consumable(CANDY, "Shigekax Pomme", 42, ItemEffect.fixed(811, 2), ItemEffect.fixed(176, 10)),
                     consumable(OTHER_CANDY, "Shigekax Banane", 42, ItemEffect.fixed(811, 5), ItemEffect.fixed(124, 20)),
+                    consumable(JOB_SCROLL, "Parchemin de Bûcheron", 13), consumable(JOB_MANUAL, "Manuel", 25),
+                    consumable(DISGUISE_POTION, "Potion de déguisement Sram", 14),
+                    consumable(HEALING_POTION, "Potion de soin de masse", 14),
+                    consumable(PHOENIX_BLOOD, "Sang de Phénix", 14), consumable(SURPRISE, "Cadeau de Nowel", 89),
+                    consumable(BWAK_EGG, "Oeuf de Bwak de feu", 72), consumable(MOUNT_WHISTLE, "Le Saut Sifflard", 94),
                     new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 1000, List.of()))
             .useActions(BONTA_POTION, new UseAction.Teleport(BONTA, 211))
             .useActions(HOME_POTION, new UseAction.ReturnHome())
             .useActions(SPELL_SCROLL, new UseAction.LearnSpell(FLAMICHE))
             .useActions(GIFT, new UseAction.GiveItem(PET, 1))
-            .targetables(BREAD, FIREWORK)
+            .targetables(BREAD, FIREWORK, PHOENIX_BLOOD)
             .useActions(SPELL_POTION, new UseAction.ForgetSpellLevel(FLAMICHE))
             .useActions(JOB_POTION, new UseAction.ForgetJob(LUMBERJACK))
             .useActions(FIREWORK, new UseAction.LaunchFirework(2900, 1))
+            .useActions(JOB_SCROLL, new UseAction.GainJobExperience(LUMBERJACK, 30))
+            .useActions(JOB_MANUAL, new UseAction.LearnJob(LUMBERJACK))
+            .useActions(DISGUISE_POTION, new UseAction.Disguise(Breed.SRAM))
+            .useActions(HEALING_POTION, new UseAction.HealAllies(50))
+            .useActions(PHOENIX_BLOOD, new UseAction.Revive(1000))
+            .useActions(SURPRISE, new UseAction.GiveOneOf(Map.of(PET, 1)))
+            .useActions(BWAK_EGG, new UseAction.HatchMonster(265, 20))
+            .useActions(MOUNT_WHISTLE, new UseAction.CallMount())
             .useActions(BOOK, new UseAction.ReadDocument(BOOK_DOCUMENT));
     private final Jobs jobs = new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence,
             inventories, 1);
@@ -148,11 +172,12 @@ class ConsumablesTest {
             .door(new HouseDoor(new MapPosition(MAP, 200), HOUSE, Optional.of(new MapPosition(BONTA, 211))));
     private final InMemoryOwnedHouses ownedHouses = new InMemoryOwnedHouses();
     private final SavePoints savePoints = new SavePoints(characters, new MapPosition(MAP, 311));
-    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
-            new Consumables(presence, lives, new Energies(characters, presence), progressions, spellbooks, jobs, inventories,
-                    new Gifts(templates, inventories, new SplittableRandom(1)), savePoints,
-                    new Homes(houses, ownedHouses), new TeleportService(presence, maps, characters, events), maps,
-                    new SplittableRandom(1)));
+    private final Energies energies = new Energies(characters, presence);
+    private final Consumables consumables = new Consumables(presence, lives, energies, progressions, spellbooks, jobs,
+            inventories, new Gifts(templates, inventories, new SplittableRandom(1)), savePoints,
+            new Homes(houses, ownedHouses), new TeleportService(presence, maps, characters, events), maps,
+            new SplittableRandom(1));
+    private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates, consumables);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
     private final RecordingConnection connection = new RecordingConnection();
@@ -555,5 +580,70 @@ class ConsumablesTest {
 
     private int prospectionBonus() {
         return inventories.of(player.id()).equipmentStats().get(Stat.PROSPECTION);
+    }
+
+    @Test
+    void jobScrollsAndManualsTeachTheJob() {
+        Item scroll = give(JOB_SCROLL, 1);
+        assertThat(use(scroll)).as("job not learned").isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+
+        assertThat(use(give(JOB_MANUAL, 1))).isEqualTo(new InventoryResult.Done());
+        assertThat(use(scroll)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(jobs.of(player.id()).find(LUMBERJACK).orElseThrow().experience()).isEqualTo(30);
+        assertThat(quantityOf(JOB_SCROLL)).isZero();
+    }
+
+    @Test
+    void disguiseTakesTheLookOfTheBreedInOnesOwnGender() {
+        List<Integer> looks = new ArrayList<>();
+        consumables.changeLooksWith((id, gfx) -> looks.add(gfx));
+
+        assertThat(use(give(DISGUISE_POTION, 1))).isEqualTo(new InventoryResult.Done());
+
+        assertThat(looks).containsExactly(Breed.SRAM.skinFor(Gender.MALE));
+    }
+
+    @Test
+    void healingPotionCaresForEveryAllyOnTheMap() {
+        lives.setLifeLost(player.id(), 50);
+        lives.setLifeLost(other.id(), 50);
+
+        assertThat(use(give(HEALING_POTION, 1))).isEqualTo(new InventoryResult.Done());
+
+        assertThat(current().lifeLost()).isLessThan(50);
+        assertThat(presence.find(other.id()).orElseThrow().character().lifeLost()).isLessThan(50);
+    }
+
+    @Test
+    void phoenixBloodOnlyWakesGhosts() {
+        Item blood = give(PHOENIX_BLOOD, 2);
+        OptionalLong target = OptionalLong.of(other.id().value());
+        assertThat(manage.useItem(player.id(), blood.id().value(), target, OptionalInt.empty()))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+
+        energies.change(other.id(), Energy.of(0).released());
+        assertThat(manage.useItem(player.id(), blood.id().value(), target, OptionalInt.empty()))
+                .isEqualTo(new InventoryResult.Done());
+
+        assertThat(energies.of(other.id())).isEqualTo(Energy.of(1000));
+        assertThat(quantityOf(PHOENIX_BLOOD)).isEqualTo(1);
+    }
+
+    @Test
+    void surprisesHatchAndCallWhatTheyHold() {
+        List<SoulStone.Soul> hatched = new ArrayList<>();
+        List<CharacterId> riders = new ArrayList<>();
+        consumables.releaseSoulsWith((hatcher, souls) -> hatched.addAll(souls));
+        consumables.callMountsWith(riders::add);
+
+        assertThat(use(give(SURPRISE, 1))).isEqualTo(new InventoryResult.Done());
+        assertThat(use(give(BWAK_EGG, 1))).isEqualTo(new InventoryResult.Done());
+        assertThat(use(give(MOUNT_WHISTLE, 1))).isEqualTo(new InventoryResult.Read());
+
+        assertThat(quantityOf(PET)).isEqualTo(1);
+        assertThat(hatched).containsExactly(new SoulStone.Soul(265, 20));
+        assertThat(riders).containsExactly(player.id());
+        assertThat(quantityOf(MOUNT_WHISTLE)).as("the whistle is kept").isEqualTo(1);
     }
 }

@@ -237,8 +237,8 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         if (beneficiary.isEmpty()) {
             return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);
         }
-        Consumables.Outcome outcome = consumables.use(beneficiary.get(), use, cellId, () -> inventories.apply(characterId,
-                inventory, inventory.remove(item.get().id(), 1).orElseThrow()));
+        Consumables.Outcome outcome = consumables.use(player.get(), beneficiary.get(), use, cellId,
+                () -> inventories.apply(characterId, inventory, inventory.remove(item.get().id(), 1).orElseThrow()));
         return switch (outcome) {
             case USED -> {
                 deeds.announce(characterId, new Deed.ItemConsumed(template.id()));

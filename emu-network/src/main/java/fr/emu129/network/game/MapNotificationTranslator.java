@@ -1,5 +1,6 @@
 package fr.emu129.network.game;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -21,10 +22,12 @@ final class MapNotificationTranslator {
     private final MessageSink sink;
     /** Renvoie au client tout ce qu'il reçoit à la sélection du personnage. */
     private final Runnable reload;
+    private final Clock clock;
 
-    MapNotificationTranslator(MessageSink sink, Runnable reload) {
+    MapNotificationTranslator(MessageSink sink, Runnable reload, Clock clock) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.reload = Objects.requireNonNull(reload, "reload");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     void translate(MapNotification notification) {
@@ -40,7 +43,7 @@ final class MapNotificationTranslator {
             case MapNotification.InhabitantsAppeared appeared -> {
                 List<ActorView> actors = new ArrayList<>();
                 appeared.npcs().forEach(npc -> actors.add(InGameMapper.toNpc(npc)));
-                appeared.monsterGroups().forEach(group -> actors.add(InGameMapper.toMonsterGroup(group)));
+                appeared.monsterGroups().forEach(group -> actors.add(InGameMapper.toMonsterGroup(group, clock.instant())));
                 sink.send(new MapResponse.ActorsAdded(actors));
             }
             case MapNotification.InhabitantRemoved removed ->

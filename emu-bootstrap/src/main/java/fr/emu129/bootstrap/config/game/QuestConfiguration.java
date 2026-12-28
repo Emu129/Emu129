@@ -1,6 +1,8 @@
 package fr.emu129.bootstrap.config.game;
 
 import java.time.Clock;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 import org.springframework.context.annotation.Bean;
@@ -26,10 +28,10 @@ import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.inventory.ManageInventoryService;
+import fr.emu129.application.service.inventory.Wearers;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
-import fr.emu129.application.service.item.ManageInventoryService;
-import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.mount.MountService;
@@ -73,6 +75,7 @@ class QuestConfiguration {
         talk.changeLooksWith(new Disguises(presence)::change);
         talk.teachEmotesWith(emotes);
         talk.playWith(new Minigames(presence, teleport, gifts, jackpots));
+        talk.tellHourWith(() -> LocalTime.now(clock.withZone(ZoneId.systemDefault())).getHour());
         talk.gambleWith(randoms.forUser(TalkToNpcService.class)::nextInt);
         return talk;
     }

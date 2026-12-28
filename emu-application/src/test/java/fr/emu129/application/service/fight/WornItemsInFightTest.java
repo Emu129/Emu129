@@ -23,8 +23,8 @@ import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.out.OnlinePlayer;
-import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -33,7 +33,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.fight.Combatant;
@@ -49,6 +48,7 @@ import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.StatEffect;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
 /**

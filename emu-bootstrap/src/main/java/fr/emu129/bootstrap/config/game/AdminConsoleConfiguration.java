@@ -39,8 +39,6 @@ import fr.emu129.application.service.admin.SoulStoneCommands;
 import fr.emu129.application.service.admin.TravelCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
 import fr.emu129.application.service.character.Allegiances;
-import fr.emu129.application.service.character.Energies;
-import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.Titles;
@@ -59,6 +57,8 @@ import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.KnownEmotes;
+import fr.emu129.application.service.vitality.Energies;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.bootstrap.config.RandomSource;
 

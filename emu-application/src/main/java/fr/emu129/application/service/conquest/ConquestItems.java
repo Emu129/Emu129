@@ -3,7 +3,7 @@ package fr.emu129.application.service.conquest;
 import java.util.Optional;
 
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 
 /** Les objets de la conquête : prisme, rappel prismatique et potions de village. Le joueur apprend tout refus. */
 public interface ConquestItems {

@@ -24,7 +24,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
@@ -33,6 +32,7 @@ import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.prison.PenalCode;
 import fr.emu129.domain.prison.Prison;
 import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MapPosition;
 
 /** Les territoires du monde livré, et les prismes d'une vraie sauvegarde SQLite. */
 class JdbcConquestRepositoriesTest {

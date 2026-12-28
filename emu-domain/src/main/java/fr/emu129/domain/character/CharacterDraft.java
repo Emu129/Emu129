@@ -3,6 +3,7 @@ package fr.emu129.domain.character;
 import java.util.Objects;
 
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.world.MapPosition;
 
 /** Personnage prêt à être enregistré : tout sauf l'identifiant. */
 public record CharacterDraft(

@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.ZaapRepository;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Zaap;
 
 /** Zaaps de la base monde (table waypoints). */

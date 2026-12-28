@@ -8,9 +8,9 @@ import java.util.OptionalInt;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.DungeonRepository;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.DungeonRoom;
+import fr.emu129.domain.world.MapPosition;
 
 /** Donjons de la base monde (tables dungeons et dungeon_rooms). */
 public final class JdbcDungeonRepository implements DungeonRepository {

@@ -3,7 +3,7 @@ package fr.emu129.domain.merchant;
 import java.util.Objects;
 
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
 /** Un personnage déconnecté qui tient son magasin sur une carte. */

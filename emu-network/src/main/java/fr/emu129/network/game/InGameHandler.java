@@ -1,6 +1,5 @@
 package fr.emu129.network.game;
 
-import java.time.Clock;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -93,7 +92,7 @@ final class InGameHandler {
                 player.id());
         this.equipmentSets = new EquipmentSetHandler(sink, useCases.equipmentSets(), player.id());
         this.itemShortcuts = new ItemShortcutHandler(sink, useCases.itemShortcuts(), player.id());
-        this.auctions = new AuctionHandler(sink, useCases.auctions(), player.id(), Clock.systemUTC());
+        this.auctions = new AuctionHandler(sink, useCases.auctions(), player.id(), settings.clock());
         this.merchants = new MerchantHandler(sink, useCases.merchants(), player.id());
         this.afterlife = new AfterlifeHandler(sink, useCases.afterlife(), player.id());
         this.jointCrafts = new JointCraftHandler(sink, useCases.jointCrafts(), useCases.jointForges(), player.id());
@@ -115,7 +114,8 @@ final class InGameHandler {
         this.dialogs = new DialogHandler(sink, useCases, player, exchanges, taxCollectors);
         this.features = List.of(movements, interactions, dialogs, exchanges, inventory,
                 new FightHandler(sink, useCases, player,
-                        new FightWatchingHandler(useCases.watchFights(), player.id(), sink)),
+                        new FightWatchingHandler(useCases.watchFights(), player.id(), sink,
+                                settings.clock().getZone())),
                 new ChatHandler(sink, useCases, player, availability, allegiance),
                 new PartyHandler(sink, useCases, player),
                 new ContactHandler(sink, useCases, player, spouses),
@@ -335,7 +335,7 @@ final class InGameHandler {
             LOGGER.debug("Ignored game context {} (already in game: {})", type, player.inGame());
             return;
         }
-        connection = new SessionPlayerConnection(sink, this::reload);
+        connection = new SessionPlayerConnection(sink, this::reload, settings.clock());
         useCases.merchants().closeStand(player.id());
         EnterGameResult result = useCases.enterGame().enterGame(player.character(), connection, account.isGameMaster());
         switch (result) {
@@ -393,7 +393,8 @@ final class InGameHandler {
         }
         movements.stop();
         List<ActorView> actors = new ArrayList<>(
-                InGameMapper.toActors(useCases.describeMap().describeMapOf(player.id())));
+                InGameMapper.toActors(useCases.describeMap().describeMapOf(player.id()),
+                        settings.clock().instant()));
         actors.addAll(merchants.merchantsAround());
         actors.addAll(taxCollectors.collectorsAround());
         actors.addAll(conquest.prismsAround());
@@ -447,7 +448,7 @@ final class InGameHandler {
     }
 
     private void sendServerTime() {
-        ZonedDateTime now = ZonedDateTime.now();
+        ZonedDateTime now = ZonedDateTime.now(settings.clock());
         sink.send(new MapResponse.ServerDate(now.toLocalDate()));
         sink.send(new MapResponse.ServerTime(now.toInstant().toEpochMilli()
                 + now.getOffset().getTotalSeconds() * 1000L));

@@ -6,8 +6,7 @@ import java.util.Optional;
 
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.alignment.Allegiance;
-import fr.emu129.domain.alignment.AllegianceView;
-import fr.emu129.domain.item.Wearer;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Un personnage existant (nommé ainsi pour ne pas masquer java.lang.Character).
@@ -220,12 +219,6 @@ public record PlayerCharacter(
         return new PlayerCharacter(id, accountId, name, breed, gender, newLevel,
                 Progress.startingAt(newLevel, experienceTable), colors, kamas, position,
                 baseCharacteristics.onlyScrolled(), 0, energy, allegiance);
-    }
-
-    /** Le personnage tel que son inventaire le voit pour vérifier le niveau et les conditions des objets. */
-    public Wearer wearer() {
-        return new Wearer(level, breed.id(), gender.id(), kamas.amount(), name.value(),
-                Characteristics.of(this).base()).withAllegiance(AllegianceView.of(allegiance));
     }
 
     public int skin() {

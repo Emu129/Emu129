@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -102,7 +103,6 @@ import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.LifeState;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
@@ -158,6 +158,8 @@ import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountStorageCounts;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.scene.MapActor;
+import fr.emu129.domain.scene.MapPopulation;
 import fr.emu129.domain.social.ContactKind;
 import fr.emu129.domain.social.ContactNote;
 import fr.emu129.domain.social.Emotes;
@@ -166,9 +168,8 @@ import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.InteractiveObjectFrame;
-import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MapCoordinates;
-import fr.emu129.domain.world.MapPopulation;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
@@ -255,7 +256,7 @@ class GameSessionTest {
     }
 
     private GameSession session(RecordingSink target, Optional<PlayerCharacter> selectable, boolean mapExists) {
-        return new GameSession(target, new GameSettings(1, 1000, "Bienvenue !", "00ff00"), new GameUseCases(
+        return new GameSession(target, new GameSettings(1, 1000, "Bienvenue !", "00ff00", Clock.systemUTC()), new GameUseCases(
                 ticket -> ticket.value().equals("good") ? Optional.of(ADMIN) : Optional.empty(),
                 accountId -> List.of(),
                 command -> creation,

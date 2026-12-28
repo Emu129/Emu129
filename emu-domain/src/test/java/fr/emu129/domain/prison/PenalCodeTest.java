@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 
 /** Les prisons des deux cités, la peine de chaque grade et ce qu'il en reste à purger. */
 class PenalCodeTest {

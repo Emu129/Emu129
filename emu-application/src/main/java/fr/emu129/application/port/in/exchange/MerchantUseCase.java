@@ -7,7 +7,7 @@ import java.util.Optional;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.merchant.Shop;
 import fr.emu129.domain.merchant.ShopItem;
-import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.scene.MapActor;
 
 /** Mode marchand : garnir son magasin, puis se déconnecter en laissant un étal sur la carte. */
 public interface MerchantUseCase {

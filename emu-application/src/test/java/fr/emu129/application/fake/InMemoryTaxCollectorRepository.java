@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import fr.emu129.application.port.out.TaxCollectorRepository;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.guild.GuildId;
 import fr.emu129.domain.guild.TaxCollector;
@@ -18,6 +17,7 @@ import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.world.MapPosition;
 
 public final class InMemoryTaxCollectorRepository implements TaxCollectorRepository {
 

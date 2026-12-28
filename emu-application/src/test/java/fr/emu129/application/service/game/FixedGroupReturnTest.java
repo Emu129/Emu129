@@ -14,15 +14,15 @@ import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.TestClock;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
-import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.MapPosition;
 
 /** Retour des groupes fixes vaincus : à leur rythme, et pas à la place d'un groupe ordinaire. */
 class FixedGroupReturnTest {

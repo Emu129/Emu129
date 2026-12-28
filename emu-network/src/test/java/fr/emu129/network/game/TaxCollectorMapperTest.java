@@ -16,11 +16,11 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.guild.TaxCollectorId;
 import fr.emu129.domain.guild.TaxCollectorName;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.protocol.outgoing.GuildResponse;
 
 /** Ceux qui défendent ou attaquent un percepteur, et où il se trouve, tels que le client les lit. */

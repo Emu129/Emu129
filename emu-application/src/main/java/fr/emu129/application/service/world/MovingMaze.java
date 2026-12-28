@@ -14,9 +14,9 @@ import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Passage;
 import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MazeRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.MazeDoor;
 
 /**

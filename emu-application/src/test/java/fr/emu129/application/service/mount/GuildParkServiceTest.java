@@ -38,7 +38,6 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.port.out.ParkSign;
-import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.exchange.EstatePayments;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.game.EnterGameService;
@@ -47,6 +46,7 @@ import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.guild.GuildTravel;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -56,7 +56,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.guild.Guild;
@@ -78,10 +77,11 @@ import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.OwnedPark;
 import fr.emu129.domain.mount.ParkSale;
+import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapCoordinates;
-import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.MapPosition;
 
 /** Deux guildes devant un enclos à vendre, et un passant sans guilde. */
 class GuildParkServiceTest {

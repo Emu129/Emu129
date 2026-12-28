@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.Stats;
 
 /**
  * Les objets d'un personnage : son sac et ce qu'il porte. Chaque opération décrit les changements à
@@ -69,7 +70,7 @@ public final class Inventory {
         List<ItemEffect> effects = new ArrayList<>();
         worn.forEach(item -> effects.addAll(item.wornEffects()));
         WornItemSet.of(worn).forEach(set -> effects.addAll(set.bonus()));
-        return Stats.fromEffects(effects);
+        return StatEffect.sum(effects);
     }
 
     public Accessories accessories() {

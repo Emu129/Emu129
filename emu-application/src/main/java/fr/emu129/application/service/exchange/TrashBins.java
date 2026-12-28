@@ -12,11 +12,11 @@ import java.util.concurrent.atomic.AtomicLong;
 import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Kamas;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.world.MapPosition;
 
 /** Les poubelles des villes : chacun y jette et y fouille ce qu'il veut. Leur contenu disparaît avec le serveur. */
 public final class TrashBins {

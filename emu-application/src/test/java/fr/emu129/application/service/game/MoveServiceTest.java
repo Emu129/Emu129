@@ -21,8 +21,8 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.MapNotification;
-import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -31,7 +31,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.ItemDraft;
@@ -42,13 +41,14 @@ import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.scene.PlayerArrivedOnCell;
+import fr.emu129.domain.scene.PlayerEnteredMap;
+import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
-import fr.emu129.domain.world.PlayerArrivedOnCell;
-import fr.emu129.domain.world.PlayerEnteredMap;
-import fr.emu129.domain.world.Teleporter;
 
 class MoveServiceTest {
 

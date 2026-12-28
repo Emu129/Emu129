@@ -9,7 +9,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.ZaapiRepository;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Zaapi;
 
 /** Zaapis de la base monde (table zaapis) ; une cité est une zone (table areas). */

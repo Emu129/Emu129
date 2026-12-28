@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.alignment.AllegianceView;
+import fr.emu129.domain.character.Stat;
+import fr.emu129.domain.character.Stats;
 
 class ItemConditionsTest {
 

@@ -4,8 +4,9 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 
+import fr.emu129.domain.character.Stats;
 import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.Stats;
+import fr.emu129.domain.item.StatEffect;
 
 /**
  * Une race de dragodinde du client 1.29.1 (fichier rides : nom, couleurs), avec son certificat.
@@ -48,7 +49,7 @@ public record MountModel(int id, String name, int certificateTemplateId, List<It
 
     /** Bonus au niveau donné : valeur maximale × niveau / niveau maximal, arrondie en dessous. */
     public Stats bonusAt(int level) {
-        return Stats.fromEffects(bonusEffectsAt(level));
+        return StatEffect.sum(bonusEffectsAt(level));
     }
 
     /** Les mêmes bonus, en effets d'objet (ceux qu'affiche la fiche de la dragodinde). */

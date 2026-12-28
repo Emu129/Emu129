@@ -8,8 +8,8 @@ import java.util.OptionalInt;
 
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.SummonedMonster;
+import fr.emu129.domain.world.MapPosition;
 
 /** Ce que déclenche une réponse choisie dans un dialogue. */
 public sealed interface AnswerAction {

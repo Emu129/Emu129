@@ -9,7 +9,6 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 import fr.emu129.domain.character.Characteristic;
-import fr.emu129.domain.hunt.HuntMark;
 
 /**
  * Ce que fait un objet à usage unique, et l'attitude que prend celui qui l'utilise.

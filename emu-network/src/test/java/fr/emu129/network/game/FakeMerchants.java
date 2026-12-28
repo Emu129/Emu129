@@ -6,7 +6,7 @@ import java.util.Optional;
 import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.merchant.Shop;
-import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.scene.MapActor;
 
 /** Mode marchand dont le test choisit les réponses ; refusé par défaut. */
 final class FakeMerchants implements MerchantUseCase {

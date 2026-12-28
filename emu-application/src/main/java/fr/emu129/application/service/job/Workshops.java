@@ -14,7 +14,7 @@ import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.out.ItemTemplateRepository;
-import fr.emu129.application.service.achievement.DeedAnnouncer;
+import fr.emu129.application.service.deed.DeedAnnouncer;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;

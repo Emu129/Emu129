@@ -8,8 +8,8 @@ import java.util.random.RandomGenerator;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DungeonRepository;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.world.Dungeon;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Progression dans les donjons : une victoire dans une salle fait passer à la suivante. L'entrée se fait par le

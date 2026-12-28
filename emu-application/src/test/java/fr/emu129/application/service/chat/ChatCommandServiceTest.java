@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.RecordingConnection;
-import fr.emu129.application.port.in.chat.ChatCommandReply;
 import fr.emu129.application.port.in.chat.ChatCommandReply.Line;
+import fr.emu129.application.port.in.chat.ChatCommandReply;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.chat.ChatCommandService.Audience;
 import fr.emu129.application.service.chat.ChatCommandService.ChatCommand;
@@ -22,9 +22,9 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
 class ChatCommandServiceTest {

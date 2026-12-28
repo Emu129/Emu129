@@ -9,12 +9,12 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 import fr.emu129.application.port.out.NpcRepository;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.world.MapPosition;
 
 public final class InMemoryNpcRepository implements NpcRepository {
 

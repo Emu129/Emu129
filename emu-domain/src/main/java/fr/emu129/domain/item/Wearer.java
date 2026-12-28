@@ -6,7 +6,10 @@ import java.util.Set;
 
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.alignment.AllegianceView;
+import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Stats;
 
 /**
  * Le personnage qui porte les objets, vu par son inventaire : de quoi vérifier le niveau et les conditions
@@ -64,6 +67,13 @@ public record Wearer(Level level, int breedId, int genderId, long kamas, String 
     public Wearer withCivilStatus(CivilStatus status) {
         return new Wearer(level, breedId, genderId, kamas, name, baseStats, ongoingQuestIds,
                 fulfilledObjectiveIds, finishedQuestIds, knownSpellIds, allegiance, status);
+    }
+
+    /** Le personnage tel que son inventaire le voit pour vérifier le niveau et les conditions des objets. */
+    public static Wearer of(PlayerCharacter character) {
+        return new Wearer(character.level(), character.breed().id(), character.gender().id(),
+                character.kamas().amount(), character.name().value(), Characteristics.of(character).base())
+                .withAllegiance(AllegianceView.of(character.allegiance()));
     }
 
     /** Personnage dont on ne connaît que le niveau : aucune classe, aucun sexe, aucune caractéristique. */

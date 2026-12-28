@@ -7,8 +7,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import fr.emu129.application.port.out.TeleporterRepository;
-import fr.emu129.domain.character.MapPosition;
-import fr.emu129.domain.world.Teleporter;
+import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.MapPosition;
 
 public final class InMemoryTeleporters implements TeleporterRepository {
 

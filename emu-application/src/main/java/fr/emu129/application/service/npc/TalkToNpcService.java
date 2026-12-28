@@ -1,13 +1,11 @@
 package fr.emu129.application.service.npc;
 
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
@@ -36,7 +34,6 @@ import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
@@ -44,6 +41,7 @@ import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.Vision;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Suit la conversation de chaque joueur : seule une réponse proposée par la question en cours est acceptée.
@@ -59,6 +57,8 @@ import fr.emu129.domain.npc.Vision;
  */
 public final class TalkToNpcService implements TalkToNpcUseCase {
 
+    /** L'heure tant que le serveur ne donne pas la sienne (tellHourWith). */
+    private static final int NOON = 12;
     /** « Désolé, je ne peux pas vous apprendre ce métier… » */
     static final int JOB_REFUSED_QUESTION = 336;
 
@@ -81,9 +81,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private volatile BiConsumer<CharacterId, AnswerAction.Reset.Kind> resets = (character, kind) -> { };
     private volatile Consumer<CharacterId> hunts = character -> { };
     private volatile BiConsumer<CharacterId, Integer> looks = (character, gfxId) -> { };
-    private volatile IntUnaryOperator dice = sides -> ThreadLocalRandom.current().nextInt(sides);
+    private volatile IntUnaryOperator dice = sides -> {
+        throw new IllegalStateException("Aucun dé : appeler gambleWith");
+    };
     private volatile Predicate<Vision> fortunes = vision -> false;
-    private volatile IntSupplier hour = () -> LocalTime.now().getHour();
+    private volatile IntSupplier hour = () -> NOON;
     private volatile Optional<KnownEmotes> emotes = Optional.empty();
     private volatile Optional<SpellForgetting> forgetting = Optional.empty();
     private volatile Optional<MarriageService> marriages = Optional.empty();

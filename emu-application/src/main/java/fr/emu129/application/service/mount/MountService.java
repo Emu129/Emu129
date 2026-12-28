@@ -28,7 +28,7 @@ import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.application.service.achievement.DeedAnnouncer;
+import fr.emu129.application.service.deed.DeedAnnouncer;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.achievement.Deed;
@@ -41,6 +41,7 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.Wearer;
 import fr.emu129.domain.mount.Ancestry;
 import fr.emu129.domain.mount.Breeding;
 import fr.emu129.domain.mount.BreedingItem;
@@ -671,7 +672,7 @@ public final class MountService implements MountUseCase {
         // On ne chevauche pas avec un familier : il retourne dans le sac.
         Inventory inventory = inventories.of(characterId);
         inventory.equippedIn(EquipmentSlot.PET).ifPresent(pet -> {
-            if (inventory.move(pet.id(), Optional.empty(), player.get().character().wearer())
+            if (inventory.move(pet.id(), Optional.empty(), Wearer.of(player.get().character()))
                     instanceof Inventory.MoveResult.Moved moved) {
                 inventories.apply(characterId, inventory, moved.changes());
             }

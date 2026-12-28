@@ -18,6 +18,7 @@ import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -26,7 +27,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.ItemEffect;
@@ -37,6 +37,7 @@ import fr.emu129.domain.mount.Mount;
 import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountModel;
 import fr.emu129.domain.mount.MountPlace;
+import fr.emu129.domain.world.MapPosition;
 
 class SelectCharacterServiceTest {
 

@@ -11,6 +11,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import fr.emu129.domain.alignment.Specialization;
+import fr.emu129.domain.character.Stat;
+import fr.emu129.domain.character.Stats;
 
 /**
  * Conditions pour porter (ou utiliser) un objet, écrites comme le client 1.29.1 les affiche : des critères

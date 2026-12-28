@@ -10,10 +10,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.PrisonRepository;
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.prison.PenalCode;
 import fr.emu129.domain.prison.Prison;
 import fr.emu129.domain.prison.Sentence;
+import fr.emu129.domain.world.MapPosition;
 
 public final class JdbcPrisonRepository implements PrisonRepository {
 

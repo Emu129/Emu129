@@ -12,10 +12,10 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.social.Emotes;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 
 /** Tout le monde sur la carte, le joueur compris, voit l'attitude, le smiley ou le changement de direction. */

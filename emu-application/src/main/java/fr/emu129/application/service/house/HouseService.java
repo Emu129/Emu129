@@ -26,7 +26,6 @@ import fr.emu129.application.service.world.Scenery;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.house.AccessCode;
@@ -36,6 +35,7 @@ import fr.emu129.domain.house.HouseChest;
 import fr.emu129.domain.house.HouseSale;
 import fr.emu129.domain.house.OwnedHouse;
 import fr.emu129.domain.world.HouseDoor;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Les maisons, comme en 1.29.1 : on achète à la porte une maison abandonnée ou mise en vente, on y range ses affaires

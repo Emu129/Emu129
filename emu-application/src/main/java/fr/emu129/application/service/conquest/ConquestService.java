@@ -41,7 +41,6 @@ import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.alignment.Sanction;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Kamas;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.conquest.ConquestBonus;
 import fr.emu129.domain.conquest.PowerBalance;
@@ -53,6 +52,7 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPlace;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * La conquête de territoire. Les combats sont livrés par {@link PrismBattles} ; pour ne jamais bloquer un combat, rien

@@ -12,8 +12,8 @@ import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.hunt.Hunt;
-import fr.emu129.domain.hunt.HuntMark;
 import fr.emu129.domain.hunt.HuntSearchStatus;
+import fr.emu129.domain.item.HuntMark;
 import fr.emu129.protocol.incoming.GameRequest.HuntRequest;
 import fr.emu129.protocol.outgoing.ItemView;
 

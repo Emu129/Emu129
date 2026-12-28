@@ -3,7 +3,7 @@ package fr.emu129.domain.prison;
 import java.util.Objects;
 
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * La prison d'une cité, où elle enferme ses ennemis.

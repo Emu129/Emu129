@@ -28,8 +28,8 @@ import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MapNotification;
-import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
@@ -38,7 +38,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.chat.ChatChannel;
@@ -51,13 +50,14 @@ import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.scene.MapActor;
+import fr.emu129.domain.scene.MapPopulator;
+import fr.emu129.domain.scene.PlayerEnteredMap;
+import fr.emu129.domain.scene.PlayerLeftMap;
 import fr.emu129.domain.world.GameMap;
-import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MapCoordinates;
-import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
-import fr.emu129.domain.world.PlayerEnteredMap;
-import fr.emu129.domain.world.PlayerLeftMap;
 
 class GameServicesTest {
 

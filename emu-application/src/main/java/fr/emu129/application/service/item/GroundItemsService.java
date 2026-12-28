@@ -24,7 +24,6 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.GroundItem;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
@@ -34,6 +33,7 @@ import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.world.MapCell;
 import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Les objets posés au sol. Le client prévient qu'ils « disparaissent au bout de quelques minutes (ou quelques heures

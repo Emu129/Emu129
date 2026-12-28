@@ -6,7 +6,7 @@ import java.util.Objects;
 
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.HonourGrades;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Un prisme : la zone où il se tient est à son camp.

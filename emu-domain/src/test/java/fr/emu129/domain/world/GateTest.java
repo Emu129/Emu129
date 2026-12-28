@@ -11,8 +11,6 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import fr.emu129.domain.character.MapPosition;
-
 class GateTest {
 
     private static final Duration OPENING = Duration.ofSeconds(30);

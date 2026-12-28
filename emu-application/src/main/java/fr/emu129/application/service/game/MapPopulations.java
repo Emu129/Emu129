@@ -28,9 +28,9 @@ import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.scene.MapPopulation;
+import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.world.GameMap;
-import fr.emu129.domain.world.MapPopulation;
-import fr.emu129.domain.world.MapPopulator;
 import fr.emu129.domain.world.Orientation;
 
 /**

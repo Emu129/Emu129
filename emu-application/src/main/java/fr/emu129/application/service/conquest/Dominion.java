@@ -13,11 +13,11 @@ import fr.emu129.application.port.out.PrismRepository;
 import fr.emu129.application.port.out.TerritoryRepository;
 import fr.emu129.application.port.out.VillageOwnerRepository;
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.conquest.PrismId;
 import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Qui tient quelle zone, gardé en mémoire et dans la sauvegarde : une zone est au camp de son prisme, et un village, qui

@@ -4,9 +4,9 @@ import java.time.Instant;
 import java.util.List;
 
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.conquest.PrismId;
+import fr.emu129.domain.world.MapPosition;
 
 /** Les prismes posés, dans la sauvegarde. Une zone en a un au plus. */
 public interface PrismRepository {

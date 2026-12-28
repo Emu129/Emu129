@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.world.MapPosition;
 
 class PlayerCharacterTest {
 

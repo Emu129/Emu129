@@ -3,7 +3,6 @@ package fr.emu129.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
-
 import javax.sql.DataSource;
 
 import org.flywaydb.core.Flyway;
@@ -26,11 +25,11 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.JobOptions;
+import fr.emu129.domain.world.MapPosition;
 
 /** Métiers des personnages, dans la sauvegarde SQLite. */
 class JdbcCharacterJobRepositoryTest {

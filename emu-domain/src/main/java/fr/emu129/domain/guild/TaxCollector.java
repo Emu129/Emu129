@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.Objects;
 
 import fr.emu129.domain.character.CharacterId;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Un percepteur posé sur une carte. Ses objets sont gardés à part.

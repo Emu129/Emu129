@@ -3,14 +3,14 @@ package fr.emu129.application.port.out;
 import java.util.Objects;
 import java.util.Optional;
 
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Title;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.mount.MountLook;
+import fr.emu129.domain.scene.MapActor;
 import fr.emu129.domain.world.Appearance;
-import fr.emu129.domain.world.MapActor;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 

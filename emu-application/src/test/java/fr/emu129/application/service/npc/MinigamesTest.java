@@ -23,11 +23,11 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.out.JackpotRepository;
-import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -36,7 +36,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.Item;
@@ -46,6 +45,7 @@ import fr.emu129.domain.npc.Jackpot;
 import fr.emu129.domain.npc.Minigame;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
 
 /** La foire du Trool : une partie payée mène à l'arène, son résultat donne un lot, la roue garde ou vide sa cagnotte. */
 class MinigamesTest {

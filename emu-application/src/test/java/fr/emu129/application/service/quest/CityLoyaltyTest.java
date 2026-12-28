@@ -17,10 +17,10 @@ import fr.emu129.application.fake.InMemoryQuestRepository;
 import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.service.character.Allegiances;
-import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.alignment.Alignment;
@@ -33,11 +33,11 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.quest.CityQuest;
 import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.quest.QuestProgress;
+import fr.emu129.domain.world.MapPosition;
 
 class CityLoyaltyTest {
 

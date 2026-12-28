@@ -6,6 +6,7 @@ import java.util.Set;
 
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.alignment.AllegianceView;
+import fr.emu129.domain.character.Stats;
 
 /**
  * Ce que les conditions d'un objet regardent chez un personnage.

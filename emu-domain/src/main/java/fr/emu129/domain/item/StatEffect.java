@@ -1,10 +1,15 @@
 package fr.emu129.domain.item;
 
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import fr.emu129.domain.character.Stat;
+import fr.emu129.domain.character.Stats;
 
 /** Effets d'objet du client 1.29.1 qui ajoutent ou retirent une caractéristique. */
 public enum StatEffect {
@@ -129,5 +134,15 @@ public enum StatEffect {
 
     public static Optional<StatEffect> fromEffectId(int effectId) {
         return Optional.ofNullable(BY_ID.get(effectId));
+    }
+
+    /** Somme des effets de caractéristique d'une liste d'effets. */
+    public static Stats sum(Collection<ItemEffect> effects) {
+        EnumMap<Stat, Integer> sum = new EnumMap<>(Stat.class);
+        for (ItemEffect effect : effects) {
+            fromEffectId(effect.effectId())
+                    .ifPresent(stat -> sum.merge(stat.stat(), stat.contribution(effect.min()), Integer::sum));
+        }
+        return Stats.of(sum);
     }
 }

@@ -21,9 +21,9 @@ import fr.emu129.application.port.in.guild.AdministerGuildsUseCase.GuildFile;
 import fr.emu129.application.port.in.guild.AdministerGuildsUseCase.Outcome;
 import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.GuildEvent;
-import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -33,7 +33,6 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.guild.GuildId;
@@ -41,6 +40,7 @@ import fr.emu129.domain.guild.GuildMember;
 import fr.emu129.domain.guild.GuildRights;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPosition;
 
 class GuildAdministrationTest {
 

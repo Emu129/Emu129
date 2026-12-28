@@ -8,10 +8,10 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.scene.PlayerEnteredMap;
+import fr.emu129.domain.scene.PlayerLeftMap;
 import fr.emu129.domain.world.GameMap;
-import fr.emu129.domain.world.PlayerEnteredMap;
-import fr.emu129.domain.world.PlayerLeftMap;
+import fr.emu129.domain.world.MapPosition;
 
 /** Fait passer un joueur d'une carte à l'autre : les deux cartes sont prévenues, la position sauvegardée. */
 final class MapTransfer {

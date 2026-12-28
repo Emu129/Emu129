@@ -7,8 +7,6 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 
-import fr.emu129.domain.character.MapPosition;
-
 /**
  * Une ou plusieurs portes qui s'ouvrent ensemble quelque temps : par un levier, ou d'elles-mêmes dès que leurs dalles
  * sont occupées.

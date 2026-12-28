@@ -3,7 +3,7 @@ package fr.emu129.domain.conquest;
 import java.util.Objects;
 
 import fr.emu129.domain.alignment.Alignment;
-import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Le cœur d'un village de conquête, un monstre immobile : le battre, c'est prendre le village.

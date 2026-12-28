@@ -5,10 +5,10 @@ import java.util.Objects;
 import java.util.Optional;
 
 import fr.emu129.domain.bank.Bank;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.house.HouseRights;
 import fr.emu129.domain.house.HouseSale;
+import fr.emu129.domain.world.MapPosition;
 
 /** Ce que le client d'un joueur apprend des maisons, de leurs coffres et de leurs codes. */
 public sealed interface HouseEvent {

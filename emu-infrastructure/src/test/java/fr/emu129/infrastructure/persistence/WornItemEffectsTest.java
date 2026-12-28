@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 
-import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.EffectKind;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.StatEffect;
@@ -83,6 +83,6 @@ class WornItemEffectsTest {
     private static boolean known(int effectId, boolean weapon) {
         return StatEffect.fromEffectId(effectId).isPresent() || SpellModifierEffect.is(effectId)
                 || OUTSIDE_FIGHTS.contains(effectId)
-                || weapon && SpellCasting.EffectKind.of(effectId).isPresent();
+                || weapon && EffectKind.of(effectId).isPresent();
     }
 }

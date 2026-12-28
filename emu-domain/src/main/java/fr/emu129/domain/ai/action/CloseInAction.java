@@ -7,8 +7,8 @@ import java.util.OptionalInt;
 import fr.emu129.domain.ai.core.AiTurn;
 import fr.emu129.domain.ai.core.MovementMap;
 import fr.emu129.domain.ai.core.SpellRole;
+import fr.emu129.domain.fight.EffectKind;
 import fr.emu129.domain.fight.Fighter;
-import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.SpellLevel;
 
@@ -29,8 +29,8 @@ public final class CloseInAction implements AiAction {
     }
 
     private static boolean leaps(SpellLevel spell) {
-        return spell.effects().stream().anyMatch(effect -> SpellCasting.EffectKind.of(effect.effectId())
-                .filter(SpellCasting.EffectKind.Teleport.class::isInstance).isPresent());
+        return spell.effects().stream().anyMatch(effect -> EffectKind.of(effect.effectId())
+                .filter(EffectKind.Teleport.class::isInstance).isPresent());
     }
 
     private static boolean leap(AiTurn turn, SpellLevel spell) {

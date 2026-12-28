@@ -22,8 +22,8 @@ public final class DamageForecast {
             if (effect.duration() != 0) {
                 continue;
             }
-            SpellCasting.EffectKind.of(effect.effectId()).filter(SpellCasting.EffectKind::hurts).ifPresent(kind ->
-                    SpellCasting.targets(fight, grid, caster, effect, targetCell).forEach(target ->
+            EffectKind.of(effect.effectId()).filter(EffectKind::hurts).ifPresent(kind ->
+                    SpellEffects.targets(fight, grid, caster, effect, targetCell).forEach(target ->
                             losses.merge(target.id(), expected(kind, effect, caster, target), Integer::sum)));
         }
         return losses;
@@ -32,22 +32,22 @@ public final class DamageForecast {
     /** Les combattants debout que toucherait au moins un des effets du sort. */
     public static List<Fighter> reached(Fight fight, FightGrid grid, Fighter caster, SpellLevel spell, int targetCell) {
         return spell.effects().stream()
-                .flatMap(effect -> SpellCasting.targets(fight, grid, caster, effect, targetCell).stream())
+                .flatMap(effect -> SpellEffects.targets(fight, grid, caster, effect, targetCell).stream())
                 .distinct().toList();
     }
 
-    private static int expected(SpellCasting.EffectKind kind, SpellEffect effect, Fighter caster, Fighter target) {
+    private static int expected(EffectKind kind, SpellEffect effect, Fighter caster, Fighter target) {
         int roll = (effect.min() + effect.max()) / 2;
         int damage = switch (kind) {
-            case SpellCasting.EffectKind.Damage hit -> resisted(
+            case EffectKind.Damage hit -> resisted(
                     FightFormulas.damage(roll, hit.element(), caster.stats()), hit.element(), target);
-            case SpellCasting.EffectKind.LifeSteal steal -> resisted(
+            case EffectKind.LifeSteal steal -> resisted(
                     FightFormulas.damage(roll, steal.element(), caster.stats()), steal.element(), target);
-            case SpellCasting.EffectKind.CasterLifeDamage hit -> resisted(caster.life() * roll / PERCENT,
+            case EffectKind.CasterLifeDamage hit -> resisted(caster.life() * roll / PERCENT,
                     hit.element(), target);
-            case SpellCasting.EffectKind.MissingLifeDamage hit -> resisted(
+            case EffectKind.MissingLifeDamage hit -> resisted(
                     Math.max(0, caster.maxLife() - caster.life()) * roll / PERCENT, hit.element(), target);
-            case SpellCasting.EffectKind.PunishmentDamage hit -> resisted(
+            case EffectKind.PunishmentDamage hit -> resisted(
                     SpellCasting.punishmentDamage(caster.life(), caster.maxLife(), roll), Element.NEUTRAL, target);
             default -> roll;
         };

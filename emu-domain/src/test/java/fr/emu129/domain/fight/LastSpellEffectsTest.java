@@ -102,7 +102,7 @@ class LastSpellEffectsTest {
     void everyClientEffectLeftIsNowKnown() {
         for (int effectId : List.of(130, 201, 276, 279, 284, 285, 286, 287, 290, 333, 666, 671, 672, 750, 751, 770,
                 771, 772, 773, 774, 775, 780, 783, 784, 786, 787)) {
-            assertThat(SpellCasting.EffectKind.of(effectId)).as("effect %d", effectId).isPresent();
+            assertThat(EffectKind.of(effectId)).as("effect %d", effectId).isPresent();
         }
     }
 

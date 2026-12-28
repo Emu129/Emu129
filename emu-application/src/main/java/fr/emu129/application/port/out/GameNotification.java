@@ -504,6 +504,10 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Son arme éthérée, usée jusqu'au bout, vient de disparaître. */
+    record WeaponVanished() implements GameNotification {
+    }
+
     /** La table du chanil s'ouvre. */
     record KennelOpened(int npcActorId) implements GameNotification {
     }

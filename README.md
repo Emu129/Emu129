@@ -169,6 +169,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   pose alors un objet et des runes de ce sac sur l'établi, les fusionne une fois ou à la suite, et peut signer avec ses
   runes. Tout reste au client, qui peut rouvrir son sac à tout moment ; le paiement est dû une seule fois, à la première
   tentative. Nous avons choisi cette règle : celle du Retro n'est pas publique.
+- Armes éthérées : elles perdent un point de résistance à chaque combat (hors défi) où elles sont portées, et se
+  dématérialisent à zéro. Le forgeron ou le sculpteur de leur type les répare à son atelier avec une potion de métal
+  liquide (lames) ou de copeaux de bois (arcs, baguettes, bâtons) : 1 à 3 points, 4 à 6 ou 7 à 12 selon la potion, sans
+  dépasser le maximum. La potion est perdue si la réparation échoue, l'arme non (`EtherealWeapon`).
 - Forgemagie (15 ateliers, 48 runes, 12 potions) : l'atelier de forgemagie améliore un objet de son type avec une
   rune ou une potion, une de chaque par tentative. Chaque point d'effet a un poids (celui de la plus petite rune de
   l'effet : 1 pour la force, 1/3 pour la vitalité, 100 pour un PA…). La chance de réussite d'une rune est celle

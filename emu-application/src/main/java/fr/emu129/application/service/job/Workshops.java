@@ -19,6 +19,7 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.item.EtherealWeapon;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
@@ -201,7 +202,7 @@ public final class Workshops {
         Outcome outcome = attempt(order);
         CharacterId crafter = order.crafter().id();
         boolean forCustomer = !order.receiver().equals(crafter);
-        if (outcome instanceof Outcome.Crafted) {
+        if (outcome instanceof Outcome.Crafted && EtherealWeapon.typeRepairedBy(order.skillId()).isEmpty()) {
             deeds.announce(crafter, new Deed.ItemCrafted(forCustomer));
             if (forCustomer) {
                 deeds.announce(order.receiver(), new Deed.CrafterHired());
@@ -229,6 +230,10 @@ public final class Workshops {
         }
         JobSkill skill = jobs.catalog().skill(order.skillId()).orElseThrow();
         int level = jobs.of(crafter).find(skill.jobId()).orElseThrow().level();
+        OptionalInt repairedType = EtherealWeapon.typeRepairedBy(order.skillId());
+        if (repairedType.isPresent()) {
+            return repair(order, skill, level, repairedType.getAsInt(), placed);
+        }
         OptionalInt forgedType = jobs.catalog().forgedItemType(order.skillId());
         return forgedType.isPresent() ? forge(order, skill, level, forgedType.getAsInt(), placed)
                 : make(order, skill, level, placed);
@@ -368,6 +373,32 @@ public final class Workshops {
                 .filter(effect -> effect.effectId() != signatureEffectId).toList());
         signed.add(ItemEffect.signature(signatureEffectId, crafter.name().value()));
         return signed;
+    }
+
+    /**
+     * Réparation : une arme éthérée du type de l'atelier et une potion à sa matière. La potion est toujours consommée ;
+     * une réparation ratée laisse l'arme comme elle était. Une combinaison qui ne convient pas ne consomme rien.
+     */
+    private Outcome repair(Order order, JobSkill skill, int level, int weaponType, List<Placed> stacks) {
+        List<Placed> placed = stacks.stream().map(stack -> new Placed(stack.owner(), stack.item(), 1)).toList();
+        Optional<Placed> weapon = placed.stream().filter(found -> found.item().template().typeId() == weaponType)
+                .findFirst();
+        Optional<Placed> potion = placed.stream()
+                .filter(found -> EtherealWeapon.isRepairPotion(found.item().template().id())).findFirst();
+        if (placed.size() != 2 || weapon.isEmpty() || potion.isEmpty()
+                || !EtherealWeapon.canRepair(weapon.get().item(), potion.get().item().template().id())) {
+            return new Outcome.NoRecipe(false);
+        }
+        Item broken = weapon.get().item();
+        if (random.nextInt(100) >= Crafting.successChance(level, placed.size())) {
+            consume(List.of(potion.get()));
+            return new Outcome.Failed(broken.template().id());
+        }
+        List<ItemEffect> effects = EtherealWeapon.repaired(broken, potion.get().item().template().id(), random);
+        consume(placed);
+        Item repaired = handOver(order.receiver(), broken.template(), 1, effects);
+        jobs.gainExperience(order.crafter().id(), skill.jobId(), Crafting.experience(level, placed.size()));
+        return new Outcome.Crafted(repaired);
     }
 
     /**

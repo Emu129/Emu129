@@ -55,6 +55,7 @@ import fr.emu129.domain.job.Crafting;
 import fr.emu129.domain.job.Crushing;
 import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.EtherealWeapon;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
@@ -292,6 +293,54 @@ class WorkshopsTest {
                 inventories.of(player.id()).find(ash.id()).orElseThrow(), 2));
         exchanges.leave(player.id());
         assertThat(exchanges.openWorkshop(player.id(), SAW)).isInstanceOf(WorkshopOpening.Opened.class);
+    }
+
+    @Test
+    void aSmithGivesResistanceBackToAnEtherealWeapon() {
+        ItemTemplate potion = new ItemTemplate(2538, "Potion de métal lourd liquide", 26, ItemSuperType.RESOURCE, 1, 1,
+                10, List.of());
+        ItemTemplate shavings = new ItemTemplate(2539, "Potion de Copeaux de Bois", 26, ItemSuperType.RESOURCE, 1, 1,
+                10, List.of());
+        ItemTemplate smithHammer = new ItemTemplate(InMemoryJobCatalog.SMITH_HAMMER, "Marteau du forgeur de dagues", 7,
+                ItemSuperType.WEAPON, 1, 10, 50, List.of());
+        templates.save(potion, shavings, smithHammer);
+        jobs.learn(player.id(), InMemoryJobCatalog.DAGGER_SMITH);
+        Item hammer = give(InMemoryJobCatalog.SMITH_HAMMER, 1);
+        inventories.apply(player.id(), inventories.of(player.id()),
+                List.of(new InventoryChange.Moved(hammer.id(), Optional.of(EquipmentSlot.WEAPON))));
+        Item metal = give(potion.id(), 3);
+        Item wood = give(shavings.id(), 1);
+        ItemEffect strength = ItemEffect.fixed(118, 7);
+        inventories.apply(player.id(), inventories.of(player.id()), inventories.of(player.id()).add(DAGGER, 1,
+                List.of(strength, new ItemEffect(EtherealWeapon.RESISTANCE_EFFECT, 2, 20))));
+        Item dagger = daggerInBag();
+        exchanges.openWorkshop(player.id(), InMemoryJobCatalog.REPAIR_DAGGER);
+
+        repair(dagger, wood);
+        assertThat(quantityOf(shavings.id())).as("pour les armes sculptées").isEqualTo(1);
+
+        roll = 99;
+        repair(dagger, metal);
+        assertThat(daggerInBag()).as("ratée : l'arme reste comme elle était").isEqualTo(dagger);
+        assertThat(quantityOf(potion.id())).isEqualTo(2);
+
+        roll = 0;
+        repair(dagger, metal);
+        assertThat(quantityOf(potion.id())).isEqualTo(1);
+        assertThat(daggerInBag().effects()).contains(strength)
+                .anyMatch(effect -> effect.effectId() == EtherealWeapon.RESISTANCE_EFFECT && effect.min() >= 6
+                        && effect.min() <= 8 && effect.max() == 20);
+    }
+
+    private Item daggerInBag() {
+        return inventories.of(player.id()).items().stream().filter(item -> item.template().equals(DAGGER)).findFirst()
+                .orElseThrow();
+    }
+
+    private void repair(Item weapon, Item potion) {
+        exchanges.offerItem(player.id(), weapon.id().value(), 1);
+        exchanges.offerItem(player.id(), potion.id().value(), 1);
+        exchanges.toggleReady(player.id());
     }
 
     /** Forgemage de dagues, marteau en main, devant son atelier, une dague à 7 de force dans le sac. */

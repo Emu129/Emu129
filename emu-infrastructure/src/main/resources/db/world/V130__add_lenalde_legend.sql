@@ -2,13 +2,14 @@
 -- Ne pas modifier à la main : relancer le générateur.
 
 -- Le sage Lenald envoie d'abord sur l'île des Wabbits, et ne parle du Dark Vlad qu'ensuite.
+INSERT INTO dialog_questions (id, text) VALUES
+    (2560, 'Je vois à ton oeil injectlé de sang que tu tles acquittlé de ta mission ! Tu méritles de connaîtle l''histoile de notle peuple. ');
 UPDATE npc_quest_greetings SET question_id = 2560
 WHERE npc_template_id = 633 AND quest_id = 100 AND situation = 'VISITED';
 UPDATE npc_quest_greetings SET finished_quest_id = 106
 WHERE npc_template_id = 633 AND quest_id = 107 AND situation = 'AVAILABLE';
 
 INSERT INTO dialog_questions (id, text) VALUES
-    (2560, 'Je vois à ton oeil injectlé de sang que tu tles acquittlé de ta mission ! Tu méritles de connaîtle l''histoile de notle peuple. '),
     (2561, 'Les Lénalds étaient jadlis les plotecteurs d''un Dofus. Jalousés par les Pandawas de Feudala, ceux-ci complotèrent avec ces infâmes Wabbits ! Et nous, les Lénalds, fûmes chassés de notle île... Mais la vélité est ailleuls... Lends-toi sur l''île des Wabbits, et tu saulas !'),
     (2562, 'Palmi les Dofus se cachent des faux... Les authentiques Dofus sont pondus pal des dlagons. Il faut vraiment êtle naïf pour penser qu''une Cawotle pond des oeufs ! Le Dofus Cawotle est une Cawotle enchantée par le Wa en personne, ce qui lui confèle tout de même des pouvoils puissants...'),
     (2563, 'Hé oui ! Les Dofus étaient naguèle galdés par des dlagons... Mais l''Histoire s''est chalgée de les dispelser aux quatle coins du Monde. Ils sont désolmais aux mains de créatules sans foi ni loi, folles et destluctlices... Jadis les Dofus étaient polteuls d''une aula d''halmonie sul le monde. Désolmais ce temps est lévolu...'),

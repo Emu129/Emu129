@@ -1,11 +1,14 @@
 package fr.emu129.domain.fight;
 
+import static fr.emu129.domain.fight.FightRates.CLASSIC;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.random.RandomGenerator;
 
 import org.junit.jupiter.api.Test;
 
@@ -32,7 +35,7 @@ class FightRewardsTest {
 
     private static Map<Long, FightRewards.Reward> distribute(List<Fighter> winners,
                                                              List<FightRewards.Defeated> defeated, int bonus) {
-        return FightRewards.distribute(winners, defeated, Map.of(), 1.0, bonus, new SplittableRandom(1));
+        return FightRewards.distribute(winners, defeated, Map.of(), CLASSIC, bonus, new SplittableRandom(1));
     }
 
     @Test
@@ -51,7 +54,7 @@ class FightRewardsTest {
     void theZoneRaisesOrLowersTheExperienceOfEachWinner() {
         List<Fighter> winners = List.of(winner(1, 10, 0, 100), winner(2, 10, 0, 100));
 
-        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, twoMonsters(10, 1000), Map.of(), 1.0,
+        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, twoMonsters(10, 1000), Map.of(), CLASSIC,
                 0, (winner, drop) -> true, winner -> winner.id() == 1 ? 10 : -10, new SplittableRandom(1));
 
         long plain = distribute(winners, twoMonsters(10, 1000), 0).get(1L).experience();
@@ -113,7 +116,7 @@ class FightRewardsTest {
         List<FightRewards.Defeated> defeated = twoMonsters(1, 0);
 
         Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(
-                List.of(winner(1, 10, 0, 100), winner(2, 10, 0, 100)), defeated, Map.of(31, loot), 1.0, 0,
+                List.of(winner(1, 10, 0, 100), winner(2, 10, 0, 100)), defeated, Map.of(31, loot), CLASSIC, 0,
                 new SplittableRandom(4));
 
         assertThat(rewards.get(1L).kamas()).isEqualTo(50);
@@ -121,6 +124,41 @@ class FightRewardsTest {
         int dropped = rewards.values().stream().mapToInt(reward -> reward.items().getOrDefault(287, 0)).sum();
         assertThat(dropped).as("always drops at 200 prospection, once per monster").isEqualTo(2);
         assertThat(rewards.values()).allMatch(reward -> !reward.items().containsKey(373));
+    }
+
+    /** Deux serveurs, le même combat et les mêmes dés. */
+    @Test
+    void theRatesOfTheServerMultiplyEachGainOnItsOwn() {
+        MonsterLoot loot = new MonsterLoot(31, 50, 50, List.of(new MonsterLoot.Drop(287, 40, 100, 0)));
+        List<Fighter> winners = List.of(winner(1, 10, 0, 100));
+        // Tous les tirages tombent au milieu : 40 % de chance ne suffit pas, 80 % suffit.
+        RandomGenerator half = () -> Long.MIN_VALUE;
+
+        FightRewards.Reward classic = FightRewards.distribute(winners, twoMonsters(5, 100), Map.of(31, loot), CLASSIC, 0,
+                half).get(1L);
+        FightRewards.Reward generous = FightRewards.distribute(winners, twoMonsters(5, 100), Map.of(31, loot),
+                new FightRates(3, 1.5, 2), 0, half).get(1L);
+        FightRewards.Reward nothing = FightRewards.distribute(winners, twoMonsters(5, 100), Map.of(31, loot),
+                new FightRates(0, 0, 0), 0, half).get(1L);
+
+        assertThat(classic).isEqualTo(new FightRewards.Reward(200, 100, Map.of()));
+        assertThat(generous).isEqualTo(new FightRewards.Reward(600, 150, Map.of(287, 2)));
+        assertThat(nothing).isEqualTo(FightRewards.Reward.NONE);
+    }
+
+    @Test
+    void aRateNeverLowersTheProspectionAnItemNeeds() {
+        MonsterLoot loot = new MonsterLoot(31, 0, 0, List.of(new MonsterLoot.Drop(373, 100, 300, 0)));
+
+        assertThat(FightRewards.distribute(List.of(winner(1, 10, 0, 299)), twoMonsters(5, 0), Map.of(31, loot),
+                new FightRates(1, 1, 100), 0, new SplittableRandom(4)).get(1L).items()).isEmpty();
+    }
+
+    @Test
+    void aRateIsNeverNegative() {
+        assertThatThrownBy(() -> new FightRates(-0.1, 1, 1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new FightRates(1, -0.1, 1)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new FightRates(1, 1, -0.1)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -131,7 +169,7 @@ class FightRewardsTest {
         List<Fighter> winners = List.of(winner(1, 10, 0, 100), winner(2, 10, 0, 100), winner(3, 10, 0, 100));
 
         Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, twoMonsters(1, 0),
-                Map.of(31, loot), 1.0, 0, (winner, drop) -> winner.id() != 3, winner -> 0,
+                Map.of(31, loot), CLASSIC, 0, (winner, drop) -> winner.id() != 3, winner -> 0,
                 new SplittableRandom(4));
 
         assertThat(rewards.get(1L).items()).isEqualTo(Map.of(1898, 2, 1016, 1));
@@ -145,9 +183,9 @@ class FightRewardsTest {
         List<FightRewards.Defeated> defeated = twoMonsters(1, 0);
         List<Fighter> winners = List.of(winner(1, 10, 0, 100), winner(2, 10, 0, 100));
 
-        Map<Long, FightRewards.Reward> plain = FightRewards.distribute(winners, defeated, Map.of(31, loot), 1.0, 0,
+        Map<Long, FightRewards.Reward> plain = FightRewards.distribute(winners, defeated, Map.of(31, loot), CLASSIC, 0,
                 new SplittableRandom(4));
-        Map<Long, FightRewards.Reward> boosted = FightRewards.distribute(winners, defeated, Map.of(31, loot), 1.0,
+        Map<Long, FightRewards.Reward> boosted = FightRewards.distribute(winners, defeated, Map.of(31, loot), CLASSIC,
                 50, new SplittableRandom(4));
 
         assertThat(plain.values()).as("200 prospection, under the threshold of 300")

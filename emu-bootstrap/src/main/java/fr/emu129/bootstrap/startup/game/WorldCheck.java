@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import fr.emu129.application.port.in.world.ClientMapsSynchronization;
 import fr.emu129.application.port.in.world.SynchronizeClientMapsUseCase;
 import fr.emu129.application.port.out.MapRepository;
-import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.application.service.rules.ServerRules;
 
 /**
  * Avant l'ouverture des serveurs : la base monde est déjà remplie par ses migrations ; on l'aligne sur
@@ -29,25 +29,26 @@ class WorldCheck implements SmartInitializingSingleton {
 
     private final SynchronizeClientMapsUseCase synchronizeClientMaps;
     private final MapRepository maps;
-    private final EmuProperties.Characters characters;
+    private final ServerRules rules;
 
-    WorldCheck(SynchronizeClientMapsUseCase synchronizeClientMaps, MapRepository maps, EmuProperties properties) {
+    WorldCheck(SynchronizeClientMapsUseCase synchronizeClientMaps, MapRepository maps, ServerRules rules) {
         this.synchronizeClientMaps = synchronizeClientMaps;
         this.maps = maps;
-        this.characters = properties.characters();
+        this.rules = rules;
     }
 
     @Override
     public void afterSingletonsInstantiated() {
         LOGGER.info("World database: {} maps", maps.count());
         synchronizeWithClient();
-        if (maps.findById(characters.startMapId()).isEmpty()) {
+        int startMap = rules.characters().startingConditions().position().mapId();
+        if (maps.findById(startMap).isEmpty()) {
             LOGGER.warn("Start map {} (emu.characters.start-map-id) is not in the world database",
-                    characters.startMapId());
+                    startMap);
         }
-        if (maps.findById(characters.incarnamMapId()).isEmpty()) {
+        if (maps.findById(rules.incarnam().mapId()).isEmpty()) {
             LOGGER.warn("Incarnam map {} (emu.characters.incarnam-map-id) is not in the world database",
-                    characters.incarnamMapId());
+                    rules.incarnam().mapId());
         }
     }
 

@@ -17,7 +17,7 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.SharedCraftPositions;
 import fr.emu129.application.service.job.Workshops;
-import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.config.RandomSource;
 
 /** Les métiers, les ateliers et le travail à deux. */
@@ -32,15 +32,15 @@ class JobConfiguration {
 
     @Bean
     Jobs jobs(JobCatalog catalog, CharacterJobRepository jobs, PresenceRegistry presence, Inventories inventories,
-              EmuProperties properties) {
-        return new Jobs(catalog, jobs, presence, inventories, properties.jobs().experienceRate());
+              ServerRules rules) {
+        return new Jobs(catalog, jobs, presence, inventories, rules.jobs().experience());
     }
 
     @Bean
     Workshops workshops(Jobs jobs, Inventories inventories, ItemTemplateRepository itemTemplates,
-                        EmuProperties properties) {
+                        ServerRules rules) {
         return new Workshops(jobs, inventories, itemTemplates, randoms.forUser(Workshops.class),
-                properties.jobs().forgemagicRate());
+                rules.jobs().forgemagic());
     }
 
     @Bean

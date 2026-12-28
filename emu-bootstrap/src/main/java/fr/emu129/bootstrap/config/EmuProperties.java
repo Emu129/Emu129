@@ -38,6 +38,7 @@ public record EmuProperties(
         @Valid @DefaultValue Client client,
         @Valid @DefaultValue World world,
         @Valid @DefaultValue Jobs jobs,
+        @Valid @DefaultValue Fights fights,
         @Valid @DefaultValue Drops drops,
         @Valid @DefaultValue Guilds guilds,
         @Valid @DefaultValue Archmonsters archmonsters,
@@ -193,6 +194,18 @@ public record EmuProperties(
     public record Jobs(@DecimalMin("0") @DefaultValue("1") double experienceRate,
                        @DecimalMin("0.01") @DefaultValue("1") double forgemagicRate,
                        @DecimalMin("0") @DecimalMax("100") @DefaultValue("1") double protectorChance) {
+    }
+
+    /**
+     * Combats gagnés contre des monstres (1 : comme en 1.29, 2 : double…).
+     *
+     * @param experienceRate multiplicateur de l'expérience
+     * @param kamasRate      multiplicateur des kamas
+     * @param dropRate       multiplicateur de la chance de chaque objet
+     */
+    public record Fights(@DecimalMin("0") @DefaultValue("1") double experienceRate,
+                         @DecimalMin("0") @DefaultValue("1") double kamasRate,
+                         @DecimalMin("0") @DefaultValue("1") double dropRate) {
     }
 
     /**

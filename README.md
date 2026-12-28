@@ -274,7 +274,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   équipe est hors de combat, par la fuite (le groupe revient sur la carte) ou avec la commande `WIN`. Une
   victoire rapporte de l'expérience (celle des monstres, bonus de groupe, sagesse, partage selon le niveau ;
   les niveaux passés sont montés), des kamas (selon la prospection) et des objets (table `monster_drops`, 2 970 objets possibles sur 788 monstres :
-  chance selon la prospection de l'équipe, seuil de prospection, maximum par combat). La colonne `availability` dit
+  chance selon la prospection de l'équipe, seuil de prospection, maximum par combat). `emu.fights.experience-rate`,
+  `emu.fights.kamas-rate` et `emu.fights.drop-rate` multiplient chacun leur part de ce gain (1 par défaut). La colonne `availability` dit
   si un butin est permanent (`PERMANENT`) ou réservé au mode Temporis (`ALL_ITEMS`) : avec
   `emu.drops.all-items: true` (variable `EMU_DROPS_ALLITEMS`, faux par défaut), les équipements tombent aussi sur
   les monstres de leur niveau (plus ou moins 5) et ceux d'une panoplie de monstre sur sa famille, de 0,2 à 2 %, sans
@@ -863,6 +864,10 @@ de jeu, et un port ne dépend jamais d'un service.
 Le serveur de connexion ne connaît que les comptes. Ce qu'il demande au serveur de jeu (s'il est en
 ligne, d'y faire entrer un compte, son nombre de personnages, fermer sa partie) passe par le port `GameServerLink`. Le
 ticket d'entrée est créé et consommé par le serveur de jeu lui-même : il ne vaut que chez lui.
+
+Les règles d'un serveur de jeu (création des personnages, taux, butin, métiers, guildes, archimonstres, zaaps) tiennent
+dans `ServerRules`. `ServerRulesConfiguration` est le seul endroit qui les lit dans la configuration ; les services les
+reçoivent.
 
 Par défaut les deux serveurs tournent dans le même processus et `LocalGameServerLink` répond en mémoire. Entre deux
 processus de la même machine, le serveur de jeu ouvre `GameLinkEndpoint` sur un port local (`emu.game.link-port`) et le

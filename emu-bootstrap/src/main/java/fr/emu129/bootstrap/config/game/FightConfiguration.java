@@ -30,6 +30,7 @@ import fr.emu129.application.service.item.Incarnations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.WeaponWear;
 import fr.emu129.application.service.mount.MountService;
+import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.world.Disguises;
 import fr.emu129.application.service.world.Dungeons;
@@ -46,7 +47,8 @@ class FightConfiguration {
     }
 
     @Bean
-    FightService fightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
+    FightService fightService(ServerRules rules, PresenceRegistry presence, MapRepository maps,
+                              MapPopulations populations,
                               CombatDataRepository combat, MonsterRepository monsters, Inventories inventories,
                               Incarnations incarnations, Lives lives, Progressions progressions, Gifts gifts,
                               Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
@@ -55,7 +57,7 @@ class FightConfiguration {
         FightService service = new FightService(presence, maps, populations, combat, monsters, inventories,
                 incarnations.fightingSpellbooks(), lives,
                 progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), clock,
-                randoms.forUser(FightService.class), mounts::shareFightExperience);
+                randoms.forUser(FightService.class), mounts::shareFightExperience, rules.fights());
         service.captureMountsWith(mounts::capture);
         service.absorbExperienceWith(incarnations::absorb);
         service.captureSoulsWith(souls);

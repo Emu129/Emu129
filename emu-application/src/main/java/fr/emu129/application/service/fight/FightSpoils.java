@@ -36,6 +36,7 @@ import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
+import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
@@ -48,9 +49,6 @@ import fr.emu129.domain.monster.MonsterLoot;
 /** Ce que rapporte un combat gagné contre des monstres : expérience, kamas, objets et objectifs de quête. */
 final class FightSpoils {
 
-    /** Expérience comme sur les serveurs officiels. */
-    private static final double EXPERIENCE_RATE = 1.0;
-
     private final PresenceRegistry presence;
     private final CombatDataRepository combatData;
     private final Inventories inventories;
@@ -58,6 +56,7 @@ final class FightSpoils {
     private final Gifts gifts;
     private final RiderExperience riderExperience;
     private final RandomGenerator random;
+    private final FightRates rates;
     private final List<BiConsumer<CharacterId, Set<Integer>>> defeatListeners = new CopyOnWriteArrayList<>();
     /** Prévenus des monstres vaincus par chaque joueur vainqueur (objectifs de quête). */
     private final List<BiConsumer<CharacterId, Map<Integer, Integer>>> victoryListeners =
@@ -72,9 +71,13 @@ final class FightSpoils {
     private volatile SoulHunt soulHunt = SoulHunt.NONE;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
 
-    /** @param riderExperience part de l'expérience des vainqueurs que prend la dragodinde qu'ils chevauchent */
+    /**
+     * @param riderExperience part de l'expérience des vainqueurs que prend la dragodinde qu'ils chevauchent
+     * @param rates           multiplicateurs du serveur
+     */
     FightSpoils(PresenceRegistry presence, CombatDataRepository combatData, Inventories inventories,
-                Progressions progressions, Gifts gifts, RiderExperience riderExperience, RandomGenerator random) {
+                Progressions progressions, Gifts gifts, RiderExperience riderExperience, RandomGenerator random,
+                FightRates rates) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.combatData = Objects.requireNonNull(combatData, "combatData");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
@@ -82,6 +85,7 @@ final class FightSpoils {
         this.gifts = Objects.requireNonNull(gifts, "gifts");
         this.riderExperience = Objects.requireNonNull(riderExperience, "riderExperience");
         this.random = Objects.requireNonNull(random, "random");
+        this.rates = Objects.requireNonNull(rates, "rates");
     }
 
     void onDeed(BiConsumer<CharacterId, Deed> listener) {
@@ -182,7 +186,7 @@ final class FightSpoils {
         Remains remains = remainsOf(running);
         Map<Integer, Integer> defeatedSpecies = remains.species();
         Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, remains.defeated(), remains.loot(),
-                EXPERIENCE_RATE, bonusOf(running),
+                rates, bonusOf(running),
                 (winner, drop) -> dropConditions.test(new CharacterId(winner.id()), drop),
                 winner -> zoneBonus.percentFor(new CharacterId(winner.id())), random);
         FightSteps.attempt("mount capture", () -> hunt(fight, winners, defeatedSpecies.keySet(), rewards));
@@ -293,7 +297,7 @@ final class FightSpoils {
     Optional<GameNotification.FightResult> harvest(RunningFight running, TaxCollectorWatch collectors) {
         return collectors.harvest(running.map().id(), collector -> {
             Remains remains = remainsOf(running);
-            return FightRewards.distribute(List.of(collector), remains.defeated(), remains.loot(), EXPERIENCE_RATE,
+            return FightRewards.distribute(List.of(collector), remains.defeated(), remains.loot(), rates,
                     bonusOf(running), random).get(collector.id());
         }).map(harvest -> new GameNotification.FightResult(harvest.collector(), true, 0, 0, 0, false,
                 harvest.reward(), Optional.empty()));

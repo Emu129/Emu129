@@ -15,15 +15,13 @@ import java.util.SplittableRandom;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
-import fr.emu129.domain.fight.FightGrid;
-import fr.emu129.application.port.out.OnlinePlayer;
-import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.FixedBreeds;
-import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryDungeonRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
@@ -37,6 +35,7 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Energies;
@@ -49,6 +48,7 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.mount.RiderExperience;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.achievement.Deed;
@@ -70,12 +70,17 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.fight.Element;
+import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.fight.FightRates;
+import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.TeamOption;
+import fr.emu129.domain.fight.challenge.Challenge;
+import fr.emu129.domain.fight.challenge.ChallengeType;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
@@ -85,8 +90,6 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.MonsterGradeStats;
-import fr.emu129.domain.fight.challenge.Challenge;
-import fr.emu129.domain.fight.challenge.ChallengeType;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -404,6 +407,24 @@ class FightServiceTest {
         assertThat(fights.castSpell(player.id(), 70, 10)).isTrue();
 
         assertThat(inventories.kamasOf(player.id())).contains(new Kamas(40));
+    }
+
+    @Test
+    void theRatesOfThisServerApplyToTheVictory() {
+        combatData.save(new MonsterLoot(31, 10, 10, List.of()));
+        FightService generous = new FightService(presence, maps, populations, combatData, monsters, inventories,
+                spellbooks, lives, progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), clock,
+                new SplittableRandom(2), RiderExperience.NONE, new FightRates(100, 3, 1));
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200), List.of(10, 11)));
+        generous.engageMonsters(player.id());
+        generous.setReady(player.id(), true);
+
+        assertThat(generous.winFight(player.id())).isTrue();
+
+        FightRewards.Reward reward = received(connection, GameNotification.FightEnded.class).getFirst().results()
+                .getFirst().reward();
+        assertThat(reward.experience()).isGreaterThanOrEqualTo(1000);
+        assertThat(reward.kamas()).isEqualTo(60);
     }
 
     @Test

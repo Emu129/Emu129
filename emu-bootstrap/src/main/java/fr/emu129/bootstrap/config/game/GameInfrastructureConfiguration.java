@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.WorldDatabase;
 import fr.emu129.infrastructure.client.SwfClientMapLibrary;
@@ -231,13 +232,13 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcCombatDataRepository combatDataRepository(EmuProperties properties, WorldDatabase world) {
-        return new JdbcCombatDataRepository(world.jdbc(), DropScope.of(properties.drops().allItems()));
+    JdbcCombatDataRepository combatDataRepository(ServerRules rules, WorldDatabase world) {
+        return new JdbcCombatDataRepository(world.jdbc(), DropScope.of(rules.allItemsDrop()));
     }
 
     @Bean
-    JdbcEncyclopediaSource encyclopediaSource(EmuProperties properties, WorldDatabase world) {
-        return new JdbcEncyclopediaSource(world.jdbc(), DropScope.of(properties.drops().allItems()));
+    JdbcEncyclopediaSource encyclopediaSource(ServerRules rules, WorldDatabase world) {
+        return new JdbcEncyclopediaSource(world.jdbc(), DropScope.of(rules.allItemsDrop()));
     }
 
     @Bean

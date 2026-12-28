@@ -92,7 +92,6 @@ public final class Consumables {
         this.looks = Objects.requireNonNull(change, "change");
     }
 
-<<<<<<< HEAD
     /** @param call fait venir la monture d'un joueur, ou la renvoie */
     public void callMountsWith(Consumer<CharacterId> call) {
         this.mountCall = Objects.requireNonNull(call, "call");
@@ -110,11 +109,11 @@ public final class Consumables {
     public void divorceWith(Predicate<CharacterId> isMarried, Consumer<CharacterId> divorce) {
         this.married = Objects.requireNonNull(isMarried, "isMarried");
         this.divorces = Objects.requireNonNull(divorce, "divorce");
-=======
+    }
+
     /** @param items ce que font le prisme, le rappel prismatique et les potions de village */
     public void conquerWith(ConquestItems items) {
         this.conquest = Objects.requireNonNull(items, "items");
->>>>>>> 3f0c87c2 (EMU129-23 Add alignment prisms and territory conquest)
     }
 
     /** Ce qu'il advient de l'objet. */
@@ -160,29 +159,21 @@ public final class Consumables {
             }
             return Outcome.USELESS;
         }
-<<<<<<< HEAD
-        boolean reading = useful.stream().anyMatch(action -> action instanceof UseAction.ReadDocument
-                || action instanceof UseAction.CallMount);
-=======
         Optional<MapPosition> conquered = useful.stream().flatMap(action -> conquestDestination(character.id(), action)
                 .stream()).findFirst();
         if (useful.stream().anyMatch(Consumables::isConquestTravel)
                 && conquered.filter(destination -> destination.mapId() != player.mapId()).isEmpty()) {
             return Outcome.USELESS;
         }
-        boolean reading = useful.stream().anyMatch(UseAction.ReadDocument.class::isInstance);
->>>>>>> 3f0c87c2 (EMU129-23 Add alignment prisms and territory conquest)
+        boolean reading = useful.stream().anyMatch(action -> action instanceof UseAction.ReadDocument
+                || action instanceof UseAction.CallMount);
         if (!reading) {
             consume.run();
         }
         use.emote().ifPresent(emote -> tellMap(player,
                 new GameNotification.EmotePlayed(character.id(), OptionalInt.of(emote))));
-<<<<<<< HEAD
         useful.forEach(action -> apply(user, player, action, cell));
-=======
-        useful.forEach(action -> apply(player, action, cell));
         conquered.ifPresent(destination -> bringTo(character.id(), destination));
->>>>>>> 3f0c87c2 (EMU129-23 Add alignment prisms and territory conquest)
         return reading ? Outcome.READ : Outcome.USED;
     }
 
@@ -261,15 +252,11 @@ public final class Consumables {
         return player.mapId() == destinationMapId ? Verdict.USELESS : Verdict.USEFUL;
     }
 
-<<<<<<< HEAD
-    private void apply(OnlinePlayer user, OnlinePlayer player, UseAction action, OptionalInt cell) {
-=======
     private Verdict conquestVerdict(OnlinePlayer player) {
         return maps.findCapabilities(player.mapId()).allowsTeleport() ? Verdict.USEFUL : Verdict.FORBIDDEN_ON_MAP;
     }
 
-    private void apply(OnlinePlayer player, UseAction action, OptionalInt cell) {
->>>>>>> 3f0c87c2 (EMU129-23 Add alignment prisms and territory conquest)
+    private void apply(OnlinePlayer user, OnlinePlayer player, UseAction action, OptionalInt cell) {
         CharacterId id = player.character().id();
         switch (action) {
             case UseAction.RestoreLife life -> {

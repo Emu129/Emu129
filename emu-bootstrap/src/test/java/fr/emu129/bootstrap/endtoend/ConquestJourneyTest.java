@@ -14,6 +14,9 @@ class ConquestJourneyTest extends EndToEndTest {
     /** Salle de son prisme, et la carte que gardent ses gardiens. */
     private static final int PRISM_ROOM = 5383;
     private static final int VILLAGE_DOOR = 5349;
+    private static final int VILLAGE_ARRIVAL = 5287;
+    private static final int VILLAGE_POTION = 7431;
+    private static final int RECALL_POTION = 9039;
     /** Une carte des champs de Cania, voisins de Bonta. */
     private static final int CANIA_FIELDS = 68;
     private static final int CANIA_MAP = 2579;
@@ -38,6 +41,12 @@ class ConquestJourneyTest extends EndToEndTest {
                 .orElseThrow().split(";")[3];
     }
 
+    private void use(TestPlayer player, int templateId) throws Exception {
+        long item = database("test.db").queryForObject("SELECT id FROM character_items WHERE character_id = ? "
+                + "AND template_id = ?", Long.class, player.id(), templateId);
+        player.client().send("OU" + item + '|');
+    }
+
     private int ownerInTheSave(int subArea) {
         return database("test.db").queryForObject("SELECT alignment FROM prisms WHERE sub_area_id = ?", Integer.class,
                 subArea);
@@ -45,7 +54,7 @@ class ConquestJourneyTest extends EndToEndTest {
 
     @Test
     void aVillageIsDefendedThenLost() throws Exception {
-        try (TestPlayer white = newPlayer("Bontarienne", 8); TestPlayer dark = newPlayer("Brakmarienne", 8)) {
+        try (TestPlayer white = newPlayer("Aileblanche", 8); TestPlayer dark = newPlayer("Ailesombre", 8)) {
             enlist(white, 1);
             enlist(dark, 2);
             goTo(white, PRISM_ROOM);
@@ -65,12 +74,12 @@ class ConquestJourneyTest extends EndToEndTest {
             white.client().send("CIJ");
             assertThat(readUntilPrefix(white.client(), "CIJ")).startsWith("CIJ0;");
             white.client().send("CFJ");
-            assertThat(readUntilPrefix(white.client(), "CP+")).contains(";Bontarienne;");
+            assertThat(readUntilPrefix(white.client(), "CP+")).contains(";Aileblanche;");
             readUntilPrefix(white.client(), "GDM|" + PRISM_ROOM + '|');
             readUntilPrefix(white.client(), "GJK2|");
             white.client().send("GI");
-            assertThat(readUntilPrefix(white.client(), "GM|+")).contains(';' + prism + ';').contains(";Bontarienne;")
-                    .contains(";Brakmarienne;");
+            assertThat(readUntilPrefix(white.client(), "GM|+")).contains(';' + prism + ';').contains(";Aileblanche;")
+                    .contains(";Ailesombre;");
             white.client().send("GR1");
             dark.client().send("GR1");
             readUntilPrefix(white.client(), "GS");
@@ -116,6 +125,13 @@ class ConquestJourneyTest extends EndToEndTest {
             white.client().send("Wp" + CANIA_MAP);
             readUntilPrefix(white.client(), "Ww");
             readUntilPrefix(white.client(), "GDM|" + CANIA_MAP + '|');
+
+            white.command("ITEM " + VILLAGE_POTION).command("ITEM " + RECALL_POTION);
+            use(white, VILLAGE_POTION);
+            readUntilPrefix(white.client(), "GDM|" + VILLAGE_ARRIVAL + '|');
+            use(white, RECALL_POTION);
+            readUntilPrefix(white.client(), "GDM|" + PRISM_ROOM + '|');
+            goTo(white, CANIA_MAP);
             white.command("PRISM GIVE NEUTRAL");
             assertThat(database("test.db").queryForObject("SELECT COUNT(*) FROM prisms WHERE sub_area_id = ?",
                     Integer.class, CANIA_FIELDS)).isZero();

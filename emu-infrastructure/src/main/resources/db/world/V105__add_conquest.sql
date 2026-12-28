@@ -185,20 +185,6 @@ INSERT INTO monster_drops (monster_id, item_template_id, percent, threshold, max
 DELETE FROM map_monster_candidates WHERE map_id IN (5383, 6848, 11197);
 DELETE FROM map_monster_spawns WHERE map_id IN (5383, 6848, 11197);
 
--- De nouvelles actions pour les objets : la liste n'est plus figée dans la table, le serveur ignore celles qu'il ne
--- connaît pas.
-CREATE TABLE open_item_use_actions (
-    template_id  INTEGER     NOT NULL REFERENCES item_templates (id),
-    position     INTEGER     NOT NULL,
-    action       VARCHAR(20) NOT NULL,
-    first_value  INTEGER     NOT NULL,
-    second_value INTEGER     NOT NULL,
-    PRIMARY KEY (template_id, position)
-);
-INSERT INTO open_item_use_actions SELECT template_id, position, action, first_value, second_value FROM item_use_actions;
-DROP TABLE item_use_actions;
-ALTER TABLE open_item_use_actions RENAME TO item_use_actions;
-
 -- Prisme de conquête, Potion de rappel prismatique et potions des villages de conquête.
 INSERT INTO item_use_actions (template_id, position, action, first_value, second_value) VALUES
     (8990, 1, 'PLACE_PRISM', 0, 0),

@@ -571,7 +571,8 @@ class WorldQuestsTest extends QuestPlaythroughTest {
      */
     private boolean sayOneOf(TestPlayer player, List<Integer> goals, boolean won) throws Exception {
         for (Map<String, Object> place : world.queryForList("""
-                SELECT p.map_id, p.template_id, t.greeting_question_id AS question, NULL AS item, NULL AS expression
+                SELECT p.map_id, p.template_id, t.greeting_question_id AS question, CAST(NULL AS INTEGER) AS item,
+                    CAST(NULL AS VARCHAR(500)) AS expression
                 FROM npc_placements p
                 JOIN npc_templates t ON t.id = p.template_id
                 UNION SELECT p.map_id, p.template_id, r.target_question_id, NULL, NULL FROM npc_placements p

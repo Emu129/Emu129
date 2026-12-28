@@ -1,0 +1,279 @@
+package fr.emu129.domain.fight;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.random.RandomGenerator;
+
+import fr.emu129.domain.fight.SpellCasting.Event;
+import fr.emu129.domain.spell.EffectTargets;
+import fr.emu129.domain.spell.SpellEffect;
+import fr.emu129.domain.spell.SpellLevel;
+
+/** Applique chaque effet d'un sort, piège ou glyphe à ceux qu'il touche, en le confiant à sa famille. */
+final class SpellEffects {
+
+    private static final int PERCENT = 100;
+
+    private final EffectScene scene;
+    private final Fight fight;
+    private final FightGrid grid;
+    private final RandomGenerator random;
+    private final List<Event> events;
+    private final LifeChanges life;
+    private final LastingSpellEffects lasting;
+    private final Blows blows;
+    private final Displacements displacements;
+    private final Summoning summoning;
+    private final MarkEffects marks;
+
+    SpellEffects(EffectScene scene) {
+        this.scene = Objects.requireNonNull(scene, "scene");
+        this.fight = scene.fight();
+        this.grid = scene.grid();
+        this.random = scene.random();
+        this.events = scene.events();
+        this.life = new LifeChanges(fight, events);
+        this.lasting = new LastingSpellEffects(scene);
+        this.blows = new Blows(scene, life, lasting);
+        this.displacements = new Displacements(scene, life);
+        this.summoning = new Summoning(scene);
+        this.marks = new MarkEffects(scene);
+    }
+
+    /** Applique un effet lancé sur cette case : aux combattants de sa zone, ou une seule fois s'il ne vise personne. */
+    void apply(Fighter caster, int spellId, SpellEffect effect, int targetCell) {
+        Optional<EffectKind> found = EffectKind.of(effect.effectId());
+        if (found.isEmpty()) {
+            return;
+        }
+        EffectKind kind = found.get();
+        if (appliedOnce(caster, spellId, effect, kind, targetCell)) {
+            return;
+        }
+        if (kind instanceof EffectKind.Reveal) {
+            marks.revealTraps(caster, effect, targetCell);
+        }
+        List<Fighter> targets = targets(fight, grid, caster, effect, targetCell);
+        for (Fighter target : targets) {
+            Fighter current = fight.fighter(target.id()).orElse(target);
+            Fighter source = fight.fighter(caster.id()).orElse(caster);
+            if (current.dead()) {
+                continue;
+            }
+            switch (kind) {
+                case EffectKind.Push _ -> displacements.push(source, current, targetCell, scene.roll(effect));
+                case EffectKind.Pull _ -> displacements.pull(source, current, scene.roll(effect));
+                case EffectKind.Swap _ -> displacements.swap(source, current);
+                default -> applyTo(source, current, spellId, effect, kind);
+            }
+        }
+    }
+
+    /**
+     * Les effets qui ne s'appliquent pas à chaque cible, mais une seule fois : au lanceur, sur la case visée, ou à
+     * tout le monde.
+     *
+     * @return faux si cet effet vise les combattants de sa zone
+     */
+    private boolean appliedOnce(Fighter caster, int spellId, SpellEffect effect, EffectKind kind, int targetCell) {
+        switch (kind) {
+            case EffectKind.SelfDamage _ -> blows.hurt(caster, caster, Element.NEUTRAL,
+                    scene.roll(caster.id(), effect), false);
+            case EffectKind.Summon summon -> summoning.summon(caster, effect, targetCell, summon.playing());
+            case EffectKind.Trap _ -> marks.mark(caster, effect, targetCell, true);
+            case EffectKind.Glyph _ -> marks.mark(caster, effect, targetCell, false);
+            case EffectKind.Double _ -> summoning.summonDouble(caster, targetCell);
+            case EffectKind.Throw _ -> displacements.throwCarried(caster, targetCell);
+            case EffectKind.Resurrect _ -> summoning.resurrect(caster, effect, targetCell);
+            case EffectKind.BackToStart _ -> displacements.backToStart();
+            case EffectKind.PushTowardTarget _ -> displacements.pushTowardTarget(caster, targetCell);
+            case EffectKind.Teleport _ -> displacements.teleport(caster, targetCell);
+            // Colère de Iop : le bonus va à celui qui lance le sort, pas à ceux qu'il frappe
+            case EffectKind.BoostSpell _ -> lasting.addBuff(caster, new Buff(caster.id(), spellId, effect,
+                    lasting.turns(caster, effect), new Buff.Effect.SpellBoost(effect.param1(), effect.param3())));
+            case EffectKind.NoEffect _ -> {
+                // rien à faire : voir NoEffect
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void applyTo(Fighter caster, Fighter hit, int spellId, SpellEffect effect, EffectKind kind) {
+        Fighter target = hit;
+        if (kind.hurts() && effect.duration() == 0 && caster.id() != hit.id()) {
+            if (displacements.dodges(caster, hit)) {
+                return;
+            }
+            target = redirected(caster, hit, spellId);
+        }
+        int roll = scene.roll(caster.id(), effect);
+        if (kind instanceof EffectKind.Damage || kind instanceof EffectKind.LifeSteal) {
+            roll += fight.buffs(caster.id()).stream().map(Buff::effect)
+                    .filter(found -> found instanceof Buff.Effect.SpellBoost boost && boost.spellId() == spellId)
+                    .mapToInt(found -> ((Buff.Effect.SpellBoost) found).amount()).sum();
+        }
+        strike(caster, target, spellId, effect, kind, roll);
+    }
+
+    /** Applique l'effet à une cible : tout de suite, ou en posant un effet qui dure. */
+    private void strike(Fighter caster, Fighter target, int spellId, SpellEffect effect, EffectKind kind, int roll) {
+        boolean durable = effect.duration() != 0;
+        switch (kind) {
+            case EffectKind.Damage damage when durable ->
+                    lasting.poison(caster, target, spellId, effect, Optional.of(damage.element()));
+            case EffectKind.LifeSteal steal when durable ->
+                    lasting.poison(caster, target, spellId, effect, Optional.of(steal.element()));
+            case EffectKind.Heal _ when durable -> lasting.poison(caster, target, spellId, effect, Optional.empty());
+            case EffectKind.CasterLifeDamage _ when durable ->
+                    lasting.place(caster, target, spellId, effect, kind, roll);
+            case EffectKind.Damage damage -> blows.hurt(caster, target, damage.element(), roll, false);
+            case EffectKind.LifeSteal steal -> blows.hurt(caster, target, steal.element(), roll, true);
+            case EffectKind.Heal _ -> life.heal(target, FightFormulas.heal(roll, caster.stats()));
+            case EffectKind.FixedHeal _ -> life.heal(target, roll);
+            case EffectKind.FixedSteal _ -> life.heal(caster, life.loseLife(target, roll));
+            case EffectKind.MissingLifeDamage damage -> lose(target,
+                    Math.max(0, caster.maxLife() - caster.life()) * roll / PERCENT, damage.element());
+            case EffectKind.PunishmentDamage _ -> lose(target,
+                    SpellCasting.punishmentDamage(caster.life(), caster.maxLife(), roll), Element.NEUTRAL);
+            case EffectKind.CasterLifeDamage damage -> lose(target, caster.life() * roll / PERCENT, damage.element());
+            case EffectKind.GiveLife _ -> giveLife(caster, target, caster.life() * roll / PERCENT);
+            case EffectKind.StealKamas _ -> {
+                if (target.id() != caster.id() && roll > 0) {
+                    events.add(new Event.KamasStolen(caster.id(), target.id(), roll));
+                }
+            }
+            case EffectKind.RemovePoints remove -> lasting.removePoints(caster, target, spellId, effect,
+                    remove.actionPoints(), remove.dodgeable(), roll, false);
+            case EffectKind.StealPoints steal -> lasting.removePoints(caster, target, spellId, effect,
+                    steal.actionPoints(), true, roll, true);
+            case EffectKind.StealStatistic steal ->
+                    lasting.stealStatistic(caster, target, spellId, effect, steal, roll);
+            case EffectKind.AddState _ -> {
+                if (!fight.states(target.id()).contains(effect.param3())) {
+                    lasting.place(caster, target, spellId, effect, kind, roll);
+                }
+            }
+            case EffectKind.Sacrifice _ -> {
+                if (target.id() != caster.id()) {
+                    lasting.place(caster, target, spellId, effect, kind, roll);
+                }
+            }
+            case EffectKind.HealOnAttack _, EffectKind.TriggeredSpell _, EffectKind.Modify _, EffectKind.Armor _,
+                 EffectKind.Reflect _, EffectKind.Tame _, EffectKind.CaptureSouls _, EffectKind.Invisibility _,
+                 EffectKind.MultiplyDamage _, EffectKind.WeaponMastery _, EffectKind.DodgeHits _,
+                 EffectKind.ReflectSpells _, EffectKind.Erosion _, EffectKind.ActionPointPoison _,
+                 EffectKind.Gamble _, EffectKind.FixedRolls _, EffectKind.Punishment _, EffectKind.Appearance _ ->
+                    lasting.place(caster, target, spellId, effect, kind, roll);
+            case EffectKind.RemoveState _ -> {
+                if (fight.removeState(target.id(), effect.param3())) {
+                    events.add(new Event.StateRemoved(target.id(), effect.param3()));
+                }
+            }
+            case EffectKind.Dispel _ -> {
+                if (!fight.removeBuffs(target.id()).isEmpty()) {
+                    events.add(new Event.BuffsRemoved(target.id()));
+                }
+            }
+            case EffectKind.SkipTurn _ -> {
+                fight.skipNextTurn(target.id());
+                events.add(new Event.TurnSkipped(target.id()));
+            }
+            case EffectKind.Reveal _ -> {
+                if (target.team() != caster.team() && fight.reveal(target.id())) {
+                    events.add(new Event.Revealed(target.id()));
+                }
+            }
+            case EffectKind.Kill _ -> life.kill(target);
+            case EffectKind.KillAndSummon _ -> {
+                life.kill(target);
+                summoning.summon(caster, effect, target.cellId(), true);
+            }
+            case EffectKind.Carry _ -> displacements.carry(caster, target);
+            case EffectKind.Push _, EffectKind.Pull _, EffectKind.Swap _ -> {
+                // déplacements : avant applyTo
+            }
+            case EffectKind.SelfDamage _, EffectKind.Summon _, EffectKind.Trap _, EffectKind.Glyph _,
+                 EffectKind.Double _, EffectKind.Throw _, EffectKind.Resurrect _, EffectKind.BackToStart _,
+                 EffectKind.PushTowardTarget _, EffectKind.Teleport _, EffectKind.BoostSpell _,
+                 EffectKind.NoEffect _ -> {
+                // une seule fois, avant la boucle des cibles : voir appliedOnce
+            }
+        }
+    }
+
+    /** Des dommages que seules les résistances de la cible réduisent. */
+    private void lose(Fighter target, int amount, Element element) {
+        life.loseLife(target, FightFormulas.afterResistances(amount, element, target), Optional.of(element));
+    }
+
+    private void giveLife(Fighter caster, Fighter target, int given) {
+        if (target.id() != caster.id() && given > 0 && given < caster.life()) {
+            life.loseLife(caster, given);
+            life.heal(target, given);
+        }
+    }
+
+    /** Un sort lancé depuis une case (piège, glyphe) plutôt que depuis le lanceur. */
+    void applyFrom(Fighter caster, int originCell, int spellId, SpellEffect effect, int targetCell) {
+        applyFrom(caster, originCell, spellId, effect, targetCell, false);
+    }
+
+    /** @param asGiven le lanceur tel quel (poseur de piège renforcé), sans le relire dans le combat */
+    void applyFrom(Fighter caster, int originCell, int spellId, SpellEffect effect, int targetCell, boolean asGiven) {
+        Optional<EffectKind> kind = EffectKind.of(effect.effectId());
+        if (kind.isEmpty()) {
+            return;
+        }
+        for (int cell : grid.area(effect.area(), originCell, targetCell)) {
+            Optional<Fighter> target = fight.fighterAt(cell);
+            if (target.isPresent()) {
+                Fighter source = asGiven ? caster : fight.fighter(caster.id()).orElse(caster);
+                switch (kind.get()) {
+                    case EffectKind.Push _ -> displacements.push(source.at(originCell), target.get(), targetCell,
+                            scene.roll(effect));
+                    default -> applyTo(source, target.get(), spellId, effect, kind.get());
+                }
+            }
+        }
+    }
+
+    /**
+     * Qui encaisse vraiment un sort qui blesse : le lanceur lui-même si la cible renvoie les sorts de ce niveau,
+     * celui qui se sacrifie pour elle s'il y en a un.
+     */
+    private Fighter redirected(Fighter caster, Fighter target, int spellId) {
+        int grade = caster.spell(spellId).map(SpellLevel::grade).orElse(1);
+        // le renvoi de sort ne renvoie pas les coups d'arme
+        boolean reflected = spellId != Weapon.SPELL_ID && fight.buffs(target.id()).stream().map(Buff::effect)
+                .anyMatch(found -> found instanceof Buff.Effect.SpellReflection reflection
+                        && grade <= reflection.maxGrade() && random.nextInt(PERCENT) < reflection.percent());
+        if (reflected) {
+            return caster;
+        }
+        return fight.buffs(target.id()).stream()
+                .filter(buff -> buff.effect() instanceof Buff.Effect.Sacrifice)
+                .map(buff -> fight.fighter(buff.casterId())).flatMap(Optional::stream)
+                .filter(Fighter::alive).filter(protector -> protector.id() != target.id())
+                .findFirst().orElse(target);
+    }
+
+    /**
+     * Les combattants que l'effet touche : ceux de sa zone que ses drapeaux de cible acceptent (Guide de Bravoure
+     * ne touche que le camp du lanceur), ou le lanceur seul, même hors zone, pour un effet qui ne vise que lui.
+     */
+    static List<Fighter> targets(Fight fight, FightGrid grid, Fighter caster, SpellEffect effect, int targetCell) {
+        EffectTargets allowed = effect.targets();
+        if (allowed.onlyCaster()) {
+            return List.of(caster);
+        }
+        return grid.area(effect.area(), caster.cellId(), targetCell).stream()
+                .map(fight::fighterAt).flatMap(Optional::stream)
+                .filter(target -> allowed.accepts(target.id() == caster.id(), target.team() == caster.team(),
+                        fight.isSummon(target.id())))
+                .toList();
+    }
+}

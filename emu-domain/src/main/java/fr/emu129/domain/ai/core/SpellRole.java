@@ -2,7 +2,7 @@ package fr.emu129.domain.ai.core;
 
 import java.util.Optional;
 
-import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.EffectKind;
 import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
@@ -27,12 +27,12 @@ public enum SpellRole {
 
     public static SpellRole of(SpellLevel spell) {
         if (spell.effects().stream().anyMatch(effect -> effect.duration() == 0
-                && kind(effect).filter(SpellCasting.EffectKind::hurts).isPresent())) {
+                && kind(effect).filter(EffectKind::hurts).isPresent())) {
             return ATTACK;
         }
         if (spell.effects().stream().anyMatch(effect -> kind(effect)
-                .filter(kind -> kind instanceof SpellCasting.EffectKind.Heal
-                        || kind instanceof SpellCasting.EffectKind.FixedHeal).isPresent())) {
+                .filter(kind -> kind instanceof EffectKind.Heal
+                        || kind instanceof EffectKind.FixedHeal).isPresent())) {
             return HEAL;
         }
         if (spell.effects().stream().anyMatch(effect -> kind(effect).filter(SpellRole::summons).isPresent())) {
@@ -47,15 +47,15 @@ public enum SpellRole {
         return of(spell) == this;
     }
 
-    private static Optional<SpellCasting.EffectKind> kind(SpellEffect effect) {
-        return SpellCasting.EffectKind.of(effect.effectId());
+    private static Optional<EffectKind> kind(SpellEffect effect) {
+        return EffectKind.of(effect.effectId());
     }
 
-    private static boolean summons(SpellCasting.EffectKind kind) {
-        return kind instanceof SpellCasting.EffectKind.Summon || kind instanceof SpellCasting.EffectKind.Double;
+    private static boolean summons(EffectKind kind) {
+        return kind instanceof EffectKind.Summon || kind instanceof EffectKind.Double;
     }
 
-    private static Optional<SpellRole> lasting(SpellCasting.EffectKind kind, SpellEffect effect) {
+    private static Optional<SpellRole> lasting(EffectKind kind, SpellEffect effect) {
         if (boosts(kind)) {
             return Optional.of(BOOST);
         }
@@ -63,38 +63,38 @@ public enum SpellRole {
             // Un malus que le lanceur s'inflige seul n'affaiblit personne d'autre
             return effect.targets().onlyCaster() ? Optional.empty() : Optional.of(HINDER);
         }
-        return kind instanceof SpellCasting.EffectKind.Teleport || kind instanceof SpellCasting.EffectKind.Pull
+        return kind instanceof EffectKind.Teleport || kind instanceof EffectKind.Pull
                 ? Optional.of(MOVE) : Optional.empty();
     }
 
-    private static boolean boosts(SpellCasting.EffectKind kind) {
+    private static boolean boosts(EffectKind kind) {
         return switch (kind) {
-            case SpellCasting.EffectKind.Modify modify -> modify.sign() > 0
+            case EffectKind.Modify modify -> modify.sign() > 0
                     && modify.statistic() != Statistic.CRITICAL_FAILURES;
-            case SpellCasting.EffectKind.FixedRolls rolls -> rolls.maximized();
-            case SpellCasting.EffectKind.Armor armor -> true;
-            case SpellCasting.EffectKind.Reflect reflect -> true;
-            case SpellCasting.EffectKind.ReflectSpells reflect -> true;
-            case SpellCasting.EffectKind.Invisibility invisibility -> true;
-            case SpellCasting.EffectKind.MultiplyDamage multiply -> true;
-            case SpellCasting.EffectKind.DodgeHits dodge -> true;
-            case SpellCasting.EffectKind.Punishment punishment -> true;
+            case EffectKind.FixedRolls rolls -> rolls.maximized();
+            case EffectKind.Armor armor -> true;
+            case EffectKind.Reflect reflect -> true;
+            case EffectKind.ReflectSpells reflect -> true;
+            case EffectKind.Invisibility invisibility -> true;
+            case EffectKind.MultiplyDamage multiply -> true;
+            case EffectKind.DodgeHits dodge -> true;
+            case EffectKind.Punishment punishment -> true;
             default -> false;
         };
     }
 
-    private static boolean harms(SpellCasting.EffectKind kind) {
+    private static boolean harms(EffectKind kind) {
         return switch (kind) {
-            case SpellCasting.EffectKind.Modify modify -> modify.sign() < 0
+            case EffectKind.Modify modify -> modify.sign() < 0
                     || modify.statistic() == Statistic.CRITICAL_FAILURES;
-            case SpellCasting.EffectKind.FixedRolls rolls -> !rolls.maximized();
-            case SpellCasting.EffectKind.RemovePoints remove -> true;
-            case SpellCasting.EffectKind.StealPoints steal -> true;
-            case SpellCasting.EffectKind.StealStatistic steal -> true;
-            case SpellCasting.EffectKind.ActionPointPoison poison -> true;
-            case SpellCasting.EffectKind.SkipTurn skip -> true;
-            case SpellCasting.EffectKind.Erosion erosion -> true;
-            case SpellCasting.EffectKind.Dispel dispel -> true;
+            case EffectKind.FixedRolls rolls -> !rolls.maximized();
+            case EffectKind.RemovePoints remove -> true;
+            case EffectKind.StealPoints steal -> true;
+            case EffectKind.StealStatistic steal -> true;
+            case EffectKind.ActionPointPoison poison -> true;
+            case EffectKind.SkipTurn skip -> true;
+            case EffectKind.Erosion erosion -> true;
+            case EffectKind.Dispel dispel -> true;
             default -> kind.hurts();
         };
     }

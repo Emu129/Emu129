@@ -16,13 +16,13 @@ import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.fight.Combatant;
+import fr.emu129.domain.fight.EffectKind;
 import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
-import fr.emu129.domain.fight.SpellCasting.EffectKind;
 import fr.emu129.domain.fight.SpellCasting.Event;
 import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.fight.Weapon;

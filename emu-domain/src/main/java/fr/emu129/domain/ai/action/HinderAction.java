@@ -5,9 +5,9 @@ import java.util.List;
 import fr.emu129.domain.ai.core.AiTurn;
 import fr.emu129.domain.ai.core.SpellRole;
 import fr.emu129.domain.fight.DamageForecast;
+import fr.emu129.domain.fight.EffectKind;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.Fighter;
-import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.spell.SpellLevel;
 
 /**
@@ -37,7 +37,7 @@ public final class HinderAction implements AiAction {
     private static boolean helps(AiTurn turn, SpellLevel spell, int cell) {
         List<Fighter> reached = DamageForecast.reached(turn.fight(), turn.grid(), turn.self(), spell, cell);
         boolean onlyDispels = spell.effects().stream().allMatch(effect -> effect.effectId() == DISPEL_EFFECT
-                || SpellCasting.EffectKind.of(effect.effectId()).isEmpty());
+                || EffectKind.of(effect.effectId()).isEmpty());
         long enemies = reached.stream().filter(target -> target.team() != turn.self().team())
                 .filter(target -> !turn.fight().isInvisible(target.id()))
                 .filter(target -> onlyDispels ? carriesBonus(turn, target) : !turn.carries(target, spell)).count();

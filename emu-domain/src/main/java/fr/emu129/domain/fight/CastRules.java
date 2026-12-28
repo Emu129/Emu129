@@ -110,8 +110,8 @@ final class CastRules {
     }
 
     private static boolean summonsPlayingCreature(SpellLevel level) {
-        return level.effects().stream().map(effect -> SpellCasting.EffectKind.of(effect.effectId()))
+        return level.effects().stream().map(effect -> EffectKind.of(effect.effectId()))
                 .flatMap(Optional::stream)
-                .anyMatch(kind -> kind instanceof SpellCasting.EffectKind.Summon summon && summon.playing());
+                .anyMatch(kind -> kind instanceof EffectKind.Summon summon && summon.playing());
     }
 }

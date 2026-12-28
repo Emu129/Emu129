@@ -43,8 +43,8 @@ import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.BreedProgression;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.fight.EffectKind;
 import fr.emu129.domain.fight.FightPlaces;
-import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.guild.GuildEstate;
 import fr.emu129.domain.house.House;
 import fr.emu129.domain.item.Incarnation;
@@ -1039,7 +1039,7 @@ class JdbcWorldRepositoriesTest {
     @Test
     void everySpellEffectOfTheClientIsKnownByTheFight() {
         List<Integer> unknown = jdbc.queryForList("SELECT DISTINCT effect_id FROM spell_effects ORDER BY effect_id",
-                Integer.class).stream().filter(effectId -> SpellCasting.EffectKind.of(effectId).isEmpty()).toList();
+                Integer.class).stream().filter(effectId -> EffectKind.of(effectId).isEmpty()).toList();
 
         assertThat(unknown).as("spell effects silently ignored in fights").isEmpty();
     }

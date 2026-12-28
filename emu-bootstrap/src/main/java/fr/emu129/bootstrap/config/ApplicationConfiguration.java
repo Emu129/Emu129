@@ -626,7 +626,7 @@ class ApplicationConfiguration {
                 Optional.of(new CharacterCommands(progressions, spellbooks, combat, presence)),
                 Optional.of(new WorldEditCommands(maps, teleporters)),
                 Optional.of(new IdentityCommands(titles, progressions, emotes)),
-                Optional.of(new MountCommands(mounts, progressions)),
+                Optional.of(new MountCommands(mounts, progressions, Clock.systemUTC())),
                 Optional.of(new JobCommands(jobs, progressions)),
                 Optional.of(new QuestCommands(quests, progressions)),
                 Optional.of(new ForgeCommands(inventories, progressions)),

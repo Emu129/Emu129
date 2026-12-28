@@ -16,4 +16,11 @@
     -->
     <artifactId>emu-protocol</artifactId>
     <name>emu-protocol</name>
+
+    <!-- Tests de mutation (profil « mutation ») : part minimale de mutants tués, à ne faire que monter. -->
+    <properties>
+        <pitest.skip>false</pitest.skip>
+        <pitest.mutation-threshold>92</pitest.mutation-threshold>
+        <pitest.coverage-threshold>88</pitest.coverage-threshold>
+    </properties>
 </project>

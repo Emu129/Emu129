@@ -70,6 +70,38 @@ class ArchitectureTest {
             .resideInAPackage("fr.emu129.domain.ai.behavior..")
             .should().dependOnClassesThat().resideInAPackage("fr.emu129.domain.ai.selection..");
 
+    /** Un plugin (bots, Temporis...) se retire sans toucher au serveur : personne ne dépend de son code. */
+    @ArchTest
+    static final ArchRule NOTHING_DEPENDS_ON_A_PLUGIN = noClasses().that().resideOutsideOfPackage(PLUGINS)
+            .should().dependOnClassesThat().resideInAPackage(PLUGINS);
+
+    /**
+     * Serveur de connexion et serveur de jeu : chacun ignore l'autre, pour pouvoir tourner dans deux
+     * processus. Ils ne partagent que le transport TCP et le registre des connexions d'un compte.
+     */
+    @ArchTest
+    static final ArchRule LOGIN_SERVER_DOES_NOT_KNOW_THE_GAME_SERVER = noClasses().that()
+            .resideInAPackage("fr.emu129.network.login..")
+            .should().dependOnClassesThat().resideInAPackage("fr.emu129.network.game..");
+
+    @ArchTest
+    static final ArchRule GAME_SERVER_DOES_NOT_KNOW_THE_LOGIN_SERVER = noClasses().that()
+            .resideInAPackage("fr.emu129.network.game..")
+            .should().dependOnClassesThat().resideInAPackage("fr.emu129.network.login..");
+
+    /** Le transport TCP ne transporte que des messages : aucune règle de jeu, aucun cas d'usage. */
+    @ArchTest
+    static final ArchRule TRANSPORT_KNOWS_NO_GAME_RULE = noClasses().that()
+            .resideInAPackage("fr.emu129.network.transport..")
+            .should().dependOnClassesThat().resideInAnyPackage(DOMAIN, APPLICATION, "fr.emu129.network.login..",
+                    "fr.emu129.network.game..", "fr.emu129.network.account..");
+
+    /** Les ports ne dépendent d'aucun cas d'usage : c'est le service qui implémente le port, pas l'inverse. */
+    @ArchTest
+    static final ArchRule PORTS_DO_NOT_KNOW_SERVICES = noClasses().that()
+            .resideInAPackage("fr.emu129.application.port..")
+            .should().dependOnClassesThat().resideInAPackage("fr.emu129.application.service..");
+
     @ArchTest
     static final ArchRule NOTHING_DEPENDS_ON_BOOTSTRAP = noClasses().that().resideOutsideOfPackage(BOOTSTRAP)
             .should().dependOnClassesThat().resideInAPackage(BOOTSTRAP);

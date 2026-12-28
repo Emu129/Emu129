@@ -22,6 +22,7 @@ import fr.emu129.application.port.in.character.AdministerCharactersUseCase.Chara
 import fr.emu129.application.port.in.character.AdministerCharactersUseCase.Outcome;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.PasswordHash;

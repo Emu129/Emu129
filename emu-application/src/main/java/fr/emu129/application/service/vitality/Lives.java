@@ -1,4 +1,4 @@
-package fr.emu129.application.service.character;
+package fr.emu129.application.service.vitality;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -112,7 +112,7 @@ public final class Lives {
      * Le personnage qui revient en jeu, avec la vie regagnée pendant son repos hors du jeu, au rythme d'un joueur
      * debout ; le repos est terminé.
      */
-    static PlayerCharacter rested(CharacterRepository characters, PlayerCharacter character, Instant now) {
+    public static PlayerCharacter rested(CharacterRepository characters, PlayerCharacter character, Instant now) {
         Optional<Instant> since = characters.findRestStart(character.id());
         if (since.isEmpty()) {
             return character;

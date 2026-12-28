@@ -23,6 +23,7 @@ import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;

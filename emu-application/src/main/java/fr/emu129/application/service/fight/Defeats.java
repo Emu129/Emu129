@@ -1,4 +1,4 @@
-package fr.emu129.application.service.character;
+package fr.emu129.application.service.fight;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -7,6 +7,8 @@ import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.character.SavePoints;
+import fr.emu129.application.service.vitality.Energies;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Energy;

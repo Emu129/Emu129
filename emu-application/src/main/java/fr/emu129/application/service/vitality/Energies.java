@@ -1,4 +1,4 @@
-package fr.emu129.application.service.character;
+package fr.emu129.application.service.vitality;
 
 import java.util.Objects;
 import java.util.Optional;

@@ -83,6 +83,10 @@ class ArchitectureTest {
             .should().beFreeOfCycles();
 
     @ArchTest
+    static final ArchRule SERVICES_HAVE_NO_PACKAGE_CYCLE = slices().matching("fr.emu129.application.service.(*)..")
+            .should().beFreeOfCycles();
+
+    @ArchTest
     static final ArchRule USE_CASES_HAVE_NO_PACKAGE_CYCLE = slices().matching("fr.emu129.application.port.in.(*)..")
             .should().beFreeOfCycles();
 

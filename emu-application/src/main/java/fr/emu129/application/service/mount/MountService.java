@@ -28,7 +28,7 @@ import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.application.service.achievement.DeedAnnouncer;
+import fr.emu129.application.service.deed.DeedAnnouncer;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.achievement.Deed;

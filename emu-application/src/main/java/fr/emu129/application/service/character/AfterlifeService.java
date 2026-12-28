@@ -14,6 +14,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PhoenixStatueRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.vitality.Energies;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.world.GameMap;

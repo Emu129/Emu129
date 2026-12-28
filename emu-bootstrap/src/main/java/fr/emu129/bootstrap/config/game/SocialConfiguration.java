@@ -14,7 +14,6 @@ import fr.emu129.application.port.out.GearExpressionRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MarriageRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.chat.ChatCommandService;
@@ -32,6 +31,7 @@ import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.application.service.social.PartyService;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.domain.achievement.Deed;
 

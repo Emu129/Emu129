@@ -1,4 +1,4 @@
-package fr.emu129.application.service.item;
+package fr.emu129.application.service.inventory;
 
 import java.util.List;
 import java.util.Map;

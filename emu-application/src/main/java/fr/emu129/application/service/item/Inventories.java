@@ -21,7 +21,7 @@ import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;

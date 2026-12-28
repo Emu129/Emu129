@@ -18,6 +18,7 @@ import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSelected;

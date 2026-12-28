@@ -1,4 +1,4 @@
-package fr.emu129.application.service.item;
+package fr.emu129.application.service.inventory;
 
 import java.util.List;
 import java.util.Objects;
@@ -8,6 +8,7 @@ import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.out.EquipmentSetRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.EquipmentSet;
 import fr.emu129.domain.item.Inventory;

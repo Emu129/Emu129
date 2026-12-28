@@ -1,4 +1,4 @@
-package fr.emu129.application.service.item;
+package fr.emu129.application.service.inventory;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -17,6 +17,7 @@ import fr.emu129.application.port.out.IncarnationRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.SpellbookRepository;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.world.Disguises;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Spellbook;

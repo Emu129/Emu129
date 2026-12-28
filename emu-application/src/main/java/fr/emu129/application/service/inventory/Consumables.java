@@ -1,4 +1,4 @@
-package fr.emu129.application.service.item;
+package fr.emu129.application.service.inventory;
 
 import java.util.List;
 import java.util.Objects;
@@ -23,8 +23,6 @@ import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.application.service.character.Energies;
-import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
@@ -32,9 +30,13 @@ import fr.emu129.application.service.conquest.ConquestItems;
 import fr.emu129.application.service.fight.Sentries;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.hunt.HuntScrolls;
+import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.SharedCraftPositions;
 import fr.emu129.application.service.social.KnownEmotes;
+import fr.emu129.application.service.vitality.Energies;
+import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.application.service.world.Disguises;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Energy;

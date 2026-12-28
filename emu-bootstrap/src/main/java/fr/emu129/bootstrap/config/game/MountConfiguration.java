@@ -22,7 +22,7 @@ import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.guild.GuildService;
 import fr.emu129.application.service.guild.GuildTravel;
-import fr.emu129.application.service.item.Incarnations;
+import fr.emu129.application.service.inventory.Incarnations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.GuildParkService;
 import fr.emu129.application.service.mount.MountService;

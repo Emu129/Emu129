@@ -22,7 +22,7 @@ import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.ParkedMount;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.application.service.achievement.DeedAnnouncer;
+import fr.emu129.application.service.deed.DeedAnnouncer;
 import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Gender;

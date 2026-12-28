@@ -1,4 +1,4 @@
-package fr.emu129.application.service.achievement;
+package fr.emu129.application.service.deed;
 
 import java.util.List;
 import java.util.Objects;

@@ -17,3 +17,8 @@ INSERT INTO item_use_actions (template_id, position, action, first_value, second
     (7489, 1, 'SHARE_CRAFT_POSITION', 50, 0), (7490, 1, 'SHARE_CRAFT_POSITION', 62, 0),
     (7491, 1, 'SHARE_CRAFT_POSITION', 63, 0), (7492, 1, 'SHARE_CRAFT_POSITION', 64, 0),
     (8377, 1, 'SHARE_CRAFT_POSITION', 65, 0);
+-- Suite des potions de l'EMU129-218 : le parchemin de camouflage a le même texte que la potion de camouflage total. La
+-- lotion de Mylaise donne l'allure d'une prêtresse que le client dessine et que rien d'autre n'emploie : déduit.
+INSERT INTO item_use_actions (template_id, position, action, first_value, second_value) VALUES
+    (2064, 1, 'CAMOUFLAGE', 9900, 1),
+    (10044, 1, 'CHANGE_LOOK', 9103, 0);

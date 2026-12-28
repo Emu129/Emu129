@@ -72,7 +72,7 @@ final class TaxCollectorHandler {
             case HIRED -> new GuildResponse.TaxCollectorHired();
             case NOT_ALLOWED -> new GuildResponse.TaxCollectorRefused(Reason.NOT_ALLOWED);
             case GUILD_TOO_SMALL ->
-                    new ChatResponse.ServerNotice(GUILD_TOO_SMALL_NOTICE, InGameHandler.COMMAND_COLOR);
+                    new ChatResponse.ServerNotice(GUILD_TOO_SMALL_NOTICE, ChatHandler.COMMAND_COLOR);
             case MAXIMUM_REACHED -> new GuildResponse.TaxCollectorRefused(Reason.MAXIMUM_REACHED);
             case MAP_TAKEN -> new GuildResponse.TaxCollectorRefused(Reason.MAP_TAKEN);
             case AREA_TAKEN -> new ChatResponse.InfoMessage(AREA_TAKEN_MESSAGE_ID, "1");

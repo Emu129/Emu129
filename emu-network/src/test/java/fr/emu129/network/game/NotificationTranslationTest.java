@@ -73,7 +73,7 @@ class NotificationTranslationTest {
                 sends(new MapNotification.GroundItemGone(301), new MapResponse.GroundItemGone(301)),
                 sends(new ItemNotification.SpellBoosted(new SpellBoost(283, 161, 15)),
                         new CharacterResponse.GearSpellBoost(283, 161, 15)),
-                sends(new ItemNotification.FavoriteItemKept(), info(InGameHandler.FAVORITE_ITEM_MESSAGE_ID, "")),
+                sends(new ItemNotification.FavoriteItemKept(), info(InventoryHandler.FAVORITE_ITEM_MESSAGE_ID, "")),
                 sends(new QuestNotification.AchievementAdvanced(546, 12, 3),
                         new QuestResponse.AchievementProgress(546, 12, 3)),
                 sends(new QuestNotification.AchievementCompleted(546, Instant.ofEpochMilli(1_700_000_000_123L), true, 40),

@@ -49,7 +49,7 @@ final class ItemNotificationTranslator {
             case ItemNotification.ItemsReceived received -> sink.send(new ChatResponse.InfoMessage(ITEMS_RECEIVED,
                     received.quantity() + "~" + received.templateId()));
             case ItemNotification.FavoriteItemKept kept -> sink.send(new ChatResponse.InfoMessage(
-                    InGameHandler.FAVORITE_ITEM_MESSAGE_ID, ""));
+                    InventoryHandler.FAVORITE_ITEM_MESSAGE_ID, ""));
             case ItemNotification.ItemsGiven given -> sink.send(new ChatResponse.InfoMessage(ITEMS_GIVEN,
                     given.quantity() + "~" + given.templateId()));
             case ItemNotification.KamasReceived received ->

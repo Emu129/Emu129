@@ -160,7 +160,7 @@ final class MountMapper {
             case MountNotice.LoadChanged changed ->
                     new MountResponse.LoadChanged(changed.usedPods(), changed.maxPods());
             case MountNotice.BagFull full -> new ChatResponse.ServerNotice(
-                    "Ta monture est trop chargée pour porter cet objet.", InGameHandler.COMMAND_COLOR);
+                    "Ta monture est trop chargée pour porter cet objet.", ChatHandler.COMMAND_COLOR);
             case MountNotice.BagNotEmpty loaded -> new MountResponse.BagNotEmpty();
             case MountNotice.Told told -> new ChatResponse.InfoMessage(messageId(told.message()),
                     String.join("~", told.parameters()));

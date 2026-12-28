@@ -101,6 +101,6 @@ final class HouseMapper {
     }
 
     private static ServerMessage notice(String text) {
-        return new ChatResponse.ServerNotice(text, InGameHandler.COMMAND_COLOR);
+        return new ChatResponse.ServerNotice(text, ChatHandler.COMMAND_COLOR);
     }
 }

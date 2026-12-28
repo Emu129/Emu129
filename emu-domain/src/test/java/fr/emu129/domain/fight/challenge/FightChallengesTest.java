@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 
@@ -22,6 +23,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.fight.Combatant;
+import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.FightPlaces;
@@ -111,6 +113,16 @@ class FightChallengesTest {
 
     private static List<Event> hit(Fight fight, long id) {
         return List.of(new Event.LifeChanged(id, -fight.damage(id, 5)));
+    }
+
+    /** Des dégâts de terre sur le premier monstre, et sa chute s'il n'a plus de vie. */
+    private static List<Event> directHit(Fight fight, int amount) {
+        List<Event> events = new ArrayList<>();
+        events.add(new Event.LifeChanged(-1, -fight.damage(-1, amount), Optional.of(Element.EARTH)));
+        if (fight.fighter(-1).orElseThrow().dead()) {
+            events.add(new Event.Died(-1));
+        }
+        return events;
     }
 
     // ------------------------------------------------------------------ tirage
@@ -435,14 +447,55 @@ class FightChallengesTest {
     @Test
     void elementalKeepsTheFirstElementUsed() {
         Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
-        FightChallenges challenges = track(fight, ChallengeType.ELEMENTAL, ChallengeType.CLEAN_HANDS);
+        FightChallenges challenges = track(fight, ChallengeType.ELEMENTAL);
 
-        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -1)))
-                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.CLEAN_HANDS));
         assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, -1)))
                 .isEmpty();
         assertThat(challenges.spellCast(fight, PLAYER, FLAME, SpellCasting.Kind.NORMAL, hit(fight, -1)))
                 .containsExactly(new ChallengeUpdate.Failed(ChallengeType.ELEMENTAL));
+    }
+
+    @Test
+    void cleanHandsAllowsHurtingButNotFinishingWithADirectHit() {
+        for (SpellLevel attack : List.of(PRESSURE, level(Weapon.SPELL_ID, effect(97)))) {
+            Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+            FightChallenges challenges = track(fight, ChallengeType.CLEAN_HANDS);
+
+            assertThat(challenges.spellCast(fight, PLAYER, attack, SpellCasting.Kind.NORMAL,
+                    directHit(fight, 5))).as("hurt, still standing").isEmpty();
+            assertThat(challenges.spellCast(fight, PLAYER, attack, SpellCasting.Kind.NORMAL,
+                    directHit(fight, 1000)))
+                    .containsExactly(new ChallengeUpdate.Failed(ChallengeType.CLEAN_HANDS));
+        }
+    }
+
+    @Test
+    void cleanHandsAllowsFinishingWithAPoisonOrATrapAfterDirectHits() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.CLEAN_HANDS);
+        challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, directHit(fight, 5));
+
+        assertThat(challenges.effectsApplied(fight, PLAYER, directHit(fight, 1000))).isEmpty();
+        assertThat(challenges.fightEnded(fight, FightTeam.CHALLENGERS))
+                .containsExactly(new ChallengeUpdate.Succeeded(ChallengeType.CLEAN_HANDS));
+    }
+
+    @Test
+    void cleanHandsLooksAtWhatFinishesTheMonsterWhenASpellHitsAndPushes() {
+        SpellLevel hitAndPush = new SpellLevel(163, 1, 1, 3,
+                new SpellLevel.CastRange(0, 8, false, false, false, false), 0, 0, false,
+                SpellLevel.CastLimits.NONE, List.of(effect(97), effect(5)), List.of(), Set.of(), Set.of());
+
+        Fight pushed = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        List<Event> collision = new ArrayList<>(directHit(pushed, 5));
+        collision.addAll(kill(pushed, -1));
+        assertThat(track(pushed, ChallengeType.CLEAN_HANDS).spellCast(pushed, PLAYER, hitAndPush,
+                SpellCasting.Kind.NORMAL, collision)).as("finished against an obstacle").isEmpty();
+
+        Fight struck = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        assertThat(track(struck, ChallengeType.CLEAN_HANDS).spellCast(struck, PLAYER, hitAndPush,
+                SpellCasting.Kind.NORMAL, directHit(struck, 1000))).as("finished by the hit itself")
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.CLEAN_HANDS));
     }
 
     @Test

@@ -628,11 +628,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `GET /api/admin/characters`, `POST /api/admin/characters/{id}/level`, `…/alignment`, `…/grade`,
   `POST /api/session/play-token`.
 - Jeu navigateur connecté avec la session du site : `POST /api/session/play-token` donne au joueur connecté sur le site
-  son nom de compte et un jeton à usage unique (`~` suivi de 24 caractères). La page `/play` le passe au client, qui
+  son nom de compte et un jeton (`~` suivi de 24 caractères). La page `/play` le passe au client, qui
   l'envoie au serveur de connexion à la place du mot de passe : le joueur arrive directement à ses personnages. Le jeton
-  ne vaut que pour ce compte, expire au bout de `emu.network.login-token-time-to-live` (5 minutes) et ne sert qu'une
-  fois ; il reste valable le temps de la reconnexion automatique qui suit « Tu viens de déconnecter un personnage
-  utilisant déjà ce compte ». Un compte banni est refusé. Le client de bureau garde le login classique.
+  ne vaut que pour ce compte, expire au bout de `emu.network.login-token-time-to-live` (5 minutes) s'il
+  n'a pas servi. Une fois en jeu, il ne sert plus qu'à s'y reconnecter (changement de personnage ou de serveur, coupure),
+  pendant 24 heures après sa dernière utilisation et même si le serveur redémarre : son empreinte est gardée dans
+  `remembered_logins`. Un changement de mot de passe ou un bannissement l'annule.
 - « Rester connecté » dans l'[Uplauncher](https://github.com/Emu129/Emu129-Uplauncher) : `POST /api/launcher/login`
   échange un jeton de jeu contre une clé, que l'Uplauncher envoie ensuite dans `Authorization: Bearer` pour obtenir un
   jeton à chaque partie (`POST /api/launcher/play-token`). La base ne garde que son empreinte, dans `remembered_logins` :

@@ -196,10 +196,14 @@ abstract class EndToEndTest {
     }
 
     protected static String sendCredentials(FakeClient login, String username) throws Exception {
+        return sendCredentials(login, username, username);
+    }
+
+    protected static String sendCredentials(FakeClient login, String username, String password) throws Exception {
         String hello = login.read();
         assertThat(hello).startsWith("HC").hasSize(2 + ConnectionKey.LENGTH);
         ConnectionKey key = new ConnectionKey(hello.substring(2));
-        login.send("1.29.1", username, PasswordCipher.encrypt(username, key), "Af");
+        login.send("1.29.1", username, PasswordCipher.encrypt(password, key), "Af");
         return login.read();
     }
 

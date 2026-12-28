@@ -1,9 +1,9 @@
 package fr.emu129.application.port.out;
 
 /**
- * Jeton à usage unique, délivré au joueur connecté sur le site, que le client navigateur envoie au serveur de
- * connexion à la place du mot de passe. Le préfixe le distingue d'un mot de passe ; il tient dans la clé de
- * connexion (32 caractères), comme un mot de passe.
+ * Jeton délivré au joueur connecté sur le site, que le client envoie au serveur de connexion à la place du mot de
+ * passe. Il fait entrer une fois en jeu, puis ne sert plus qu'à ce client pour se reconnecter. Le préfixe le
+ * distingue d'un mot de passe ; il tient dans la clé de connexion (32 caractères), comme un mot de passe.
  */
 public record LoginToken(String value) {
 

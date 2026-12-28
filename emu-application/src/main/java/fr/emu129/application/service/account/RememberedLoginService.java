@@ -1,14 +1,10 @@
 package fr.emu129.application.service.account;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -49,13 +45,13 @@ public final class RememberedLoginService implements RememberedLoginUseCase {
         Instant now = clock.instant();
         logins.removeExpired(now);
         String key = randomKey();
-        logins.add(authenticated.account().id(), hash(key), now.plus(IDLE_TIMEOUT));
+        logins.add(authenticated.account().id(), Sha256.hex(key), now.plus(IDLE_TIMEOUT));
         return Optional.of(new RememberedLogin(authenticated.account().username(), key));
     }
 
     @Override
     public Optional<PlayAccess> play(String key) {
-        String hash = hash(key);
+        String hash = Sha256.hex(key);
         Instant now = clock.instant();
         Optional<Account> account = logins.find(hash, now).flatMap(accounts::findById);
         if (account.isEmpty() || account.get().banned()) {
@@ -69,22 +65,12 @@ public final class RememberedLoginService implements RememberedLoginUseCase {
 
     @Override
     public void forget(String key) {
-        logins.remove(hash(key));
+        logins.remove(Sha256.hex(key));
     }
 
     private String randomKey() {
         byte[] bytes = new byte[KEY_BYTES];
         random.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
-    // SHA-256 suffit : la clé est tirée au hasard sur 256 bits, on ne peut pas la deviner comme un mot de passe
-    private static String hash(String key) {
-        try {
-            return HexFormat.of().formatHex(
-                    MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

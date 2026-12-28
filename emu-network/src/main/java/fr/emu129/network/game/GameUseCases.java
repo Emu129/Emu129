@@ -46,6 +46,7 @@ import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
+import fr.emu129.application.port.in.social.AvailabilityUseCase;
 import fr.emu129.application.port.in.social.MarriageUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.ReadDocumentUseCase;
@@ -92,7 +93,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            WatchFightUseCase watchFights, ReadDocumentUseCase documents, GuildUseCase guilds,
                            TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings, HouseUseCase houses,
                            MarriageUseCase marriages, GuildParkUseCase guildParks,
-                           GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts) {
+                           GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
+                           AvailabilityUseCase availability) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -145,5 +147,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(guildHouses, "guildHouses");
         Objects.requireNonNull(conquest, "conquest");
         Objects.requireNonNull(hunts, "hunts");
+        Objects.requireNonNull(availability, "availability");
     }
 }

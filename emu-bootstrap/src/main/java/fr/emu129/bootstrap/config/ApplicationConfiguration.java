@@ -181,6 +181,7 @@ import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.quest.CityLoyalty;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.ExpressService;
+import fr.emu129.application.service.social.AvailabilityService;
 import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.application.service.social.PartyService;
@@ -496,8 +497,15 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    SpeakService speakService(PresenceRegistry presence, DomainEventPublisher events, ChatAudience audience) {
-        return new SpeakService(presence, events, audience);
+    SpeakService speakService(PresenceRegistry presence, DomainEventPublisher events, ChatAudience audience,
+                              AvailabilityService availability) {
+        return new SpeakService(presence, events, audience, availability::reaches);
+    }
+
+    @Bean
+    AvailabilityService availabilityService(PresenceRegistry presence, AccountRepository accounts,
+                                            ContactRepository contacts, MapRepository maps) {
+        return new AvailabilityService(presence, accounts, contacts, maps);
     }
 
     @Bean
@@ -876,8 +884,9 @@ class ApplicationConfiguration {
 
     @Bean
     ManageContactsService manageContactsService(PresenceRegistry presence, AccountRepository accounts,
-                                                CharacterRepository characters, ContactRepository contacts) {
-        return new ManageContactsService(presence, accounts, characters, contacts);
+                                                CharacterRepository characters, ContactRepository contacts,
+                                                AvailabilityService availability) {
+        return new ManageContactsService(presence, accounts, characters, contacts, availability::seenBy);
     }
 
     @Bean

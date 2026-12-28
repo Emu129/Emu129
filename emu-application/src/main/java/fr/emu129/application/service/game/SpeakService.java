@@ -3,6 +3,7 @@ package fr.emu129.application.service.game;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
@@ -21,8 +22,16 @@ public final class SpeakService implements SpeakUseCase {
     private final PresenceRegistry presence;
     private final DomainEventPublisher events;
     private final ChatAudience audience;
+    private final BiPredicate<OnlinePlayer, OnlinePlayer> reaches;
 
     public SpeakService(PresenceRegistry presence, DomainEventPublisher events, ChatAudience audience) {
+        this(presence, events, audience, (speaker, recipient) -> true);
+    }
+
+    /** @param reaches si un message privé du premier parvient au second, qui peut être absent ou invisible */
+    public SpeakService(PresenceRegistry presence, DomainEventPublisher events, ChatAudience audience,
+                        BiPredicate<OnlinePlayer, OnlinePlayer> reaches) {
+        this.reaches = Objects.requireNonNull(reaches, "reaches");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.events = Objects.requireNonNull(events, "events");
         this.audience = Objects.requireNonNull(audience, "audience");
@@ -44,6 +53,9 @@ public final class SpeakService implements SpeakUseCase {
             recipient = presence.findByName(command.recipient());
             if (recipient.isEmpty()) {
                 return new SpeakResult.RecipientNotFound(command.recipient());
+            }
+            if (!reaches.test(speaker, recipient.get())) {
+                return new SpeakResult.RecipientUnreachable(recipient.get().character().name().value());
             }
         }
         Optional<List<OnlinePlayer>> listeners = recipient.isPresent()

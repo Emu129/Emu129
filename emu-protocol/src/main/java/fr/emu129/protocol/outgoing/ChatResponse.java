@@ -29,6 +29,27 @@ public sealed interface ChatResponse extends ServerMessage {
         }
     }
 
+    /**
+     * BWK : où se trouve un joueur.
+     *
+     * @param areaId zone, ou -1 si on ne la lui dit pas
+     */
+    record PlayerLocated(String accountNickname, boolean fighting, String characterName, int areaId)
+            implements ChatResponse {
+        @Override
+        public String encode() {
+            return "BWK" + accountNickname + '|' + (fighting ? 2 : 1) + '|' + characterName + '|' + areaId;
+        }
+    }
+
+    /** BWE : ce joueur n'est pas en jeu. */
+    record PlayerNotLocated(String name) implements ChatResponse {
+        @Override
+        public String encode() {
+            return "BWE" + name;
+        }
+    }
+
     /** cMK : message reçu. Le canal général s'écrit sans symbole. */
     record ChatMessage(String channel, long speakerId, String speakerName, String text, String attachments)
             implements ChatResponse {

@@ -16,6 +16,10 @@ public sealed interface SpeakResult {
     record RecipientNotFound(String name) implements SpeakResult {
     }
 
+    /** Le destinataire est absent, ou invisible et pas ami de l'auteur : il ne reçoit rien. */
+    record RecipientUnreachable(String name) implements SpeakResult {
+    }
+
     /** Canal fermé à ce joueur : pas de groupe, pas de guilde, pas maître du jeu… */
     record Unavailable(String reason) implements SpeakResult {
     }

@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Collectors;
@@ -78,6 +79,12 @@ public final class JdbcMapRepository implements MapRepository {
     @Override
     public Optional<MapPlace> findPlace(int mapId) {
         return jdbc.query(PLACE_QUERY + "WHERE m.id = ?", JdbcMapRepository::toPlace, mapId).stream().findFirst();
+    }
+
+    @Override
+    public OptionalInt findAreaId(int mapId) {
+        return jdbc.queryForList("SELECT s.area_id FROM maps m JOIN sub_areas s ON s.id = m.sub_area_id WHERE m.id = ?",
+                Integer.class, mapId).stream().mapToInt(Integer::intValue).findFirst();
     }
 
     @Override

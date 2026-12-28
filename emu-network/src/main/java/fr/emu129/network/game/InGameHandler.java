@@ -141,6 +141,7 @@ final class InGameHandler {
     private final TaxCollectorHandler taxCollectors;
     private final SpouseHandler spouses;
     private final ConquestHandler conquest;
+    private final AvailabilityHandler availability;
     private final HouseHandler houses;
     private boolean inGame;
     private SessionPlayerConnection connection;
@@ -174,6 +175,7 @@ final class InGameHandler {
         this.houses = new HouseHandler(sink, useCases.houses(), useCases.guildHouses(), character);
         this.guilds = new GuildHandler(sink, useCases.guilds(), taxCollectors, useCases.guildParks(),
                 useCases.guildHouses(), character.id());
+        this.availability = new AvailabilityHandler(sink, useCases.availability(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -252,6 +254,9 @@ final class InGameHandler {
         switch (request) {
             case GameRequest.GameContextCreation creation -> createContext(creation.type());
             case GameRequest.MapInformation information -> describeMap();
+            case GameRequest.AwayToggle away -> availability.toggleAway();
+            case GameRequest.InvisibleToggle invisible -> availability.toggleInvisible();
+            case GameRequest.WhoIsRequest who -> availability.whoIs(who.name());
             case GameRequest.ChatMessage message -> speak(message);
             case GameRequest.ChannelSubscription subscription -> subscribe(subscription);
             case GameRequest.DiceRollRequest dice -> rollDice(dice);
@@ -939,9 +944,13 @@ final class InGameHandler {
                 : new SpeakCommand(character.id(), channel, message.text(), message.attachments());
         switch (useCases.speak().speak(command)) {
             case SpeakResult.Sent sent -> LOGGER.trace("{} listeners", sent.listeners());
-            case SpeakResult.Whispered whispered -> sink.send(new ChatResponse.ChatMessage(PRIVATE_ECHO,
-                    whispered.recipient().id().value(), whispered.recipient().name().value(),
-                    whispered.text().value(), whispered.attachments()));
+            case SpeakResult.Whispered whispered -> {
+                sink.send(new ChatResponse.ChatMessage(PRIVATE_ECHO,
+                        whispered.recipient().id().value(), whispered.recipient().name().value(),
+                        whispered.text().value(), whispered.attachments()));
+                availability.remindWhenAway();
+            }
+            case SpeakResult.RecipientUnreachable away -> availability.explainUnreachable(away.name());
             case SpeakResult.RecipientNotFound notFound -> sink.send(new ChatResponse.RecipientOffline(notFound.name()));
             case SpeakResult.Unavailable closed when channel == ChatChannel.ALIGNMENT -> allegiance.explainChannel();
             case SpeakResult result -> LOGGER.debug("Message of {} not sent: {}", character.name().value(), result);

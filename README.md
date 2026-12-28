@@ -202,6 +202,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `emu.jobs.forgemagic-rate` multiplie les chances des runes (1 par défaut). Une rune de signature
   inscrit « Modifié par » si la tentative réussit.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
+- `/away` : absent, on ne reçoit plus de messages privés et leur auteur l'apprend. `/invisible` : seuls les amis voient
+  le joueur connecté et peuvent lui écrire. `/whois Nom` (ou `*Pseudo`) et `/whoami` : compte, personnage et zone, la zone
+  pour soi et ses amis réciproques seulement. Ces états durent jusqu'à la déconnexion (`AvailabilityService`).
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
   à leur niveau et se rangent dans la première case libre de la barre ; monter un sort du niveau n au niveau

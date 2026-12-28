@@ -112,6 +112,13 @@ public sealed interface UseAction {
         }
     }
 
+    /** Donne aux clients la position de l'artisan de ce métier, où qu'il soit (runes de métier). */
+    record ShareCraftPosition(int jobId) implements UseAction {
+        public ShareCraftPosition {
+            checkPositive(jobId);
+        }
+    }
+
     /** Ramène dans sa maison (Potion de Foyer). */
     record ReturnHome() implements UseAction {
     }

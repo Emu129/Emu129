@@ -10,6 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
 
@@ -41,6 +42,7 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.SharedCraftPositions;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
@@ -239,8 +241,33 @@ class JointCraftServiceTest {
         assertThat(exchanges.isBusy(client.id())).isFalse();
     }
 
+    @Test
+    void aJobRuneGivesThePositionOfACrafterOutsideAWorkshop() {
+        SharedCraftPositions positions = new SharedCraftPositions();
+        crafts.sharePositionsWith(positions);
+        jobs.learn(crafter.id(), LUMBERJACK);
+        CharacterJob job = jobs.of(crafter.id()).find(LUMBERJACK).orElseThrow();
+        crafts.setPublic(crafter.id(), true);
+        exchanges.openCrafterBook(client.id());
+        crafts.showCrafters(client.id(), LUMBERJACK);
+        assertThat(clientConnection.received()).contains(listed(job, OptionalInt.empty(), false));
+
+        positions.share(crafter.id(), LUMBERJACK);
+
+        assertThat(clientConnection.received()).as("the open list follows")
+                .contains(listed(job, OptionalInt.of(MAP), false));
+        presence.remove(crafter.id());
+        crafts.refresh(crafter.id());
+        assertThat(positions.isShared(crafter.id(), LUMBERJACK)).as("until he leaves").isFalse();
+    }
+
+    /** Sans rune, un artisan ne donne sa position que depuis son atelier. */
     private GameNotification listed(CharacterJob job, boolean inWorkshop) {
-        return event(new JointCraftEvent.CrafterListed(presence.find(crafter.id()).orElseThrow().toActor(), job, MAP,
+        return listed(job, inWorkshop ? OptionalInt.of(MAP) : OptionalInt.empty(), inWorkshop);
+    }
+
+    private GameNotification listed(CharacterJob job, OptionalInt mapId, boolean inWorkshop) {
+        return event(new JointCraftEvent.CrafterListed(presence.find(crafter.id()).orElseThrow().toActor(), job, mapId,
                 inWorkshop));
     }
 

@@ -144,10 +144,13 @@ final class JointCraftHandler {
         return asCrafter ? Role.CRAFTER : Role.CLIENT;
     }
 
+    /** Sans carte, le client écrit « Pas dans un atelier » et n'offre pas de localiser l'artisan. */
+    private static final int NO_POSITION = 0;
+
     private static JointCraftResponse toListedCrafter(JointCraftEvent.CrafterListed listed) {
         PlayerCharacter crafter = listed.crafter().character();
         return new JointCraftResponse.CrafterListed(listed.job().jobId(), crafter.id().value(),
-                crafter.name().value(), listed.job().level(), listed.mapId(), listed.inWorkshop(),
+                crafter.name().value(), listed.job().level(), listed.mapId().orElse(NO_POSITION), listed.inWorkshop(),
                 crafter.breed().id(), crafter.gender().id(), InGameMapper.rgb(crafter.colors().primary()),
                 InGameMapper.rgb(crafter.colors().secondary()), InGameMapper.rgb(crafter.colors().tertiary()),
                 InGameMapper.toAccessories(listed.crafter().accessories()), listed.job().options().conditions(),

@@ -40,6 +40,7 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.SharedCraftPositions;
 import fr.emu129.application.service.world.Disguises;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
@@ -105,6 +106,7 @@ class ConsumablesTest {
     private static final int OTHER_CANDY = 8949;
     private static final int JOB_SCROLL = 695;
     private static final int JOB_MANUAL = 966;
+    private static final int JOB_RUNE = 7467;
     private static final int DISGUISE_POTION = 9050;
     private static final int HEALING_POTION = 9898;
     private static final int HIDING_POTION = 9869;
@@ -150,6 +152,7 @@ class ConsumablesTest {
                     consumable(CANDY, "Shigekax Pomme", 42, ItemEffect.fixed(811, 2), ItemEffect.fixed(176, 10)),
                     consumable(OTHER_CANDY, "Shigekax Banane", 42, ItemEffect.fixed(811, 5), ItemEffect.fixed(124, 20)),
                     consumable(JOB_SCROLL, "Parchemin de Bûcheron", 13), consumable(JOB_MANUAL, "Manuel", 25),
+                    consumable(JOB_RUNE, "Rune du Bûcheron", 88),
                     consumable(DISGUISE_POTION, "Potion de déguisement Sram", 14),
                     consumable(HIDING_POTION, "Potion de camouflage total", 14),
                     consumable(STATUE_POTION, "Potion de Tombeflage", 14),
@@ -167,6 +170,7 @@ class ConsumablesTest {
             .useActions(JOB_POTION, new UseAction.ForgetJob(LUMBERJACK))
             .useActions(FIREWORK, new UseAction.LaunchFirework(2900, 1))
             .useActions(JOB_SCROLL, new UseAction.GainJobExperience(LUMBERJACK, 30))
+            .useActions(JOB_RUNE, new UseAction.ShareCraftPosition(LUMBERJACK))
             .useActions(JOB_MANUAL, new UseAction.LearnJob(LUMBERJACK))
             .useActions(DISGUISE_POTION, new UseAction.Disguise(Breed.SRAM))
             .useActions(HIDING_POTION, new UseAction.Camouflage(Appearance.HIDDEN_GFX, Appearance.End.FIGHT))
@@ -286,6 +290,22 @@ class ConsumablesTest {
 
         assertThat(presence.find(other.id()).orElseThrow().appearance()).isEqualTo(Appearance.NORMAL);
         assertThat(quantityOf(REVEALING_POTION)).isEqualTo(1);
+    }
+
+    @Test
+    void aJobRuneSharesThePositionOfThoseWhoHaveTheJobOnce() {
+        SharedCraftPositions positions = new SharedCraftPositions();
+        consumables.shareCraftPositionsWith(positions);
+        Item rune = give(JOB_RUNE, 2);
+        InventoryResult useless = new InventoryResult.Refused(InventoryResult.Reason.USELESS);
+        assertThat(use(rune)).as("not his job").isEqualTo(useless);
+
+        jobs.learn(player.id(), LUMBERJACK);
+        assertThat(use(rune)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(positions.isShared(player.id(), LUMBERJACK)).isTrue();
+        assertThat(use(rune)).as("already shared").isEqualTo(useless);
+        assertThat(quantityOf(JOB_RUNE)).isEqualTo(1);
     }
 
     /** Le dessin que ce client donne en dernier au joueur. */

@@ -180,8 +180,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   ingrédients, dans les cases de l'artisan. Le client reçoit l'objet et paie en objets ou en kamas, dans tous les cas
   ou seulement en cas de réussite. Le client choisit
   combien d'objets il commande, chacun avec son paiement ; l'artisan signe en cochant une case, avec une de ses runes.
-  Le livre posé dans chaque atelier liste les artisans en mode public, avec leur niveau,
-  leur position et leurs conditions (payant, gratuit en cas d'échec, sans ressources, nombre minimal d'ingrédients).
+  Le livre posé dans chaque atelier liste les artisans en mode public, avec leur niveau et leurs conditions (payant,
+  gratuit en cas d'échec, sans ressources, nombre minimal d'ingrédients). Leur position n'y est que s'ils sont dans un atelier,
+  ou s'ils ont activé la rune de leur métier (V129), qui la donne partout jusqu'à la déconnexion.
 - Forgemagie à deux : le client confie un sac d'objets et de runes au forgemage, fixe son paiement et valide. L'artisan
   pose alors un objet et des runes de ce sac sur l'établi, les fusionne une fois ou à la suite, et peut signer avec ses
   runes. Tout reste au client, qui peut rouvrir son sac à tout moment ; le paiement est dû une seule fois, à la première

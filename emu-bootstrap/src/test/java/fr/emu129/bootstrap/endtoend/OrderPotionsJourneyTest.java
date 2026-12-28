@@ -8,7 +8,8 @@ import org.junit.jupiter.api.Test;
 class OrderPotionsJourneyTest extends QuestPlaythroughTest {
 
     private static final int IOP = 8;
-    private static final int FIELD = 7559;
+    /** Sans monstres : un groupe qui se promène attaquerait le joueur au milieu du parcours. */
+    private static final int FIELD = 287;
     private static final int BARREL_POTION = 9882;
     private static final String BARREL_GFX = "9902^";
     private static final int AGGRESSION_POTION = 9038;

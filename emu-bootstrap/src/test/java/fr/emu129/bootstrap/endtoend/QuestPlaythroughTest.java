@@ -183,17 +183,18 @@ abstract class QuestPlaythroughTest extends EndToEndTest {
         return groups;
     }
 
-    protected void attack(TestPlayer player, int room, int cell) throws Exception {
+    /** @return ce que le serveur a envoyé du début à la fin du combat, pour expliquer un butin qui manque */
+    protected List<String> attack(TestPlayer player, int room, int cell) throws Exception {
         int start = neighbourOf(layoutOf(room), cell);
         goTo(player, room, start);
         assertThat(walk(player, start, cell)).as("step to the monsters of room " + room).isTrue();
         player.client().send("GKK0");
         readUntilPrefix(player.client(), "GJK");
-        win(player);
+        return win(player);
     }
 
     /** Gagne dès la phase de placement : aucun monstre n'a le temps de jouer. */
-    protected static void win(TestPlayer player) throws Exception {
-        player.command("WIN");
+    protected static List<String> win(TestPlayer player) throws Exception {
+        return player.replyTo("WIN");
     }
 }

@@ -4,6 +4,8 @@ import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
+import java.time.Clock;
+
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -111,6 +113,25 @@ class ArchitectureTest {
     static final ArchRule PORTS_DO_NOT_KNOW_SERVICES = noClasses().that()
             .resideInAPackage("fr.emu129.application.port..")
             .should().dependOnClassesThat().resideInAPackage("fr.emu129.application.service..");
+
+    /** Le câblage du serveur de connexion et celui du serveur de jeu s'ignorent : chaque processus prendra le sien. */
+    @ArchTest
+    static final ArchRule LOGIN_WIRING_DOES_NOT_KNOW_GAME_SERVICES = noClasses().that()
+            .resideInAPackage("fr.emu129.bootstrap.config.login..")
+            .should().dependOnClassesThat(resideInAnyPackage("fr.emu129.application.service..",
+                    "fr.emu129.bootstrap.config.game..")
+                    .and(not(resideInAnyPackage("fr.emu129.application.service.account.."))));
+
+    @ArchTest
+    static final ArchRule GAME_WIRING_DOES_NOT_KNOW_THE_LOGIN_WIRING = noClasses().that()
+            .resideInAPackage("fr.emu129.bootstrap.config.game..")
+            .should().dependOnClassesThat().resideInAPackage("fr.emu129.bootstrap.config.login..");
+
+    /** Une seule horloge, injectée : les tests et chaque serveur peuvent la remplacer d'un coup. */
+    @ArchTest
+    static final ArchRule BOOTSTRAP_HAS_A_SINGLE_CLOCK = noClasses().that().resideInAPackage(BOOTSTRAP)
+            .and().doNotHaveSimpleName("ClockConfiguration")
+            .should().callMethod(Clock.class, "systemUTC");
 
     @ArchTest
     static final ArchRule NOTHING_DEPENDS_ON_BOOTSTRAP = noClasses().that().resideOutsideOfPackage(BOOTSTRAP)

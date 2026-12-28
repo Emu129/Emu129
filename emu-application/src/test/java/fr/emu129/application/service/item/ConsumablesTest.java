@@ -119,6 +119,9 @@ class ConsumablesTest {
     private static final int SURPRISE = 8335;
     private static final int BWAK_EGG = 1515;
     private static final int MOUNT_WHISTLE = 7799;
+    private static final int POINTS_SCROLL = 10001;
+    private static final int SPELL_POINTS_SCROLL = 10002;
+    private static final int PURSE = 10003;
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -183,7 +186,10 @@ class ConsumablesTest {
             .useActions(SURPRISE, new UseAction.GiveOneOf(Map.of(PET, 1)))
             .useActions(BWAK_EGG, new UseAction.HatchMonster(265, 20))
             .useActions(MOUNT_WHISTLE, new UseAction.CallMount())
-            .useActions(BOOK, new UseAction.ReadDocument(BOOK_DOCUMENT));
+            .useActions(BOOK, new UseAction.ReadDocument(BOOK_DOCUMENT))
+            .save(consumable(POINTS_SCROLL, "Parchemin de caractéristiques", 76, new ItemEffect(612, 5, 5)),
+                    consumable(SPELL_POINTS_SCROLL, "Parchemin de sorts", 76, new ItemEffect(613, 3, 3)),
+                    consumable(PURSE, "Bourse de kamas", 12, new ItemEffect(194, 250, 250)));
     private final Jobs jobs = new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence,
             inventories, 1);
     private final Boosts boosts = new Boosts(inventories);
@@ -746,5 +752,41 @@ class ConsumablesTest {
         assertThat(hatched).containsExactly(new SoulStone.Soul(265, 20));
         assertThat(riders).containsExactly(player.id());
         assertThat(quantityOf(MOUNT_WHISTLE)).as("the whistle is kept").isEqualTo(1);
+    }
+
+    @Test
+    void aScrollOfPointsGivesCharacteristicPointsToSpend() {
+        Item scroll = give(POINTS_SCROLL, 1);
+
+        assertThat(use(scroll)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(current().progress().characteristicPoints()).isEqualTo(5);
+        assertThat(current().progress().spellPoints()).isZero();
+        assertThat(characters.findById(player.id()).orElseThrow().progress().characteristicPoints()).isEqualTo(5);
+        assertThat(connection.received()).contains(new GameNotification.CharacteristicPointsGained(5));
+        assertThat(quantityOf(POINTS_SCROLL)).isZero();
+    }
+
+    @Test
+    void aScrollOfSpellPointsGivesPointsToSpendOnSpells() {
+        Item scroll = give(SPELL_POINTS_SCROLL, 2);
+
+        assertThat(use(scroll)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(current().progress().spellPoints()).isEqualTo(3);
+        assertThat(current().progress().characteristicPoints()).isZero();
+        assertThat(characters.findById(player.id()).orElseThrow().progress().spellPoints()).isEqualTo(3);
+        assertThat(connection.received()).contains(new GameNotification.SpellPointsGained(3));
+        assertThat(quantityOf(SPELL_POINTS_SCROLL)).isEqualTo(1);
+    }
+
+    @Test
+    void aPurseFillsThePocket() {
+        Item purse = give(PURSE, 1);
+
+        assertThat(use(purse)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(current().kamas().amount()).isEqualTo(250);
+        assertThat(quantityOf(PURSE)).isZero();
     }
 }

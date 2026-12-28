@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -179,6 +180,9 @@ class GameSessionTest {
     private static final GameMap NEXT_MAP = new GameMap(7412, "0711291819", "", 15, 17, MapCoordinates.UNKNOWN, "");
 
     private final RecordingSink sink = new RecordingSink();
+    private CreateCharacterResult creation = new CreateCharacterResult.AccountFull();
+    private DeleteCharacterResult deletion = new DeleteCharacterResult.NotFound();
+    private final List<Long> deletedIds = new ArrayList<>();
     private final AccountConnections connections = new AccountConnections();
     private final List<SpeakCommand> spoken = new ArrayList<>();
     private final List<CharacterId> left = new ArrayList<>();
@@ -244,8 +248,11 @@ class GameSessionTest {
         return new GameSession(target, new GameSettings(1, 1000, "Bienvenue !", "00ff00"), new GameUseCases(
                 ticket -> ticket.value().equals("good") ? Optional.of(ADMIN) : Optional.empty(),
                 accountId -> List.of(),
-                command -> new CreateCharacterResult.AccountFull(),
-                command -> new DeleteCharacterResult.NotFound(),
+                command -> creation,
+                command -> {
+                    deletedIds.add(command.characterId().value());
+                    return deletion;
+                },
                 (accountId, characterId) -> selectable.map(character -> new SelectedCharacter(character, inventory,
                         Characteristics.of(character, inventory.equipmentStats()), SPELLS)),
                 () -> new CharacterName("Random"),
@@ -1987,6 +1994,105 @@ class GameSessionTest {
         connection.notify(new GameNotification.DocumentOpened(
                 new ReadableDocument(61, "0802081743", OptionalInt.of(29))));
         assertThat(sink.last()).isEqualTo("dCK61_0802081743");
+    }
+
+    @Test
+    void aRefusedCreationSaysWhy() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+
+        Map<CreateCharacterResult, String> answers = new LinkedHashMap<>();
+        answers.put(new CreateCharacterResult.InvalidName(), "AAEa");
+        answers.put(new CreateCharacterResult.NameAlreadyTaken(), "AAEa");
+        answers.put(new CreateCharacterResult.AccountFull(), "AAEf");
+        answers.put(new CreateCharacterResult.InvalidAppearance(), "AAEF");
+        answers.put(new CreateCharacterResult.Vetoed("plugin"), "AAEF");
+        answers.forEach((result, answer) -> {
+            creation = result;
+            int before = sink.sent().size();
+            session.onMessage("AAname|1|0|-1|-1|-1");
+            assertThat(sink.sent().subList(before, sink.sent().size())).as(result.toString()).containsExactly(answer);
+        });
+    }
+
+    @Test
+    void aCreatedOrDeletedCharacterRefreshesTheList() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AL");
+        String list = sink.last();
+        assertThat(list).startsWith("ALK");
+
+        creation = new CreateCharacterResult.Created(CRA);
+        session.onMessage("AAname|1|0|-1|-1|-1");
+        assertThat(sink.sent()).endsWith("AAK", list);
+
+        deletion = new DeleteCharacterResult.Deleted();
+        int before = sink.sent().size();
+        session.onMessage("AD9|");
+        assertThat(sink.sent().subList(before, sink.sent().size())).containsExactly(list);
+
+        deletion = new DeleteCharacterResult.WrongSecretAnswer();
+        session.onMessage("AD9|wrong");
+        assertThat(sink.last()).isEqualTo("ADE");
+        assertThat(deletedIds).containsExactly(9L, 9L);
+    }
+
+    @Test
+    void anExchangeThatCannotOpenIsRefusedWithItsReason() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+
+        Map<String, String> refusals = new LinkedHashMap<>();
+        refusals.put("ER0|-7", "EREE");
+        refusals.put("ER0|99999999999", "EREE");
+        refusals.put("ER1|0", "EREE");
+        refusals.put("ER1|-4", "EREE");
+        refusals.put("ER1|6", "EREE");
+        refusals.put("ER1|5", "EREO");
+        refusals.put("ER2|-7", "EREE");
+        refusals.put("ER18|-7", "EREE");
+        refusals.put("ER8|-7", "EREE");
+        refusals.put("ER9|-7", "EREE");
+        refusals.put("ER17|-7", "EREE");
+        refusals.put("ER15|", "EREE");
+        refusals.put("ER12|12|44", "ERET");
+        refusals.forEach((request, refusal) -> {
+            int before = sink.sent().size();
+            session.onMessage(request);
+            assertThat(sink.sent().subList(before, sink.sent().size())).as(request).containsExactly(refusal);
+        });
+        assertThat(exchanges).as("an id out of range never reaches the shops").contains("barter with -7")
+                .noneMatch(call -> call.contains("99999999999"));
+    }
+
+    @Test
+    void aRefusedFightActionIsToldAndAnAcceptedOneStaysSilent() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        fightCalls.clear();
+
+        int before = sink.sent().size();
+        session.onMessage("GA90012");
+        session.onMessage("GA90612");
+        session.onMessage("GA303241");
+        assertThat(sink.sent()).as("nothing to add when the fight takes the action").hasSize(before);
+
+        for (String refused : List.of("GA3030", "GA9035;12")) {
+            before = sink.sent().size();
+            session.onMessage(refused);
+            assertThat(sink.sent().subList(before, sink.sent().size())).as(refused).containsExactly("GA;0");
+        }
+        assertThat(fightCalls).containsExactly("challenge 12", "aggress 12", "weapon on 241", "weapon on 0",
+                "join 5 12");
     }
 
     @Test

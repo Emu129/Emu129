@@ -19,7 +19,7 @@
     <!-- Tests de mutation (profil « mutation ») : part minimale de mutants tués, à ne faire que monter. -->
     <properties>
         <pitest.skip>false</pitest.skip>
-        <pitest.mutation-threshold>77</pitest.mutation-threshold>
-        <pitest.coverage-threshold>84</pitest.coverage-threshold>
+        <pitest.mutation-threshold>79</pitest.mutation-threshold>
+        <pitest.coverage-threshold>85</pitest.coverage-threshold>
     </properties>
 </project>

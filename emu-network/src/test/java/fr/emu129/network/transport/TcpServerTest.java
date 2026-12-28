@@ -1,0 +1,125 @@
+package fr.emu129.network.transport;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.protocol.outgoing.ChatResponse;
+import fr.emu129.protocol.outgoing.ServerMessage;
+
+/** Un vrai serveur TCP sur un port libre : il écoute, crée une session par connexion, répond, puis s'arrête. */
+class TcpServerTest {
+
+    private static final int TIMEOUT_SECONDS = 10;
+
+    private final BlockingQueue<String> events = new LinkedBlockingQueue<>();
+    private final TcpServer server = new TcpServer(
+            new TcpServerSettings("test", "127.0.0.1", 0, 1024, Duration.ofSeconds(30)), sink -> new ConnectionSession() {
+                @Override
+                public void onConnected() {
+                    events.add("connected");
+                    sink.send(text("HC"));
+                }
+
+                @Override
+                public void onMessage(String rawMessage) {
+                    events.add("message " + rawMessage);
+                    sink.send(text("echo " + rawMessage));
+                }
+
+                @Override
+                public void onDisconnected() {
+                    events.add("disconnected");
+                }
+            });
+
+    private static ServerMessage text(String value) {
+        return new ChatResponse.InfoMessage(value, "");
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop();
+    }
+
+    private String nextEvent() throws InterruptedException {
+        return events.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    }
+
+    /** Lit un message du serveur, terminé par l'octet nul. */
+    private static String read(InputStream input) throws IOException {
+        StringBuilder message = new StringBuilder();
+        for (int read = input.read(); read > 0; read = input.read()) {
+            message.append((char) read);
+        }
+        return message.toString();
+    }
+
+    @Test
+    void aStoppedServerHasNoPort() {
+        assertThat(server.isRunning()).isFalse();
+        assertThatThrownBy(server::boundPort).isInstanceOf(IllegalStateException.class)
+                .hasMessage("test server is not started");
+        server.stop();
+        assertThat(server.isRunning()).isFalse();
+    }
+
+    @Test
+    void eachConnectionGetsASessionThatReadsAndAnswers() throws Exception {
+        server.start();
+        int port = server.boundPort();
+        assertThat(server.isRunning()).isTrue();
+        assertThat(port).isPositive();
+        server.start();
+        assertThat(server.boundPort()).as("starting twice keeps the same socket").isEqualTo(port);
+
+        try (Socket client = new Socket()) {
+            client.connect(new InetSocketAddress("127.0.0.1", port), TIMEOUT_SECONDS * 1000);
+            client.setSoTimeout(TIMEOUT_SECONDS * 1000);
+
+            assertThat(nextEvent()).isEqualTo("connected");
+            assertThat(read(client.getInputStream())).isEqualTo(text("HC").encode());
+
+            client.getOutputStream().write("AV\n\0".getBytes(StandardCharsets.UTF_8));
+            client.getOutputStream().flush();
+
+            assertThat(nextEvent()).isEqualTo("message AV");
+            assertThat(read(client.getInputStream())).isEqualTo(text("echo AV").encode());
+        }
+        assertThat(nextEvent()).isEqualTo("disconnected");
+    }
+
+    @Test
+    void aStoppedServerRefusesConnectionsAndCanStartAgain() throws Exception {
+        server.start();
+        int port = server.boundPort();
+
+        server.stop();
+
+        assertThat(server.isRunning()).isFalse();
+        assertThatThrownBy(() -> {
+            try (Socket client = new Socket()) {
+                client.connect(new InetSocketAddress("127.0.0.1", port), 2000);
+            }
+        }).isInstanceOf(IOException.class);
+
+        server.start();
+        assertThat(server.isRunning()).isTrue();
+        try (Socket client = new Socket()) {
+            client.connect(new InetSocketAddress("127.0.0.1", server.boundPort()), TIMEOUT_SECONDS * 1000);
+            assertThat(nextEvent()).isEqualTo("connected");
+        }
+    }
+}

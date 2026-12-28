@@ -44,6 +44,7 @@ import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
@@ -718,5 +719,44 @@ class AdminConsoleServiceTest {
         assertThat(console.execute(admin.id(), "RENAME joueur Nouveau").lines()).extracting(ConsoleLine::text)
                 .containsExactly("Joueur est en combat : renomme-le après.");
         assertThat(characters.findById(player.id()).orElseThrow().name().value()).isEqualTo("Joueur");
+    }
+
+    private String only(String commandLine) {
+        return console.execute(admin.id(), commandLine).lines().stream().map(ConsoleLine::text)
+                .reduce((left, right) -> left + " / " + right).orElse("");
+    }
+
+    @Test
+    void theConsoleNeedsAPlayerInGame() {
+        assertThat(console.execute(new CharacterId(999), "WHO").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Entre en jeu avant d'utiliser la console.");
+    }
+
+    @Test
+    void anEmptyLineListsTheCommands() {
+        ConsoleReply help = console.execute(admin.id(), "   ");
+
+        assertThat(help.teleported()).isEmpty();
+        assertThat(help.lines()).hasSizeGreaterThan(20).extracting(ConsoleLine::text)
+                .anyMatch(line -> line.startsWith("TPPOS <x> <y> [zone] : "))
+                .anyMatch(line -> line.startsWith("ITEMSETOF <objet> [exemplaires] [MAX] [personnage] : "));
+    }
+
+    @Test
+    void aWronglyTypedCommandRecallsItsUsage() {
+        assertThat(only("TPPOS")).isEqualTo("Usage : TPPOS <x> <y> [zone]");
+        assertThat(only("TPPOS 4")).isEqualTo("Usage : TPPOS <x> <y> [zone]");
+        assertThat(only("TPPOS a b")).isEqualTo("Usage : TPPOS <x> <y> [zone]");
+        assertThat(only("ITEMSET"))
+                .isEqualTo("Usage : ITEMSET <numéro> [MAX] [personnage], ou ITEMSET <nom> pour chercher");
+        assertThat(only("ITEMSET panoplie inconnue")).isEqualTo("Aucune panoplie ne contient « panoplie inconnue ».");
+        assertThat(only("ITEMSETOF")).isEqualTo("Usage : ITEMSETOF <objet> [exemplaires 1 à 10] [MAX] [personnage]");
+        assertThat(only("ITEMSETOF abc")).isEqualTo("Usage : ITEMSETOF <objet> [exemplaires 1 à 10] [MAX] [personnage]");
+        assertThat(only("ITEMSETOF 2025 0")).isEqualTo("Usage : ITEMSETOF <objet> [exemplaires 1 à 10] [MAX] [personnage]");
+        assertThat(only("ITEMSETOF 2025 11"))
+                .isEqualTo("Usage : ITEMSETOF <objet> [exemplaires 1 à 10] [MAX] [personnage]");
+        assertThat(only("WIN maintenant")).isEqualTo("Usage : WIN");
+        assertThat(only("WIN")).isEqualTo("Tu n'es pas en combat.");
+        assertThat(only("GAGNER")).isEqualTo("Tu n'es pas en combat.");
     }
 }

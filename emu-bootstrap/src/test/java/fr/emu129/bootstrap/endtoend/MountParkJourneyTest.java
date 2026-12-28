@@ -88,6 +88,7 @@ class MountParkJourneyTest extends EndToEndTest {
 
             breeder.client().send("Rp" + (-1_000_000 - mount));
             assertThat(readUntilPrefix(breeder.client(), "Rd")).startsWith("Rd" + mount + ':');
+            breeder.command("EMOTE 10");
             breeder.client().send("eU10");
             assertThat(readUntilPrefix(visitor.client(), "GA0;1;-")).startsWith("GA0;1;" + (-1_000_000 - mount) + ";a");
         }

@@ -202,6 +202,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `emu.jobs.forgemagic-rate` multiplie les chances des runes (1 par défaut). Une rune de signature
   inscrit « Modifié par » si la tentative réussit.
 - Amis et ennemis (par compte), attitudes, smileys, changement d'orientation.
+- **Attitudes à apprendre** (table `character_emotes`, V41 de la sauvegarde) : un nouveau personnage ne sait que
+  s'asseoir ; ceux d'avant gardent leurs vingt attitudes. Les autres viennent des socles rouges des grottes
+  (`emote_plinths`), des parchemins « Vent de panique » et « Pointer du doigt », de PNJ (`dialog_question_emotes` :
+  Grizmine et l'écureuil clairvoyant, Don Rouann entre minuit et une heure, le Capitaine Igloute), du niveau 100 pour
+  l'aura de puissance, ou d'objets portés, tant qu'on les porte (`gear_emotes` : flûte, Champion, Vampyre). Des objets
+  portés affichent aussi leur titre, devant celui que l'on a choisi (`gear_titles`).
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
   à leur niveau et se rangent dans la première case libre de la barre ; monter un sort du niveau n au niveau
@@ -527,6 +533,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `ACHIEVEMENT <numéro> [personnage]` / `ACHIEVEMENT <mots du nom>` | lui donner un succès (la récompense reste à réclamer) / chercher un succès, ex. `ACHIEVEMENT niveau 100` |
 | `UNACHIEVEMENT <numéro> [personnage]` | lui retirer un succès, qu'il peut refaire |
 | `UNMERCHANT <personnage>` | fermer l'étal d'un personnage en mode marchand ; ses objets et ses gains l'attendent |
+| `EMOTE <numéro> [personnage]` | apprendre une attitude à un personnage (toi par défaut), de 2 à 23 (fichier lang `emotes`) |
 | `RENAME [personnage] <nouveau nom>` | renommer un personnage (toi par défaut), en jeu ou non, pas pendant un combat. Le nom est libre, ex. `RENAME [Admin]Bou-Tal` : 2 à 20 caractères, sans espace ni `; \| , * < > " ' & ~ % # : ^ \` ; un nom qui suit les règles du jeu est mis en forme comme à la création. En jeu, le client du joueur recharge aussitôt son personnage (comme à la sélection) : le nouveau nom s'affiche partout |
 
 - Titres : ceux que le serveur propose sont ceux de `lang/text/titles_fr.txt`, que le client affiche aussi. Pour en

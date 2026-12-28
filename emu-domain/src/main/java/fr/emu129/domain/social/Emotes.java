@@ -15,6 +15,9 @@ public record Emotes(long mask) {
     public static final int POWER_AURA = 22;
     public static final int POWER_AURA_LEVEL = 100;
 
+    /** Dernière attitude du client 1.29.1 : l'aura vampyrique. */
+    public static final int LAST_OF_CLIENT = 23;
+
     private static final int MAX_EMOTE = 64;
 
     public static boolean exists(int emoteId) {

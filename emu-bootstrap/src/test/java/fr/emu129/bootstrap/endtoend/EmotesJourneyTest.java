@@ -110,8 +110,8 @@ class EmotesJourneyTest extends QuestPlaythroughTest {
                     + "AND template_id = ?", Long.class, Long.valueOf(player.id()), PANIC_SCROLL);
             player.client().send("OU" + scroll);
             assertThat(player.readThrough("eA")).contains("eL129|0", "eA8");
-            player.client().send("OU" + scroll);
-            player.readThrough("OUE");
+            player.client().send("OU" + scroll, "BD");
+            assertThat(player.readThrough("BD")).noneMatch(message -> message.startsWith("eA"));
             assertThat(carried(player, PANIC_SCROLL)).as("the second one is of no use").isEqualTo(1);
 
             player.level(100);

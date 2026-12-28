@@ -15,6 +15,7 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryDungeonRepository;
+import fr.emu129.application.fake.InMemoryEmoteRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
@@ -76,6 +77,7 @@ import fr.emu129.domain.character.Title;
 import fr.emu129.domain.character.TitleTemplate;
 import fr.emu129.application.fake.InMemoryTitleRepository;
 import fr.emu129.application.service.character.Titles;
+import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.domain.character.BaseCharacteristics;
 import fr.emu129.domain.character.Characteristic;
 
@@ -104,6 +106,7 @@ class AdminConsoleServiceTest {
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events,
             characters, new MapPosition(START_MAP, 311), titleRepository::worn,
             character -> Optional.empty());
+    private final KnownEmotes emotes = new KnownEmotes(presence, new InMemoryEmoteRepository(), inventories, List.of());
     private final Titles titles = new Titles(() -> List.of(new TitleTemplate(1, "Goule de %1", 0xFFFFFF, 0),
             new TitleTemplate(2, "Vampyre", 0xFFFFFF, 0), new TitleTemplate(8, "Pourfendeur de Bworker", 0xFFFFFF, 0),
             new TitleTemplate(60, "Tueur de %1", 0xFFFFFF, TitleTemplate.MONSTER_PARAMETER)),
@@ -135,7 +138,7 @@ class AdminConsoleServiceTest {
             Optional.of(new PlayerCommands(presence, new TeleportService(presence, maps, characters, events))),
             Optional.of(new CharacterCommands(progressions, spellbooks, combatData, presence)),
             Optional.of(new WorldEditCommands(maps, teleporters)),
-            Optional.of(new IdentityCommands(titles, progressions)));
+            Optional.of(new IdentityCommands(titles, progressions, emotes)));
     private final RecordingConnection adminConnection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter admin;
@@ -625,6 +628,15 @@ class AdminConsoleServiceTest {
                 .containsExactly("Titres de Joueur :", "2 : Vampyre", "8 : Pourfendeur de Bworker (porté)");
         assertThat(console.execute(admin.id(), "TITLES").lines()).extracting(ConsoleLine::text)
                 .containsExactly("Gardien n'a aucun titre.");
+    }
+
+    @Test
+    void emoteTeachesAnEmoteOfTheClient() {
+        assertThat(console.execute(admin.id(), "EMOTE 10 joueur").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Joueur connaît l'attitude 10.");
+        assertThat(emotes.of(player.id()).knows(10)).isTrue();
+        assertThat(console.execute(admin.id(), "EMOTE 24").lines()).extracting(ConsoleLine::text)
+                .containsExactly("Usage : EMOTE <numéro de 2 à 23> [personnage]");
     }
 
     @Test

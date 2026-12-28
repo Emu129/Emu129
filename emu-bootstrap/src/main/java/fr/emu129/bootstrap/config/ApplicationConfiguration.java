@@ -528,14 +528,15 @@ class ApplicationConfiguration {
                                             MountService mounts, Jobs jobs, Quests quests, GuildService guilds,
                                             GuildAdministration guildAdministration, Allegiances allegiances,
                                             Achievements achievements, MerchantService merchants,
-                                            MerchantRepository stands, SoulArena souls, ConquestService conquest) {
+                                            MerchantRepository stands, SoulArena souls, ConquestService conquest,
+                                            KnownEmotes emotes) {
         AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives, energies), Optional.of(fights),
                 Optional.of(dungeons), Optional.of(new PlayerCommands(presence, teleport)),
                 Optional.of(new CharacterCommands(progressions, spellbooks, combat, presence)),
                 Optional.of(new WorldEditCommands(maps, teleporters)),
-                Optional.of(new IdentityCommands(titles, progressions)),
+                Optional.of(new IdentityCommands(titles, progressions, emotes)),
                 Optional.of(new MountCommands(mounts, progressions)),
                 Optional.of(new JobCommands(jobs, progressions)),
                 Optional.of(new QuestCommands(quests, progressions)),

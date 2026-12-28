@@ -402,7 +402,7 @@ class WorldQuestsTest extends QuestPlaythroughTest {
     void eachBreedHasItsOwnQuests() throws Exception {
         List<Integer> breeds = world.queryForList("SELECT DISTINCT breed_id FROM npc_quest_greetings "
                 + "WHERE breed_id IS NOT NULL AND quest_id < " + FIRST_INCARNAM_QUEST, Integer.class);
-        assertThat(breeds).hasSize(11);
+        assertThat(breeds).hasSize(12);
         Map<Integer, Set<Integer>> unfinished = new HashMap<>();
         for (int breed : breeds) {
             try (TestPlayer player = newPlayer("Classe" + (char) ('a' + breed), breed)) {

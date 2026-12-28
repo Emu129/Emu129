@@ -419,6 +419,9 @@ public final class GameMessageParser {
     /** ER type|cible, parfois suivi d'une cellule, ou de la compétence d'un atelier. */
     private static ClientMessage parseExchangeRequest(String raw, String body) {
         String[] fields = body.split("\\|");
+        if (fields.length == 0) {
+            return new ClientMessage.Malformed(raw, "expected type|target");
+        }
         if (fields[0].equals(String.valueOf(GameRequest.ExchangeRequest.OWN_SHOP))) {
             return new GameRequest.ExchangeRequest(GameRequest.ExchangeRequest.OWN_SHOP, 0);
         }
@@ -541,7 +544,7 @@ public final class GameMessageParser {
         if (fields.length < 2) {
             return new ClientMessage.Malformed(raw, "expected item|quantity");
         }
-        Optional<Long> item = Numbers.parseLong(fields[0]);
+        Optional<Long> item = Numbers.parseLong(fields[0]).filter(id -> id > 0);
         Optional<Integer> quantity = Numbers.parseInt(fields[1]);
         if (body.charAt(1) == '+' && fields.length > 2) {
             Optional<Long> price = Numbers.parseLong(fields[2]);

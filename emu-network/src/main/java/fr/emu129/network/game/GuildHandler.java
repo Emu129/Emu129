@@ -44,13 +44,17 @@ final class GuildHandler {
         this.characterId = Objects.requireNonNull(characterId, "characterId");
     }
 
-    /** Sa guilde et les noms de ses rangs, que le client oublie à chaque sélection de personnage. */
+    /**
+     * Sa guilde, les noms de ses rangs et ses informations, que le client oublie à chaque sélection de personnage. Sans
+     * elles, il cache les réglages de la maison de guilde tant que la fenêtre de la guilde n'a pas été ouverte.
+     */
     void welcome() {
         guilds.guildOf(characterId).ifPresent(sheet -> {
             Guild guild = sheet.guild();
             GuildMapper.toMessages(new GuildEvent.MembershipShown(guild.identity(), sheet.member().rights()))
                     .forEach(sink::send);
             GuildMapper.toMessages(new GuildEvent.RanksRenamed(guild.rankNames())).forEach(sink::send);
+            sink.send(GuildMapper.toGeneral(sheet));
         });
     }
 

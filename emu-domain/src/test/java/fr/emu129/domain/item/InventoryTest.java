@@ -188,6 +188,33 @@ class InventoryTest {
     }
 
     @Test
+    void aTwoHandedWeaponAndAShieldAreNeverWornTogether() {
+        ItemTemplate shield = new ItemTemplate(90, "Bouclier", 82, ItemSuperType.SHIELD, 1, 1, 0, List.of());
+        ItemTemplate bow = new ItemTemplate(91, "Arc", 2, ItemSuperType.WEAPON, 1, 1, 0, List.of()).heldInTwoHands();
+        InventoryChange.Moved shieldInBag = new InventoryChange.Moved(new ItemId(1), Optional.empty());
+
+        Inventory shielded = new Inventory(List.of(item(1, shield, 1, EquipmentSlot.SHIELD, List.of()),
+                item(2, SWORD, 1, EquipmentSlot.WEAPON, List.of()), item(3, bow, 1, null, List.of())));
+        assertThat(shielded.move(new ItemId(3), Optional.of(EquipmentSlot.WEAPON), LEVEL_10)).isEqualTo(
+                new Inventory.MoveResult.Moved(List.of(new InventoryChange.Moved(new ItemId(2), Optional.empty()),
+                        shieldInBag, new InventoryChange.Moved(new ItemId(3), Optional.of(EquipmentSlot.WEAPON))),
+                        shielded.find(new ItemId(1))));
+
+        Inventory archer = new Inventory(List.of(item(1, shield, 1, null, List.of()),
+                item(3, bow, 1, EquipmentSlot.WEAPON, List.of())));
+        assertThat(archer.move(new ItemId(1), Optional.of(EquipmentSlot.SHIELD), LEVEL_10)).isEqualTo(
+                new Inventory.MoveResult.Moved(List.of(new InventoryChange.Moved(new ItemId(3), Optional.empty()),
+                        new InventoryChange.Moved(new ItemId(1), Optional.of(EquipmentSlot.SHIELD))),
+                        archer.find(new ItemId(3))));
+
+        Inventory fencer = new Inventory(List.of(item(1, shield, 1, null, List.of()),
+                item(2, SWORD, 1, EquipmentSlot.WEAPON, List.of())));
+        assertThat(fencer.move(new ItemId(1), Optional.of(EquipmentSlot.SHIELD), LEVEL_10)).as("one hand left")
+                .isEqualTo(new Inventory.MoveResult.Moved(List.of(
+                        new InventoryChange.Moved(new ItemId(1), Optional.of(EquipmentSlot.SHIELD)))));
+    }
+
+    @Test
     void theWornItemGoesBackToTheBagFirst() {
         Inventory inventory = new Inventory(List.of(item(1, SWORD, 1, EquipmentSlot.WEAPON, List.of()),
                 item(2, SWORD, 1, null, List.of(ItemEffect.fixed(111, 1)))));

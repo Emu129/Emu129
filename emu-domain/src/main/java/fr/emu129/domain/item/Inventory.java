@@ -10,6 +10,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.emu129.domain.character.Level;
 
@@ -186,8 +187,10 @@ public final class Inventory {
             return new MoveResult.Moved(List.of());
         }
         Optional<Item> replaced = equippedIn(slot);
+        Optional<Item> released = releasedFor(item.template(), slot);
         if (!item.template().conditions().isMetBy(subject(wearer, worn -> !worn.id().equals(id)
-                && replaced.map(occupant -> !occupant.id().equals(worn.id())).orElse(true)))) {
+                && Stream.concat(replaced.stream(), released.stream())
+                        .noneMatch(left -> left.id().equals(worn.id()))))) {
             return new MoveResult.Refused(MoveResult.Reason.CONDITIONS_NOT_MET);
         }
         // Comme un Dofus, un objet de panoplie ne se porte qu'une fois (deux anneaux identiques…).
@@ -203,13 +206,23 @@ public final class Inventory {
         }
         List<InventoryChange> changes = new ArrayList<>();
         occupant.ifPresent(worn -> changes.addAll(unequip(worn)));
+        released.ifPresent(worn -> changes.addAll(after(changes).unequip(worn)));
         if (item.quantity() > 1) {
             changes.add(new InventoryChange.QuantityChanged(item.id(), item.quantity() - 1));
             changes.add(new InventoryChange.Created(new ItemDraft(item.template(), 1, target, item.effects())));
         } else {
             changes.add(new InventoryChange.Moved(item.id(), target));
         }
-        return new MoveResult.Moved(changes);
+        return new MoveResult.Moved(changes, released);
+    }
+
+    /** Ce qu'il doit lâcher pour porter cet objet : son bouclier pour une arme à deux mains, ou l'inverse. */
+    private Optional<Item> releasedFor(ItemTemplate template, EquipmentSlot slot) {
+        return switch (slot) {
+            case WEAPON -> template.twoHanded() ? equippedIn(EquipmentSlot.SHIELD) : Optional.empty();
+            case SHIELD -> equippedIn(EquipmentSlot.WEAPON).filter(weapon -> weapon.template().twoHanded());
+            default -> Optional.empty();
+        };
     }
 
     /** Le personnage remplit-il les conditions de ce modèle, avec tout ce qu'il porte ? Pour utiliser un objet. */
@@ -431,9 +444,15 @@ public final class Inventory {
     /** Résultat d'un déplacement d'objet. */
     public sealed interface MoveResult {
 
-        record Moved(List<InventoryChange> changes) implements MoveResult {
+        /** @param released ce qu'il a dû lâcher en plus de ce que l'objet remplace, faute de mains */
+        record Moved(List<InventoryChange> changes, Optional<Item> released) implements MoveResult {
             public Moved {
                 changes = List.copyOf(changes);
+                Objects.requireNonNull(released, "released");
+            }
+
+            public Moved(List<InventoryChange> changes) {
+                this(changes, Optional.empty());
             }
         }
 

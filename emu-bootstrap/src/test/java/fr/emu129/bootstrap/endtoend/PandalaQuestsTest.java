@@ -17,6 +17,14 @@ class PandalaQuestsTest extends QuestPlaythroughTest {
     private static final int SHIELD_MASTER = 654;
     private static final int LENALD = 633;
     private static final int DARK_VLAD = 673;
+    private static final int CAPTAIN_BANWANA = 668;
+    private static final int LILY = 134;
+    private static final int WANALD = 640;
+    private static final int FECA_MASTER = 79;
+    private static final int IOP_MASTER = 38;
+    private static final int IOP_TRAINER = 434;
+    private static final int WALLY = 447;
+    private static final int LANSEUFT = 88;
     private static final int PLUMAWA = 635;
     private static final int SHAMAN = 623;
     private static final int PYRITE = 624;
@@ -170,15 +178,54 @@ class PandalaQuestsTest extends QuestPlaythroughTest {
             answer(player, 2826, 2439, 2827);
             answer(player, 2827, 2440, 2828);
             fightFrom(player, 2828, 2406, true);
-            talk(player, LENALD, 2571);
+            talk(player, LENALD, 2560);
             assertFinished(player, 100);
+        }
+    }
+
+    @Test
+    void theLenaldsTellWhereTheCursedForestLies() throws Exception {
+        try (TestPlayer player = newPlayer("Conteuse", IOP)) {
+            finish(player, 100);
+            talk(player, LENALD, 2560);
+            answer(player, 2560, 2197, 2561);
+            leave(player, 2561, 2203);
+            talk(player, CAPTAIN_BANWANA, 2739);
+            talk(player, LILY, 460);
+            talk(player, WANALD, 2562);
+            answer(player, 2562, 2198, 2563);
+            answer(player, 2563, 2199, 2564);
+            leave(player, 2564, 2200);
+
+            talk(player, FECA_MASTER, 121);
+            talk(player, IOP_TRAINER, 1771);
+            talk(player, IOP_MASTER, 2594);
+            answer(player, 2594, 2343, 2727);
+            leave(player, 2727, 2344);
+            talk(player, IOP_TRAINER, 2797);
+            answer(player, 2797, 2412, 2750);
+            answer(player, 2750, 2370, 2777);
+            fightFrom(player, 2777, 2397, true);
+            talk(player, IOP_TRAINER, 1771);
+
+            talk(player, WALLY, 2733);
+            answer(player, 2733, 2355, 2734);
+            answer(player, 2734, 2356, 2735);
+            leave(player, 2735, 2357);
+            assertThat(carried(player, 7179)).as("book of the cursed forest").isEqualTo(1);
+            talk(player, LANSEUFT, 243);
+            answer(player, 243, 2408, 2776);
+            player.client().send("DR2776|2393");
+            assertThat(readUntilPrefix(player.client(), "GDM|")).startsWith("GDM|624|");
+            assertFinished(player, 106);
+            talk(player, DARK_VLAD, 2778);
         }
     }
 
     @Test
     void theDarkVladTellsTheColourOfHisDofus() throws Exception {
         try (TestPlayer player = newPlayer("Emeraude", IOP)) {
-            finish(player, 100);
+            finish(player, 106);
             talk(player, LENALD, 2571);
             answer(player, 2571, 2207, 2572);
             answer(player, 2572, 2208, 2573);

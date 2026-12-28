@@ -359,6 +359,14 @@ class GameMessageParserTest {
     }
 
     @Test
+    void parsesHuntMessages() {
+        assertThat(parser.parse("Ghr")).isEqualTo(GameRequest.HuntRequest.SEARCH);
+        assertThat(parser.parse("Ghu")).isEqualTo(GameRequest.HuntRequest.CANCEL);
+        assertThat(parser.parse("GhA")).isEqualTo(GameRequest.HuntRequest.ACCEPT);
+        assertThat(parser.parse("Ghx")).isInstanceOf(ClientMessage.Malformed.class);
+    }
+
+    @Test
     void parsesConquestMessages() {
         assertThat(parser.parse("CB")).isEqualTo(new GameRequest.ConquestRequest.BonusQuery());
         assertThat(parser.parse("Cb")).isEqualTo(new GameRequest.ConquestRequest.BalanceQuery());

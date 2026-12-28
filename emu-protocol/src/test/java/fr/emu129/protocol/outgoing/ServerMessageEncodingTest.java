@@ -218,8 +218,8 @@ class ServerMessageEncodingTest {
                 .isEqualTo("1~1,12,3,1600,2,1");
         assertThat(new InGameResponse.AggressionEnded(5000, 3, 7, List.of(
                 new InGameResponse.AggressionEnded.Line(true, 7, "Bou-Tal", 12, false, 500, 620, 1500, 120, 2, 0, -1,
-                        100, 150, 200, 80, true, 1))).encode())
-                .isEqualTo("GE5000;0;3|7|1|2;7;Bou-Tal;12;0;500;620;1500;120;2;0;-1;;0;100;150;200;0;80;1;1;1|");
+                        "10275~2", 2000, 100, 150, 200, 50, 80, true, 1))).encode())
+                .isEqualTo("GE5000;0;3|7|1|2;7;Bou-Tal;12;0;500;620;1500;120;2;0;-1;10275~2;2000;100;150;200;50;80;1;1;1|");
     }
 
     @Test

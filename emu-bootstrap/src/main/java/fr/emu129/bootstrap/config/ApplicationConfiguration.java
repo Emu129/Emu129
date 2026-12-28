@@ -34,6 +34,7 @@ import fr.emu129.application.port.out.GameTicketStore;
 import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.HouseChestRepository;
 import fr.emu129.application.port.out.HouseRepository;
+import fr.emu129.application.port.out.HuntRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemShortcutRepository;
@@ -84,6 +85,7 @@ import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ConquestCommands;
 import fr.emu129.application.service.admin.ForgeCommands;
 import fr.emu129.application.service.admin.GuildCommands;
+import fr.emu129.application.service.admin.HuntCommands;
 import fr.emu129.application.service.admin.IdentityCommands;
 import fr.emu129.application.service.admin.JobCommands;
 import fr.emu129.application.service.admin.MapCommands;
@@ -146,6 +148,7 @@ import fr.emu129.application.service.house.GuildHouseService;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.house.HouseRest;
 import fr.emu129.application.service.house.HouseService;
+import fr.emu129.application.service.hunt.HuntService;
 import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.EquipmentSetsService;
@@ -387,6 +390,20 @@ class ApplicationConfiguration {
         return new Dominion(prisms, territories, Clock.systemUTC());
     }
 
+    /** Les traques : contrats, parchemins de recherche, et ce que rapporte l'agression qui les règle. */
+    @Bean
+    HuntService huntService(PresenceRegistry presence, MapRepository maps, Allegiances allegiances, HuntRepository hunts,
+                            ItemTemplateRepository templates, Inventories inventories, Gifts gifts,
+                            Progressions progressions, FightScheduler scheduler, FightService fights,
+                            Consumables consumables, TalkToNpcService dialogs) {
+        HuntService created = new HuntService(presence, maps, allegiances, hunts, templates, inventories, gifts,
+                progressions, scheduler, Clock.systemUTC(), randoms.forUser(HuntService.class));
+        fights.settleHuntsWith(created);
+        consumables.huntWith(created);
+        dialogs.huntWith(created::hire);
+        return created;
+    }
+
     /** La conquête de territoire, et tout ce qu'elle change : combats, récoltes, passages, gardiens et objets. */
     @Bean
     ConquestService conquestService(PresenceRegistry presence, MapRepository maps, Dominion dominion,
@@ -487,7 +504,8 @@ class ApplicationConfiguration {
                                             MountService mounts, Jobs jobs, Quests quests, GuildService guilds,
                                             GuildAdministration guildAdministration, Allegiances allegiances,
                                             Achievements achievements, MerchantService merchants,
-                                            MerchantRepository stands, SoulArena souls, ConquestService conquest) {
+                                            MerchantRepository stands, SoulArena souls, ConquestService conquest,
+                                            HuntService hunts) {
         AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives, energies), Optional.of(fights),
@@ -503,6 +521,7 @@ class ApplicationConfiguration {
         console.register(new GuildCommands(guilds, guildAdministration, progressions));
         console.register(new AchievementCommands(achievements, progressions));
         console.register(new ConquestCommands(conquest));
+        console.register(new HuntCommands(hunts, progressions));
         console.register(souls);
         console.register(new MerchantCommands(merchants, stands, progressions));
         return console;

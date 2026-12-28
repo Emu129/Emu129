@@ -127,6 +127,10 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Le PNJ donne au joueur un contrat de traque, s'il y a une cible ; le dialogue continue avec l'effet suivant. */
+    record StartHunt() implements Gift {
+    }
+
     /** Le joueur peut de nouveau répartir ses points ; le dialogue continue avec l'effet suivant. */
     record Reset(Kind kind) implements Gift {
 

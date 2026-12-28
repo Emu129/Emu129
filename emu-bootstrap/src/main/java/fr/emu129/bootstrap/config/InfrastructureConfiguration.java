@@ -43,6 +43,7 @@ import fr.emu129.infrastructure.persistence.JdbcExperienceRepository;
 import fr.emu129.infrastructure.persistence.JdbcGuildRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseChestRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseRepository;
+import fr.emu129.infrastructure.persistence.JdbcHuntRepository;
 import fr.emu129.infrastructure.persistence.JdbcInteractiveObjectRepository;
 import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemShortcutRepository;
@@ -300,6 +301,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcPrismRepository prismRepository(JdbcClient jdbc) {
         return new JdbcPrismRepository(jdbc);
+    }
+
+    @Bean
+    JdbcHuntRepository huntRepository(JdbcClient jdbc) {
+        return new JdbcHuntRepository(jdbc);
     }
 
     @Bean

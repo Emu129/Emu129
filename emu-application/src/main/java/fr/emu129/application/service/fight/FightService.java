@@ -35,6 +35,7 @@ import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.conquest.ZoneBonus;
 import fr.emu129.application.service.guild.GuildExperience;
+import fr.emu129.application.service.hunt.HuntSpoils;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.MountHunt;
@@ -267,6 +268,11 @@ public final class FightService implements FightUseCase {
     /** La zone du combat change ce que gagne chaque vainqueur, selon le camp qui la tient. */
     public void enrichWith(ZoneBonus bonus) {
         spoils.enrichWith(bonus);
+    }
+
+    /** Une agression règle les contrats de traque entre les deux équipes. */
+    public void settleHuntsWith(HuntSpoils hunts) {
+        spoils.settleHuntsWith(hunts);
     }
 
     /** @param sameParty le meneur d'une équipe et celui qui veut le rejoindre sont-ils du même groupe ? */
@@ -1341,6 +1347,7 @@ public final class FightService implements FightUseCase {
         }
         Map<Long, GameNotification.HonourResult> honours = Map.of();
         if (fight.type() == FightType.AGGRESSION) {
+            rewards = spoils.settleHunts(running, winner);
             running.extraEnergyLoss(honour.extraEnergyLoss(running, winner));
             honours = honour.share(running, winner);
         }
@@ -1348,10 +1355,11 @@ public final class FightService implements FightUseCase {
             honours = prismSieges.share(running, winner);
         }
         Map<Long, GameNotification.HonourResult> shown = honours;
+        Map<Long, FightRewards.Reward> shared = rewards;
         List<GameNotification.FightResult> results = fight.fighters().stream()
                 .filter(fighter -> !fight.isSummon(fighter.id()))
                 .map(fighter -> spoils.result(fighter, fighter.team() == winner,
-                        rewards.getOrDefault(fighter.id(), FightRewards.Reward.NONE),
+                        shared.getOrDefault(fighter.id(), FightRewards.Reward.NONE),
                         Optional.ofNullable(shown.get(fighter.id()))))
                 .toList();
         notifyPlayers(running, new GameNotification.FightEnded(

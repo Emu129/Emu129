@@ -613,6 +613,16 @@ public sealed interface GameRequest extends ClientMessage {
         }
     }
 
+    /** Traques. */
+    enum HuntRequest implements GameRequest {
+        /** Ghr : il cherche une cible. */
+        SEARCH,
+        /** Ghu : il ne cherche plus. */
+        CANCEL,
+        /** GhA : il accepte la cible trouvée. */
+        ACCEPT
+    }
+
     /** Conquête de territoire. */
     sealed interface ConquestRequest extends GameRequest {
 

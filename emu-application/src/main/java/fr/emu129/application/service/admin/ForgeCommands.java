@@ -28,8 +28,8 @@ import fr.emu129.domain.job.Forgemagic;
 /**
  * Forgemagie des maîtres du jeu sur un objet porté (toi par défaut, sinon par son nom), réussie à coup sûr :
  * <ul>
- *   <li>FM &lt;emplacement&gt; &lt;élément&gt; [1|25|50] : les dégâts neutres de l'arme deviennent ceux de l'élément,
- *   comme avec une potion de ce niveau (50 par défaut : 85 % des dégâts gardés) ;</li>
+ *   <li>FM &lt;emplacement&gt; &lt;élément&gt; [1|25|50] : les dégâts et les vols de vie neutres de l'arme deviennent ceux
+ *   de l'élément, comme avec une potion de ce niveau (50 par défaut : 85 % des dégâts gardés) ;</li>
  *   <li>FM &lt;emplacement&gt; &lt;caractéristique&gt; &lt;points&gt; : ajoute des points à une caractéristique,
  *   au-delà du maximum de l'objet s'il le faut (exotique ou « over »). Le malus contraire baisse d'abord.</li>
  * </ul>
@@ -165,8 +165,8 @@ public final class ForgeCommands implements ConsoleCommands {
             return error("Usage : FM ARME <TERRE|FEU|EAU|AIR> [1|25|50] [personnage]");
         }
         ForgePotion potion = new ForgePotion(0, ELEMENTS.get(element), level);
-        return onWornItem(admin, slot, rest, (owner, item) -> Forgemagic.withPotion(item.effects(), potion)
-                .map(effects -> new Forged(effects, "dégâts neutres passés " + element.toLowerCase(Locale.ROOT)
+        return onWornItem(admin, slot, rest, (owner, item) -> Forgemagic.withElement(item.effects(), potion)
+                .map(effects -> new Forged(effects, "effets neutres passés " + element.toLowerCase(Locale.ROOT)
                         + " (" + potion.keptDamagePercent() + " % gardés)")));
     }
 
@@ -185,7 +185,7 @@ public final class ForgeCommands implements ConsoleCommands {
         }
         Optional<Forged> forged = forge.apply(owner, item.get());
         if (forged.isEmpty()) {
-            return error(item.get().template().name() + " n'a pas de dégâts neutres à changer.");
+            return error(item.get().template().name() + " n'a ni dégâts ni vol de vie neutres à changer.");
         }
         inventories.apply(target.get().id(), inventory,
                 List.of(new InventoryChange.EffectsChanged(item.get().id(), forged.get().effects())));

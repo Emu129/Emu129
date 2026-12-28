@@ -119,9 +119,28 @@ class ForgemagicTest {
         assertThat(Forgemagic.withPotion(dagger, fire)).hasValue(List.of(new ItemEffect(99, 3, 8),
                 ItemEffect.fixed(STRENGTH, 5)));
         assertThat(Forgemagic.withPotion(List.of(ItemEffect.fixed(STRENGTH, 5)), spark)).isEmpty();
+        assertThat(Forgemagic.withPotion(List.of(new ItemEffect(95, 41, 60)), fire))
+                .as("a potion leaves life steal alone").isEmpty();
         assertThat(Forgemagic.potionChance(100, 20, spark)).isEqualTo(83);
         assertThat(Forgemagic.potionChance(1, 100, fire)).isZero();
         assertThat(Forgemagic.potionChance(40, 100, fire)).isEqualTo(8);
         assertThat(Forgemagic.potionChance(100, 0, spark)).as("never above 100 - level / 20").isEqualTo(95);
+    }
+
+    @Test
+    void gameMastersChangeTheElementOfNeutralDamageAndLifeSteal() {
+        List<ItemEffect> sword = List.of(new ItemEffect(95, 41, 60), new ItemEffect(100, 4, 10),
+                new ItemEffect(94, 1, 2), ItemEffect.fixed(STRENGTH, 5));
+
+        assertThat(Forgemagic.withElement(sword, new ForgePotion(0, 99, 50))).hasValue(List.of(
+                new ItemEffect(94, 34, 51), new ItemEffect(99, 3, 8), new ItemEffect(94, 1, 2),
+                ItemEffect.fixed(STRENGTH, 5)));
+        assertThat(Forgemagic.withElement(sword.subList(0, 1), new ForgePotion(0, 96, 1)))
+                .as("water").hasValue(List.of(new ItemEffect(91, 20, 30)));
+        assertThat(Forgemagic.withElement(sword.subList(0, 1), new ForgePotion(0, 97, 1)))
+                .as("earth").hasValue(List.of(new ItemEffect(92, 20, 30)));
+        assertThat(Forgemagic.withElement(sword.subList(0, 1), new ForgePotion(0, 98, 1)))
+                .as("air").hasValue(List.of(new ItemEffect(93, 20, 30)));
+        assertThat(Forgemagic.withElement(sword.subList(2, 4), new ForgePotion(0, 99, 50))).isEmpty();
     }
 }

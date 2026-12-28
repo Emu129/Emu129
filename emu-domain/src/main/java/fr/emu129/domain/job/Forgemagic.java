@@ -144,18 +144,37 @@ public final class Forgemagic {
         return Math.clamp(chance, jobLevel / 20, 100 - jobLevel / 20);
     }
 
-    /** Les effets de l'arme une fois ses dégâts neutres changés par la potion ; vide si elle n'en a pas. */
+    /**
+     * Les effets de l'arme une fois ses dégâts neutres changés par la potion ; vide si elle n'en a pas. En 1.29, une
+     * potion ne change pas les vols de vie.
+     */
     public static Optional<List<ItemEffect>> withPotion(List<ItemEffect> effects, ForgePotion potion) {
-        if (effects.stream().noneMatch(effect -> effect.effectId() == ForgePotion.NEUTRAL_DAMAGE_EFFECT_ID)) {
+        return replaced(effects, Map.of(ForgePotion.NEUTRAL_DAMAGE_EFFECT_ID, potion.effectId()),
+                potion.keptDamagePercent());
+    }
+
+    /**
+     * Comme {@link #withPotion}, mais le vol de vie neutre change aussi d'élément (commande des maîtres du jeu) ;
+     * vide si l'arme n'a ni dégâts ni vol de vie neutres.
+     */
+    public static Optional<List<ItemEffect>> withElement(List<ItemEffect> effects, ForgePotion potion) {
+        return replaced(effects, Map.of(ForgePotion.NEUTRAL_DAMAGE_EFFECT_ID, potion.effectId(),
+                ForgePotion.NEUTRAL_LIFE_STEAL_EFFECT_ID, potion.lifeStealEffectId()), potion.keptDamagePercent());
+    }
+
+    /** Remplace des effets par d'autres, en gardant ce pourcentage de leur valeur ; vide si l'objet n'en a aucun. */
+    private static Optional<List<ItemEffect>> replaced(List<ItemEffect> effects, Map<Integer, Integer> replacements,
+                                                       int kept) {
+        if (effects.stream().noneMatch(effect -> replacements.containsKey(effect.effectId()))) {
             return Optional.empty();
         }
-        int kept = potion.keptDamagePercent();
         return Optional.of(effects.stream().map(effect -> {
-            if (effect.effectId() != ForgePotion.NEUTRAL_DAMAGE_EFFECT_ID) {
+            Integer replacement = replacements.get(effect.effectId());
+            if (replacement == null) {
                 return effect;
             }
             int min = Math.max(1, effect.min() * kept / 100);
-            return new ItemEffect(potion.effectId(), min, Math.max(min, effect.max() * kept / 100));
+            return new ItemEffect(replacement, min, Math.max(min, effect.max() * kept / 100));
         }).toList());
     }
 

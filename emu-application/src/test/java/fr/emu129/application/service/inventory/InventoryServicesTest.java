@@ -99,6 +99,7 @@ class InventoryServicesTest {
     private static final int SET_CAPE = 2414;
     private static final int SET_RING = 2419;
     private static final int SWORD = 40;
+    private static final int LIFE_STEAL_SWORD = 2170;
     /** Coiffe du Bouftou, cape et anneau : +10 force à deux objets, +20 force et +1 PA à trois. */
     private static final ItemSet SET = new ItemSet(1, "Panoplie du Bouftou", List.of(HAT, SET_CAPE, SET_RING),
             Map.of(2, List.of(ItemEffect.fixed(118, 10)),
@@ -126,6 +127,8 @@ class InventoryServicesTest {
             new ItemTemplate(BREAD, "Pain", 33, ItemSuperType.FOOD, 1, 1, 15, List.of()),
             new ItemTemplate(SWORD, "Épée de Boisaille", 6, ItemSuperType.WEAPON, 1, 5, 100,
                     List.of(new ItemEffect(100, 10, 20))),
+            new ItemTemplate(LIFE_STEAL_SWORD, "Épée de Mercenaire", 6, ItemSuperType.WEAPON, 1, 1, 100,
+                    List.of(new ItemEffect(95, 41, 60))),
             new ItemTemplate(CROW_HAT, "Casque du Corbeau Noir", 16, ItemSuperType.HAT, 1, 0, 2900, List.of()))
             .saveSet(SET).cosmetics(CROW_HAT);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
@@ -425,7 +428,19 @@ class InventoryServicesTest {
                 .satisfies(line -> assertThat(line.text()).contains("feu (85 % gardés)"));
         assertThat(items().getFirst().effects()).containsExactly(new ItemEffect(99, 8, 17));
         assertThat(forgeConsole.execute(admin.id(), "FM ARME EAU").lines()).singleElement()
-                .satisfies(line -> assertThat(line.text()).isEqualTo("Épée de Boisaille n'a pas de dégâts neutres à changer."));
+                .satisfies(line -> assertThat(line.text())
+                        .isEqualTo("Épée de Boisaille n'a ni dégâts ni vol de vie neutres à changer."));
+    }
+
+    @Test
+    void gameMastersTurnTheNeutralLifeStealOfAWornWeaponIntoAnElement() {
+        console.execute(admin.id(), "ITEM 2170 MAX");
+        manage.moveItem(admin.id(), items().getFirst().id().value(), EquipmentSlot.WEAPON.position());
+
+        assertThat(forgeConsole.execute(admin.id(), "FM ARME FEU").lines()).singleElement()
+                .satisfies(line -> assertThat(line.text())
+                        .isEqualTo("Épée de Mercenaire de Gardien : effets neutres passés feu (85 % gardés)."));
+        assertThat(items().getFirst().effects()).containsExactly(new ItemEffect(94, 34, 51));
     }
 
     @Test

@@ -54,6 +54,7 @@ import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
@@ -566,5 +567,25 @@ class InventoryServicesTest {
                 .hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
         assertThat(console.execute(admin.id(), "KAMAS -3").lines()).singleElement()
                 .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
+    }
+
+    @Test
+    void destroyingOrMarkingNeedsAPlayerInGameAndAKnownItem() {
+        console.execute(admin.id(), "ITEM 468 5");
+        long bread = items().getFirst().id().value();
+        CharacterId nobody = new CharacterId(999);
+        InventoryResult notInGame = new InventoryResult.Refused(InventoryResult.Reason.NOT_IN_GAME);
+        InventoryResult unknown = new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
+
+        assertThat(manage.destroyItem(nobody, bread, 1)).isEqualTo(notInGame);
+        assertThat(manage.markFavorite(nobody, bread, true)).isEqualTo(notInGame);
+        assertThat(manage.destroyItem(admin.id(), 0, 1)).isEqualTo(unknown);
+        assertThat(manage.destroyItem(admin.id(), -bread, 1)).isEqualTo(unknown);
+        assertThat(manage.markFavorite(admin.id(), 0, true)).isEqualTo(unknown);
+        assertThat(manage.destroyItem(admin.id(), bread + 1000, 1)).isEqualTo(unknown);
+        assertThat(items().getFirst().quantity()).isEqualTo(5);
+
+        assertThat(manage.destroyItem(admin.id(), bread, 2)).isEqualTo(new InventoryResult.Done());
+        assertThat(items().getFirst().quantity()).isEqualTo(3);
     }
 }

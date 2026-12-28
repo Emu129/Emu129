@@ -29,6 +29,7 @@ import fr.emu129.application.service.exchange.TrashBins;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.ResourceProtectors;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.item.EquipmentSlot;
@@ -115,6 +116,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     private final MapPosition incarnam;
     private final Optional<Jobs> jobs;
     private final Optional<ExchangeUseCase> exchanges;
+    private final Optional<ResourceProtectors> protectors;
     private volatile Optional<Fittings> fittings = Optional.empty();
     /** Objets qui ne sont pas pleins, par carte puis par cellule ; un objet absent est plein. */
     private final Map<Integer, Map<Integer, InteractiveObjectFrame>> frames = new ConcurrentHashMap<>();
@@ -128,17 +130,20 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
                                        Lives lives, FightScheduler scheduler, RandomGenerator random,
                                        MapPosition incarnam) {
         this(presence, maps, objects, teleport, gifts, lives, scheduler, random, incarnam, Optional.empty(),
-                Optional.empty());
+                Optional.empty(), Optional.empty());
     }
 
     /**
      * @param jobs      métiers des personnages, pour récolter ; vide : les compétences de métier sont refusées
      * @param exchanges commerce, qui ouvre la fenêtre de fabrication des ateliers ; vide : ateliers fermés
+     * @param protectors monstres qu'une récolte peut réveiller ; vide : aucun
      */
     public UseInteractiveObjectService(PresenceRegistry presence, MapRepository maps,
                                        InteractiveObjectRepository objects, TeleportUseCase teleport, Gifts gifts,
                                        Lives lives, FightScheduler scheduler, RandomGenerator random,
-                                       MapPosition incarnam, Optional<Jobs> jobs, Optional<ExchangeUseCase> exchanges) {
+                                       MapPosition incarnam, Optional<Jobs> jobs, Optional<ExchangeUseCase> exchanges,
+                                       Optional<ResourceProtectors> protectors) {
+        this.protectors = Objects.requireNonNull(protectors, "protectors");
         this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.exchanges = Objects.requireNonNull(exchanges, "exchanges");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -314,15 +319,15 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     /**
      * Récolte une ressource, comme en 1.29 : il faut exercer le métier au niveau requis et en porter l'outil.
      * La ressource s'épuise pendant la récolte (plus longue aux bas niveaux), rapporte quelques exemplaires et
-     * de l'expérience de métier, puis repousse trois minutes plus tard.
+     * de l'expérience de métier, puis repousse trois minutes plus tard. Son protecteur se réveille parfois.
      */
     private InteractionResult harvest(OnlinePlayer player, int cellId, int skillId, Jobs jobs) {
         if (jobs.catalog().skill(skillId).filter(skill -> !skill.isHarvest()).isPresent()) {
             return openWorkshop(player.character().id(), skillId);
         }
         Optional<JobSkill> found = jobs.catalog().skill(skillId).filter(JobSkill::isHarvest);
-        OptionalInt resource = jobs.catalog().resourceOf(skillId);
-        if (found.isEmpty() || resource.isEmpty()) {
+        List<Integer> resources = jobs.catalog().resourcesOf(skillId);
+        if (found.isEmpty() || resources.isEmpty()) {
             return new Refused(Reason.NOT_SUPPORTED);
         }
         JobSkill skill = found.get();
@@ -341,6 +346,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
         }
         int level = job.get().level();
         int duration = skill.harvestMillisAt(level);
+        int resource = resources.get(random.nextInt(resources.size()));
         int quantity = random.nextInt(skill.minQuantityAt(level), skill.maxQuantityAt(level) + 1);
         notifyMap(mapId, new GameNotification.InteractiveObjectUsed(characterId, cellId, duration,
                 OptionalInt.empty()));
@@ -350,11 +356,13 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
             changeFrame(mapId, cellId, InteractiveObjectFrame.EMPTYING, InteractiveObjectFrame.EMPTY);
             notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTY,
                     false));
-            gifts.giveItem(characterId, resource.getAsInt(), quantity, false);
+            gifts.giveItem(characterId, resource, quantity, false);
             presence.find(characterId).ifPresent(harvester -> harvester.connection()
                     .notify(new GameNotification.HarvestedQuantityShown(characterId, quantity)));
             jobs.harvested(characterId, skill);
             refillLater(mapId, cellId, RESOURCE_REGROWTH_TIME);
+            presence.find(characterId).ifPresent(harvester -> protectors.ifPresent(awake ->
+                    awake.harvested(harvester, resource, level)));
         });
         return new Started(duration);
     }

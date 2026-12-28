@@ -1,6 +1,7 @@
 package fr.emu129.bootstrap.config;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -155,6 +156,7 @@ import fr.emu129.application.service.item.PetCare;
 import fr.emu129.application.service.item.WeaponWear;
 import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.ResourceProtectors;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.mount.GuildParkService;
 import fr.emu129.application.service.mount.MountService;
@@ -503,12 +505,14 @@ class ApplicationConfiguration {
                               CombatDataRepository combat, MonsterRepository monsters, Inventories inventories,
                               SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
                               Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
-                              Dungeons dungeons, MountService mounts, SoulArena souls, PartyService parties) {
+                              Dungeons dungeons, MountService mounts, SoulArena souls, MoveService moves,
+                              PartyService parties) {
         FightService service = new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
                 progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), Clock.systemUTC(),
                 randoms.forUser(FightService.class), mounts::shareFightExperience);
         service.captureMountsWith(mounts::capture);
         service.captureSoulsWith(souls);
+        moves.limitWith(service.aggressions()::stopNearMonsters);
         service.recognizePartiesWith((leader, newcomer) -> parties.partyOf(leader).contains(newcomer));
         return service;
     }
@@ -836,7 +840,8 @@ class ApplicationConfiguration {
                                                             InteractiveObjectRepository objects,
                                                             TeleportService teleport, Gifts gifts, Lives lives,
                                                             FightScheduler scheduler, EmuProperties properties,
-                                                            Jobs jobs, ExchangeService exchanges, Gates gates,
+                                                            Jobs jobs, ExchangeService exchanges,
+                                                            FightService fights, Gates gates,
                                                             SceneryTouchRepository touches, SavePoints savePoints,
                                                             Inventories inventories) {
         EmuProperties.Characters characters = properties.characters();
@@ -844,7 +849,10 @@ class ApplicationConfiguration {
                 lives, scheduler,
                 randoms.forUser(UseInteractiveObjectService.class),
                 new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
-                Optional.of(jobs), Optional.of(exchanges));
+                Optional.of(jobs), Optional.of(exchanges),
+                Optional.of(new ResourceProtectors(jobs.catalog(),
+                        (harvester, protector) -> fights.fightMonsters(harvester, List.of(protector)),
+                        randoms.forUser(ResourceProtectors.class), properties.jobs().protectorChance())));
         service.fitWith(gates, new TouchableScenery(touches, teleport, savePoints, inventories),
                 new TrashBins(exchanges), inventories);
         return service;

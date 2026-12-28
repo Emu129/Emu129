@@ -17,7 +17,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
@@ -70,6 +72,21 @@ public final class JdbcMonsterRepository implements MonsterRepository {
     public Set<Integer> findUncapturable(Collection<Integer> ids) {
         return ids.isEmpty() ? Set.of() : Set.copyOf(jdbc.queryForList("SELECT id FROM monsters WHERE capturable = 0 "
                 + "AND id IN (" + SqlLists.placeholders(ids) + ")", Integer.class, ids.toArray()));
+    }
+
+    @Override
+    public Map<Integer, Aggression> findAggressions(int mapId) {
+        Map<Integer, Aggression> found = new HashMap<>();
+        jdbc.query("""
+                SELECT m.id, m.alignment, a.distance FROM monster_aggressions a
+                JOIN monsters m ON m.id = a.monster_id
+                JOIN maps ON maps.id = ? AND (a.sub_area_id IS NULL OR a.sub_area_id = maps.sub_area_id)""",
+                row -> {
+                    found.put(row.getInt("id"), new Aggression(row.getInt("distance"),
+                            Alignment.fromId(row.getInt("alignment")).orElse(Alignment.NEUTRAL)));
+                },
+                mapId);
+        return found;
     }
 
     @Override

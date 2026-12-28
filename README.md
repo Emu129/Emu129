@@ -20,7 +20,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15.
-- **Portes à leviers et à dalles** (table `gates`, V106) : une porte s'ouvre 30 secondes quand chaque dalle est occupée
+- **Portes à leviers et à dalles** (table `gates`, V109) : une porte s'ouvre 30 secondes quand chaque dalle est occupée
   par un joueur, ou porte l'objet attendu, et que quelqu'un tire le levier ; sans levier, elle s'ouvre sous les pieds.
   Les grottes aux attitudes demandent de 5 à 9 joueurs et le donjon des larves deux. Au labyrinthe du Minotoror, un
   levier ouvre le passage entre la salle voisine et la suivante, dans sa direction, et referme tous les autres.
@@ -153,7 +153,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   outil pour cette action »). La récolte dure 12 s moins 0,1 s par niveau de métier, rapporte de 1 à 2 exemplaires au
   niveau requis et un de plus tous les 5 niveaux (toujours un poisson à la pêche), affiche la quantité au-dessus du
   personnage et donne l'expérience de métier de la ressource. Tous les joueurs de la carte voient la ressource
-  s'épuiser ; elle repousse trois minutes plus tard.
+  s'épuiser ; elle repousse trois minutes plus tard. Une pêche remonte l'un des poissons de l'endroit, au hasard
+  (`V108`, d'après la base publique StarLoco).
+- Protecteurs de ressources (57, `V108`, d'après la base publique StarLoco) : dès le niveau 30 du métier, une récolte
+  sur cent réveille le protecteur de la ressource, qui attaque aussitôt. Il est de niveau 10 contre un personnage de
+  moins de 40, puis gagne 10 niveaux tous les 40 (50 au plus). `emu.jobs.protector-chance` règle la chance, en
+  pour cent. Les vaincre fait avancer leurs trois succès ; leur âme ne se capture pas.
 - Ateliers (2 129 recettes du client, 31 ateliers) : avec le métier et son outil en main, l'atelier ouvre la fenêtre
   de fabrication avec autant de cases que le niveau de métier (2 avant le niveau 10, puis 3 et une de plus tous les
   20 niveaux, 9 au niveau 100). Valider consomme les ingrédients posés, même si la recette n'existe pas (« Cette
@@ -319,6 +324,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Groupes de joueurs (jusqu'à 8) : invitation, chef, exclusion, canal de groupe (`$`). En combat contre des
   monstres, les épées du combat restent sur la carte pendant le placement et les autres joueurs peuvent rejoindre
   l'équipe ; expérience, kamas et butin sont partagés.
+- Monstres agressifs (149 espèces, distances de la base publique StarLoco) : chafers, bworks, DragOeufs, rats, wabbits,
+  koalaks… attaquent le joueur qui passe à 1, 2 ou 3 cases d'eux (10 pour les miliciens de Bonta, qui ne visent que
+  leurs ennemis). Son trajet s'arrête à la première case de leur zone. Les Mineurs Sombres ne le font que dans les
+  souterrains, le marécage et la mine d'Astrub. Un fantôme passe sans être vu. Suivi par `MonsterAggressions`.
 - Combats entre joueurs : défi (accepté ou refusé, chacun garde sa vie et sa place) et agression (le perdant
   retourne à son point de sauvegarde). Fuir donne la victoire à l'autre équipe ; ni expérience ni butin.
 - Alignements : Amayiro (milice de Bonta) et Oto Mustam (milice de Brâkmar) recrutent un neutre contre dix armes de

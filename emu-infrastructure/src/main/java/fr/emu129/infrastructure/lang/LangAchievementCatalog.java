@@ -15,6 +15,8 @@ import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,6 +46,9 @@ public final class LangAchievementCatalog implements AchievementCatalog {
     private static final String FILE = "achievements_fr.txt";
     private static final String ACHIEVEMENTS = "AC";
     private static final String OBJECTIVES = "ACO";
+    /** La race « Protecteurs des ressources » du client : les 684 à 739, et le Charme Ensorcelé ajouté après. */
+    private static final Set<Integer> RESOURCE_PROTECTORS = IntStream.concat(IntStream.rangeClosed(684, 739),
+            IntStream.of(782)).boxed().collect(Collectors.toUnmodifiableSet());
 
     private final Path file;
     private Cached cached = new Cached(null, List.of(), Map.of());
@@ -171,6 +176,7 @@ public final class LangAchievementCatalog implements AchievementCatalog {
             case 17 -> new Goal.Craft(count, false);
             case 18 -> new Goal.PractiseJobs(count, level);
             case 19 -> new Goal.Harvest(count);
+            case 20 -> new Goal.DefeatMonsters(RESOURCE_PROTECTORS, count);
             case 21 -> new Goal.Craft(count, true);
             case 22 -> new Goal.HireCrafter(count);
             case 23 -> new Goal.MergeRunes(count);

@@ -62,6 +62,7 @@ import fr.emu129.domain.item.WeaponStats;
 import fr.emu129.domain.job.ForgePotion;
 import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.JobSkill;
+import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
@@ -521,6 +522,19 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void someMonstersAreAggressive() {
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+
+        // Chafer 1 case, Wo Wabbit 3 ; un Milicien n'attaque que les ennemis de Bonta.
+        assertThat(monsters.findAggressions(ASTRUB_START)).containsEntry(54, new Aggression(1, Alignment.NEUTRAL))
+                .containsEntry(97, new Aggression(3, Alignment.NEUTRAL))
+                .containsEntry(296, new Aggression(10, Alignment.BONTA))
+                .doesNotContainKey(118);
+        int mine = jdbc.queryForObject("SELECT MIN(id) FROM maps WHERE sub_area_id = 96", Integer.class);
+        assertThat(monsters.findAggressions(mine)).as("dark miners defend their mines").containsKey(118);
+    }
+
+    @Test
     void everyDungeonLeadsToWalkableCells() {
         JdbcDungeonRepository dungeons = new JdbcDungeonRepository(jdbc);
         List<MapPosition> arrivals = new ArrayList<>();
@@ -610,6 +624,24 @@ class JdbcWorldRepositoriesTest {
                 .filteredOn(greeting -> greeting.when() == QuestGreeting.When.AVAILABLE).singleElement()
                 .satisfies(greeting -> assertThat(greeting.audience().conditions())
                         .isEqualTo(ItemConditions.parse("Ps=1")));
+    }
+
+    @Test
+    void everyHarvestedResourceHasAProtectorWithFiveGrades() {
+        JdbcJobCatalog jobs = new JdbcJobCatalog(jdbc);
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+
+        Set<Integer> resources = jobs.jobs().stream().flatMap(job -> jobs.skillsOf(job.id()).stream())
+                .flatMap(skill -> jobs.resourcesOf(skill.skillId()).stream())
+                .collect(Collectors.toSet());
+        assertThat(resources).filteredOn(resource -> jobs.protectorOf(resource).isEmpty())
+                .as("the fish of the competition").containsExactly(2187);
+        Set<Integer> protectors = resources.stream().flatMapToInt(resource -> jobs.protectorOf(resource).stream())
+                .boxed().collect(Collectors.toSet());
+        assertThat(protectors).hasSize(57);
+        assertThat(monsters.findMonsters(protectors).values())
+                .allSatisfy(protector -> assertThat(protector.levels()).containsExactly(10, 20, 30, 40, 50));
+        assertThat(monsters.findUncapturable(protectors)).isEqualTo(protectors);
     }
 
     @Test
@@ -1050,8 +1082,9 @@ class JdbcWorldRepositoriesTest {
         assertThat(jobs.isTool(2, 454)).isTrue();
         assertThat(jobs.isTool(24, 454)).isFalse();
         assertThat(jobs.skill(6)).hasValueSatisfying(skill -> assertThat(skill.jobId()).isEqualTo(2));
-        assertThat(jobs.resourceOf(6)).as("cutting an ash tree gives ash wood").hasValue(303);
-        assertThat(jobs.resourceOf(101)).as("workshops harvest nothing").isEmpty();
+        assertThat(jobs.resourcesOf(6)).as("cutting an ash tree gives ash wood").containsExactly(303);
+        assertThat(jobs.resourcesOf(101)).as("workshops harvest nothing").isEmpty();
+        assertThat(jobs.resourcesOf(127)).as("giant river fish").containsExactly(1779, 1794, 1801, 1847);
         assertThat(jobs.recipe(27, Map.of(285, 1, 311, 1))).as("bread: wheat flour and water").hasValue(468);
         assertThat(jobs.recipe(101, Map.of(473, 2, 476, 2))).hasValue(2539);
         assertThat(jobs.recipe(101, Map.of(285, 1, 311, 1))).as("not at the saw").isEmpty();

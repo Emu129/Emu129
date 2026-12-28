@@ -2,6 +2,7 @@ package fr.emu129.domain.fight;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.guild.TaxCollector;
@@ -16,7 +17,7 @@ public sealed interface Combatant {
     /** Son apparence de base, celle qu'il retrouve quand un sort qui le change s'arrête. */
     default int gfxId() {
         return switch (this) {
-            case Player player -> player.character().skin();
+            case Player player -> player.skin();
             case Monster monster -> monster.monster().gfxId();
             case Collector collector -> TaxCollector.GFX;
         };
@@ -27,15 +28,23 @@ public sealed interface Combatant {
      *
      * @param mount  dragodinde qu'il chevauche ; vide s'il combat à pied
      * @param weapon arme portée ; vide s'il frappe à mains nues
+     * @param look   dessin de l'incarnation que lui donne son arme ; vide pour le sien
      */
     record Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount,
-                  Optional<Weapon> weapon, Gear gear) implements Combatant {
+                  Optional<Weapon> weapon, Gear gear, OptionalInt look) implements Combatant {
         public Player {
             Objects.requireNonNull(character, "character");
             Objects.requireNonNull(accessories, "accessories");
             Objects.requireNonNull(mount, "mount");
             Objects.requireNonNull(weapon, "weapon");
             Objects.requireNonNull(gear, "gear");
+            Objects.requireNonNull(look, "look");
+        }
+
+        /** Sous ses propres traits. */
+        public Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount,
+                      Optional<Weapon> weapon, Gear gear) {
+            this(character, accessories, mount, weapon, gear, OptionalInt.empty());
         }
 
         public Player(PlayerCharacter character, Accessories accessories, Optional<MountLook> mount,
@@ -49,6 +58,11 @@ public sealed interface Combatant {
 
         public Player(PlayerCharacter character, Accessories accessories) {
             this(character, accessories, Optional.empty());
+        }
+
+        /** Son dessin. */
+        public int skin() {
+            return look.orElse(character.skin());
         }
 
         public boolean riding() {

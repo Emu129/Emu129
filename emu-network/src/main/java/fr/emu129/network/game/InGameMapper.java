@@ -235,7 +235,7 @@ final class InGameMapper {
             case Combatant.Player player -> {
                 PlayerCharacter character = player.character();
                 yield new PlayerFighterView(fighter.cellId(), orientation, fighter.id(), character.name().value(),
-                        character.breed().id(), character.skin(), DEFAULT_SCALE, character.gender().id(),
+                        character.breed().id(), player.skin(), DEFAULT_SCALE, character.gender().id(),
                         fighter.level(), character.allegiance().alignment().id(),
                         rgb(character.colors().primary()), rgb(character.colors().secondary()),
                         rgb(character.colors().tertiary()),

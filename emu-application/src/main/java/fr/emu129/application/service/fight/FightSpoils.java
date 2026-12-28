@@ -64,6 +64,7 @@ final class FightSpoils {
             new CopyOnWriteArrayList<>();
     private final List<Consumer<CharacterId>> duelListeners = new CopyOnWriteArrayList<>();
     private volatile BiPredicate<CharacterId, MonsterLoot.Drop> dropConditions = (character, drop) -> false;
+    private volatile BiPredicate<CharacterId, Long> incarnations = (character, gained) -> false;
     private volatile GuildExperience guildExperience = GuildExperience.NONE;
     private volatile ZoneBonus zoneBonus = ZoneBonus.NONE;
     private volatile HuntSpoils hunts = HuntSpoils.NONE;
@@ -110,6 +111,11 @@ final class FightSpoils {
     }
 
     /** @param bonus ce que la zone du combat ajoute à l'expérience et à la prospection de chaque vainqueur */
+    /** @param absorption vrai si l'arme qui incarne ce joueur a pris cette expérience pour elle */
+    void absorbExperienceWith(BiPredicate<CharacterId, Long> absorption) {
+        incarnations = Objects.requireNonNull(absorption, "absorption");
+    }
+
     void settleHuntsWith(HuntSpoils settling) {
         this.hunts = Objects.requireNonNull(settling, "settling");
     }
@@ -188,7 +194,9 @@ final class FightSpoils {
                     guildExperience.share(id, level, reward.experience()));
             FightRewards.Reward shared = afterGuild.sharedWithMount(
                     riderExperience.keep(id, level, afterGuild.experience(), fight.taming(fighterId).orElse(0)));
-            progressions.gainExperience(id, shared.experience());
+            if (progressions.isExperienceLocked(id) || !incarnations.test(id, shared.experience())) {
+                progressions.gainExperience(id, shared.experience());
+            }
             shown.put(fighterId, progressions.isExperienceLocked(id) ? shared.withoutExperience() : shared);
             if (reward.kamas() > 0) {
                 gifts.giveKamas(id, reward.kamas());

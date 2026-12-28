@@ -137,7 +137,8 @@ public final class CharacterCommands {
         Spellbook taught = spellbooks.load(character.id()).teach(spell.get().id(), grade);
         spellbooks.save(character.id(), taught);
         presence.find(character.id()).ifPresent(player -> {
-            player.connection().notify(new GameNotification.SpellsChanged(taught));
+            player.connection().notify(new GameNotification.SpellsChanged(
+                    spellbooks.shown(character.id(), taught)));
             if (!known) {
                 player.connection().notify(new GameNotification.SpellLearned(spell.get().id()));
             }

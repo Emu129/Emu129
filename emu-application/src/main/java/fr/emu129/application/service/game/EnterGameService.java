@@ -38,6 +38,7 @@ public final class EnterGameService implements EnterGameUseCase {
     private final MapPosition fallback;
     private final Function<CharacterId, Optional<Title>> titleOf;
     private final Function<CharacterId, Optional<GuildIdentity>> guildOf;
+    private volatile Function<CharacterId, Appearance> looks = characterId -> Appearance.NORMAL;
     private final IntroductionRepository introductions;
 
     /**
@@ -78,6 +79,11 @@ public final class EnterGameService implements EnterGameUseCase {
         this.fallback = Objects.requireNonNull(fallback, "fallback");
     }
 
+    /** @param looksOf l'allure de chacun quand il entre en jeu : l'arme qu'il porte peut l'incarner */
+    public void showLooksWith(Function<CharacterId, Appearance> looksOf) {
+        looks = Objects.requireNonNull(looksOf, "looksOf");
+    }
+
     @Override
     public EnterGameResult enterGame(PlayerCharacter savedCharacter, PlayerConnection connection,
                                      boolean gameMaster) {
@@ -113,7 +119,7 @@ public final class EnterGameService implements EnterGameUseCase {
         Inventory inventory = inventories.of(character.id());
         Optional<MountLook> mount = inventories.riddenMount(character.id()).map(MountLook::of);
         OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, connection, Optional.empty(), gameMaster,
-                inventory.accessories(), false, mount, Appearance.NORMAL,
+                inventory.accessories(), false, mount, looks.apply(character.id()),
                 titleOf.apply(character.id()), guildOf.apply(character.id()));
         GameNotification appeared = new GameNotification.PlayerAppeared(player.toActor());
         presence.playersOn(map.id()).stream()

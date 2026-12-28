@@ -47,6 +47,7 @@ import fr.emu129.infrastructure.persistence.JdbcGuildRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseChestRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseRepository;
 import fr.emu129.infrastructure.persistence.JdbcHuntRepository;
+import fr.emu129.infrastructure.persistence.JdbcIncarnationRepository;
 import fr.emu129.infrastructure.persistence.JdbcInteractiveObjectRepository;
 import fr.emu129.infrastructure.persistence.JdbcIntroductionRepository;
 import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
@@ -351,6 +352,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcHuntRepository huntRepository(JdbcClient jdbc) {
         return new JdbcHuntRepository(jdbc);
+    }
+
+    @Bean
+    JdbcIncarnationRepository incarnationRepository(WorldDatabase world) {
+        return new JdbcIncarnationRepository(world.jdbc());
     }
 
     @Bean

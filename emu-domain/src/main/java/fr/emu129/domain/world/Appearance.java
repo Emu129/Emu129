@@ -20,7 +20,9 @@ public record Appearance(OptionalInt morph, int scale, End end) {
         /** Le prochain combat (« le moindre choc vous fera redevenir normal »). */
         FIGHT,
         /** Le premier pas, ou un combat (« si vous bougez, vous reprendrez votre apparence normale »). */
-        STEP
+        STEP,
+        /** L'arme qui l'incarne, quand il l'enlève : ni potion ni malédiction ne cache l'incarnation. */
+        WEAPON
     }
 
     /** Dessin vide du client : le personnage est camouflé aux yeux des autres. */
@@ -51,7 +53,16 @@ public record Appearance(OptionalInt morph, int scale, End end) {
     }
 
     public Appearance morphedInto(int gfxId, End until) {
-        return new Appearance(OptionalInt.of(gfxId), scale, until);
+        return incarnated() && until != End.LOGOUT ? this : new Appearance(OptionalInt.of(gfxId), scale, until);
+    }
+
+    /** L'allure d'une incarnation, tant que l'arme est portée. */
+    public Appearance incarnatedAs(int gfxId) {
+        return new Appearance(OptionalInt.of(gfxId), scale, End.WEAPON);
+    }
+
+    public boolean incarnated() {
+        return end == End.WEAPON;
     }
 
     public Appearance scaledTo(int percent) {
@@ -74,7 +85,7 @@ public record Appearance(OptionalInt morph, int scale, End end) {
 
     /** Son allure une fois entré en combat. */
     public Appearance afterFight() {
-        return end == End.LOGOUT ? this : revealed();
+        return end == End.LOGOUT || incarnated() ? this : revealed();
     }
 
     /** Il reprend son dessin et garde sa taille. */

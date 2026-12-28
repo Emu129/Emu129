@@ -30,6 +30,9 @@ public record ItemEffect(int effectId, int min, int max, String text) {
     /** Effet caché : le modèle du familier que garde le chanil contre ce certificat. */
     public static final int KENNEL_PET = 9_995;
 
+    /** Effet caché : l'expérience d'une arme qui transforme son porteur. */
+    public static final int INCARNATION_EXPERIENCE = 9_994;
+
     public ItemEffect {
         if (effectId <= 0 || min > max) {
             throw new IllegalArgumentException("Invalid effect " + effectId + ": " + min + ".." + max);
@@ -52,7 +55,7 @@ public record ItemEffect(int effectId, int min, int max, String text) {
 
     /** Vrai pour un effet que le client ne doit pas voir. */
     public boolean isHidden() {
-        return effectId >= KENNEL_PET && effectId <= FORGE_WELL;
+        return effectId >= INCARNATION_EXPERIENCE && effectId <= FORGE_WELL;
     }
 
     public boolean isFixed() {

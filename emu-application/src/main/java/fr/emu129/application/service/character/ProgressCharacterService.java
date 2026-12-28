@@ -90,6 +90,7 @@ public final class ProgressCharacterService implements ProgressCharacterUseCase 
     @Override
     public boolean removeSpellFromBar(CharacterId characterId, int position) {
         Optional<Spellbook> cleared = presence.find(characterId)
+                .filter(player -> !spellbooks.isIncarnated(characterId))
                 .flatMap(player -> spellbooks.load(characterId).clearPosition(position));
         cleared.ifPresent(spellbook -> spellbooks.save(characterId, spellbook));
         return cleared.isPresent();

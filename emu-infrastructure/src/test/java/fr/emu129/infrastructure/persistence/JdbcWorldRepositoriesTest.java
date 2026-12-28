@@ -48,6 +48,7 @@ import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.guild.GuildEstate;
 import fr.emu129.domain.house.House;
+import fr.emu129.domain.item.Incarnation;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSet;
@@ -275,6 +276,19 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findSetsContaining(2411)).extracting(ItemSet::id).containsExactly(1);
         assertThat(templates.findSetsContaining(-1)).isEmpty();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_sets", Integer.class)).isEqualTo(151);
+    }
+
+    @Test
+    void someWeaponsTransformTheirBearer() {
+        List<Incarnation> incarnations = new JdbcIncarnationRepository(jdbc).findAll();
+
+        assertThat(incarnations).hasSize(9).allSatisfy(incarnation ->
+                assertThat(incarnation.experience().size()).isEqualTo(Incarnation.MAX_LEVEL));
+        assertThat(incarnations.getFirst().spellIds()).containsExactly(1283, 1284, 1285, 1286, 1287);
+        assertThat(incarnations.getFirst().experience().floorsByLevel()).containsEntry(2, 600L)
+                .containsEntry(50, 319_000L);
+        assertThat(incarnations.getLast().spellIds()).hasSize(20).endsWith(1620);
+        assertThat(incarnations.getLast().experience().floorsByLevel()).containsEntry(50, 1_237_750L);
     }
 
     @Test

@@ -85,7 +85,7 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
                     Inventory inventory = upToDate(character.id(), inventories.load(character.id()));
                     Stats bonus = bonuses.bonusOf(character.id(), inventory);
                     return new SelectedCharacter(character, inventory, Characteristics.of(character, bonus),
-                            spellbooks.of(character),
+                            spellbooks.shown(character.id(), spellbooks.of(character)),
                             jobs.map(known -> known.bookOf(character.id())).orElse(List.of()),
                             jobs.map(known -> known.currentJob(character.id())).orElse(OptionalInt.empty()),
                             character.energy().points() - saved.energy().points());

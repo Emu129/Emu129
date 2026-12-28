@@ -21,7 +21,7 @@ import fr.emu129.domain.conquest.Village;
 
 /**
  * Qui tient quelle zone : les prismes posés, gardés en mémoire et dans la sauvegarde. Chaque village a toujours le sien,
- * neutre tant qu'aucune cité ne l'a pris.
+ * au service d'une des deux cités.
  */
 public final class Dominion {
 
@@ -50,8 +50,11 @@ public final class Dominion {
             repository.findAll().stream().filter(prism -> loaded.all().contains(prism.subAreaId()))
                     .forEach(prism -> prisms.put(prism.subAreaId(), prism));
             for (Village village : loaded.villages()) {
-                prisms.computeIfAbsent(village.subAreaId(), id -> repository.add(id, Alignment.NEUTRAL,
+                Prism prism = prisms.computeIfAbsent(village.subAreaId(), id -> repository.add(id, village.founder(),
                         village.prism(), Instant.EPOCH));
+                if (!prism.alignment().isCity()) {
+                    update(prism.takenBy(village.founder(), Instant.EPOCH));
+                }
             }
             territories = loaded;
         }
@@ -91,12 +94,10 @@ public final class Dominion {
         return (village || known.cityOf(subAreaId).isPresent()) && ownerOf(subAreaId) == city;
     }
 
-    /** Toutes les sous-zones qui ont un camp. */
+    /** Le camp des cités et de toutes les zones à conquérir, neutre pour celles qui ne sont à personne. */
     Map<Integer, Alignment> owners() {
         Map<Integer, Alignment> owners = new TreeMap<>();
-        territories().citySubAreas().forEach(city -> owners.put(city, ownerOf(city)));
-        prisms().stream().filter(prism -> prism.alignment() != Alignment.NEUTRAL).forEach(prism ->
-                territories().governedBy(prism.subAreaId()).forEach(subArea -> owners.put(subArea, prism.alignment())));
+        territories().alignedSubAreas().forEach(subArea -> owners.put(subArea, ownerOf(subArea)));
         return owners;
     }
 

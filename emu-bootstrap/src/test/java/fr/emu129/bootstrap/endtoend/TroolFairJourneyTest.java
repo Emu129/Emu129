@@ -124,10 +124,11 @@ class TroolFairJourneyTest extends QuestPlaythroughTest {
         try (TestPlayer player = newPlayer("Prudente", IOP)) {
             player.command("KAMAS 5000");
             goTo(player, DOPPLE_VILLAGE, 300);
-            player.command("PRISM GIVE NEUTRAL");
+            player.command("PRISM GIVE BONTA");
             talk(player, YOVA_ETNA, 1640);
             answer(player, 1640, 1274, 1650);
-            answer(player, 1650, 1277, 1658);
+            answer(player, 1650, 1277, 1654);
+            answer(player, 1654, 1282, 1659);
 
             goTo(player, DOPPLE_VILLAGE, 300);
             player.command("PRISM GIVE BRAKMAR");

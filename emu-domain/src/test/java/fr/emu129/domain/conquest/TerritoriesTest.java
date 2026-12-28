@@ -1,6 +1,7 @@
 package fr.emu129.domain.conquest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
@@ -13,9 +14,10 @@ import fr.emu129.domain.character.MapPosition;
 
 class TerritoriesTest {
 
-    private static final Village VILLAGE = new Village(50, new MapPosition(500, 1), 501, Set.of(), new MapPosition(502, 2));
+    private static final Village VILLAGE = new Village(50, new MapPosition(500, 1), 501, Set.of(),
+            new MapPosition(502, 2), Alignment.BONTA);
     private static final Village OTHER_VILLAGE = new Village(40, new MapPosition(400, 1), 401, Set.of(),
-            new MapPosition(402, 2));
+            new MapPosition(402, 2), Alignment.BRAKMAR);
     /**
      * Sous-zones 10 et 20 à conquérir (zone 1), village 50 et sa dépendance 51 (zone 2), village 40 (zone 3),
      * 70 dans Bonta (zone 7), 110 dans Brâkmar (zone 11), 90 qui ne dépend de rien (zone 9).
@@ -62,7 +64,18 @@ class TerritoriesTest {
         assertThat(TERRITORIES.cityOf(110)).contains(Alignment.BRAKMAR);
         assertThat(TERRITORIES.cityOf(10)).isEmpty();
         assertThat(TERRITORIES.cityOf(999)).isEmpty();
-        assertThat(TERRITORIES.citySubAreas()).containsExactly(70, 110);
+    }
+
+    @Test
+    void everySubAreaOfACityOrOfATerritoryHasASideEvenNeutral() {
+        assertThat(TERRITORIES.alignedSubAreas()).containsExactly(10, 20, 40, 50, 51, 70, 110);
+    }
+
+    @Test
+    void aVillageAlwaysBelongsToACity() {
+        MapPosition somewhere = new MapPosition(500, 1);
+        assertThatThrownBy(() -> new Village(50, somewhere, 501, Set.of(), somewhere, Alignment.NEUTRAL))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

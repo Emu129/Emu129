@@ -122,7 +122,7 @@ class PrisonsTest {
             new Defeats(energies, savePoints, characters, presence, Optional.empty()),
             allegiances, new ManualFightScheduler(), Optional.empty(), clock, new SplittableRandom(2));
     private final Village village = new Village(VILLAGE, new MapPosition(VILLAGE_SQUARE, 300), VILLAGE_SQUARE, Set.of(),
-            new MapPosition(VILLAGE_SQUARE, 310));
+            new MapPosition(VILLAGE_SQUARE, 310), Alignment.BRAKMAR);
     private final Territories territories = new Territories(Map.of(BONTA_CITY, 7, COUNTRYSIDE, 0, VILLAGE, 20),
             Map.of(COUNTRYSIDE, Set.of(VILLAGE), VILLAGE, Set.of(COUNTRYSIDE)), List.of(village), Map.of());
     private final InMemoryPrismRepository prisms = new InMemoryPrismRepository();
@@ -236,10 +236,10 @@ class PrisonsTest {
     }
 
     @Test
-    void aNeutralVillageIsNoDanger() {
+    void aVillageOfHisSideIsNoDanger() {
         gather(VILLAGE_SQUARE);
         loseAgainst(GUARDIAN, INTRUDER);
-        assertThat(positionOf(INTRUDER).mapId()).as("neutral village").isEqualTo(SAVE_POINT);
+        assertThat(positionOf(INTRUDER).mapId()).as("village of his side").isEqualTo(SAVE_POINT);
     }
 
     @Test

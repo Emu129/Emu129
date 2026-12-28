@@ -150,7 +150,7 @@ class ConquestHandlerTest {
         assertThat(sentFor(new ConquestEvent.ZonesChanged(62, List.of(63), Alignment.BRAKMAR, false)))
                 .containsExactly("am62|2|0", "am63|2|1");
         assertThat(sentFor(new ConquestEvent.ZonesChanged(68, List.of(), Alignment.NEUTRAL, true)))
-                .containsExactly("am68|-1|0");
+                .containsExactly("am68|-1|0", "am68|0|1");
         assertThat(sentFor(new ConquestEvent.PrismAlert(Fate.SURVIVED, 5383, 4, -19)))
                 .containsExactly("CS5383|4|-19");
         Duration none = Duration.ZERO;

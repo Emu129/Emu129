@@ -637,9 +637,9 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
 
     /**
      * Donne la zone de ce joueur à un camp, sans combat : son prisme apparaît là où se tient le joueur. Neutre, la zone
-     * n'est plus à personne.
+     * n'est plus à personne ; un village, lui, est toujours à une cité.
      *
-     * @return faux si elle ne se conquiert pas, ou si son prisme est attaqué
+     * @return faux si elle ne se conquiert pas, si son prisme est attaqué, ou pour un village neutre
      */
     public boolean grant(CharacterId characterId, Alignment side) {
         Optional<Integer> zone = zoneOf(characterId);
@@ -650,6 +650,9 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         }
         Optional<Village> village = dominion.territories().village(zone.get());
         if (village.isPresent()) {
+            if (!side.isCity()) {
+                return false;
+            }
             capture(village.get(), current.orElseThrow(), side);
             show(dominion.prismOf(zone.get()).orElseThrow());
             return true;
@@ -747,7 +750,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         }
         Prism prism = found.get();
         if (survived || conqueror == null) {
-            Prism stronger = prism.alignment() == Alignment.NEUTRAL ? prism : prism.gainingHonour(PRISM_HONOUR);
+            Prism stronger = prism.gainingHonour(PRISM_HONOUR);
             dominion.update(stronger);
             alert(id, Fate.SURVIVED);
             show(stronger);
@@ -770,7 +773,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
     private void capture(Village village, Prism prism, Alignment side) {
         dominion.update(prism.takenBy(side, clock.instant()));
         gates.close(village);
-        announceOwner(village.subAreaId(), side, side == Alignment.NEUTRAL);
+        announceOwner(village.subAreaId(), side, false);
         villageListener.accept(village);
         alarms.captured(village);
     }

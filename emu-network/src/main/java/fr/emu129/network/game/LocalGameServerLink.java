@@ -1,29 +1,41 @@
 package fr.emu129.network.game;
 
 import java.util.Objects;
-import java.util.function.IntSupplier;
+import java.util.Optional;
 
 import fr.emu129.application.port.in.character.CountCharactersUseCase;
+import fr.emu129.application.port.out.GameAdmission;
 import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.application.port.out.GameTicketIssuer;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.network.account.ConnectionRegistry;
+import fr.emu129.network.transport.TcpServer;
 
-/** Le serveur de jeu répond directement au serveur de connexion : les deux sont dans le même processus. */
+/** Ce que répond un serveur de jeu dans son propre processus. */
 public final class LocalGameServerLink implements GameServerLink {
 
-    private final IntSupplier port;
+    private final TcpServer server;
+    private final GameTicketIssuer tickets;
     private final CountCharactersUseCase characters;
     private final ConnectionRegistry connections;
 
-    public LocalGameServerLink(IntSupplier port, CountCharactersUseCase characters, ConnectionRegistry connections) {
-        this.port = Objects.requireNonNull(port, "port");
+    public LocalGameServerLink(TcpServer server, GameTicketIssuer tickets, CountCharactersUseCase characters,
+                               ConnectionRegistry connections) {
+        this.server = Objects.requireNonNull(server, "server");
+        this.tickets = Objects.requireNonNull(tickets, "tickets");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.connections = Objects.requireNonNull(connections, "connections");
     }
 
     @Override
-    public int port() {
-        return port.getAsInt();
+    public boolean online() {
+        return server.isRunning();
+    }
+
+    @Override
+    public Optional<GameAdmission> admit(AccountId accountId) {
+        return online() ? Optional.of(new GameAdmission(server.boundPort(), tickets.issue(accountId)))
+                : Optional.empty();
     }
 
     @Override

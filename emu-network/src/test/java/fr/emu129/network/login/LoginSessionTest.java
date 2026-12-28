@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.port.in.account.AuthenticationResult;
 import fr.emu129.application.port.in.account.LoginTokenUseCase;
-import fr.emu129.application.port.out.GameTicket;
 import fr.emu129.application.port.out.LoginToken;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
@@ -32,7 +31,6 @@ class LoginSessionTest {
             (username, password) -> username.equals("admin") && password.equals("secret")
                     ? new AuthenticationResult.Authenticated(ADMIN)
                     : new AuthenticationResult.InvalidCredentials(),
-            accountId -> new GameTicket("ticket"),
             new FakeLoginTokens());
     private final LoginSession session = newSession(sink);
 
@@ -100,6 +98,18 @@ class LoginSessionTest {
 
         session.onMessage("AX1");
         assertThat(sink.last()).isEqualTo("AYK127.0.0.1:5555;ticket");
+        assertThat(sink.isClosed()).isFalse();
+    }
+
+    @Test
+    void aStoppedGameServerIsShownOfflineAndCannotBeChosen() {
+        gameServer.goOffline();
+
+        logIn(session, sink);
+        assertThat(sink.sent()).contains("AH1;0;110;1");
+
+        session.onMessage("AX1");
+        assertThat(sink.last()).isEqualTo("AXEd");
         assertThat(sink.isClosed()).isFalse();
     }
 

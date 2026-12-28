@@ -841,10 +841,14 @@ Ce qui arrive aux autres joueurs (apparition, départ, message) passe par le por
 connexion (`network.login`) et le serveur de jeu (`network.game`) s'ignorent, le transport TCP ne connaît aucune règle
 de jeu, et un port ne dépend jamais d'un service.
 
-Le serveur de connexion ne connaît que les comptes. Ce qu'il demande au serveur de jeu (son port, le nombre de
-personnages d'un compte, fermer sa partie) passe par le port `GameServerLink`, et le ticket d'entrée en jeu par
-`GameTicketIssuer` et `GameTicketRedeemer`. Les deux serveurs tournent encore dans le même processus :
-`LocalGameServerLink` et `InMemoryGameTicketStore` répondent en mémoire.
+Le serveur de connexion ne connaît que les comptes. Ce qu'il demande au serveur de jeu (s'il est en
+ligne, d'y faire entrer un compte, son nombre de personnages, fermer sa partie) passe par le port `GameServerLink`. Le
+ticket d'entrée est créé et consommé par le serveur de jeu lui-même : il ne vaut que chez lui.
+
+Par défaut les deux serveurs tournent dans le même processus et `LocalGameServerLink` répond en mémoire. Entre deux
+processus de la même machine, le serveur de jeu ouvre `GameLinkEndpoint` sur un port local (`emu.game.link-port`) et le
+serveur de connexion l'interroge par `RemoteGameServerLink` (`emu.login.game-link-port`), avec le même
+`emu.network.link-secret`. Un serveur de jeu qui ne répond pas apparaît hors ligne, sans bloquer la connexion.
 
 Le câblage Spring est rangé par fonctionnalité dans `emu-bootstrap` : `config.login` pour les comptes, `config.game`
 pour tout le jeu (personnages, monde, combats, objets, guildes…). Une seule horloge, dans `ClockConfiguration`, est

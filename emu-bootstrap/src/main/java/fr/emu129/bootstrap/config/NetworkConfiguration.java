@@ -1,12 +1,14 @@
 package fr.emu129.bootstrap.config;
 
 import java.security.SecureRandom;
+import java.time.Clock;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 import fr.emu129.application.port.in.account.AuthenticateAccountUseCase;
-import fr.emu129.application.port.in.account.IssueGameTicketUseCase;
 import fr.emu129.application.port.in.account.LoginTokenUseCase;
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
 import fr.emu129.application.port.in.achievement.AchievementsUseCase;
@@ -61,6 +63,9 @@ import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.application.port.out.GameTicketIssuer;
+import fr.emu129.infrastructure.link.GameLinkEndpoint;
+import fr.emu129.infrastructure.link.RemoteGameServerLink;
 import fr.emu129.network.account.ConnectionRegistry;
 import fr.emu129.network.game.GameSession;
 import fr.emu129.network.game.GameSettings;
@@ -125,11 +130,27 @@ class NetworkConfiguration {
                 sink -> new GameSession(sink, settings, useCases, gameConnections)));
     }
 
-    /** Seul lien entre les deux serveurs, avec les tickets : à remplacer quand ils auront chacun leur processus. */
+    /** Ce que ce serveur de jeu répond au serveur de connexion, où qu'il soit. */
     @Bean
-    GameServerLink gameServerLink(GameServer gameServer, CountCharactersUseCase countCharacters,
-                                  ConnectionRegistry gameConnections) {
-        return new LocalGameServerLink(gameServer.server()::boundPort, countCharacters, gameConnections);
+    LocalGameServerLink localGameServerLink(GameServer gameServer, GameTicketIssuer tickets,
+                                            CountCharactersUseCase countCharacters,
+                                            ConnectionRegistry gameConnections) {
+        return new LocalGameServerLink(gameServer.server(), tickets, countCharacters, gameConnections);
+    }
+
+    /** Ouvre ces réponses à un serveur de connexion qui tourne dans un autre processus. */
+    @Bean(initMethod = "start", destroyMethod = "stop")
+    @ConditionalOnExpression("${emu.game.link-port:0} > 0")
+    GameLinkEndpoint gameLinkEndpoint(LocalGameServerLink gameServer, EmuProperties properties) {
+        return new GameLinkEndpoint(gameServer, properties.network().linkSecret(), properties.game().linkPort());
+    }
+
+    /** Le serveur de jeu où ce serveur de connexion envoie les joueurs, quand il tourne dans un autre processus. */
+    @Bean
+    @Primary
+    @ConditionalOnExpression("${emu.login.game-link-port:0} > 0")
+    RemoteGameServerLink remoteGameServerLink(EmuProperties properties, Clock clock) {
+        return new RemoteGameServerLink(properties.login().gameLinkPort(), properties.network().linkSecret(), clock);
     }
 
     @Bean
@@ -140,11 +161,11 @@ class NetworkConfiguration {
     @Bean
     LoginServer loginServer(EmuProperties properties, GameServerLink gameServer, LoginConnections loginConnections,
                             AuthenticateAccountUseCase authenticateAccount,
-                            IssueGameTicketUseCase issueGameTicket, LoginTokenUseCase loginTokens) {
+                            LoginTokenUseCase loginTokens) {
         EmuProperties.Login login = properties.login();
         LoginSettings settings = new LoginSettings(login.clientVersion(), login.serverId(), login.subscriptionMillis(),
                 properties.network().publicAddress(), login.encryptedAddress());
-        LoginUseCases useCases = new LoginUseCases(authenticateAccount, issueGameTicket, loginTokens);
+        LoginUseCases useCases = new LoginUseCases(authenticateAccount, loginTokens);
         SecureRandom random = new SecureRandom();
         return new LoginServer(new TcpServer(tcpSettings("login", properties, login.port()),
                 sink -> new LoginSession(sink, settings, useCases, gameServer, random, loginConnections)));

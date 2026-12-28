@@ -12,10 +12,12 @@ emu:
     client-version: 1.29.1
     server-id: 4007                # id annoncé au client : il choisit l'illustration clips/artworks/servers/<id>.swf (4007 ; 1 = Jiva)
     encrypted-address: true        # AXK (IP chiffrée) ; false pour AYK en clair
+    game-link-port: 0              # link-port du serveur de jeu d'un autre processus (0 : le jeu est dans ce processus)
     database:
       url: ""                      # base des comptes, commune aux serveurs de jeu ; vide : la sauvegarde ci-dessous
   game:
     port: 5555
+    link-port: 0                   # port local ouvert au serveur de connexion d'un autre processus (0 : aucun)
     welcome-message: ""            # message affiché à chaque entrée en jeu (vide = aucun)
     welcome-color: "000000"
   characters:

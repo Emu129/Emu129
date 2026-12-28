@@ -45,6 +45,7 @@ public record EmuProperties(
      * @param publicAddress adresse IPv4 annoncée au client pour rejoindre le serveur de jeu
      * @param loginTokenTimeToLive durée de validité du jeton qui connecte le jeu navigateur avec la session du site
      *                             (le client charge le jeu avant de l'envoyer)
+     * @param linkSecret mot de passe entre le serveur de connexion et un serveur de jeu d'un autre processus
      */
     public record Network(
             @NotBlank @DefaultValue("127.0.0.1") String bindAddress,
@@ -52,11 +53,13 @@ public record EmuProperties(
             @Min(256) @DefaultValue("8192") int maxFrameLength,
             @NotNull @DefaultValue("30m") Duration idleTimeout,
             @NotNull @DefaultValue("1m") Duration ticketTimeToLive,
-            @NotNull @DefaultValue("5m") Duration loginTokenTimeToLive) {
+            @NotNull @DefaultValue("5m") Duration loginTokenTimeToLive,
+            @NotNull @DefaultValue("") String linkSecret) {
     }
 
     /**
-     * @param database base des comptes, quand elle n'est pas la sauvegarde de ce serveur de jeu
+     * @param gameLinkPort port local du serveur de jeu d'un autre processus ; 0 : le jeu est dans ce processus
+     * @param database     base des comptes, quand elle n'est pas la sauvegarde de ce serveur de jeu
      */
     public record Login(
             @Min(0) @Max(65535) @DefaultValue("450") int port,
@@ -64,6 +67,7 @@ public record EmuProperties(
             @Min(1) @DefaultValue("4007") int serverId,
             @Min(0) @DefaultValue("31536000000") long subscriptionMillis,
             @DefaultValue("true") boolean encryptedAddress,
+            @Min(0) @Max(65535) @DefaultValue("0") int gameLinkPort,
             @Valid @DefaultValue LoginDatabase database) {
     }
 
@@ -79,11 +83,13 @@ public record EmuProperties(
     }
 
     /**
+     * @param linkPort       port local ouvert à un serveur de connexion d'un autre processus ; 0 : aucun
      * @param welcomeMessage message affiché à chaque entrée en jeu ; vide pour aucun
      * @param welcomeColor   couleur du message, RGB hexadécimal sans #
      */
     public record Game(
             @Min(0) @Max(65535) @DefaultValue("5555") int port,
+            @Min(0) @Max(65535) @DefaultValue("0") int linkPort,
             @NotNull @DefaultValue("") String welcomeMessage,
             @Pattern(regexp = "^[0-9a-fA-F]{6}$") @DefaultValue("000000") String welcomeColor) {
     }

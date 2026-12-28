@@ -138,6 +138,10 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Le PNJ cherche une cible à traquer pour le joueur ; le dialogue continue avec l'effet suivant. */
+    record StartHunt() implements Gift {
+    }
+
     /** Le joueur peut de nouveau répartir ses points ; le dialogue continue avec l'effet suivant. */
     record Reset(Kind kind) implements Gift {
 

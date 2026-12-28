@@ -15,6 +15,7 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Characteristics;
 import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.fight.CombatCatalog;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.FightTeam;
@@ -50,6 +51,14 @@ final class FighterFactory implements CombatCatalog {
     private static final int COLLECTOR_MOVEMENT_POINTS = 5;
     private static final int COLLECTOR_LEVELS_PER_RESISTANCE = 2;
     private static final int MAX_COLLECTOR_RESISTANCE = 50;
+
+    /** Caractéristiques du monstre 1097 du client ; points d'action et sorts des émulateurs, faute de mieux. */
+    private static final int PRISM_LIFE_PER_LEVEL = 1000;
+    private static final int PRISM_BASE_FORCE = 75;
+    private static final int PRISM_FORCE_PER_LEVEL = 5;
+    private static final int PRISM_RESISTANCE_PER_LEVEL = 10;
+    private static final int PRISM_ACTION_POINTS = 6;
+    private static final List<Integer> PRISM_SPELLS = List.of(56, 24, 157, 63, 8, 81);
 
     private final CombatDataRepository combatData;
     private final MonsterRepository monsters;
@@ -147,6 +156,26 @@ final class FighterFactory implements CombatCatalog {
                 COLLECTOR_ACTION_POINTS, COLLECTOR_MOVEMENT_POINTS, level,
                 new Resistances(resistance, resistance, resistance, resistance, resistance, resistance, resistance),
                 FighterStats.ofCharacteristics(level, level, level, level), spells, true, false);
+    }
+
+    /** Le client connaît le monstre qui représente ce prisme. */
+    boolean canFight(Prism prism) {
+        return !monsters.findMonsters(List.of(prism.monsterId())).isEmpty();
+    }
+
+    /** Un prisme : il ne bouge pas, et ses forces viennent de son niveau. */
+    Fighter prismFighter(Prism prism, int cellId) {
+        MonsterTemplate template = monsters.findMonsters(List.of(prism.monsterId())).get(prism.monsterId());
+        int level = prism.level();
+        int life = level * PRISM_LIFE_PER_LEVEL;
+        int force = PRISM_BASE_FORCE + PRISM_FORCE_PER_LEVEL * level;
+        int resistance = PRISM_RESISTANCE_PER_LEVEL * level;
+        Map<Integer, SpellLevel> spells = new HashMap<>();
+        PRISM_SPELLS.forEach(spellId -> spellLevel(spellId, level).ifPresent(found -> spells.put(spellId, found)));
+        return new Fighter(prism.id().actorId(), FightTeam.DEFENDERS, new Combatant.Monster(template, level), level,
+                cellId, life, life, PRISM_ACTION_POINTS, 0, level,
+                new Resistances(resistance, resistance, resistance, resistance, resistance, resistance, resistance),
+                FighterStats.ofCharacteristics(force, force, force, 0), spells, true, false);
     }
 
     /** Un monstre de ce niveau, avec les caractéristiques et les sorts de son grade. */

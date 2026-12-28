@@ -203,6 +203,7 @@ public final class JdbcNpcRepository implements NpcRepository {
                     case "OPEN_BANK" -> new AnswerAction.OpenBank();
                     case "MARRY" -> new AnswerAction.Marry();
                     case "DIVORCE" -> new AnswerAction.Divorce();
+                    case "START_HUNT" -> new AnswerAction.StartHunt();
                     case "FORGET_SPELL" -> new AnswerAction.ForgetSpell();
                     case "RESET_CHARACTERISTICS" -> new AnswerAction.Reset(AnswerAction.Reset.Kind.CHARACTERISTICS);
                     case "RESET_HIGH_CHARACTERISTICS" ->

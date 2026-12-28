@@ -64,6 +64,7 @@ class JdbcRepositoriesTest {
     private JdbcSpellbookRepository spellbooks;
     private JdbcRememberedLoginStore rememberedLogins;
     private JdbcGuildRepository guilds;
+    private JdbcKnownZaapRepository knownZaaps;
 
     @BeforeEach
     void migrateDatabase() {
@@ -79,6 +80,7 @@ class JdbcRepositoriesTest {
         spellbooks = new JdbcSpellbookRepository(jdbc);
         rememberedLogins = new JdbcRememberedLoginStore(jdbc);
         guilds = new JdbcGuildRepository(jdbc);
+        knownZaaps = new JdbcKnownZaapRepository(jdbc);
     }
 
     private Account anAccount() {
@@ -90,6 +92,23 @@ class JdbcRepositoriesTest {
         return new CharacterDraft(owner.id(), new CharacterName(name), Breed.SADIDA, Gender.FEMALE, new Level(12),
                 new Progress(1234, 55, 11),
                 new Colors(Color.of(0x123456), Color.DEFAULT, Color.of(0)), new Kamas(99), new MapPosition(7411, 311));
+    }
+
+    @Test
+    void remembersTheZaapsOfEachCharacter() {
+        Account owner = anAccount();
+        CharacterId traveller = characters.add(aCharacter(owner, "Voyageuse")).id();
+        CharacterId other = characters.add(aCharacter(owner, "Voisine")).id();
+        assertThat(knownZaaps.findKnown(traveller)).isEmpty();
+
+        knownZaaps.add(traveller, 7411);
+        knownZaaps.add(traveller, 951);
+        knownZaaps.add(traveller, 951);
+
+        assertThat(knownZaaps.findKnown(traveller)).containsExactlyInAnyOrder(7411, 951);
+        assertThat(knownZaaps.findKnown(other)).isEmpty();
+        characters.remove(traveller);
+        assertThat(knownZaaps.findKnown(traveller)).isEmpty();
     }
 
     @Test

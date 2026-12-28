@@ -260,8 +260,8 @@ class LabyrinthJourneyTest extends QuestPlaythroughTest {
         win(player);
     }
 
+    /** Gagne dès la phase de placement : aucun monstre n'a le temps de jouer. */
     private static void win(TestPlayer player) throws Exception {
-        player.client().send("GR1");
         player.command("WIN");
     }
 }

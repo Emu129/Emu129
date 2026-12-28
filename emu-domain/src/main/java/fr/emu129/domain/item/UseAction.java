@@ -181,6 +181,22 @@ public sealed interface UseAction {
     record CallMount() implements UseAction {
     }
 
+    /** Inscrit la cible sur ce nombre de parchemins liés (parchemins de recherche et de mercenariat vierges). */
+    record MarkTarget(int boundTemplateId, int quantity) implements UseAction {
+        public MarkTarget {
+            if (boundTemplateId <= 0 || quantity <= 0) {
+                throw new IllegalArgumentException("Invalid scrolls " + boundTemplateId + ", " + quantity);
+            }
+        }
+    }
+
+    /** Dit où se trouve ce joueur (parchemin lié, ordre d'exécution). */
+    record LocateTarget(String name) implements UseAction {
+        public LocateTarget {
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
     /** Défait le mariage de la cible (La Force Divorce). */
     record Divorce() implements UseAction {
     }
@@ -283,6 +299,23 @@ public sealed interface UseAction {
     record ReadDocument(ReadableDocument document) implements UseAction {
         public ReadDocument {
             Objects.requireNonNull(document, "document");
+        }
+    }
+
+    /** Pose un prisme là où se tient le joueur : son camp prend la zone. */
+    record PlacePrism() implements UseAction {
+    }
+
+    /** Emmène au prisme de son camp le plus proche (Potion de rappel prismatique). */
+    record ReturnToPrism() implements UseAction {
+    }
+
+    /** Emmène dans un village de conquête, si son camp le tient. */
+    record GoToVillage(int subAreaId) implements UseAction {
+        public GoToVillage {
+            if (subAreaId <= 0) {
+                throw new IllegalArgumentException("Invalid village " + subAreaId);
+            }
         }
     }
 

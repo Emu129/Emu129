@@ -261,6 +261,21 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                         + "Brâkmar 18 à 33)", camps::specialization), "SPECIALISATION");
     }
 
+    /** Ajoute les commandes de la conquête de territoire (PRISM). */
+    public void register(ConquestCommands conquest) {
+        register(new Command("PRISM", ConquestCommands.SYNTAX,
+                "Conquête : INFO dit à qui est la zone où tu es, GIVE la donne à un camp sans combat (son prisme "
+                        + "apparaît sous tes pieds), UNPROTECT permet d'attaquer son prisme tout de suite, GATES ouvre "
+                        + "la porte du village", conquest::prism), "PRISME");
+    }
+
+    /** Ajoute les commandes des traques (HUNT). */
+    public void register(HuntCommands hunts) {
+        register(new Command("HUNT", HuntCommands.SYNTAX,
+                "Traques : INFO dit qui un personnage chasse, RESET oublie ses contrats (il peut en redemander un tout "
+                        + "de suite, sur les mêmes joueurs)", hunts::hunt), "TRAQUE");
+    }
+
     /** Ajoute les commandes des guildes (GUILD). */
     public void register(GuildCommands guilds) {
         register(new Command("GUILD", GuildCommands.SYNTAX,

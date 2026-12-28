@@ -36,6 +36,7 @@ import fr.emu129.application.port.out.GateRepository;
 import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.HouseChestRepository;
 import fr.emu129.application.port.out.HouseRepository;
+import fr.emu129.application.port.out.HuntRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemShortcutRepository;
@@ -59,14 +60,17 @@ import fr.emu129.application.port.out.PhoenixStatueRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.RememberedLoginStore;
+import fr.emu129.application.port.out.PrismRepository;
 import fr.emu129.application.port.out.RestPlaceRepository;
 import fr.emu129.application.port.out.SceneryTouchRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TaxCollectorRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.application.port.out.TerritoryRepository;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.port.out.UnitOfWork;
+import fr.emu129.application.port.out.KnownZaapRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.port.out.ZaapiRepository;
 import fr.emu129.application.service.account.AdministerAccountsService;
@@ -83,8 +87,10 @@ import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.AllegianceCommands;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.admin.CombatCommands;
+import fr.emu129.application.service.admin.ConquestCommands;
 import fr.emu129.application.service.admin.ForgeCommands;
 import fr.emu129.application.service.admin.GuildCommands;
+import fr.emu129.application.service.admin.HuntCommands;
 import fr.emu129.application.service.admin.IdentityCommands;
 import fr.emu129.application.service.admin.JobCommands;
 import fr.emu129.application.service.admin.MapCommands;
@@ -112,6 +118,10 @@ import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.chat.ChatCommandService;
 import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.encyclopedia.EncyclopediaService;
+import fr.emu129.application.service.conquest.ConquestService;
+import fr.emu129.application.service.conquest.Dominion;
+import fr.emu129.application.service.conquest.VillageGates;
+import fr.emu129.application.service.conquest.VillageGuards;
 import fr.emu129.application.service.exchange.AuctionService;
 import fr.emu129.application.service.exchange.EstatePayments;
 import fr.emu129.application.service.exchange.ExchangeService;
@@ -130,6 +140,7 @@ import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
+import fr.emu129.application.service.game.Archmonsters;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.RollDiceService;
@@ -144,6 +155,7 @@ import fr.emu129.application.service.house.GuildHouseService;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.house.HouseRest;
 import fr.emu129.application.service.house.HouseService;
+import fr.emu129.application.service.hunt.HuntService;
 import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.EquipmentSetsService;
@@ -185,6 +197,7 @@ import fr.emu129.application.service.world.TouchableScenery;
 import fr.emu129.application.service.world.UseInteractiveObjectService;
 import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.UseZaapiService;
+import fr.emu129.application.service.world.ZaapDiscoveries;
 import fr.emu129.application.service.world.WanderMonstersService;
 import fr.emu129.domain.character.CharacterNameGenerator;
 import fr.emu129.domain.character.CharacterRules;
@@ -195,6 +208,7 @@ import fr.emu129.domain.character.StartingConditions;
 import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.ZaapFares;
 
 /** Câblage des cas d'usage : chaque service reçoit ses ports de sortie. */
 @Configuration(proxyBeanMethods = false)
@@ -417,6 +431,46 @@ class ApplicationConfiguration {
     }
 
     @Bean
+    Dominion dominion(PrismRepository prisms, TerritoryRepository territories) {
+        return new Dominion(prisms, territories, Clock.systemUTC());
+    }
+
+    /** Les traques : contrats, parchemins de recherche, et ce que rapporte l'agression qui les règle. */
+    @Bean
+    HuntService huntService(PresenceRegistry presence, MapRepository maps, Allegiances allegiances, HuntRepository hunts,
+                            ItemTemplateRepository templates, Inventories inventories, Gifts gifts,
+                            Progressions progressions, FightScheduler scheduler, FightService fights,
+                            Consumables consumables, TalkToNpcService dialogs) {
+        HuntService created = new HuntService(presence, maps, allegiances, hunts, templates, inventories, gifts,
+                progressions, scheduler, Clock.systemUTC(), randoms.forUser(HuntService.class));
+        fights.settleHuntsWith(created);
+        consumables.huntWith(created);
+        dialogs.huntWith(created::search);
+        return created;
+    }
+
+    /** La conquête de territoire, et tout ce qu'elle change : combats, récoltes, passages, gardiens et objets. */
+    @Bean
+    ConquestService conquestService(PresenceRegistry presence, MapRepository maps, Dominion dominion,
+                                    Allegiances allegiances, FightService fights, Inventories inventories,
+                                    TeleportService teleport, FightScheduler scheduler, ExchangeService exchanges,
+                                    MapPopulations populations, MoveService moves, Consumables consumables,
+                                    UseInteractiveObjectService interactiveObjects) {
+        ConquestService created = new ConquestService(presence, maps, dominion,
+                new VillageGates(dominion, Clock.systemUTC()), allegiances, fights.prismSieges(), inventories,
+                teleport, scheduler, Clock.systemUTC(), exchanges::isExchanging);
+        fights.prismSieges().reportTo(created);
+        fights.onMonstersDefeated((winner, defeated) -> created.monstersDefeated(winner, defeated.keySet()));
+        fights.enrichWith(created);
+        interactiveObjects.enrichWith(created);
+        moves.guardPassagesWith(created::mayPass);
+        consumables.conquerWith(created);
+        populations.replaceMonstersWith(created::guardOn);
+        created.onVillageTaken(new VillageGuards(populations, maps, presence, dominion)::relieve);
+        return created;
+    }
+
+    @Bean
     GuildAdministration guildAdministration(GuildService service, GuildRepository guilds,
                                             CharacterRepository characters, UnitOfWork unitOfWork) {
         return new GuildAdministration(service, guilds, characters, unitOfWork);
@@ -442,8 +496,13 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    MapPopulations mapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters) {
-        return new MapPopulations(npcs, monsters, teleporters, new MapPopulator(randoms.forUser(MapPopulator.class)));
+    MapPopulations mapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
+                                  EmuProperties properties) {
+        Clock clock = Clock.systemUTC();
+        EmuProperties.Archmonsters settings = properties.archmonsters();
+        return new MapPopulations(npcs, monsters, teleporters, new MapPopulator(randoms.forUser(MapPopulator.class)),
+                clock, new Archmonsters(monsters, randoms.forUser(Archmonsters.class), clock,
+                        new Archmonsters.Settings(settings.chance(), settings.respawnDelay())));
     }
 
     @Bean
@@ -495,7 +554,8 @@ class ApplicationConfiguration {
                                             MountService mounts, Jobs jobs, Quests quests, GuildService guilds,
                                             GuildAdministration guildAdministration, Allegiances allegiances,
                                             Achievements achievements, MerchantService merchants,
-                                            MerchantRepository stands, SoulArena souls) {
+                                            MerchantRepository stands, SoulArena souls, ConquestService conquest,
+                                            HuntService hunts) {
         AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
                 new CombatCommands(combat, monsters, progressions, inventories, lives, energies), Optional.of(fights),
@@ -510,6 +570,8 @@ class ApplicationConfiguration {
                 Optional.of(new AllegianceCommands(allegiances, progressions)));
         console.register(new GuildCommands(guilds, guildAdministration, progressions));
         console.register(new AchievementCommands(achievements, progressions));
+        console.register(new ConquestCommands(conquest));
+        console.register(new HuntCommands(hunts, progressions));
         console.register(souls);
         console.register(new MerchantCommands(merchants, stands, progressions));
         return console;
@@ -845,8 +907,18 @@ class ApplicationConfiguration {
 
     @Bean
     UseZaapService useZaapService(PresenceRegistry presence, MapRepository maps, ZaapRepository zaaps,
-                                  TeleportService teleport, SavePoints savePoints) {
-        return new UseZaapService(presence, maps, zaaps, teleport, savePoints);
+                                  TeleportService teleport, SavePoints savePoints, ZaapDiscoveries discoveries,
+                                  Inventories inventories, EmuProperties properties) {
+        return new UseZaapService(presence, maps, zaaps, teleport, savePoints, discoveries, inventories,
+                new ZaapFares(properties.zaaps().kamasPerMap()));
+    }
+
+    @Bean
+    ZaapDiscoveries zaapDiscoveries(KnownZaapRepository known, ZaapRepository zaaps, PresenceRegistry presence,
+                                    DescribeMapService mapDescriptions, EmuProperties properties) {
+        ZaapDiscoveries created = new ZaapDiscoveries(known, zaaps, presence, properties.zaaps().knownFromStart());
+        mapDescriptions.onMapDescribed(created::mapEntered);
+        return created;
     }
 
     @Bean

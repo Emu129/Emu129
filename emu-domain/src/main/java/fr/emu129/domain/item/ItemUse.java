@@ -9,6 +9,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 
 import fr.emu129.domain.character.Characteristic;
+import fr.emu129.domain.hunt.HuntMark;
 
 /**
  * Ce que fait un objet à usage unique, et l'attitude que prend celui qui l'utilise.
@@ -126,6 +127,7 @@ public record ItemUse(List<UseAction> actions, OptionalInt emote) {
             case GAIN_SPELL_POINTS -> Optional.of(new UseAction.GainSpellPoints(min, max));
             case GAIN_KAMAS -> Optional.of(new UseAction.GainKamas(min, max));
             case RETURN_TO_SAVE_POINT -> Optional.of(new UseAction.ReturnToSavePoint());
+            case HuntMark.NAME_EFFECT -> HuntMark.nameIn(effect).map(UseAction.LocateTarget::new);
             default -> Optional.ofNullable(CHARACTERISTICS.get(effect.effectId()))
                     .filter(characteristic -> lastingBonus)
                     .map(characteristic -> new UseAction.GainCharacteristic(characteristic, min, max));

@@ -53,6 +53,12 @@ emu:
     all-items: false               # true : tous les équipements tombent aussi sur les monstres de leur niveau (Temporis)
   guilds:
     min-members: 10                # membres qu'il faut pour voir toute la guilde et avoir des percepteurs (1 : aucun minimum)
+  archmonsters:
+    chance: 2                      # chance en % qu'un groupe qui apparaît (hors donjon) compte un archimonstre
+    respawn-delay: 2h              # temps avant qu'un archimonstre vaincu revienne dans sa zone
+  zaaps:
+    kamas-per-map: 10              # prix d'un trajet en zaap, par carte de distance (0 : gratuit)
+    known-from-start: false        # true : tous les zaaps sont connus sans les avoir découverts
   plugins:
     enabled: []                    # aucun plugin : règles fidèles à la 1.29.1
     settings:
@@ -83,6 +89,7 @@ spring:
       maximum-pool-size: 1          # SQLite n'accepte qu'un écrivain à la fois
   flyway:
     locations: classpath:db/save/{vendor}
+    out-of-order: true              # deux chantiers parallèles peuvent livrer leurs migrations dans le désordre
 
 server:
   address: 127.0.0.1

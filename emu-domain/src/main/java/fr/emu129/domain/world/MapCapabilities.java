@@ -13,6 +13,8 @@ public record MapCapabilities(int value) {
     static final int NO_AGGRESSION = 2;
     static final int NO_SAVE_POINT = 4;
     static final int NO_TELEPORT = 8;
+    /** Que le client 1.29 ne lit pas ; numéro des émulateurs. */
+    static final int NO_PRISM = 64;
 
     public MapCapabilities {
         if (value < 0) {
@@ -31,6 +33,10 @@ public record MapCapabilities(int value) {
 
     public boolean allowsAggression() {
         return (value & NO_AGGRESSION) == 0;
+    }
+
+    public boolean allowsPrism() {
+        return (value & NO_PRISM) == 0;
     }
 
     public boolean allowsSavePoint() {

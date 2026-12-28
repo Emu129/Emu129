@@ -8,6 +8,7 @@ import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.IntUnaryOperator;
 import java.util.stream.Stream;
 
@@ -69,6 +70,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private final Optional<DialogConditions> conditions;
     private final Optional<Allegiances> allegiances;
     private volatile BiConsumer<CharacterId, AnswerAction.Reset.Kind> resets = (character, kind) -> { };
+    private volatile Consumer<CharacterId> hunts = character -> { };
     private volatile BiConsumer<CharacterId, Integer> looks = (character, gfxId) -> { };
     private volatile IntUnaryOperator dice = sides -> ThreadLocalRandom.current().nextInt(sides);
     private volatile Optional<SpellForgetting> forgetting = Optional.empty();
@@ -151,6 +153,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     /** @param change donne ce dessin à ce joueur ; 0 lui rend le sien */
     public void changeLooksWith(BiConsumer<CharacterId, Integer> change) {
         this.looks = Objects.requireNonNull(change, "change");
+    }
+
+    /** @param search cherche une cible à traquer pour ce joueur */
+    public void huntWith(Consumer<CharacterId> search) {
+        this.hunts = Objects.requireNonNull(search, "search");
     }
 
     /** @param roll tire un nombre de 0 au nombre donné, exclu ; 0 fait gagner */
@@ -336,6 +343,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     .map(player -> spells.spellIdsByBreed().get(player.character().breed().id()))
                     .ifPresent(spellId -> quests.ifPresent(known -> known.learnSpells(characterId, List.of(spellId))));
             case AnswerAction.Reset reset -> resets.accept(characterId, reset.kind());
+            case AnswerAction.StartHunt hunt -> hunts.accept(characterId);
             case AnswerAction.ChangeLook look -> looks.accept(characterId, look.gfxId());
             case AnswerAction.Divorce divorce -> marriages.ifPresent(known -> known.divorce(characterId));
             case AnswerAction.JoinAlignment camp ->

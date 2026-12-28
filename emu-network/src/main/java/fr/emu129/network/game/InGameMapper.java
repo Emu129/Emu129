@@ -37,6 +37,7 @@ import fr.emu129.domain.fight.Element;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.guild.TaxCollector;
+import fr.emu129.domain.hunt.HuntMark;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.GroundItem;
@@ -271,15 +272,18 @@ final class InGameMapper {
                 fighter.level(),
                 fighter.dead(), result.experienceFloor(), result.experience(), result.experienceCeiling(),
                 result.reward().experience(), result.reward().guildExperience(), result.reward().mountExperience(),
-                result.reward().sortedItems().stream()
-                        .map(item -> item.getKey() + "~" + item.getValue())
-                        .collect(Collectors.joining(",")),
+                itemsOf(result),
                 result.reward().kamas(), fighter.combatant().gfxId(), result.experienceLocked());
     }
 
-    /** Le tableau de fin d'une agression montre l'honneur ; celui des autres combats, l'expérience. */
+    private static String itemsOf(GameNotification.FightResult result) {
+        return result.reward().sortedItems().stream().map(item -> item.getKey() + "~" + item.getValue())
+                .collect(Collectors.joining(","));
+    }
+
+    /** Le tableau d'une agression ou de l'attaque d'un prisme montre l'honneur ; celui des autres combats, l'expérience. */
     static InGameResponse toFightEnd(GameNotification.FightEnded ended) {
-        if (ended.type() != FightType.AGGRESSION) {
+        if (ended.type() != FightType.AGGRESSION && ended.type() != FightType.PRISM) {
             return new InGameResponse.FightEnded(ended.durationMillis(), ended.starBonus(), ended.rounds(),
                     ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList(),
                     ended.harvest().map(InGameMapper::toResultLine));
@@ -297,7 +301,8 @@ final class InGameMapper {
         return new InGameResponse.AggressionEnded.Line(result.winner(), fighter.id(), nameOf(fighter),
                 fighter.level(), fighter.dead(), grade > 0 ? HonourGrades.floorOf(grade) : 0, after.honour(),
                 grade > 0 ? HonourGrades.ceilingOf(grade) : 0, honour.honourWon(), grade, after.disgrace(),
-                honour.disgraceWon(), result.experienceFloor(), result.experience(), result.experienceCeiling(),
+                honour.disgraceWon(), itemsOf(result), result.reward().kamas(), result.experienceFloor(),
+                result.experience(), result.experienceCeiling(), result.reward().experience(),
                 fighter.combatant().gfxId(), result.experienceLocked(), after.alignment().id());
     }
 
@@ -331,9 +336,10 @@ final class InGameMapper {
         return switch (effect.effectId()) {
             case LivingItem.TEMPLATE_EFFECT, LivingItem.MOOD_EFFECT, LivingItem.SKIN_EFFECT,
                  LivingItem.ITEM_TYPE_EFFECT, LivingItem.EXPERIENCE_EFFECT, Keyring.KEY_EFFECT,
+                 HuntMark.ALIGNMENT_EFFECT, HuntMark.GRADE_EFFECT, HuntMark.LEVEL_EFFECT,
                  ItemUse.REMAINING_FIGHTS, ItemUse.FORGET_JOB, ItemUse.FORGET_SPELL_LEVEL ->
                     ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
-            case ItemEffect.CRAFTED_BY, ItemEffect.MODIFIED_BY ->
+            case ItemEffect.CRAFTED_BY, ItemEffect.MODIFIED_BY, HuntMark.NAME_EFFECT ->
                     ItemView.Effect.named(effect.effectId(), effect.text());
             case Pets.LIFE_EFFECT, Pets.LAST_FOOD_EFFECT ->
                     ItemView.Effect.raw(effect.effectId(), effect.min(), 0, effect.min());

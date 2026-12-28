@@ -6,12 +6,12 @@ import java.util.Optional;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.domain.character.CharacterId;
 
-/** Voyager de zaap en zaap. Tous les zaaps sont connus et le voyage est gratuit (serveur solo). */
+/** Voyager de zaap en zaap, parmi ceux que le personnage a découverts, contre des kamas. */
 public interface UseZaapUseCase {
 
     ZaapMenu open(CharacterId characterId);
 
-    /** @return vide si le joueur n'est pas devant un zaap, ou si la destination n'en est pas un */
+    /** @return vide si le joueur n'est pas devant un zaap, s'il ne connaît pas la destination ou ne peut la payer */
     Optional<TeleportResult.Teleported> travel(CharacterId characterId, int destinationMapId);
 
     /**

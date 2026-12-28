@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import fr.emu129.domain.monster.Aggression;
+import fr.emu129.domain.monster.ArchmonsterZone;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -27,6 +28,9 @@ public interface MonsterRepository {
     Optional<MapMonsterRules> findRules(int mapId);
 
     List<FixedMonsterGroup> findFixedGroups(int mapId);
+
+    /** Archimonstres des espèces que cette carte fait apparaître ; aucun dans un donjon. */
+    ArchmonsterZone findArchmonsters(int mapId);
 
     /**
      * Remplace ce que la carte fait apparaître (nombre et taille des groupes, monstres possibles). Chaque niveau

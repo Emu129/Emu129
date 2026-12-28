@@ -38,6 +38,7 @@ final class SessionPlayerConnection implements PlayerConnection {
 
     /** « Votre compte en banque a été crédité de %1 kamas suite à la vente de '%3'. » */
     private static final String AUCTION_SOLD_MESSAGE_ID = "065";
+    private static final String ZAAP_DISCOVERED_MESSAGE_ID = "024";
     /** « Tu as obtenu %1 × %2 » (quantité~modèle). */
     static final String ITEMS_RECEIVED = "021";
     /** « Votre arme vient de se dématérialiser entre votre mains. » */
@@ -277,6 +278,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                 sink.send(new InGameResponse.MapData(away.map().id(), away.map().version(), away.map().key()));
                 sink.send(new InGameResponse.FightCount(0));
             }
+            case GameNotification.ZaapDiscovered discovered ->
+                    sink.send(new ChatResponse.InfoMessage(ZAAP_DISCOVERED_MESSAGE_ID, ""));
             case GameNotification.Information information ->
                     sink.send(new ChatResponse.ServerNotice(information.text(), NOTICE_COLOR));
             case GameNotification.Announcement announcement ->
@@ -297,7 +300,17 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.PetTableOpened(opened.npcActorId()));
             case GameNotification.TaxCollectorAppeared appeared -> sink.send(new InGameResponse.ActorsAdded(List.of(
                     TaxCollectorMapper.toActor(appeared.collector(), appeared.guild(), appeared.level()))));
-            case GameNotification.TaxCollectorAggressed aggressed -> sink.send(new InGameResponse.TaxCollectorAttacked(
+            case GameNotification.PrismAppeared appeared ->
+                    sink.send(new InGameResponse.ActorsAdded(List.of(ConquestMapper.toActor(appeared.prism()))));
+            case GameNotification.PrismAggressed aggressed -> sink.send(new InGameResponse.DefendedActorAttacked(
+                    aggressed.attackerId().value(), aggressed.prism().id().actorId()));
+            case GameNotification.HuntTargetChanged changed -> sink.send(HuntHandler.toTarget(changed));
+            case GameNotification.HuntSearchChanged changed -> sink.send(HuntHandler.toStatus(changed));
+            case GameNotification.HuntTargetNotFound lost ->
+                    sink.send(new ChatResponse.InfoMessage(HuntHandler.TARGET_NOT_FOUND_MESSAGE, ""));
+            case GameNotification.ConquestChanged changed ->
+                    ConquestMapper.toMessages(changed.event()).forEach(sink::send);
+            case GameNotification.TaxCollectorAggressed aggressed -> sink.send(new InGameResponse.DefendedActorAttacked(
                     aggressed.attackerId().value(), aggressed.targetId().actorId()));
             case GameNotification.MerchantAppeared appeared ->
                     sink.send(new InGameResponse.ActorsAdded(List.of(InGameMapper.toMerchant(appeared.merchant()))));

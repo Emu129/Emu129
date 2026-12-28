@@ -65,7 +65,7 @@ class TaxCollectorEncodingTest {
         assertThat(new InGameResponse.ActorsAdded(List.of(inFight)).encode())
                 .isEqualTo("GM|+224;1;0;-200040;1o,5d;-6;6000^100;11;1100;6;5;1;2;3;4;5;6;7;1");
         assertThat(new InGameResponse.TaxCollectorChestOpened(-200_040).encode()).isEqualTo("ECK8|-200040");
-        assertThat(new InGameResponse.TaxCollectorAttacked(7, -200_040).encode()).isEqualTo("GA;909;7;-200040");
+        assertThat(new InGameResponse.DefendedActorAttacked(7, -200_040).encode()).isEqualTo("GA;909;7;-200040");
         assertThat(new InGameResponse.FightFlagShown(5, 1, List.of(new InGameResponse.FightFlagShown.Flag(-200_040,
                 224, InGameResponse.FightFlagShown.Side.TAX_COLLECTOR,
                         OptionalInt.empty()))).encode()).contains("-200040;224;3;");

@@ -19,6 +19,7 @@ import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatText;
 import fr.emu129.domain.chat.Dice;
+import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightPlaces;
@@ -33,6 +34,8 @@ import fr.emu129.domain.fight.challenge.Challenge;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.guild.TaxCollector;
 import fr.emu129.domain.guild.TaxCollectorId;
+import fr.emu129.domain.hunt.Hunt;
+import fr.emu129.domain.hunt.HuntSearchStatus;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.GroundItem;
@@ -518,6 +521,10 @@ public sealed interface GameNotification {
     record KennelOpened(int npcActorId) implements GameNotification {
     }
 
+    /** Le joueur vient de mémoriser le zaap de la carte. */
+    record ZaapDiscovered() implements GameNotification {
+    }
+
     /** Message du serveur au seul joueur, dans son tchat. */
     record Information(String text) implements GameNotification {
         public Information {
@@ -686,6 +693,43 @@ public sealed interface GameNotification {
 
     /** Un joueur attaque un percepteur : le combat commence. */
     record TaxCollectorAggressed(CharacterId attackerId, TaxCollectorId targetId) implements GameNotification {
+    }
+
+    /** Un joueur attaque un prisme : les joueurs de la carte le lisent. */
+    record PrismAggressed(CharacterId attackerId, Prism prism) implements GameNotification {
+    }
+
+    /** Un prisme apparaît sur la carte : il vient d'être posé, ou il a résisté. */
+    record PrismAppeared(Prism prism) implements GameNotification {
+    }
+
+    /** Ce qu'il advient de la conquête de territoire. */
+    record ConquestChanged(ConquestEvent event) implements GameNotification {
+    }
+
+    /** Le joueur qu'il chasse ; vide s'il ne chasse plus personne. */
+    record HuntTargetChanged(Optional<CharacterId> targetId) implements GameNotification {
+        public HuntTargetChanged {
+            Objects.requireNonNull(targetId, "targetId");
+        }
+    }
+
+    /**
+     * Sa recherche d'une cible avance.
+     *
+     * @param lastOutcome issue de son contrat le plus récent ; vide s'il n'en a jamais eu
+     */
+    record HuntSearchChanged(HuntSearchStatus before, HuntSearchStatus after, Optional<Hunt.Outcome> lastOutcome)
+            implements GameNotification {
+        public HuntSearchChanged {
+            Objects.requireNonNull(before, "before");
+            Objects.requireNonNull(after, "after");
+            Objects.requireNonNull(lastOutcome, "lastOutcome");
+        }
+    }
+
+    /** Le joueur que cherche son parchemin n'est pas en jeu. */
+    record HuntTargetNotFound() implements GameNotification {
     }
 
     /** Les combattants du combat, à dessiner sur leurs cellules. */

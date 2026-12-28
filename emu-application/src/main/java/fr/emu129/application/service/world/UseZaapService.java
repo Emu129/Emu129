@@ -1,10 +1,10 @@
 package fr.emu129.application.service.world;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.IntPredicate;
 
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
@@ -14,27 +14,35 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.service.character.SavePoints;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Zaap;
+import fr.emu129.domain.world.ZaapFares;
 
 public final class UseZaapService implements UseZaapUseCase {
-
-    private static final int FREE = 0;
 
     private final PresenceRegistry presence;
     private final MapRepository maps;
     private final ZaapRepository zaaps;
     private final TeleportUseCase teleport;
     private final SavePoints savePoints;
+    private final ZaapDiscoveries discoveries;
+    private final Inventories inventories;
+    private final ZaapFares fares;
 
     public UseZaapService(PresenceRegistry presence, MapRepository maps, ZaapRepository zaaps,
-                          TeleportUseCase teleport, SavePoints savePoints) {
+                          TeleportUseCase teleport, SavePoints savePoints, ZaapDiscoveries discoveries,
+                          Inventories inventories, ZaapFares fares) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.zaaps = Objects.requireNonNull(zaaps, "zaaps");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.savePoints = Objects.requireNonNull(savePoints, "savePoints");
+        this.discoveries = Objects.requireNonNull(discoveries, "discoveries");
+        this.inventories = Objects.requireNonNull(inventories, "inventories");
+        this.fares = Objects.requireNonNull(fares, "fares");
     }
 
     @Override
@@ -43,15 +51,28 @@ public final class UseZaapService implements UseZaapUseCase {
         if (mapId.isEmpty() || zaaps.findOnMap(mapId.get()).isEmpty()) {
             return new NoZaapHere();
         }
-        // Un zaap ne mène qu'aux zaaps de sa super-zone : le continent amaknien, Incarnam et le Duty Free ont
-        // chacun leur réseau.
-        Optional<String> superArea = superAreaOf(mapId.get());
-        List<Destination> destinations = zaaps.findAll().stream()
-                .filter(zaap -> superArea.isPresent() && superAreaOf(zaap.mapId()).equals(superArea))
-                .sorted(Comparator.comparingInt(Zaap::mapId))
-                .map(zaap -> new Destination(zaap.mapId(), FREE))
+        return new Opened(savePoints.of(characterId).mapId(), destinationsFrom(characterId, mapId.get()));
+    }
+
+    /**
+     * Un zaap ne mène qu'aux zaaps connus de sa super-zone : le continent amaknien, Incarnam et le Duty Free ont
+     * chacun leur réseau.
+     */
+    private List<Destination> destinationsFrom(CharacterId characterId, int mapId) {
+        Optional<MapPlace> here = maps.findPlace(mapId);
+        if (here.isEmpty()) {
+            return List.of();
+        }
+        IntPredicate known = discoveries.knownBy(characterId);
+        return zaaps.findAll().stream()
+                .map(Zaap::mapId)
+                .filter(known::test)
+                .sorted()
+                .map(maps::findPlace)
+                .flatMap(Optional::stream)
+                .filter(place -> place.superArea().equals(here.get().superArea()))
+                .map(place -> new Destination(place.map().id(), fares.between(here.get(), place)))
                 .toList();
-        return new Opened(savePoints.of(characterId).mapId(), destinations);
     }
 
     @Override
@@ -67,16 +88,21 @@ public final class UseZaapService implements UseZaapUseCase {
         if (mapId.isEmpty() || zaaps.findOnMap(mapId.get()).isEmpty()) {
             return Optional.empty();
         }
-        Optional<String> superArea = superAreaOf(mapId.get());
-        return zaaps.findOnMap(destinationMapId)
-                .filter(zaap -> superAreaOf(zaap.mapId()).equals(superArea))
+        Optional<Destination> chosen = destinationsFrom(characterId, mapId.get()).stream()
+                .filter(destination -> destination.mapId() == destinationMapId)
+                .findFirst();
+        Optional<Kamas> kamas = chosen.flatMap(destination -> inventories.kamasOf(characterId)
+                .filter(owned -> owned.amount() >= destination.cost()));
+        if (kamas.isEmpty()) {
+            return Optional.empty();
+        }
+        Optional<TeleportResult.Teleported> arrived = zaaps.findOnMap(destinationMapId)
                 .map(zaap -> teleport.teleport(characterId, zaap.mapId(), OptionalInt.of(zaap.arrival().cellId())))
                 .filter(TeleportResult.Teleported.class::isInstance)
                 .map(TeleportResult.Teleported.class::cast);
-    }
-
-    /** Super-zone d'une carte ; vide si la carte n'existe pas. */
-    private Optional<String> superAreaOf(int mapId) {
-        return maps.findPlace(mapId).map(MapPlace::superArea);
+        if (arrived.isPresent() && chosen.get().cost() > 0) {
+            inventories.setKamas(characterId, kamas.get().minus(chosen.get().cost()));
+        }
+        return arrived;
     }
 }

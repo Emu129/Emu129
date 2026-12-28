@@ -420,7 +420,8 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
     }
 
     @Override
-    public void defenderEnrolled(TaxCollectorId id, TaxCollectorBattles.Defender defender) {
+    public void defenderEnrolled(TaxCollectorId id, TaxCollectorBattles.Defender defender,
+                                 boolean reservist) {
         tellWatchers(id, new GuildEvent.DefenderEnrolled(id, toSheet(defender)));
     }
 

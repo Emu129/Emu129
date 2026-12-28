@@ -33,7 +33,9 @@ import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.application.service.conquest.ZoneBonus;
 import fr.emu129.application.service.guild.GuildExperience;
+import fr.emu129.application.service.hunt.HuntSpoils;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.MountHunt;
@@ -126,6 +128,7 @@ public final class FightService implements FightUseCase {
     private final HonourSpoils honour;
     private final FightSpectators spectators;
     private final TaxCollectorSieges sieges;
+    private final PrismSieges prismSieges;
     private final MonsterAggressions aggressions;
     private final TeamOptions teamOptions;
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
@@ -175,9 +178,12 @@ public final class FightService implements FightUseCase {
         fighterFactory = new FighterFactory(combatData, monsters, inventories, spellbooks);
         this.spoils = new FightSpoils(presence, combatData, inventories, progressions, gifts, riderExperience, random);
         spectators = new FightSpectators(presence, fightsByCharacter);
+        Sieges.Tools siegeTools = new Sieges.Tools(this, presence, maps, fighterFactory, scheduler, clock,
+                new ConcurrentHashMap<>());
+        sieges = new TaxCollectorSieges(siegeTools);
+        prismSieges = new PrismSieges(siegeTools, honour);
         aggressions = new MonsterAggressions(monsters, populations, allegiances);
         teamOptions = new TeamOptions(presence);
-        sieges = new TaxCollectorSieges(this, presence, maps, fighterFactory, scheduler, clock);
     }
 
     /** Ceux qui regardent les combats. */
@@ -193,6 +199,11 @@ public final class FightService implements FightUseCase {
     /** Les attaques de percepteurs. */
     public TaxCollectorSieges sieges() {
         return sieges;
+    }
+
+    /** Les attaques de prismes. */
+    public PrismSieges prismSieges() {
+        return prismSieges;
     }
 
     /** Appelle listener pour chaque joueur qui perd un combat ou l'abandonne, sauf un défi. */
@@ -252,6 +263,16 @@ public final class FightService implements FightUseCase {
     /** La guilde des vainqueurs prend sa part de leur expérience. */
     public void shareExperienceWith(GuildExperience guilds) {
         spoils.shareExperienceWith(guilds);
+    }
+
+    /** La zone du combat change ce que gagne chaque vainqueur, selon le camp qui la tient. */
+    public void enrichWith(ZoneBonus bonus) {
+        spoils.enrichWith(bonus);
+    }
+
+    /** Une agression règle les contrats de traque entre les deux équipes. */
+    public void settleHuntsWith(HuntSpoils hunts) {
+        spoils.settleHuntsWith(hunts);
     }
 
     /** @param sameParty le meneur d'une équipe et celui qui veut le rejoindre sont-ils du même groupe ? */
@@ -612,6 +633,7 @@ public final class FightService implements FightUseCase {
         cancelChallengesOf(characterId);
         spectators.leave(characterId);
         sieges.withdraw(characterId);
+        prismSieges.withdraw(characterId);
         withFight(characterId, running -> {
             Fight fight = running.fight();
             if (fight.state() != Fight.State.ACTIVE) {
@@ -1061,12 +1083,14 @@ public final class FightService implements FightUseCase {
 
     /** Les combats où l'on peut quitter une équipe qui se bat encore contre d'autres joueurs. */
     private static boolean canLoseAlone(Fight fight) {
-        return fight.type() == FightType.AGGRESSION || fight.type() == FightType.TAX_COLLECTOR;
+        return fight.type() == FightType.AGGRESSION || fight.type() == FightType.TAX_COLLECTOR
+                || fight.type() == FightType.PRISM;
     }
 
     /**
-     * Quitte une agression ou l'attaque d'un percepteur. S'il laisse des coéquipiers, le combat continue sans lui : il
-     * ne perd rien pendant le placement, et perd comme un vaincu ensuite. Seul de son équipe, il fait gagner l'autre.
+     * Quitte une agression, ou l'attaque d'un percepteur ou d'un prisme. S'il laisse des coéquipiers, le combat
+     * continue sans lui : il ne perd rien pendant le placement, et perd comme un vaincu ensuite. Seul de son équipe, il
+     * fait gagner l'autre.
      */
     private void quitTeam(RunningFight running, CharacterId characterId) {
         Fight fight = running.fight();
@@ -1109,7 +1133,7 @@ public final class FightService implements FightUseCase {
             player.connection().notify(new GameNotification.FightLeft());
             rejoinMap(player, fighter.get(), originOf(running, characterId.value()), false);
         });
-        sieges.left(running, fighter.get());
+        running.siege().ifPresent(siege -> siege.left(fighter.get()));
         beginIfReady(running);
     }
 
@@ -1125,6 +1149,7 @@ public final class FightService implements FightUseCase {
         running.depart(id);
         fightsByCharacter.remove(characterId, running);
         honour.concede(running, fighter);
+        prismSieges.concede(running, fighter);
         fightLost(running.fight(), characterId);
         fightFought(running.fight(), characterId);
         MapPosition sentTo = fight.type() == FightType.CHALLENGE ? defeats.sendBack(characterId)
@@ -1188,7 +1213,7 @@ public final class FightService implements FightUseCase {
             if (free.isEmpty()) {
                 return Joining.REFUSED;
             }
-            if (fight.type() == FightType.AGGRESSION) {
+            if (fight.type() == FightType.AGGRESSION || fight.type() == FightType.PRISM) {
                 honour.showWings(characterId);
                 player = presence.find(characterId).orElse(player);
             }
@@ -1200,23 +1225,23 @@ public final class FightService implements FightUseCase {
             enlist(running, player);
             notifyMap(running, new GameNotification.FightTeamChanged(teamId, List.of(newcomer), List.of()));
             player.connection().notify(new GameNotification.FightJoined(team.get(), fight.places(),
-                    running.siege().isPresent() ? sieges.placementMillis(running) : (int) PLACEMENT_TIME.toMillis(),
+                    running.siege().map(Siege::placementMillis).orElse((int) PLACEMENT_TIME.toMillis()),
                     fight.type()));
             player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
-            sieges.joined(running, newcomer);
+            running.siege().ifPresent(siege -> siege.attackerJoined(newcomer));
             return Joining.JOINED;
         }
     }
 
     /**
      * L'équipe de ce meneur, si elle accepte ce joueur en renfort : celle des joueurs contre des monstres, les deux
-     * d'une agression, et celle des attaquants d'un percepteur, sauf pour les membres de sa guilde.
+     * d'une agression, et celle des attaquants d'un percepteur ou d'un prisme, sauf pour ceux de son côté.
      */
     private static Optional<FightTeam> teamLedBy(RunningFight running, long leaderId, OnlinePlayer player) {
         List<FightTeam> open = switch (running.fight().type()) {
             case PVM -> List.of(FightTeam.CHALLENGERS);
             case AGGRESSION -> List.of(FightTeam.CHALLENGERS, FightTeam.DEFENDERS);
-            case TAX_COLLECTOR -> running.siege().filter(siege -> siege.isDefendedBy(player)).isPresent()
+            case TAX_COLLECTOR, PRISM -> running.siege().filter(siege -> siege.isDefendedBy(player)).isPresent()
                     ? List.of() : List.of(FightTeam.CHALLENGERS);
             case CHALLENGE -> List.of();
         };
@@ -1259,6 +1284,7 @@ public final class FightService implements FightUseCase {
             flags.add(new GameNotification.FightFlag(running.leaderOf(team), running.flagCellOf(team),
                     team == FightTeam.DEFENDERS && fight.type() == FightType.PVM,
                     fight.type() == FightType.AGGRESSION
+                            || fight.type() == FightType.PRISM && team == FightTeam.CHALLENGERS
                             ? Optional.of(honour.alignmentOf(new CharacterId(running.leaderOf(team))))
                             : Optional.empty(),
                     members));
@@ -1308,7 +1334,7 @@ public final class FightService implements FightUseCase {
                 : switch (fight.type()) {
                     case PVM -> spoils.share(running);
                     case TAX_COLLECTOR -> sieges.plunder(running);
-                    case CHALLENGE, AGGRESSION -> Map.of();
+                    case CHALLENGE, AGGRESSION, PRISM -> Map.of();
                 };
         Optional<GameNotification.FightResult> harvest = winner == FightTeam.CHALLENGERS
                 && fight.type() == FightType.PVM
@@ -1321,14 +1347,19 @@ public final class FightService implements FightUseCase {
         }
         Map<Long, GameNotification.HonourResult> honours = Map.of();
         if (fight.type() == FightType.AGGRESSION) {
+            rewards = spoils.settleHunts(running, winner);
             running.extraEnergyLoss(honour.extraEnergyLoss(running, winner));
             honours = honour.share(running, winner);
         }
+        if (fight.type() == FightType.PRISM) {
+            honours = prismSieges.share(running, winner);
+        }
         Map<Long, GameNotification.HonourResult> shown = honours;
+        Map<Long, FightRewards.Reward> shared = rewards;
         List<GameNotification.FightResult> results = fight.fighters().stream()
                 .filter(fighter -> !fight.isSummon(fighter.id()))
                 .map(fighter -> spoils.result(fighter, fighter.team() == winner,
-                        rewards.getOrDefault(fighter.id(), FightRewards.Reward.NONE),
+                        shared.getOrDefault(fighter.id(), FightRewards.Reward.NONE),
                         Optional.ofNullable(shown.get(fighter.id()))))
                 .toList();
         notifyPlayers(running, new GameNotification.FightEnded(
@@ -1364,7 +1395,7 @@ public final class FightService implements FightUseCase {
         }
         spectators.dismiss(running, winner.isEmpty());
         spectators.showFightCount(running.map().id());
-        sieges.ended(running, winner);
+        running.siege().ifPresent(siege -> siege.ended(winner));
         fight.group().ifPresent(group -> {
             if (winner.filter(team -> team == FightTeam.CHALLENGERS).isEmpty()) {
                 showGroup(running.map(), populations.returnGroup(running.map(), group));
@@ -1390,7 +1421,7 @@ public final class FightService implements FightUseCase {
         }
     }
 
-    /** D'où vient le défenseur d'un percepteur ; vide pour tous les autres, déjà sur leur carte. */
+    /** D'où vient le défenseur d'un percepteur ou d'un prisme ; vide pour tous les autres, déjà sur leur carte. */
     private static Optional<MapPosition> originOf(RunningFight running, long fighterId) {
         return running.siege().flatMap(siege -> siege.originOf(fighterId));
     }

@@ -613,6 +613,72 @@ public sealed interface GameRequest extends ClientMessage {
         }
     }
 
+    /** Traques. */
+    enum HuntRequest implements GameRequest {
+        /** Ghr : il cherche une cible. */
+        SEARCH,
+        /** Ghu : il ne cherche plus. */
+        CANCEL,
+        /** GhA : il accepte la cible trouvée. */
+        ACCEPT
+    }
+
+    /** Conquête de territoire. */
+    sealed interface ConquestRequest extends GameRequest {
+
+        /** CB : ce que rapportent les zones de son camp. */
+        record BonusQuery() implements ConquestRequest {
+        }
+
+        /** Cb : la balance du monde et de la zone. */
+        record BalanceQuery() implements ConquestRequest {
+        }
+
+        /** CWJ : l'onglet des zones s'ouvre. */
+        record WorldWatch() implements ConquestRequest {
+        }
+
+        /** CWV : il se ferme. */
+        record WorldWatchEnd() implements ConquestRequest {
+        }
+
+        /** CIJ : l'onglet de défense du prisme de la zone s'ouvre. */
+        record PrismWatch() implements ConquestRequest {
+        }
+
+        /** CIV : il se ferme. */
+        record PrismWatchEnd() implements ConquestRequest {
+        }
+
+        /** CFJ : venir défendre ce prisme. */
+        record Defence() implements ConquestRequest {
+        }
+
+        /** CFV : ne plus aller le défendre. */
+        record DefenceEnd() implements ConquestRequest {
+        }
+
+        /** CFS joueur : échanger sa place avec lui, entre combattants et réservistes. */
+        record PlaceExchange(long characterId) implements ConquestRequest {
+        }
+
+        /** GA912 acteur : attaquer un prisme de la carte. */
+        record PrismAttack(int actorId) implements ConquestRequest {
+        }
+
+        /** GA512 acteur : utiliser un prisme de la carte pour voyager. */
+        record PrismUse(int actorId) implements ConquestRequest {
+        }
+
+        /** Wp carte : aller au prisme de cette carte. */
+        record PrismTravel(int mapId) implements ConquestRequest {
+        }
+
+        /** Ww : fermer la liste des prismes. */
+        record PrismListClose() implements ConquestRequest {
+        }
+    }
+
     /** Fenêtre d'achat des hôtels de vente. */
     sealed interface AuctionRequest extends GameRequest {
 

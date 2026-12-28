@@ -44,6 +44,7 @@ import fr.emu129.infrastructure.persistence.JdbcGateRepository;
 import fr.emu129.infrastructure.persistence.JdbcGuildRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseChestRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseRepository;
+import fr.emu129.infrastructure.persistence.JdbcHuntRepository;
 import fr.emu129.infrastructure.persistence.JdbcInteractiveObjectRepository;
 import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemShortcutRepository;
@@ -51,6 +52,7 @@ import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcJobCatalog;
 import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
+import fr.emu129.infrastructure.persistence.JdbcKnownZaapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMarriageRepository;
 import fr.emu129.infrastructure.persistence.JdbcMazeRepository;
 import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
@@ -65,10 +67,12 @@ import fr.emu129.infrastructure.persistence.JdbcOwnedParkRepository;
 import fr.emu129.infrastructure.persistence.JdbcPhoenixStatueRepository;
 import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
+import fr.emu129.infrastructure.persistence.JdbcPrismRepository;
 import fr.emu129.infrastructure.persistence.JdbcRestPlaceRepository;
 import fr.emu129.infrastructure.persistence.JdbcSceneryTouchRepository;
 import fr.emu129.infrastructure.persistence.JdbcSpellbookRepository;
 import fr.emu129.infrastructure.persistence.JdbcTaxCollectorRepository;
+import fr.emu129.infrastructure.persistence.JdbcTerritoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.persistence.JdbcTitleRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
@@ -118,6 +122,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcBreedRepository breedRepository(WorldDatabase world) {
         return new JdbcBreedRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcKnownZaapRepository knownZaapRepository(JdbcClient jdbc) {
+        return new JdbcKnownZaapRepository(jdbc);
     }
 
     @Bean
@@ -311,6 +320,21 @@ class InfrastructureConfiguration {
     @Bean
     JdbcTaxCollectorRepository taxCollectorRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
         return new JdbcTaxCollectorRepository(jdbc, templates);
+    }
+
+    @Bean
+    JdbcPrismRepository prismRepository(JdbcClient jdbc) {
+        return new JdbcPrismRepository(jdbc);
+    }
+
+    @Bean
+    JdbcHuntRepository huntRepository(JdbcClient jdbc) {
+        return new JdbcHuntRepository(jdbc);
+    }
+
+    @Bean
+    JdbcTerritoryRepository territoryRepository(WorldDatabase world) {
+        return new JdbcTerritoryRepository(world.jdbc());
     }
 
     @Bean

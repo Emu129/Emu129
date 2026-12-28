@@ -30,6 +30,7 @@ import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.exchange.MountBagUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.fight.WatchFightUseCase;
+import fr.emu129.application.port.in.conquest.ConquestUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
@@ -40,6 +41,7 @@ import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase;
 import fr.emu129.application.port.in.house.GuildHouseUseCase;
 import fr.emu129.application.port.in.house.HouseUseCase;
+import fr.emu129.application.port.in.hunt.HuntUseCase;
 import fr.emu129.application.port.in.item.DropItemsUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
@@ -102,7 +104,7 @@ class NetworkConfiguration {
                           WatchFightUseCase watchFights, ReadDocumentUseCase documents,
                           GuildUseCase guilds, TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings,
                           HouseUseCase houses, MarriageUseCase marriages, GuildParkUseCase guildParks,
-                          GuildHouseUseCase guildHouses) {
+                          GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
@@ -111,7 +113,7 @@ class NetworkConfiguration {
                 dropItems, livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
                 jointCrafts, jointForges, achievements, mountBags, watchFights, documents, guilds,
-                taxCollectors, showWings, houses, marriages, guildParks, guildHouses);
+                taxCollectors, showWings, houses, marriages, guildParks, guildHouses, conquest, hunts);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

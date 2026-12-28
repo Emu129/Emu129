@@ -45,6 +45,8 @@ import fr.emu129.protocol.codec.PasswordCipher;
     "emu.login.port=0",
     "emu.game.port=0",
     // Le parcours se joue à Astrub : on y fait démarrer les personnages.
+    "emu.archmonsters.chance=0",
+    "emu.zaaps.known-from-start=true",
     "emu.characters.max-per-account=8",
     "emu.characters.start-map-id=7411",
     "emu.characters.start-cell-id=311",

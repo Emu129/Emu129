@@ -3,11 +3,9 @@ type;70;Ingrédient de fabrication, le client ne propose pas de l'utiliser
 type;77;Se rend au gardien du chanil
 type;85;Relâche ses monstres selon ses propres âmes ; une pierre sans âme est vide
 type;86;Potion du percepteur, traitée avec les guildes
-type;87;Parchemin de traque, traité avec les traques
 type;88;Aucune source ne dit ce que voyait le client de l'artisan ; le livre des artisans donne déjà leur position
 type;93;Se pose dans un enclos
 type;97;Se rend à l'enclos
-type;112;Se pose sur la carte, traité avec les prismes
 type;115;Se glisse sur une arme de Shushu
 item;410;Livre sans texte dans le client
 item;793;Ingrédient de fabrication, le client ne propose pas de l'utiliser
@@ -62,20 +60,15 @@ item;7125;Le client ne propose pas de l'utiliser
 item;7149;Aucun effet dans les données
 item;7367;Livre sans texte dans le client
 item;7391;Le sort à oublier n'existe pas en 1.29
+item;7400;Ne sert qu'une fois un nom inscrit : le parchemin vierge le donne
 item;7413;Attitude à apprendre, traitée avec les attitudes
-item;7426;Demande de posséder le village, traité avec les prismes
-item;7427;Demande de posséder le village, traité avec les prismes
-item;7428;Demande de posséder le village, traité avec les prismes
-item;7429;Demande de posséder le village, traité avec les prismes
-item;7430;Demande de posséder le village, traité avec les prismes
-item;7431;Demande de posséder le village, traité avec les prismes
-item;7432;Demande de posséder le village, traité avec les prismes
+item;7432;Les villages des Kwaks ne se conquièrent pas en 1.29
 item;7439;Rang de mercenaire donné par les maîtres du clan, jamais distribué
 item;7440;Rang de mercenaire donné par les maîtres du clan, jamais distribué
 item;7441;Rang de mercenaire donné par les maîtres du clan, jamais distribué
-item;7499;Demande de posséder le village, traité avec les prismes
-item;7500;Demande de posséder le village, traité avec les prismes
-item;7501;Demande de posséder le village, traité avec les prismes
+item;7499;Les villages des Kwaks ne se conquièrent pas en 1.29
+item;7500;Les villages des Kwaks ne se conquièrent pas en 1.29
+item;7501;Les villages des Kwaks ne se conquièrent pas en 1.29
 item;7502;Le client ne propose pas de l'utiliser
 item;7652;Le client ne propose pas de l'utiliser
 item;8168;Le client ne propose pas de l'utiliser
@@ -95,10 +88,8 @@ item;8979;Cadeau d'événement jamais distribué, contenu inconnu
 item;8980;Cadeau d'événement jamais distribué, contenu inconnu
 item;8981;Cadeau d'événement jamais distribué, contenu inconnu
 item;8982;Cadeau d'événement jamais distribué, contenu inconnu
-item;9036;Demande de posséder le village, traité avec les prismes
 item;9037;Le client ne propose pas de l'utiliser
 item;9038;Ni la portée ni la durée de la rage ne sont dans les données
-item;9039;Mène au prisme allié, traité avec les prismes
 item;9040;Ni la portée ni la durée de la rage ne sont dans les données
 item;9041;Ni la portée ni la durée de la rage ne sont dans les données
 item;9042;Ni la portée ni la durée de la rage ne sont dans les données
@@ -121,5 +112,7 @@ item;9903;Traité avec les guildes
 item;9964;Cadeau d'événement jamais distribué
 item;9968;Aucun effet dans les données
 item;9979;Le client ne propose pas de l'utiliser
+item;9995;Ne sert qu'une fois un nom inscrit : le parchemin vierge le donne
 item;10044;Dessin de Mylaise absent des données
+item;10085;Ne sert qu'une fois un nom inscrit : le contrat de traque le donne
 item;10659;Éclot au bout de 600 heures dans les données, sans dire en quoi ; jamais distribué

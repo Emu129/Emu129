@@ -36,6 +36,8 @@ final class GuildMessageParser {
             case 'H' -> new GameRequest.TaxCollectorRequest.Hire();
             case 'F' -> number(raw, body, GameRequest.TaxCollectorRequest.Dismissal::new);
             case 'T' -> parseDefence(raw, body);
+            case 'f' -> number(raw, body, GameRequest.GuildTravelRequest.ToMountPark::new);
+            case 'h' -> number(raw, body, GameRequest.GuildTravelRequest.ToHouse::new);
             default -> new ClientMessage.Unknown(raw);
         };
     }

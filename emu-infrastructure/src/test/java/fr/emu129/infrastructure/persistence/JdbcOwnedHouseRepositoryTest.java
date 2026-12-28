@@ -25,8 +25,13 @@ import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.guild.GuildEmblem;
+import fr.emu129.domain.guild.GuildId;
+import fr.emu129.domain.guild.GuildName;
 import fr.emu129.domain.house.AccessCode;
+import fr.emu129.domain.house.GuildShare;
 import fr.emu129.domain.house.HouseChest;
+import fr.emu129.domain.house.HouseRights;
 import fr.emu129.domain.house.HouseSale;
 import fr.emu129.domain.house.OwnedHouse;
 import fr.emu129.domain.item.Item;
@@ -50,6 +55,7 @@ class JdbcOwnedHouseRepositoryTest {
     private static JdbcItemTemplateRepository templates;
     private JdbcTemplate save;
     private JdbcOwnedHouseRepository houses;
+    private JdbcGuildRepository guilds;
     private JdbcHouseChestRepository chests;
     private AccountId seller;
     private AccountId buyer;
@@ -76,6 +82,7 @@ class JdbcOwnedHouseRepositoryTest {
         save = new JdbcTemplate(dataSource);
         JdbcClient client = JdbcClient.create(dataSource);
         houses = new JdbcOwnedHouseRepository(client);
+        guilds = new JdbcGuildRepository(client);
         chests = new JdbcHouseChestRepository(client, templates);
         JdbcAccountRepository accounts = new JdbcAccountRepository(client);
         seller = account(accounts, "vendeur");
@@ -91,7 +98,7 @@ class JdbcOwnedHouseRepositoryTest {
     void keepsTheOwnerThePriceAndTheCode() {
         assertThat(houses.find(HOUSE)).isEmpty();
         houses.save(OwnedHouse.boughtBy(seller, HOUSE));
-        OwnedHouse changed = new OwnedHouse(HOUSE, seller, 250_000, CODE);
+        OwnedHouse changed = new OwnedHouse(HOUSE, seller, 250_000, CODE, Optional.empty());
         houses.save(changed);
 
         assertThat(houses.find(HOUSE)).contains(changed);
@@ -101,6 +108,21 @@ class JdbcOwnedHouseRepositoryTest {
         houses.save(OwnedHouse.boughtBy(buyer, HOUSE));
         assertThat(houses.findByOwner(seller)).isEmpty();
         assertThat(houses.findByOwner(buyer)).contains(OwnedHouse.boughtBy(buyer, HOUSE));
+    }
+
+    @Test
+    void keepsWhatIsSharedWithAGuildUntilItEnds() {
+        GuildId guild = guilds.add(new GuildName("Les Bouftous"), new GuildEmblem(9, 255, 36, 0)).id();
+        OwnedHouse shared = OwnedHouse.boughtBy(seller, HOUSE)
+                .withShare(Optional.of(new GuildShare(guild, HouseRights.granted(10))));
+        houses.save(shared);
+
+        assertThat(houses.find(HOUSE)).contains(shared);
+        assertThat(houses.findSharedWith(guild)).containsExactly(shared);
+
+        guilds.remove(guild);
+        assertThat(houses.findSharedWith(guild)).isEmpty();
+        assertThat(houses.find(HOUSE)).map(OwnedHouse::share).contains(Optional.empty());
     }
 
     @Test

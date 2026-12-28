@@ -1,6 +1,7 @@
 package fr.emu129.protocol.outgoing;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** Maisons, leurs coffres et leurs codes. */
@@ -11,18 +12,29 @@ public sealed interface HouseResponse extends ServerMessage {
     }
 
     /**
-     * hP maison|propriétaire;en vente : une maison qui a une porte sur la carte. Le client en tire le nom et le menu de
-     * la porte.
+     * hP maison|propriétaire;en vente[;guilde;blason] : une maison qui a une porte sur la carte. Le client en tire le
+     * nom et le menu de la porte.
      *
      * @param owner « ? » : le client écrit « Maison abandonnée »
+     * @param guild la guilde dont la porte montre le blason
      */
-    record Sign(int houseId, String owner, boolean forSale) implements HouseResponse {
+    record Sign(int houseId, String owner, boolean forSale, Optional<GuildBadge> guild) implements HouseResponse {
 
         public static final String ABANDONED = "?";
 
         @Override
         public String encode() {
-            return "hP" + houseId + '|' + owner + ';' + flag(forSale);
+            return "hP" + houseId + '|' + owner + ';' + flag(forSale)
+                    + (guild.isPresent() ? ";" + GuildBadge.encode(guild) : "");
+        }
+    }
+
+    /** hG maison[;guilde;blason;droits] : le partage de sa maison avec sa guilde. */
+    record GuildShare(int houseId, Optional<GuildBadge> guild, int rights) implements HouseResponse {
+        @Override
+        public String encode() {
+            return "hG" + houseId
+                    + (guild.isPresent() ? ";" + GuildBadge.encode(guild) + ';' + rights : "");
         }
     }
 

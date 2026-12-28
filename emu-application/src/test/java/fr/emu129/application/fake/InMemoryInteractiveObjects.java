@@ -1,6 +1,8 @@
 package fr.emu129.application.fake;
 
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -31,5 +33,11 @@ public final class InMemoryInteractiveObjects implements InteractiveObjectReposi
     @Override
     public Optional<Skill> findSkill(int skillId) {
         return Optional.ofNullable(skills.get(skillId));
+    }
+
+    @Override
+    public List<Skill> findSkillsOn(int objectTypeId) {
+        return skills.values().stream().filter(skill -> skill.objectTypeId() == objectTypeId)
+                .sorted(Comparator.comparingInt(Skill::id)).toList();
     }
 }

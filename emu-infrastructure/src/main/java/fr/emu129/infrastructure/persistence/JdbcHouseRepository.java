@@ -38,6 +38,12 @@ public final class JdbcHouseRepository implements HouseRepository {
     }
 
     @Override
+    public List<Integer> findRooms(int houseId) {
+        return jdbc.queryForList("SELECT map_id FROM house_maps WHERE house_id = ? ORDER BY map_id", Integer.class,
+                houseId);
+    }
+
+    @Override
     public List<HouseDoor> findDoors(int houseId) {
         return jdbc.query(DOOR_COLUMNS + "WHERE house_id = ? ORDER BY map_id, cell_id",
                 (row, rowNumber) -> houseDoor(row), houseId);

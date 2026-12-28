@@ -6,6 +6,7 @@ import java.util.OptionalInt;
 
 import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
+import fr.emu129.application.port.out.ParkSign;
 import fr.emu129.application.port.out.ParkedMount;
 import fr.emu129.domain.mount.LaidObject;
 import fr.emu129.domain.mount.Mount;
@@ -28,6 +29,8 @@ final class MountMapper {
 
     /** Les dragodindes en liberté ont sur la carte des identifiants d'acteur négatifs, à partir de celui-ci. */
     private static final long FIRST_ACTOR_ID = -1_000_000;
+    /** SRV_MSG_17 : « L'un de vos enclos vient d'être acheté %1 kamas par la guilde %2… » */
+    private static final int PARK_SOLD_DIALOG_ID = 17;
 
     private MountMapper() {
     }
@@ -79,6 +82,16 @@ final class MountMapper {
                 mount.size(), parked.ownerName(), mount.level(), mount.model().id());
     }
 
+    /** Un enclos public n'a ni propriétaire, ni prix, ni nombre d'objets : chacun y pose les siens. */
+    static MountResponse.ParkShown toPark(ParkSign sign) {
+        MountPark park = sign.park();
+        return park.isPublic()
+                ? new MountResponse.ParkShown(MountResponse.ParkShown.PUBLIC, 0, park.size(), 0, Optional.empty())
+                : new MountResponse.ParkShown(
+                        sign.guild().map(guild -> guild.id().value()).orElse(MountResponse.ParkShown.NOBODY),
+                        sign.salePrice(), park.size(), park.maxLaidObjects(), sign.guild().map(GuildMapper::toBadge));
+    }
+
     static MountResponse.LaidObjects toLaidObjects(List<LaidObject> objects) {
         return new MountResponse.LaidObjects(objects.stream()
                 .map(object -> new MountResponse.LaidObjects.LaidObject(object.cellId(), object.item().templateId(),
@@ -102,6 +115,20 @@ final class MountMapper {
             case LITTER_LOST -> "1112";
             case WILD_MALE_FLED -> "0111";
             case WILD_FEMALE_FLED -> "0112";
+            case WRONG_GUILD -> "1100";
+            case MISSING_RIGHT -> "1101";
+            case PARK_NOT_YOURS -> "193";
+            case PUBLIC_PARK_NOT_SOLD -> "194";
+            case PARK_NOT_YOURS_TO_SELL -> "195";
+            case PUBLIC_PARK_NOT_BOUGHT -> "196";
+            case PARK_NOT_FOR_SALE -> "197";
+            case LEADER_BUYS -> "198";
+            case PARK_LIMIT -> "1103";
+            case NOT_ENOUGH_KAMAS -> "182";
+            case GUILD_REQUIRED -> "1135";
+            case OUT_OF_PARK_POTION -> "1159";
+            case STABLED_BY_SALE -> "0158";
+            case STABLED_BY_GUILDMATE -> "0181";
         };
     }
 
@@ -148,6 +175,12 @@ final class MountMapper {
             case MountNotice.LaidObjectsShown shown -> toLaidObjects(shown.objects());
             case MountNotice.LaidObjectUsed used -> new MountResponse.LaidObjectUsed(used.cellId());
             case MountNotice.LaidObjectRemoved removed -> new MountResponse.LaidObjectRemoved(removed.cellId());
+            case MountNotice.ParkSignShown shown -> toPark(shown.sign());
+            case MountNotice.ParkSaleOpened opened ->
+                    new MountResponse.ParkSaleOpened(opened.mapId(), opened.price());
+            case MountNotice.ParkSaleClosed closed -> new MountResponse.ParkSaleClosed();
+            case MountNotice.ParkSold sold -> new ChatResponse.ServerDialog(PARK_SOLD_DIALOG_ID,
+                    sold.sale().price() + ";" + sold.sale().buyingGuildName());
             case MountNotice.RiderChanged changed -> new MountResponse.RiderChanged(
                     InGameMapper.toActor(changed.actor()));
         };

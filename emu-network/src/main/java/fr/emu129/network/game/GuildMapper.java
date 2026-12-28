@@ -6,13 +6,19 @@ import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.guild.GuildMemberSheet;
 import fr.emu129.application.port.in.guild.GuildSheet;
+import fr.emu129.application.port.in.house.GuildHouseUseCase;
+import fr.emu129.application.port.in.mount.GuildParkUseCase;
 import fr.emu129.application.port.out.GuildEvent;
+import fr.emu129.application.port.out.ParkedMount;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.guild.GuildBoosts;
 import fr.emu129.domain.guild.GuildCharacteristic;
+import fr.emu129.domain.guild.GuildEstate;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.guild.GuildText;
 import fr.emu129.domain.guild.TaxCollector;
+import fr.emu129.domain.mount.Mount;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.GuildBadge;
 import fr.emu129.protocol.outgoing.GuildResponse;
@@ -32,6 +38,8 @@ final class GuildMapper {
 
     static List<ServerMessage> toMessages(GuildEvent event) {
         return switch (event) {
+            case GuildEvent.EstatesOpened opened ->
+                    List.of(new GuildResponse.EstatesOpened(opened.estate() == GuildEstate.MOUNT_PARKS));
             case GuildEvent.CreationOpened opened -> List.of(new GuildResponse.CreationOpened());
             case GuildEvent.CreationItemMissing missing ->
                     List.of(new ChatResponse.InfoMessage(ITEM_MISSING_MESSAGE_ID, ""));
@@ -106,6 +114,28 @@ final class GuildMapper {
                 boosts.valueOf(GuildCharacteristic.WISDOM), boosts.valueOf(GuildCharacteristic.TAX_COLLECTORS),
                 sheet.boostPoints(), GuildBoosts.SPELLS.stream()
                         .collect(Collectors.toMap(Function.identity(), boosts::levelOf)));
+    }
+
+    /** @param viewer le client met à part ses propres dragodindes */
+    static GuildResponse.MountParks toMountParks(int maximum, List<GuildParkUseCase.GuildPark> parks,
+                                                 CharacterId viewer) {
+        return new GuildResponse.MountParks(maximum, parks.stream()
+                .map(owned -> new GuildResponse.MountParks.Park(owned.park().mapId(), owned.park().size(),
+                        owned.laidObjects(), owned.park().maxLaidObjects(),
+                        owned.mounts().stream().map(parked -> toParkedMount(parked, viewer)).toList()))
+                .toList());
+    }
+
+    private static GuildResponse.MountParks.ParkedMount toParkedMount(ParkedMount parked, CharacterId viewer) {
+        Mount mount = parked.mount();
+        return new GuildResponse.MountParks.ParkedMount(mount.model().id(), mount.name(),
+                mount.owner().equals(viewer), parked.ownerName(), mount.gender().id());
+    }
+
+    static GuildResponse.Houses toHouses(List<GuildHouseUseCase.GuildHouse> houses) {
+        return new GuildResponse.Houses(houses.stream().map(house -> new GuildResponse.Houses.House(house.houseId(),
+                house.ownerName(), house.coordinates().x(), house.coordinates().y(), house.workshopSkills(),
+                house.rights().mask())).toList());
     }
 
     static GuildResponse.MemberView toMember(GuildMemberSheet sheet) {

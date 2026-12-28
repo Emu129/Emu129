@@ -58,7 +58,8 @@ class GuildHandlerTest {
         public Departure dismiss(CharacterId authorId, String memberName) {
             return new Departure(outcome, "Bou-Tal", memberName);
         }
-    }, new TaxCollectorHandler(sink, new NoTaxCollectors(), ID), ID);
+    }, new TaxCollectorHandler(sink, new NoTaxCollectors(), ID), new FakeGuildParks(),
+            new FakeGuildHouses(), ID);
 
     @Test
     void aSelectedCharacterLearnsHisGuildAndItsRanks() {
@@ -75,7 +76,7 @@ class GuildHandlerTest {
 
         assertThat(sink.sent()).containsExactly("gIG1|11|100|0|200|5|Bou-Tal|Ce soir | donjon", "gIM+", "gII0||",
                 "gIB1100|11|1020|100|100|0|49|451;0|452;0|453;0|454;0|455;0|456;0|457;0|458;0|459;0|460;0|461;0|462;0",
-                "gITM", "gIF1", "gIH+");
+                "gITM", "gIF1|1000;5;2,5;3,SansSelle,1,Bou-Tal,1", "gIH+68;Bou-Tal;4,-7;24,110;10");
     }
 
     @Test

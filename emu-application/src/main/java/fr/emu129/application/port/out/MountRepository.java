@@ -2,6 +2,7 @@ package fr.emu129.application.port.out;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Gender;
@@ -34,6 +35,16 @@ public interface MountRepository {
         @Override
         public List<Mount> findParked(int parkMapId) {
             return List.of();
+        }
+
+        @Override
+        public List<Mount> findLeftInParks(CharacterId owner) {
+            return List.of();
+        }
+
+        @Override
+        public Set<Integer> findParksInUse() {
+            return Set.of();
         }
 
         @Override
@@ -72,6 +83,12 @@ public interface MountRepository {
 
     /** Toutes les dragodindes en liberté dans cet enclos, quel que soit leur propriétaire. */
     List<Mount> findParked(int parkMapId);
+
+    /** Toutes ses dragodindes à l'étable ou en liberté, quel que soit l'enclos. */
+    List<Mount> findLeftInParks(CharacterId owner);
+
+    /** Les enclos où des dragodindes sont en liberté. */
+    Set<Integer> findParksInUse();
 
     /** Une dragodinde neuve, niveau 1, au nom par défaut, à cet endroit (hors étable et enclos). */
     Mount create(CharacterId owner, MountModel model, Gender gender, MountPlace place);

@@ -338,19 +338,70 @@ public sealed interface GuildResponse extends ServerMessage {
         }
     }
 
-    /** gIF maximum : les enclos de la guilde. */
-    record MountParks(int maximum) implements GuildResponse {
+    /**
+     * gIF maximum|carte;taille;objets posés,maximum;dragodindes|… : les enclos de la guilde. Chaque dragodinde en liberté
+     * y prend cinq champs séparés par des virgules : race, nom, à moi, propriétaire, sexe.
+     */
+    record MountParks(int maximum, List<Park> parks) implements GuildResponse {
+
+        public MountParks {
+            parks = List.copyOf(parks);
+        }
+
+        public record Park(int mapId, int size, int laidObjects, int maxLaidObjects, List<ParkedMount> mounts) {
+            public Park {
+                mounts = List.copyOf(mounts);
+            }
+
+            private String encode() {
+                return mapId + ";" + size + ';' + laidObjects + ',' + maxLaidObjects + ';'
+                        + mounts.stream().map(ParkedMount::encode).collect(Collectors.joining(","));
+            }
+        }
+
+        /** @param name vide : le client écrit « SansNom » */
+        public record ParkedMount(int model, String name, boolean mine, String ownerName, int gender) {
+            private String encode() {
+                return model + "," + name + ',' + (mine ? 1 : 0) + ',' + ownerName + ',' + gender;
+            }
+        }
+
         @Override
         public String encode() {
-            return "gIF" + maximum;
+            return "gIF" + maximum + parks.stream().map(park -> '|' + park.encode()).collect(Collectors.joining());
         }
     }
 
-    /** gIH+ : les maisons de la guilde. */
-    record Houses() implements GuildResponse {
+    /** gIH+maison;propriétaire;x,y;compétences;droits|… : les maisons de la guilde. */
+    record Houses(List<House> houses) implements GuildResponse {
+
+        public Houses {
+            houses = List.copyOf(houses);
+        }
+
+        /** @param skills compétences de ses ateliers */
+        public record House(int id, String owner, int x, int y, List<Integer> skills, int rights) {
+            public House {
+                skills = List.copyOf(skills);
+            }
+
+            private String encode() {
+                return id + ";" + owner + ';' + x + ',' + y + ';'
+                        + skills.stream().map(String::valueOf).collect(Collectors.joining(",")) + ';' + rights;
+            }
+        }
+
         @Override
         public String encode() {
-            return "gIH+";
+            return "gIH+" + houses.stream().map(House::encode).collect(Collectors.joining("|"));
+        }
+    }
+
+    /** gUF ou gUT : la fenêtre de guilde s'ouvre à ses enclos, ou à ses maisons. */
+    record EstatesOpened(boolean mountParks) implements GuildResponse {
+        @Override
+        public String encode() {
+            return mountParks ? "gUF" : "gUT";
         }
     }
 

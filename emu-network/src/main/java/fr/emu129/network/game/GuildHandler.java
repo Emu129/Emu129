@@ -6,6 +6,8 @@ import java.util.Optional;
 
 import fr.emu129.application.port.in.guild.GuildRequestedLook;
 import fr.emu129.application.port.in.guild.GuildUseCase;
+import fr.emu129.application.port.in.house.GuildHouseUseCase;
+import fr.emu129.application.port.in.mount.GuildParkUseCase;
 import fr.emu129.application.port.out.GuildEvent;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.guild.Guild;
@@ -28,12 +30,17 @@ final class GuildHandler {
     private final MessageSink sink;
     private final GuildUseCase guilds;
     private final TaxCollectorHandler taxCollectors;
+    private final GuildParkUseCase parks;
+    private final GuildHouseUseCase houses;
     private final CharacterId characterId;
 
-    GuildHandler(MessageSink sink, GuildUseCase guilds, TaxCollectorHandler taxCollectors, CharacterId characterId) {
+    GuildHandler(MessageSink sink, GuildUseCase guilds, TaxCollectorHandler taxCollectors, GuildParkUseCase parks,
+                 GuildHouseUseCase houses, CharacterId characterId) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.guilds = Objects.requireNonNull(guilds, "guilds");
         this.taxCollectors = Objects.requireNonNull(taxCollectors, "taxCollectors");
+        this.parks = Objects.requireNonNull(parks, "parks");
+        this.houses = Objects.requireNonNull(houses, "houses");
         this.characterId = Objects.requireNonNull(characterId, "characterId");
     }
 
@@ -83,6 +90,8 @@ final class GuildHandler {
                 show(GameRequest.GuildRequest.Tab.BOOSTS);
             }
             case GameRequest.TaxCollectorRequest collector -> taxCollectors.handle(collector);
+            case GameRequest.GuildTravelRequest.ToMountPark travel -> parks.travel(characterId, travel.mapId());
+            case GameRequest.GuildTravelRequest.ToHouse travel -> houses.travel(characterId, travel.houseId());
         }
     }
 
@@ -116,8 +125,9 @@ final class GuildHandler {
             case INFORMATION -> GuildMapper.toInformation(sheet);
             case BOOSTS -> GuildMapper.toBoosts(sheet);
             case TAX_COLLECTORS -> throw new IllegalStateException("Shown by the tax collectors themselves");
-            case MOUNT_PARKS -> new GuildResponse.MountParks(sheet.maxMountParks());
-            case HOUSES -> new GuildResponse.Houses();
+            case MOUNT_PARKS -> GuildMapper.toMountParks(sheet.maxMountParks(),
+                    parks.parksOf(characterId), characterId);
+            case HOUSES -> GuildMapper.toHouses(houses.housesOf(characterId));
         }));
     }
 

@@ -132,7 +132,7 @@ public final class Paddocks {
     /** Quelques dragodindes de chaque enclos font quelques pas, même sans personne pour les voir. */
     int stir() {
         int moved = 0;
-        for (MountPark park : catalog.parks()) {
+        for (MountPark park : mounts.findParksInUse().stream().flatMap(id -> catalog.findPark(id).stream()).toList()) {
             List<Mount> parked = mounts.findParked(park.mapId());
             for (Mount mount : parked) {
                 if (random.nextInt(STIRS_ONE_IN) == 0) {
@@ -238,7 +238,8 @@ public final class Paddocks {
         return mount.parkedIn(park.mapId(), standOf(mount).cellId(), mount.owner());
     }
 
-    private String placeOf(MountPark park) {
+    /** Ses coordonnées, telles que le client les écrit dans ses messages. */
+    String placeOf(MountPark park) {
         return maps.findById(park.mapId())
                 .map(map -> map.coordinates().x() + "," + map.coordinates().y()).orElse("");
     }
@@ -264,10 +265,14 @@ public final class Paddocks {
 
     /** Vrai si l'on peut poser un objet d'élevage sur cette cellule : du sol d'enclos, que rien n'occupe. */
     boolean hasRoomAt(MountPark park, int cellId) {
-        return cellId != park.spawnCellId()
-                && layoutOf(park.mapId()).flatMap(layout -> layout.cell(cellId)).filter(MapCell::isPaddock).isPresent()
+        return cellId != park.spawnCellId() && encloses(park, cellId)
                 && !objectsOf(park).containsKey(cellId)
                 && mounts.findParked(park.mapId()).stream().noneMatch(mount -> standOf(mount).cellId() == cellId);
+    }
+
+    /** Vrai si cette cellule est du sol de l'enclos. */
+    boolean encloses(MountPark park, int cellId) {
+        return layoutOf(park.mapId()).flatMap(layout -> layout.cell(cellId)).filter(MapCell::isPaddock).isPresent();
     }
 
     Optional<LaidObject> objectAt(MountPark park, int cellId) {
@@ -276,6 +281,11 @@ public final class Paddocks {
 
     long countObjectsOf(CharacterId owner, MountPark park) {
         return objectsOf(park).values().stream().filter(object -> object.belongsTo(owner)).count();
+    }
+
+    /** Les objets que les joueurs y ont posés, sans ceux de la cité. */
+    long countLaidObjects(MountPark park) {
+        return objectsOf(park).values().stream().filter(object -> object.owner().isPresent()).count();
     }
 
     /** Pose l'objet, ou change son usure. */

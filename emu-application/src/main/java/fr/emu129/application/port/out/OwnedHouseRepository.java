@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.guild.GuildId;
 import fr.emu129.domain.house.HouseSale;
 import fr.emu129.domain.house.OwnedHouse;
 
@@ -15,7 +16,10 @@ public interface OwnedHouseRepository {
 
     Optional<OwnedHouse> findByOwner(AccountId owner);
 
-    /** Enregistre le propriétaire, le prix et le code. */
+    /** Les maisons partagées avec cette guilde, par numéro. */
+    List<OwnedHouse> findSharedWith(GuildId guildId);
+
+    /** Enregistre le propriétaire, le prix, le code et le partage. */
     void save(OwnedHouse house);
 
     void addSaleNotice(AccountId seller, HouseSale sale);

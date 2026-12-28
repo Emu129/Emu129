@@ -198,6 +198,21 @@ class GameServicesTest {
         assertThat(elsewhere.received()).isEmpty();
     }
 
+    /** Le client d'un porteur d'Obvijevan envoie « **phrase + identifiant** » ; les autres clients la déchiffrent. */
+    @Test
+    void theWordsOfALivingItemReachTheMapUntouched() {
+        RecordingConnection listener = new RecordingConnection();
+        PlayerCharacter wearer = character(1, "Porteur", MAP_ID);
+        enterGame.enterGame(wearer, new RecordingConnection());
+        enterGame.enterGame(character(2, "Oreille", MAP_ID), listener);
+        String words = "**" + (24 + wearer.id().value()) + "**";
+
+        speak.speak(new SpeakCommand(wearer.id(), ChatChannel.MAP, words, ""));
+
+        assertThat(listener.received()).last().isEqualTo(new GameNotification.ChatMessageReceived(ChatChannel.MAP,
+                wearer, new ChatText(words), ""));
+    }
+
     @Test
     void chatCanBeVetoedOrRejected() {
         PlayerCharacter speakerCharacter = character(1, "Bavard", MAP_ID);

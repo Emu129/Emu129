@@ -8,6 +8,7 @@ import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.Characteristic;
+import fr.emu129.domain.guild.GuildEstate;
 import fr.emu129.domain.world.ReadableDocument;
 
 /**
@@ -268,6 +269,13 @@ public sealed interface UseAction {
             if (gfx <= 0 || size <= 0) {
                 throw new IllegalArgumentException("Invalid firework " + gfx + ", " + size);
             }
+        }
+    }
+
+    /** Ouvre la guilde aux enclos ou aux maisons, d'où l'on se téléporte : l'objet reste dans le sac jusque-là. */
+    record OpenGuildEstates(GuildEstate estate) implements UseAction {
+        public OpenGuildEstates {
+            Objects.requireNonNull(estate, "estate");
         }
     }
 

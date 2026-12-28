@@ -59,6 +59,7 @@ class JdbcMountRepositoryTest {
 
     private static final int EBONY = 3;
     private static final int BONTA_PARK = 8743;
+    private static final int GUILD_PARK = 2209;
 
     @TempDir
     static Path worldDirectory;
@@ -118,7 +119,11 @@ class JdbcMountRepositoryTest {
         assertThat(bonta.size()).isEqualTo(10);
         assertThat(bonta.fixtures()).hasSize(8).allSatisfy((cell, item) ->
                 assertThat(item).isEqualTo(new BreedingItem(7761, BreedingItemKind.SLAPPER, 1500)));
-        assertThat(catalog.parks()).hasSize(12);
+        assertThat(bonta.isPublic()).isTrue();
+        MountPark guildPark = catalog.findPark(GUILD_PARK).orElseThrow();
+        assertThat(guildPark.isPublic()).isFalse();
+        assertThat(guildPark.price()).isEqualTo(590_000 + 195_000L * (guildPark.size() - 2));
+        assertThat(guildPark.fixtures()).isEmpty();
         assertThat(catalog.crossings().drawChild(new MountParent(17, Ancestry.UNKNOWN, Set.of()),
                 new MountParent(23, Ancestry.UNKNOWN, Set.of()), new SplittableRandom(1)))
                 .isEqualTo(82);
@@ -130,6 +135,21 @@ class JdbcMountRepositoryTest {
         assertThat(catalog.findPark(7411)).isEmpty();
         assertThat(catalog.experience().size()).isEqualTo(100);
         assertThat(catalog.experience().floorOf(new Level(2))).isEqualTo(600);
+    }
+
+    @Test
+    void findsTheMountsLeftInParks() {
+        MountModel ebony = catalog.findModel(EBONY).orElseThrow();
+        Mount stabled = mounts.create(owner.id(), ebony, Gender.FEMALE, MountPlace.CERTIFICATE)
+                .stabledIn(BONTA_PARK, owner.id());
+        Mount parked = mounts.create(owner.id(), ebony, Gender.MALE, MountPlace.CERTIFICATE)
+                .parkedIn(GUILD_PARK, 311, owner.id());
+        mounts.create(owner.id(), ebony, Gender.MALE, MountPlace.CERTIFICATE);
+        mounts.update(stabled);
+        mounts.update(parked);
+
+        assertThat(mounts.findLeftInParks(owner.id())).containsExactlyInAnyOrder(stabled, parked);
+        assertThat(mounts.findParksInUse()).as("only where a mount roams").containsExactly(GUILD_PARK);
     }
 
     @Test

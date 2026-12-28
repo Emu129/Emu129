@@ -631,6 +631,25 @@ class FightServiceTest {
                 .containsExactly(new FightNotification.FighterMoved(player.id().value(), 2));
     }
 
+    /** EMU129-275 : le client refuse les sorts du tour suivant tant que son déplacement n'est pas terminé. */
+    @Test
+    void passingTheTurnWhileWalkingFinishesTheMoveFirst() {
+        startOnStoredPlaces();
+        fights.move(player.id(), List.of(new PathStep(Orientation.EAST, 202)));
+        connection.received().clear();
+
+        fights.passTurn(player.id());
+        fights.finishMove(player.id());
+
+        assertThat(connection.received())
+                .filteredOn(sent -> sent instanceof FightNotification.FighterMoved
+                        || sent instanceof FightNotification.TurnEnded)
+                .first().isEqualTo(new FightNotification.FighterMoved(player.id().value(), 2));
+        assertThat(received(connection, FightNotification.FighterMoved.class))
+                .filteredOn(moved -> moved.fighterId() == player.id().value())
+                .as("the late answer of the client changes nothing").hasSize(1);
+    }
+
     @Test
     void whoeverGivesUpAgainstMonstersHasLostToThem() {
         monsters.saveMonsters(List.of(LARVA));

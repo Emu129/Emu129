@@ -12,6 +12,7 @@ import fr.emu129.domain.world.Zaap;
 public final class InMemoryZaapRepository implements ZaapRepository {
 
     private final Map<Integer, Zaap> zaaps = new TreeMap<>();
+    private final Map<Integer, List<Integer>> oneWayLinks = new TreeMap<>();
 
     @Override
     public List<Zaap> findAll() {
@@ -24,8 +25,17 @@ public final class InMemoryZaapRepository implements ZaapRepository {
     }
 
     @Override
+    public List<Zaap> findOneWayFrom(int mapId) {
+        return oneWayLinks.getOrDefault(mapId, List.of()).stream().map(zaaps::get).toList();
+    }
+
+    @Override
     public int count() {
         return zaaps.size();
+    }
+
+    public void linkOneWay(int mapId, Integer... targetMapIds) {
+        oneWayLinks.put(mapId, List.of(targetMapIds));
     }
 
     public void saveAll(Collection<Zaap> newZaaps) {

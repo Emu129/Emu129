@@ -12,6 +12,8 @@ public interface ZaapRepository {
 
     Optional<Zaap> findOnMap(int mapId);
 
-    int count();
+    /** Les zaaps où mène celui de cette carte sans retour possible, quelle que soit leur super-zone. */
+    List<Zaap> findOneWayFrom(int mapId);
 
+    int count();
 }

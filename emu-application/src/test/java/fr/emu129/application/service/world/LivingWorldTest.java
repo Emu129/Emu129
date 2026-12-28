@@ -443,13 +443,27 @@ class LivingWorldTest {
     }
 
     @Test
-    void dutyFreeZaapOnlyLeadsToItself() {
+    void aZaapWithoutLinksStaysInItsSuperArea() {
         knownZaaps.add(player.id(), KnownZaapRepository.EVERY_ZAAP);
         teleport.teleport(player.id(), DUTY_FREE, OptionalInt.empty());
 
         assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(ASTRUB, List.of(
                 new UseZaapUseCase.Destination(DUTY_FREE, 0))));
         assertThat(zaap.travel(player.id(), ASTRUB)).isEmpty();
+    }
+
+    @Test
+    void oneWayLinksAreFreeOpenToAllAndDoNotLeadBack() {
+        zaaps.linkOneWay(DUTY_FREE, AMAKNA);
+        teleport.teleport(player.id(), DUTY_FREE, OptionalInt.empty());
+        describeMap.describeMapOf(player.id());
+
+        assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(ASTRUB, List.of(
+                new UseZaapUseCase.Destination(DUTY_FREE, 0), new UseZaapUseCase.Destination(AMAKNA, 0))));
+        assertThat(zaap.travel(player.id(), ASTRUB)).as("not linked").isEmpty();
+        assertThat(zaap.travel(player.id(), AMAKNA)).hasValueSatisfying(teleported ->
+                assertThat(teleported.cellId()).isEqualTo(300));
+        assertThat(zaap.travel(player.id(), DUTY_FREE)).as("no way back").isEmpty();
     }
 
     @Test

@@ -344,6 +344,17 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void dutyFreeZaapLeadsOneWayToIncarnamAndAmakna() {
+        JdbcZaapRepository zaaps = new JdbcZaapRepository(jdbc);
+
+        assertThat(zaaps.findOneWayFrom(10114)).containsExactly(zaaps.findOnMap(951).orElseThrow(),
+                zaaps.findOnMap(10297).orElseThrow());
+        assertThat(maps.findPlace(951).orElseThrow().area()).isEqualTo("Amakna");
+        assertThat(maps.findPlace(10297).orElseThrow().area()).isEqualTo("Incarnam");
+        assertThat(zaaps.findOneWayFrom(951)).as("no way back").isEmpty();
+    }
+
+    @Test
     void booksPostersAndSignsHaveTheirDocument() {
         JdbcDocumentRepository documents = new JdbcDocumentRepository(jdbc);
 

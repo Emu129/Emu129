@@ -16,6 +16,7 @@ import fr.emu129.application.port.in.chat.ChatCommandUseCase;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.chat.CustomCommand;
 
 /**
  * Liste des commandes du tchat (« !nom arguments »). Chaque commande dit qui peut l'utiliser ; une commande
@@ -28,6 +29,8 @@ public final class ChatCommandService implements ChatCommandUseCase {
 
     private final PresenceRegistry presence;
     private final Map<String, ChatCommand> commands = new LinkedHashMap<>();
+
+    private Optional<CustomChatCommands> customCommands = Optional.empty();
 
     public ChatCommandService(PresenceRegistry presence) {
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -48,6 +51,11 @@ public final class ChatCommandService implements ChatCommandUseCase {
         }
     }
 
+    /** Ajoute les commandes réglées en base ; celles du code passent avant elles. */
+    public void extendWith(CustomChatCommands custom) {
+        customCommands = Optional.of(custom);
+    }
+
     @Override
     public Optional<ChatCommandReply> run(CharacterId speaker, String text) {
         String line = text.strip();
@@ -57,7 +65,8 @@ public final class ChatCommandService implements ChatCommandUseCase {
         String[] words = line.substring(PREFIX.length()).split("\\s+");
         ChatCommand command = commands.get(words[0].toUpperCase(Locale.ROOT));
         if (command == null) {
-            return Optional.empty();
+            return customCommands.flatMap(custom -> presence.find(speaker)
+                    .flatMap(player -> custom.run(player, words[0])));
         }
         return presence.find(speaker)
                 .filter(command.audience()::allows)
@@ -70,7 +79,15 @@ public final class ChatCommandService implements ChatCommandUseCase {
         commands.values().stream().distinct()
                 .filter(command -> command.audience().allows(speaker))
                 .forEach(command -> lines.add(Line.chat(command.usage() + " : " + command.description())));
+        customCommands.ifPresent(custom -> custom.offeredTo(speaker).stream()
+                .filter(command -> !commands.containsKey(command.name().toUpperCase(Locale.ROOT)))
+                .forEach(command -> lines.add(Line.chat(describe(command)))));
         return new ChatCommandReply(lines, Optional.empty());
+    }
+
+    private static String describe(CustomCommand command) {
+        return PREFIX + command.name() + (command.description().isBlank() ? "" : " : " + command.description())
+                + (command.price() > 0 ? " (" + command.price() + " kamas)" : "");
     }
 
     /** Qui peut utiliser une commande. */

@@ -25,6 +25,7 @@ import fr.emu129.infrastructure.persistence.JdbcCharacterQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
 import fr.emu129.infrastructure.persistence.JdbcCombatDataRepository;
 import fr.emu129.infrastructure.persistence.JdbcContactRepository;
+import fr.emu129.infrastructure.persistence.JdbcCustomCommandRepository;
 import fr.emu129.infrastructure.persistence.JdbcDocumentRepository;
 import fr.emu129.infrastructure.persistence.JdbcDungeonRepository;
 import fr.emu129.infrastructure.persistence.JdbcEmoteRepository;
@@ -134,6 +135,11 @@ class GameInfrastructureConfiguration {
     @Bean
     JdbcGearExpressionRepository gearExpressionRepository(WorldDatabase world) {
         return new JdbcGearExpressionRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcCustomCommandRepository customCommandRepository(JdbcClient jdbc) {
+        return new JdbcCustomCommandRepository(jdbc);
     }
 
     @Bean

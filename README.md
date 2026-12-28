@@ -448,6 +448,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   Les autres attendent leurs dialogues (objectifs
   « texte libre ») ou se donnent à la console (`QUEST`). Pas encore : émotes et titres en
   récompense, quêtes de compte, conditions pour prendre une quête.
+- Labyrinthes (V115) : au Dragon Cochon, passer une porte la referme, celle d'en face aussi, et ouvre les deux autres ; une
+  seule des quatre portes du centre est ouverte à la fois (table `maze_doors`, `tools/generate_maze_doors_migration.py`). Au
+  Minotoror, dont les portes s'ouvrent par des leviers (V109), Mominotor et Déminoboule portent les reliques : ils se
+  tiennent chacun dans une salle autour du centre, au hasard, et reviennent ailleurs dix minutes après leur défaite. Lorkos
+  mène au cimetière contre un Poil de Gamino.
 - Petits services des PNJ (V98) : Lorkos et Fwoued font entrer dans leur labyrinthe qui montre sa clef, ramènent à la salle des
   dalles et ouvrent la porte du centre contre clefs et reliques (`dialog_passages`). La
   malédiction des Abraknydes, l'enveloppe de fantôme de Walak et les potions de Wa Wabbit transforment le joueur jusqu'à sa
@@ -463,7 +468,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   (`npc_map_greetings`). Chaque victoire dans une salle envoie les vainqueurs, ensemble, dans la salle suivante (au
   hasard parmi plusieurs dans un labyrinthe), et le groupe de la salle revient pour les suivants. Une salle gardée par
   un groupe fixe n'a plus de groupes au hasard. En sortant, le PNJ de la dernière salle remet la récompense (objets,
-  sorts). Pas encore : reliques des labyrinthes du Minotoror et du Dragon Cochon, émote d'Igloute.
+  sorts). Pas encore : l'émote d'Igloute.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
   Pour en ajouter une : `ChatCommandService.register`, en disant qui peut l'utiliser.
@@ -672,7 +677,8 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- traques, parchemins de recherche et mercenaires.
+- bots qui simulent l'activité d'autres joueurs ;
+- saisons Temporis.
 
 ## Lancer
 

@@ -103,6 +103,7 @@ import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
+import fr.emu129.domain.world.MazeDoor;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PhoenixStatue;
 import fr.emu129.domain.world.ReadableDocument;
@@ -686,6 +687,20 @@ class JdbcWorldRepositoriesTest {
         assertThat(monsters.findMonsters(protectors).values())
                 .allSatisfy(protector -> assertThat(protector.levels()).containsExactly(10, 20, 30, 40, 50));
         assertThat(monsters.findUncapturable(protectors)).isEqualTo(protectors);
+    }
+
+    @Test
+    void everyDoorOfTheMovingMazeHidesTheOnlyWayOutOnItsSide() {
+        List<MazeDoor> doors = new JdbcMazeRepository(jdbc).findDoors();
+
+        assertThat(doors).hasSize(100).extracting(MazeDoor::mapId).containsOnly(
+                IntStream.rangeClosed(9371, 9395).boxed().toArray(Integer[]::new));
+        assertThat(doors).filteredOn(door -> door.targetMapId() == 9395).as("doors to the heart").hasSize(4);
+        assertThat(doors).allSatisfy(door -> {
+            MapLayout layout = MapLayout.of(maps.findById(door.mapId()).orElseThrow());
+            assertThat(layout.areNeighbours(door.cellId(), door.exitCellId())).as("exit of %s", door).isTrue();
+            assertThat(layout.isWalkable(2 * door.cellId() - door.exitCellId())).as("step before %s", door).isTrue();
+        });
     }
 
     @Test

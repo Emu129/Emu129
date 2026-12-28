@@ -51,6 +51,7 @@ import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.JackpotRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MarriageRepository;
+import fr.emu129.application.port.out.MazeRepository;
 import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.MountBagRepository;
@@ -195,7 +196,9 @@ import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.world.Disguises;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.application.service.world.Gates;
+import fr.emu129.application.service.world.MovingMaze;
 import fr.emu129.application.service.world.ReadDocumentService;
+import fr.emu129.application.service.world.RelicGuardians;
 import fr.emu129.application.service.world.Scenery;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.TouchableScenery;
@@ -351,11 +354,28 @@ class ApplicationConfiguration {
     @Bean
     MoveService moveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                             CharacterRepository characters, DomainEventPublisher events, Lives lives,
-                            Inventories inventories, Gates gates) {
+                            Inventories inventories, Gates gates, MovingMaze maze) {
         MoveService move = new MoveService(presence, maps, teleporters, characters, events, lives, inventories);
-        move.readLayoutsWith(gates::layoutOf);
+        move.readLayoutsWith(map -> maze.withDoors(map.id(), gates.layoutOf(map)));
+        move.onDeparture(maze::leftThrough);
         move.onArrival(gates::steppedOn);
         return move;
+    }
+
+    @Bean
+    MovingMaze movingMaze(MazeRepository doors, PresenceRegistry presence) {
+        return new MovingMaze(doors, presence, randoms.forUser(MovingMaze.class));
+    }
+
+    /** Les gardiens des reliques du Minotoror se promènent dès le démarrage. */
+    @Bean
+    RelicGuardians relicGuardians(MapPopulations populations, MapRepository maps, PresenceRegistry presence,
+                                  FightScheduler scheduler, FightService fights) {
+        RelicGuardians guardians = new RelicGuardians(populations, maps, presence, scheduler,
+                randoms.forUser(RelicGuardians.class));
+        fights.onMonstersDefeated(guardians::defeated);
+        guardians.release();
+        return guardians;
     }
 
     /** Les portes que les joueurs ouvrent : elles regardent qui, et quoi, se trouve sur leurs dalles. */
@@ -958,7 +978,7 @@ class ApplicationConfiguration {
                                                             TeleportService teleport, Gifts gifts, Lives lives,
                                                             FightScheduler scheduler, EmuProperties properties,
                                                             Jobs jobs, ExchangeService exchanges,
-                                                            FightService fights, Gates gates,
+                                                            FightService fights, Gates gates, MovingMaze maze,
                                                             SceneryTouchRepository touches, SavePoints savePoints,
                                                             Inventories inventories, KnownEmotes emotes) {
         EmuProperties.Characters characters = properties.characters();
@@ -970,7 +990,7 @@ class ApplicationConfiguration {
                 Optional.of(new ResourceProtectors(jobs.catalog(),
                         (harvester, protector) -> fights.fightMonsters(harvester, List.of(protector)),
                         randoms.forUser(ResourceProtectors.class), properties.jobs().protectorChance())));
-        service.fitWith(gates, new TouchableScenery(touches, teleport, savePoints, inventories, emotes),
+        service.fitWith(gates, maze, new TouchableScenery(touches, teleport, savePoints, inventories, emotes),
                 new TrashBins(exchanges), inventories);
         return service;
     }

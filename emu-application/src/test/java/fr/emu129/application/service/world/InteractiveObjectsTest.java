@@ -393,6 +393,7 @@ class InteractiveObjectsTest {
         Gate gate = new Gate(1, Set.of(new MapPosition(MAP, 50)), Set.of(new MapPosition(MAP, 50)),
                 Set.of(new MapPosition(MAP, LEVER_CELL)), List.of(), Duration.ofSeconds(30), Optional.empty());
         fitted.fitWith(new Gates(() -> List.of(gate), presence, maps, scheduler),
+                new MovingMaze(List::of, presence, new SplittableRandom(1)),
                 new TouchableScenery(position -> Optional.ofNullable(touches.get(position)), teleport,
                         new SavePoints(characters, new MapPosition(INCARNAM, 210)), inventories, emotes),
                 new TrashBins(exchanges), inventories);

@@ -1005,3 +1005,7 @@ N.d[2029] = {n: "Vendeur de capes 51-200", a: [1]};
 N.d[2030] = {n: "Vendeur de potions d'oubli", a: [1]};
 N.d[2031] = {n: "Vendeur de potions d'oubli de sort (1/2)", a: [1]};
 N.d[2032] = {n: "Vendeur de potions d'oubli de sort (2/2)", a: [1]};
+N.d[1038] = {n: "Suebur Dirgah", a: [3]};
+N.d[1282] = {n: "Force Étrange", a: [3]};
+N.d[1283] = {n: "Force Étrange", a: [3]};
+N.d[1284] = {n: "Chafer Maudit", a: [3]};

@@ -491,13 +491,19 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Foire du Trool (V124) : Tofu Smash, Tir au ballon, Mémoire de Blop et course de larves se jouent dans le client (`TC` lance le
   scénario, `TV` en rend le résultat) et rapportent des jetons, à échanger chez Hinss Hairt. La Roulette du Bouftou gagne une
   fois sur 200 ; sa cagnotte, sauvegardée, prend 50 kamas à chaque partie perdue (`jackpots`).
-- Donjons (37) : le gardien à l'entrée ne propose d'entrer qu'à qui porte la clef du donjon, qu'il prend, ou un
+- Donjons (39) : le gardien à l'entrée ne propose d'entrer qu'à qui porte la clef du donjon, qu'il prend, ou un
   trousseau de clefs où elle reste. Une clef du trousseau sert une fois par jour ; le « Maître des clés » de Duty Free
   vend le trousseau, faute de l'épreuve du temple. Un gardien muet ailleurs parle sur les cartes où il garde une porte
   (`npc_map_greetings`). Chaque victoire dans une salle envoie les vainqueurs, ensemble, dans la salle suivante (au
   hasard parmi plusieurs dans un labyrinthe), et le groupe de la salle revient pour les suivants. Une salle gardée par
   un groupe fixe n'a plus de groupes au hasard. En sortant, le PNJ de la dernière salle remet la récompense (objets,
   sorts). Pas encore : l'émote d'Igloute.
+- Contenus du Dofus Retro (V140 et suivantes) : `tools/generate_retro_content_migration.py` lit un plan de
+  `tools/retro_content/` et importe monstres, sorts, butins, objets, panoplies, recettes et dialogues des textes du Retro ;
+  relancé, il n'ajoute que ce qui manque. Le Belvédère d'Ilyzaelle et le Sanctuaire de Qu'Tan (V141) ont quatre combats, une
+  salle de passage et un boss : entrer chez lui sans la potion de protection donne la « Fatigue » (−200 dans chaque
+  caractéristique). Une malédiction comme elle pèse depuis le sac, ne se jette ni ne s'échange, et part au premier combat
+  fini hors défi. Expérience et kamas de ces monstres sont estimés, faute de source.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
   Pour en ajouter une dans le code : `ChatCommandService.register`, en disant qui peut l'utiliser.

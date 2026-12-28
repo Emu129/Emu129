@@ -573,6 +573,19 @@ class InventoryServicesTest {
     }
 
     @Test
+    void aCurseCanNeitherBeDestroyedNorHandedOver() {
+        ItemTemplate weariness = new ItemTemplate(11552, "Fatigue", 30, ItemSuperType.CURSE, 1, 0, 0, List.of());
+        List<ItemEffect> effects = List.of(ItemEffect.fixed(157, 200));
+        inventories.give(admin.id(), weariness, 1, effects);
+        long curse = items().getFirst().id().value();
+
+        assertThat(manage.destroyItem(admin.id(), curse, 1))
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM));
+        assertThat(inventories.findToHandOver(admin.id(), inventories.of(admin.id()), curse)).isEmpty();
+        assertThat(items()).hasSize(1);
+    }
+
+    @Test
     void destroyingRemovesSomeOrAllCopies() {
         console.execute(admin.id(), "ITEM 468 5");
         ItemId bread = items().getFirst().id();

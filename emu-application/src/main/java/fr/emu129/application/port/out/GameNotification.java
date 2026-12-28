@@ -42,6 +42,7 @@ import fr.emu129.domain.item.GroundItem;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SpellBoost;
 import fr.emu129.domain.item.WornItemSet;
@@ -527,6 +528,10 @@ public sealed interface GameNotification {
 
     /** Son arme éthérée, usée jusqu'au bout, vient de disparaître. */
     record WeaponVanished() implements GameNotification {
+    }
+
+    /** Une arme à deux mains et un bouclier ne se portent pas ensemble : il a dû lâcher le premier des deux. */
+    record HandsFreed(ItemSuperType released) implements GameNotification {
     }
 
     /** La table du chanil s'ouvre. */

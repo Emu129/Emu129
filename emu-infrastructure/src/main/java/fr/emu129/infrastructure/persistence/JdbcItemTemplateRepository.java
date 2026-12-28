@@ -42,9 +42,11 @@ import fr.emu129.domain.world.Appearance;
 public final class JdbcItemTemplateRepository implements ItemTemplateRepository {
 
     private static final String SELECT = """
-            SELECT t.id, t.name, t.type_id, y.super_type_id, t.level, t.weight, t.price, c.expression
+            SELECT t.id, t.name, t.type_id, y.super_type_id, t.level, t.weight, t.price, c.expression,
+                   h.template_id AS two_handed_id
             FROM item_templates t JOIN item_types y ON y.id = t.type_id
-            LEFT JOIN item_template_conditions c ON c.template_id = t.id""";
+            LEFT JOIN item_template_conditions c ON c.template_id = t.id
+            LEFT JOIN two_handed_weapons h ON h.template_id = t.id""";
 
     private static final Logger LOGGER = LoggerFactory.getLogger(JdbcItemTemplateRepository.class);
 
@@ -319,7 +321,8 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                             ItemSuperType.fromId(row.getInt("super_type_id")).orElse(ItemSuperType.OTHER),
                             row.getInt("level"), row.getInt("weight"), row.getInt("price"), effects.getOrDefault(id, List.of()),
                             conditions(id, row.getString("expression")),
-                            Optional.ofNullable(sets.get(id)), Optional.ofNullable(petDiets.get(id))));
+                            Optional.ofNullable(sets.get(id)), Optional.ofNullable(petDiets.get(id)),
+                            row.getInt("two_handed_id") > 0));
                 },
                 arguments);
         return List.copyOf(templates.values());

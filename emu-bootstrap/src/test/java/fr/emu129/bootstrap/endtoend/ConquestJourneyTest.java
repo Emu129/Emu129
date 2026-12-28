@@ -103,7 +103,7 @@ class ConquestJourneyTest extends EndToEndTest {
 
     @Test
     void prismsCarryTheirSideAndTheWindowShowsTheWorld() throws Exception {
-        try (TestPlayer white = newPlayer("Voyageuse", 8)) {
+        try (TestPlayer white = newPlayer("Prismatique", 8)) {
             enlist(white, 1);
             goTo(white, CANIA_MAP);
             white.command("PRISM GIVE BONTA").command("PRISM UNPROTECT");

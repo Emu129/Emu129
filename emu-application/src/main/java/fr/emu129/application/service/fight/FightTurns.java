@@ -204,7 +204,10 @@ final class FightTurns {
     /** Fin du tour d'un combattant : challenges et effets de fin de tour, qui peuvent terminer le combat. */
     private void closeTurn(RunningFight running, Fighter fighter) {
         Fight fight = running.fight();
-        fight.finishMove(fighter.id());
+        // Tour passé en pleine marche : sans cette fin d'action, le client du marcheur croit qu'il marche toujours et
+        // refuse tous ses sorts au tour suivant.
+        fight.finishMove(fighter.id()).ifPresent(cost ->
+                fights.notifyPlayers(running, new FightNotification.FighterMoved(fighter.id(), cost)));
         referee.watch(running, challenges ->
                 challenges.turnEnded(fight, running.grid(), fighter.id()));
         List<SpellCasting.Event> lasting = SpellCasting.endTurn(fight, fighter.id());

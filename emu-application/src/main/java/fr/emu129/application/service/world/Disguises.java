@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.function.UnaryOperator;
 
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
@@ -56,8 +57,8 @@ public final class Disguises {
         OnlinePlayer changed = player.appearing(change.apply(player.appearance()));
         presence.place(changed);
         if (!changed.fighting()) {
-            GameNotification notification = new GameNotification.AppearanceChanged(changed.toActor());
-            GameNotification ownView = new GameNotification.AppearanceChanged(changed.seenByHimself());
+            GameNotification notification = new MapNotification.AppearanceChanged(changed.toActor());
+            GameNotification ownView = new MapNotification.AppearanceChanged(changed.seenByHimself());
             presence.playersOn(changed.mapId()).forEach(witness -> witness.connection().notify(
                     witness.character().id().equals(changed.character().id()) ? ownView : notification));
         }

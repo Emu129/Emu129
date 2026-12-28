@@ -16,7 +16,7 @@ import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.TestClock;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.domain.account.AccountId;
@@ -102,8 +102,8 @@ class IncarnationsTest {
     }
 
     private List<Spellbook> shownSpells() {
-        return connection.received().stream().filter(GameNotification.SpellsChanged.class::isInstance)
-                .map(GameNotification.SpellsChanged.class::cast).map(GameNotification.SpellsChanged::spellbook)
+        return connection.received().stream().filter(CharacterNotification.SpellsChanged.class::isInstance)
+                .map(CharacterNotification.SpellsChanged.class::cast).map(CharacterNotification.SpellsChanged::spellbook)
                 .toList();
     }
 
@@ -136,7 +136,7 @@ class IncarnationsTest {
 
         move(FLAME, Optional.of(EquipmentSlot.WEAPON));
 
-        assertThat(connection.received()).hasAtLeastOneElementOfType(GameNotification.IncarnationTooSoon.class);
+        assertThat(connection.received()).hasAtLeastOneElementOfType(CharacterNotification.IncarnationTooSoon.class);
         assertThat(owned(FLAME).isEquipped()).isFalse();
         assertThat(look()).isEqualTo(Appearance.NORMAL);
 

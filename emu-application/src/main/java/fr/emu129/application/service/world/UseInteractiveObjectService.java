@@ -18,14 +18,18 @@ import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
+import fr.emu129.application.port.out.JobNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.application.service.conquest.ZoneBonus;
 import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.conquest.ZoneBonus;
 import fr.emu129.application.service.exchange.TrashBins;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
@@ -246,10 +250,10 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
         if (!changeFrame(mapId, cellId, InteractiveObjectFrame.FULL, InteractiveObjectFrame.STRUCK)) {
             return new Refused(Reason.OBJECT_BUSY);
         }
-        notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.STRUCK, false));
+        notifyMap(mapId, new MapNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.STRUCK, false));
         scheduler.schedule(STRENGTH_MACHINE_TIME, () -> {
             changeFrame(mapId, cellId, InteractiveObjectFrame.STRUCK, InteractiveObjectFrame.FULL);
-            notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.FULL, true));
+            notifyMap(mapId, new MapNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.FULL, true));
         });
         return new Started((int) STRENGTH_MACHINE_TIME.toMillis());
     }
@@ -268,20 +272,20 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
             return new Refused(Reason.OBJECT_BUSY);
         }
         int duration = (int) KOINKOIN_TIME.toMillis();
-        notifyMap(mapId, new GameNotification.InteractiveObjectUsed(characterId, cellId, duration,
+        notifyMap(mapId, new MapNotification.InteractiveObjectUsed(characterId, cellId, duration,
                 OptionalInt.empty()));
-        notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTYING,
+        notifyMap(mapId, new MapNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTYING,
                 false));
         inventories.apply(characterId, inventory, inventory.remove(rod.get().id(), 1).orElseThrow());
         scheduler.schedule(KOINKOIN_TIME, () -> {
             changeFrame(mapId, cellId, InteractiveObjectFrame.EMPTYING, InteractiveObjectFrame.EMPTY);
-            notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTY,
+            notifyMap(mapId, new MapNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTY,
                     false));
             if (random.nextBoolean()) {
                 gifts.giveItem(characterId, KOINKOIN_TEMPLATE_ID, 1, false);
             } else {
                 presence.find(characterId).ifPresent(fisher -> fisher.connection()
-                        .notify(new GameNotification.Information("Raté ! Le koinkoin vous a échappé.")));
+                        .notify(new ChatNotification.Information("Raté ! Le koinkoin vous a échappé.")));
             }
             refillLater(mapId, cellId, KOINKOIN_RETURN_TIME);
         });
@@ -309,13 +313,13 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
         }
         CharacterId characterId = player.character().id();
         int duration = (int) DRAWING_TIME.toMillis();
-        notifyMap(mapId, new GameNotification.InteractiveObjectUsed(characterId, cellId, duration,
+        notifyMap(mapId, new MapNotification.InteractiveObjectUsed(characterId, cellId, duration,
                 DRAWING_ANIMATION));
-        notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTYING,
+        notifyMap(mapId, new MapNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTYING,
                 false));
         scheduler.schedule(DRAWING_TIME, () -> {
             changeFrame(mapId, cellId, InteractiveObjectFrame.EMPTYING, InteractiveObjectFrame.EMPTY);
-            notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTY,
+            notifyMap(mapId, new MapNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTY,
                     false));
             gifts.giveItem(characterId, templateId, random.nextInt(MIN_WATER, MAX_WATER + 1), false);
             refillLater(mapId, cellId, refillTime);
@@ -361,17 +365,17 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
         int resource = resources.get(random.nextInt(resources.size()));
         int gathered = random.nextInt(skill.minQuantityAt(level), skill.maxQuantityAt(level) + 1);
         int quantity = Math.max(1, gathered + gathered * zoneBonus.percentFor(characterId) / PERCENT);
-        notifyMap(mapId, new GameNotification.InteractiveObjectUsed(characterId, cellId, duration,
+        notifyMap(mapId, new MapNotification.InteractiveObjectUsed(characterId, cellId, duration,
                 OptionalInt.empty()));
-        notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTYING,
+        notifyMap(mapId, new MapNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTYING,
                 false));
         scheduler.schedule(Duration.ofMillis(duration), () -> {
             changeFrame(mapId, cellId, InteractiveObjectFrame.EMPTYING, InteractiveObjectFrame.EMPTY);
-            notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTY,
+            notifyMap(mapId, new MapNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTY,
                     false));
             gifts.giveItem(characterId, resource, quantity, false);
             presence.find(characterId).ifPresent(harvester -> harvester.connection()
-                    .notify(new GameNotification.HarvestedQuantityShown(characterId, quantity)));
+                    .notify(new JobNotification.HarvestedQuantityShown(characterId, quantity)));
             jobs.harvested(characterId, skill);
             refillLater(mapId, cellId, RESOURCE_REGROWTH_TIME);
             presence.find(characterId).ifPresent(harvester -> protectors.ifPresent(awake ->
@@ -424,7 +428,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     private void refillLater(int mapId, int cellId, Duration delay) {
         scheduler.schedule(delay, () -> {
             changeFrame(mapId, cellId, InteractiveObjectFrame.EMPTY, InteractiveObjectFrame.FULL);
-            notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId,
+            notifyMap(mapId, new MapNotification.InteractiveObjectChanged(cellId,
                     InteractiveObjectFrame.REFILLING, true));
         });
     }
@@ -450,7 +454,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     private InteractionResult regenerate(CharacterId characterId) {
         int restored = lives.heal(characterId, Integer.MAX_VALUE);
         presence.find(characterId).ifPresent(player -> player.connection()
-                .notify(new GameNotification.LifeRestored(restored)));
+                .notify(new CharacterNotification.LifeRestored(restored)));
         return new Healed(restored);
     }
 

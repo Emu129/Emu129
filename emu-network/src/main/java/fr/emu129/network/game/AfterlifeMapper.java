@@ -2,7 +2,7 @@ package fr.emu129.network.game;
 
 import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.character.PlayerCharacter;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.CharacterResponse;
 
 /** Ce que le client montre et interdit pour une tombe et un fantôme. */
 final class AfterlifeMapper {
@@ -28,8 +28,8 @@ final class AfterlifeMapper {
     }
 
     /** AR : ce que le joueur ne peut plus faire. */
-    static InGameResponse.Restrictions toRestrictions(LifeState state) {
-        return new InGameResponse.Restrictions(Integer.toString(state == LifeState.ALIVE ? FREE : DEAD, RADIX));
+    static CharacterResponse.Restrictions toRestrictions(LifeState state) {
+        return new CharacterResponse.Restrictions(Integer.toString(state == LifeState.ALIVE ? FREE : DEAD, RADIX));
     }
 
     /** Dans GM : ce que les autres ne peuvent pas faire avec lui, et sa lenteur. */

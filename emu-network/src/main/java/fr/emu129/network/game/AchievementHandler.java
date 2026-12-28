@@ -8,7 +8,7 @@ import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.outgoing.ChatResponse;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.QuestResponse;
 
 /** Les succès du joueur : où il en est, et les récompenses qu'il réclame. */
 final class AchievementHandler {
@@ -30,10 +30,10 @@ final class AchievementHandler {
 
     void sendAll() {
         AchievementOverview overview = achievements.overview(characterId);
-        sink.send(new InGameResponse.AchievementScore(overview.score()));
+        sink.send(new QuestResponse.AchievementScore(overview.score()));
         if (!overview.earned().isEmpty() || !overview.started().isEmpty()) {
-            sink.send(new InGameResponse.AchievementList(overview.earned().stream()
-                    .map(earned -> new InGameResponse.AchievementList.Earned(earned.achievementId(),
+            sink.send(new QuestResponse.AchievementList(overview.earned().stream()
+                    .map(earned -> new QuestResponse.AchievementList.Earned(earned.achievementId(),
                             earned.at().toEpochMilli(), !earned.rewardAvailable()))
                     .toList(), overview.started()));
         }

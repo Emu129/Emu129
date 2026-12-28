@@ -26,7 +26,9 @@ import fr.emu129.application.port.in.exchange.MerchantUseCase.OfferOutcome;
 import fr.emu129.application.port.in.exchange.MerchantUseCase.StandOutcome;
 import fr.emu129.application.port.in.exchange.MerchantUseCase.StandRefusal;
 import fr.emu129.application.port.in.exchange.MerchantUseCase.WithdrawalOutcome;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
@@ -221,7 +223,7 @@ class MerchantServiceTest {
     @Test
     void othersSeeTheMerchantAndBuyFromHim() {
         ShopItem bread = breadStand(3);
-        assertThat(buyerConnection.received()).hasAtLeastOneElementOfType(GameNotification.MerchantAppeared.class);
+        assertThat(buyerConnection.received()).hasAtLeastOneElementOfType(MapNotification.MerchantAppeared.class);
         assertThat(merchants.merchantsAround(buyer.id())).extracting(MapActor::cellId).containsExactly(100);
 
         long id = bread.item().id().value();
@@ -234,14 +236,14 @@ class MerchantServiceTest {
 
         assertThat(kamasOf(buyer)).isEqualTo(4_800);
         assertThat(quantitiesOf(buyer)).containsExactly(2);
-        assertThat(buyerConnection.received()).filteredOn(GameNotification.MerchantShopChanged.class::isInstance)
-                .last().satisfies(changed -> assertThat(((GameNotification.MerchantShopChanged) changed).shop()
+        assertThat(buyerConnection.received()).filteredOn(ExchangeNotification.MerchantShopChanged.class::isInstance)
+                .last().satisfies(changed -> assertThat(((ExchangeNotification.MerchantShopChanged) changed).shop()
                         .items().getFirst().item().quantity()).isEqualTo(1));
 
         assertThat(merchants.buy(buyer.id(), id, 1)).isTrue();
         assertThat(repository.standOf(seller.id())).as("nothing left to sell").isEmpty();
-        assertThat(buyerConnection.received()).contains(new GameNotification.ExchangeClosed(false),
-                new GameNotification.PlayerDisappeared(seller.id()));
+        assertThat(buyerConnection.received()).contains(new ExchangeNotification.ExchangeClosed(false),
+                new MapNotification.PlayerDisappeared(seller.id()));
     }
 
     @Test
@@ -261,15 +263,15 @@ class MerchantServiceTest {
         buyerConnection.received().clear();
 
         merchants.closeStand(seller.id());
-        assertThat(buyerConnection.received()).containsExactly(new GameNotification.ExchangeClosed(false),
-                new GameNotification.PlayerDisappeared(seller.id()));
+        assertThat(buyerConnection.received()).containsExactly(new ExchangeNotification.ExchangeClosed(false),
+                new MapNotification.PlayerDisappeared(seller.id()));
         assertThat(merchants.merchantsAround(buyer.id())).isEmpty();
         enterGame.enterGame(characters.findById(seller.id()).orElseThrow(), sellerConnection);
         merchants.collectEarnings(seller.id());
         merchants.collectEarnings(seller.id());
 
         assertThat(kamasOf(seller)).as("one kama of tax").isEqualTo(999 + 200);
-        assertThat(sellerConnection.received()).contains(new GameNotification.KamasReceived(200));
+        assertThat(sellerConnection.received()).contains(new ItemNotification.KamasReceived(200));
         assertThat(merchants.organize(seller.id()).orElseThrow().items()).as("the unsold bread stays in the shop")
                 .singleElement().extracting(found -> found.item().quantity()).isEqualTo(1);
     }

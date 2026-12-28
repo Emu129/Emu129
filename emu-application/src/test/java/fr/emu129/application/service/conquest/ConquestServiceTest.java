@@ -35,10 +35,14 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.conquest.ConquestUseCase;
 import fr.emu129.application.port.in.conquest.WorldSheet;
 import fr.emu129.application.port.in.fight.FightUseCase;
-import fr.emu129.application.port.out.ConquestEvent;
+import fr.emu129.application.port.out.AllegianceNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.ConquestEvent.DefenceState;
 import fr.emu129.application.port.out.ConquestEvent.Fate;
 import fr.emu129.application.port.out.ConquestEvent.Refusal;
+import fr.emu129.application.port.out.ConquestEvent;
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Defeats;
@@ -228,8 +232,8 @@ class ConquestServiceTest {
     }
 
     private <T extends ConquestEvent> List<T> events(int index, Class<T> type) {
-        return received(index, GameNotification.ConquestChanged.class).stream()
-                .map(GameNotification.ConquestChanged::event).filter(type::isInstance).map(type::cast).toList();
+        return received(index, AllegianceNotification.ConquestChanged.class).stream()
+                .map(AllegianceNotification.ConquestChanged::event).filter(type::isInstance).map(type::cast).toList();
     }
 
     private void assertRefused(int index, Refusal reason) {
@@ -276,7 +280,7 @@ class ConquestServiceTest {
     void aPrismGivesTheZoneToItsSideAndEveryoneLearnsIt() {
         whitePlainTaken();
 
-        assertThat(received(WHITE_SQUIRE, GameNotification.PrismAppeared.class)).singleElement()
+        assertThat(received(WHITE_SQUIRE, AllegianceNotification.PrismAppeared.class)).singleElement()
                 .satisfies(shown -> assertThat(shown.prism().alignment()).isEqualTo(Alignment.BONTA));
         assertThat(events(PEASANT, ConquestEvent.ZonesChanged.class)).containsExactly(
                 new ConquestEvent.ZonesChanged(VILLAGE, List.of(VILLAGE_HOUSES), Alignment.BONTA, false),
@@ -367,11 +371,11 @@ class ConquestServiceTest {
         assertThat(conquest.prismsAround(id(DARK_KNIGHT))).as("he fights").isEmpty();
 
         scheduler.runNext();
-        assertThat(received(DARK_KNIGHT, GameNotification.FightStarted.class)).hasSize(1);
+        assertThat(received(DARK_KNIGHT, FightNotification.FightStarted.class)).hasSize(1);
         assertThat(fights.winFight(id(DARK_KNIGHT))).isTrue();
 
         assertThat(honourOf(DARK_KNIGHT) - before).isEqualTo(ConquestService.VICTORY_HONOUR);
-        assertThat(received(DARK_KNIGHT, GameNotification.FightEnded.class)).singleElement().satisfies(ended ->
+        assertThat(received(DARK_KNIGHT, FightNotification.FightEnded.class)).singleElement().satisfies(ended ->
                 assertThat(ended.results()).anySatisfy(line -> assertThat(line.honour()).isPresent()));
         assertThat(dominion.prismOf(WHITE_PLAIN)).isEmpty();
         assertThat(repository.findAll()).noneMatch(kept -> kept.id().equals(prism.id()));
@@ -457,7 +461,7 @@ class ConquestServiceTest {
         goTo(WHITE_SQUIRE, WHITE_MAP);
         goTo(DARK_SQUIRE, WHITE_MAP);
         fights.showFightsOnMap(id(DARK_SQUIRE));
-        GameNotification.FightFlagShown flags = received(DARK_SQUIRE, GameNotification.FightFlagShown.class).getFirst();
+        FightFlagNotification.FightFlagShown flags = received(DARK_SQUIRE, FightFlagNotification.FightFlagShown.class).getFirst();
         long attackers = flags.flags().getFirst().leaderId();
 
         assertThat(fights.joinFight(id(WHITE_SQUIRE), flags.fightId(), attackers)).isEqualTo(FightUseCase.Joining.REFUSED);
@@ -491,7 +495,7 @@ class ConquestServiceTest {
         assertThat(conquest.mayPass(id(DARK_KNIGHT), door, beyond)).isFalse();
         assertThat(conquest.mayPass(id(DARK_KNIGHT), entry, room)).isFalse();
         assertThat(conquest.mayPass(id(DARK_KNIGHT), room, entry)).as("leaving is always allowed").isTrue();
-        assertThat(received(DARK_KNIGHT, GameNotification.Information.class)).hasSize(2);
+        assertThat(received(DARK_KNIGHT, ChatNotification.Information.class)).hasSize(2);
 
         goTo(DARK_KNIGHT, VILLAGE_DOOR);
         conquest.monstersDefeated(id(DARK_KNIGHT), Set.of(31));

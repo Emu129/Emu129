@@ -9,6 +9,7 @@ import java.util.function.BiConsumer;
 import fr.emu129.application.port.out.CharacterJobRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.JobCatalog;
+import fr.emu129.application.port.out.JobNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.item.Inventories;
@@ -89,7 +90,7 @@ public final class Jobs {
 
     /** Dit au joueur en jeu quel métier il exerce, pour que le client propose ses compétences. */
     public void showCurrentJob(CharacterId characterId) {
-        notify(characterId, new GameNotification.CurrentJobChanged(currentJob(characterId)));
+        notify(characterId, new JobNotification.CurrentJobChanged(currentJob(characterId)));
     }
 
     /** Issue d'un apprentissage. */
@@ -112,11 +113,11 @@ public final class Jobs {
         }
         Optional<CharacterJobs.Refusal> refusal = of(characterId).refusalToLearn(job.get(), catalog::job);
         if (refusal.isPresent()) {
-            notify(characterId, new GameNotification.JobLearningRefused(refusal.get(), jobId));
+            notify(characterId, new JobNotification.JobLearningRefused(refusal.get(), jobId));
             return new Learning.Refused(job.get(), refusal.get());
         }
         repository.save(characterId, CharacterJob.learned(jobId));
-        notify(characterId, new GameNotification.JobLearned(jobId));
+        notify(characterId, new JobNotification.JobLearned(jobId));
         showBook(characterId);
         showCurrentJob(characterId);
         announceLevels(characterId);
@@ -137,7 +138,7 @@ public final class Jobs {
             int clamped = Math.clamp(level, 1, catalog.experience().maxLevel());
             repository.save(characterId, current.atLevel(clamped, catalog.experience()));
             if (clamped > current.level()) {
-                notify(characterId, new GameNotification.JobLevelReached(jobId, clamped));
+                notify(characterId, new JobNotification.JobLevelReached(jobId, clamped));
             }
             showBook(characterId);
             announceLevels(characterId);
@@ -159,7 +160,7 @@ public final class Jobs {
     public boolean forget(CharacterId characterId, int jobId) {
         boolean forgotten = repository.forget(characterId, jobId);
         if (forgotten) {
-            notify(characterId, new GameNotification.JobForgotten(jobId));
+            notify(characterId, new JobNotification.JobForgotten(jobId));
             inventories.showPods(characterId);
             showCurrentJob(characterId);
         }
@@ -211,11 +212,11 @@ public final class Jobs {
         }
         repository.save(characterId, after);
         if (after.level() > current.get().level()) {
-            notify(characterId, new GameNotification.JobLevelReached(jobId, after.level()));
+            notify(characterId, new JobNotification.JobLevelReached(jobId, after.level()));
             showBook(characterId);
             announceLevels(characterId);
         } else {
-            notify(characterId, new GameNotification.JobExperienceChanged(bookOf(characterId)));
+            notify(characterId, new JobNotification.JobExperienceChanged(bookOf(characterId)));
         }
         return Optional.of(after);
     }
@@ -227,7 +228,7 @@ public final class Jobs {
 
     /** Envoie au joueur en jeu tout son livre des métiers, puis ses pods. */
     public void showBook(CharacterId characterId) {
-        notify(characterId, new GameNotification.JobsShown(bookOf(characterId)));
+        notify(characterId, new JobNotification.JobsShown(bookOf(characterId)));
         inventories.showPods(characterId);
     }
 

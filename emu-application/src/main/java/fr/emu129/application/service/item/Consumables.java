@@ -12,18 +12,23 @@ import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
+import fr.emu129.application.port.out.AllegianceNotification;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GuildEvent;
 import fr.emu129.application.port.out.HouseEvent;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
-import fr.emu129.application.service.conquest.ConquestItems;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.conquest.ConquestItems;
 import fr.emu129.application.service.fight.Sentries;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.hunt.HuntScrolls;
@@ -192,16 +197,16 @@ public final class Consumables {
                 .toList();
         if (use.actions().stream().anyMatch(action -> verdict(user, player, character, action, cell)
                 == Verdict.FORBIDDEN_ON_MAP)) {
-            player.connection().notify(new GameNotification.ForbiddenOnMap());
+            player.connection().notify(new MapNotification.ForbiddenOnMap());
             return Outcome.FORBIDDEN_ON_MAP;
         }
         if (use.actions().stream().anyMatch(action -> spirits.isEnemyRevival(user, player, action))) {
-            user.connection().notify(new GameNotification.EnemyRevivalRefused());
+            user.connection().notify(new FightNotification.EnemyRevivalRefused());
             return Outcome.USELESS;
         }
         if (useful.isEmpty()) {
             if (use.actions().contains(new UseAction.ReturnHome()) && homes.of(character.accountId()).isEmpty()) {
-                player.connection().notify(new GameNotification.HouseChanged(new HouseEvent.HouseRequired()));
+                player.connection().notify(new CharacterNotification.HouseChanged(new HouseEvent.HouseRequired()));
             }
             return Outcome.USELESS;
         }
@@ -217,7 +222,7 @@ public final class Consumables {
             consume.run();
         }
         use.emote().ifPresent(emote -> tellMap(player,
-                new GameNotification.EmotePlayed(character.id(), OptionalInt.of(emote))));
+                new ChatNotification.EmotePlayed(character.id(), OptionalInt.of(emote))));
         useful.forEach(action -> apply(user, player, action, cell));
         conquered.ifPresent(destination -> bringTo(character.id(), destination));
         return reading ? Outcome.READ : Outcome.USED;
@@ -335,18 +340,18 @@ public final class Consumables {
         switch (action) {
             case UseAction.RestoreLife life -> {
                 int restored = lives.heal(id, life.roll(random));
-                notify(id, new GameNotification.LifeRestored(restored));
+                notify(id, new CharacterNotification.LifeRestored(restored));
                 inventories.showSheet(id);
             }
             case UseAction.RestoreEnergy energy -> {
                 int restored = energies.restore(id, energy.roll(random));
-                notify(id, new GameNotification.EnergyRestored(restored));
+                notify(id, new CharacterNotification.EnergyRestored(restored));
                 inventories.showSheet(id);
             }
             case UseAction.GainExperience experience -> {
                 if (!progressions.isExperienceLocked(id)) {
                     int gained = experience.roll(random);
-                    notify(id, new GameNotification.ExperienceGained(gained));
+                    notify(id, new CharacterNotification.ExperienceGained(gained));
                     progressions.gainExperience(id, gained);
                 }
             }
@@ -354,7 +359,7 @@ public final class Consumables {
                 int points = gain.roll(random);
                 progressions.find(id).ifPresent(character -> {
                     progressions.save(character.gainingCharacteristic(gain.characteristic(), points));
-                    notify(id, new GameNotification.CharacteristicGained(gain.characteristic(), points));
+                    notify(id, new CharacterNotification.CharacteristicGained(gain.characteristic(), points));
                     progressions.showSheet(id);
                 });
             }
@@ -362,7 +367,7 @@ public final class Consumables {
                 int points = gain.roll(random);
                 progressions.find(id).ifPresent(character -> {
                     progressions.save(character.gainingPoints(points, 0));
-                    notify(id, new GameNotification.CharacteristicPointsGained(points));
+                    notify(id, new CharacterNotification.CharacteristicPointsGained(points));
                     progressions.showSheet(id);
                 });
             }
@@ -370,7 +375,7 @@ public final class Consumables {
                 int points = gain.roll(random);
                 progressions.find(id).ifPresent(character -> {
                     progressions.save(character.gainingPoints(0, points));
-                    notify(id, new GameNotification.SpellPointsGained(points));
+                    notify(id, new CharacterNotification.SpellPointsGained(points));
                     progressions.showSheet(id);
                 });
             }
@@ -389,8 +394,8 @@ public final class Consumables {
             case UseAction.LearnSpell learn -> {
                 Spellbook taught = spellbooks.load(id).teach(learn.spellId(), 1);
                 spellbooks.save(id, taught);
-                notify(id, new GameNotification.SpellsChanged(spellbooks.shown(id, taught)));
-                notify(id, new GameNotification.SpellLearned(learn.spellId()));
+                notify(id, new CharacterNotification.SpellsChanged(spellbooks.shown(id, taught)));
+                notify(id, new CharacterNotification.SpellLearned(learn.spellId()));
             }
             case UseAction.LearnEmote learn -> emotes.ifPresent(known -> known.learn(id, learn.emoteId()));
             case UseAction.ForgetSpellLevel forget -> forgetSpellLevel(id, forget.spellId());
@@ -421,12 +426,12 @@ public final class Consumables {
                     .forEach(beneficiary -> spirits.apply(beneficiary, spirit));
             case UseAction.GiveOneOf surprise -> gifts.giveItem(id, surprise.draw(random), 1, false);
             case UseAction.GiveItem gift -> gifts.giveItem(id, gift.templateId(), gift.quantity(), false);
-            case UseAction.ReadDocument reading -> notify(id, new GameNotification.DocumentOpened(reading.document()));
+            case UseAction.ReadDocument reading -> notify(id, new MapNotification.DocumentOpened(reading.document()));
             // Sans guilde, le client répond lui-même qu'il en faut une.
             case UseAction.OpenGuildEstates opening ->
-                    notify(id, new GameNotification.GuildChanged(new GuildEvent.EstatesOpened(opening.estate())));
+                    notify(id, new AllegianceNotification.GuildChanged(new GuildEvent.EstatesOpened(opening.estate())));
             case UseAction.LaunchFirework firework -> tellMap(player,
-                    new GameNotification.FireworkLaunched(id, cell.orElseThrow(), firework.gfx(), firework.size()));
+                    new MapNotification.FireworkLaunched(id, cell.orElseThrow(), firework.gfx(), firework.size()));
         }
     }
 
@@ -434,7 +439,7 @@ public final class Consumables {
     private void bringTo(CharacterId id, MapPosition destination) {
         if (teleport.teleport(id, destination.mapId(), OptionalInt.of(destination.cellId()))
                 instanceof TeleportResult.Teleported teleported) {
-            notify(id, new GameNotification.TeleportedAway(id, teleported.map()));
+            notify(id, new MapNotification.TeleportedAway(id, teleported.map()));
         }
     }
 
@@ -445,8 +450,8 @@ public final class Consumables {
             int points = after.find(spellId).orElseThrow().level();
             spellbooks.save(id, after);
             progressions.save(character.gainingPoints(0, points));
-            notify(id, new GameNotification.SpellsChanged(spellbooks.shown(id, after)));
-            notify(id, new GameNotification.SpellLevelForgotten(before.find(spellId).orElseThrow().level(), points));
+            notify(id, new CharacterNotification.SpellsChanged(spellbooks.shown(id, after)));
+            notify(id, new CharacterNotification.SpellLevelForgotten(before.find(spellId).orElseThrow().level(), points));
             progressions.showSheet(id);
         }));
     }

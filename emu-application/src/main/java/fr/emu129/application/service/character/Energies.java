@@ -3,8 +3,10 @@ package fr.emu129.application.service.character;
 import java.util.Objects;
 import java.util.Optional;
 
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
@@ -42,8 +44,8 @@ public final class Energies {
             OnlinePlayer updated = player.withCharacter(player.character().withEnergy(energy));
             presence.place(updated);
             if (changedState && !updated.fighting()) {
-                updated.connection().notify(new GameNotification.LifeStateChanged(energy.state()));
-                GameNotification redrawn = new GameNotification.AppearanceChanged(updated.toActor());
+                updated.connection().notify(new CharacterNotification.LifeStateChanged(energy.state()));
+                GameNotification redrawn = new MapNotification.AppearanceChanged(updated.toActor());
                 presence.playersOn(updated.mapId()).forEach(other -> other.connection().notify(redrawn));
             }
         });

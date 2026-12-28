@@ -5,6 +5,7 @@ import java.util.Objects;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.domain.character.CharacterId;
@@ -26,7 +27,7 @@ public final class LeaveGameService implements LeaveGameUseCase {
     public void leaveGame(CharacterId characterId) {
         lives.forget(characterId);
         presence.remove(characterId).ifPresent(player -> {
-            GameNotification disappeared = new GameNotification.PlayerDisappeared(characterId);
+            GameNotification disappeared = new MapNotification.PlayerDisappeared(characterId);
             presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(disappeared));
             events.publish(new PlayerLeftMap(player.character(), player.mapId()));
         });

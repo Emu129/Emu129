@@ -8,7 +8,8 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
@@ -33,7 +34,8 @@ import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.FightFlagResponse;
+import fr.emu129.protocol.outgoing.FightResponse;
 
 /** Le tableau de fin de combat (expérience ou honneur), les épées et les titres, tels que le client les lit. */
 class FightEndMappingTest {
@@ -49,30 +51,30 @@ class FightEndMappingTest {
             354, 0, 12, 4, 2, 0, Resistances.NONE, FighterStats.NONE, Map.of(), true, true);
     private static final FightRewards.Reward REWARD = new FightRewards.Reward(120, 30, 12, 45, Map.of(289, 2));
 
-    private static GameNotification.FightResult result(Fighter fighter, boolean winner,
-                                                       Optional<GameNotification.HonourResult> honour) {
-        return new GameNotification.FightResult(fighter, winner, 1000, 1500, 2000, true, REWARD, honour);
+    private static FightNotification.FightResult result(Fighter fighter, boolean winner,
+                                                       Optional<FightNotification.HonourResult> honour) {
+        return new FightNotification.FightResult(fighter, winner, 1000, 1500, 2000, true, REWARD, honour);
     }
 
-    private static GameNotification.FightEnded ended(FightType type, GameNotification.FightResult... results) {
-        return new GameNotification.FightEnded(60_000, 25, 8, 9, type, List.of(results),
+    private static FightNotification.FightEnded ended(FightType type, FightNotification.FightResult... results) {
+        return new FightNotification.FightEnded(60_000, 25, 8, 9, type, List.of(results),
                 Optional.of(result(MONSTER, false, Optional.empty())));
     }
 
     @Test
     void anOrdinaryFightEndsWithExperienceAndLoot() {
-        InGameResponse.FightEnded.FightResultLine winner = new InGameResponse.FightEnded.FightResultLine(true, 9,
+        FightResponse.FightEnded.FightResultLine winner = new FightResponse.FightEnded.FightResultLine(true, 9,
                 "Archer", 7, false, 1000, 1500, 2000, 120, 12, 30, "289~2", 45, CRA.skin(), true);
-        InGameResponse.FightEnded.FightResultLine loser = new InGameResponse.FightEnded.FightResultLine(false, -1,
+        FightResponse.FightEnded.FightResultLine loser = new FightResponse.FightEnded.FightResultLine(false, -1,
                 "31", 2, true, 1000, 1500, 2000, 120, 12, 30, "289~2", 45, 1563, true);
 
         assertThat(InGameMapper.toResultLine(result(PLAYER, true, Optional.empty()))).isEqualTo(winner);
         assertThat(InGameMapper.toFightEnd(ended(FightType.PVM, result(PLAYER, true, Optional.empty()),
                 result(MONSTER, false, Optional.empty()))))
-                .isEqualTo(new InGameResponse.FightEnded(60_000, 25, 8, 9, List.of(winner, loser),
+                .isEqualTo(new FightResponse.FightEnded(60_000, 25, 8, 9, List.of(winner, loser),
                         Optional.of(loser)));
         assertThat(InGameMapper.toFightEnd(ended(FightType.CHALLENGE)))
-                .isInstanceOf(InGameResponse.FightEnded.class);
+                .isInstanceOf(FightResponse.FightEnded.class);
     }
 
     @Test
@@ -80,32 +82,32 @@ class FightEndMappingTest {
         Allegiance graded = Allegiance.joining(Alignment.BONTA).gainingHonour(1000).gainingDisgrace(1);
         int grade = graded.grade();
         assertThat(grade).isGreaterThan(1);
-        GameNotification.FightResult honoured = result(PLAYER, true,
-                Optional.of(new GameNotification.HonourResult(graded, 150, 1)));
+        FightNotification.FightResult honoured = result(PLAYER, true,
+                Optional.of(new FightNotification.HonourResult(graded, 150, 1)));
 
-        InGameResponse end = InGameMapper.toFightEnd(ended(FightType.AGGRESSION, honoured,
+        FightResponse end = InGameMapper.toFightEnd(ended(FightType.AGGRESSION, honoured,
                 result(MONSTER, false, Optional.empty())));
 
-        assertThat(end).isEqualTo(new InGameResponse.AggressionEnded(60_000, 8, 9, List.of(
-                new InGameResponse.AggressionEnded.Line(true, 9, "Archer", 7, false, HonourGrades.floorOf(grade),
+        assertThat(end).isEqualTo(new FightResponse.AggressionEnded(60_000, 8, 9, List.of(
+                new FightResponse.AggressionEnded.Line(true, 9, "Archer", 7, false, HonourGrades.floorOf(grade),
                         graded.honour(), HonourGrades.ceilingOf(grade), 150, grade, graded.disgrace(), 1, "289~2", 45,
                         1000, 1500, 2000, 120, CRA.skin(), true, Alignment.BONTA.id()),
-                new InGameResponse.AggressionEnded.Line(false, -1, "31", 2, true, 0, 0, 0, 0, 0, 0, 0, "289~2", 45,
+                new FightResponse.AggressionEnded.Line(false, -1, "31", 2, true, 0, 0, 0, 0, 0, 0, 0, "289~2", 45,
                         1000, 1500, 2000, 120, 1563, true, Alignment.NEUTRAL.id()))));
         assertThat(InGameMapper.toFightEnd(ended(FightType.PRISM, honoured)))
-                .isInstanceOf(InGameResponse.AggressionEnded.class);
+                .isInstanceOf(FightResponse.AggressionEnded.class);
     }
 
     @Test
     void theSwordsTellWhoFights() {
-        assertThat(InGameMapper.toSide(new GameNotification.FightFlag(9, 228, false, Optional.empty(),
-                List.of(PLAYER)))).isEqualTo(InGameResponse.FightFlagShown.Side.PLAYERS);
-        assertThat(InGameMapper.toSide(new GameNotification.FightFlag(-1, 354, true, Optional.empty(),
-                List.of(MONSTER)))).isEqualTo(InGameResponse.FightFlagShown.Side.MONSTERS);
+        assertThat(InGameMapper.toSide(new FightFlagNotification.FightFlag(9, 228, false, Optional.empty(),
+                List.of(PLAYER)))).isEqualTo(FightFlagResponse.FightFlagShown.Side.PLAYERS);
+        assertThat(InGameMapper.toSide(new FightFlagNotification.FightFlag(-1, 354, true, Optional.empty(),
+                List.of(MONSTER)))).isEqualTo(FightFlagResponse.FightFlagShown.Side.MONSTERS);
         assertThat(InGameMapper.toTeamMember(PLAYER))
-                .isEqualTo(new InGameResponse.FightTeamChanged.Member(9, "Archer", 7));
+                .isEqualTo(new FightFlagResponse.FightTeamChanged.Member(9, "Archer", 7));
         assertThat(InGameMapper.toTeamMember(MONSTER))
-                .isEqualTo(new InGameResponse.FightTeamChanged.Member(-1, "31", 2));
+                .isEqualTo(new FightFlagResponse.FightTeamChanged.Member(-1, "31", 2));
     }
 
     @Test

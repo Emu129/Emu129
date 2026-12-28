@@ -5,8 +5,8 @@ import java.util.List;
 import fr.emu129.application.port.out.HouseEvent;
 import fr.emu129.domain.house.AccessCode;
 import fr.emu129.protocol.outgoing.ChatResponse;
+import fr.emu129.protocol.outgoing.ExchangeResponse;
 import fr.emu129.protocol.outgoing.HouseResponse;
-import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.ServerMessage;
 
 /** Traduit les maisons du domaine en messages du protocole. */
@@ -74,8 +74,8 @@ final class HouseMapper {
             case HouseEvent.CodeChanged changed -> List.of(new HouseResponse.CodeResult(true));
             case HouseEvent.WrongCode wrong -> List.of(new HouseResponse.CodeResult(false));
             case HouseEvent.CodeWindowClosed closed -> List.of(new HouseResponse.CodeClosed());
-            case HouseEvent.ChestOpened opened -> List.of(new InGameResponse.BankOpened(),
-                    new InGameResponse.StorageContent(opened.content().items().items().stream()
+            case HouseEvent.ChestOpened opened -> List.of(new ExchangeResponse.BankOpened(),
+                    new ExchangeResponse.StorageContent(opened.content().items().items().stream()
                             .map(InGameMapper::toItem).toList(), opened.content().kamas().amount()));
             case HouseEvent.ChestAbandoned abandoned -> List.of(notice(CHEST_ABANDONED_NOTICE));
             case HouseEvent.KickedOut kicked ->

@@ -28,8 +28,12 @@ import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.out.AllegianceNotification;
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Energies;
@@ -161,12 +165,12 @@ class HuntServiceTest {
     }
 
     private List<HuntSearchStatus> statuses() {
-        return received(HUNTER, GameNotification.HuntSearchChanged.class).stream()
-                .map(GameNotification.HuntSearchChanged::after).toList();
+        return received(HUNTER, AllegianceNotification.HuntSearchChanged.class).stream()
+                .map(AllegianceNotification.HuntSearchChanged::after).toList();
     }
 
     private void assertTold(int index, String text) {
-        assertThat(received(index, GameNotification.Information.class)).extracting(GameNotification.Information::text)
+        assertThat(received(index, ChatNotification.Information.class)).extracting(ChatNotification.Information::text)
                 .anyMatch(told -> told.contains(text));
     }
 
@@ -196,16 +200,16 @@ class HuntServiceTest {
 
         assertThat(statuses()).containsExactly(HuntSearchStatus.WAITING_FOR_TARGET, HuntSearchStatus.TARGET_FOUND,
                 HuntSearchStatus.STARTED);
-        assertThat(received(HUNTER, GameNotification.HuntTargetChanged.class))
-                .containsExactly(new GameNotification.HuntTargetChanged(Optional.of(id(PREY))));
-        assertThat(received(HUNTER, GameNotification.CompassPointed.class)).hasSize(1);
+        assertThat(received(HUNTER, AllegianceNotification.HuntTargetChanged.class))
+                .containsExactly(new AllegianceNotification.HuntTargetChanged(Optional.of(id(PREY))));
+        assertThat(received(HUNTER, PartyNotification.CompassPointed.class)).hasSize(1);
         assertThat(count(HUNTER, HuntService.ORDER_TEMPLATE)).isEqualTo(HuntService.ORDERS_PER_CONTRACT);
         assertThat(count(HUNTER, HuntService.CONTRACT_PAPERS.getFirst())).isEqualTo(1);
-        assertThat(received(PREY, GameNotification.HuntTargetChanged.class)).as("the prey is not warned").isEmpty();
+        assertThat(received(PREY, AllegianceNotification.HuntTargetChanged.class)).as("the prey is not warned").isEmpty();
 
         connections.get(HUNTER).received().clear();
         hunts.enterGame(id(HUNTER));
-        assertThat(received(HUNTER, GameNotification.HuntTargetChanged.class)).hasSize(1);
+        assertThat(received(HUNTER, AllegianceNotification.HuntTargetChanged.class)).hasSize(1);
     }
 
     @Test
@@ -283,8 +287,8 @@ class HuntServiceTest {
         assertThat(inventories.kamasOf(id(HUNTER))).contains(new Kamas(2_000));
         assertThat(progressions.find(id(HUNTER)).orElseThrow().progress().experience()).isGreaterThan(before);
         assertThat(repository.findByHunter(id(HUNTER))).extracting(Hunt::outcome).containsExactly(Hunt.Outcome.WON);
-        assertThat(received(HUNTER, GameNotification.FightEnded.class).getFirst().results())
-                .filteredOn(GameNotification.FightResult::winner).singleElement().satisfies(result -> {
+        assertThat(received(HUNTER, FightNotification.FightEnded.class).getFirst().results())
+                .filteredOn(FightNotification.FightResult::winner).singleElement().satisfies(result -> {
                     assertThat(result.reward().kamas()).isEqualTo(2_000);
                     assertThat(result.reward().experience()).isEqualTo(405_000);
                     assertThat(result.reward().items()).containsEntry(HuntService.PEVETON_TEMPLATE, 2);
@@ -296,8 +300,8 @@ class HuntServiceTest {
         huntStarted();
         fight(PREY, HUNTER, PREY);
 
-        assertThat(received(PREY, GameNotification.HunterSurvived.class)).containsExactly(
-                new GameNotification.HunterSurvived(players.get(HUNTER).name().value()));
+        assertThat(received(PREY, FightNotification.HunterSurvived.class)).containsExactly(
+                new FightNotification.HunterSurvived(players.get(HUNTER).name().value()));
         assertThat(count(PREY, HuntService.PEVETON_TEMPLATE)).isEqualTo(1);
         assertThat(count(HUNTER, HuntService.PEVETON_TEMPLATE)).isZero();
         assertThat(inventories.kamasOf(id(PREY))).contains(new Kamas(0));
@@ -336,13 +340,13 @@ class HuntServiceTest {
         AtomicInteger used = new AtomicInteger();
 
         assertThat(hunts.locate(online(HUNTER), "Proie", used::incrementAndGet)).isTrue();
-        assertThat(received(HUNTER, GameNotification.CompassPointed.class)).singleElement()
+        assertThat(received(HUNTER, PartyNotification.CompassPointed.class)).singleElement()
                 .satisfies(pointed -> assertThat(pointed.position().x()).isEqualTo(1));
         assertTold(HUNTER, "Proie se trouve en [1, 4]");
 
         presence.remove(id(PREY));
         assertThat(hunts.locate(online(HUNTER), "Proie", used::incrementAndGet)).isFalse();
-        assertThat(received(HUNTER, GameNotification.HuntTargetNotFound.class)).hasSize(1);
+        assertThat(received(HUNTER, AllegianceNotification.HuntTargetNotFound.class)).hasSize(1);
         assertThat(used).as("a useless scroll is kept").hasValue(1);
     }
 }

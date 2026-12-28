@@ -28,8 +28,12 @@ import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.item.InventoryResult;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.HouseEvent;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Energies;
@@ -318,8 +322,8 @@ class ConsumablesTest {
 
     /** Le dessin que ce client donne en dernier au joueur. */
     private static OptionalInt morphSeenBy(RecordingConnection client) {
-        return client.received().stream().filter(GameNotification.AppearanceChanged.class::isInstance)
-                .map(GameNotification.AppearanceChanged.class::cast).toList().getLast().actor().appearance().morph();
+        return client.received().stream().filter(MapNotification.AppearanceChanged.class::isInstance)
+                .map(MapNotification.AppearanceChanged.class::cast).toList().getLast().actor().appearance().morph();
     }
 
     @Test
@@ -331,8 +335,8 @@ class ConsumablesTest {
 
         assertThat(quantityOf(BREAD)).isEqualTo(1);
         assertThat(current().lifeLost()).isEqualTo(10);
-        GameNotification eating = new GameNotification.EmotePlayed(player.id(), OptionalInt.of(ItemUse.EAT_EMOTE));
-        assertThat(connection.received()).contains(eating, new GameNotification.LifeRestored(10));
+        GameNotification eating = new ChatNotification.EmotePlayed(player.id(), OptionalInt.of(ItemUse.EAT_EMOTE));
+        assertThat(connection.received()).contains(eating, new CharacterNotification.LifeRestored(10));
         assertThat(neighbour.received()).contains(eating);
     }
 
@@ -359,7 +363,7 @@ class ConsumablesTest {
         assertThat(use(beer)).isEqualTo(new InventoryResult.Done());
 
         assertThat(neighbour.received())
-                .contains(new GameNotification.EmotePlayed(player.id(), OptionalInt.of(ItemUse.DRINK_EMOTE)));
+                .contains(new ChatNotification.EmotePlayed(player.id(), OptionalInt.of(ItemUse.DRINK_EMOTE)));
     }
 
     @Test
@@ -387,7 +391,7 @@ class ConsumablesTest {
         assertThat(use(potion)).isEqualTo(new InventoryResult.Done());
         int points = characters.findById(owner).orElseThrow().energy().points();
         assertThat(points).isBetween(5_101, 5_200);
-        assertThat(connection.received()).contains(new GameNotification.EnergyRestored(points - 5_000));
+        assertThat(connection.received()).contains(new CharacterNotification.EnergyRestored(points - 5_000));
 
         energyLeft(Energy.of(0));
         assertThat(use(potion)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
@@ -407,8 +411,8 @@ class ConsumablesTest {
         assertThat(use(fish)).isEqualTo(new InventoryResult.Done());
 
         assertThat(current().baseCharacteristics().get(Characteristic.WISDOM)).isEqualTo(1);
-        assertThat(connection.received()).contains(new GameNotification.CharacteristicGained(Characteristic.WISDOM, 1))
-                .noneMatch(GameNotification.LifeRestored.class::isInstance);
+        assertThat(connection.received()).contains(new CharacterNotification.CharacteristicGained(Characteristic.WISDOM, 1))
+                .noneMatch(CharacterNotification.LifeRestored.class::isInstance);
     }
 
     @Test
@@ -433,7 +437,7 @@ class ConsumablesTest {
 
         assertThat(current().position().mapId()).isEqualTo(DUNGEON);
         assertThat(quantityOf(RECALL_POTION)).isEqualTo(1);
-        assertThat(connection.received()).contains(new GameNotification.ForbiddenOnMap());
+        assertThat(connection.received()).contains(new MapNotification.ForbiddenOnMap());
     }
 
     @Test
@@ -452,7 +456,7 @@ class ConsumablesTest {
 
         assertThat(current().position()).isEqualTo(new MapPosition(BONTA, 211));
         assertThat(connection.received()).as("the client loads the map")
-                .contains(new GameNotification.TeleportedAway(player.id(), maps.findById(BONTA).orElseThrow()));
+                .contains(new MapNotification.TeleportedAway(player.id(), maps.findById(BONTA).orElseThrow()));
     }
 
     @Test
@@ -476,7 +480,7 @@ class ConsumablesTest {
 
         assertThat(quantityOf(HOME_POTION)).isEqualTo(1);
         assertThat(connection.received())
-                .contains(new GameNotification.HouseChanged(new HouseEvent.HouseRequired()));
+                .contains(new CharacterNotification.HouseChanged(new HouseEvent.HouseRequired()));
     }
 
     @Test
@@ -499,7 +503,7 @@ class ConsumablesTest {
         assertThat(use(scroll)).isEqualTo(new InventoryResult.Done());
 
         assertThat(current().progress().experience()).isEqualTo(1000);
-        assertThat(connection.received()).contains(new GameNotification.ExperienceGained(1000));
+        assertThat(connection.received()).contains(new CharacterNotification.ExperienceGained(1000));
     }
 
     @Test
@@ -508,7 +512,7 @@ class ConsumablesTest {
 
         assertThat(use(scroll)).isEqualTo(new InventoryResult.Done());
         assertThat(spellbookRepository.load(player.id()).find(FLAMICHE)).isPresent();
-        assertThat(connection.received()).contains(new GameNotification.SpellLearned(FLAMICHE));
+        assertThat(connection.received()).contains(new CharacterNotification.SpellLearned(FLAMICHE));
 
         assertThat(use(scroll)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
         assertThat(quantityOf(SPELL_SCROLL)).isEqualTo(1);
@@ -533,7 +537,7 @@ class ConsumablesTest {
                 OptionalInt.of(250)))
                 .isEqualTo(new InventoryResult.Done());
 
-        assertThat(neighbour.received()).contains(new GameNotification.FireworkLaunched(player.id(), 250, 2900, 1));
+        assertThat(neighbour.received()).contains(new MapNotification.FireworkLaunched(player.id(), 250, 2900, 1));
         assertThat(quantityOf(FIREWORK)).isZero();
     }
 
@@ -544,7 +548,7 @@ class ConsumablesTest {
         assertThat(manage.useItems(player.id(), book.id().value(), OptionalLong.empty(), OptionalInt.empty(), 3))
                 .isEqualTo(new InventoryResult.Read());
 
-        assertThat(connection.received()).containsOnlyOnce(new GameNotification.DocumentOpened(BOOK_DOCUMENT));
+        assertThat(connection.received()).containsOnlyOnce(new MapNotification.DocumentOpened(BOOK_DOCUMENT));
         assertThat(quantityOf(BOOK)).isEqualTo(3);
     }
 
@@ -577,7 +581,7 @@ class ConsumablesTest {
 
         assertThat(spellbookRepository.load(player.id()).find(FLAMICHE).orElseThrow().level()).isEqualTo(3);
         assertThat(current().progress().spellPoints()).as("going from 3 to 4 costs 3").isEqualTo(before + 3);
-        assertThat(connection.received()).contains(new GameNotification.SpellLevelForgotten(4, 3));
+        assertThat(connection.received()).contains(new CharacterNotification.SpellLevelForgotten(4, 3));
 
         use(potion);
         use(potion);
@@ -643,7 +647,7 @@ class ConsumablesTest {
 
         assertThat(presence.find(other.id()).orElseThrow().character().lifeLost()).isEqualTo(10);
         assertThat(quantityOf(BREAD)).isEqualTo(1);
-        assertThat(neighbour.received()).contains(new GameNotification.LifeRestored(10));
+        assertThat(neighbour.received()).contains(new CharacterNotification.LifeRestored(10));
         assertThat(useOn(bread, 999_999)).as("nobody there")
                 .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE));
         presence.place(presence.find(other.id()).orElseThrow().inFight(true));
@@ -733,7 +737,7 @@ class ConsumablesTest {
         assertThat(manage.useItem(player.id(), blood.id().value(), OptionalLong.of(other.id().value()),
                 OptionalInt.empty())).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
 
-        assertThat(connection.received()).contains(new GameNotification.EnemyRevivalRefused());
+        assertThat(connection.received()).contains(new FightNotification.EnemyRevivalRefused());
         assertThat(quantityOf(PHOENIX_BLOOD)).isEqualTo(1);
     }
 
@@ -763,7 +767,7 @@ class ConsumablesTest {
         assertThat(current().progress().characteristicPoints()).isEqualTo(5);
         assertThat(current().progress().spellPoints()).isZero();
         assertThat(characters.findById(player.id()).orElseThrow().progress().characteristicPoints()).isEqualTo(5);
-        assertThat(connection.received()).contains(new GameNotification.CharacteristicPointsGained(5));
+        assertThat(connection.received()).contains(new CharacterNotification.CharacteristicPointsGained(5));
         assertThat(quantityOf(POINTS_SCROLL)).isZero();
     }
 
@@ -776,7 +780,7 @@ class ConsumablesTest {
         assertThat(current().progress().spellPoints()).isEqualTo(3);
         assertThat(current().progress().characteristicPoints()).isZero();
         assertThat(characters.findById(player.id()).orElseThrow().progress().spellPoints()).isEqualTo(3);
-        assertThat(connection.received()).contains(new GameNotification.SpellPointsGained(3));
+        assertThat(connection.received()).contains(new CharacterNotification.SpellPointsGained(3));
         assertThat(quantityOf(SPELL_POINTS_SCROLL)).isEqualTo(1);
     }
 

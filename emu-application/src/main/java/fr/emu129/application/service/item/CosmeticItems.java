@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 import fr.emu129.application.port.in.item.InventoryResult;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
@@ -94,6 +94,6 @@ public final class CosmeticItems {
     }
 
     private void inform(CharacterId owner, String text) {
-        presence.find(owner).ifPresent(player -> player.connection().notify(new GameNotification.Information(text)));
+        presence.find(owner).ifPresent(player -> player.connection().notify(new ChatNotification.Information(text)));
     }
 }

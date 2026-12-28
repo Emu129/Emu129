@@ -20,10 +20,11 @@ import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.out.BankRepository;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.game.MapPopulations;
@@ -373,7 +374,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             return ask(player, npcActorId, cost.refusedQuestion().getAsInt());
         }
         conversations.remove(player.character().id());
-        player.connection().notify(new GameNotification.Information(REFUSED));
+        player.connection().notify(new ChatNotification.Information(REFUSED));
         return new DialogStep.Ended();
     }
 
@@ -433,7 +434,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     quests.ifPresent(known -> known.moveToStep(characterId, move.stepId()));
             case AnswerAction.PointCompass compass -> maps.findById(compass.mapId())
                     .ifPresent(map -> presence.find(characterId).ifPresent(player -> player.connection()
-                            .notify(new GameNotification.CompassPointed(map.coordinates()))));
+                            .notify(new PartyNotification.CompassPointed(map.coordinates()))));
             case AnswerAction.HandOverSouls souls ->
                     quests.ifPresent(known -> known.handOverSouls(characterId, souls.npcTemplateId()));
             case AnswerAction.CompleteObjective done ->

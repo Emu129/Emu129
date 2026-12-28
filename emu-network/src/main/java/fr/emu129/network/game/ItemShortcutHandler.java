@@ -10,7 +10,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.ItemShortcut;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.ItemResponse;
 
 /** La barre d'objets du client. */
 final class ItemShortcutHandler {
@@ -57,11 +57,11 @@ final class ItemShortcutHandler {
     private void send(int position) {
         sink.send(shortcuts.shortcuts(characterId).stream().filter(shortcut -> shortcut.position() == position)
                 .findFirst().map(ItemShortcutHandler::toContent)
-                .orElseGet(() -> new InGameResponse.ItemShortcutRemoved(position)));
+                .orElseGet(() -> new ItemResponse.ItemShortcutRemoved(position)));
     }
 
-    private static InGameResponse toContent(ItemShortcut shortcut) {
-        return new InGameResponse.ItemShortcutContent(shortcut.position(), shortcut.templateId(),
+    private static ItemResponse toContent(ItemShortcut shortcut) {
+        return new ItemResponse.ItemShortcutContent(shortcut.position(), shortcut.templateId(),
                 InGameMapper.toEffects(shortcut.effects()));
     }
 }

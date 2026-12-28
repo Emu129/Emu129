@@ -15,7 +15,9 @@ import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
@@ -136,7 +138,7 @@ class PlayerCommandsTest {
 
         assertThat(online(player).mapId()).isEqualTo(MAP);
         assertThat(online(player).cellId()).isEqualTo(311);
-        assertThat(playerConnection.received()).anyMatch(GameNotification.TeleportedAway.class::isInstance);
+        assertThat(playerConnection.received()).anyMatch(MapNotification.TeleportedAway.class::isInstance);
     }
 
     @Test
@@ -158,7 +160,7 @@ class PlayerCommandsTest {
         assertThat(text(commands.announce(admin(), List.of("Redémarrage", "à", "midi"))))
                 .isEqualTo("SUCCESS Annonce envoyée à 2 joueurs.");
 
-        GameNotification announcement = new GameNotification.Announcement("Redémarrage à midi");
+        GameNotification announcement = new ChatNotification.Announcement("Redémarrage à midi");
         assertThat(adminConnection.received()).contains(announcement);
         assertThat(playerConnection.received()).contains(announcement);
         assertThat(text(commands.announce(admin(), List.of()))).isEqualTo("ERROR Usage : ANNOUNCE <message>");

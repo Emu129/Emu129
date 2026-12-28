@@ -20,7 +20,9 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.social.PartyUseCase.Invitation;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.EnterGameService;
@@ -97,21 +99,21 @@ class PartyServiceTest {
     @Test
     void anAcceptedInvitationFormsAPartyLedByTheOneWhoInvited() {
         assertThat(parties.invite(id(0), name(1))).isEqualTo(Invitation.SENT);
-        assertThat(received(1, GameNotification.PartyInvited.class))
-                .containsExactly(new GameNotification.PartyInvited(name(0), name(1)));
-        assertThat(received(0, GameNotification.PartyInvited.class)).hasSize(1);
+        assertThat(received(1, PartyNotification.PartyInvited.class))
+                .containsExactly(new PartyNotification.PartyInvited(name(0), name(1)));
+        assertThat(received(0, PartyNotification.PartyInvited.class)).hasSize(1);
 
         parties.accept(id(1));
 
         assertThat(parties.partyOf(id(0))).containsExactly(id(0), id(1));
         assertThat(parties.leaderOf(id(1))).isEqualTo(id(0));
         for (int player : new int[] {0, 1}) {
-            GameNotification.PartyJoined joined = received(player, GameNotification.PartyJoined.class).getFirst();
+            PartyNotification.PartyJoined joined = received(player, PartyNotification.PartyJoined.class).getFirst();
             assertThat(joined.leaderName()).isEqualTo(name(0));
             assertThat(joined.members()).extracting(member -> member.character().id()).containsExactly(id(0), id(1));
             assertThat(joined.members().getFirst().maxLife()).isPositive();
         }
-        assertThat(received(0, GameNotification.PartyInvitationClosed.class)).hasSize(1);
+        assertThat(received(0, PartyNotification.PartyInvitationClosed.class)).hasSize(1);
     }
 
     @Test
@@ -120,9 +122,9 @@ class PartyServiceTest {
         join(1, 2);
 
         assertThat(parties.partyOf(id(2))).containsExactly(id(0), id(1), id(2));
-        assertThat(received(0, GameNotification.PartyMemberJoined.class))
+        assertThat(received(0, PartyNotification.PartyMemberJoined.class))
                 .extracting(joined -> joined.member().character().id()).containsExactly(id(2));
-        assertThat(received(2, GameNotification.PartyJoined.class).getFirst().members()).hasSize(3);
+        assertThat(received(2, PartyNotification.PartyJoined.class).getFirst().members()).hasSize(3);
     }
 
     @Test
@@ -147,8 +149,8 @@ class PartyServiceTest {
         parties.invite(id(0), name(1));
         parties.refuse(id(0));
 
-        assertThat(received(0, GameNotification.PartyInvitationClosed.class)).hasSize(2);
-        assertThat(received(1, GameNotification.PartyInvitationClosed.class)).hasSize(2);
+        assertThat(received(0, PartyNotification.PartyInvitationClosed.class)).hasSize(2);
+        assertThat(received(1, PartyNotification.PartyInvitationClosed.class)).hasSize(2);
         parties.accept(id(1));
         assertThat(parties.partyOf(id(1))).isEmpty();
     }
@@ -160,18 +162,18 @@ class PartyServiceTest {
 
         parties.leave(id(0));
 
-        assertThat(received(0, GameNotification.PartyLeft.class))
-                .containsExactly(new GameNotification.PartyLeft(OptionalLong.empty()));
-        assertThat(received(2, GameNotification.PartyMemberLeft.class))
-                .containsExactly(new GameNotification.PartyMemberLeft(id(0).value()));
-        assertThat(received(2, GameNotification.PartyLeaderChanged.class))
-                .containsExactly(new GameNotification.PartyLeaderChanged(id(1).value()));
+        assertThat(received(0, PartyNotification.PartyLeft.class))
+                .containsExactly(new PartyNotification.PartyLeft(OptionalLong.empty()));
+        assertThat(received(2, PartyNotification.PartyMemberLeft.class))
+                .containsExactly(new PartyNotification.PartyMemberLeft(id(0).value()));
+        assertThat(received(2, PartyNotification.PartyLeaderChanged.class))
+                .containsExactly(new PartyNotification.PartyLeaderChanged(id(1).value()));
         assertThat(parties.leaderOf(id(2))).isEqualTo(id(1));
 
         parties.leave(id(2));
 
         assertThat(parties.partyOf(id(1))).isEmpty();
-        assertThat(received(1, GameNotification.PartyLeft.class)).hasSize(1);
+        assertThat(received(1, PartyNotification.PartyLeft.class)).hasSize(1);
     }
 
     @Test
@@ -183,8 +185,8 @@ class PartyServiceTest {
         assertThat(parties.kick(id(0), id(3))).isFalse();
         assertThat(parties.kick(id(0), id(2))).isTrue();
 
-        assertThat(received(2, GameNotification.PartyLeft.class))
-                .containsExactly(new GameNotification.PartyLeft(OptionalLong.of(id(0).value())));
+        assertThat(received(2, PartyNotification.PartyLeft.class))
+                .containsExactly(new PartyNotification.PartyLeft(OptionalLong.of(id(0).value())));
         assertThat(parties.partyOf(id(0))).containsExactly(id(0), id(1));
     }
 
@@ -202,8 +204,8 @@ class PartyServiceTest {
         assertThat(parties.leaderOf(id(0))).isEqualTo(id(2));
         assertThat(parties.kick(id(2), id(0))).isTrue();
         for (int player : new int[] {0, 1, 2}) {
-            assertThat(received(player, GameNotification.PartyLeaderChanged.class))
-                    .containsExactly(new GameNotification.PartyLeaderChanged(id(2).value()));
+            assertThat(received(player, PartyNotification.PartyLeaderChanged.class))
+                    .containsExactly(new PartyNotification.PartyLeaderChanged(id(2).value()));
         }
     }
 
@@ -222,11 +224,11 @@ class PartyServiceTest {
         parties.arrived(id(0));
 
         assertThat(connections.get(1).received()).filteredOn(notification ->
-                notification instanceof GameNotification.PartyMemberFollowed
-                        || notification instanceof GameNotification.FollowedMemberMoved).containsExactly(
-                new GameNotification.PartyMemberFollowed(OptionalLong.of(id(0).value()), Optional.of(PLACE)),
-                new GameNotification.FollowedMemberMoved(NEXT_PLACE),
-                new GameNotification.PartyMemberFollowed(OptionalLong.empty(), Optional.empty()));
+                notification instanceof PartyNotification.PartyMemberFollowed
+                        || notification instanceof PartyNotification.FollowedMemberMoved).containsExactly(
+                new PartyNotification.PartyMemberFollowed(OptionalLong.of(id(0).value()), Optional.of(PLACE)),
+                new PartyNotification.FollowedMemberMoved(NEXT_PLACE),
+                new PartyNotification.PartyMemberFollowed(OptionalLong.empty(), Optional.empty()));
     }
 
     @Test
@@ -236,19 +238,19 @@ class PartyServiceTest {
 
         parties.followAll(id(1), id(1), true);
         parties.followAll(id(0), id(0), true);
-        assertThat(received(0, GameNotification.PartyMemberFollowed.class)).isEmpty();
-        assertThat(received(1, GameNotification.PartyMemberFollowed.class)).hasSize(1);
-        assertThat(received(2, GameNotification.PartyMemberFollowed.class)).hasSize(1);
+        assertThat(received(0, PartyNotification.PartyMemberFollowed.class)).isEmpty();
+        assertThat(received(1, PartyNotification.PartyMemberFollowed.class)).hasSize(1);
+        assertThat(received(2, PartyNotification.PartyMemberFollowed.class)).hasSize(1);
 
         parties.leave(id(0));
         move(0);
-        assertThat(received(1, GameNotification.FollowedMemberMoved.class)).isEmpty();
+        assertThat(received(1, PartyNotification.FollowedMemberMoved.class)).isEmpty();
     }
 
     @Test
     void membersAreLocatedAndTheirSheetIsKeptUpToDate() {
         parties.locate(id(0));
-        assertThat(received(0, GameNotification.PartyLocated.class)).as("no party").isEmpty();
+        assertThat(received(0, PartyNotification.PartyLocated.class)).as("no party").isEmpty();
         join(0, 1);
         move(1);
 
@@ -256,11 +258,11 @@ class PartyServiceTest {
         inventories.showSheet(id(1));
         inventories.showSheet(id(3));
 
-        assertThat(received(0, GameNotification.PartyLocated.class)).singleElement()
-                .extracting(GameNotification.PartyLocated::members).isEqualTo(List.of(
-                        new GameNotification.MemberLocation(id(0).value(), name(0), MAP, PLACE),
-                        new GameNotification.MemberLocation(id(1).value(), name(1), NEXT_MAP, NEXT_PLACE)));
-        assertThat(received(0, GameNotification.PartyMemberChanged.class))
+        assertThat(received(0, PartyNotification.PartyLocated.class)).singleElement()
+                .extracting(PartyNotification.PartyLocated::members).isEqualTo(List.of(
+                        new PartyNotification.MemberLocation(id(0).value(), name(0), MAP, PLACE),
+                        new PartyNotification.MemberLocation(id(1).value(), name(1), NEXT_MAP, NEXT_PLACE)));
+        assertThat(received(0, PartyNotification.PartyMemberChanged.class))
                 .extracting(changed -> changed.member().character().id()).containsExactly(id(1));
     }
 
@@ -281,7 +283,7 @@ class PartyServiceTest {
 
         assertThat(speak.speak(new SpeakCommand(id(0), ChatChannel.PARTY, "", "salut", "")))
                 .isEqualTo(new SpeakResult.Sent(2));
-        assertThat(received(1, GameNotification.ChatMessageReceived.class)).hasSize(1);
-        assertThat(received(2, GameNotification.ChatMessageReceived.class)).isEmpty();
+        assertThat(received(1, ChatNotification.ChatMessageReceived.class)).hasSize(1);
+        assertThat(received(2, ChatNotification.ChatMessageReceived.class)).isEmpty();
     }
 }

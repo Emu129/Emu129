@@ -10,8 +10,12 @@ import fr.emu129.domain.world.GameMap;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.ChatResponse;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.DialogResponse;
+import fr.emu129.protocol.outgoing.ExchangeResponse;
+import fr.emu129.protocol.outgoing.ItemResponse;
+import fr.emu129.protocol.outgoing.MapResponse;
 import fr.emu129.protocol.outgoing.ServerMessage;
+import fr.emu129.protocol.outgoing.SocialResponse;
 
 /** La mort du personnage en jeu : ce qui lui est refusé, et le chemin du retour. */
 final class AfterlifeHandler {
@@ -66,19 +70,19 @@ final class AfterlifeHandler {
 
     private static Optional<ServerMessage> refusalOf(GameRequest request) {
         return switch (request) {
-            case GameRequest.MovementRequest movement -> Optional.of(new InGameResponse.ActionRefused());
-            case GameRequest.Interaction interaction -> Optional.of(new InGameResponse.ActionRefused());
-            case GameRequest.DialogStart dialog -> Optional.of(new InGameResponse.DialogRefused());
-            case GameRequest.ZaapTravel travel -> Optional.of(new InGameResponse.ZaapRefused());
-            case GameRequest.ZaapiTravel travel -> Optional.of(new InGameResponse.ZaapiRefused());
+            case GameRequest.MovementRequest movement -> Optional.of(new MapResponse.ActionRefused());
+            case GameRequest.Interaction interaction -> Optional.of(new MapResponse.ActionRefused());
+            case GameRequest.DialogStart dialog -> Optional.of(new DialogResponse.DialogRefused());
+            case GameRequest.ZaapTravel travel -> Optional.of(new DialogResponse.ZaapRefused());
+            case GameRequest.ZaapiTravel travel -> Optional.of(new DialogResponse.ZaapiRefused());
             case GameRequest.ExchangeRequest exchange ->
-                    Optional.of(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
-            case GameRequest.EmoteUse emote -> Optional.of(new InGameResponse.EmoteRefused());
+                    Optional.of(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+            case GameRequest.EmoteUse emote -> Optional.of(new SocialResponse.EmoteRefused());
             case GameRequest.ItemUse use ->
-                    Optional.of(new InGameResponse.ItemRefused(InGameResponse.ItemRefused.Reason.OTHER));
-            case GameRequest.MerchantQuote quote -> Optional.of(new InGameResponse.ActionRefused());
-            case GameRequest.MerchantStart start -> Optional.of(new InGameResponse.ActionRefused());
-            case GameRequest.MountRequest mount -> Optional.of(new InGameResponse.ActionRefused());
+                    Optional.of(new ItemResponse.ItemRefused(ItemResponse.ItemRefused.Reason.OTHER));
+            case GameRequest.MerchantQuote quote -> Optional.of(new MapResponse.ActionRefused());
+            case GameRequest.MerchantStart start -> Optional.of(new MapResponse.ActionRefused());
+            case GameRequest.MountRequest mount -> Optional.of(new MapResponse.ActionRefused());
             default -> Optional.empty();
         };
     }

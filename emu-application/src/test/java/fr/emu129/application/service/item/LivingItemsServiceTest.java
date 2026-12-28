@@ -26,7 +26,8 @@ import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.item.InventoryResult;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
@@ -142,12 +143,12 @@ class LivingItemsServiceTest {
         assertThat(result).isEqualTo(new InventoryResult.Done());
         assertThat(inventoryRepository.load(player.id()).find(obvijevan.id())).isEmpty();
         assertThat(hatState()).isEqualTo(new LivingItem(9234, 16, 1, 1, LivingItem.Mood.SATISFIED, Optional.empty()));
-        assertThat(connection.received()).contains(new GameNotification.ItemRemoved(obvijevan.id()),
-                new GameNotification.ItemChanged(stored(hat.id())));
+        assertThat(connection.received()).contains(new ItemNotification.ItemRemoved(obvijevan.id()),
+                new ItemNotification.ItemChanged(stored(hat.id())));
         Accessories look = presence.find(player.id()).orElseThrow().accessories();
         assertThat(look.hat()).hasValue(9234);
         assertThat(look.livingHat()).contains(new Accessories.LivingLook(16, 1));
-        assertThat(neighbour.received()).contains(new GameNotification.AccessoriesChanged(player.id(), look));
+        assertThat(neighbour.received()).contains(new MapNotification.AccessoriesChanged(player.id(), look));
     }
 
     @Test
@@ -196,7 +197,7 @@ class LivingItemsServiceTest {
 
         assertThat(hatState().skin()).isEqualTo(2);
         assertThat(neighbour.received()).singleElement().isInstanceOfSatisfying(
-                GameNotification.AccessoriesChanged.class, changed -> assertThat(changed.accessories().livingHat())
+                MapNotification.AccessoriesChanged.class, changed -> assertThat(changed.accessories().livingHat())
                         .contains(new Accessories.LivingLook(16, 2)));
     }
 
@@ -248,14 +249,14 @@ class LivingItemsServiceTest {
                 .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.PET_DISLIKES_FOOD));
 
         assertThat(inventoryRepository.load(player.id()).find(meal.id())).isEmpty();
-        assertThat(connection.received()).contains(new GameNotification.ItemChanged(stored(pet.id())),
-                new GameNotification.PetReacted(Pets.Reaction.ENJOYED));
+        assertThat(connection.received()).contains(new ItemNotification.ItemChanged(stored(pet.id())),
+                new ItemNotification.PetReacted(Pets.Reaction.ENJOYED));
 
         PetCare care = new PetCare(inventories, templates, presence, clock);
         for (int defeat = 0; defeat < 10; defeat++) {
             care.fightLost(player.id());
         }
-        assertThat(connection.received()).contains(new GameNotification.PetReacted(Pets.Reaction.DIED));
+        assertThat(connection.received()).contains(new ItemNotification.PetReacted(Pets.Reaction.DIED));
         assertThat(inventoryRepository.load(player.id()).items()).extracting(Item::template).contains(ghost)
                 .doesNotContain(bwak);
         assertThat(presence.find(player.id()).orElseThrow().accessories().pet()).isEmpty();

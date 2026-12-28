@@ -33,7 +33,7 @@ import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.alignment.Sanction;
 import fr.emu129.domain.bank.Bank;
@@ -50,10 +50,19 @@ import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.ActorView;
+import fr.emu129.protocol.outgoing.CharacterResponse;
 import fr.emu129.protocol.outgoing.ChatResponse;
+import fr.emu129.protocol.outgoing.DialogResponse;
+import fr.emu129.protocol.outgoing.ExchangeResponse;
+import fr.emu129.protocol.outgoing.FightFlagResponse;
 import fr.emu129.protocol.outgoing.GameResponse;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.ItemResponse;
+import fr.emu129.protocol.outgoing.JobResponse;
 import fr.emu129.protocol.outgoing.JointCraftResponse;
+import fr.emu129.protocol.outgoing.MapResponse;
+import fr.emu129.protocol.outgoing.PartyResponse;
+import fr.emu129.protocol.outgoing.QuestResponse;
+import fr.emu129.protocol.outgoing.SocialResponse;
 import fr.emu129.protocol.outgoing.Tip;
 
 /**
@@ -191,7 +200,7 @@ final class InGameHandler {
         sink.send(new ChatResponse.ChannelsEnabled(
                 DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")));
         sendCharacterState(selected);
-        sink.send(new InGameResponse.FriendConnectionAlerts(
+        sink.send(new SocialResponse.FriendConnectionAlerts(
                 useCases.manageContacts().wantsFriendAlerts(account.id())));
         sink.send(new ChatResponse.InfoMessage(WELCOME_MESSAGE_ID, ""));
         sink.send(new ChatResponse.InfoMessage(CURRENT_ADDRESS_MESSAGE_ID, hostOf(sink.remoteAddress())));
@@ -201,23 +210,23 @@ final class InGameHandler {
         if (selected.restedEnergy() > 0) {
             sink.send(new ChatResponse.InfoMessage(RESTED_MESSAGE_ID, String.valueOf(selected.restedEnergy())));
         }
-        sink.send(new InGameResponse.LifeRegeneration(LIFE_REGENERATION_MILLIS));
+        sink.send(new CharacterResponse.LifeRegeneration(LIFE_REGENERATION_MILLIS));
     }
 
     /** Ce que le client efface quand il reçoit ASK (LocalPlayer.clean) : il faut le lui renvoyer après. */
     private void sendCharacterState(SelectedCharacter state) {
         Characteristics characteristics = state.characteristics();
-        sink.send(new InGameResponse.SpellList(InGameMapper.toSpells(state.spellbook())));
-        sink.send(new InGameResponse.ExperienceLock(
+        sink.send(new CharacterResponse.SpellList(InGameMapper.toSpells(state.spellbook())));
+        sink.send(new CharacterResponse.ExperienceLock(
                 useCases.progressCharacter().isExperienceLocked(character.id())));
         itemShortcuts.sendAll();
-        sink.send(new InGameResponse.EmoteList(useCases.express().emotesOf(character.id()).mask(), 0));
+        sink.send(new SocialResponse.EmoteList(useCases.express().emotesOf(character.id()).mask(), 0));
         sink.send(AfterlifeMapper.toRestrictions(state.character().energy().state()));
-        sink.send(new InGameResponse.Pods(state.inventory().usedPods(), characteristics.maxPods()));
+        sink.send(new CharacterResponse.Pods(state.inventory().usedPods(), characteristics.maxPods()));
         state.inventory().wornItemSets().forEach(worn ->
-                sink.send(InGameMapper.toItemSet(GameNotification.ItemSetChanged.of(worn))));
+                sink.send(InGameMapper.toItemSet(ItemNotification.ItemSetChanged.of(worn))));
         state.inventory().spellBoosts().forEach(boost ->
-                sink.send(new InGameResponse.GearSpellBoost(boost.effectId(), boost.spellId(), boost.value())));
+                sink.send(new CharacterResponse.GearSpellBoost(boost.effectId(), boost.spellId(), boost.value())));
         if (!state.jobs().isEmpty()) {
             InGameMapper.toJobBook(state.jobs()).forEach(sink::send);
         }
@@ -225,7 +234,7 @@ final class InGameHandler {
         guilds.welcome();
         conquest.welcome();
         houses.showEstate();
-        state.currentJob().ifPresent(jobId -> sink.send(new InGameResponse.CurrentJob(OptionalInt.of(jobId))));
+        state.currentJob().ifPresent(jobId -> sink.send(new JobResponse.CurrentJob(OptionalInt.of(jobId))));
     }
 
     /**
@@ -248,8 +257,8 @@ final class InGameHandler {
     private void sendTitles() {
         OptionalInt worn = useCases.titles().worn(character.id())
                 .map(title -> OptionalInt.of(title.id())).orElse(OptionalInt.empty());
-        sink.send(new InGameResponse.TitleList(worn, useCases.titles().owned(character.id()).stream()
-                .map(title -> new InGameResponse.TitleList.TitleEntry(title.id(), title.parameter()))
+        sink.send(new CharacterResponse.TitleList(worn, useCases.titles().owned(character.id()).stream()
+                .map(title -> new CharacterResponse.TitleList.TitleEntry(title.id(), title.parameter()))
                 .toList()));
     }
 
@@ -272,12 +281,12 @@ final class InGameHandler {
             case GameRequest.FightPlaceChange place -> useCases.fight().changePlace(character.id(), place.cellId());
             case GameRequest.SpellCastRequest spell -> {
                 if (!useCases.fight().castSpell(character.id(), spell.spellId(), spell.cellId())) {
-                    sink.send(new InGameResponse.ActionRefused());
+                    sink.send(new MapResponse.ActionRefused());
                 }
             }
             case GameRequest.CloseCombatRequest attack -> {
                 if (!useCases.fight().attackWithWeapon(character.id(), attack.cellId())) {
-                    sink.send(new InGameResponse.ActionRefused());
+                    sink.send(new MapResponse.ActionRefused());
                 }
             }
             case GameRequest.FightReady ready -> useCases.fight().setReady(character.id(), ready.ready());
@@ -297,14 +306,14 @@ final class InGameHandler {
                     useCases.talkToNpc().answer(character.id(), answer.questionId(), answer.answerId()));
             case GameRequest.DialogLeave leave -> {
                 useCases.talkToNpc().leaveDialog(character.id());
-                sink.send(new InGameResponse.DialogClosed());
+                sink.send(new DialogResponse.DialogClosed());
             }
             case GameRequest.DocumentQuest quest -> {
                 if (inGame && !useCases.documents().acceptQuest(character.id(), quest.questId())) {
                     LOGGER.debug("Quest {} not started by {}", quest.questId(), character.name().value());
                 }
             }
-            case GameRequest.DocumentClose close -> sink.send(new InGameResponse.DocumentClosed());
+            case GameRequest.DocumentClose close -> sink.send(new MapResponse.DocumentClosed());
             case GameRequest.TitleList list -> sendTitles();
             case GameRequest.TitleChoice choice -> {
                 if (useCases.titles().choose(character.id(), choice.titleId())) {
@@ -320,26 +329,26 @@ final class InGameHandler {
             case GameRequest.ItemShortcutMove move -> itemShortcuts.move(move);
             case GameRequest.ItemShortcutRemoval removal -> itemShortcuts.remove(removal.position());
             case GameRequest.AchievementRewardClaim claim -> achievements.claim(claim.achievementId());
-            case GameRequest.QuestList list -> sink.send(new InGameResponse.QuestList(
+            case GameRequest.QuestList list -> sink.send(new QuestResponse.QuestList(
                     useCases.quests().journal(character.id()).stream()
-                            .map(entry -> new InGameResponse.QuestList.QuestEntry(entry.questId(), entry.finished()))
+                            .map(entry -> new QuestResponse.QuestList.QuestEntry(entry.questId(), entry.finished()))
                             .toList()));
             case GameRequest.QuestSteps steps -> useCases.quests().page(character.id(), steps.questId())
-                    .ifPresent(page -> sink.send(new InGameResponse.QuestStep(page.questId(), page.stepId(),
+                    .ifPresent(page -> sink.send(new QuestResponse.QuestStep(page.questId(), page.stepId(),
                             page.objectives().stream()
-                                    .map(objective -> new InGameResponse.QuestStep.Objective(objective.id(),
+                                    .map(objective -> new QuestResponse.QuestStep.Objective(objective.id(),
                                             objective.completed()))
                                     .toList(),
                             page.previousSteps(), page.nextSteps())));
             case GameRequest.Interaction interaction -> interact(interaction);
             case GameRequest.ZaapTravel travel -> travelByZaap(travel.mapId());
             case GameRequest.ZaapSave save -> saveAtZaap();
-            case GameRequest.ZaapClose close -> sink.send(new InGameResponse.ZaapClosed());
+            case GameRequest.ZaapClose close -> sink.send(new DialogResponse.ZaapClosed());
             case GameRequest.ZaapiTravel travel -> travelByZaapi(travel.mapId());
-            case GameRequest.ZaapiClose close -> sink.send(new InGameResponse.ZaapiClosed());
+            case GameRequest.ZaapiClose close -> sink.send(new DialogResponse.ZaapiClosed());
             case GameRequest.Challenge challenge -> {
                 if (!useCases.fight().challenge(character.id(), new CharacterId(challenge.targetId()))) {
-                    sink.send(new InGameResponse.ActionRefused());
+                    sink.send(new MapResponse.ActionRefused());
                 }
             }
             case GameRequest.ChallengeAnswer answer -> useCases.fight().answerChallenge(character.id(),
@@ -348,9 +357,9 @@ final class InGameHandler {
                 FightUseCase.Joining joining = useCases.fight().joinFight(character.id(), join.fightId(),
                         join.teamId());
                 if (joining == FightUseCase.Joining.TEAM_CLOSED) {
-                    sink.send(new InGameResponse.TeamClosed());
+                    sink.send(new FightFlagResponse.TeamClosed());
                 } else if (joining == FightUseCase.Joining.REFUSED) {
-                    sink.send(new InGameResponse.ActionRefused());
+                    sink.send(new MapResponse.ActionRefused());
                 }
             }
             case GameRequest.TeamOptionToggle toggle -> useCases.fight().toggleTeamOption(character.id(),
@@ -365,7 +374,7 @@ final class InGameHandler {
             case GameRequest.SpectatorsToggle toggle -> useCases.watchFights().toggleSpectators(character.id());
             case GameRequest.Aggression aggression -> {
                 if (!useCases.fight().aggress(character.id(), new CharacterId(aggression.targetId()))) {
-                    sink.send(new InGameResponse.ActionRefused());
+                    sink.send(new MapResponse.ActionRefused());
                 }
             }
             case GameRequest.PartyInvite invite -> invite(invite.name());
@@ -375,12 +384,12 @@ final class InGameHandler {
                 if (leaving.memberId().isEmpty() || leaving.memberId().getAsLong() == character.id().value()) {
                     useCases.party().leave(character.id());
                 } else if (!useCases.party().kick(character.id(), new CharacterId(leaving.memberId().getAsLong()))) {
-                    sink.send(new InGameResponse.ActionRefused());
+                    sink.send(new MapResponse.ActionRefused());
                 }
             }
             case GameRequest.PartyPromotion promotion -> {
                 if (!useCases.party().promote(character.id(), new CharacterId(promotion.memberId()))) {
-                    sink.send(new InGameResponse.ActionRefused());
+                    sink.send(new MapResponse.ActionRefused());
                 }
             }
             case GameRequest.PartyFollow follow -> follow(follow);
@@ -404,7 +413,7 @@ final class InGameHandler {
                 }
             }
             case GameRequest.ContactList list -> {
-                sink.send(new InGameResponse.ContactList(list.kind(),
+                sink.send(new SocialResponse.ContactList(list.kind(),
                         useCases.manageContacts().list(character.id(), kindOf(list.kind())).stream()
                                 .map(InGameHandler::toEntry).toList()));
                 if (list.kind() == GameRequest.ContactListKind.FRIENDS) {
@@ -415,17 +424,17 @@ final class InGameHandler {
             case GameRequest.ContactNoteChange change -> {
                 useCases.manageContacts().writeNote(character.id(), kindOf(change.kind()), change.accountNickname(),
                         change.note());
-                sink.send(new InGameResponse.Acknowledged());
+                sink.send(new MapResponse.Acknowledged());
             }
-            case GameRequest.ContactRemoval removal -> sink.send(new InGameResponse.ContactRemoved(removal.kind(),
+            case GameRequest.ContactRemoval removal -> sink.send(new SocialResponse.ContactRemoved(removal.kind(),
                     useCases.manageContacts().remove(character.id(), kindOf(removal.kind()), removal.target())));
             case GameRequest.FriendConnectionNotice notice -> {
                 useCases.manageContacts().changeFriendAlerts(character.id(), notice.enabled());
-                sink.send(new InGameResponse.FriendConnectionAlerts(notice.enabled()));
+                sink.send(new SocialResponse.FriendConnectionAlerts(notice.enabled()));
             }
             case GameRequest.EmoteUse emote -> {
                 if (!useCases.express().useEmote(character.id(), emote.emoteId())) {
-                    sink.send(new InGameResponse.EmoteRefused());
+                    sink.send(new SocialResponse.EmoteRefused());
                 } else {
                     mounts.emote(emote.emoteId());
                 }
@@ -478,7 +487,7 @@ final class InGameHandler {
             }
             case GameRequest.SpellRemoval removal -> {
                 if (inGame && useCases.progressCharacter().removeSpellFromBar(character.id(), removal.position())) {
-                    sink.send(new InGameResponse.SpellRemoved(removal.position()));
+                    sink.send(new CharacterResponse.SpellRemoved(removal.position()));
                 }
             }
             case GameRequest.ExchangeRequest exchange -> requestExchange(exchange);
@@ -512,11 +521,11 @@ final class InGameHandler {
                     mounts.handle(mount);
                 }
             }
-            case GameRequest.ShopBuy buy -> sink.send(new InGameResponse.ShopBought(
+            case GameRequest.ShopBuy buy -> sink.send(new ExchangeResponse.ShopBought(
                     useCases.merchants().isVisiting(character.id())
                             ? useCases.merchants().buy(character.id(), buy.itemId(), buy.quantity())
                             : useCases.exchange().buy(character.id(), buy.itemId(), buy.quantity())));
-            case GameRequest.ShopSell sell -> sink.send(new InGameResponse.ShopSold(
+            case GameRequest.ShopSell sell -> sink.send(new ExchangeResponse.ShopSold(
                     useCases.exchange().sell(character.id(), sell.itemId(), sell.quantity())));
             case GameRequest.ExchangeItemMove move -> moveExchangeItem(move);
             case GameRequest.ExchangeItemMoves batch -> batch.moves().forEach(this::moveExchangeItem);
@@ -611,7 +620,7 @@ final class InGameHandler {
             return;
         }
         useCases.progressCharacter().lockExperience(character.id(), locked);
-        sink.send(new InGameResponse.ExperienceLock(locked));
+        sink.send(new CharacterResponse.ExperienceLock(locked));
     }
 
     private void boostSpell(int spellId) {
@@ -620,10 +629,10 @@ final class InGameHandler {
         }
         switch (useCases.progressCharacter().boostSpell(character.id(), spellId)) {
             case SpellBoostResult.Boosted boosted ->
-                    sink.send(new InGameResponse.SpellBoosted(boosted.spellId(), boosted.level()));
+                    sink.send(new CharacterResponse.SpellBoosted(boosted.spellId(), boosted.level()));
             case SpellBoostResult.Refused refused -> {
                 LOGGER.debug("Spell boost of {} refused: {}", character.name().value(), refused.reason());
-                sink.send(new InGameResponse.SpellBoostRefused());
+                sink.send(new CharacterResponse.SpellBoostRefused());
             }
         }
     }
@@ -644,13 +653,13 @@ final class InGameHandler {
                         : useCases.exchange().openShop(character.id(), (int) request.targetId());
                 switch (opening) {
                     case ShopOpening.Opened opened -> {
-                        sink.send(new InGameResponse.ShopOpened(opened.npcActorId()));
-                        sink.send(new InGameResponse.ShopItems(opened.offered().stream()
+                        sink.send(new ExchangeResponse.ShopOpened(opened.npcActorId()));
+                        sink.send(new ExchangeResponse.ShopItems(opened.offered().stream()
                                 .map(InGameMapper::toShopItem).toList()));
                     }
                     case ShopOpening.Refused refused -> {
                         LOGGER.debug("Shop of {} refused: {}", character.name().value(), refused.reason());
-                        sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                        sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                     }
                 }
             }
@@ -660,7 +669,7 @@ final class InGameHandler {
                         ? ExchangeUseCase.TradeRequest.UNKNOWN_TARGET
                         : useCases.exchange().requestTrade(character.id(), request.targetId());
                 if (outcome != ExchangeUseCase.TradeRequest.SENT) {
-                    sink.send(new InGameResponse.ExchangeRequestRefused(
+                    sink.send(new ExchangeResponse.ExchangeRequestRefused(
                             outcome == ExchangeUseCase.TradeRequest.BUSY ? EXCHANGE_BUSY : EXCHANGE_IMPOSSIBLE));
                 }
             }
@@ -670,49 +679,49 @@ final class InGameHandler {
                 }
                 boolean selling = request.type() == GameRequest.ExchangeRequest.AUCTION_SELL;
                 if (!auctions.open((int) request.targetId(), selling)) {
-                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                    sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                 }
             }
             case GameRequest.ExchangeRequest.MERCHANT -> {
                 if (!merchants.visit(request.targetId())) {
-                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                    sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                 }
             }
             case GameRequest.ExchangeRequest.TAX_COLLECTOR -> {
                 if (!taxCollectors.collect(request.targetId())) {
-                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                    sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                 }
             }
             case GameRequest.ExchangeRequest.OWN_SHOP -> {
                 if (!merchants.organize()) {
-                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_BUSY));
+                    sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_BUSY));
                 }
             }
             case GameRequest.ExchangeRequest.CRAFT_FOR_CLIENT, GameRequest.ExchangeRequest.ASK_CRAFTER ->
                     jointCrafts.request(request);
             case GameRequest.ExchangeRequest.MOUNT_BAG -> {
                 if (!mounts.openBag()) {
-                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                    sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                 }
             }
             case GameRequest.ExchangeRequest.NPC_BARTER, GameRequest.ExchangeRequest.MOUNT_BARTER -> {
                 if (!useCases.exchange().openBarter(character.id(), (int) request.targetId())) {
-                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                    sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                 }
             }
             case GameRequest.ExchangeRequest.KENNEL -> {
                 if (!useCases.exchange().openKennel(character.id(), (int) request.targetId())) {
-                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                    sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                 }
             }
             case GameRequest.ExchangeRequest.PET_RESURRECTION -> {
                 if (!useCases.exchange().openPetResurrection(character.id(), (int) request.targetId())) {
-                    sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                    sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
                 }
             }
             default -> {
                 LOGGER.debug("Exchange type {} not supported yet", request.type());
-                sink.send(new InGameResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
+                sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
             }
         }
     }
@@ -735,31 +744,31 @@ final class InGameHandler {
             }
             if (refused.reason() == InventoryResult.Reason.NOT_DROPPABLE
                     || refused.reason() == InventoryResult.Reason.NO_ROOM_ON_GROUND) {
-                sink.send(new InGameResponse.DropRefused(
+                sink.send(new ItemResponse.DropRefused(
                         refused.reason() == InventoryResult.Reason.NO_ROOM_ON_GROUND));
                 return;
             }
-            sink.send(new InGameResponse.ItemRefused(switch (refused.reason()) {
-                case LEVEL_TOO_LOW -> InGameResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
-                case ALREADY_EQUIPPED -> InGameResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
-                case INVENTORY_FULL -> InGameResponse.ItemRefused.Reason.INVENTORY_FULL;
+            sink.send(new ItemResponse.ItemRefused(switch (refused.reason()) {
+                case LEVEL_TOO_LOW -> ItemResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
+                case ALREADY_EQUIPPED -> ItemResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
+                case INVENTORY_FULL -> ItemResponse.ItemRefused.Reason.INVENTORY_FULL;
                 case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE, USELESS, FORBIDDEN_ON_MAP,
                      LIVING_ITEM_NEEDS_HOST, LIVING_ITEM_HOST_NOT_EXCHANGEABLE, LIVING_ITEM_NOT_HUNGRY,
                      PET_DISLIKES_FOOD, FAVORITE_ITEM, NOT_DROPPABLE, NO_ROOM_ON_GROUND ->
-                        InGameResponse.ItemRefused.Reason.OTHER;
+                        ItemResponse.ItemRefused.Reason.OTHER;
             }));
         }
     }
 
     private void invite(String name) {
-        InGameResponse.PartyInvitationFailed.Reason reason = switch (useCases.party().invite(character.id(), name)) {
+        PartyResponse.PartyInvitationFailed.Reason reason = switch (useCases.party().invite(character.id(), name)) {
             case SENT -> null;
-            case NOT_FOUND -> InGameResponse.PartyInvitationFailed.Reason.NOT_FOUND;
-            case ALREADY_IN_PARTY -> InGameResponse.PartyInvitationFailed.Reason.ALREADY_IN_PARTY;
-            case FULL -> InGameResponse.PartyInvitationFailed.Reason.FULL;
+            case NOT_FOUND -> PartyResponse.PartyInvitationFailed.Reason.NOT_FOUND;
+            case ALREADY_IN_PARTY -> PartyResponse.PartyInvitationFailed.Reason.ALREADY_IN_PARTY;
+            case FULL -> PartyResponse.PartyInvitationFailed.Reason.FULL;
         };
         if (reason != null) {
-            sink.send(new InGameResponse.PartyInvitationFailed(reason, name));
+            sink.send(new PartyResponse.PartyInvitationFailed(reason, name));
         }
     }
 
@@ -770,18 +779,18 @@ final class InGameHandler {
         } else {
             useCases.party().follow(character.id(), followed, follow.follow());
         }
-        sink.send(new InGameResponse.Acknowledged());
+        sink.send(new MapResponse.Acknowledged());
     }
 
     private void addContact(GameRequest.ContactAddition addition) {
         AddContactResult result = useCases.manageContacts().add(character.id(), kindOf(addition.kind()),
                 addition.target());
         sink.send(switch (result) {
-            case AddContactResult.Added added -> new InGameResponse.ContactAdded(addition.kind(), toEntry(added.contact()));
-            case AddContactResult.NotFound notFound -> new InGameResponse.ContactNotAdded(addition.kind(), 'f');
-            case AddContactResult.Self self -> new InGameResponse.ContactNotAdded(addition.kind(), 'y');
-            case AddContactResult.AlreadyListed already -> new InGameResponse.ContactNotAdded(addition.kind(), 'a');
-            case AddContactResult.ListFull full -> new InGameResponse.ContactNotAdded(addition.kind(), 'm');
+            case AddContactResult.Added added -> new SocialResponse.ContactAdded(addition.kind(), toEntry(added.contact()));
+            case AddContactResult.NotFound notFound -> new SocialResponse.ContactNotAdded(addition.kind(), 'f');
+            case AddContactResult.Self self -> new SocialResponse.ContactNotAdded(addition.kind(), 'y');
+            case AddContactResult.AlreadyListed already -> new SocialResponse.ContactNotAdded(addition.kind(), 'a');
+            case AddContactResult.ListFull full -> new SocialResponse.ContactNotAdded(addition.kind(), 'm');
         });
     }
 
@@ -789,9 +798,9 @@ final class InGameHandler {
         return kind == GameRequest.ContactListKind.FRIENDS ? ContactKind.FRIEND : ContactKind.ENEMY;
     }
 
-    private static InGameResponse.ContactEntry toEntry(Contact contact) {
-        return new InGameResponse.ContactEntry(contact.accountNickname(), contact.note().text(),
-                contact.online().map(online -> new InGameResponse.OnlineContact(online.id().value(),
+    private static SocialResponse.ContactEntry toEntry(Contact contact) {
+        return new SocialResponse.ContactEntry(contact.accountNickname(), contact.note().text(),
+                contact.online().map(online -> new SocialResponse.OnlineContact(online.id().value(),
                         online.name().value(), online.level().value(), online.gender().id(),
                         online.breed().skinFor(online.gender()), contact.mutual(), contact.fighting())));
     }
@@ -855,10 +864,10 @@ final class InGameHandler {
                 GameEntry entry = entered.entry();
                 LOGGER.info("{} entered map {} at cell {}", character.name().value(), entry.map().id(),
                         entry.sheet().character().position().cellId());
-                sink.send(new InGameResponse.GameContextCreated(character.name().value()));
-                sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(entry.sheet())));
-                sink.send(new InGameResponse.MapData(entry.map().id(), entry.map().version(), entry.map().key()));
-                sink.send(new InGameResponse.FightCount(0));
+                sink.send(new MapResponse.GameContextCreated(character.name().value()));
+                sink.send(new CharacterResponse.Characteristics(InGameMapper.toSheet(entry.sheet())));
+                sink.send(new MapResponse.MapData(entry.map().id(), entry.map().version(), entry.map().key()));
+                sink.send(new FightFlagResponse.FightCount(0));
                 if (useCases.fight().rejoin(character.id())) {
                     LOGGER.info("{} rejoined a fight", character.name().value());
                 }
@@ -885,11 +894,11 @@ final class InGameHandler {
      */
     private void resumeContext() {
         useCases.enterGame().resume(character.id()).ifPresentOrElse(entry -> {
-            sink.send(new InGameResponse.GameContextCreated(character.name().value()));
-            sink.send(new InGameResponse.Characteristics(InGameMapper.toSheet(entry.sheet())));
-            sink.send(new InGameResponse.LifeRegeneration(LIFE_REGENERATION_MILLIS));
-            sink.send(new InGameResponse.MapData(entry.map().id(), entry.map().version(), entry.map().key()));
-            sink.send(new InGameResponse.FightCount(0));
+            sink.send(new MapResponse.GameContextCreated(character.name().value()));
+            sink.send(new CharacterResponse.Characteristics(InGameMapper.toSheet(entry.sheet())));
+            sink.send(new CharacterResponse.LifeRegeneration(LIFE_REGENERATION_MILLIS));
+            sink.send(new MapResponse.MapData(entry.map().id(), entry.map().version(), entry.map().key()));
+            sink.send(new FightFlagResponse.FightCount(0));
         }, () -> LOGGER.debug("Game context of {} not recreated (in fight or gone)", character.name().value()));
     }
 
@@ -903,7 +912,7 @@ final class InGameHandler {
         }
         if (fighting()) {
             useCases.fight().showFighters(character.id());
-            sink.send(new InGameResponse.MapLoaded());
+            sink.send(new MapResponse.MapLoaded());
             return;
         }
         // Une téléportation interrompt la marche sans que le client l'annonce.
@@ -914,16 +923,16 @@ final class InGameHandler {
         actors.addAll(taxCollectors.collectorsAround());
         actors.addAll(conquest.prismsAround());
         actors.addAll(mounts.mountsAround());
-        sink.send(new InGameResponse.ActorsAdded(actors));
+        sink.send(new MapResponse.ActorsAdded(actors));
         afterlife.describe();
         jointCrafts.describe();
         useCases.party().arrived(character.id());
         useCases.marriages().arrived(character.id());
         describeObjects();
-        sink.send(new InGameResponse.MapLoaded());
-        sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));
+        sink.send(new MapResponse.MapLoaded());
+        sink.send(new FightFlagResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));
         mounts.showPark();
-        awaitedScenario.ifPresent(scenarioId -> sink.send(new InGameResponse.ScenarioStarted(scenarioId)));
+        awaitedScenario.ifPresent(scenarioId -> sink.send(new MapResponse.ScenarioStarted(scenarioId)));
         awaitedScenario = OptionalInt.empty();
         List<GroundItem> groundItems = useCases.dropItems().itemsAround(character.id());
         if (!groundItems.isEmpty()) {
@@ -932,7 +941,7 @@ final class InGameHandler {
         if (arriving) {
             arriving = false;
             if (useCases.enterGame().introduce(character.id())) {
-                sink.send(new InGameResponse.Introduction());
+                sink.send(new MapResponse.Introduction());
             }
         }
     }
@@ -943,12 +952,12 @@ final class InGameHandler {
         useCases.useInteractiveObject().passagesAround(character.id()).stream()
                 .collect(Collectors.groupingBy(UseInteractiveObjectUseCase.Passage::open,
                         Collectors.mapping(UseInteractiveObjectUseCase.Passage::cellId, Collectors.toList())))
-                .forEach((open, cells) -> sink.send(new InGameResponse.PassagesChanged(cells, open)));
+                .forEach((open, cells) -> sink.send(new MapResponse.PassagesChanged(cells, open)));
         List<UseInteractiveObjectUseCase.ObjectFrame> objects = useCases.useInteractiveObject()
                 .objectsAround(character.id());
         if (!objects.isEmpty()) {
-            sink.send(new InGameResponse.InteractiveObjectFrames(objects.stream()
-                    .map(frame -> new InGameResponse.InteractiveObjectFrames.Frame(frame.cellId(),
+            sink.send(new MapResponse.InteractiveObjectFrames(objects.stream()
+                    .map(frame -> new MapResponse.InteractiveObjectFrames.Frame(frame.cellId(),
                             frame.frame().frame(), frame.frame().usable()))
                     .toList()));
         }
@@ -1015,40 +1024,40 @@ final class InGameHandler {
         }
         DialogStep step = useCases.talkToNpc().startDialog(character.id(), npcActorId);
         if (step instanceof DialogStep.Question) {
-            sink.send(new InGameResponse.DialogOpened(npcActorId));
+            sink.send(new DialogResponse.DialogOpened(npcActorId));
         }
         showDialogStep(step);
     }
 
     private void showDialogStep(DialogStep step) {
         switch (step) {
-            case DialogStep.Question question -> sink.send(new InGameResponse.DialogQuestion(
+            case DialogStep.Question question -> sink.send(new DialogResponse.DialogQuestion(
                     question.questionId(), question.parameters(), question.answers()));
-            case DialogStep.Ended ended -> sink.send(new InGameResponse.DialogClosed());
+            case DialogStep.Ended ended -> sink.send(new DialogResponse.DialogClosed());
             case DialogStep.BankRequested bank -> {
-                sink.send(new InGameResponse.DialogClosed());
+                sink.send(new DialogResponse.DialogClosed());
                 openBank();
             }
             case DialogStep.FightRequested fight -> {
-                sink.send(new InGameResponse.DialogClosed());
+                sink.send(new DialogResponse.DialogClosed());
                 useCases.fight().fightMonsters(character.id(), fight.monsters());
             }
             case DialogStep.Teleported teleported -> {
-                sink.send(new InGameResponse.DialogClosed());
+                sink.send(new DialogResponse.DialogClosed());
                 sendMapChange(teleported.destination().map());
             }
             case DialogStep.ScenarioRequested scenario -> {
-                sink.send(new InGameResponse.DialogClosed());
+                sink.send(new DialogResponse.DialogClosed());
                 if (scenario.arrival().isPresent()) {
                     awaitedScenario = OptionalInt.of(scenario.scenarioId());
                     sendMapChange(scenario.arrival().get().map());
                 } else {
-                    sink.send(new InGameResponse.ScenarioStarted(scenario.scenarioId()));
+                    sink.send(new MapResponse.ScenarioStarted(scenario.scenarioId()));
                 }
             }
             case DialogStep.Refused refused -> {
                 LOGGER.debug("Dialog of {} refused: {}", character.name().value(), refused.reason());
-                sink.send(new InGameResponse.DialogRefused());
+                sink.send(new DialogResponse.DialogRefused());
             }
         }
     }
@@ -1086,16 +1095,16 @@ final class InGameHandler {
         }
         if (interaction.skillId() == USE_ZAAP_SKILL) {
             switch (useCases.useZaap().open(character.id())) {
-                case UseZaapUseCase.Opened opened -> sink.send(new InGameResponse.ZaapList(opened.savedMapId(),
+                case UseZaapUseCase.Opened opened -> sink.send(new DialogResponse.ZaapList(opened.savedMapId(),
                         opened.destinations().stream()
-                                .map(destination -> new InGameResponse.ZaapList.ZaapDestination(destination.mapId(),
+                                .map(destination -> new DialogResponse.ZaapList.ZaapDestination(destination.mapId(),
                                         destination.cost()))
                                 .toList()));
                 case UseZaapUseCase.NoZaapHere none -> LOGGER.debug("No zaap on the map of {}",
                         character.name().value());
             }
         } else if (interaction.skillId() == USE_ZAAPI_SKILL) {
-            useCases.useZaapi().open(character.id()).ifPresent(menu -> sink.send(new InGameResponse.ZaapiList(
+            useCases.useZaapi().open(character.id()).ifPresent(menu -> sink.send(new DialogResponse.ZaapiList(
                     menu.currentMapId(), menu.destinationMapIds(), menu.cost())));
         } else if (interaction.skillId() == OPEN_MOUNT_PARK_SKILL) {
             mounts.openPark();
@@ -1112,8 +1121,8 @@ final class InGameHandler {
 
     /** Un coffre dans la fenêtre de la banque. */
     private void showStorage(Bank content) {
-        sink.send(new InGameResponse.BankOpened());
-        sink.send(new InGameResponse.StorageContent(content.items().items().stream()
+        sink.send(new ExchangeResponse.BankOpened());
+        sink.send(new ExchangeResponse.StorageContent(content.items().items().stream()
                 .map(InGameMapper::toItem).toList(), content.kamas().amount()));
     }
 
@@ -1138,7 +1147,7 @@ final class InGameHandler {
             case UseInteractiveObjectUseCase.Started started -> LOGGER.debug("{} uses the object on cell {}",
                     character.name().value(), cellId);
             case UseInteractiveObjectUseCase.WorkshopOpened workshop ->
-                    sink.send(new InGameResponse.WorkshopOpened(workshop.slots(), workshop.skillId()));
+                    sink.send(new JobResponse.WorkshopOpened(workshop.slots(), workshop.skillId()));
             case UseInteractiveObjectUseCase.CrafterBookOpened book ->
                     sink.send(new JointCraftResponse.CrafterBook(book.jobIds()));
             case UseInteractiveObjectUseCase.Healed healed -> LOGGER.debug("{} regenerated {} life points",
@@ -1169,9 +1178,9 @@ final class InGameHandler {
     /** Par la compétence du zaap ou par le bouton de la liste, que le client met alors à jour. */
     private void saveAtZaap() {
         useCases.useZaap().save(character.id()).ifPresent(mapId -> {
-            sink.send(new InGameResponse.ZaapSaved(mapId));
+            sink.send(new DialogResponse.ZaapSaved(mapId));
             sink.send(new ChatResponse.InfoMessage(POSITION_SAVED_MESSAGE_ID, ""));
-            sink.send(new InGameResponse.TipShown(Tip.POSITION_SAVED));
+            sink.send(new MapResponse.TipShown(Tip.POSITION_SAVED));
         });
     }
 
@@ -1194,10 +1203,10 @@ final class InGameHandler {
             return;
         }
         useCases.useZaap().travel(character.id(), mapId).ifPresentOrElse(teleported -> {
-            sink.send(new InGameResponse.ZaapClosed());
+            sink.send(new DialogResponse.ZaapClosed());
             LOGGER.info("{} took the zaap to map {}", character.name().value(), teleported.map().id());
             sendMapChange(teleported.map());
-        }, () -> sink.send(new InGameResponse.ZaapRefused()));
+        }, () -> sink.send(new DialogResponse.ZaapRefused()));
     }
 
     private void travelByZaapi(int mapId) {
@@ -1205,10 +1214,10 @@ final class InGameHandler {
             return;
         }
         useCases.useZaapi().travel(character.id(), mapId).ifPresentOrElse(teleported -> {
-            sink.send(new InGameResponse.ZaapiClosed());
+            sink.send(new DialogResponse.ZaapiClosed());
             LOGGER.info("{} took the zaapi to map {}", character.name().value(), teleported.map().id());
             sendMapChange(teleported.map());
-        }, () -> sink.send(new InGameResponse.ZaapiRefused()));
+        }, () -> sink.send(new DialogResponse.ZaapiRefused()));
     }
 
     /** GA;2 puis GDM : le client quitte sa carte et charge la nouvelle, puis demandera son contenu (GI). */
@@ -1217,15 +1226,15 @@ final class InGameHandler {
     }
 
     private void sendMapChange(GameMap map, OptionalInt cinematicId) {
-        sink.send(new InGameResponse.MapChangeStarted(character.id().value(), cinematicId));
-        sink.send(new InGameResponse.MapData(map.id(), map.version(), map.key()));
-        sink.send(new InGameResponse.FightCount(0));
+        sink.send(new MapResponse.MapChangeStarted(character.id().value(), cinematicId));
+        sink.send(new MapResponse.MapData(map.id(), map.version(), map.key()));
+        sink.send(new FightFlagResponse.FightCount(0));
     }
 
     private void sendServerTime() {
         ZonedDateTime now = ZonedDateTime.now();
-        sink.send(new InGameResponse.ServerDate(now.toLocalDate()));
-        sink.send(new InGameResponse.ServerTime(now.toInstant().toEpochMilli()
+        sink.send(new MapResponse.ServerDate(now.toLocalDate()));
+        sink.send(new MapResponse.ServerTime(now.toInstant().toEpochMilli()
                 + now.getOffset().getTotalSeconds() * 1000L));
     }
 
@@ -1265,7 +1274,7 @@ final class InGameHandler {
                     .map(steps -> useCases.fight().move(character.id(), steps))
                     .orElse(false);
             if (!moved) {
-                sink.send(new InGameResponse.ActionRefused());
+                sink.send(new MapResponse.ActionRefused());
             }
             return;
         }
@@ -1274,13 +1283,13 @@ final class InGameHandler {
                 .orElseGet(() -> new MovementResult.Refused("unknown direction"));
         if (result instanceof MovementResult.Overloaded) {
             LOGGER.debug("Movement of {} refused: overloaded", character.name().value());
-            sink.send(new InGameResponse.ActionRefused());
+            sink.send(new MapResponse.ActionRefused());
             sink.send(new ChatResponse.InfoMessage(OVERLOADED_MESSAGE_ID, ""));
         } else if (result instanceof MovementResult.Refused refused) {
             // Visible sans activer le mode debug : un trajet refusé laisse le personnage sur place.
             LOGGER.info("Movement of {} refused: {} (requested {})", character.name().value(), refused.reason(),
                     PathCodec.encode(request.path()));
-            sink.send(new InGameResponse.ActionRefused());
+            sink.send(new MapResponse.ActionRefused());
             if (!moving) {
                 // Déjà devant ce qu'il a cliqué : rien à marcher.
                 examine(targetOf(request));
@@ -1336,7 +1345,7 @@ final class InGameHandler {
         pendingInteraction = null;
         switch (result) {
             case MovementResult.Arrived arrived -> {
-                sink.send(new InGameResponse.Acknowledged());
+                sink.send(new MapResponse.Acknowledged());
                 afterlife.arrived();
                 jointCrafts.arrived();
                 refuseIfNeeded(useCases.dropItems().pickUp(character.id()));

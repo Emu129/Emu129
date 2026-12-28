@@ -31,7 +31,7 @@ import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Energies;
@@ -187,8 +187,8 @@ class PrisonsTest {
     }
 
     private boolean told(int index, String text) {
-        return connections.get(index).received().stream().filter(GameNotification.Information.class::isInstance)
-                .map(GameNotification.Information.class::cast).anyMatch(message -> message.text().contains(text));
+        return connections.get(index).received().stream().filter(ChatNotification.Information.class::isInstance)
+                .map(ChatNotification.Information.class::cast).anyMatch(message -> message.text().contains(text));
     }
 
     private void capture() {

@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.JobNotification;
 import fr.emu129.application.port.out.JointCraftEvent;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
@@ -66,7 +67,7 @@ final class JointCraftRoom {
         PlayerCharacter crafter = worked.crafter();
         PlayerCharacter client = worked.client();
         if (outcome instanceof Workshops.Outcome.Forged forged) {
-            notifyBoth(craft, new GameNotification.ForgemagicApplied(forged.outcome(), forged.lostPower()));
+            notifyBoth(craft, new JobNotification.ForgemagicApplied(forged.outcome(), forged.lostPower()));
         }
         if (hasSucceeded(outcome)) {
             Item item = switch (outcome) {
@@ -80,19 +81,19 @@ final class JointCraftRoom {
         }
         notifyBoth(craft, switch (outcome) {
             case Workshops.Outcome.Failed failed ->
-                    new GameNotification.CraftEnded(GameNotification.CraftResult.FAILED, failed.templateId());
-            case Workshops.Outcome.Forged forged -> new GameNotification.CraftEnded(
-                    GameNotification.CraftResult.FAILED, forged.item().template().id());
-            default -> new GameNotification.CraftEnded(GameNotification.CraftResult.NO_RECIPE, 0);
+                    new JobNotification.CraftEnded(JobNotification.CraftResult.FAILED, failed.templateId());
+            case Workshops.Outcome.Forged forged -> new JobNotification.CraftEnded(
+                    JobNotification.CraftResult.FAILED, forged.item().template().id());
+            default -> new JobNotification.CraftEnded(JobNotification.CraftResult.NO_RECIPE, 0);
         });
     }
 
     void tell(CharacterId characterId, JointCraftEvent event) {
-        notify(characterId, new GameNotification.JointCraftChanged(event));
+        notify(characterId, new JobNotification.JointCraftChanged(event));
     }
 
     void tellBoth(JointCraft craft, JointCraftEvent event) {
-        notifyBoth(craft, new GameNotification.JointCraftChanged(event));
+        notifyBoth(craft, new JobNotification.JointCraftChanged(event));
     }
 
     void notifyBoth(JointCraft craft, GameNotification notification) {

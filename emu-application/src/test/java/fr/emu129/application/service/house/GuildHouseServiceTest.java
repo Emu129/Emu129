@@ -31,6 +31,7 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.SceneryMaps;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.house.GuildHouseUseCase;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.HouseEvent;
 import fr.emu129.application.service.character.Lives;
@@ -183,8 +184,8 @@ class GuildHouseServiceTest {
 
     private List<HouseEvent> news(int index) {
         List<GameNotification> received = connections.get(index).received();
-        List<HouseEvent> news = received.stream().filter(GameNotification.HouseChanged.class::isInstance)
-                .map(notification -> ((GameNotification.HouseChanged) notification).event()).toList();
+        List<HouseEvent> news = received.stream().filter(CharacterNotification.HouseChanged.class::isInstance)
+                .map(notification -> ((CharacterNotification.HouseChanged) notification).event()).toList();
         received.clear();
         return news;
     }

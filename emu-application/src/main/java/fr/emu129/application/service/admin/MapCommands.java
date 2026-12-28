@@ -13,9 +13,10 @@ import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.NpcRepository;
@@ -24,9 +25,9 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.fight.SoulArena;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
-import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
@@ -100,7 +101,7 @@ public final class MapCommands implements ConsoleCommands {
         }
         populations.of(map.get());
         MonsterGroup group = populations.addMonsterGroup(map.get(), admin.cellId(), Orientation.DEFAULT, members, true);
-        tellMap(admin.mapId(), new GameNotification.InhabitantsAppeared(List.of(), List.of(group)));
+        tellMap(admin.mapId(), new MapNotification.InhabitantsAppeared(List.of(), List.of(group)));
         return ConsoleReply.of(ConsoleLine.success("Groupe temporaire posé cellule " + admin.cellId() + " : "
                 + describe(members) + ". Il disparaît au prochain MOBRELOAD ou redémarrage."));
     }
@@ -182,7 +183,7 @@ public final class MapCommands implements ConsoleCommands {
         }
         npcs.placeNpc(new NpcSpawn(template.id(), new MapPosition(admin.mapId(), cellId), orientation.get()));
         Npc npc = populations.addNpc(map.get(), template, cellId, orientation.get());
-        tellMap(admin.mapId(), new GameNotification.InhabitantsAppeared(List.of(npc), List.of()));
+        tellMap(admin.mapId(), new MapNotification.InhabitantsAppeared(List.of(npc), List.of()));
         return ConsoleReply.of(ConsoleLine.success(template.name() + " (" + template.id() + ") posé cellule " + cellId
                 + ", orientation " + orientation.get().id() + ". Enregistré dans la base monde."));
     }
@@ -220,7 +221,7 @@ public final class MapCommands implements ConsoleCommands {
         Npc npc = candidates.getFirst();
         npcs.removeNpc(new MapPosition(admin.mapId(), npc.cellId()));
         populations.removeNpc(admin.mapId(), npc.actorId());
-        tellMap(admin.mapId(), new GameNotification.InhabitantRemoved(npc.actorId()));
+        tellMap(admin.mapId(), new MapNotification.InhabitantRemoved(npc.actorId()));
         return ConsoleReply.of(ConsoleLine.success(npc.template().name() + " (" + npc.template().id()
                 + ") retiré de la cellule " + npc.cellId() + ". Enregistré dans la base monde."));
     }
@@ -340,10 +341,10 @@ public final class MapCommands implements ConsoleCommands {
         MapPopulations.Repopulation repopulation = populations.repopulate(map);
         Stream.concat(repopulation.previous().npcs().stream().map(Npc::actorId),
                         repopulation.previous().monsterGroups().stream().map(MonsterGroup::actorId))
-                .forEach(actorId -> tellMap(map.id(), new GameNotification.InhabitantRemoved(actorId)));
+                .forEach(actorId -> tellMap(map.id(), new MapNotification.InhabitantRemoved(actorId)));
         MapPopulation current = repopulation.current();
         if (!current.npcs().isEmpty() || !current.monsterGroups().isEmpty()) {
-            tellMap(map.id(), new GameNotification.InhabitantsAppeared(current.npcs(), current.monsterGroups()));
+            tellMap(map.id(), new MapNotification.InhabitantsAppeared(current.npcs(), current.monsterGroups()));
         }
         return "Carte rechargée : " + current.monsterGroups().size() + " groupe(s) de monstres, "
                 + current.npcs().size() + " PNJ.";

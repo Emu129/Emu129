@@ -33,7 +33,7 @@ import fr.emu129.application.port.in.exchange.AuctionUseCase.SaleRefusal;
 import fr.emu129.application.port.in.exchange.AuctionUseCase.WithdrawalOutcome;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase.TradeRequest;
 import fr.emu129.application.port.out.AuctionEvent;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
@@ -160,8 +160,8 @@ class AuctionServiceTest {
     }
 
     private static List<AuctionEvent> eventsOf(RecordingConnection connection) {
-        return connection.received().stream().filter(GameNotification.AuctionChanged.class::isInstance)
-                .map(event -> ((GameNotification.AuctionChanged) event).event()).toList();
+        return connection.received().stream().filter(ExchangeNotification.AuctionChanged.class::isInstance)
+                .map(event -> ((ExchangeNotification.AuctionChanged) event).event()).toList();
     }
 
     @Test
@@ -390,6 +390,6 @@ class AuctionServiceTest {
 
         auctions.buy(buyer.id(), line, 1, 50);
 
-        assertThat(sellerConnection.received()).contains(new GameNotification.BankKamasChanged(50));
+        assertThat(sellerConnection.received()).contains(new ExchangeNotification.BankKamasChanged(50));
     }
 }

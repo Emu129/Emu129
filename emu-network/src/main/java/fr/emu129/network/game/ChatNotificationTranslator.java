@@ -1,0 +1,74 @@
+package fr.emu129.network.game;
+
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.domain.chat.ChatChannel;
+import fr.emu129.network.transport.MessageSink;
+import fr.emu129.protocol.outgoing.ChatResponse;
+import fr.emu129.protocol.outgoing.SocialResponse;
+
+/** Traduit pour le client : ce qui se dit et se montre : tchat, annonces, dés, émotes et smileys. */
+final class ChatNotificationTranslator {
+
+    static final String FRIEND_ONLINE = "0143";
+    /** Couleur des messages du serveur (combat, objets d'apparat…). */
+    private static final String NOTICE_COLOR = "888888";
+    /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
+    private static final String ANNOUNCEMENT_COLOR = "FF00FF";
+
+    private final MessageSink sink;
+    /** Canaux coupés par le joueur (cC-) : leurs messages ne lui sont pas transmis. */
+    private final Set<Character> mutedChannels = ConcurrentHashMap.newKeySet();
+
+    ChatNotificationTranslator(MessageSink sink) {
+        this.sink = Objects.requireNonNull(sink, "sink");
+    }
+
+    void subscribe(String channels, boolean enabled) {
+        for (char channel : channels.toCharArray()) {
+            if (enabled) {
+                mutedChannels.remove(channel);
+            } else {
+                mutedChannels.add(channel);
+            }
+        }
+    }
+
+    void translate(ChatNotification notification) {
+        switch (notification) {
+            case ChatNotification.EmotesChanged changed ->
+                    sink.send(new SocialResponse.EmoteList(changed.emotes().mask(), 0));
+            case ChatNotification.EmoteLearned learned ->
+                    sink.send(new SocialResponse.EmoteLearned(learned.emoteId()));
+            case ChatNotification.EmotePlayed emote ->
+                    sink.send(new SocialResponse.EmotePlayed(emote.characterId().value(), emote.emoteId()));
+            case ChatNotification.SmileyShown smiley ->
+                    sink.send(new SocialResponse.SmileyShown(smiley.characterId().value(), smiley.smileyId()));
+            case ChatNotification.Information information ->
+                    sink.send(new ChatResponse.ServerNotice(information.text(), NOTICE_COLOR));
+            case ChatNotification.Announcement announcement ->
+                    sink.send(new ChatResponse.ServerNotice(announcement.text(), ANNOUNCEMENT_COLOR));
+            // Le nom du personnage ouvre le menu d'un joueur, comme dans le tchat.
+            case ChatNotification.FriendArrived friend -> sink.send(new ChatResponse.InfoMessage(FRIEND_ONLINE,
+                    friend.accountNickname() + " (<b><a href='asfunction:onHref,ShowPlayerPopupMenu,"
+                            + friend.characterName() + "'>" + friend.characterName() + "</a></b>)"));
+            case ChatNotification.DiceRolled rolled -> {
+                if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(rolled.channel()))) {
+                    sink.send(new ChatResponse.DiceRolled(rolled.roller().id().value(),
+                            rolled.roller().name().value(), rolled.dice().count(), rolled.dice().faces(),
+                            rolled.total(), rolled.channel() == ChatChannel.GUILD ? "GUILD" : ""));
+                }
+            }
+            case ChatNotification.ChatMessageReceived message -> {
+                if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(message.channel()))) {
+                    sink.send(new ChatResponse.ChatMessage(InGameMapper.outgoingSymbol(message.channel()),
+                            message.speaker().id().value(), message.speaker().name().value(),
+                            message.text().value(), message.attachments()));
+                }
+            }
+        }
+    }
+}

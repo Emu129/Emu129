@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
@@ -56,6 +56,6 @@ public final class PetCare {
     private void apply(CharacterId owner, Inventory inventory, Pets.Outcome outcome) {
         inventories.apply(owner, inventory, outcome.changes());
         presence.find(owner).ifPresent(player -> outcome.reactions().forEach(reaction ->
-                player.connection().notify(new GameNotification.PetReacted(reaction))));
+                player.connection().notify(new ItemNotification.PetReacted(reaction))));
     }
 }

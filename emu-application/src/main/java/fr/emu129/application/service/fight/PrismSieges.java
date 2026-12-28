@@ -4,8 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import fr.emu129.application.port.out.GameNotification;
-import fr.emu129.application.port.out.GameNotification.HonourResult;
+import fr.emu129.application.port.out.AllegianceNotification;
+import fr.emu129.application.port.out.FightNotification.HonourResult;
 import fr.emu129.application.service.conquest.PrismBattles;
 import fr.emu129.application.service.conquest.PrismWatch;
 import fr.emu129.domain.alignment.Alignment;
@@ -38,7 +38,7 @@ public final class PrismSieges extends Sieges<PrismId, PrismWatch> implements Pr
         return fighters.canFight(prism) && launch(attackerId, new Target<>(prism.id(), prism.id().actorId(),
                 prism.position(), cellId -> fighters.prismFighter(prism, cellId),
                 player -> player.character().allegiance().alignment() != side, MAX_RESERVISTS,
-                new GameNotification.PrismAggressed(attackerId, prism)));
+                new AllegianceNotification.PrismAggressed(attackerId, prism)));
     }
 
     @Override

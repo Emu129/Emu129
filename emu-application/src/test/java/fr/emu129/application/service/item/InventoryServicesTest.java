@@ -35,8 +35,11 @@ import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CharacterQuestRepository;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
@@ -203,9 +206,9 @@ class InventoryServicesTest {
             assertThat(item.appearance()).hasValue(CROW_HAT);
             assertThat(item.effects()).contains(ItemEffect.fixed(125, 20));
         });
-        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.ItemChanged.class);
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(ItemNotification.ItemChanged.class);
         assertThat(neighbour.received()).anySatisfy(notification -> assertThat(notification)
-                .isInstanceOfSatisfying(GameNotification.AccessoriesChanged.class, changed ->
+                .isInstanceOfSatisfying(MapNotification.AccessoriesChanged.class, changed ->
                         assertThat(changed.accessories().hat()).hasValue(CROW_HAT)));
 
         LivingItemsService livingItems = new LivingItemsService(presence, inventories, templates, clock);
@@ -271,7 +274,7 @@ class InventoryServicesTest {
 
         assertThat(items()).filteredOn(Item::isEquipped).extracting(item -> item.template().id())
                 .containsExactlyInAnyOrder(HAT, SET_CAPE);
-        assertThat(adminConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
+        assertThat(adminConnection.received()).filteredOn(CharacterNotification.CharacteristicsChanged.class::isInstance)
                 .hasSize(1);
     }
 
@@ -326,7 +329,7 @@ class InventoryServicesTest {
         assertThat(manage.useItem(admin.id(), crow))
                 .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
         assertThat(items()).singleElement().extracting(Item::quantity).isEqualTo(1);
-        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.Information.class);
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(ChatNotification.Information.class);
     }
 
     @Test
@@ -345,7 +348,7 @@ class InventoryServicesTest {
                 .satisfies(item -> assertThat(item.id().value()).isEqualTo(hat));
         assertThat(items()).filteredOn(item -> item.id().value() == crow).singleElement()
                 .satisfies(item -> assertThat(item.isEquipped()).isFalse());
-        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.Information.class);
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(ChatNotification.Information.class);
     }
 
     @Test
@@ -359,8 +362,8 @@ class InventoryServicesTest {
             assertThat(item.slot()).isEmpty();
             assertThat(item.effects()).containsExactly(ItemEffect.fixed(125, 20));
         });
-        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.ItemAdded.class)
-                .contains(new GameNotification.ItemsReceived(HAT, 1), new GameNotification.PodsChanged(5, 1000));
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(ItemNotification.ItemAdded.class)
+                .contains(new ItemNotification.ItemsReceived(HAT, 1), new ItemNotification.PodsChanged(5, 1000));
     }
 
     @Test
@@ -403,9 +406,9 @@ class InventoryServicesTest {
         assertThat(items().getFirst().id()).isEqualTo(hat);
         assertThat(items().getFirst().slot()).contains(EquipmentSlot.HAT);
         assertThat(items().getFirst().effects()).containsExactly(ItemEffect.fixed(125, 70), ItemEffect.fixed(111, 1));
-        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.ItemChanged.class);
-        assertThat(adminConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
-                .last().satisfies(changed -> assertThat(((GameNotification.CharacteristicsChanged) changed).sheet()
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(ItemNotification.ItemChanged.class);
+        assertThat(adminConnection.received()).filteredOn(CharacterNotification.CharacteristicsChanged.class::isInstance)
+                .last().satisfies(changed -> assertThat(((CharacterNotification.CharacteristicsChanged) changed).sheet()
                         .characteristics().maxLife()).isEqualTo(120));
     }
 
@@ -446,15 +449,15 @@ class InventoryServicesTest {
                 .isEqualTo(new InventoryResult.Done());
 
         assertThat(items().getFirst().slot()).contains(EquipmentSlot.HAT);
-        GameNotification.AccessoriesChanged look = new GameNotification.AccessoriesChanged(admin.id(),
+        MapNotification.AccessoriesChanged look = new MapNotification.AccessoriesChanged(admin.id(),
                 presence.find(admin.id()).orElseThrow().accessories());
         assertThat(look.accessories().hat()).isEqualTo(OptionalInt.of(HAT));
         assertThat(neighbour.received()).containsExactly(look);
         assertThat(adminConnection.received()).contains(
-                new GameNotification.ItemMoved(hat, Optional.of(EquipmentSlot.HAT)), look);
-        assertThat(adminConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
+                new ItemNotification.ItemMoved(hat, Optional.of(EquipmentSlot.HAT)), look);
+        assertThat(adminConnection.received()).filteredOn(CharacterNotification.CharacteristicsChanged.class::isInstance)
                 .singleElement()
-                .satisfies(changed -> assertThat(((GameNotification.CharacteristicsChanged) changed).sheet()
+                .satisfies(changed -> assertThat(((CharacterNotification.CharacteristicsChanged) changed).sheet()
                         .characteristics().maxLife()).isEqualTo(70));
         assertThat(presence.find(admin.id()).orElseThrow().toActor().accessories().hat()).hasValue(HAT);
     }
@@ -471,23 +474,23 @@ class InventoryServicesTest {
         adminConnection.received().clear();
 
         manage.moveItem(admin.id(), cape, EquipmentSlot.CAPE.position());
-        assertThat(adminConnection.received()).contains(new GameNotification.ItemSetChanged(1,
+        assertThat(adminConnection.received()).contains(new ItemNotification.ItemSetChanged(1,
                 List.of(HAT, SET_CAPE), List.of(ItemEffect.fixed(118, 10))));
         manage.moveItem(admin.id(), ring, EquipmentSlot.LEFT_RING.position());
-        assertThat(adminConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
-                .last().satisfies(changed -> assertThat(((GameNotification.CharacteristicsChanged) changed).sheet()
+        assertThat(adminConnection.received()).filteredOn(CharacterNotification.CharacteristicsChanged.class::isInstance)
+                .last().satisfies(changed -> assertThat(((CharacterNotification.CharacteristicsChanged) changed).sheet()
                         .characteristics().actionPoints()).isEqualTo(7));
 
         adminConnection.received().clear();
         manage.moveItem(admin.id(), hat, -1);
         manage.moveItem(admin.id(), cape, -1);
         manage.moveItem(admin.id(), ring, -1);
-        assertThat(adminConnection.received()).filteredOn(GameNotification.ItemSetChanged.class::isInstance)
+        assertThat(adminConnection.received()).filteredOn(ItemNotification.ItemSetChanged.class::isInstance)
                 .containsExactly(
-                        new GameNotification.ItemSetChanged(1, List.of(SET_CAPE, SET_RING),
+                        new ItemNotification.ItemSetChanged(1, List.of(SET_CAPE, SET_RING),
                                 List.of(ItemEffect.fixed(118, 10))),
-                        new GameNotification.ItemSetChanged(1, List.of(SET_RING), List.of()),
-                        GameNotification.ItemSetChanged.removed(1));
+                        new ItemNotification.ItemSetChanged(1, List.of(SET_RING), List.of()),
+                        ItemNotification.ItemSetChanged.removed(1));
         assertThat(console.execute(admin.id(), "ITEMSET 99").lines()).singleElement()
                 .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
     }
@@ -538,7 +541,7 @@ class InventoryServicesTest {
         assertThat(manage.destroyItem(admin.id(), hat.id().value(), 1))
                 .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.FAVORITE_ITEM));
         assertThat(inventories.findToHandOver(admin.id(), inventories.of(admin.id()), hat.id().value())).isEmpty();
-        assertThat(adminConnection.received()).endsWith(new GameNotification.FavoriteItemKept());
+        assertThat(adminConnection.received()).endsWith(new ItemNotification.FavoriteItemKept());
         assertThat(manage.moveItem(admin.id(), hat.id().value(), EquipmentSlot.HAT.position()))
                 .as("a favorite can be worn").isEqualTo(new InventoryResult.Done());
         assertThat(items().getFirst().isFavorite()).isTrue();
@@ -560,7 +563,7 @@ class InventoryServicesTest {
         assertThat(items().getFirst().quantity()).isEqualTo(3);
         manage.destroyItem(admin.id(), bread.value(), 3);
         assertThat(items()).isEmpty();
-        assertThat(adminConnection.received()).contains(new GameNotification.ItemRemoved(bread));
+        assertThat(adminConnection.received()).contains(new ItemNotification.ItemRemoved(bread));
     }
 
     @Test
@@ -570,8 +573,8 @@ class InventoryServicesTest {
 
         assertThat(characters.findById(admin.id()).orElseThrow().kamas()).isEqualTo(new Kamas(1500));
         assertThat(presence.find(admin.id()).orElseThrow().character().kamas()).isEqualTo(new Kamas(1500));
-        assertThat(adminConnection.received()).contains(new GameNotification.KamasReceived(1500))
-                .hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
+        assertThat(adminConnection.received()).contains(new ItemNotification.KamasReceived(1500))
+                .hasAtLeastOneElementOfType(CharacterNotification.CharacteristicsChanged.class);
         assertThat(console.execute(admin.id(), "KAMAS -3").lines()).singleElement()
                 .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
     }

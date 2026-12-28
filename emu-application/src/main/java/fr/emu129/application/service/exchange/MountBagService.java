@@ -7,6 +7,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.exchange.MountBagUseCase;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MountBagRepository;
 import fr.emu129.application.port.out.MountNotice;
@@ -103,7 +105,7 @@ public final class MountBagService implements MountBagUseCase {
         int moved = Math.min(Math.min(quantity, item.get().quantity()),
                 bag.roomFor(item.get().template().weight()));
         if (moved == 0) {
-            notify(characterId, new GameNotification.MountChanged(new MountNotice.BagFull()));
+            notify(characterId, new CharacterNotification.MountChanged(new MountNotice.BagFull()));
             return false;
         }
         inventories.apply(characterId, inventory, inventory.remove(item.get().id(), moved).orElseThrow());
@@ -142,23 +144,23 @@ public final class MountBagService implements MountBagUseCase {
     private void applyToBag(CharacterId characterId, Mount mount, Inventory before, List<InventoryChange> changes) {
         changes.forEach(change -> notify(characterId, save(mount.id(), before, change)));
         MountBag after = bagOf(mount);
-        notify(characterId, new GameNotification.MountChanged(
+        notify(characterId, new CharacterNotification.MountChanged(
                 new MountNotice.LoadChanged(after.usedPods(), after.maxPods())));
     }
 
     private GameNotification save(MountId mountId, Inventory before, InventoryChange change) {
         return switch (change) {
             case InventoryChange.Created created ->
-                    new GameNotification.BankItemChanged(bags.add(mountId, created.draft()));
+                    new ExchangeNotification.BankItemChanged(bags.add(mountId, created.draft()));
             case InventoryChange.QuantityChanged changed -> {
                 bags.updateQuantity(changed.itemId(), changed.quantity());
                 Item stack = before.find(changed.itemId()).orElseThrow();
-                yield new GameNotification.BankItemChanged(new Item(stack.id(), stack.template(),
+                yield new ExchangeNotification.BankItemChanged(new Item(stack.id(), stack.template(),
                         changed.quantity(), Optional.empty(), stack.effects()));
             }
             case InventoryChange.Deleted deleted -> {
                 bags.delete(deleted.itemId());
-                yield new GameNotification.BankItemRemoved(deleted.itemId());
+                yield new ExchangeNotification.BankItemRemoved(deleted.itemId());
             }
             case InventoryChange.Moved moved -> throw new IllegalStateException("A mount wears nothing");
             case InventoryChange.EffectsChanged changed ->

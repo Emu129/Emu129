@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.ObjectFrame;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Passage;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MazeRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.MapPosition;
@@ -107,8 +107,8 @@ public final class MovingMaze {
         }
         InteractiveObjectFrame frame = opened ? InteractiveObjectFrame.OPENING : InteractiveObjectFrame.CLOSING;
         presence.playersOn(door.mapId()).forEach(player -> {
-            player.connection().notify(new GameNotification.PassagesChanged(List.of(door.cellId()), opened));
-            player.connection().notify(new GameNotification.InteractiveObjectChanged(door.cellId(), frame, false));
+            player.connection().notify(new MapNotification.PassagesChanged(List.of(door.cellId()), opened));
+            player.connection().notify(new MapNotification.InteractiveObjectChanged(door.cellId(), frame, false));
         });
     }
 }

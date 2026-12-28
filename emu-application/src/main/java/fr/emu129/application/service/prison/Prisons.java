@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 import fr.emu129.application.port.out.CharacterRepository;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -198,6 +198,6 @@ public final class Prisons implements Captures, MoveService.Passages {
     }
 
     private void tell(CharacterId id, String text) {
-        presence.find(id).ifPresent(player -> player.connection().notify(new GameNotification.Information(text)));
+        presence.find(id).ifPresent(player -> player.connection().notify(new ChatNotification.Information(text)));
     }
 }

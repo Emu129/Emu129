@@ -11,7 +11,7 @@ import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Reason;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Refused;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Started;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Teleported;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.SceneryTouchRepository;
 import fr.emu129.application.service.character.SavePoints;
@@ -58,7 +58,7 @@ public final class TouchableScenery {
         CharacterId characterId = player.character().id();
         Teleporter passage = travel.passage();
         if (!passage.opensTo(inventories.of(characterId))) {
-            player.connection().notify(new GameNotification.Information(
+            player.connection().notify(new ChatNotification.Information(
                     "Pour passer par ici, il vous faut : " + passage.describeTolls() + "."));
             return new Refused(Reason.TOLL_REQUIRED);
         }

@@ -6,7 +6,7 @@ import java.util.OptionalInt;
 
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -52,14 +52,14 @@ public final class GuildTravel {
             return false;
         }
         if (!maps.findCapabilities(player.get().mapId()).allowsTeleport()) {
-            player.get().connection().notify(new GameNotification.ForbiddenOnMap());
+            player.get().connection().notify(new MapNotification.ForbiddenOnMap());
             return true;
         }
         if (teleport.teleport(characterId, destination.mapId(), OptionalInt.of(destination.cellId()))
                 instanceof TeleportResult.Teleported teleported) {
             inventories.take(characterId, potion, 1);
             presence.find(characterId).ifPresent(moved -> moved.connection()
-                    .notify(new GameNotification.TeleportedAway(characterId, teleported.map())));
+                    .notify(new MapNotification.TeleportedAway(characterId, teleported.map())));
         }
         return true;
     }

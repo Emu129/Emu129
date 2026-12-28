@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.SplittableRandom;
 import java.util.Set;
+import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,28 +24,37 @@ import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.InMemoryTitleRepository;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.BaseCharacteristics;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
@@ -53,6 +62,13 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.character.Title;
+import fr.emu129.domain.character.TitleTemplate;
+import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.item.ItemSet;
+import fr.emu129.domain.item.ItemSuperType;
+import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterGroup;
@@ -60,27 +76,15 @@ import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.spell.SpellLevel;
+import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
 import fr.emu129.domain.world.Orientation;
-import fr.emu129.domain.character.SpellSlot;
-import fr.emu129.domain.fight.FightPlaces;
-import fr.emu129.domain.item.ItemSet;
-import fr.emu129.domain.item.ItemSuperType;
-import fr.emu129.domain.item.ItemTemplate;
-import fr.emu129.domain.spell.Spell;
-import fr.emu129.domain.spell.SpellLevel;
-import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.Teleporter;
-import fr.emu129.domain.character.Title;
-import fr.emu129.domain.character.TitleTemplate;
-import fr.emu129.application.fake.InMemoryTitleRepository;
-import fr.emu129.application.service.character.Titles;
-import fr.emu129.application.service.social.KnownEmotes;
-import fr.emu129.domain.character.BaseCharacteristics;
-import fr.emu129.domain.character.Characteristic;
 
 class AdminConsoleServiceTest {
 
@@ -199,8 +203,8 @@ class AdminConsoleServiceTest {
 
         assertThat(reply.lines()).singleElement().extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.SUCCESS);
         assertThat(presence.find(player.id()).orElseThrow().mapId()).isEqualTo(OTHER_MAP);
-        assertThat(neighbour.received()).filteredOn(GameNotification.TeleportedAway.class::isInstance)
-                .singleElement().isEqualTo(new GameNotification.TeleportedAway(player.id(),
+        assertThat(neighbour.received()).filteredOn(MapNotification.TeleportedAway.class::isInstance)
+                .singleElement().isEqualTo(new MapNotification.TeleportedAway(player.id(),
                         maps.findById(OTHER_MAP).orElseThrow()));
         assertThat(console.execute(admin.id(), "NAMEGO personne").lines()).singleElement()
                 .extracting(ConsoleLine::level).isEqualTo(ConsoleReply.Level.ERROR);
@@ -220,8 +224,8 @@ class AdminConsoleServiceTest {
     void announceReachesEveryPlayer() {
         console.execute(admin.id(), "ANNOUNCE Bonjour à tous");
 
-        assertThat(neighbour.received()).containsExactly(new GameNotification.Announcement("Bonjour à tous"));
-        assertThat(adminConnection.received()).containsExactly(new GameNotification.Announcement("Bonjour à tous"));
+        assertThat(neighbour.received()).containsExactly(new ChatNotification.Announcement("Bonjour à tous"));
+        assertThat(adminConnection.received()).containsExactly(new ChatNotification.Announcement("Bonjour à tous"));
     }
 
     @Test
@@ -231,7 +235,7 @@ class AdminConsoleServiceTest {
 
         assertThat(presence.find(player.id()).orElseThrow().appearance())
                 .isEqualTo(new Appearance(OptionalInt.of(1563), 150));
-        assertThat(adminConnection.received()).filteredOn(GameNotification.AppearanceChanged.class::isInstance)
+        assertThat(adminConnection.received()).filteredOn(MapNotification.AppearanceChanged.class::isInstance)
                 .hasSize(2);
 
         console.execute(admin.id(), "DEMORPH joueur");
@@ -264,7 +268,7 @@ class AdminConsoleServiceTest {
                 .isEqualTo(BaseCharacteristics.NONE.plusScrolled(Characteristic.STRENGTH, 30));
         assertThat(reset.progress().characteristicPoints()).isEqualTo(45);
         assertThat(characters.findById(player.id()).orElseThrow().progress().characteristicPoints()).isEqualTo(45);
-        assertThat(neighbour.received()).hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
+        assertThat(neighbour.received()).hasAtLeastOneElementOfType(CharacterNotification.CharacteristicsChanged.class);
     }
 
     @Test
@@ -282,7 +286,7 @@ class AdminConsoleServiceTest {
                 .isEqualTo(1);
         assertThat(spellbookRepository.load(player.id()).find(999).orElseThrow().level()).as("not of the class")
                 .isEqualTo(2);
-        assertThat(neighbour.received()).hasAtLeastOneElementOfType(GameNotification.SpellsChanged.class);
+        assertThat(neighbour.received()).hasAtLeastOneElementOfType(CharacterNotification.SpellsChanged.class);
         assertThat(console.execute(admin.id(), "RESTATSPELL inconnu").lines()).singleElement()
                 .extracting(ConsoleLine::text).isEqualTo("Aucun personnage nommé inconnu.");
     }
@@ -297,7 +301,7 @@ class AdminConsoleServiceTest {
 
         console.execute(admin.id(), "LEARNSPELL 999 joueur");
         assertThat(spellbookRepository.load(player.id()).find(999)).hasValue(new SpellSlot(999, 1, 1));
-        assertThat(neighbour.received()).contains(new GameNotification.SpellLearned(999));
+        assertThat(neighbour.received()).contains(new CharacterNotification.SpellLearned(999));
 
         console.execute(admin.id(), "LEARNSPELL 999 2 joueur");
         assertThat(spellbookRepository.load(player.id()).find(999)).hasValue(new SpellSlot(999, 2, 1));
@@ -322,15 +326,15 @@ class AdminConsoleServiceTest {
         console.execute(admin.id(), "KAMAS 500 Joueur");
         console.execute(admin.id(), "ITEMSET 1 MAX joueur");
 
-        assertThat(neighbour.received()).containsSubsequence(new GameNotification.ItemsReceived(2411, 2),
-                new GameNotification.KamasReceived(500), new GameNotification.ItemsReceived(2411, 1),
-                new GameNotification.ItemsReceived(2414, 1));
-        assertThat(adminConnection.received()).noneMatch(GameNotification.ItemsReceived.class::isInstance);
+        assertThat(neighbour.received()).containsSubsequence(new ItemNotification.ItemsReceived(2411, 2),
+                new ItemNotification.KamasReceived(500), new ItemNotification.ItemsReceived(2411, 1),
+                new ItemNotification.ItemsReceived(2414, 1));
+        assertThat(adminConnection.received()).noneMatch(ItemNotification.ItemsReceived.class::isInstance);
         neighbour.received().clear();
         console.execute(admin.id(), "ITEMSETOF 2414 2 joueur");
-        assertThat(neighbour.received()).filteredOn(GameNotification.ItemsReceived.class::isInstance)
-                .containsExactly(new GameNotification.ItemsReceived(2411, 1), new GameNotification.ItemsReceived(2411, 1),
-                        new GameNotification.ItemsReceived(2414, 1), new GameNotification.ItemsReceived(2414, 1));
+        assertThat(neighbour.received()).filteredOn(ItemNotification.ItemsReceived.class::isInstance)
+                .containsExactly(new ItemNotification.ItemsReceived(2411, 1), new ItemNotification.ItemsReceived(2411, 1),
+                        new ItemNotification.ItemsReceived(2414, 1), new ItemNotification.ItemsReceived(2414, 1));
         assertThat(console.execute(admin.id(), "ITEMSETOF 9999").lines()).singleElement()
                 .extracting(ConsoleLine::text).isEqualTo("L'objet 9999 ne fait partie d'aucune panoplie.");
         assertThat(console.execute(admin.id(), "ITEMSET bouf").lines()).extracting(ConsoleLine::text)
@@ -412,7 +416,7 @@ class AdminConsoleServiceTest {
             assertThat(teleported.cellId()).as("200 is blocked, 199 is its closest walkable neighbour")
                     .isIn(199, 201);
         });
-        assertThat(neighbour.received()).containsExactly(new GameNotification.PlayerDisappeared(admin.id()));
+        assertThat(neighbour.received()).containsExactly(new MapNotification.PlayerDisappeared(admin.id()));
         assertThat(presence.find(admin.id()).orElseThrow().mapId()).isEqualTo(OTHER_MAP);
         assertThat(characters.savedPosition(admin.id())).hasValueSatisfying(
                 position -> assertThat(position.mapId()).isEqualTo(OTHER_MAP));
@@ -491,7 +495,7 @@ class AdminConsoleServiceTest {
     void temporaryGroupAppearsOnTheGameMasterCellUntilTheMapIsReloaded() {
         assertThat(successOf("MOBSPAWN 31 31:4 34")).contains("cellule 100", "Larve Bleue (31) niv. 4", "Tofu");
 
-        GameNotification.InhabitantsAppeared appeared = (GameNotification.InhabitantsAppeared)
+        MapNotification.InhabitantsAppeared appeared = (MapNotification.InhabitantsAppeared)
                 neighbour.received().getFirst();
         MonsterGroup group = appeared.monsterGroups().getFirst();
         assertThat(group.temporary()).isTrue();
@@ -501,7 +505,7 @@ class AdminConsoleServiceTest {
 
         neighbour.received().clear();
         assertThat(successOf("MOBRELOAD")).contains("0 groupe(s)");
-        assertThat(neighbour.received()).containsExactly(new GameNotification.InhabitantRemoved(group.actorId()));
+        assertThat(neighbour.received()).containsExactly(new MapNotification.InhabitantRemoved(group.actorId()));
         assertThat(populations.ifPopulated(START_MAP).orElseThrow().monsterGroups()).isEmpty();
     }
 
@@ -519,7 +523,7 @@ class AdminConsoleServiceTest {
         assertThat(successOf("NPCADD 100 3")).contains("Garde (100) posé cellule 100, orientation 3");
         assertThat(npcs.findSpawnsOn(START_MAP)).containsExactly(
                 new NpcSpawn(GUARD, new MapPosition(START_MAP, 100), Orientation.fromId(3).orElseThrow()));
-        Npc npc = ((GameNotification.InhabitantsAppeared) neighbour.received().getFirst()).npcs().getFirst();
+        Npc npc = ((MapNotification.InhabitantsAppeared) neighbour.received().getFirst()).npcs().getFirst();
         assertThat(npc.cellId()).isEqualTo(100);
 
         assertThat(errorOf("NPCADD 100")).contains("occupe déjà");
@@ -528,7 +532,7 @@ class AdminConsoleServiceTest {
         neighbour.received().clear();
         assertThat(successOf("NPCDEL")).contains("Garde (100) retiré de la cellule 100");
         assertThat(npcs.findSpawnsOn(START_MAP)).isEmpty();
-        assertThat(neighbour.received()).containsExactly(new GameNotification.InhabitantRemoved(npc.actorId()));
+        assertThat(neighbour.received()).containsExactly(new MapNotification.InhabitantRemoved(npc.actorId()));
         assertThat(errorOf("NPCDEL")).contains("Cette carte n'en a aucun");
     }
 
@@ -549,7 +553,7 @@ class AdminConsoleServiceTest {
         assertThat(successOf("MOBPOOL ADD 31")).contains("niveau 2, 4, 6", "Règle créée : 3 groupe(s)",
                 "3 groupe(s) de monstres");
         assertThat(neighbour.received()).singleElement().isInstanceOfSatisfying(
-                GameNotification.InhabitantsAppeared.class,
+                MapNotification.InhabitantsAppeared.class,
                 appeared -> assertThat(appeared.monsterGroups()).hasSize(3));
         successOf("MOBPOOL ADD 31 4");
         successOf("MOBRULES 5 2");
@@ -598,7 +602,7 @@ class AdminConsoleServiceTest {
                 .containsExactly("Joueur porte désormais le titre « Pourfendeur de Bworker ».");
         OnlinePlayer titled = presence.find(player.id()).orElseThrow();
         assertThat(titled.title()).contains(new Title(8));
-        GameNotification redrawn = new GameNotification.PlayerRedrawn(titled.toActor());
+        GameNotification redrawn = new MapNotification.PlayerRedrawn(titled.toActor());
         assertThat(neighbour.received()).containsExactly(redrawn);
         assertThat(adminConnection.received()).containsExactly(redrawn);
     }
@@ -680,10 +684,10 @@ class AdminConsoleServiceTest {
         assertThat(characters.findById(player.id()).orElseThrow().name().value()).isEqualTo("Bou-Tal");
         OnlinePlayer renamed = presence.find(player.id()).orElseThrow();
         assertThat(renamed.character().name().value()).isEqualTo("Bou-Tal");
-        assertThat(neighbour.received()).containsExactly(new GameNotification.PlayerRedrawn(renamed.toActor()),
-                new GameNotification.CharacterReloaded());
+        assertThat(neighbour.received()).containsExactly(new MapNotification.PlayerRedrawn(renamed.toActor()),
+                new MapNotification.CharacterReloaded());
         assertThat(adminConnection.received()).containsExactly(
-                new GameNotification.PlayerRedrawn(renamed.toActor()));
+                new MapNotification.PlayerRedrawn(renamed.toActor()));
         assertThat(console.execute(admin.id(), "WHO").lines()).extracting(ConsoleLine::text)
                 .contains("Bou-Tal, niveau 1, carte " + START_MAP + " cellule 100");
     }

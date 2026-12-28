@@ -4,7 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.domain.fight.Buff;
 import fr.emu129.domain.fight.Fight;
@@ -20,12 +20,12 @@ final class FightReplay {
 
     static void show(RunningFight running, PlayerConnection connection) {
         Fight fight = running.fight();
-        connection.notify(new GameNotification.FightersShown(fight.fighters()));
+        connection.notify(new FightNotification.FightersShown(fight.fighters()));
         if (fight.state() != Fight.State.ACTIVE) {
             return;
         }
         // Le combat a déjà commencé, et quelqu'un joue.
-        connection.notify(new GameNotification.FightStarted(fight.fighters(), fight.order()));
+        connection.notify(new FightNotification.FightStarted(fight.fighters(), fight.order()));
         Map<Long, List<Buff>> buffs = new LinkedHashMap<>();
         // L'état « Chevauchant » est déjà remontré avec le début du combat
         fight.fighters().stream().filter(Fighter::alive).forEach(fighter -> {
@@ -36,28 +36,28 @@ final class FightReplay {
             }
         });
         if (!buffs.isEmpty()) {
-            connection.notify(new GameNotification.BuffsShown(buffs));
+            connection.notify(new FightNotification.BuffsShown(buffs));
         }
         if (!fight.marks().isEmpty()) {
-            connection.notify(new GameNotification.MarksShown(fight.marks()));
+            connection.notify(new FightNotification.MarksShown(fight.marks()));
         }
         running.challenges().ifPresent(challenges -> challenges.challenges().forEach(challenge -> {
-            connection.notify(new GameNotification.ChallengeShown(challenge));
+            connection.notify(new FightNotification.ChallengeShown(challenge));
             showOutcome(challenges, challenge, connection);
         }));
         running.trials().ifPresent(trials -> trials.challenges().forEach(trial -> {
             int number = trials.numberOf(trial.type());
-            connection.notify(new GameNotification.TrialShown(number, trial.target(),
+            connection.notify(new FightNotification.TrialShown(number, trial.target(),
                     running.achievementOf(number)));
             showOutcome(trials, trial, connection);
         }));
-        fight.current().ifPresent(current -> connection.notify(new GameNotification.TurnStarted(current.id(),
+        fight.current().ifPresent(current -> connection.notify(new FightNotification.TurnStarted(current.id(),
                 (int) FightService.TURN_TIME.toMillis(), fight.round())));
     }
 
     private static void showOutcome(FightChallenges challenges, Challenge challenge, PlayerConnection connection) {
         if (challenge.status() != Challenge.Status.RUNNING) {
-            connection.notify(new GameNotification.ChallengeResolved(challenges.numberOf(challenge.type()),
+            connection.notify(new FightNotification.ChallengeResolved(challenges.numberOf(challenge.type()),
                     challenge.status() == Challenge.Status.SUCCEEDED));
         }
     }

@@ -41,7 +41,10 @@ import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Reason;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Refused;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Started;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Teleported;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.JobNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.exchange.ExchangeService;
@@ -197,8 +200,8 @@ class InteractiveObjectsTest {
     void drawingWaterEmptiesTheWellUntilItRefills() {
         assertThat(service.use(player.id(), WELL_CELL, 102)).isEqualTo(new Started(1500));
         assertThat(neighbour.received()).containsExactly(
-                new GameNotification.InteractiveObjectUsed(player.id(), WELL_CELL, 1500, 4),
-                new GameNotification.InteractiveObjectChanged(WELL_CELL, InteractiveObjectFrame.EMPTYING, false));
+                new MapNotification.InteractiveObjectUsed(player.id(), WELL_CELL, 1500, 4),
+                new MapNotification.InteractiveObjectChanged(WELL_CELL, InteractiveObjectFrame.EMPTYING, false));
         assertThat(service.use(other.id(), WELL_CELL, 102)).as("someone is already drawing")
                 .isEqualTo(new Refused(Reason.OBJECT_BUSY));
         assertThat(scheduler.delays()).containsExactly(Duration.ofMillis(1500));
@@ -206,8 +209,8 @@ class InteractiveObjectsTest {
         scheduler.runNext();
         assertThat(water()).isBetween(1, 10);
         assertThat(connection.received()).contains(
-                new GameNotification.InteractiveObjectChanged(WELL_CELL, InteractiveObjectFrame.EMPTY, false),
-                new GameNotification.ItemsReceived(311, water()));
+                new MapNotification.InteractiveObjectChanged(WELL_CELL, InteractiveObjectFrame.EMPTY, false),
+                new ItemNotification.ItemsReceived(311, water()));
         assertThat(service.use(other.id(), WELL_CELL, 102)).as("the well is empty")
                 .isEqualTo(new Refused(Reason.OBJECT_BUSY));
         assertThat(service.objectsAround(other.id()))
@@ -217,7 +220,7 @@ class InteractiveObjectsTest {
         neighbour.received().clear();
         scheduler.runNext();
         assertThat(neighbour.received()).containsExactly(
-                new GameNotification.InteractiveObjectChanged(WELL_CELL, InteractiveObjectFrame.REFILLING, true));
+                new MapNotification.InteractiveObjectChanged(WELL_CELL, InteractiveObjectFrame.REFILLING, true));
         assertThat(service.objectsAround(other.id())).isEmpty();
         assertThat(service.use(other.id(), WELL_CELL, 102)).isInstanceOf(Started.class);
     }
@@ -253,7 +256,7 @@ class InteractiveObjectsTest {
         connection.received().clear();
         wieldAxe(player);
         assertThat(connection.received()).as("the client now offers the lumberjack's skills")
-                .contains(new GameNotification.CurrentJobChanged(OptionalInt.of(InMemoryJobCatalog.LUMBERJACK)));
+                .contains(new JobNotification.CurrentJobChanged(OptionalInt.of(InMemoryJobCatalog.LUMBERJACK)));
         assertThat(harvesting.use(player.id(), CHESTNUT_CELL, InMemoryJobCatalog.CUT_CHESTNUT))
                 .as("chestnut trees are cut from level 10").isEqualTo(new Refused(Reason.JOB_REQUIRED));
         assertThat(harvesting.use(player.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH)).isInstanceOf(Started.class);
@@ -268,8 +271,8 @@ class InteractiveObjectsTest {
 
         assertThat(harvesting.use(player.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH)).isEqualTo(new Started(11_900));
         assertThat(neighbour.received()).containsExactly(
-                new GameNotification.InteractiveObjectUsed(player.id(), ASH_CELL, 11_900, OptionalInt.empty()),
-                new GameNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.EMPTYING, false));
+                new MapNotification.InteractiveObjectUsed(player.id(), ASH_CELL, 11_900, OptionalInt.empty()),
+                new MapNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.EMPTYING, false));
         assertThat(harvesting.use(other.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH)).as("the neighbour is no lumberjack")
                 .isEqualTo(new Refused(Reason.JOB_REQUIRED));
         assertThat(scheduler.delays()).containsExactly(Duration.ofMillis(11_900));
@@ -277,9 +280,9 @@ class InteractiveObjectsTest {
         scheduler.runNext();
         assertThat(ashWood()).isBetween(1, 2);
         assertThat(connection.received()).contains(
-                new GameNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.EMPTY, false),
-                new GameNotification.ItemsReceived(InMemoryJobCatalog.ASH_WOOD, ashWood()),
-                new GameNotification.HarvestedQuantityShown(player.id(), ashWood()));
+                new MapNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.EMPTY, false),
+                new ItemNotification.ItemsReceived(InMemoryJobCatalog.ASH_WOOD, ashWood()),
+                new JobNotification.HarvestedQuantityShown(player.id(), ashWood()));
         assertThat(jobs.of(player.id()).find(InMemoryJobCatalog.LUMBERJACK).orElseThrow().experience())
                 .isEqualTo(10);
         assertThat(harvesting.objectsAround(other.id()))
@@ -288,7 +291,7 @@ class InteractiveObjectsTest {
 
         scheduler.runNext();
         assertThat(neighbour.received()).endsWith(
-                new GameNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.REFILLING, true));
+                new MapNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.REFILLING, true));
         assertThat(harvesting.objectsAround(other.id())).isEmpty();
     }
 
@@ -360,7 +363,7 @@ class InteractiveObjectsTest {
     void springsAndCauldronsGiveBackAllLife() {
         lives.setLifeLost(player.id(), 30);
         assertThat(service.use(player.id(), SPRING_CELL, 62)).isEqualTo(new Healed(30));
-        assertThat(connection.received()).contains(new GameNotification.LifeRestored(30));
+        assertThat(connection.received()).contains(new CharacterNotification.LifeRestored(30));
         assertThat(presence.find(player.id()).orElseThrow().character().lifeLost()).isZero();
 
         PlayerCharacter veteran = add("Ancien", 6);
@@ -443,8 +446,8 @@ class InteractiveObjectsTest {
         assertThat(service.use(other.id(), STRENGTH_CELL, 150)).isEqualTo(new Refused(Reason.OBJECT_BUSY));
         scheduler.runNext();
         assertThat(neighbour.received()).containsExactly(
-                new GameNotification.InteractiveObjectChanged(STRENGTH_CELL, InteractiveObjectFrame.STRUCK, false),
-                new GameNotification.InteractiveObjectChanged(STRENGTH_CELL, InteractiveObjectFrame.FULL, true));
+                new MapNotification.InteractiveObjectChanged(STRENGTH_CELL, InteractiveObjectFrame.STRUCK, false),
+                new MapNotification.InteractiveObjectChanged(STRENGTH_CELL, InteractiveObjectFrame.FULL, true));
     }
 
     @Test

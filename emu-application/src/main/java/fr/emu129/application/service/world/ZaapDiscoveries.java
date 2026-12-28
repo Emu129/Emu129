@@ -4,8 +4,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.IntPredicate;
 
-import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.KnownZaapRepository;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.domain.character.CharacterId;
@@ -34,7 +34,7 @@ public final class ZaapDiscoveries {
         }
         known.add(characterId, mapId);
         presence.find(characterId).ifPresent(player ->
-                player.connection().notify(new GameNotification.ZaapDiscovered()));
+                player.connection().notify(new MapNotification.ZaapDiscovered()));
     }
 
     /** Dit d'une carte si le personnage connaît son zaap. */

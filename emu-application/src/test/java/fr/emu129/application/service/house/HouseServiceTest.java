@@ -33,8 +33,11 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.SceneryMaps;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.exchange.BankOpening;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.HouseEvent;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.exchange.HouseChests;
@@ -174,8 +177,8 @@ class HouseServiceTest {
     /** Les nouvelles des maisons reçues depuis la dernière fois. */
     private List<HouseEvent> newsOf(PlayerCharacter character) {
         List<GameNotification> received = connections.get(character).received();
-        List<HouseEvent> news = received.stream().filter(GameNotification.HouseChanged.class::isInstance)
-                .map(notification -> ((GameNotification.HouseChanged) notification).event()).toList();
+        List<HouseEvent> news = received.stream().filter(CharacterNotification.HouseChanged.class::isInstance)
+                .map(notification -> ((CharacterNotification.HouseChanged) notification).event()).toList();
         received.clear();
         return news;
     }
@@ -421,7 +424,7 @@ class HouseServiceTest {
         assertThat(inventories.of(visitor.id()).carried(HAT.id())).isEqualTo(1);
         assertThat(inventories.of(owner.id()).carried(HAT.id())).isZero();
         assertThat(connections.get(owner).received()).as("the owner sees it leave")
-                .anyMatch(GameNotification.BankItemRemoved.class::isInstance);
+                .anyMatch(ExchangeNotification.BankItemRemoved.class::isInstance);
     }
 
     @Test
@@ -527,9 +530,9 @@ class HouseServiceTest {
         service.kickOut(owner.id(), visitor.id().value());
 
         assertThat(mapOf(visitor)).isEqualTo(STREET);
-        assertThat(connections.get(visitor).received()).contains(new GameNotification.ExchangeClosed(false),
-                new GameNotification.TeleportedAway(visitor.id(), maps.findById(STREET).orElseThrow()),
-                new GameNotification.HouseChanged(new HouseEvent.KickedOut("Proprio-compte")));
-        assertThat(connections.get(stranger).received()).noneMatch(GameNotification.TeleportedAway.class::isInstance);
+        assertThat(connections.get(visitor).received()).contains(new ExchangeNotification.ExchangeClosed(false),
+                new MapNotification.TeleportedAway(visitor.id(), maps.findById(STREET).orElseThrow()),
+                new CharacterNotification.HouseChanged(new HouseEvent.KickedOut("Proprio-compte")));
+        assertThat(connections.get(stranger).received()).noneMatch(MapNotification.TeleportedAway.class::isInstance);
     }
 }

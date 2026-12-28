@@ -33,6 +33,7 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.mount.MountUseCase.MoveResult;
 import fr.emu129.application.port.in.mount.MountUseCase.ParkOpening;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
@@ -181,8 +182,8 @@ class GuildParkServiceTest {
 
     private List<MountNotice> news(int index) {
         List<GameNotification> received = connections.get(index).received();
-        List<MountNotice> news = received.stream().filter(GameNotification.MountChanged.class::isInstance)
-                .map(notification -> ((GameNotification.MountChanged) notification).notice()).toList();
+        List<MountNotice> news = received.stream().filter(CharacterNotification.MountChanged.class::isInstance)
+                .map(notification -> ((CharacterNotification.MountChanged) notification).notice()).toList();
         received.clear();
         return news;
     }

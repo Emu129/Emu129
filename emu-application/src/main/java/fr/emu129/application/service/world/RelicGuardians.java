@@ -10,6 +10,7 @@ import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.game.MapPopulations;
@@ -80,7 +81,7 @@ public final class RelicGuardians {
     }
 
     private void show(GameMap map, MonsterGroup group) {
-        GameNotification appeared = new GameNotification.InhabitantsAppeared(List.of(), List.of(group));
+        GameNotification appeared = new MapNotification.InhabitantsAppeared(List.of(), List.of(group));
         presence.playersOn(map.id()).forEach(player -> player.connection().notify(appeared));
     }
 }

@@ -23,7 +23,7 @@ import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
 import fr.emu129.protocol.outgoing.AuctionResponse;
 import fr.emu129.protocol.outgoing.ChatResponse;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.ExchangeResponse;
 
 /** Les messages des hôtels de vente, pour le personnage en jeu. */
 final class AuctionHandler {
@@ -78,7 +78,7 @@ final class AuctionHandler {
         switch (auctions.open(characterId, npcActorId, selling)) {
             case AuctionOpening.Opened opened -> {
                 if (opened.switched()) {
-                    sink.send(new InGameResponse.ExchangeClosed(false));
+                    sink.send(new ExchangeResponse.ExchangeClosed(false));
                 }
                 AuctionHouse house = opened.house();
                 sink.send(new AuctionResponse.Opened(selling,

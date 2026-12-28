@@ -19,9 +19,13 @@ import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.exchange.WorkshopOpening;
 import fr.emu129.application.port.out.BankRepository;
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.application.port.out.JobNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -279,14 +283,14 @@ public final class ExchangeService implements ExchangeUseCase {
             storing.vault().updateKamas(after);
             inventories.setKamas(characterId, carried.get().plus(moved));
         }
-        notify(characterId, new GameNotification.BankKamasChanged(after.amount()));
+        notify(characterId, new ExchangeNotification.BankKamasChanged(after.amount()));
     }
 
     /** Verse des kamas dans le coffre d'un compte, qu'il soit en jeu ou non. */
     void creditBank(AccountId account, long amount) {
         Kamas after = banks.load(account).kamas().plus(amount);
         banks.updateKamas(account, after);
-        notifyViewers(new AccountVault(banks, account), new GameNotification.BankKamasChanged(after.amount()));
+        notifyViewers(new AccountVault(banks, account), new ExchangeNotification.BankKamasChanged(after.amount()));
     }
 
     /** Range des objets dans le coffre d'un compte, qu'il soit en jeu ou non. */
@@ -301,16 +305,16 @@ public final class ExchangeService implements ExchangeUseCase {
         for (InventoryChange change : changes) {
             notifyViewers(vault, switch (change) {
                 case InventoryChange.Created created ->
-                        new GameNotification.BankItemChanged(vault.add(created.draft()));
+                        new ExchangeNotification.BankItemChanged(vault.add(created.draft()));
                 case InventoryChange.QuantityChanged changed -> {
                     vault.updateQuantity(changed.itemId(), changed.quantity());
                     Item stack = before.find(changed.itemId()).orElseThrow();
-                    yield new GameNotification.BankItemChanged(new Item(stack.id(), stack.template(),
+                    yield new ExchangeNotification.BankItemChanged(new Item(stack.id(), stack.template(),
                             changed.quantity(), Optional.empty(), stack.effects()));
                 }
                 case InventoryChange.Deleted deleted -> {
                     vault.delete(deleted.itemId());
-                    yield new GameNotification.BankItemRemoved(deleted.itemId());
+                    yield new ExchangeNotification.BankItemRemoved(deleted.itemId());
                 }
                 case InventoryChange.Moved moved -> throw new IllegalStateException("Nothing is worn in a chest");
                 case InventoryChange.EffectsChanged changed ->
@@ -374,7 +378,7 @@ public final class ExchangeService implements ExchangeUseCase {
             return false;
         }
         activities.put(characterId, new Bartering(npcActorId, barters));
-        notify(characterId, new GameNotification.BarterOpened(npcActorId));
+        notify(characterId, new ExchangeNotification.BarterOpened(npcActorId));
         return true;
     }
 
@@ -389,7 +393,7 @@ public final class ExchangeService implements ExchangeUseCase {
             return;
         }
         table.place(updated);
-        notify(characterId, new GameNotification.TradeItemChanged(true, item, updated.quantityOf(item.id())));
+        notify(characterId, new ExchangeNotification.TradeItemChanged(true, item, updated.quantityOf(item.id())));
         Optional<Item> proposed = table.deal(inventories.of(characterId)).flatMap(deal ->
                 templates.findById(deal.itemTemplateId()).map(template -> new Item(new ItemId(template.id()), template,
                         deal.quantity(), Optional.empty(), template.effects())));
@@ -397,11 +401,11 @@ public final class ExchangeService implements ExchangeUseCase {
             return;
         }
         table.proposed().ifPresent(former -> notify(characterId,
-                new GameNotification.TradeItemChanged(false, former, 0)));
+                new ExchangeNotification.TradeItemChanged(false, former, 0)));
         proposed.ifPresent(offered -> notify(characterId,
-                new GameNotification.TradeItemChanged(false, offered, offered.quantity())));
+                new ExchangeNotification.TradeItemChanged(false, offered, offered.quantity())));
         table.propose(proposed);
-        notify(characterId, new GameNotification.BarterReadinessChanged(table.npcActorId(), proposed.isPresent()));
+        notify(characterId, new ExchangeNotification.BarterReadinessChanged(table.npcActorId(), proposed.isPresent()));
     }
 
     /** Ce qui est posé contre ce que propose le PNJ ; rien ne se passe tant que le compte n'y est pas. */
@@ -414,14 +418,14 @@ public final class ExchangeService implements ExchangeUseCase {
         }
         activities.remove(characterId);
         if (!table.offer().isCoveredBy(inventory, Kamas.ZERO)) {
-            notify(characterId, new GameNotification.ExchangeClosed(false));
+            notify(characterId, new ExchangeNotification.ExchangeClosed(false));
             return;
         }
         atomically(List.of(characterId), () -> {
             handOver(characterId, inventory, table.offer());
             inventories.give(characterId, given.get(), deal.get().quantity(), given.get().roll(random));
         });
-        notify(characterId, new GameNotification.ExchangeClosed(true));
+        notify(characterId, new ExchangeNotification.ExchangeClosed(true));
     }
 
     // ------------------------------------------------------------------ résurrection des familiers
@@ -435,7 +439,7 @@ public final class ExchangeService implements ExchangeUseCase {
         }
         activities.put(characterId, new PetResurrection(Pets.resurrectionPowder(
                 templateNear(player.get(), npcActorId))));
-        notify(characterId, new GameNotification.PetResurrectionOpened(npcActorId));
+        notify(characterId, new ItemNotification.PetResurrectionOpened(npcActorId));
         return true;
     }
 
@@ -452,7 +456,7 @@ public final class ExchangeService implements ExchangeUseCase {
         } else {
             return;
         }
-        notify(characterId, new GameNotification.TradeItemChanged(true, item.get(), 1));
+        notify(characterId, new ExchangeNotification.TradeItemChanged(true, item.get(), 1));
         showRevived(characterId, table, 1);
     }
 
@@ -466,14 +470,14 @@ public final class ExchangeService implements ExchangeUseCase {
         showRevived(characterId, table, 0);
         table.ghost = table.ghost.filter(item -> !item.id().equals(id));
         table.powder = table.powder.filter(item -> !item.id().equals(id));
-        notify(characterId, new GameNotification.TradeItemChanged(true, removed.get(), 0));
+        notify(characterId, new ExchangeNotification.TradeItemChanged(true, removed.get(), 0));
     }
 
     /** Montre, une fois le fantôme et la poudre posés, le familier qu'il redeviendra (ou le retire). */
     private void showRevived(CharacterId characterId, PetResurrection table, int quantity) {
         if (table.powder.isPresent()) {
             table.ghost.flatMap(ghost -> Pets.revived(ghost, templates::findById).map(draft -> draft.withId(ghost.id())))
-                    .ifPresent(pet -> notify(characterId, new GameNotification.TradeItemChanged(false, pet, quantity)));
+                    .ifPresent(pet -> notify(characterId, new ExchangeNotification.TradeItemChanged(false, pet, quantity)));
         }
     }
 
@@ -487,14 +491,14 @@ public final class ExchangeService implements ExchangeUseCase {
         Optional<Item> ghost = inventory.find(table.ghost.get().id());
         Optional<ItemDraft> pet = ghost.flatMap(found -> Pets.revived(found, templates::findById));
         if (pet.isEmpty() || inventory.find(table.powder.get().id()).isEmpty()) {
-            notify(characterId, new GameNotification.ExchangeClosed(false));
+            notify(characterId, new ExchangeNotification.ExchangeClosed(false));
             return;
         }
         List<InventoryChange> changes = new ArrayList<>(inventory.remove(table.powder.get().id(), 1).orElseThrow());
         changes.addAll(inventory.remove(ghost.get().id(), 1).orElseThrow());
         changes.add(new InventoryChange.Created(pet.get()));
         atomically(List.of(characterId), () -> inventories.apply(characterId, inventory, changes));
-        notify(characterId, new GameNotification.ExchangeClosed(true));
+        notify(characterId, new ExchangeNotification.ExchangeClosed(true));
     }
 
     // ------------------------------------------------------------------ chanil
@@ -507,7 +511,7 @@ public final class ExchangeService implements ExchangeUseCase {
             return false;
         }
         activities.put(characterId, new KennelDesk(npcActorId));
-        notify(characterId, new GameNotification.KennelOpened(npcActorId));
+        notify(characterId, new ItemNotification.KennelOpened(npcActorId));
         return true;
     }
 
@@ -517,8 +521,8 @@ public final class ExchangeService implements ExchangeUseCase {
         if (item.isEmpty() || !desk.bring(item.get(), clock.instant(), templates::findById)) {
             return;
         }
-        notify(characterId, new GameNotification.TradeItemChanged(true, item.get(), 1));
-        notify(characterId, new GameNotification.Information("Le gardien du chanil demande "
+        notify(characterId, new ExchangeNotification.TradeItemChanged(true, item.get(), 1));
+        notify(characterId, new ChatNotification.Information("Le gardien du chanil demande "
                 + desk.offer().orElseThrow().price() + " kamas."));
         reviewKennel(characterId, desk);
     }
@@ -529,7 +533,7 @@ public final class ExchangeService implements ExchangeUseCase {
                 showKeeperSide(characterId, desk, false);
             }
             desk.takeBack();
-            notify(characterId, new GameNotification.TradeItemChanged(true, item, 0));
+            notify(characterId, new ExchangeNotification.TradeItemChanged(true, item, 0));
         });
     }
 
@@ -537,7 +541,7 @@ public final class ExchangeService implements ExchangeUseCase {
         long owned = inventories.kamasOf(characterId).map(Kamas::amount).orElse(0L);
         long paid = Math.clamp(amount, 0, owned);
         desk.pay(paid);
-        notify(characterId, new GameNotification.TradeKamasChanged(true, paid));
+        notify(characterId, new ExchangeNotification.TradeKamasChanged(true, paid));
         reviewKennel(characterId, desk);
     }
 
@@ -551,8 +555,8 @@ public final class ExchangeService implements ExchangeUseCase {
     private void showKeeperSide(CharacterId characterId, KennelDesk desk, boolean agreed) {
         Item given = desk.offer().orElseThrow().given().withId(desk.brought().orElseThrow().id());
         desk.agree(agreed);
-        notify(characterId, new GameNotification.TradeItemChanged(false, given, agreed ? 1 : 0));
-        notify(characterId, new GameNotification.BarterReadinessChanged(desk.npcActorId(), agreed));
+        notify(characterId, new ExchangeNotification.TradeItemChanged(false, given, agreed ? 1 : 0));
+        notify(characterId, new ExchangeNotification.BarterReadinessChanged(desk.npcActorId(), agreed));
     }
 
     /** Le familier contre son certificat, ou l'inverse ; le gardien ne prend que ce qu'il a demandé. */
@@ -566,7 +570,7 @@ public final class ExchangeService implements ExchangeUseCase {
         Kamas owned = inventories.kamasOf(characterId).orElse(Kamas.ZERO);
         Optional<List<InventoryChange>> removal = inventory.remove(desk.brought().orElseThrow().id(), 1);
         if (removal.isEmpty() || owned.amount() < offer.price()) {
-            notify(characterId, new GameNotification.ExchangeClosed(false));
+            notify(characterId, new ExchangeNotification.ExchangeClosed(false));
             return;
         }
         List<InventoryChange> changes = new ArrayList<>(removal.get());
@@ -575,7 +579,7 @@ public final class ExchangeService implements ExchangeUseCase {
             inventories.setKamas(characterId, new Kamas(owned.amount() - offer.price()));
             inventories.apply(characterId, inventory, changes);
         });
-        notify(characterId, new GameNotification.ExchangeClosed(true));
+        notify(characterId, new ExchangeNotification.ExchangeClosed(true));
     }
 
     // ------------------------------------------------------------------ ateliers
@@ -616,7 +620,7 @@ public final class ExchangeService implements ExchangeUseCase {
         TradeOffer updated = workshop.ingredients.adding(id, quantity, item.get().quantity());
         if (!updated.equals(workshop.ingredients)) {
             workshop.ingredients = updated;
-            notify(characterId, new GameNotification.TradeItemChanged(true, item.get(), updated.quantityOf(id)));
+            notify(characterId, new ExchangeNotification.TradeItemChanged(true, item.get(), updated.quantityOf(id)));
         }
     }
 
@@ -627,7 +631,7 @@ public final class ExchangeService implements ExchangeUseCase {
             return;
         }
         workshop.ingredients = workshop.ingredients.removing(id, quantity);
-        notify(characterId, new GameNotification.TradeItemChanged(true, item.get(),
+        notify(characterId, new ExchangeNotification.TradeItemChanged(true, item.get(),
                 workshop.ingredients.quantityOf(id)));
     }
 
@@ -649,8 +653,8 @@ public final class ExchangeService implements ExchangeUseCase {
         Workshops.Outcome outcome = crafting.get();
         switch (outcome) {
             case Workshops.Outcome.Crafted crafted -> {
-                notify(characterId, new GameNotification.TradeItemChanged(false, crafted.item(), 1));
-                notify(characterId, new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED,
+                notify(characterId, new ExchangeNotification.TradeItemChanged(false, crafted.item(), 1));
+                notify(characterId, new JobNotification.CraftEnded(JobNotification.CraftResult.CRAFTED,
                         crafted.item().template().id()));
             }
             case Workshops.Outcome.Forged forged -> {
@@ -663,10 +667,10 @@ public final class ExchangeService implements ExchangeUseCase {
                     }
                 });
                 workshop.last = again;
-                notify(characterId, new GameNotification.TradeItemChanged(false, forged.item(), 1));
-                notify(characterId, new GameNotification.ForgemagicApplied(forged.outcome(), forged.lostPower()));
-                notify(characterId, new GameNotification.CraftEnded(forged.outcome() == Forgemagic.Outcome.FAILURE
-                        ? GameNotification.CraftResult.FAILED : GameNotification.CraftResult.CRAFTED,
+                notify(characterId, new ExchangeNotification.TradeItemChanged(false, forged.item(), 1));
+                notify(characterId, new JobNotification.ForgemagicApplied(forged.outcome(), forged.lostPower()));
+                notify(characterId, new JobNotification.CraftEnded(forged.outcome() == Forgemagic.Outcome.FAILURE
+                        ? JobNotification.CraftResult.FAILED : JobNotification.CraftResult.CRAFTED,
                         forged.item().template().id()));
                 if (!repeating) {
                     // L'objet et les runes qui restent sont prêts pour la tentative suivante.
@@ -676,15 +680,15 @@ public final class ExchangeService implements ExchangeUseCase {
             case Workshops.Outcome.Crushed crushed -> {
                 workshop.last = Map.of();
                 crushed.runes().forEach((rune, count) ->
-                        notify(characterId, new GameNotification.TradeItemChanged(false, rune, count)));
+                        notify(characterId, new ExchangeNotification.TradeItemChanged(false, rune, count)));
             }
             case Workshops.Outcome.Failed failed -> notify(characterId,
-                    new GameNotification.CraftEnded(GameNotification.CraftResult.FAILED, failed.templateId()));
+                    new JobNotification.CraftEnded(JobNotification.CraftResult.FAILED, failed.templateId()));
             case Workshops.Outcome.NoRecipe none -> notify(characterId,
-                    new GameNotification.CraftEnded(GameNotification.CraftResult.NO_RECIPE, 0));
+                    new JobNotification.CraftEnded(JobNotification.CraftResult.NO_RECIPE, 0));
             case Workshops.Outcome.MissingIngredients missing -> {
                 if (!repeating) {
-                    notify(characterId, new GameNotification.CraftEnded(GameNotification.CraftResult.NO_RECIPE, 0));
+                    notify(characterId, new JobNotification.CraftEnded(JobNotification.CraftResult.NO_RECIPE, 0));
                 }
             }
         }
@@ -696,7 +700,7 @@ public final class ExchangeService implements ExchangeUseCase {
         if (activities.get(characterId) instanceof Workshop workshop && workshop.loop == null
                 && workshop.skillId != Crushing.SKILL && !workshops.orElseThrow().isForge(workshop.skillId)) {
             workshop.quantity = Math.clamp(quantity, 1, MAX_QUANTITY);
-            notify(characterId, new GameNotification.CraftQuantityChanged(workshop.quantity));
+            notify(characterId, new JobNotification.CraftQuantityChanged(workshop.quantity));
         }
     }
 
@@ -713,7 +717,7 @@ public final class ExchangeService implements ExchangeUseCase {
     @Override
     public synchronized void stopCraft(CharacterId characterId) {
         if (activities.get(characterId) instanceof Workshop workshop && workshop.loop != null) {
-            endLoop(characterId, workshop, GameNotification.CraftLoopEnd.INTERRUPTED);
+            endLoop(characterId, workshop, JobNotification.CraftLoopEnd.INTERRUPTED);
         }
     }
 
@@ -722,14 +726,14 @@ public final class ExchangeService implements ExchangeUseCase {
         CraftLoop loop = workshop.loop;
         Workshops.Outcome outcome = craft(characterId, workshop, true);
         if (outcome instanceof Workshops.Outcome.MissingIngredients) {
-            endLoop(characterId, workshop, GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
+            endLoop(characterId, workshop, JobNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
             return;
         }
-        notify(characterId, new GameNotification.CraftLoopProgressed(loop.next(), loop.total()));
+        notify(characterId, new JobNotification.CraftLoopProgressed(loop.next(), loop.total()));
         if (outcome instanceof Workshops.Outcome.NoRecipe) {
-            endLoop(characterId, workshop, GameNotification.CraftLoopEnd.NO_RECIPE);
+            endLoop(characterId, workshop, JobNotification.CraftLoopEnd.NO_RECIPE);
         } else if (loop.isOver()) {
-            endLoop(characterId, workshop, GameNotification.CraftLoopEnd.DONE);
+            endLoop(characterId, workshop, JobNotification.CraftLoopEnd.DONE);
         } else {
             scheduleNextCraft(characterId, workshop);
         }
@@ -740,12 +744,12 @@ public final class ExchangeService implements ExchangeUseCase {
         CraftLoop loop = workshop.loop;
         Inventory inventory = inventories.of(characterId);
         if (!new TradeOffer(workshop.last, 0).isCoveredBy(inventory, Kamas.ZERO)) {
-            endLoop(characterId, workshop, GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
+            endLoop(characterId, workshop, JobNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
             return;
         }
         workshop.ingredients = new TradeOffer(workshop.last, 0);
         workshop.last.forEach((id, quantity) -> notify(characterId,
-                new GameNotification.TradeItemChanged(true, inventory.find(id).orElseThrow(), quantity)));
+                new ExchangeNotification.TradeItemChanged(true, inventory.find(id).orElseThrow(), quantity)));
         scheduler.schedule(workshops.orElseThrow().isForge(workshop.skillId) ? FORGE_INTERVAL : CRAFT_INTERVAL, () -> {
             synchronized (this) {
                 if (activities.get(characterId) == workshop && workshop.loop == loop
@@ -757,14 +761,14 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Fin de la série : les ingrédients reposés pour la suite reviennent dans le sac, sauf l'objet d'une forge. */
-    private void endLoop(CharacterId characterId, Workshop workshop, GameNotification.CraftLoopEnd end) {
+    private void endLoop(CharacterId characterId, Workshop workshop, JobNotification.CraftLoopEnd end) {
         workshop.loop = null;
         workshop.quantity = 1;
         if (!workshops.orElseThrow().isForge(workshop.skillId)) {
             new LinkedHashMap<>(workshop.ingredients.items()).forEach((id, quantity) ->
                     removeIngredient(characterId, workshop, id.value(), quantity));
         }
-        notify(characterId, new GameNotification.CraftLoopEnded(end));
+        notify(characterId, new JobNotification.CraftLoopEnded(end));
     }
 
     @Override
@@ -793,7 +797,7 @@ public final class ExchangeService implements ExchangeUseCase {
         Trade trade = new Trade(characterId, targetCharacter);
         activities.put(characterId, trade);
         activities.put(targetCharacter, trade);
-        GameNotification requested = new GameNotification.TradeRequested(characterId, targetCharacter);
+        GameNotification requested = new ExchangeNotification.TradeRequested(characterId, targetCharacter);
         notifyBoth(trade, requested);
         return TradeRequest.SENT;
     }
@@ -803,7 +807,7 @@ public final class ExchangeService implements ExchangeUseCase {
         if (activities.get(characterId) instanceof Trade trade && !trade.open
                 && trade.target.equals(characterId)) {
             trade.open = true;
-            notifyBoth(trade, new GameNotification.TradeOpened());
+            notifyBoth(trade, new ExchangeNotification.TradeOpened());
         }
     }
 
@@ -908,8 +912,8 @@ public final class ExchangeService implements ExchangeUseCase {
             long owned = inventories.kamasOf(characterId).map(Kamas::amount).orElse(0L);
             long offered = Math.max(0, Math.min(amount, owned));
             changeOffer(trade, characterId, trade.offerOf(characterId).withKamas(offered));
-            notify(characterId, new GameNotification.TradeKamasChanged(true, offered));
-            notify(trade.partnerOf(characterId), new GameNotification.TradeKamasChanged(false, offered));
+            notify(characterId, new ExchangeNotification.TradeKamasChanged(true, offered));
+            notify(trade.partnerOf(characterId), new ExchangeNotification.TradeKamasChanged(false, offered));
         });
     }
 
@@ -918,7 +922,7 @@ public final class ExchangeService implements ExchangeUseCase {
         if (activities.get(characterId) instanceof Workshop workshop) {
             if (workshop.loop == null && !workshop.ingredients.items().isEmpty()) {
                 if (workshop.quantity > 1) {
-                    notify(characterId, new GameNotification.CraftLoopStarted(workshop.quantity));
+                    notify(characterId, new JobNotification.CraftLoopStarted(workshop.quantity));
                     workshop.loop = new CraftLoop(workshop.quantity);
                     craftOnceMore(characterId, workshop);
                 } else {
@@ -942,7 +946,7 @@ public final class ExchangeService implements ExchangeUseCase {
         openTradeOf(characterId).ifPresent(trade -> {
             boolean ready = !trade.isReady(characterId);
             trade.setReady(characterId, ready);
-            notifyBoth(trade, new GameNotification.TradeReadinessChanged(characterId, ready));
+            notifyBoth(trade, new ExchangeNotification.TradeReadinessChanged(characterId, ready));
             if (trade.initiatorReady && trade.targetReady) {
                 conclude(trade);
             }
@@ -952,11 +956,11 @@ public final class ExchangeService implements ExchangeUseCase {
     @Override
     public synchronized void leave(CharacterId characterId) {
         Activity activity = activities.remove(characterId);
-        notify(characterId, new GameNotification.ExchangeClosed(false));
+        notify(characterId, new ExchangeNotification.ExchangeClosed(false));
         if (activity != null) {
             activity.partner(characterId).ifPresent(partner -> {
                 activities.remove(partner);
-                notify(partner, new GameNotification.ExchangeClosed(false));
+                notify(partner, new ExchangeNotification.ExchangeClosed(false));
             });
         }
     }
@@ -971,14 +975,14 @@ public final class ExchangeService implements ExchangeUseCase {
         for (CharacterId side : List.of(trade.initiator, trade.target)) {
             if (trade.isReady(side)) {
                 trade.setReady(side, false);
-                notifyBoth(trade, new GameNotification.TradeReadinessChanged(side, false));
+                notifyBoth(trade, new ExchangeNotification.TradeReadinessChanged(side, false));
             }
         }
     }
 
     private void showItem(Trade trade, CharacterId owner, Item item, int quantity) {
-        notify(owner, new GameNotification.TradeItemChanged(true, item, quantity));
-        notify(trade.partnerOf(owner), new GameNotification.TradeItemChanged(false, item, quantity));
+        notify(owner, new ExchangeNotification.TradeItemChanged(true, item, quantity));
+        notify(trade.partnerOf(owner), new ExchangeNotification.TradeItemChanged(false, item, quantity));
     }
 
     /**
@@ -995,7 +999,7 @@ public final class ExchangeService implements ExchangeUseCase {
         if (initiatorKamas.isEmpty() || targetKamas.isEmpty()
                 || !trade.initiatorOffer.isCoveredBy(initiatorItems, initiatorKamas.get())
                 || !trade.targetOffer.isCoveredBy(targetItems, targetKamas.get())) {
-            notifyBoth(trade, new GameNotification.ExchangeClosed(false));
+            notifyBoth(trade, new ExchangeNotification.ExchangeClosed(false));
             return;
         }
         boolean concluded = false;
@@ -1013,7 +1017,7 @@ public final class ExchangeService implements ExchangeUseCase {
             });
             concluded = true;
         } finally {
-            notifyBoth(trade, new GameNotification.ExchangeClosed(concluded));
+            notifyBoth(trade, new ExchangeNotification.ExchangeClosed(concluded));
         }
     }
 

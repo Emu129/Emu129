@@ -18,6 +18,7 @@ import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.HouseRepository;
 import fr.emu129.application.port.out.LaidObjectRepository;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -97,7 +98,7 @@ public final class GroundItemsService implements DropItemsUseCase {
         inventories.apply(characterId, inventory, inventory.remove(item.id(), quantity).orElseThrow());
         int mapId = player.mapId();
         ground.computeIfAbsent(mapId, id -> new TreeMap<>()).put(dropped.cellId(), dropped);
-        tellMap(mapId, new GameNotification.GroundItemsShown(List.of(dropped)));
+        tellMap(mapId, new MapNotification.GroundItemsShown(List.of(dropped)));
         scheduler.schedule(houses.findByRoom(mapId).isPresent() ? LIFETIME_IN_HOUSE : LIFETIME,
                 () -> expire(mapId, dropped));
         return new InventoryResult.Done();
@@ -147,7 +148,7 @@ public final class GroundItemsService implements DropItemsUseCase {
             cells.remove(item.cellId());
             return cells.isEmpty() ? null : cells;
         });
-        tellMap(mapId, new GameNotification.GroundItemGone(item.cellId()));
+        tellMap(mapId, new MapNotification.GroundItemGone(item.cellId()));
     }
 
     /** En jeu, vivant et hors combat. */

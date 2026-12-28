@@ -7,8 +7,9 @@ import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.alignment.Sanction;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.network.transport.MessageSink;
+import fr.emu129.protocol.outgoing.CharacterResponse;
 import fr.emu129.protocol.outgoing.ChatResponse;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.MapResponse;
 
 /** Ailes d'alignement du joueur, et services que son déshonneur lui ferme. */
 final class AllegianceHandler {
@@ -30,20 +31,20 @@ final class AllegianceHandler {
 
     /** Sa place dans son camp, que le client oublie à chaque sélection du personnage. */
     void sendSpecialization() {
-        sink.send(new InGameResponse.Alignment(wings.of(characterId).specialization()));
+        sink.send(new CharacterResponse.Alignment(wings.of(characterId).specialization()));
     }
 
     /** Le client demande ce que ranger ses ailes coûterait, et pose la question au joueur. */
     void tellWingsLoss() {
         Allegiance allegiance = wings.of(characterId);
         if (allegiance.wingsShown()) {
-            sink.send(new InGameResponse.WingsLoss(allegiance.wingsLoss()));
+            sink.send(new CharacterResponse.WingsLoss(allegiance.wingsLoss()));
         }
     }
 
     void showWings(boolean shown) {
         if (!wings.showWings(characterId, shown)) {
-            sink.send(new InGameResponse.ActionRefused());
+            sink.send(new MapResponse.ActionRefused());
         }
     }
 

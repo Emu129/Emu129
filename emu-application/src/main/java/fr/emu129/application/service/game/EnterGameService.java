@@ -11,6 +11,7 @@ import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.IntroductionRepository;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PlayerConnection;
@@ -121,7 +122,7 @@ public final class EnterGameService implements EnterGameUseCase {
         OnlinePlayer player = new OnlinePlayer(character, Orientation.DEFAULT, connection, Optional.empty(), gameMaster,
                 inventory.accessories(), false, mount, looks.apply(character.id()),
                 titleOf.apply(character.id()), guildOf.apply(character.id()));
-        GameNotification appeared = new GameNotification.PlayerAppeared(player.toActor());
+        GameNotification appeared = new MapNotification.PlayerAppeared(player.toActor());
         presence.playersOn(map.id()).stream()
                 .filter(other -> !other.character().id().equals(character.id()))
                 .forEach(other -> other.connection().notify(appeared));

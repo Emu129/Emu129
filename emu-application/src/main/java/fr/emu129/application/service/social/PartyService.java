@@ -11,6 +11,7 @@ import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
@@ -58,7 +59,7 @@ public final class PartyService implements PartyUseCase {
             return Invitation.FULL;
         }
         invitations.put(invitedId, inviterId);
-        GameNotification invitation = new GameNotification.PartyInvited(inviter.get().character().name().value(),
+        GameNotification invitation = new PartyNotification.PartyInvited(inviter.get().character().name().value(),
                 invited.get().character().name().value());
         inviter.get().connection().notify(invitation);
         invited.get().connection().notify(invitation);
@@ -76,16 +77,16 @@ public final class PartyService implements PartyUseCase {
         if (inviterId == null) {
             return;
         }
-        notify(inviterId, new GameNotification.PartyInvitationClosed());
+        notify(inviterId, new PartyNotification.PartyInvitationClosed());
         Optional<OnlinePlayer> inviter = presence.find(inviterId);
         Optional<OnlinePlayer> invited = presence.find(invitedId);
         if (inviter.isEmpty() || invited.isEmpty() || parties.containsKey(invitedId)) {
-            notify(invitedId, new GameNotification.PartyInvitationClosed());
+            notify(invitedId, new PartyNotification.PartyInvitationClosed());
             return;
         }
         Party current = parties.get(inviterId);
         if (current != null && current.isFull()) {
-            notify(invitedId, new GameNotification.PartyInvitationClosed());
+            notify(invitedId, new PartyNotification.PartyInvitationClosed());
             return;
         }
         Party party = current == null ? Party.formedBy(inviterId, invitedId) : current.with(invitedId);
@@ -94,7 +95,7 @@ public final class PartyService implements PartyUseCase {
             // Celui qui invite n'avait pas de groupe : il le découvre en même temps que l'invité.
             join(inviterId, party);
         } else {
-            GameNotification joined = new GameNotification.PartyMemberJoined(member(invited.get()));
+            GameNotification joined = new PartyNotification.PartyMemberJoined(member(invited.get()));
             current.members().forEach(member -> notify(member, joined));
         }
         join(invitedId, party);
@@ -103,17 +104,17 @@ public final class PartyService implements PartyUseCase {
     private void join(CharacterId id, Party party) {
         String leaderName = presence.find(party.leader()).map(leader -> leader.character().name().value())
                 .orElse("");
-        List<GameNotification.PartyMember> members = party.members().stream()
+        List<PartyNotification.PartyMember> members = party.members().stream()
                 .flatMap(member -> presence.find(member).stream())
                 .map(this::member)
                 .toList();
-        notify(id, new GameNotification.PartyJoined(leaderName, party.leader().value(), members));
+        notify(id, new PartyNotification.PartyJoined(leaderName, party.leader().value(), members));
     }
 
-    private GameNotification.PartyMember member(OnlinePlayer player) {
+    private PartyNotification.PartyMember member(OnlinePlayer player) {
         Characteristics stats = inventories.sheetOf(player.character(), inventories.of(player.character().id()))
                 .characteristics();
-        return new GameNotification.PartyMember(player.character(), player.accessories(), stats.life(),
+        return new PartyNotification.PartyMember(player.character(), player.accessories(), stats.life(),
                 stats.maxLife(), stats.initiative(), stats.prospection());
     }
 
@@ -133,8 +134,8 @@ public final class PartyService implements PartyUseCase {
             inviterId = characterId;
             invitedId = cancelled.get();
         }
-        notify(inviterId, new GameNotification.PartyInvitationClosed());
-        notify(invitedId, new GameNotification.PartyInvitationClosed());
+        notify(inviterId, new PartyNotification.PartyInvitationClosed());
+        notify(invitedId, new PartyNotification.PartyInvitationClosed());
     }
 
     @Override
@@ -165,7 +166,7 @@ public final class PartyService implements PartyUseCase {
         }
         Party next = party.ledBy(memberId);
         next.members().forEach(member -> parties.put(member, next));
-        tellEveryone(next, new GameNotification.PartyLeaderChanged(memberId.value()));
+        tellEveryone(next, new PartyNotification.PartyLeaderChanged(memberId.value()));
         return true;
     }
 
@@ -179,10 +180,10 @@ public final class PartyService implements PartyUseCase {
         }
         if (following) {
             followed.put(characterId, followedId);
-            notify(characterId, new GameNotification.PartyMemberFollowed(OptionalLong.of(followedId.value()),
+            notify(characterId, new PartyNotification.PartyMemberFollowed(OptionalLong.of(followedId.value()),
                     positionOf(followedId)));
         } else if (followed.remove(characterId, followedId)) {
-            notify(characterId, new GameNotification.PartyMemberFollowed(OptionalLong.empty(), Optional.empty()));
+            notify(characterId, new PartyNotification.PartyMemberFollowed(OptionalLong.empty(), Optional.empty()));
         }
     }
 
@@ -200,10 +201,10 @@ public final class PartyService implements PartyUseCase {
         if (party == null) {
             return;
         }
-        notify(characterId, new GameNotification.PartyLocated(party.members().stream()
+        notify(characterId, new PartyNotification.PartyLocated(party.members().stream()
                 .flatMap(member -> presence.find(member).stream())
                 .flatMap(member -> positionOf(member.character().id()).stream()
-                        .map(position -> new GameNotification.MemberLocation(member.character().id().value(),
+                        .map(position -> new PartyNotification.MemberLocation(member.character().id().value(),
                                 member.character().name().value(), member.mapId(), position)))
                 .toList()));
     }
@@ -211,7 +212,7 @@ public final class PartyService implements PartyUseCase {
     @Override
     public synchronized void arrived(CharacterId characterId) {
         if (followed.containsValue(characterId)) {
-            positionOf(characterId).map(GameNotification.FollowedMemberMoved::new).ifPresent(moved ->
+            positionOf(characterId).map(PartyNotification.FollowedMemberMoved::new).ifPresent(moved ->
                     followed.forEach((follower, target) -> {
                         if (target.equals(characterId)) {
                             notify(follower, moved);
@@ -229,7 +230,7 @@ public final class PartyService implements PartyUseCase {
         Party party = parties.get(characterId);
         if (party != null) {
             presence.find(characterId).ifPresent(player ->
-                    tellEveryone(party, new GameNotification.PartyMemberChanged(member(player))));
+                    tellEveryone(party, new PartyNotification.PartyMemberChanged(member(player))));
         }
     }
 
@@ -245,23 +246,23 @@ public final class PartyService implements PartyUseCase {
         // Le client oublie de lui-même un membre parti ou un groupe quitté.
         followed.remove(leaving);
         followed.values().removeIf(leaving::equals);
-        notify(leaving, new GameNotification.PartyLeft(kickerId));
+        notify(leaving, new PartyNotification.PartyLeft(kickerId));
         Optional<Party> remaining = party.without(leaving);
         if (remaining.isEmpty()) {
             // Plus qu'un joueur : le groupe est dissous.
             party.members().stream().filter(member -> !member.equals(leaving)).forEach(last -> {
                 parties.remove(last);
                 followed.remove(last);
-                notify(last, new GameNotification.PartyLeft(OptionalLong.empty()));
+                notify(last, new PartyNotification.PartyLeft(OptionalLong.empty()));
             });
             return;
         }
         Party next = remaining.get();
         next.members().forEach(member -> parties.put(member, next));
-        GameNotification left = new GameNotification.PartyMemberLeft(leaving.value());
+        GameNotification left = new PartyNotification.PartyMemberLeft(leaving.value());
         tellEveryone(next, left);
         if (!next.leader().equals(party.leader())) {
-            tellEveryone(next, new GameNotification.PartyLeaderChanged(next.leader().value()));
+            tellEveryone(next, new PartyNotification.PartyLeaderChanged(next.leader().value()));
         }
     }
 

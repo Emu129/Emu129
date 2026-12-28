@@ -6,11 +6,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.ToIntFunction;
 
-import fr.emu129.application.port.in.guild.GuildMemberSheet;
 import fr.emu129.application.port.in.guild.GuildMemberSheet.Presence;
+import fr.emu129.application.port.in.guild.GuildMemberSheet;
+import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GuildEvent;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
@@ -62,7 +64,7 @@ final class GuildRoster {
 
     void tell(CharacterId id, GuildEvent event) {
         presence.find(id).ifPresent(player ->
-                player.connection().notify(new GameNotification.GuildChanged(event)));
+                player.connection().notify(new AllegianceNotification.GuildChanged(event)));
     }
 
     /** Tous les membres en jeu l'apprennent. */
@@ -77,7 +79,7 @@ final class GuildRoster {
         presence.find(id).map(player -> player.inGuild(guild)).ifPresent(player -> {
             presence.place(player);
             if (!player.fighting()) {
-                GameNotification redrawn = new GameNotification.PlayerRedrawn(player.toActor());
+                GameNotification redrawn = new MapNotification.PlayerRedrawn(player.toActor());
                 presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(redrawn));
             }
         });

@@ -34,7 +34,7 @@ import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.item.InventoryResult;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
@@ -171,12 +171,12 @@ class LifeAndCombatDataTest {
         assertThat(life()).isEqualTo(14);
 
         express.useEmote(admin.id(), 1);
-        assertThat(connection.received()).contains(new GameNotification.LifeRegenerationChanged(1000));
+        assertThat(connection.received()).contains(new CharacterNotification.LifeRegenerationChanged(1000));
         clock.advance(Duration.ofSeconds(10));
         assertThat(life()).isEqualTo(24);
 
         express.useEmote(admin.id(), 1);
-        assertThat(connection.received()).contains(new GameNotification.LifeRegenerationChanged(2000));
+        assertThat(connection.received()).contains(new CharacterNotification.LifeRegenerationChanged(2000));
         clock.advance(Duration.ofMinutes(10));
         assertThat(life()).isEqualTo(MAX_LIFE);
     }
@@ -277,7 +277,7 @@ class LifeAndCombatDataTest {
         assertThat(life()).isEqualTo(30);
         assertThat(inventoryRepository.load(admin.id()).items()).singleElement()
                 .extracting(Item::quantity).isEqualTo(1);
-        assertThat(connection.received()).contains(new GameNotification.LifeRestored(10));
+        assertThat(connection.received()).contains(new CharacterNotification.LifeRestored(10));
     }
 
     @Test

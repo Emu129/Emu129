@@ -25,7 +25,9 @@ import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.in.game.RollDiceResult;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
@@ -142,7 +144,7 @@ class GameServicesTest {
         enterGame.enterGame(character(3, "Ailleurs", OTHER_MAP_ID), elsewhere);
         enterGame.enterGame(secondCharacter, second);
 
-        assertThat(first.received()).containsExactly(new GameNotification.PlayerAppeared(
+        assertThat(first.received()).containsExactly(new MapNotification.PlayerAppeared(
                 new MapActor(secondCharacter, Orientation.DEFAULT)));
         assertThat(second.received()).isEmpty();
         assertThat(elsewhere.received()).isEmpty();
@@ -153,7 +155,7 @@ class GameServicesTest {
         leaveGame.leaveGame(secondCharacter.id());
 
         assertThat(first.received()).last()
-                .isEqualTo(new GameNotification.PlayerDisappeared(secondCharacter.id()));
+                .isEqualTo(new MapNotification.PlayerDisappeared(secondCharacter.id()));
         assertThat(events.published()).last().isEqualTo(new PlayerLeftMap(secondCharacter, MAP_ID));
         assertThat(describeMap.describeMapOf(firstCharacter.id()).players()).hasSize(1);
     }
@@ -191,7 +193,7 @@ class GameServicesTest {
                 "Salut <b>tout</b> le monde", ""));
 
         assertThat(result).isEqualTo(new SpeakResult.Sent(2));
-        GameNotification expected = new GameNotification.ChatMessageReceived(ChatChannel.MAP, speakerCharacter,
+        GameNotification expected = new ChatNotification.ChatMessageReceived(ChatChannel.MAP, speakerCharacter,
                 new ChatText("Salut btout/b le monde"), "");
         assertThat(speaker.received()).containsExactly(expected);
         assertThat(listener.received()).last().isEqualTo(expected);
@@ -209,7 +211,7 @@ class GameServicesTest {
 
         speak.speak(new SpeakCommand(wearer.id(), ChatChannel.MAP, words, ""));
 
-        assertThat(listener.received()).last().isEqualTo(new GameNotification.ChatMessageReceived(ChatChannel.MAP,
+        assertThat(listener.received()).last().isEqualTo(new ChatNotification.ChatMessageReceived(ChatChannel.MAP,
                 wearer, new ChatText(words), ""));
     }
 
@@ -243,7 +245,7 @@ class GameServicesTest {
 
         assertThat(speak.speak(new SpeakCommand(speakerCharacter.id(), ChatChannel.TRADE, "Vends bouftou", "")))
                 .isEqualTo(new SpeakResult.Sent(2));
-        assertThat(elsewhere.received()).last().isEqualTo(new GameNotification.ChatMessageReceived(
+        assertThat(elsewhere.received()).last().isEqualTo(new ChatNotification.ChatMessageReceived(
                 ChatChannel.TRADE, speakerCharacter, new ChatText("Vends bouftou"), ""));
     }
 
@@ -260,7 +262,7 @@ class GameServicesTest {
         SpeakResult result = speak.speak(SpeakCommand.whisper(speakerCharacter.id(), "discret", "psst", ""));
 
         assertThat(result).isEqualTo(new SpeakResult.Whispered(recipientCharacter, new ChatText("psst"), ""));
-        assertThat(recipient.received()).last().isEqualTo(new GameNotification.ChatMessageReceived(
+        assertThat(recipient.received()).last().isEqualTo(new ChatNotification.ChatMessageReceived(
                 ChatChannel.PRIVATE, speakerCharacter, new ChatText("psst"), ""));
         assertThat(speaker.received()).isEmpty();
         assertThat(speak.speak(SpeakCommand.whisper(speakerCharacter.id(), "Absent", "psst", "")))
@@ -306,7 +308,7 @@ class GameServicesTest {
 
         assertThat(speak.speak(new SpeakCommand(speakerCharacter.id(), ChatChannel.TEAM, "à gauche", "")))
                 .isEqualTo(new SpeakResult.Sent(2));
-        assertThat(teammate.received()).last().isEqualTo(new GameNotification.ChatMessageReceived(
+        assertThat(teammate.received()).last().isEqualTo(new ChatNotification.ChatMessageReceived(
                 ChatChannel.TEAM, speakerCharacter, new ChatText("à gauche"), ""));
         assertThat(opponent.received()).isEmpty();
         assertThat(speak.speak(new SpeakCommand(opponentCharacter.id(), ChatChannel.TEAM, "seul", "")))
@@ -327,7 +329,7 @@ class GameServicesTest {
         assertThat(result).isInstanceOfSatisfying(RollDiceResult.Rolled.class, rolled -> {
             assertThat(rolled.total()).isBetween(2, 12);
             assertThat(neighbour.received()).last().isEqualTo(
-                    new GameNotification.DiceRolled(ChatChannel.MAP, roller, new Dice(2, 6), rolled.total()));
+                    new ChatNotification.DiceRolled(ChatChannel.MAP, roller, new Dice(2, 6), rolled.total()));
         });
         clock.advance(Duration.ofSeconds(1));
         assertThat(dice.rollDice(roller.id(), ChatChannel.MAP, 1, 6))

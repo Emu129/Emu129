@@ -11,12 +11,16 @@ import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.hunt.HuntUseCase;
+import fr.emu129.application.port.out.AllegianceNotification;
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.HuntRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Progressions;
@@ -92,7 +96,7 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
     @Override
     public synchronized void enterGame(CharacterId characterId) {
         current(characterId).ifPresent(hunt -> tell(characterId,
-                new GameNotification.HuntTargetChanged(Optional.of(hunt.targetId()))));
+                new AllegianceNotification.HuntTargetChanged(Optional.of(hunt.targetId()))));
     }
 
     @Override
@@ -260,7 +264,7 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
         templates.findById(ORDER_TEMPLATE).ifPresent(order ->
                 inventories.give(id, order, ORDERS_PER_CONTRACT, markOf(target)));
         CONTRACT_PAPERS.forEach(paper -> gifts.giveItem(id, paper, 1, false));
-        tell(id, new GameNotification.HuntTargetChanged(Optional.of(target.character().id())));
+        tell(id, new AllegianceNotification.HuntTargetChanged(Optional.of(target.character().id())));
         inform(id, "Votre cible est " + nameOf(target) + ", niveau " + target.character().level().value()
                 + ". Vos ordres d'exécution vous indiquent où la trouver.");
         pointTo(id, target);
@@ -271,8 +275,8 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
         hunts.save(hunt.ended(outcome));
         takeAll(hunt.hunterId(), ORDER_TEMPLATE);
         CONTRACT_PAPERS.forEach(paper -> takeAll(hunt.hunterId(), paper));
-        tell(hunt.hunterId(), new GameNotification.HuntTargetChanged(Optional.empty()));
-        tell(hunt.hunterId(), new GameNotification.CompassCleared());
+        tell(hunt.hunterId(), new AllegianceNotification.HuntTargetChanged(Optional.empty()));
+        tell(hunt.hunterId(), new PartyNotification.CompassCleared());
     }
 
     private void takeAll(CharacterId id, int templateId) {
@@ -301,7 +305,7 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
                 rewards.merge(hunted, pay(hunted, HuntRules.targetExperience(levelOf(hunted)), 0,
                         HuntRules.TARGET_PEVETONS), HuntService::sum);
                 progressions.find(loser).ifPresent(hunter -> tell(hunted,
-                        new GameNotification.HunterSurvived(hunter.name().value())));
+                        new FightNotification.HunterSurvived(hunter.name().value())));
             });
         }
         return Map.copyOf(rewards);
@@ -349,7 +353,7 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
         CharacterId id = user.character().id();
         Optional<OnlinePlayer> target = presence.findByName(name);
         if (target.isEmpty() || mapOf(target.get()).isEmpty()) {
-            tell(id, new GameNotification.HuntTargetNotFound());
+            tell(id, new AllegianceNotification.HuntTargetNotFound());
             return false;
         }
         consume.run();
@@ -365,7 +369,7 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
     /** Montre sur sa boussole, et dans le tchat, où se trouve cette cible. */
     private void pointTo(CharacterId id, OnlinePlayer target) {
         mapOf(target).ifPresent(map -> {
-            tell(id, new GameNotification.CompassPointed(map.coordinates()));
+            tell(id, new PartyNotification.CompassPointed(map.coordinates()));
             inform(id, nameOf(target) + " se trouve en [" + map.coordinates().x() + ", " + map.coordinates().y()
                     + "].");
         });
@@ -379,7 +383,7 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
 
     private void tellStatus(CharacterId id, HuntSearchStatus before, HuntSearchStatus after) {
         Optional<Hunt.Outcome> last = hunts.findByHunter(id).stream().map(Hunt::outcome).findFirst();
-        tell(id, new GameNotification.HuntSearchChanged(before, after, last));
+        tell(id, new AllegianceNotification.HuntSearchChanged(before, after, last));
     }
 
     private static String nameOf(OnlinePlayer player) {
@@ -387,7 +391,7 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
     }
 
     private void inform(CharacterId id, String text) {
-        tell(id, new GameNotification.Information(text));
+        tell(id, new ChatNotification.Information(text));
     }
 
     private void tell(CharacterId id, GameNotification notification) {

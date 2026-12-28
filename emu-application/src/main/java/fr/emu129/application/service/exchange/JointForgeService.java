@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import fr.emu129.application.port.in.exchange.JointForgeUseCase;
 import fr.emu129.application.port.out.FightScheduler;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.JobNotification;
 import fr.emu129.application.port.out.JointCraftEvent;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
@@ -95,7 +95,7 @@ public final class JointForgeService implements JointForgeUseCase {
             (locked ? forgeOfClient(characterId) : forgeOf(characterId))
                     .filter(forge -> forge.bench().isLocked() != locked).ifPresent(forge -> {
                         if (forge.craft().loop() != null) {
-                            endLoop(forge, GameNotification.CraftLoopEnd.INTERRUPTED);
+                            endLoop(forge, JobNotification.CraftLoopEnd.INTERRUPTED);
                         }
                         forge.bench().setLocked(locked);
                         show(forge);
@@ -153,13 +153,13 @@ public final class JointForgeService implements JointForgeUseCase {
             Optional<Forge> found = forgeOfCrafter(characterId);
             if (!started) {
                 found.filter(forge -> forge.craft().loop() != null)
-                        .ifPresent(forge -> endLoop(forge, GameNotification.CraftLoopEnd.INTERRUPTED));
+                        .ifPresent(forge -> endLoop(forge, JobNotification.CraftLoopEnd.INTERRUPTED));
                 return;
             }
             found.filter(Forge::isWorkable).filter(forge -> forge.bench().isReady()).ifPresent(forge -> {
                 CraftLoop loop = new CraftLoop(forge.bench().runes());
                 forge.craft().setLoop(loop);
-                room.notifyBoth(forge.craft(), new GameNotification.CraftLoopStarted(loop.total()));
+                room.notifyBoth(forge.craft(), new JobNotification.CraftLoopStarted(loop.total()));
                 forgeOnceMore(forge);
             });
         }
@@ -171,13 +171,13 @@ public final class JointForgeService implements JointForgeUseCase {
         CraftLoop loop = craft.loop();
         Workshops.Outcome outcome = forge(forge);
         if (!(outcome instanceof Workshops.Outcome.Forged)) {
-            endLoop(forge, outcome instanceof Workshops.Outcome.NoRecipe ? GameNotification.CraftLoopEnd.NO_RECIPE
-                    : GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
+            endLoop(forge, outcome instanceof Workshops.Outcome.NoRecipe ? JobNotification.CraftLoopEnd.NO_RECIPE
+                    : JobNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
             return;
         }
-        room.notifyBoth(craft, new GameNotification.CraftLoopProgressed(loop.next(), loop.total()));
+        room.notifyBoth(craft, new JobNotification.CraftLoopProgressed(loop.next(), loop.total()));
         if (loop.isOver()) {
-            endLoop(forge, GameNotification.CraftLoopEnd.DONE);
+            endLoop(forge, JobNotification.CraftLoopEnd.DONE);
             return;
         }
         scheduler.schedule(ExchangeService.FORGE_INTERVAL, () -> {
@@ -189,9 +189,9 @@ public final class JointForgeService implements JointForgeUseCase {
         });
     }
 
-    private void endLoop(Forge forge, GameNotification.CraftLoopEnd end) {
+    private void endLoop(Forge forge, JobNotification.CraftLoopEnd end) {
         forge.craft().setLoop(null);
-        room.notifyBoth(forge.craft(), new GameNotification.CraftLoopEnded(end));
+        room.notifyBoth(forge.craft(), new JobNotification.CraftLoopEnded(end));
     }
 
     /** Une tentative et le paiement ont lieu ensemble, ou pas du tout. */

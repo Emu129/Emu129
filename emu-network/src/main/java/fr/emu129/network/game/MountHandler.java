@@ -19,7 +19,9 @@ import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.CharacterResponse;
+import fr.emu129.protocol.outgoing.ExchangeResponse;
+import fr.emu129.protocol.outgoing.MapResponse;
 import fr.emu129.protocol.outgoing.MountResponse;
 import fr.emu129.protocol.outgoing.ParkMountView;
 
@@ -52,7 +54,7 @@ final class MountHandler {
                 sink.send(new MountResponse.RidingChanged(true));
             }
         });
-        sink.send(new InGameResponse.MountExperienceShare(status.share().percent()));
+        sink.send(new CharacterResponse.MountExperienceShare(status.share().percent()));
     }
 
     /** Les dragodindes en liberté dans l'enclos de la carte, à décrire avec ses autres occupants. */
@@ -84,7 +86,7 @@ final class MountHandler {
     /** Un objet déposé sur la dragodinde équipée la nourrit. */
     void feed(GameRequest.ItemMove move) {
         if (!mounts.feedEquipped(characterId, move.itemId(), move.quantity())) {
-            sink.send(new InGameResponse.Acknowledged());
+            sink.send(new MapResponse.Acknowledged());
         }
     }
 
@@ -103,7 +105,7 @@ final class MountHandler {
             }
             case MountUseCase.ParkOpening.Refused refused -> {
                 LOGGER.debug("Mount park refused to {}: {}", characterId.value(), refused.reason());
-                sink.send(new InGameResponse.ExchangeClosed(false));
+                sink.send(new ExchangeResponse.ExchangeClosed(false));
             }
         }
     }
@@ -121,7 +123,7 @@ final class MountHandler {
         Optional<MountBag> opened = bags.open(characterId);
         opened.ifPresent(bag -> {
             sink.send(new MountResponse.BagOpened());
-            sink.send(new InGameResponse.StorageContent(
+            sink.send(new ExchangeResponse.StorageContent(
                     bag.items().items().stream().map(InGameMapper::toItem).toList(), 0));
             sink.send(new MountResponse.LoadChanged(bag.usedPods(), bag.maxPods()));
         });
@@ -210,7 +212,7 @@ final class MountHandler {
     private void report(GameRequest.MountRequest request, boolean accepted) {
         if (!accepted) {
             LOGGER.debug("Mount request of {} refused: {}", characterId.value(), request);
-            sink.send(new InGameResponse.Acknowledged());
+            sink.send(new MapResponse.Acknowledged());
         }
     }
 }

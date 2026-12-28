@@ -3,6 +3,7 @@ package fr.emu129.application.service.character;
 import java.util.Objects;
 import java.util.Optional;
 
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -56,16 +57,16 @@ public final class Defeats {
         Energy before = loser.get().energy();
         Energy after = before.afterDefeat(loser.get().level(), extraEnergy);
         energies.change(id, after);
-        tell(id, new GameNotification.EnergyLost(before.points() - after.points()));
+        tell(id, new CharacterNotification.EnergyLost(before.points() - after.points()));
         if (after.isLow()) {
-            tell(id, new GameNotification.EnergyLow(after.points()));
+            tell(id, new CharacterNotification.EnergyLow(after.points()));
         }
         MapPosition fallen = loser.get().position();
         if (after.isAlive()) {
             return savePoints.sendBack(id);
         }
         if (dungeons.filter(all -> all.isRoom(fallen.mapId())).isPresent()) {
-            tell(id, new GameNotification.TombForbidden());
+            tell(id, new CharacterNotification.TombForbidden());
             return savePoints.sendBack(id);
         }
         characters.updatePosition(id, fallen);

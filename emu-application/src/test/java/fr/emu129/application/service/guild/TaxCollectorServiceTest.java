@@ -30,15 +30,19 @@ import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.guild.TaxCollectorGoods;
 import fr.emu129.application.port.in.guild.TaxCollectorSheet;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Attack;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Defence;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Hiring;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase.Removal;
-import fr.emu129.application.port.in.fight.FightUseCase;
+import fr.emu129.application.port.out.AllegianceNotification;
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GuildEvent;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Energies;
@@ -215,8 +219,8 @@ class TaxCollectorServiceTest {
     }
 
     private <T extends GuildEvent> List<T> events(int index, Class<T> type) {
-        return received(index, GameNotification.GuildChanged.class).stream()
-                .map(GameNotification.GuildChanged::event).filter(type::isInstance).map(type::cast).toList();
+        return received(index, AllegianceNotification.GuildChanged.class).stream()
+                .map(AllegianceNotification.GuildChanged::event).filter(type::isInstance).map(type::cast).toList();
     }
 
     private TaxCollector hire() {
@@ -255,7 +259,7 @@ class TaxCollectorServiceTest {
         TaxCollector hired = repository.onMap(FIELD).orElseThrow();
         assertThat(kamas(LEADER)).isEqualTo(PURSE - Guild.hireCostAt(LEVEL));
         assertThat(hired.position()).isEqualTo(new MapPosition(FIELD, 100));
-        assertThat(received(STRANGER, GameNotification.TaxCollectorAppeared.class)).singleElement()
+        assertThat(received(STRANGER, AllegianceNotification.TaxCollectorAppeared.class)).singleElement()
                 .satisfies(shown -> assertThat(shown.level()).isEqualTo(LEVEL));
         assertThat(events(MEMBER, GuildEvent.TaxCollectorMoved.class)).singleElement()
                 .satisfies(moved -> assertThat(moved.memberName()).isEqualTo("Meneur"));
@@ -291,8 +295,8 @@ class TaxCollectorServiceTest {
         TaxCollector hired = hire();
         assertThat(collectors.remove(id(LEADER), hired.id().actorId())).isEqualTo(Removal.REMOVED);
 
-        assertThat(received(STRANGER, GameNotification.InhabitantRemoved.class))
-                .containsExactly(new GameNotification.InhabitantRemoved(hired.id().actorId()));
+        assertThat(received(STRANGER, MapNotification.InhabitantRemoved.class))
+                .containsExactly(new MapNotification.InhabitantRemoved(hired.id().actorId()));
         assertThat(collectors.hire(id(LEADER)).outcome()).isEqualTo(Hiring.Outcome.RESTING);
         clock.advance(Duration.ofMinutes(10L * LEVEL).plusSeconds(1));
         assertThat(collectors.hire(id(LEADER)).outcome()).isEqualTo(Hiring.Outcome.HIRED);
@@ -320,7 +324,7 @@ class TaxCollectorServiceTest {
         guildService.dismiss(id(LEADER), "Meneur");
 
         assertThat(repository.onMap(FIELD)).isEmpty();
-        assertThat(received(STRANGER, GameNotification.InhabitantRemoved.class)).hasSize(1);
+        assertThat(received(STRANGER, MapNotification.InhabitantRemoved.class)).hasSize(1);
     }
 
     // ------------------------------------------------------------------ récolter
@@ -339,8 +343,8 @@ class TaxCollectorServiceTest {
         TaxCollector hired = hire();
         winAgainstALarva(STRANGER);
 
-        GameNotification.FightEnded ended = received(STRANGER, GameNotification.FightEnded.class).getFirst();
-        GameNotification.FightResult harvest = ended.harvest().orElseThrow();
+        FightNotification.FightEnded ended = received(STRANGER, FightNotification.FightEnded.class).getFirst();
+        FightNotification.FightResult harvest = ended.harvest().orElseThrow();
         assertThat(harvest.fighter().id()).isEqualTo(hired.id().actorId());
         assertThat(harvest.reward().kamas()).isEqualTo(10);
         assertThat(harvest.reward().items()).isEqualTo(Map.of(500, 1));
@@ -360,7 +364,7 @@ class TaxCollectorServiceTest {
         forgetMessages();
         winAgainstALarva(STRANGER);
 
-        assertThat(received(STRANGER, GameNotification.FightEnded.class).getFirst().harvest().orElseThrow().reward()
+        assertThat(received(STRANGER, FightNotification.FightEnded.class).getFirst().harvest().orElseThrow().reward()
                 .items()).isEmpty();
         assertThat(repository.itemsOf(hired.id()).items()).extracting(Item::quantity).containsExactly(capacity);
     }
@@ -424,14 +428,14 @@ class TaxCollectorServiceTest {
         });
         assertThat(collectors.collectorsAround(id(MEMBER))).isEmpty();
         fights.setReady(id(STRANGER), true);
-        assertThat(received(STRANGER, GameNotification.FightStarted.class)).as("defenders may come").isEmpty();
+        assertThat(received(STRANGER, FightNotification.FightStarted.class)).as("defenders may come").isEmpty();
 
         assertThat(collectors.attack(id(RIVAL), hired.id().actorId())).isEqualTo(Attack.REFUSED);
         assertThat(collectors.collect(id(LEADER), hired.id().actorId())).isEmpty();
         assertThat(collectors.remove(id(LEADER), hired.id().actorId())).isEqualTo(Removal.BUSY);
 
         scheduler.runNext();
-        assertThat(received(STRANGER, GameNotification.FightStarted.class)).as("nobody came").hasSize(1);
+        assertThat(received(STRANGER, FightNotification.FightStarted.class)).as("nobody came").hasSize(1);
         assertThat(collectors.watch(id(MEMBER)).orElseThrow().collectors()).singleElement().satisfies(sheet ->
                 assertThat(sheet.state()).isEqualTo(TaxCollectorSheet.State.FIGHTING));
         assertThat(collectors.defend(id(MEMBER), hired.id().value(), Optional.empty())).isEqualTo(Defence.REFUSED);
@@ -449,8 +453,8 @@ class TaxCollectorServiceTest {
     @Test
     void strangersJoinTheAttackButNotTheGuild() {
         attacked();
-        long team = received(MEMBER, GameNotification.FightFlagShown.class).getFirst().flags().getFirst().leaderId();
-        int fight = received(MEMBER, GameNotification.FightFlagShown.class).getFirst().fightId();
+        long team = received(MEMBER, FightFlagNotification.FightFlagShown.class).getFirst().flags().getFirst().leaderId();
+        int fight = received(MEMBER, FightFlagNotification.FightFlagShown.class).getFirst().fightId();
 
         assertThat(fights.joinFight(id(MEMBER), fight, team))
                 .isEqualTo(FightUseCase.Joining.REFUSED);
@@ -476,15 +480,15 @@ class TaxCollectorServiceTest {
         scheduler.runNext();
         assertThat(fights.isFighting(id(LEADER))).isTrue();
         assertThat(placeOf(LEADER).mapId()).isEqualTo(FIELD);
-        assertThat(received(LEADER, GameNotification.TeleportedAway.class)).hasSize(1);
-        assertThat(received(LEADER, GameNotification.FightJoined.class).getFirst()).satisfies(joined -> {
+        assertThat(received(LEADER, MapNotification.TeleportedAway.class)).hasSize(1);
+        assertThat(received(LEADER, FightNotification.FightJoined.class).getFirst()).satisfies(joined -> {
             assertThat(joined.team()).isEqualTo(FightTeam.DEFENDERS);
             assertThat(joined.placementMillis())
                     .isEqualTo((int) TaxCollectorSieges.DEFENCE_PLACEMENT_TIME.toMillis());
         });
-        assertThat(received(STRANGER, GameNotification.FightStarted.class)).isEmpty();
+        assertThat(received(STRANGER, FightNotification.FightStarted.class)).isEmpty();
         scheduler.runLatest();
-        assertThat(received(STRANGER, GameNotification.FightStarted.class)).hasSize(1);
+        assertThat(received(STRANGER, FightNotification.FightStarted.class)).hasSize(1);
 
         assertThat(fights.winFight(id(LEADER))).isTrue();
         assertThat(placeOf(LEADER)).isEqualTo(home);
@@ -519,7 +523,7 @@ class TaxCollectorServiceTest {
     @Test
     void theAttackersShareWhatADeadCollectorKept() {
         TaxCollector hired = attacked();
-        GameNotification.FightFlagShown flags = received(MEMBER, GameNotification.FightFlagShown.class).getFirst();
+        FightFlagNotification.FightFlagShown flags = received(MEMBER, FightFlagNotification.FightFlagShown.class).getFirst();
         assertThat(fights.joinFight(id(RIVAL), flags.fightId(), flags.flags().getFirst().leaderId()))
                 .isEqualTo(FightUseCase.Joining.JOINED);
         scheduler.runNext();

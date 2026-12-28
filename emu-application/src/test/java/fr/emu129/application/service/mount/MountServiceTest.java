@@ -31,7 +31,10 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.mount.MountUseCase.MoveResult;
 import fr.emu129.application.port.in.mount.MountUseCase.ParkOpening;
 import fr.emu129.application.port.in.mount.MountUseCase.RideResult;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
@@ -151,7 +154,7 @@ class MountServiceTest {
     }
 
     private GameNotification counts(int stabled, int inBag, int inBank, int onSale) {
-        return new GameNotification.MountChanged(new MountNotice.StorageCounted(
+        return new CharacterNotification.MountChanged(new MountNotice.StorageCounted(
                 new MountStorageCounts(stabled, 0, 5, inBag, inBank, onSale)));
     }
 
@@ -166,7 +169,7 @@ class MountServiceTest {
         assertThat(mounts.free(rider.id())).isFalse();
         assertThat(mounts.freeIn(rider.id(), MountPlace.EQUIPPED, equipped.id())).isFalse();
         assertThat(riderConnection.received()).hasSize(3)
-                .containsOnly(new GameNotification.MountChanged(new MountNotice.BagNotEmpty()));
+                .containsOnly(new CharacterNotification.MountChanged(new MountNotice.BagNotEmpty()));
         assertThat(mounts.status(rider.id()).equipped().orElseThrow().usedPods()).isEqualTo(2);
 
         bags.delete(carried.id());
@@ -217,9 +220,9 @@ class MountServiceTest {
         assertThat(itemsOf(rider)).isEmpty();
         Mount stabled = mountRepository.findById(mount.id()).orElseThrow();
         assertThat(stabled.isStabledIn(PARK_MAP)).isTrue();
-        assertThat(riderConnection.received()).contains(new GameNotification.ItemRemoved(certificate),
-                new GameNotification.MountChanged(new MountNotice.Left(MountPlace.CERTIFICATE, mount.id())),
-                new GameNotification.MountChanged(new MountNotice.Arrived(MountPlace.STABLE,
+        assertThat(riderConnection.received()).contains(new ItemNotification.ItemRemoved(certificate),
+                new CharacterNotification.MountChanged(new MountNotice.Left(MountPlace.CERTIFICATE, mount.id())),
+                new CharacterNotification.MountChanged(new MountNotice.Arrived(MountPlace.STABLE,
                         MountSheet.of(stabled, catalog.experience()))), counts(1, 0, 0, 0));
         assertThat(((ParkOpening.Opened) mounts.openPark(rider.id())).stable()).extracting(MountSheet::mount)
                 .containsExactly(stabled);
@@ -266,7 +269,7 @@ class MountServiceTest {
                 .isEqualTo(MoveResult.REFUSED);
         assertThat(mounts.move(beginner.id(), MountPlace.EQUIPPED, MountPlace.STABLE, first.id()))
                 .isEqualTo(MoveResult.REFUSED);
-        assertThat(riderConnection.received()).contains(new GameNotification.MountChanged(new MountNotice.Equipped(
+        assertThat(riderConnection.received()).contains(new CharacterNotification.MountChanged(new MountNotice.Equipped(
                 MountSheet.of(first, catalog.experience()))));
 
         mounts.leavePark(rider.id());
@@ -283,8 +286,8 @@ class MountServiceTest {
         Mount renamed = mountRepository.findById(mount.id()).orElseThrow();
         assertThat(renamed.name()).isEqualTo("Foudre");
         assertThat(riderConnection.received()).endsWith(
-                new GameNotification.MountChanged(new MountNotice.Left(MountPlace.CERTIFICATE, mount.id())),
-                new GameNotification.MountChanged(new MountNotice.Arrived(MountPlace.CERTIFICATE,
+                new CharacterNotification.MountChanged(new MountNotice.Left(MountPlace.CERTIFICATE, mount.id())),
+                new CharacterNotification.MountChanged(new MountNotice.Arrived(MountPlace.CERTIFICATE,
                         MountSheet.of(renamed, catalog.experience()))));
         assertThat(mounts.renameIn(rider.id(), MountPlace.STABLE, mount.id(), "Autre")).isFalse();
         assertThat(mounts.freeIn(rider.id(), MountPlace.STABLE, mount.id())).isFalse();
@@ -325,11 +328,11 @@ class MountServiceTest {
         assertThat(inventoryRepository.load(rider.id()).find(pet.id()).orElseThrow().isEquipped())
                 .as("no pet while riding").isFalse();
         assertThat(riderConnection.received()).contains(
-                new GameNotification.MountChanged(new MountNotice.RidingChanged(true)))
-                .hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
-        assertThat(neighbourConnection.received()).hasAtLeastOneElementOfType(GameNotification.AccessoriesChanged.class)
-                .filteredOn(GameNotification.MountChanged.class::isInstance).singleElement().isInstanceOfSatisfying(
-                GameNotification.MountChanged.class, changed -> assertThat(changed.notice())
+                new CharacterNotification.MountChanged(new MountNotice.RidingChanged(true)))
+                .hasAtLeastOneElementOfType(CharacterNotification.CharacteristicsChanged.class);
+        assertThat(neighbourConnection.received()).hasAtLeastOneElementOfType(MapNotification.AccessoriesChanged.class)
+                .filteredOn(CharacterNotification.MountChanged.class::isInstance).singleElement().isInstanceOfSatisfying(
+                CharacterNotification.MountChanged.class, changed -> assertThat(changed.notice())
                         .isInstanceOfSatisfying(MountNotice.RiderChanged.class,
                                 rider -> assertThat(rider.actor().mount())
                                         .hasValue(new MountLook(3, false))));
@@ -359,8 +362,8 @@ class MountServiceTest {
         assertThat(presence.find(rider.id()).orElseThrow().mount()).isEmpty();
         assertThat(mountRepository.findById(mount.id()).orElseThrow().ridden()).isFalse();
         assertThat(riderConnection.received()).contains(
-                new GameNotification.MountChanged(new MountNotice.RidingChanged(false)),
-                new GameNotification.MountChanged(new MountNotice.Unequipped()));
+                new CharacterNotification.MountChanged(new MountNotice.RidingChanged(false)),
+                new CharacterNotification.MountChanged(new MountNotice.Unequipped()));
     }
 
     @Test
@@ -379,7 +382,7 @@ class MountServiceTest {
         assertThat(grown.level()).isEqualTo(2);
         assertThat(mounts.changeExperienceShare(rider.id(), 200).percent()).isEqualTo(90);
         assertThat(riderConnection.received()).contains(
-                new GameNotification.MountChanged(new MountNotice.ExperienceShareChanged(90)));
+                new CharacterNotification.MountChanged(new MountNotice.ExperienceShareChanged(90)));
     }
 
     @Test
@@ -397,9 +400,9 @@ class MountServiceTest {
         assertThat(grown.experience()).isEqualTo(4_900);
         assertThat(grown.ridden()).isTrue();
         assertThat(riderConnection.received())
-                .contains(new GameNotification.MountChanged(new MountNotice.Equipped(MountSheet.of(grown,
+                .contains(new CharacterNotification.MountChanged(new MountNotice.Equipped(MountSheet.of(grown,
                         catalog.experience()))))
-                .hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
+                .hasAtLeastOneElementOfType(CharacterNotification.CharacteristicsChanged.class);
         assertThat(mounts.changeLevel(rider.id(), 1).orElseThrow().after().level()).isEqualTo(1);
         assertThat(mounts.maxLevel()).isEqualTo(Mount.MAX_LEVEL);
     }
@@ -416,11 +419,11 @@ class MountServiceTest {
         assertThat(chameleon.has(MountAbility.CHAMELEON)).isTrue();
         assertThat(mountRepository.findById(mount.id()).orElseThrow().has(MountAbility.CHAMELEON)).isTrue();
         assertThat(presence.find(rider.id()).orElseThrow().mount()).hasValue(new MountLook(3, true));
-        assertThat(riderConnection.received()).contains(new GameNotification.MountChanged(
+        assertThat(riderConnection.received()).contains(new CharacterNotification.MountChanged(
                 new MountNotice.Equipped(MountSheet.of(chameleon, catalog.experience()))));
         assertThat(neighbourConnection.received())
-                .filteredOn(GameNotification.MountChanged.class::isInstance).singleElement()
-                .isInstanceOfSatisfying(GameNotification.MountChanged.class, changed -> assertThat(changed.notice())
+                .filteredOn(CharacterNotification.MountChanged.class::isInstance).singleElement()
+                .isInstanceOfSatisfying(CharacterNotification.MountChanged.class, changed -> assertThat(changed.notice())
                         .isInstanceOfSatisfying(MountNotice.RiderChanged.class,
                                 notice -> assertThat(notice.actor().mount()).hasValue(new MountLook(3, true))));
 

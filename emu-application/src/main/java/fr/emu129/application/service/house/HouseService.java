@@ -12,10 +12,11 @@ import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.in.house.HouseUseCase;
 import fr.emu129.application.port.out.AccountRepository;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.HouseChestRepository;
 import fr.emu129.application.port.out.HouseEvent;
 import fr.emu129.application.port.out.HouseRepository;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.OwnedHouseRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -484,11 +485,11 @@ public final class HouseService implements HouseUseCase {
         if (teleport.teleport(characterId, destination.mapId(), OptionalInt.of(destination.cellId()))
                 instanceof TeleportResult.Teleported teleported) {
             presence.find(characterId).ifPresent(player -> player.connection()
-                    .notify(new GameNotification.TeleportedAway(characterId, teleported.map())));
+                    .notify(new MapNotification.TeleportedAway(characterId, teleported.map())));
         }
     }
 
     static void tell(OnlinePlayer player, HouseEvent event) {
-        player.connection().notify(new GameNotification.HouseChanged(event));
+        player.connection().notify(new CharacterNotification.HouseChanged(event));
     }
 }

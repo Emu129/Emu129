@@ -8,7 +8,9 @@ import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -236,7 +238,7 @@ public final class MerchantService implements MerchantUseCase {
     public void showStand(CharacterId ownerId) {
         synchronized (exchanges) {
             merchants.standOf(ownerId).ifPresent(stand -> toActor(stand).ifPresent(actor ->
-                    tellMap(stand.position().mapId(), new GameNotification.MerchantAppeared(actor))));
+                    tellMap(stand.position().mapId(), new MapNotification.MerchantAppeared(actor))));
         }
     }
 
@@ -250,7 +252,7 @@ public final class MerchantService implements MerchantUseCase {
                         exchanges.leave(visitor);
                     }
                 });
-                tellMap(stand.position().mapId(), new GameNotification.PlayerDisappeared(ownerId));
+                tellMap(stand.position().mapId(), new MapNotification.PlayerDisappeared(ownerId));
             });
         }
     }
@@ -320,7 +322,7 @@ public final class MerchantService implements MerchantUseCase {
                 receive(characterId, item.get(), quantity);
             });
             Shop left = merchants.shopOf(merchant);
-            tellVisitors(merchant, new GameNotification.MerchantShopChanged(left));
+            tellVisitors(merchant, new ExchangeNotification.MerchantShopChanged(left));
             if (left.items().isEmpty()) {
                 closeStand(merchant);
             }

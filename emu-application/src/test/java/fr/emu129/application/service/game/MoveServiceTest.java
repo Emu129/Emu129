@@ -19,7 +19,8 @@ import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.game.MovementResult;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
@@ -113,8 +114,8 @@ class MoveServiceTest {
                 List.of(new PathStep(Orientation.SOUTH_EAST, 130)));
 
         assertThat(started).isInstanceOf(MovementResult.Started.class);
-        assertThat(walker.received()).singleElement().isInstanceOf(GameNotification.PlayerMoving.class);
-        assertThat(watcher.received()).singleElement().isInstanceOf(GameNotification.PlayerMoving.class);
+        assertThat(walker.received()).singleElement().isInstanceOf(MapNotification.PlayerMoving.class);
+        assertThat(watcher.received()).singleElement().isInstanceOf(MapNotification.PlayerMoving.class);
         assertThat(farAway.received()).isEmpty();
 
         assertThat(move.finishMovement(walkerCharacter.id())).isEqualTo(new MovementResult.Arrived(130));
@@ -163,8 +164,8 @@ class MoveServiceTest {
         MovementResult result = move.finishMovement(walkerCharacter.id());
 
         assertThat(result).isEqualTo(new MovementResult.ChangedMap(map(NEXT_MAP_ID), 300));
-        assertThat(watcher.received()).containsExactly(new GameNotification.PlayerDisappeared(walkerCharacter.id()));
-        assertThat(farAway.received()).singleElement().isInstanceOf(GameNotification.PlayerAppeared.class);
+        assertThat(watcher.received()).containsExactly(new MapNotification.PlayerDisappeared(walkerCharacter.id()));
+        assertThat(farAway.received()).singleElement().isInstanceOf(MapNotification.PlayerAppeared.class);
         assertThat(presence.playersOn(NEXT_MAP_ID)).hasSize(2);
         assertThat(characters.savedPosition(walkerCharacter.id())).contains(new MapPosition(NEXT_MAP_ID, 300));
         assertThat(events.published()).last().isInstanceOf(PlayerEnteredMap.class);
@@ -190,7 +191,7 @@ class MoveServiceTest {
 
         move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.EAST, 103)));
         assertThat(move.finishMovement(walkerCharacter.id())).isEqualTo(new MovementResult.Arrived(103));
-        assertThat(walker.received()).contains(new GameNotification.Information(
+        assertThat(walker.received()).contains(new ChatNotification.Information(
                 "Pour passer par ici, il vous faut : 1 Clé Wabbit, 2 Noix de Kokoko."));
         assertThat(inventories.of(walkerCharacter.id()).carried(997)).isEqualTo(3);
 

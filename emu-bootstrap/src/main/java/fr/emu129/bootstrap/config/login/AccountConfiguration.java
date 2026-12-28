@@ -9,13 +9,11 @@ import fr.emu129.application.port.out.AccountDisconnector;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
-import fr.emu129.application.port.out.GameTicketIssuer;
 import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.RememberedLoginStore;
 import fr.emu129.application.service.account.AdministerAccountsService;
 import fr.emu129.application.service.account.AuthenticateAccountService;
-import fr.emu129.application.service.account.IssueGameTicketService;
 import fr.emu129.application.service.account.LoginTokenService;
 import fr.emu129.application.service.account.ManageOwnAccountService;
 import fr.emu129.application.service.account.ProvisionDefaultAccountService;
@@ -47,11 +45,6 @@ class AccountConfiguration {
                                                         PasswordHasher hasher, AccountDisconnector disconnector,
                                                         RememberedLoginStore rememberedLogins) {
         return new AdministerAccountsService(accounts, characters, hasher, disconnector, rememberedLogins);
-    }
-
-    @Bean
-    IssueGameTicketService issueGameTicketService(GameTicketIssuer tickets) {
-        return new IssueGameTicketService(tickets);
     }
 
     @Bean

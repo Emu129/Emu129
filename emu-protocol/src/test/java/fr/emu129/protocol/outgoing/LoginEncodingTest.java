@@ -55,6 +55,11 @@ class LoginEncodingTest {
     }
 
     @Test
+    void anUnavailableGameServerIsAnnounced() {
+        assertThat(new LoginResponse.GameServerDown().encode()).isEqualTo("AXEd");
+    }
+
+    @Test
     void theGameServerAddressIsSentEncryptedOrPlainWithTheTicket() {
         assertThat(new LoginResponse.PlainGameServerAddress("127.0.0.1", 5555, "ticket").encode())
                 .isEqualTo("AYK127.0.0.1:5555;ticket");

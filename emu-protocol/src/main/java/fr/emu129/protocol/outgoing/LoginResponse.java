@@ -121,6 +121,14 @@ public sealed interface LoginResponse extends ServerMessage {
         }
     }
 
+    /** AXEd : le serveur choisi n'est pas disponible. */
+    record GameServerDown() implements LoginResponse {
+        @Override
+        public String encode() {
+            return "AXEd";
+        }
+    }
+
     /** AYK : adresse en clair du serveur de jeu puis ticket. */
     record PlainGameServerAddress(String ip, int port, String ticket) implements LoginResponse {
         @Override

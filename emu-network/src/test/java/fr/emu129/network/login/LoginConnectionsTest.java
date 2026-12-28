@@ -51,6 +51,19 @@ class LoginConnectionsTest {
         assertThat(gameServer.isPlaying(OTHER_ACCOUNT)).isTrue();
     }
 
+    /** Un serveur de jeu muet ferait attendre chaque connexion ; un bannissement, lui, est toujours tenté. */
+    @Test
+    void anOfflineGameServerIsOnlyAskedToCloseBannedAccounts() {
+        gameServer.enter(ACCOUNT);
+        gameServer.goOffline();
+
+        assertThat(connections.disconnectOthers(ACCOUNT, newcomer)).isFalse();
+        assertThat(gameServer.isPlaying(ACCOUNT)).isTrue();
+
+        connections.disconnect(ACCOUNT);
+        assertThat(gameServer.isPlaying(ACCOUNT)).isFalse();
+    }
+
     @Test
     void aClosedLoginIsForgotten() {
         connections.opened(ACCOUNT, login);

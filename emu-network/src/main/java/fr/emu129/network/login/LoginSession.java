@@ -8,8 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.account.AuthenticationResult;
+import fr.emu129.application.port.out.GameAdmission;
 import fr.emu129.application.port.out.GameServerLink;
-import fr.emu129.application.port.out.GameTicket;
 import fr.emu129.application.port.out.LoginToken;
 import fr.emu129.domain.account.Account;
 import fr.emu129.network.transport.ConnectionSession;
@@ -132,7 +132,7 @@ public final class LoginSession implements ConnectionSession {
         sink.send(new LoginResponse.Nickname(account.nickname()));
         sink.send(new LoginResponse.Community(COMMUNITY_FRENCH));
         sink.send(new LoginResponse.ServerList(List.of(
-                new ServerStatus(settings.serverId(), ServerStatus.State.ONLINE, SERVER_COMPLETION, true))));
+                new ServerStatus(settings.serverId(), stateOf(gameServer), SERVER_COMPLETION, true))));
         sink.send(new LoginResponse.AdminRights(account.isGameMaster()));
         sink.send(new LoginResponse.SecretQuestion(account.secretChallenge().question()));
     }
@@ -163,10 +163,19 @@ public final class LoginSession implements ConnectionSession {
             LOGGER.warn("Unknown server {} requested", serverId);
             return;
         }
-        GameTicket ticket = useCases.issueGameTicket().issueTicket(account.id());
-        int port = gameServer.port();
-        sink.send(settings.encryptedAddress()
-                ? new LoginResponse.EncryptedGameServerAddress(settings.publicAddress(), port, ticket.value())
-                : new LoginResponse.PlainGameServerAddress(settings.publicAddress(), port, ticket.value()));
+        sink.send(gameServer.admit(account.id()).map(this::addressOf)
+                .orElseGet(LoginResponse.GameServerDown::new));
+    }
+
+    private LoginResponse addressOf(GameAdmission admission) {
+        int port = admission.port();
+        String ticket = admission.ticket().value();
+        return settings.encryptedAddress()
+                ? new LoginResponse.EncryptedGameServerAddress(settings.publicAddress(), port, ticket)
+                : new LoginResponse.PlainGameServerAddress(settings.publicAddress(), port, ticket);
+    }
+
+    private static ServerStatus.State stateOf(GameServerLink gameServer) {
+        return gameServer.online() ? ServerStatus.State.ONLINE : ServerStatus.State.OFFLINE;
     }
 }

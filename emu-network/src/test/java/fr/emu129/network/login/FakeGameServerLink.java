@@ -1,15 +1,19 @@
 package fr.emu129.network.login;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
+import fr.emu129.application.port.out.GameAdmission;
 import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.application.port.out.GameTicket;
 import fr.emu129.domain.account.AccountId;
 
 /** Un serveur de jeu réduit à ce que le serveur de connexion en voit. */
 final class FakeGameServerLink implements GameServerLink {
 
     private final Set<AccountId> playing = new HashSet<>();
+    private boolean online = true;
 
     void enter(AccountId accountId) {
         playing.add(accountId);
@@ -19,9 +23,18 @@ final class FakeGameServerLink implements GameServerLink {
         return playing.contains(accountId);
     }
 
+    void goOffline() {
+        online = false;
+    }
+
     @Override
-    public int port() {
-        return 5555;
+    public boolean online() {
+        return online;
+    }
+
+    @Override
+    public Optional<GameAdmission> admit(AccountId accountId) {
+        return online ? Optional.of(new GameAdmission(5555, new GameTicket("ticket"))) : Optional.empty();
     }
 
     @Override

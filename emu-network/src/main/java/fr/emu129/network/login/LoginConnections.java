@@ -26,7 +26,7 @@ public final class LoginConnections implements AccountDisconnector {
      * Renvoie {@code true} si au moins une connexion a été fermée.
      */
     boolean disconnectOthers(AccountId accountId, MessageSink newcomer) {
-        boolean closedGame = gameServer.disconnect(accountId);
+        boolean closedGame = gameServer.online() && gameServer.disconnect(accountId);
         boolean closedLogin = logins.disconnectOther(accountId, newcomer);
         return closedGame || closedLogin;
     }

@@ -30,8 +30,8 @@ import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 
 /**
- * Les challenges d'un combat contre des monstres : tirés au début, suivis au fil des actions, réussis à la
- * victoire s'ils n'ont pas échoué entre-temps.
+ * Les challenges d'un combat contre des monstres : tirés au début, suivis au fil des actions, réussis dès que
+ * plus rien ne peut les faire échouer, au plus tard à la victoire.
  *
  * <p>Les « alliés » sont les personnages des joueurs (pas leurs invocations), les « adversaires » les monstres
  * du groupe (pas les leurs). Ce qu'une invocation fait compte pour celui qui l'a invoquée. Un monstre achevé
@@ -414,7 +414,43 @@ public final class FightChallenges {
                 fight.fighter(died.fighterId()).ifPresent(dead -> died(fight, dead, actorId, updates));
             }
         }
+        if (events.stream().anyMatch(Event.Died.class::isInstance)) {
+            succeedWhatIsSettled(fight, updates);
+        }
         return updates;
+    }
+
+    /**
+     * Des combattants sont tombés : les challenges que plus rien ne peut faire échouer sont réussis sans attendre
+     * la fin du combat. À appeler une fois toutes les chutes d'une même action prises en compte.
+     *
+     * <p>Les challenges qui dépendent des coups portés (Focus, Imprévisible, Duel...) n'en font pas partie, même
+     * contre un dernier monstre : il peut encore invoquer, et ses invocations comptent.
+     */
+    private void succeedWhatIsSettled(Fight fight, List<ChallengeUpdate> updates) {
+        List<Fighter> alive = enemies(fight).stream().filter(Fighter::alive).toList();
+        for (ChallengeType type : List.copyOf(tracked.keySet())) {
+            if (running(type) && settled(fight, type, alive)) {
+                // La cible qui vient d'être désignée n'a plus à être montrée.
+                updates.removeIf(update -> update instanceof ChallengeUpdate.TargetDesignated
+                        && update.type() == type);
+                succeed(type, updates);
+            }
+        }
+    }
+
+    /** Ce challenge en cours ne peut plus échouer, quoi que fassent les joueurs jusqu'à la victoire. */
+    private boolean settled(Fight fight, ChallengeType type, List<Fighter> alive) {
+        return switch (type) {
+            // Il ne reste que la cible, ou plus personne.
+            case REPRIEVE, HITMAN -> alive.size() <= 1;
+            // Les monstres restants ont tous le même niveau : leur ordre n'importe plus.
+            case CRUEL, ORDERED -> alive.stream().mapToInt(Fighter::level).distinct().count() <= 1;
+            // La cible est tombée : les autres monstres peuvent être attaqués librement.
+            case ELITIST -> tracked.get(type).target == null;
+            case SHARING -> allies(fight).stream().allMatch(ally -> kills.getOrDefault(ally.id(), 0) > 0);
+            default -> false;
+        };
     }
 
     private void died(Fight fight, Fighter dead, long actorId, List<ChallengeUpdate> updates) {

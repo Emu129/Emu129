@@ -17,6 +17,7 @@ import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.GuildResponse;
 import fr.emu129.protocol.outgoing.GuildResponse.TaxCollectorRefused.Reason;
 import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.Tip;
 
 /** Les messages des percepteurs de guilde, pour le personnage en jeu. */
 final class TaxCollectorHandler {
@@ -77,6 +78,9 @@ final class TaxCollectorHandler {
             case FORBIDDEN_MAP -> new GuildResponse.TaxCollectorRefused(Reason.FORBIDDEN_MAP);
             case TOO_EXPENSIVE -> new GuildResponse.TaxCollectorRefused(Reason.TOO_EXPENSIVE);
         });
+        if (hiring.outcome() == TaxCollectorUseCase.Hiring.Outcome.HIRED) {
+            sink.send(new InGameResponse.TipShown(Tip.TAX_COLLECTOR));
+        }
     }
 
     private void dismiss(int actorId) {

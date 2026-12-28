@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.MonsterRepository;
@@ -116,7 +117,8 @@ final class FighterFactory implements CombatCatalog {
         int maxLife = Math.max(1, stats.maxLife());
         return new Fighter(player.character().id().value(), FightTeam.CHALLENGERS,
                 new Combatant.Player(sheet.character(), player.accessories(), player.mount(), weaponOf(inventory),
-                        gearOf(stats)),
+                        gearOf(stats), player.appearance().incarnated() ? player.appearance().morph()
+                        : OptionalInt.empty()),
                 sheet.character().level().value(),
                 cellId, Math.clamp(stats.life(), 1, maxLife), maxLife, Math.max(0, stats.actionPoints()),
                 Math.max(0, stats.movementPoints()), stats.initiative(), resistances, fighterStats, spells, false,

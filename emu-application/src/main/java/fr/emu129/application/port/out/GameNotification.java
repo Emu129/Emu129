@@ -398,7 +398,11 @@ public sealed interface GameNotification {
     record LevelChanged(int level) implements GameNotification {
     }
 
-    /** Les sorts du joueur changent (appris, oubliés, remis au niveau 1). */
+    /** Il vient de quitter une incarnation : il doit se reposer une minute avant la suivante. */
+    record IncarnationTooSoon() implements GameNotification {
+    }
+
+    /** Les sorts du joueur changent (appris, oubliés, remis au niveau 1, ou ceux d'une incarnation). */
     record SpellsChanged(Spellbook spellbook) implements GameNotification {
         public SpellsChanged {
             Objects.requireNonNull(spellbook, "spellbook");

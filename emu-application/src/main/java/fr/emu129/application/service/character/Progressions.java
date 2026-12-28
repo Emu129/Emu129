@@ -98,7 +98,8 @@ public final class Progressions {
         }
         presence.find(id).ifPresent(player -> {
             player.connection().notify(new GameNotification.LevelChanged(level.value()));
-            player.connection().notify(new GameNotification.SpellsChanged(learning.spellbook()));
+            player.connection().notify(new GameNotification.SpellsChanged(
+                    spellbooks.shown(id, learning.spellbook())));
             learning.learned().forEach(spell -> player.connection()
                     .notify(new GameNotification.SpellLearned(spell.id())));
             showSheet(player);
@@ -154,7 +155,8 @@ public final class Progressions {
         spellbooks.save(id, after.get());
         save(character.get().gainingPoints(0, points));
         presence.find(id).ifPresent(player -> {
-            player.connection().notify(new GameNotification.SpellsChanged(after.get()));
+            player.connection().notify(new GameNotification.SpellsChanged(
+                    spellbooks.shown(id, after.get())));
             player.connection().notify(new GameNotification.SpellLevelForgotten(level, points));
         });
         showSheet(id);
@@ -177,7 +179,8 @@ public final class Progressions {
         spellbooks.save(id, spellbook);
         save(after);
         presence.find(id).ifPresent(player -> {
-            player.connection().notify(new GameNotification.SpellsChanged(spellbook));
+            player.connection().notify(new GameNotification.SpellsChanged(
+                    spellbooks.shown(id, spellbook)));
             showSheet(player);
         });
         return Optional.of(after);

@@ -278,6 +278,11 @@ public final class FightService implements FightUseCase {
     }
 
     /** La zone du combat change ce que gagne chaque vainqueur, selon le camp qui la tient. */
+    /** @param absorption vrai si l'arme qui incarne ce joueur a pris cette expérience pour elle */
+    public void absorbExperienceWith(BiPredicate<CharacterId, Long> absorption) {
+        spoils.absorbExperienceWith(absorption);
+    }
+
     public void enrichWith(ZoneBonus bonus) {
         spoils.enrichWith(bonus);
     }

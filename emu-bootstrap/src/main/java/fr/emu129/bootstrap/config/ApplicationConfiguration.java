@@ -41,6 +41,7 @@ import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.HouseChestRepository;
 import fr.emu129.application.port.out.HouseRepository;
 import fr.emu129.application.port.out.HuntRepository;
+import fr.emu129.application.port.out.IncarnationRepository;
 import fr.emu129.application.port.out.IntroductionRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
@@ -170,6 +171,7 @@ import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.EquipmentSetsService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.GroundItemsService;
+import fr.emu129.application.service.item.Incarnations;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.item.ItemShortcutsService;
 import fr.emu129.application.service.item.LivingItemsService;
@@ -329,6 +331,17 @@ class ApplicationConfiguration {
         return new Spellbooks(spellbooks, breeds);
     }
 
+    /** Les Tourmenteurs et les armes de bandit transforment leur porteur. */
+    @Bean
+    Incarnations incarnations(IncarnationRepository repository, Inventories inventories, PresenceRegistry presence,
+                              SpellbookRepository spellbookRepository, Spellbooks spellbooks) {
+        Incarnations created = new Incarnations(repository, inventories, presence, spellbookRepository,
+                Clock.systemUTC());
+        spellbooks.incarnateWith(created::spellbookOf);
+        inventories.onGearChanged(created::gearChanged);
+        return created;
+    }
+
     @Bean
     Progressions progressions(CharacterRepository characters, PresenceRegistry presence,
                               ExperienceRepository experience, Spellbooks spellbooks, Inventories inventories) {
@@ -400,10 +413,12 @@ class ApplicationConfiguration {
                                       PresenceRegistry presence, DomainEventPublisher events,
                                       CharacterRepository characters, CharacterRules rules,
                                       Titles titles, GuildService guilds,
-                                      IntroductionRepository introductions) {
-        return new EnterGameService(maps, inventories, presence, events, characters,
+                                      IntroductionRepository introductions, Incarnations incarnations) {
+        EnterGameService service = new EnterGameService(maps, inventories, presence, events, characters,
                 rules.startingConditions().position(), titles::shown, guilds::identityOf,
                 introductions);
+        service.showLooksWith(incarnations::appearanceOf);
+        return service;
     }
 
     @Bean
@@ -632,14 +647,16 @@ class ApplicationConfiguration {
     @Bean
     FightService fightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                               CombatDataRepository combat, MonsterRepository monsters, Inventories inventories,
-                              SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
+                              Incarnations incarnations, Lives lives, Progressions progressions, Gifts gifts,
                               Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
                               Dungeons dungeons, MountService mounts, SoulArena souls, MoveService moves,
                               PartyService parties) {
-        FightService service = new FightService(presence, maps, populations, combat, monsters, inventories, spellbooks, lives,
+        FightService service = new FightService(presence, maps, populations, combat, monsters, inventories,
+                incarnations.fightingSpellbooks(), lives,
                 progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), Clock.systemUTC(),
                 randoms.forUser(FightService.class), mounts::shareFightExperience);
         service.captureMountsWith(mounts::capture);
+        service.absorbExperienceWith(incarnations::absorb);
         service.captureSoulsWith(souls);
         moves.limitWith((player, layout, path) -> service.sentries().stopNearSentries(player, layout,
                 service.aggressions().stopNearMonsters(player, layout, path)));
@@ -790,10 +807,12 @@ class ApplicationConfiguration {
     MountService mountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
                               ItemTemplateRepository itemTemplates, Inventories inventories, BankRepository bank,
                               AuctionRepository auctions, MountBagRepository mountBags, Paddocks paddocks,
-                              MoveService move, OwnedParkRepository ownedParks, GuildDirectory guilds) {
+                              MoveService move, OwnedParkRepository ownedParks, GuildDirectory guilds,
+                              Incarnations incarnations) {
         MountService service = new MountService(presence, mounts, catalog, itemTemplates, inventories, bank, auctions, mountBags,
                 randoms.forUser(MountService.class), paddocks, new ParkAccess(ownedParks, guilds), Clock.systemUTC());
         move.onMapChanged(service::rideToAnotherMap);
+        incarnations.dismountWith(service::dismount);
         return service;
     }
 

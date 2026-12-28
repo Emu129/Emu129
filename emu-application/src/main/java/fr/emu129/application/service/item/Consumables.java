@@ -264,10 +264,9 @@ public final class Consumables {
             case UseAction.LearnEmote learn -> usefulIf(emotes.isPresent()
                     && !emotes.get().hasLearned(character.id(), learn.emoteId()));
             case UseAction.StartBoost boost -> Verdict.USEFUL;
-            case UseAction.ChangeLook look -> player.appearance().morph().equals(OptionalInt.of(look.gfxId()))
-                    ? Verdict.USELESS : Verdict.USEFUL;
+            case UseAction.ChangeLook look -> usefulIf(canTurnInto(player, look.gfxId()));
             case UseAction.Camouflage camouflage -> usefulIf(disguises.isPresent()
-                    && !player.appearance().morph().equals(OptionalInt.of(camouflage.gfxId())));
+                    && canTurnInto(player, camouflage.gfxId()));
             case UseAction.RevealCamouflaged reveal -> usefulIf(disguises.isPresent()
                     && !disguises.get().camouflagedOn(player.mapId()).isEmpty());
             case UseAction.StandGuard guard -> usefulIf(sentries.isPresent()
@@ -288,8 +287,7 @@ public final class Consumables {
             case UseAction.EnhancePet dose -> usefulIf(Pets.canBeEnhanced(inventories.of(character.id()),
                     dose.petTemplateId()));
             case UseAction.LearnJob manual -> usefulIf(jobs.of(character.id()).find(manual.jobId()).isEmpty());
-            case UseAction.Disguise disguise -> usefulIf(!player.appearance().morph()
-                    .equals(OptionalInt.of(lookOf(character, disguise))));
+            case UseAction.Disguise disguise -> usefulIf(canTurnInto(player, lookOf(character, disguise)));
             case UseAction.Divorce divorce -> usefulIf(married.test(character.id()));
             case UseAction.SpiritAction spirit -> usefulIf(!spirits.beneficiaries(user, player, spirit).isEmpty());
             case UseAction.ReadDocument reading -> Verdict.USEFUL;
@@ -307,6 +305,11 @@ public final class Consumables {
     }
 
     /** Dessin de cette classe, dans le sexe du personnage. */
+    /** Une incarnation garde son allure, et on ne prend pas celle qu'on a déjà. */
+    private static boolean canTurnInto(OnlinePlayer player, int gfxId) {
+        return !player.appearance().incarnated() && !player.appearance().morph().equals(OptionalInt.of(gfxId));
+    }
+
     private static int lookOf(PlayerCharacter character, UseAction.Disguise disguise) {
         return disguise.breed().skinFor(character.gender());
     }
@@ -382,7 +385,7 @@ public final class Consumables {
             case UseAction.LearnSpell learn -> {
                 Spellbook taught = spellbooks.load(id).teach(learn.spellId(), 1);
                 spellbooks.save(id, taught);
-                notify(id, new GameNotification.SpellsChanged(taught));
+                notify(id, new GameNotification.SpellsChanged(spellbooks.shown(id, taught)));
                 notify(id, new GameNotification.SpellLearned(learn.spellId()));
             }
             case UseAction.LearnEmote learn -> emotes.ifPresent(known -> known.learn(id, learn.emoteId()));
@@ -438,7 +441,7 @@ public final class Consumables {
             int points = after.find(spellId).orElseThrow().level();
             spellbooks.save(id, after);
             progressions.save(character.gainingPoints(0, points));
-            notify(id, new GameNotification.SpellsChanged(after));
+            notify(id, new GameNotification.SpellsChanged(spellbooks.shown(id, after)));
             notify(id, new GameNotification.SpellLevelForgotten(before.find(spellId).orElseThrow().level(), points));
             progressions.showSheet(id);
         }));

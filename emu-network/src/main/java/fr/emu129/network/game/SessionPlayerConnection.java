@@ -44,6 +44,8 @@ final class SessionPlayerConnection implements PlayerConnection {
     /** « Tu as obtenu %1 × %2 » (quantité~modèle). */
     static final String ITEMS_RECEIVED = "021";
     /** « Votre arme vient de se dématérialiser entre votre mains. » */
+    /** Une minute de repos entre deux incarnations. */
+    static final String INCARNATION_TOO_SOON = "1166";
     static final String WEAPON_VANISHED = "160";
     /** « Tu as gagné %1 kamas ». */
     static final String KAMAS_RECEIVED = "045";
@@ -312,6 +314,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.TradeReadinessChanged(changed.npcActorId(), changed.ready()));
             case GameNotification.WeaponVanished vanished ->
                     sink.send(new ChatResponse.InfoMessage(WEAPON_VANISHED, ""));
+            case GameNotification.IncarnationTooSoon tooSoon ->
+                    sink.send(new ChatResponse.InfoMessage(INCARNATION_TOO_SOON, ""));
             case GameNotification.HandsFreed freed -> sink.send(new ChatResponse.InfoMessage(
                     freed.released() == ItemSuperType.SHIELD ? SHIELD_RELEASED : WEAPON_RELEASED, ""));
             case GameNotification.KennelOpened opened ->

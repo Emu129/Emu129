@@ -493,7 +493,8 @@ public final class Quests implements QuestJournalUseCase {
         }
         if (!learned.isEmpty()) {
             spellbooks.save(characterId, spellbook);
-            notify(characterId, new GameNotification.SpellsChanged(spellbook));
+            notify(characterId, new GameNotification.SpellsChanged(
+                    spellbooks.shown(characterId, spellbook)));
             learned.forEach(spellId -> notify(characterId, new GameNotification.SpellLearned(spellId)));
         }
     }

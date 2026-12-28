@@ -652,7 +652,8 @@ public final class MountService implements MountUseCase {
             dismount(characterId, equipped.get());
             return RideResult.DISMOUNTED;
         }
-        if (player.get().character().level().value() < Mount.RIDER_MIN_LEVEL) {
+        if (player.get().character().level().value() < Mount.RIDER_MIN_LEVEL
+                || player.get().appearance().incarnated()) {
             return RideResult.REFUSED;
         }
         Mount rested = equipped.get().restedAt(clock.instant());
@@ -680,6 +681,11 @@ public final class MountService implements MountUseCase {
         notify(characterId, new MountNotice.RidingChanged(true));
         inventories.showSheet(characterId);
         return RideResult.MOUNTED;
+    }
+
+    /** Il descend de sa dragodinde, s'il en chevauchait une. */
+    public synchronized void dismount(CharacterId characterId) {
+        mounts.findEquipped(characterId).filter(Mount::ridden).ifPresent(ridden -> dismount(characterId, ridden));
     }
 
     /** Un cavalier change de carte : sa dragodinde s'épuise d'un point, et le dépose quand elle n'en a plus. */

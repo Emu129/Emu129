@@ -19,6 +19,7 @@ class TroolFairJourneyTest extends QuestPlaythroughTest {
     private static final int YOVA_ETNA = 393;
     private static final int DARK_VLAD_MAP = 325;
     private static final int DARK_VLAD = 107;
+    private static final int DOPPLE_VILLAGE = 5349;
     private static final int TOKEN = 1749;
     private static final int CONSOLATION_CANDY = 2332;
     private static final int TOFU_PLUSH = 6618;
@@ -122,11 +123,13 @@ class TroolFairJourneyTest extends QuestPlaythroughTest {
     void theFortuneTellerWatchesTheVillages() throws Exception {
         try (TestPlayer player = newPlayer("Prudente", IOP)) {
             player.command("KAMAS 5000");
+            goTo(player, DOPPLE_VILLAGE, 300);
+            player.command("PRISM GIVE NEUTRAL");
             talk(player, YOVA_ETNA, 1640);
             answer(player, 1640, 1274, 1650);
             answer(player, 1650, 1277, 1658);
 
-            goTo(player, 5349, 300);
+            goTo(player, DOPPLE_VILLAGE, 300);
             player.command("PRISM GIVE BRAKMAR");
             talk(player, YOVA_ETNA, 1640);
             answer(player, 1640, 1274, 1650);

@@ -2,6 +2,7 @@ package fr.emu129.bootstrap.config;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -25,6 +26,7 @@ import fr.emu129.application.port.out.ContactRepository;
 import fr.emu129.application.port.out.DocumentRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.DungeonRepository;
+import fr.emu129.application.port.out.EmoteRepository;
 import fr.emu129.application.port.out.EncyclopediaSource;
 import fr.emu129.application.port.out.EncyclopediaTexts;
 import fr.emu129.application.port.out.EquipmentSetRepository;
@@ -33,6 +35,7 @@ import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GameTicketStore;
 import fr.emu129.application.port.out.GateRepository;
+import fr.emu129.application.port.out.GearExpressionRepository;
 import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.HouseChestRepository;
 import fr.emu129.application.port.out.HouseRepository;
@@ -178,6 +181,7 @@ import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.quest.CityLoyalty;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.ExpressService;
+import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.application.service.social.PartyService;
@@ -193,12 +197,14 @@ import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.UseZaapiService;
 import fr.emu129.application.service.world.ZaapDiscoveries;
 import fr.emu129.application.service.world.WanderMonstersService;
+import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.character.CharacterNameGenerator;
 import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.StartingConditions;
+import fr.emu129.domain.character.Title;
 import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.world.MapPopulator;
@@ -360,9 +366,9 @@ class ApplicationConfiguration {
     EnterGameService enterGameService(MapRepository maps, Inventories inventories,
                                       PresenceRegistry presence, DomainEventPublisher events,
                                       CharacterRepository characters, CharacterRules rules,
-                                      TitleRepository titles, GuildService guilds) {
+                                      Titles titles, GuildService guilds) {
         return new EnterGameService(maps, inventories, presence, events, characters,
-                rules.startingConditions().position(), Optional.of(titles), guilds::identityOf);
+                rules.startingConditions().position(), titles::shown, guilds::identityOf);
     }
 
     @Bean
@@ -449,8 +455,13 @@ class ApplicationConfiguration {
 
     @Bean
     Titles titles(TitleCatalog catalog, TitleRepository titles, CharacterRepository characters,
-                  PresenceRegistry presence) {
-        return new Titles(catalog, titles, characters, presence);
+                  PresenceRegistry presence, GearExpressionRepository gear, Inventories inventories) {
+        Titles created = new Titles(catalog, titles, characters, presence);
+        Map<Integer, Integer> titlesByTemplate = gear.titlesByTemplate();
+        created.showGearWith(characterId -> inventories.of(characterId).wornTemplateIds().stream()
+                .filter(titlesByTemplate::containsKey).map(titlesByTemplate::get).sorted().findFirst().map(Title::new));
+        inventories.onGearChanged((characterId, before, after) -> created.gearChanged(characterId));
+        return created;
     }
 
     @Bean
@@ -610,7 +621,8 @@ class ApplicationConfiguration {
                                       NpcRepository npcs, TeleportService teleport, Gifts gifts,
                                       BankRepository banks, Jobs jobs, Quests quests, Inventories inventories,
                                       Wearers wearers, Allegiances allegiances,
-                                      Spellbooks spellbooks, Progressions progressions, MarriageService marriages) {
+                                      Spellbooks spellbooks, Progressions progressions, MarriageService marriages,
+                                      KnownEmotes emotes) {
         Passages passages = new Passages(npcs, inventories, Clock.systemUTC());
         TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks,
                 Optional.of(jobs), Optional.of(quests), Optional.of(passages),
@@ -619,6 +631,7 @@ class ApplicationConfiguration {
         talk.resetWith(progressions::reset, new SpellForgetting(presence, progressions, passages));
         talk.marryWith(marriages);
         talk.changeLooksWith(new Disguises(presence)::change);
+        talk.teachEmotesWith(emotes);
         talk.gambleWith(randoms.forUser(TalkToNpcService.class)::nextInt);
         return talk;
     }
@@ -731,11 +744,13 @@ class ApplicationConfiguration {
                             Progressions progressions, Spellbooks spellbooks, Jobs jobs, Inventories inventories,
                             Gifts gifts, SavePoints savePoints, HouseRepository houses,
                             OwnedHouseRepository ownedHouses, TeleportService teleport, MapRepository maps,
-                            SoulArena souls, MountService mounts, MarriageService marriages, AfterlifeService afterlife) {
+                            SoulArena souls, MountService mounts, MarriageService marriages, AfterlifeService afterlife,
+                            KnownEmotes emotes) {
         Consumables created = new Consumables(presence, lives, energies, progressions, spellbooks, jobs, inventories, gifts,
                 savePoints, new Homes(houses, ownedHouses), teleport, maps, randoms.forUser(Consumables.class));
         created.releaseSoulsWith(souls::release);
         created.changeLooksWith(new Disguises(presence)::change);
+        created.teachEmotesWith(emotes);
         created.callMountsWith(mounts::toggleRide);
         created.divorceWith(marriages::isMarried, marriages::divorce);
         created.freeSoulsWith(id -> afterlife.releaseSoul(id).ifPresent(map -> presence.find(id).ifPresent(
@@ -862,8 +877,21 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    ExpressService expressService(PresenceRegistry presence, Lives lives) {
-        return new ExpressService(presence, lives);
+    KnownEmotes knownEmotes(PresenceRegistry presence, EmoteRepository emotes, Inventories inventories,
+                            GearExpressionRepository gear, Progressions progressions) {
+        KnownEmotes created = new KnownEmotes(presence, emotes, inventories, gear.emotes());
+        inventories.onGearChanged(created::gearChanged);
+        progressions.onDeed((characterId, deed) -> {
+            if (deed instanceof Deed.LevelReached reached) {
+                created.levelReached(characterId, reached.level());
+            }
+        });
+        return created;
+    }
+
+    @Bean
+    ExpressService expressService(PresenceRegistry presence, Lives lives, KnownEmotes emotes) {
+        return new ExpressService(presence, lives, emotes);
     }
 
     @Bean
@@ -896,7 +924,7 @@ class ApplicationConfiguration {
                                                             Jobs jobs, ExchangeService exchanges,
                                                             FightService fights, Gates gates,
                                                             SceneryTouchRepository touches, SavePoints savePoints,
-                                                            Inventories inventories) {
+                                                            Inventories inventories, KnownEmotes emotes) {
         EmuProperties.Characters characters = properties.characters();
         UseInteractiveObjectService service = new UseInteractiveObjectService(presence, maps, objects, teleport, gifts,
                 lives, scheduler,
@@ -906,7 +934,7 @@ class ApplicationConfiguration {
                 Optional.of(new ResourceProtectors(jobs.catalog(),
                         (harvester, protector) -> fights.fightMonsters(harvester, List.of(protector)),
                         randoms.forUser(ResourceProtectors.class), properties.jobs().protectorChance())));
-        service.fitWith(gates, new TouchableScenery(touches, teleport, savePoints, inventories),
+        service.fitWith(gates, new TouchableScenery(touches, teleport, savePoints, inventories, emotes),
                 new TrashBins(exchanges), inventories);
         return service;
     }

@@ -17,6 +17,7 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryBankRepository;
 import fr.emu129.application.fake.InMemoryCharacterQuestRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryEmoteRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryKnownZaapRepository;
@@ -53,6 +54,7 @@ import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.npc.DialogConditions;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.TalkToNpcService;
+import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.Breed;
@@ -541,6 +543,25 @@ class LivingWorldTest {
         assertThat(recruiter.startDialog(player.id(), -2)).as("a citizen hears something else")
                 .isEqualTo(new DialogStep.Question(-2, 8, List.of(), List.of(81)));
         assertThat(recruiter.answer(player.id(), 8, 82)).as("not offered").isInstanceOf(DialogStep.Refused.class);
+    }
+
+    @Test
+    void someWordsTeachAnEmoteAndOnlyAtTheRightHour() {
+        KnownEmotes emotes = new KnownEmotes(presence, new InMemoryEmoteRepository(), inventories, List.of());
+        npcs.saveQuestions(List.of(
+                new NpcQuestion(7, List.of(), List.of(), Map.of(),
+                        List.of(new NpcQuestion.Redirect(ItemConditions.NONE, 8, OptionalInt.of(0)))),
+                new NpcQuestion(8, List.of(), List.of(), Map.of(), List.of(), List.of(10))));
+        npcs.saveGreeting(ASTRUB, 101, 7);
+        talk.teachEmotesWith(emotes);
+
+        talk.tellHourWith(() -> 23);
+        assertThat(talk.startDialog(player.id(), -2)).isEqualTo(new DialogStep.Question(-2, 7, List.of(), List.of()));
+        assertThat(emotes.of(player.id()).knows(10)).isFalse();
+
+        talk.tellHourWith(() -> 0);
+        assertThat(talk.startDialog(player.id(), -2)).isEqualTo(new DialogStep.Question(-2, 8, List.of(), List.of()));
+        assertThat(emotes.of(player.id()).knows(10)).isTrue();
     }
 
     @Test

@@ -78,7 +78,7 @@ class GuildServiceTest {
             new FixedExperience(), id -> 20, Runnable::run, clock);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
             new RecordingEventPublisher(), characters, new MapPosition(GuildService.CREATION_MAP, 224),
-            Optional.empty(), guilds::identityOf);
+            character -> Optional.empty(), guilds::identityOf);
     private final List<PlayerCharacter> players = new ArrayList<>();
     private final List<RecordingConnection> connections = new ArrayList<>();
 

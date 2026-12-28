@@ -98,11 +98,13 @@ public final class JdbcNpcRepository implements NpcRepository {
                     conditions.put(row.getInt("answer_id"), ItemConditions.parse(row.getString("expression")));
                 }, id);
         List<NpcQuestion.Redirect> redirects = jdbc.query("""
-                SELECT expression, target_question_id FROM dialog_question_redirects
+                SELECT expression, target_question_id, hour FROM dialog_question_redirects
                 WHERE question_id = ? ORDER BY position""",
                 (row, rowNumber) -> new NpcQuestion.Redirect(ItemConditions.parse(row.getString("expression")),
-                        row.getInt("target_question_id")), id);
-        return Optional.of(new NpcQuestion(id, parameters, answers, conditions, redirects));
+                        row.getInt("target_question_id"), optional(row, "hour")), id);
+        List<Integer> emotes = jdbc.queryForList(
+                "SELECT emote_id FROM dialog_question_emotes WHERE question_id = ? ORDER BY emote_id", Integer.class, id);
+        return Optional.of(new NpcQuestion(id, parameters, answers, conditions, redirects, emotes));
     }
 
     /**

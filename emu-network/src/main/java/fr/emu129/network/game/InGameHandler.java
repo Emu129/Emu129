@@ -44,7 +44,6 @@ import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.item.GroundItem;
 import fr.emu129.domain.social.ContactKind;
-import fr.emu129.domain.social.Emotes;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.network.transport.MessageSink;
@@ -202,7 +201,7 @@ final class InGameHandler {
         sink.send(new InGameResponse.ExperienceLock(
                 useCases.progressCharacter().isExperienceLocked(character.id())));
         itemShortcuts.sendAll();
-        sink.send(new InGameResponse.EmoteList(Emotes.STARTING.mask(), 0));
+        sink.send(new InGameResponse.EmoteList(useCases.express().emotesOf(character.id()).mask(), 0));
         sink.send(AfterlifeMapper.toRestrictions(state.character().energy().state()));
         sink.send(new InGameResponse.Pods(state.inventory().usedPods(), characteristics.maxPods()));
         state.inventory().wornItemSets().forEach(worn ->

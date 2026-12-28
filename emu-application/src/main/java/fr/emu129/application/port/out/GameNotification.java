@@ -49,6 +49,7 @@ import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.merchant.Shop;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.npc.Npc;
+import fr.emu129.domain.social.Emotes;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.InteractiveObjectFrame;
@@ -158,6 +159,17 @@ public sealed interface GameNotification {
         public PassagesChanged {
             cellIds = List.copyOf(cellIds);
         }
+    }
+
+    /** Les attitudes que le joueur peut prendre désormais. */
+    record EmotesChanged(Emotes emotes) implements GameNotification {
+        public EmotesChanged {
+            Objects.requireNonNull(emotes, "emotes");
+        }
+    }
+
+    /** Il vient d'apprendre cette attitude : le client l'annonce dans le chat. */
+    record EmoteLearned(int emoteId) implements GameNotification {
     }
 
     /** Un personnage joue une attitude ; sans attitude, il reprend sa pose normale. */

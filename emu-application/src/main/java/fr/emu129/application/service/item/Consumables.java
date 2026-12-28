@@ -25,6 +25,7 @@ import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.MapPosition;
@@ -63,6 +64,7 @@ public final class Consumables {
     private BiConsumer<OnlinePlayer, List<SoulStone.Soul>> soulRelease = (player, souls) -> { };
     private ConquestItems conquest = ConquestItems.NONE;
     private BiConsumer<CharacterId, Integer> looks = (characterId, gfxId) -> { };
+    private Optional<KnownEmotes> emotes = Optional.empty();
 
     public Consumables(PresenceRegistry presence, Lives lives, Energies energies, Progressions progressions,
                        Spellbooks spellbooks, Jobs jobs, Inventories inventories, Gifts gifts,
@@ -92,6 +94,11 @@ public final class Consumables {
     /** @param change donne ce dessin à ce joueur */
     public void changeLooksWith(BiConsumer<CharacterId, Integer> change) {
         this.looks = Objects.requireNonNull(change, "change");
+    }
+
+    /** @param known les attitudes, que des parchemins apprennent */
+    public void teachEmotesWith(KnownEmotes known) {
+        this.emotes = Optional.of(known);
     }
 
     /** @param call fait venir la monture d'un joueur, ou la renvoie */
@@ -212,6 +219,8 @@ public final class Consumables {
                             : Verdict.USELESS;
             case UseAction.ForgetJob forget -> jobs.of(character.id()).find(forget.jobId()).isPresent()
                     ? Verdict.USEFUL : Verdict.USELESS;
+            case UseAction.LearnEmote learn -> usefulIf(emotes.isPresent()
+                    && !emotes.get().hasLearned(character.id(), learn.emoteId()));
             case UseAction.StartBoost boost -> Verdict.USEFUL;
             case UseAction.ChangeLook look -> player.appearance().morph().equals(OptionalInt.of(look.gfxId()))
                     ? Verdict.USELESS : Verdict.USEFUL;
@@ -321,6 +330,7 @@ public final class Consumables {
                 notify(id, new GameNotification.SpellsChanged(taught));
                 notify(id, new GameNotification.SpellLearned(learn.spellId()));
             }
+            case UseAction.LearnEmote learn -> emotes.ifPresent(known -> known.learn(id, learn.emoteId()));
             case UseAction.ForgetSpellLevel forget -> forgetSpellLevel(id, forget.spellId());
             case UseAction.ForgetJob forget -> jobs.forget(id, forget.jobId());
             case UseAction.StartBoost boost -> {

@@ -3,6 +3,7 @@ package fr.emu129.domain.npc;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 import fr.emu129.domain.item.ItemConditions;
 
@@ -14,15 +15,24 @@ import fr.emu129.domain.item.ItemConditions;
  * @param answers    réponses proposées au joueur
  * @param conditions ce qu'il faut remplir pour se voir proposer une réponse, par réponse ; absente, elle s'adresse à tous
  * @param redirects  questions posées à la place de celle-ci, la première dont le joueur remplit les conditions
+ * @param emotes     attitudes que le PNJ apprend au joueur en disant ce texte
  */
 public record NpcQuestion(int id, List<DialogParameter> parameters, List<Integer> answers,
-                          Map<Integer, ItemConditions> conditions, List<Redirect> redirects) {
+                          Map<Integer, ItemConditions> conditions, List<Redirect> redirects,
+                          List<Integer> emotes) {
 
     public NpcQuestion {
         parameters = List.copyOf(parameters);
         answers = List.copyOf(answers);
         conditions = Map.copyOf(conditions);
         redirects = List.copyOf(redirects);
+        emotes = List.copyOf(emotes);
+    }
+
+    /** Question qui n'apprend aucune attitude. */
+    public NpcQuestion(int id, List<DialogParameter> parameters, List<Integer> answers,
+                       Map<Integer, ItemConditions> conditions, List<Redirect> redirects) {
+        this(id, parameters, answers, conditions, redirects, List.of());
     }
 
     /** Question posée telle quelle à tous. */
@@ -30,10 +40,22 @@ public record NpcQuestion(int id, List<DialogParameter> parameters, List<Integer
         this(id, parameters, answers, Map.of(), List.of());
     }
 
-    /** @param questionId question posée à qui remplit ces conditions */
-    public record Redirect(ItemConditions conditions, int questionId) {
+    /**
+     * @param questionId question posée à qui remplit ces conditions
+     * @param hour       heure du serveur (0 à 23) pendant laquelle elle est posée ; vide pour toute la journée
+     */
+    public record Redirect(ItemConditions conditions, int questionId, OptionalInt hour) {
         public Redirect {
             Objects.requireNonNull(conditions, "conditions");
+            Objects.requireNonNull(hour, "hour");
+        }
+
+        public Redirect(ItemConditions conditions, int questionId) {
+            this(conditions, questionId, OptionalInt.empty());
+        }
+
+        public boolean isOpenAt(int currentHour) {
+            return hour.isEmpty() || hour.getAsInt() == currentHour;
         }
     }
 

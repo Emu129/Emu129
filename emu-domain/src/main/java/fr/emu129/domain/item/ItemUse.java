@@ -39,6 +39,7 @@ public record ItemUse(List<UseAction> actions, OptionalInt emote) {
     public static final int FORGET_JOB = 615;
     public static final int FORGET_SPELL_LEVEL = 616;
 
+    static final int LEARN_EMOTE = 10;
     static final int RESTORE_LIFE = 110;
     static final int RESTORE_ENERGY = 139;
     static final int GAIN_KAMAS = 194;
@@ -124,6 +125,7 @@ public record ItemUse(List<UseAction> actions, OptionalInt emote) {
             case GAIN_EXPERIENCE -> Optional.of(new UseAction.GainExperience(min, max));
             case GAIN_CHARACTERISTIC_POINTS -> Optional.of(new UseAction.GainCharacteristicPoints(min, max));
             case GAIN_SPELL_POINTS -> Optional.of(new UseAction.GainSpellPoints(min, max));
+            case LEARN_EMOTE -> min > 0 ? Optional.of(new UseAction.LearnEmote(min)) : Optional.empty();
             case GAIN_KAMAS -> Optional.of(new UseAction.GainKamas(min, max));
             case RETURN_TO_SAVE_POINT -> Optional.of(new UseAction.ReturnToSavePoint());
             default -> Optional.ofNullable(CHARACTERISTICS.get(effect.effectId()))

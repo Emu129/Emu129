@@ -89,6 +89,7 @@ import fr.emu129.domain.quest.QuestGreeting;
 import fr.emu129.domain.quest.QuestObjective;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.quest.QuestStep;
+import fr.emu129.domain.social.GearEmote;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.Spell;
@@ -342,6 +343,16 @@ class JdbcWorldRepositoriesTest {
         assertThat(touches.findAt(new MapPosition(2067, 340)))
                 .contains(new SceneryTouch.Fight(new SummonedMonster(272, 1)));
         assertThat(touches.findAt(new MapPosition(ASTRUB_START, 1))).isEmpty();
+    }
+
+    @Test
+    void plinthsAndGearGiveEmotes() {
+        JdbcSceneryTouchRepository touches = new JdbcSceneryTouchRepository(jdbc);
+        assertThat(touches.findAt(new MapPosition(2047, 282))).contains(new SceneryTouch.TeachEmote(5));
+        JdbcGearExpressionRepository gear = new JdbcGearExpressionRepository(jdbc);
+        assertThat(gear.emotes()).extracting(GearEmote::emoteId).containsExactly(7, 21, 23);
+        assertThat(gear.emotes()).contains(new GearEmote(21, Set.of(8067, 8068, 8069, 8070, 8071), 5));
+        assertThat(gear.titlesByTemplate()).containsEntry(10906, 20).containsEntry(10054, 2);
     }
 
     @Test

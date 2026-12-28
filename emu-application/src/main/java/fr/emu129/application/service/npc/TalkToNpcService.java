@@ -1,5 +1,6 @@
 package fr.emu129.application.service.npc;
 
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -8,6 +9,7 @@ import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
+import java.util.function.IntSupplier;
 import java.util.function.IntUnaryOperator;
 import java.util.stream.Stream;
 
@@ -26,6 +28,7 @@ import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.quest.Quests;
+import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterId;
@@ -71,6 +74,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private volatile BiConsumer<CharacterId, AnswerAction.Reset.Kind> resets = (character, kind) -> { };
     private volatile BiConsumer<CharacterId, Integer> looks = (character, gfxId) -> { };
     private volatile IntUnaryOperator dice = sides -> ThreadLocalRandom.current().nextInt(sides);
+    private volatile IntSupplier hour = () -> LocalTime.now().getHour();
+    private volatile Optional<KnownEmotes> emotes = Optional.empty();
     private volatile Optional<SpellForgetting> forgetting = Optional.empty();
     private volatile Optional<MarriageService> marriages = Optional.empty();
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
@@ -156,6 +161,16 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     /** @param roll tire un nombre de 0 au nombre donné, exclu ; 0 fait gagner */
     public void gambleWith(IntUnaryOperator roll) {
         this.dice = Objects.requireNonNull(roll, "roll");
+    }
+
+    /** @param known les attitudes, que des PNJ apprennent */
+    public void teachEmotesWith(KnownEmotes known) {
+        this.emotes = Optional.of(known);
+    }
+
+    /** @param currentHour l'heure du serveur, de 0 à 23 */
+    public void tellHourWith(IntSupplier currentHour) {
+        this.hour = Objects.requireNonNull(currentHour, "currentHour");
     }
 
     @Override
@@ -374,7 +389,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private DialogStep ask(OnlinePlayer player, int npcActorId, int askedQuestionId) {
         int questionId = npcs.findQuestion(askedQuestionId).stream()
                 .flatMap(asked -> asked.redirects().stream())
-                .filter(redirect -> concerns(player, redirect.conditions()))
+                .filter(redirect -> redirect.isOpenAt(hour.getAsInt()) && concerns(player, redirect.conditions()))
                 .mapToInt(NpcQuestion.Redirect::questionId)
                 .findFirst().orElse(askedQuestionId);
         Optional<NpcQuestion> question = npcs.findQuestion(questionId);
@@ -383,6 +398,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             return new DialogStep.Ended();
         }
         CharacterId characterId = player.character().id();
+        question.get().emotes().forEach(emoteId -> emotes.ifPresent(known -> known.learn(characterId, emoteId)));
         // La carte du moment : une réponse a pu déplacer le joueur depuis le début du dialogue.
         int mapId = presence.find(characterId).map(OnlinePlayer::mapId).orElse(player.mapId());
         List<DialogPassage> offered = passages.map(known -> known.offeredTo(characterId, mapId, questionId))

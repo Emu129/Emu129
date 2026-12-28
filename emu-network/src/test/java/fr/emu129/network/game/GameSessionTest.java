@@ -148,6 +148,7 @@ import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.social.ContactKind;
 import fr.emu129.domain.social.ContactNote;
+import fr.emu129.domain.social.Emotes;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
@@ -386,6 +387,11 @@ class GameSessionTest {
                     }
                 },
                 new ExpressUseCase() {
+                    @Override
+                    public Emotes emotesOf(CharacterId characterId) {
+                        return Emotes.STARTING;
+                    }
+
                     @Override
                     public boolean useEmote(CharacterId characterId, int emoteId) {
                         if (emoteId != 1) {
@@ -1413,7 +1419,7 @@ class GameSessionTest {
 
         session.onMessage("AS9");
         assertThat(sink.sent()).containsSubsequence("ASK|9|Archer|1|9|0|90|-1|-1|-1|", "Rx0", "ZS0",
-                "cC+*#%!pi$:?^e", "SL161~1~b;169~1~c;164~1~d;", "Au0", "eL7667711|0", "AR6bk", "Ow0|1000", "FO+",
+                "cC+*#%!pi$:?^e", "SL161~1~b;169~1~c;164~1~d;", "Au0", "eL1|0", "AR6bk", "Ow0|1000", "FO+",
                 "Im189", "Im0153;test", "cs<font color='#00ff00'>Bienvenue !</font>", "ILS2000");
 
         session.onMessage("GC1");

@@ -67,7 +67,7 @@ class GuildAdministrationTest {
         maps.saveAll(List.of(new GameMap(MAP, "v", "", 15, 17, new MapCoordinates(0, 0, 0),
                 "HhGaeaaaaa".repeat(479))));
         EnterGameService enterGame = new EnterGameService(maps, inventories, presence, new RecordingEventPublisher(),
-                characters, new MapPosition(MAP, 224), Optional.empty(), service::identityOf);
+                characters, new MapPosition(MAP, 224), character -> Optional.empty(), service::identityOf);
         for (int i = 0; i < PLAYERS; i++) {
             players.add(characters.add(new CharacterDraft(new AccountId(i + 1),
                     new CharacterName("Joueur" + (char) ('a' + i / 26) + (char) ('a' + i % 26)), Breed.IOP,

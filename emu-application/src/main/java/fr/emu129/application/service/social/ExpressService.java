@@ -26,18 +26,25 @@ public final class ExpressService implements ExpressUseCase {
 
     private final PresenceRegistry presence;
     private final Lives lives;
+    private final KnownEmotes emotes;
     /** Attitude en cours et l'endroit où elle a commencé : bouger y met fin. */
     private final Map<CharacterId, CurrentEmote> currentEmotes = new ConcurrentHashMap<>();
 
-    public ExpressService(PresenceRegistry presence, Lives lives) {
+    public ExpressService(PresenceRegistry presence, Lives lives, KnownEmotes emotes) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.lives = Objects.requireNonNull(lives, "lives");
+        this.emotes = Objects.requireNonNull(emotes, "emotes");
+    }
+
+    @Override
+    public Emotes emotesOf(CharacterId characterId) {
+        return emotes.of(characterId);
     }
 
     @Override
     public boolean useEmote(CharacterId characterId, int emoteId) {
         Optional<OnlinePlayer> player = presence.find(characterId);
-        if (player.isEmpty() || !Emotes.STARTING.knows(emoteId)) {
+        if (player.isEmpty() || !emotes.of(characterId).knows(emoteId)) {
             return false;
         }
         MapPosition position = player.get().character().position();

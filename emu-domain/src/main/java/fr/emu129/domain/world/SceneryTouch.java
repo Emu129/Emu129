@@ -25,6 +25,15 @@ public sealed interface SceneryTouch {
     record ReturnToSavedPosition() implements SceneryTouch {
     }
 
+    /** Un socle apprend une attitude à qui le touche. */
+    record TeachEmote(int emoteId) implements SceneryTouch {
+        public TeachEmote {
+            if (emoteId <= 0) {
+                throw new IllegalArgumentException("Invalid emote: " + emoteId);
+            }
+        }
+    }
+
     /** Un monstre en sort et attaque. */
     record Fight(SummonedMonster monster) implements SceneryTouch {
         public Fight {

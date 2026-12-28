@@ -1,4 +1,4 @@
-package fr.emu129.bootstrap.startup;
+package fr.emu129.bootstrap.startup.login;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

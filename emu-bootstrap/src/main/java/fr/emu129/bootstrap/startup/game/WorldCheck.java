@@ -1,4 +1,4 @@
-package fr.emu129.bootstrap.startup;
+package fr.emu129.bootstrap.startup.game;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

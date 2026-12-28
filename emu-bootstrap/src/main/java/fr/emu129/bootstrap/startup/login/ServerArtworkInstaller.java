@@ -1,4 +1,4 @@
-package fr.emu129.bootstrap.startup;
+package fr.emu129.bootstrap.startup.login;
 
 import java.nio.file.Path;
 

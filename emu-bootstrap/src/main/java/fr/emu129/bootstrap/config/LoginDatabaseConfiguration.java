@@ -37,12 +37,4 @@ class LoginDatabaseConfiguration {
         dataSource.setMaximumPoolSize(settings.url().startsWith(POSTGRESQL_PREFIX) ? 4 : 1);
         return new LoginDatabase(JdbcClient.create(dataSource), Optional.of(dataSource));
     }
-
-    /** @param ownPool connexions réservées aux comptes, quand ils ont leur propre base */
-    record LoginDatabase(JdbcClient jdbc, Optional<HikariDataSource> ownPool) {
-
-        void close() {
-            ownPool.ifPresent(HikariDataSource::close);
-        }
-    }
 }

@@ -50,7 +50,8 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
     /** Temps pendant lequel une cible trouvée reste réservée. */
     static final Duration OFFER_TIME = Duration.ofMinutes(1);
     static final Duration SEARCH_PACE = Duration.ofSeconds(5);
-    private static final String NOBODY = "Aucun ennemi de votre niveau n'est disponible pour l'instant.";
+    private static final String NOBODY = "Aucun ennemi de votre niveau n'est disponible pour l'instant. "
+            + "La recherche continue.";
 
     private final PresenceRegistry presence;
     private final MapRepository maps;
@@ -108,7 +109,7 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
         searches.put(characterId, Optional.empty());
         tellStatus(characterId, HuntSearchStatus.NOT_SEARCHING, HuntSearchStatus.WAITING_FOR_TARGET);
         if (!offerTarget(hunter.get())) {
-            inform(characterId, NOBODY + " La recherche continue.");
+            inform(characterId, NOBODY);
         }
         keepTicking();
     }
@@ -137,18 +138,6 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
         searches.remove(characterId);
         begin(hunter.get(), target.get());
         tellStatus(characterId, HuntSearchStatus.TARGET_FOUND, HuntSearchStatus.STARTED);
-    }
-
-    /** Un membre de la famille Sacre lui donne aussitôt une cible, s'il y en a une. */
-    public synchronized void hire(CharacterId characterId) {
-        Optional<OnlinePlayer> hunter = presence.find(characterId);
-        if (hunter.isEmpty() || !mayHunt(hunter.get())) {
-            return;
-        }
-        pickTarget(hunter.get()).ifPresentOrElse(target -> {
-            cancel(characterId);
-            begin(hunter.get(), target);
-        }, () -> inform(characterId, NOBODY));
     }
 
     /** Peut-il demander un contrat ? S'il ne le peut pas, il apprend pourquoi. */

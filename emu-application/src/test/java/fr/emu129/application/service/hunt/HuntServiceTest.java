@@ -250,7 +250,7 @@ class HuntServiceTest {
 
         huntStarted();
         clock.advance(Duration.ofMinutes(3));
-        hunts.hire(id(HUNTER));
+        hunts.search(id(HUNTER));
         assertTold(HUNTER, "dans 7 min");
     }
 
@@ -258,15 +258,15 @@ class HuntServiceTest {
     void theSameTargetIsNotGivenTwiceInADay() {
         huntStarted();
         clock.advance(Hunt.CONTRACT_REST);
-        hunts.hire(id(HUNTER));
+        hunts.search(id(HUNTER));
         assertTold(HUNTER, "Aucun ennemi");
         assertThat(hunts.current(id(HUNTER))).as("the running contract is kept").isPresent();
 
         assertThat(hunts.reset(id(HUNTER))).isTrue();
         assertThat(count(HUNTER, HuntService.ORDER_TEMPLATE)).isZero();
         assertThat(count(HUNTER, HuntService.CONTRACT_PAPERS.getFirst())).isZero();
-        hunts.hire(id(HUNTER));
-        assertThat(hunts.current(id(HUNTER))).isPresent();
+        hunts.cancel(id(HUNTER));
+        huntStarted();
         assertThat(count(HUNTER, HuntService.ORDER_TEMPLATE)).isEqualTo(HuntService.ORDERS_PER_CONTRACT);
     }
 

@@ -127,7 +127,7 @@ public sealed interface AnswerAction {
         }
     }
 
-    /** Le PNJ donne au joueur un contrat de traque, s'il y a une cible ; le dialogue continue avec l'effet suivant. */
+    /** Le PNJ cherche une cible à traquer pour le joueur ; le dialogue continue avec l'effet suivant. */
     record StartHunt() implements Gift {
     }
 

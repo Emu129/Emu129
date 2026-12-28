@@ -401,7 +401,7 @@ class ApplicationConfiguration {
                 progressions, scheduler, Clock.systemUTC(), randoms.forUser(HuntService.class));
         fights.settleHuntsWith(created);
         consumables.huntWith(created);
-        dialogs.huntWith(created::hire);
+        dialogs.huntWith(created::search);
         return created;
     }
 

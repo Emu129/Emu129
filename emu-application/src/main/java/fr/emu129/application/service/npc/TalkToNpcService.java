@@ -155,9 +155,9 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         this.looks = Objects.requireNonNull(change, "change");
     }
 
-    /** @param hire donne à ce joueur un contrat de traque */
-    public void huntWith(Consumer<CharacterId> hire) {
-        this.hunts = Objects.requireNonNull(hire, "hire");
+    /** @param search cherche une cible à traquer pour ce joueur */
+    public void huntWith(Consumer<CharacterId> search) {
+        this.hunts = Objects.requireNonNull(search, "search");
     }
 
     /** @param roll tire un nombre de 0 au nombre donné, exclu ; 0 fait gagner */

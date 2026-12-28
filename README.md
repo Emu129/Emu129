@@ -362,7 +362,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   prismes de son camp mènent les uns aux autres contre des kamas.
 - **Traques** : la fenêtre d'alignement (« Lancer une traque ») ou un membre de la famille Sacre (Thomas à Bonta, Emma à
   Brâkmar) donne à un citoyen de niveau 50, ailes déployées, une cible de l'autre cité en jeu, ailes déployées, à vingt
-  niveaux au plus. Dans la fenêtre, la cible trouvée est réservée une minute ; sans cible, la recherche continue. Dix
+  niveaux au plus. La cible trouvée est réservée une minute (« accepter » dans le tchat) ; sans cible, la recherche continue. Dix
   minutes au moins séparent deux contrats, et une cible ne revient au même chasseur qu'après un jour. Le contrat donne 25
   ordres d'exécution, qui indiquent où est la cible (boussole et tchat). Il se règle dans une agression entre les deux,
   quel que soit l'agresseur : le chasseur vainqueur gagne 2 pévétons, 2 000 kamas et de l'expérience selon son niveau

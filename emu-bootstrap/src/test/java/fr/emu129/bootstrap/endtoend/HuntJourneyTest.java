@@ -98,7 +98,9 @@ class HuntJourneyTest extends QuestPlaythroughTest {
             hunter.command("HUNT RESET");
             talk(hunter, THOMAS_SACRE, 6728);
             hunter.client().send("DR6728|5899");
-            assertThat(readUntilPrefix(hunter.client(), "GIhI")).isEqualTo("GIhI" + prey.id());
+            readUntilPrefix(hunter.client(), "GIhSWAITING_FOR_TARGET|");
+            hunter.client().send("GhA");
+            readUntilPrefix(hunter.client(), "GIhSWAITING_FOR_START_CONFIRMATION|HUNT_STARTED");
             assertThat(count(hunter, ORDER)).isEqualTo(25);
         }
     }

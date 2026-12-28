@@ -4,7 +4,7 @@ import static fr.emu129.application.service.admin.Replies.error;
 import static fr.emu129.application.service.admin.Replies.number;
 import static fr.emu129.application.service.admin.Replies.success;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -26,10 +26,12 @@ public final class MountCommands {
 
     private final MountService mounts;
     private final Progressions progressions;
+    private final Clock clock;
 
-    public MountCommands(MountService mounts, Progressions progressions) {
+    public MountCommands(MountService mounts, Progressions progressions, Clock clock) {
         this.mounts = Objects.requireNonNull(mounts, "mounts");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     /** DDLEVEL &lt;niveau&gt; [personnage] : niveau de la dragodinde équipée. */
@@ -98,14 +100,14 @@ public final class MountCommands {
                 .orElseGet(() -> error(owner + " n'a pas de dragodinde équipée et pleine."));
     }
 
-    private static Optional<UnaryOperator<MountGauges>> changeOf(String gauge, int value) {
+    private Optional<UnaryOperator<MountGauges>> changeOf(String gauge, int value) {
         return switch (gauge.toUpperCase(Locale.ROOT)) {
             case "ENERGY" -> Optional.of(gauges -> gauges.withEnergy(value));
             case "MATURITY" -> Optional.of(gauges -> gauges.withMaturity(value));
             case "STAMINA" -> Optional.of(gauges -> gauges.withStamina(value));
             case "LOVE" -> Optional.of(gauges -> gauges.withLove(value));
             case "SERENITY" -> Optional.of(gauges -> gauges.withSerenity(value));
-            case "TIREDNESS" -> Optional.of(gauges -> gauges.withTiredness(value, Instant.now()));
+            case "TIREDNESS" -> Optional.of(gauges -> gauges.withTiredness(value, clock.instant()));
             default -> Optional.empty();
         };
     }

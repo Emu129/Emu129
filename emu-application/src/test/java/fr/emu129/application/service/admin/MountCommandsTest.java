@@ -91,7 +91,7 @@ class MountCommandsTest {
                     new GuildDirectory(new InMemoryGuildRepository(), characters, new FixedExperience(), 1)), clock);
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds()), inventories);
-    private final MountCommands commands = new MountCommands(mounts, progressions);
+    private final MountCommands commands = new MountCommands(mounts, progressions, clock);
     private final PlayerCharacter rider = character("Cavalier", 1);
     private final PlayerCharacter walker = character("Pieton", 2);
     private final OnlinePlayer admin;
@@ -165,6 +165,8 @@ class MountCommandsTest {
         assertThat(mount.gauges().love()).isEqualTo(600);
         assertThat(mount.gauges().serenity()).isEqualTo(-200);
         assertThat(mount.gauges().tiredness()).isEqualTo(100);
+        assertThat(mount.gauges().tiredSince()).as("the clock of the server, not the one of the machine")
+                .isEqualTo(clock.instant());
         assertThat(last).isEqualTo(named() + " : énergie 10/" + mount.maxEnergy() + ", maturité 5/"
                 + mount.model().maxMaturity() + ", endurance 500, amour 600, sérénité -200, fatigue 100.");
     }

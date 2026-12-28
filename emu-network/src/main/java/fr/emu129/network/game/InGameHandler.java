@@ -151,6 +151,8 @@ final class InGameHandler {
     private GameRequest.Interaction pendingInteraction;
     /** La cellule cliquée au dernier déplacement : on y lit un panneau ou un avis en arrivant. */
     private int movementTarget = NO_CELL;
+    /** Jeu à lancer dès que le client aura chargé la carte où il se joue. */
+    private OptionalInt awaitedScenario = OptionalInt.empty();
 
     InGameHandler(MessageSink sink, GameSettings settings, GameUseCases useCases, Account account,
                   SelectedCharacter selected) {
@@ -456,6 +458,12 @@ final class InGameHandler {
             case GameRequest.SpellForgetting forgetting -> {
                 if (inGame) {
                     useCases.talkToNpc().forgetSpell(character.id(), forgetting.spellId());
+                }
+            }
+            case GameRequest.ScenarioEnd end -> {
+                if (inGame) {
+                    useCases.talkToNpc().finishScenario(character.id(), end.outcome())
+                            .ifPresent(back -> sendMapChange(back.map()));
                 }
             }
             case GameRequest.SpellMove move -> {
@@ -797,6 +805,7 @@ final class InGameHandler {
             attempt("mount park", mounts::leavePark);
             attempt("mount park sale", () -> useCases.guildParks().leaveGame(character.id()));
             attempt("dialog", () -> useCases.talkToNpc().leaveDialog(character.id()));
+            attempt("scenario", () -> useCases.talkToNpc().leaveScenario(character.id()));
             attempt("guild", () -> useCases.guilds().leaveGame(character.id()));
             attempt("party", () -> useCases.party().leave(character.id()));
             attempt("marriage", () -> useCases.marriages().leaveGame(character.id()));
@@ -908,6 +917,8 @@ final class InGameHandler {
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));
         mounts.showPark();
+        awaitedScenario.ifPresent(scenarioId -> sink.send(new InGameResponse.ScenarioStarted(scenarioId)));
+        awaitedScenario = OptionalInt.empty();
         List<GroundItem> groundItems = useCases.dropItems().itemsAround(character.id());
         if (!groundItems.isEmpty()) {
             sink.send(InGameMapper.toGroundItems(groundItems));
@@ -1015,6 +1026,15 @@ final class InGameHandler {
             case DialogStep.Teleported teleported -> {
                 sink.send(new InGameResponse.DialogClosed());
                 sendMapChange(teleported.destination().map());
+            }
+            case DialogStep.ScenarioRequested scenario -> {
+                sink.send(new InGameResponse.DialogClosed());
+                if (scenario.arrival().isPresent()) {
+                    awaitedScenario = OptionalInt.of(scenario.scenarioId());
+                    sendMapChange(scenario.arrival().get().map());
+                } else {
+                    sink.send(new InGameResponse.ScenarioStarted(scenario.scenarioId()));
+                }
             }
             case DialogStep.Refused refused -> {
                 LOGGER.debug("Dialog of {} refused: {}", character.name().value(), refused.reason());

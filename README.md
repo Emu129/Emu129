@@ -448,6 +448,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   déconnexion ou sa guérison (`dialog_answer_looks`). Grizmine joue aux chopines, à la tombola et à pierre-feuille-ciseaux
   (`dialog_answer_gambles`), Wob enseigne Cawotte contre 100 cawottes. Dernières quêtes (V99) : la faux maudite de Farle (245)
   et les recrues de Snori Nairb (441, 442, 447, 448).
+- Foire du Trool (V124) : Tofu Smash, Tir au ballon, Mémoire de Blop et course de larves se jouent dans le client (`TC` lance le
+  scénario, `TV` en rend le résultat) et rapportent des jetons, à échanger chez Hinss Hairt. La Roulette du Bouftou gagne une
+  fois sur 200 ; sa cagnotte, sauvegardée, prend 50 kamas à chaque partie perdue (`jackpots`).
 - Donjons (37) : le gardien à l'entrée ne propose d'entrer qu'à qui porte la clef du donjon, qu'il prend, ou un
   trousseau de clefs où elle reste. Une clef du trousseau sert une fois par jour ; le « Maître des clés » de Duty Free
   vend le trousseau, faute de l'épreuve du temple. Un gardien muet ailleurs parle sur les cartes où il garde une porte

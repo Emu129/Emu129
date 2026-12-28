@@ -52,6 +52,7 @@ import fr.emu129.infrastructure.persistence.JdbcItemShortcutRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcJobCatalog;
 import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
+import fr.emu129.infrastructure.persistence.JdbcJackpotRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcKnownZaapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMarriageRepository;
@@ -310,6 +311,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcHouseChestRepository houseChestRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
         return new JdbcHouseChestRepository(jdbc, templates);
+    }
+
+    @Bean
+    JdbcJackpotRepository jackpotRepository(JdbcClient jdbc) {
+        return new JdbcJackpotRepository(jdbc);
     }
 
     @Bean

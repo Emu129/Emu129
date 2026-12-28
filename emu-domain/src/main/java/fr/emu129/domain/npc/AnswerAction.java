@@ -95,6 +95,22 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Le joueur commence une partie de ce jeu ; le dialogue se ferme. */
+    record PlayMinigame(Minigame game) implements AnswerAction {
+
+        public PlayMinigame {
+            Objects.requireNonNull(game, "game");
+        }
+    }
+
+    /** Le joueur fait tourner la roue de cette cagnotte ; le dialogue se ferme. */
+    record SpinWheel(Jackpot jackpot) implements AnswerAction {
+
+        public SpinWheel {
+            Objects.requireNonNull(jackpot, "jackpot");
+        }
+    }
+
     /** Le banquier ouvre le coffre du joueur ; le dialogue se ferme. */
     record OpenBank() implements AnswerAction {
     }

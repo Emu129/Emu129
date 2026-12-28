@@ -182,6 +182,9 @@ public final class GameMessageParser {
             case "SB" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.SpellBoost::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "spell id is not a number"));
+            case "TV" -> Numbers.parseInt(body.split("\\|", 2)[0])
+                    .<ClientMessage>map(GameRequest.ScenarioEnd::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "outcome is not a number"));
             case "SF" -> parseSpellForgetting(raw, body);
             case "SM" -> parseSpellMove(raw, body);
             case "SR" -> Numbers.parseInt(body)

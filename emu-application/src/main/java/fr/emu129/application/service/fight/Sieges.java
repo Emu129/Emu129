@@ -48,8 +48,8 @@ abstract class Sieges<K, W extends SiegeWatch<K>> implements SiegeBattles<K> {
     public static final Duration DEFENCE_PLACEMENT_TIME = Duration.ofSeconds(15);
 
     /** Ce dont a besoin chaque sorte de siège. */
-    record Tools(FightService fights, PresenceRegistry presence, MapRepository maps, FighterFactory fighters,
-                 FightScheduler scheduler, Clock clock, Map<CharacterId, Siege<?>> defending) {
+    record Tools(RunningFights fights, FightOpenings openings, PresenceRegistry presence, MapRepository maps,
+                 FighterFactory fighters, FightScheduler scheduler, Clock clock, Map<CharacterId, Siege<?>> defending) {
     }
 
     /**
@@ -87,34 +87,34 @@ abstract class Sieges<K, W extends SiegeWatch<K>> implements SiegeBattles<K> {
 
     /** @return faux si l'un des deux ne peut pas se battre */
     final boolean launch(CharacterId attackerId, Target<K> target) {
-        FightService fights = tools.fights();
+        FightOpenings openings = tools.openings();
         PresenceRegistry presence = tools.presence();
-        Optional<OnlinePlayer> attacker = presence.find(attackerId).filter(fights::free)
+        Optional<OnlinePlayer> attacker = presence.find(attackerId).filter(openings::free)
                 .filter(player -> player.mapId() == target.position().mapId());
         Optional<GameMap> map = attacker.flatMap(player -> tools.maps().findById(player.mapId()));
-        Optional<FightPlaces> places = map.flatMap(found -> fights.placesBetween(found, attacker.get().cellId(),
+        Optional<FightPlaces> places = map.flatMap(found -> openings.placesBetween(found, attacker.get().cellId(),
                 target.position().cellId()));
         if (places.isEmpty() || sieges.containsKey(target.id())) {
             return false;
         }
         Fighter challenger = tools.fighters().playerFighter(attacker.get(),
-                fights.shuffled(places.get().challengers()).getFirst());
-        Fighter defender = target.fighter().apply(fights.shuffled(places.get().defenders()).getFirst());
-        RunningFight running = fights.open(map.get(), type, places.get(), List.of(challenger, defender), attackerId);
+                openings.shuffled(places.get().challengers()).getFirst());
+        Fighter defender = target.fighter().apply(openings.shuffled(places.get().defenders()).getFirst());
+        RunningFight running = openings.open(map.get(), type, places.get(), List.of(challenger, defender), attackerId);
         Siege<K> siege = new Siege<>(this, running, target.id(), target.ally(), places.get().defenders().size(),
                 target.maxReservists(), tools.clock().instant().plus(RECRUITMENT_TIME));
         running.besiege(siege);
         synchronized (running) {
             sieges.put(target.id(), siege);
             presence.playersOn(map.get().id()).forEach(other -> other.connection().notify(target.opening()));
-            fights.enlist(running, attacker.get());
+            openings.enlist(running, attacker.get());
             GameNotification gone = new MapNotification.InhabitantRemoved(target.actorId());
             presence.playersOn(map.get().id()).forEach(other -> other.connection().notify(gone));
             attacker.get().connection().notify(new FightNotification.FightJoined(FightTeam.CHALLENGERS, places.get(),
                     placementMillis(siege), type));
             attacker.get().connection().notify(new FightNotification.FightersShown(running.fight().fighters()));
             running.plantFlags(attacker.get().cellId(), defender.id(), target.position().cellId());
-            fights.showOpening(running);
+            openings.showOpening(running);
             report(listener -> listener.attacked(target.id()));
         }
         tools.scheduler().schedule(RECRUITMENT_TIME, () -> gather(siege));
@@ -228,7 +228,7 @@ abstract class Sieges<K, W extends SiegeWatch<K>> implements SiegeBattles<K> {
             int arrived = 0;
             for (Defender defender : siege.enrolled()) {
                 tools.defending().remove(defender.id(), siege);
-                Optional<OnlinePlayer> player = tools.presence().find(defender.id()).filter(tools.fights()::free)
+                Optional<OnlinePlayer> player = tools.presence().find(defender.id()).filter(tools.openings()::free)
                         .filter(found -> watch().map(listener -> listener.isAvailable(defender.id())).orElse(true));
                 if (arrived < siege.capacity() && player.isPresent() && bring(siege, player.get())) {
                     arrived++;
@@ -236,18 +236,19 @@ abstract class Sieges<K, W extends SiegeWatch<K>> implements SiegeBattles<K> {
             }
             report(listener -> listener.recruitmentEnded(siege.targetId()));
             if (arrived > 0) {
-                tools.scheduler().schedule(DEFENCE_PLACEMENT_TIME, () -> tools.fights().beginWhenPlaced(running));
+                tools.scheduler().schedule(DEFENCE_PLACEMENT_TIME, () -> tools.openings().beginWhenPlaced(running));
             } else {
-                tools.fights().beginWhenPlaced(running);
+                tools.openings().beginWhenPlaced(running);
             }
         }
     }
 
     private boolean bring(Siege<K> siege, OnlinePlayer player) {
-        FightService fights = tools.fights();
+        RunningFights fights = tools.fights();
+        FightOpenings openings = tools.openings();
         RunningFight running = siege.running();
         Fight fight = running.fight();
-        List<Integer> free = fights.shuffled(fight.freePlaces(FightTeam.DEFENDERS));
+        List<Integer> free = openings.shuffled(fight.freePlaces(FightTeam.DEFENDERS));
         if (free.isEmpty()) {
             return false;
         }
@@ -259,7 +260,7 @@ abstract class Sieges<K, W extends SiegeWatch<K>> implements SiegeBattles<K> {
         siege.cameFrom(id, player.character().position());
         fights.notifyPlayers(running, new FightNotification.FightersShown(List.of(newcomer)));
         // Il se bat déjà quand il change de carte : la nouvelle ne le voit pas arriver.
-        fights.enlist(running, player);
+        openings.enlist(running, player);
         tools.presence().find(id).ifPresent(there -> tools.presence().place(there.standingAt(
                 new MapPosition(running.map().id(), newcomer.cellId()), there.orientation())));
         fights.notifyMap(running, new FightFlagNotification.FightTeamChanged(running.leaderOf(FightTeam.DEFENDERS),

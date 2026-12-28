@@ -1,0 +1,100 @@
+package fr.emu129.application.service.fight;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+import fr.emu129.application.port.in.fight.FightUseCase;
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.Fight;
+import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.FightType;
+import fr.emu129.domain.fight.Fighter;
+
+/** Les joueurs qui rejoignent un combat en placement. */
+final class Reinforcements {
+
+    private final PresenceRegistry presence;
+    private final RunningFights fights;
+    private final FightOpenings openings;
+    private final FighterFactory fighterFactory;
+    private final TeamOptions teamOptions;
+    private final HonourSpoils honour;
+
+    Reinforcements(PresenceRegistry presence, RunningFights fights, FightOpenings openings,
+                   FighterFactory fighterFactory, TeamOptions teamOptions, HonourSpoils honour) {
+        this.presence = Objects.requireNonNull(presence, "presence");
+        this.fights = Objects.requireNonNull(fights, "fights");
+        this.openings = Objects.requireNonNull(openings, "openings");
+        this.fighterFactory = Objects.requireNonNull(fighterFactory, "fighterFactory");
+        this.teamOptions = Objects.requireNonNull(teamOptions, "teamOptions");
+        this.honour = Objects.requireNonNull(honour, "honour");
+    }
+
+    FightUseCase.Joining joinFight(CharacterId characterId, int fightId, long teamId) {
+        Optional<OnlinePlayer> found = presence.find(characterId).filter(openings::free);
+        Optional<RunningFight> target = fights.running()
+                .filter(running -> running.fight().id() == fightId).findFirst();
+        if (found.isEmpty() || target.isEmpty()) {
+            return FightUseCase.Joining.REFUSED;
+        }
+        RunningFight running = target.get();
+        synchronized (running) {
+            Fight fight = running.fight();
+            OnlinePlayer player = found.get();
+            Optional<FightTeam> team = teamLedBy(running, teamId, player);
+            if (!running.active() || team.isEmpty() || fight.state() != Fight.State.PLACEMENT
+                    || fight.mapId() != player.mapId()) {
+                return FightUseCase.Joining.REFUSED;
+            }
+            if (!teamOptions.accepts(running, team.get(), characterId)) {
+                return FightUseCase.Joining.TEAM_CLOSED;
+            }
+            if (fight.type() == FightType.AGGRESSION) {
+                if (!honour.canHelp(characterId, new CharacterId(teamId))) {
+                    return FightUseCase.Joining.REFUSED;
+                }
+            }
+            List<Integer> free = openings.shuffled(fight.freePlaces(team.get()));
+            if (free.isEmpty()) {
+                return FightUseCase.Joining.REFUSED;
+            }
+            if (fight.type() == FightType.AGGRESSION || fight.type() == FightType.PRISM) {
+                honour.showWings(characterId);
+                player = presence.find(characterId).orElse(player);
+            }
+            Fighter newcomer = fighterFactory.playerFighter(player, free.getFirst()).inTeam(team.get());
+            if (!fight.join(newcomer)) {
+                return FightUseCase.Joining.REFUSED;
+            }
+            fights.notifyPlayers(running, new FightNotification.FightersShown(List.of(newcomer)));
+            openings.enlist(running, player);
+            fights.notifyMap(running, new FightFlagNotification.FightTeamChanged(teamId, List.of(newcomer), List.of()));
+            player.connection().notify(new FightNotification.FightJoined(team.get(), fight.places(),
+                    running.siege().map(Siege::placementMillis).orElse((int) FightService.PLACEMENT_TIME.toMillis()),
+                    fight.type()));
+            player.connection().notify(new FightNotification.FightersShown(fight.fighters()));
+            running.siege().ifPresent(siege -> siege.attackerJoined(newcomer));
+            return FightUseCase.Joining.JOINED;
+        }
+    }
+
+    /**
+     * L'équipe de ce meneur, si elle accepte ce joueur en renfort : celle des joueurs contre des monstres, les deux
+     * d'une agression, et celle des attaquants d'un percepteur ou d'un prisme, sauf pour ceux de son côté.
+     */
+    private static Optional<FightTeam> teamLedBy(RunningFight running, long leaderId, OnlinePlayer player) {
+        List<FightTeam> open = switch (running.fight().type()) {
+            case PVM -> List.of(FightTeam.CHALLENGERS);
+            case AGGRESSION -> List.of(FightTeam.CHALLENGERS, FightTeam.DEFENDERS);
+            case TAX_COLLECTOR, PRISM -> running.siege().filter(siege -> siege.isDefendedBy(player)).isPresent()
+                    ? List.of() : List.of(FightTeam.CHALLENGERS);
+            case CHALLENGE -> List.of();
+        };
+        return open.stream().filter(team -> running.leaderOf(team) == leaderId).findFirst();
+    }
+}

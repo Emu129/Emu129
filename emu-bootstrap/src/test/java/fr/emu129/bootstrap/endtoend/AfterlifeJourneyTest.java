@@ -26,12 +26,14 @@ class AfterlifeJourneyTest extends EndToEndTest {
             player.client().send("BAENERGY 0");
             assertThat(readUntilPrefix(player.client(), "AR")).isEqualTo("AR6zr");
             assertThat(readUntilPrefix(player.client(), "M1")).isEqualTo("M112||");
+            assertThat(readUntilPrefix(player.client(), "TT")).as("tip").isEqualTo("TT25");
             assertThat(lookOf(player.client(), id, "GM|~")[SKIN]).as("tomb of a male Iop").isEqualTo("83^100");
             player.client().send("GA001cfu");
             assertThat(readUntilPrefix(player.client(), "GA;")).isEqualTo("GA;0");
 
             player.client().send("GF");
             assertThat(readUntilPrefix(player.client(), "M1")).isEqualTo("M115||");
+            assertThat(readUntilPrefix(player.client(), "TT")).as("tip").isEqualTo("TT14");
             assertThat(readUntilPrefix(player.client(), "GDM|")).startsWith("GDM|" + ASTRUB_PHOENIX_MAP + '|');
         }
         assertThat(save.queryForObject("SELECT life_state FROM characters WHERE id = ?", String.class, id))

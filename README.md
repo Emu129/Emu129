@@ -459,6 +459,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   déconnexion ou sa guérison (`dialog_answer_looks`). Grizmine joue aux chopines, à la tombola et à pierre-feuille-ciseaux
   (`dialog_answer_gambles`), Wob enseigne Cawotte contre 100 cawottes. Dernières quêtes (V99) : la faux maudite de Farle (245)
   et les recrues de Snori Nairb (441, 442, 447, 448).
+- Astuces : le client montre seul la plupart de ses bulles d'aide ; le serveur déclenche les autres (`TT`, `Tip`) après une
+  défaite, une mort, un sort ou un métier appris, une position sauvegardée, un percepteur posé.
 - Retour des groupes fixes (V126) : `fixed_monster_groups.return_seconds` donne le délai propre au Dark Vlad, au Meulou, au
   Chouque… ; vide, 30 secondes. Yova Etna le prédit, avec l'état des villages de conquête (`dialog_answer_visions`).
 - Foire du Trool (V124) : Tofu Smash, Tir au ballon, Mémoire de Blop et course de larves se jouent dans le client (`TC` lance le

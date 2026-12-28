@@ -79,7 +79,7 @@ class AfterlifeHandlerTest {
         connection.notify(new GameNotification.TombForbidden());
         connection.notify(new GameNotification.LifeStateChanged(LifeState.GHOST));
         connection.notify(new GameNotification.LifeStateChanged(LifeState.ALIVE));
-        assertThat(sink.sent()).containsExactly("Im034;300", "M111|900|", "Im07;150", "Im1142", "AR6zr", "M115||",
-                "AR6bk", "Im033");
+        assertThat(sink.sent()).containsExactly("Im034;300", "TT13", "M111|900|", "Im07;150", "Im1142", "AR6zr",
+                "M115||", "TT14", "AR6bk", "Im033");
     }
 }

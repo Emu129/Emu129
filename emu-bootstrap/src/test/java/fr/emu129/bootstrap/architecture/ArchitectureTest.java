@@ -1,5 +1,7 @@
 package fr.emu129.bootstrap.architecture;
 
+import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -77,7 +79,7 @@ class ArchitectureTest {
 
     /**
      * Serveur de connexion et serveur de jeu : chacun ignore l'autre, pour pouvoir tourner dans deux
-     * processus. Ils ne partagent que le transport TCP et le registre des connexions d'un compte.
+     * processus. Ils ne partagent que le transport TCP et la classe du registre des connexions.
      */
     @ArchTest
     static final ArchRule LOGIN_SERVER_DOES_NOT_KNOW_THE_GAME_SERVER = noClasses().that()
@@ -88,6 +90,14 @@ class ArchitectureTest {
     static final ArchRule GAME_SERVER_DOES_NOT_KNOW_THE_LOGIN_SERVER = noClasses().that()
             .resideInAPackage("fr.emu129.network.game..")
             .should().dependOnClassesThat().resideInAPackage("fr.emu129.network.login..");
+
+    /** Le serveur de connexion ne connaît que les comptes ; le reste passe par le port GameServerLink. */
+    @ArchTest
+    static final ArchRule LOGIN_SERVER_ONLY_KNOWS_ACCOUNTS = noClasses().that()
+            .resideInAPackage("fr.emu129.network.login..")
+            .should().dependOnClassesThat(resideInAnyPackage(DOMAIN, "fr.emu129.application.port.in..")
+                    .and(not(resideInAnyPackage("fr.emu129.domain.account..",
+                            "fr.emu129.application.port.in.account.."))));
 
     /** Le transport TCP ne transporte que des messages : aucune règle de jeu, aucun cas d'usage. */
     @ArchTest

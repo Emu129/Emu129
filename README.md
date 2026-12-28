@@ -838,6 +838,11 @@ Ce qui arrive aux autres joueurs (apparition, départ, message) passe par le por
 connexion (`network.login`) et le serveur de jeu (`network.game`) s'ignorent, le transport TCP ne connaît aucune règle
 de jeu, et un port ne dépend jamais d'un service.
 
+Le serveur de connexion ne connaît que les comptes. Ce qu'il demande au serveur de jeu (son port, le nombre de
+personnages d'un compte, fermer sa partie) passe par le port `GameServerLink`, et le ticket d'entrée en jeu par
+`GameTicketIssuer` et `GameTicketRedeemer`. Les deux serveurs tournent encore dans le même processus :
+`LocalGameServerLink` et `InMemoryGameTicketStore` répondent en mémoire.
+
 ## Conventions
 
 - Code entièrement en anglais, commentaires en français.

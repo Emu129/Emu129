@@ -16,7 +16,6 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
-import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.transport.RecordingSink;
 import fr.emu129.protocol.codec.ConnectionKey;
 import fr.emu129.protocol.codec.PasswordCipher;
@@ -26,13 +25,13 @@ class LoginSessionTest {
     private static final Account ADMIN = new Account(new AccountId(1), new Username("admin"), new PasswordHash("x"),
             "Admin", new SecretChallenge("Who ?", "me"), 0, false);
 
-    private final AccountConnections connections = new AccountConnections();
+    private final FakeGameServerLink gameServer = new FakeGameServerLink();
+    private final LoginConnections connections = new LoginConnections(gameServer);
     private final RecordingSink sink = new RecordingSink();
     private final LoginUseCases useCases = new LoginUseCases(
             (username, password) -> username.equals("admin") && password.equals("secret")
                     ? new AuthenticationResult.Authenticated(ADMIN)
                     : new AuthenticationResult.InvalidCredentials(),
-            accountId -> 2,
             accountId -> new GameTicket("ticket"),
             new FakeLoginTokens());
     private final LoginSession session = newSession(sink);
@@ -72,7 +71,7 @@ class LoginSessionTest {
 
     private LoginSession newSession(RecordingSink target) {
         return new LoginSession(target, new LoginSettings("1.29.1", 1, 1000, "127.0.0.1", false), useCases,
-                () -> 5555, new SplittableRandom(1), connections);
+                gameServer, new SplittableRandom(1), connections);
     }
 
     private static void logIn(LoginSession login, RecordingSink target) {
@@ -122,24 +121,21 @@ class LoginSessionTest {
 
     @Test
     void loggingInFromAnotherComputerClosesTheGameConnection() {
-        RecordingSink game = new RecordingSink();
-        connections.enteredGame(ADMIN.id(), game);
+        gameServer.enter(ADMIN.id());
 
         RecordingSink other = new RecordingSink();
         logIn(newSession(other), other);
 
-        assertThat(game.isClosed()).isTrue();
+        assertThat(gameServer.isPlaying(ADMIN.id())).isFalse();
         assertThat(other.last()).isEqualTo("AlEd");
         assertThat(other.isClosed()).isTrue();
     }
 
     @Test
     void loggingInAgainOnceTheKickedGameIsGoneSucceeds() {
-        RecordingSink game = new RecordingSink();
-        connections.enteredGame(ADMIN.id(), game);
+        gameServer.enter(ADMIN.id());
         RecordingSink first = new RecordingSink();
         logIn(newSession(first), first);
-        connections.gameClosed(ADMIN.id(), game);
 
         RecordingSink second = new RecordingSink();
         logIn(newSession(second), second);
@@ -190,12 +186,10 @@ class LoginSessionTest {
 
     @Test
     void theLoginTokenSurvivesTheReconnectionAfterClosingAPreviousConnection() {
-        RecordingSink game = new RecordingSink();
-        connections.enteredGame(ADMIN.id(), game);
+        gameServer.enter(ADMIN.id());
         RecordingSink first = new RecordingSink();
         logInWithToken(newSession(first), first);
         assertThat(first.last()).isEqualTo("AlEd");
-        connections.gameClosed(ADMIN.id(), game);
 
         // le client se reconnecte de lui-même avec le même « mot de passe »
         RecordingSink second = new RecordingSink();

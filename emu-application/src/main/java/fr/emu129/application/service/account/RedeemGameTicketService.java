@@ -6,15 +6,15 @@ import java.util.Optional;
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.GameTicket;
-import fr.emu129.application.port.out.GameTicketStore;
+import fr.emu129.application.port.out.GameTicketRedeemer;
 import fr.emu129.domain.account.Account;
 
 public final class RedeemGameTicketService implements RedeemGameTicketUseCase {
 
-    private final GameTicketStore tickets;
+    private final GameTicketRedeemer tickets;
     private final AccountRepository accounts;
 
-    public RedeemGameTicketService(GameTicketStore tickets, AccountRepository accounts) {
+    public RedeemGameTicketService(GameTicketRedeemer tickets, AccountRepository accounts) {
         this.tickets = Objects.requireNonNull(tickets, "tickets");
         this.accounts = Objects.requireNonNull(accounts, "accounts");
     }

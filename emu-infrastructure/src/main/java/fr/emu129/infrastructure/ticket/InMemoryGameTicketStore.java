@@ -10,11 +10,12 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 import fr.emu129.application.port.out.GameTicket;
-import fr.emu129.application.port.out.GameTicketStore;
+import fr.emu129.application.port.out.GameTicketIssuer;
+import fr.emu129.application.port.out.GameTicketRedeemer;
 import fr.emu129.domain.account.AccountId;
 
-/** Les deux serveurs vivent dans le même processus : les tickets restent en mémoire. */
-public final class InMemoryGameTicketStore implements GameTicketStore {
+/** Tickets gardés en mémoire, quand le serveur de connexion et le serveur de jeu vivent dans le même processus. */
+public final class InMemoryGameTicketStore implements GameTicketIssuer, GameTicketRedeemer {
 
     private static final String LETTERS = "abcdefghijklmnopqrstuvwxyz";
     private static final int TICKET_LENGTH = 16;

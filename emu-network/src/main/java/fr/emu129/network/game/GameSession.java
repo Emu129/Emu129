@@ -15,7 +15,7 @@ import fr.emu129.application.port.out.GameTicket;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
-import fr.emu129.network.account.AccountConnections;
+import fr.emu129.network.account.ConnectionRegistry;
 import fr.emu129.network.transport.ConnectionSession;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.network.transport.PacketSecrets;
@@ -40,7 +40,7 @@ public final class GameSession implements ConnectionSession {
     private final MessageSink sink;
     private final GameSettings settings;
     private final GameUseCases useCases;
-    private final AccountConnections connections;
+    private final ConnectionRegistry connections;
     private final GameMessageParser parser = new GameMessageParser();
 
     private State state = State.AWAITING_TICKET;
@@ -48,7 +48,7 @@ public final class GameSession implements ConnectionSession {
     private InGameHandler inGame;
 
     public GameSession(MessageSink sink, GameSettings settings, GameUseCases useCases,
-                       AccountConnections connections) {
+                       ConnectionRegistry connections) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.useCases = Objects.requireNonNull(useCases, "useCases");
@@ -84,7 +84,7 @@ public final class GameSession implements ConnectionSession {
         account = redeemed.get();
         state = State.CHOOSING_CHARACTER;
         // Normalement déjà fait à la connexion ; ferme quand même une éventuelle autre session de jeu du compte.
-        connections.enteredGame(account.id(), sink);
+        connections.opened(account.id(), sink);
         sink.send(new GameResponse.TicketAccepted());
     }
 
@@ -94,7 +94,7 @@ public final class GameSession implements ConnectionSession {
             inGame.leave();
         }
         if (account != null) {
-            connections.gameClosed(account.id(), sink);
+            connections.closed(account.id(), sink);
         }
     }
 

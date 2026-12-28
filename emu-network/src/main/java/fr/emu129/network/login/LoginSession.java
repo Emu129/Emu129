@@ -2,17 +2,16 @@ package fr.emu129.network.login;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.function.IntSupplier;
 import java.util.random.RandomGenerator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.account.AuthenticationResult;
+import fr.emu129.application.port.out.GameServerLink;
 import fr.emu129.application.port.out.GameTicket;
 import fr.emu129.application.port.out.LoginToken;
 import fr.emu129.domain.account.Account;
-import fr.emu129.network.account.AccountConnections;
 import fr.emu129.network.transport.ConnectionSession;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.network.transport.PacketSecrets;
@@ -40,9 +39,9 @@ public final class LoginSession implements ConnectionSession {
     private final MessageSink sink;
     private final LoginSettings settings;
     private final LoginUseCases useCases;
-    private final IntSupplier gameServerPort;
+    private final GameServerLink gameServer;
     private final RandomGenerator random;
-    private final AccountConnections connections;
+    private final LoginConnections connections;
     private final LoginMessageParser parser = new LoginMessageParser();
 
     private State state = State.AWAITING_VERSION;
@@ -51,11 +50,11 @@ public final class LoginSession implements ConnectionSession {
     private Account account;
 
     public LoginSession(MessageSink sink, LoginSettings settings, LoginUseCases useCases,
-                        IntSupplier gameServerPort, RandomGenerator random, AccountConnections connections) {
+                        GameServerLink gameServer, RandomGenerator random, LoginConnections connections) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.useCases = Objects.requireNonNull(useCases, "useCases");
-        this.gameServerPort = Objects.requireNonNull(gameServerPort, "gameServerPort");
+        this.gameServer = Objects.requireNonNull(gameServer, "gameServer");
         this.random = Objects.requireNonNull(random, "random");
         this.connections = Objects.requireNonNull(connections, "connections");
     }
@@ -128,7 +127,7 @@ public final class LoginSession implements ConnectionSession {
     private void welcome(Account authenticated) {
         account = authenticated;
         state = State.AUTHENTICATED;
-        connections.loggedIn(account.id(), sink);
+        connections.opened(account.id(), sink);
         LOGGER.info("Account {} logged in from {}", account.username().value(), sink.remoteAddress());
         sink.send(new LoginResponse.Nickname(account.nickname()));
         sink.send(new LoginResponse.Community(COMMUNITY_FRENCH));
@@ -141,7 +140,7 @@ public final class LoginSession implements ConnectionSession {
     @Override
     public void onDisconnected() {
         if (account != null) {
-            connections.loginClosed(account.id(), sink);
+            connections.closed(account.id(), sink);
         }
     }
 
@@ -150,7 +149,7 @@ public final class LoginSession implements ConnectionSession {
             case LoginRequest.QueueStatus queue -> sink.send(new LoginResponse.QueuePosition(1, 1, 0, true, 1));
             case LoginRequest.ServerCharacterCounts counts -> sink.send(new LoginResponse.ServerCharacterCounts(
                     settings.subscriptionMillis(), settings.serverId(),
-                    useCases.countCharacters().countCharacters(account.id())));
+                    gameServer.countCharacters(account.id())));
             case LoginRequest.ServerSelection selection -> selectServer(selection.serverId());
             case ClientMessage.Malformed malformed ->
                     LOGGER.warn("Malformed login message '{}': {}", PacketSecrets.maskReceived(malformed.raw()),
@@ -165,7 +164,7 @@ public final class LoginSession implements ConnectionSession {
             return;
         }
         GameTicket ticket = useCases.issueGameTicket().issueTicket(account.id());
-        int port = gameServerPort.getAsInt();
+        int port = gameServer.port();
         sink.send(settings.encryptedAddress()
                 ? new LoginResponse.EncryptedGameServerAddress(settings.publicAddress(), port, ticket.value())
                 : new LoginResponse.PlainGameServerAddress(settings.publicAddress(), port, ticket.value()));

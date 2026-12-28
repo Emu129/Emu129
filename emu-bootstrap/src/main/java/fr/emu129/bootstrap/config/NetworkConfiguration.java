@@ -60,10 +60,13 @@ import fr.emu129.application.port.in.world.ReadDocumentUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
-import fr.emu129.network.account.AccountConnections;
+import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.network.account.ConnectionRegistry;
 import fr.emu129.network.game.GameSession;
 import fr.emu129.network.game.GameSettings;
 import fr.emu129.network.game.GameUseCases;
+import fr.emu129.network.game.LocalGameServerLink;
+import fr.emu129.network.login.LoginConnections;
 import fr.emu129.network.login.LoginSession;
 import fr.emu129.network.login.LoginSettings;
 import fr.emu129.network.login.LoginUseCases;
@@ -74,13 +77,14 @@ import fr.emu129.network.transport.TcpServerSettings;
 @Configuration(proxyBeanMethods = false)
 class NetworkConfiguration {
 
+    /** Les connexions au serveur de jeu ; celles au serveur de connexion restent chez {@link LoginConnections}. */
     @Bean
-    AccountConnections accountConnections() {
-        return new AccountConnections();
+    ConnectionRegistry gameConnections() {
+        return new ConnectionRegistry("game");
     }
 
     @Bean
-    GameServer gameServer(EmuProperties properties, AccountConnections connections,
+    GameServer gameServer(EmuProperties properties, ConnectionRegistry gameConnections,
                           RedeemGameTicketUseCase redeemGameTicket,
                           ListCharactersUseCase listCharacters, CreateCharacterUseCase createCharacter,
                           DeleteCharacterUseCase deleteCharacter, SelectCharacterUseCase selectCharacter,
@@ -118,21 +122,32 @@ class NetworkConfiguration {
                 taxCollectors, showWings, houses, marriages, guildParks, guildHouses, conquest, hunts,
                 availability);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
-                sink -> new GameSession(sink, settings, useCases, connections)));
+                sink -> new GameSession(sink, settings, useCases, gameConnections)));
+    }
+
+    /** Seul lien entre les deux serveurs, avec les tickets : à remplacer quand ils auront chacun leur processus. */
+    @Bean
+    GameServerLink gameServerLink(GameServer gameServer, CountCharactersUseCase countCharacters,
+                                  ConnectionRegistry gameConnections) {
+        return new LocalGameServerLink(gameServer.server()::boundPort, countCharacters, gameConnections);
     }
 
     @Bean
-    LoginServer loginServer(EmuProperties properties, GameServer gameServer, AccountConnections connections,
-                            AuthenticateAccountUseCase authenticateAccount, CountCharactersUseCase countCharacters,
+    LoginConnections loginConnections(GameServerLink gameServer) {
+        return new LoginConnections(gameServer);
+    }
+
+    @Bean
+    LoginServer loginServer(EmuProperties properties, GameServerLink gameServer, LoginConnections loginConnections,
+                            AuthenticateAccountUseCase authenticateAccount,
                             IssueGameTicketUseCase issueGameTicket, LoginTokenUseCase loginTokens) {
         EmuProperties.Login login = properties.login();
         LoginSettings settings = new LoginSettings(login.clientVersion(), login.serverId(), login.subscriptionMillis(),
                 properties.network().publicAddress(), login.encryptedAddress());
-        LoginUseCases useCases = new LoginUseCases(authenticateAccount, countCharacters, issueGameTicket, loginTokens);
+        LoginUseCases useCases = new LoginUseCases(authenticateAccount, issueGameTicket, loginTokens);
         SecureRandom random = new SecureRandom();
         return new LoginServer(new TcpServer(tcpSettings("login", properties, login.port()),
-                sink -> new LoginSession(sink, settings, useCases, gameServer.server()::boundPort, random,
-                        connections)));
+                sink -> new LoginSession(sink, settings, useCases, gameServer, random, loginConnections)));
     }
 
     @Bean

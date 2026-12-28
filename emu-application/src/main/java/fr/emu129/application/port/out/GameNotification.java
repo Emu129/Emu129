@@ -870,6 +870,17 @@ public sealed interface GameNotification {
         }
     }
 
+    /** La cible d'un chasseur de tête l'a battu. */
+    record HunterSurvived(String hunterName) implements GameNotification {
+        public HunterSurvived {
+            Objects.requireNonNull(hunterName, "hunterName");
+        }
+    }
+
+    /** On ne ressuscite pas un joueur de la cité ennemie. */
+    record EnemyRevivalRefused() implements GameNotification {
+    }
+
     /** Le tour d'un joueur déconnecté passe sans lui. */
     record FighterStillAway(String name, int turnsToComeBack) implements GameNotification {
         public FighterStillAway {

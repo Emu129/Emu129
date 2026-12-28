@@ -495,6 +495,7 @@ class ApplicationConfiguration {
                 teleport, scheduler, Clock.systemUTC(), exchanges::isExchanging);
         fights.prismSieges().reportTo(created);
         fights.onMonstersDefeated((winner, defeated) -> created.monstersDefeated(winner, defeated.keySet()));
+        fights.onBackOnMap(created::fightEnded);
         fights.enrichWith(created);
         interactiveObjects.enrichWith(created);
         moves.guardPassagesWith(created::mayPass);

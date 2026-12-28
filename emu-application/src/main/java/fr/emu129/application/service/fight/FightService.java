@@ -138,6 +138,7 @@ public final class FightService implements FightUseCase {
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
     private volatile Captures captures = (fight, loser, sentTo) -> sentTo;
     private volatile TrialSource trialSource = (monsterId, players) -> Map.of();
+    private final List<Consumer<CharacterId>> returnListeners = new CopyOnWriteArrayList<>();
     private final List<Consumer<CharacterId>> participationListeners = new CopyOnWriteArrayList<>();
     private final MonsterAi monsterAi = new MonsterAi();
     private final AtomicInteger nextFightId = new AtomicInteger(1);
@@ -226,6 +227,11 @@ public final class FightService implements FightUseCase {
     /** Appelle listener pour chaque joueur qui finit un combat, gagné, perdu ou abandonné, sauf un défi. */
     public void onFightFought(Consumer<CharacterId> listener) {
         participationListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** Appelle listener pour chaque joueur revenu sur sa carte après un combat, quel qu'il soit. */
+    public void onBackOnMap(Consumer<CharacterId> listener) {
+        returnListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     /** Prévient listener des monstres vaincus par chaque joueur vainqueur, et des challenges réussis. */
@@ -1429,6 +1435,8 @@ public final class FightService implements FightUseCase {
                         () -> sendBack(running, fighter, winner,
                                 nextRoom.or(() -> originOf(running, fighter.id())), nextRoom.isPresent()));
                 fightFought(fight, new CharacterId(fighter.id()));
+                returnListeners.forEach(listener -> FightSteps.attempt("way out of fighter " + fighter.id(),
+                        () -> listener.accept(new CharacterId(fighter.id()))));
             }
         }
         spectators.dismiss(running, winner.isEmpty());

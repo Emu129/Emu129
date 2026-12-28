@@ -22,8 +22,11 @@ import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.out.CombatDataRepository;
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -33,8 +36,8 @@ import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Defeats;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
-import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.conquest.ZoneBonus;
+import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.guild.GuildExperience;
 import fr.emu129.application.service.hunt.HuntSpoils;
 import fr.emu129.application.service.item.Gifts;
@@ -436,15 +439,15 @@ public final class FightService implements FightUseCase {
             fightsByCharacter.put(player.character().id(), running);
             sentries.relieve(player.character().id());
             presence.place(player.enteringFight());
-            GameNotification playerGone = new GameNotification.PlayerDisappeared(player.character().id());
+            GameNotification playerGone = new MapNotification.PlayerDisappeared(player.character().id());
             presence.playersOn(map.id()).forEach(other -> {
                 other.connection().notify(playerGone);
                 onMap.ifPresent(found -> other.connection().notify(
-                        new GameNotification.InhabitantRemoved(found.actorId())));
+                        new MapNotification.InhabitantRemoved(found.actorId())));
             });
-            player.connection().notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS, places,
+            player.connection().notify(new FightNotification.FightJoined(FightTeam.CHALLENGERS, places,
                     (int) PLACEMENT_TIME.toMillis(), FightType.PVM));
-            player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
+            player.connection().notify(new FightNotification.FightersShown(fight.fighters()));
             spectators.showFightCount(map.id());
             running.plantFlags(player.cellId(), group.actorId(), group.cellId());
             notifyMap(running, flagsOf(running));
@@ -461,7 +464,7 @@ public final class FightService implements FightUseCase {
             return false;
         }
         challenges.put(characterId, targetId);
-        GameNotification proposed = new GameNotification.ChallengeProposed(characterId.value(), targetId.value());
+        GameNotification proposed = new FightFlagNotification.ChallengeProposed(characterId.value(), targetId.value());
         presence.playersOn(pair.get()[0].mapId()).forEach(other -> other.connection().notify(proposed));
         return true;
     }
@@ -477,7 +480,7 @@ public final class FightService implements FightUseCase {
         CharacterId target = answered ? characterId : otherId;
         boolean accepted = answered && accept;
         Optional<OnlinePlayer[]> pair = opponents(challenger, target);
-        GameNotification answer = new GameNotification.ChallengeAnswered(challenger.value(), target.value(),
+        GameNotification answer = new FightFlagNotification.ChallengeAnswered(challenger.value(), target.value(),
                 accepted && pair.isPresent());
         presence.find(challenger).ifPresent(player -> presence.playersOn(player.mapId())
                 .forEach(other -> other.connection().notify(answer)));
@@ -502,7 +505,7 @@ public final class FightService implements FightUseCase {
                 || !maps.findCapabilities(pair.get()[0].mapId()).allowsAggression()) {
             return false;
         }
-        GameNotification aggressed = new GameNotification.PlayerAggressed(characterId.value(), targetId.value());
+        GameNotification aggressed = new FightFlagNotification.PlayerAggressed(characterId.value(), targetId.value());
         presence.playersOn(pair.get()[0].mapId()).forEach(other -> other.connection().notify(aggressed));
         boolean honourAtStake = honour.provoke(characterId, targetId);
         // Relus : les ailes de l'agresseur viennent peut-être de se déployer.
@@ -560,9 +563,9 @@ public final class FightService implements FightUseCase {
             }
             for (Fighter fighter : fighters.stream().filter(Fighter::isPlayer).toList()) {
                 presence.find(new CharacterId(fighter.id())).ifPresent(player -> {
-                    player.connection().notify(new GameNotification.FightJoined(fighter.team(), places,
+                    player.connection().notify(new FightNotification.FightJoined(fighter.team(), places,
                             (int) PLACEMENT_TIME.toMillis(), type));
-                    player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
+                    player.connection().notify(new FightNotification.FightersShown(fight.fighters()));
                 });
             }
             spectators.showFightCount(map.get().id());
@@ -595,7 +598,7 @@ public final class FightService implements FightUseCase {
         fightsByCharacter.put(player.character().id(), running);
         sentries.relieve(player.character().id());
         presence.place(player.enteringFight());
-        GameNotification gone = new GameNotification.PlayerDisappeared(player.character().id());
+        GameNotification gone = new MapNotification.PlayerDisappeared(player.character().id());
         presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(gone));
     }
 
@@ -650,7 +653,7 @@ public final class FightService implements FightUseCase {
     public void changePlace(CharacterId characterId, int cellId) {
         withFight(characterId, running -> {
             if (running.fight().changePlace(characterId.value(), cellId)) {
-                notifyPlayers(running, new GameNotification.FighterPlaced(characterId.value(), cellId));
+                notifyPlayers(running, new FightNotification.FighterPlaced(characterId.value(), cellId));
             }
         });
     }
@@ -660,7 +663,7 @@ public final class FightService implements FightUseCase {
         withFight(characterId, running -> {
             Fight fight = running.fight();
             if (fight.setReady(characterId.value(), ready)) {
-                notifyPlayers(running, new GameNotification.FighterReadinessChanged(characterId.value(), ready));
+                notifyPlayers(running, new FightNotification.FighterReadinessChanged(characterId.value(), ready));
                 beginIfReady(running);
             }
         });
@@ -699,7 +702,7 @@ public final class FightService implements FightUseCase {
                 return;
             }
             running.disconnect(characterId.value());
-            notifyPlayers(running, new GameNotification.FighterDisconnected(characterId.value(),
+            notifyPlayers(running, new FightNotification.FighterDisconnected(characterId.value(),
                     nameOf(fight.fighter(characterId.value()).orElseThrow()), MAX_MISSED_TURNS));
             if (fight.isTurnOf(characterId.value())) {
                 endTurn(running);
@@ -717,14 +720,14 @@ public final class FightService implements FightUseCase {
             }
             rejoined[0] = true;
             presence.place(player.get().inFight(true));
-            GameNotification gone = new GameNotification.PlayerDisappeared(characterId);
+            GameNotification gone = new MapNotification.PlayerDisappeared(characterId);
             presence.playersOn(running.map().id()).stream()
                     .filter(other -> !other.character().id().equals(characterId))
                     .forEach(other -> other.connection().notify(gone));
             Fighter fighter = running.fight().fighter(characterId.value()).orElseThrow();
-            player.get().connection().notify(new GameNotification.FightJoined(fighter.team(),
+            player.get().connection().notify(new FightNotification.FightJoined(fighter.team(),
                     running.fight().places(), 0, running.fight().type()));
-            notifyPlayers(running, new GameNotification.FighterBack(nameOf(fighter)));
+            notifyPlayers(running, new FightNotification.FighterBack(nameOf(fighter)));
         });
         return rejoined[0];
     }
@@ -733,12 +736,12 @@ public final class FightService implements FightUseCase {
         Fight fight = running.fight();
         fight.start();
         removeFlags(running);
-        notifyPlayers(running, new GameNotification.FightStarted(fight.fighters(), fight.order()));
+        notifyPlayers(running, new FightNotification.FightStarted(fight.fighters(), fight.order()));
         if (fight.type() == FightType.PVM) {
             FightChallenges challenges = FightChallenges.draw(fight, CHALLENGES_PER_FIGHT, random);
             running.challenges(challenges);
             for (Challenge challenge : challenges.challenges()) {
-                notifyPlayers(running, new GameNotification.ChallengeShown(challenge));
+                notifyPlayers(running, new FightNotification.ChallengeShown(challenge));
                 showTarget(running, challenge);
             }
             proposeTrials(running);
@@ -748,7 +751,7 @@ public final class FightService implements FightUseCase {
 
     private void showTarget(RunningFight running, Challenge challenge) {
         challenge.target().ifPresent(target -> running.fight().fighter(target).ifPresent(found -> notifyPlayers(
-                running, new GameNotification.ChallengeTargetShown(found.id(), found.cellId()))));
+                running, new FightNotification.ChallengeTargetShown(found.id(), found.cellId()))));
     }
 
     /** Contre un gardien de donjon, propose aussi les challenges des succès qu'un des joueurs n'a pas encore. */
@@ -769,7 +772,7 @@ public final class FightService implements FightUseCase {
             running.trials(trials, achievements);
             for (Challenge trial : trials.challenges()) {
                 int number = trials.numberOf(trial.type());
-                notifyPlayers(running, new GameNotification.TrialShown(number, trial.target(),
+                notifyPlayers(running, new FightNotification.TrialShown(number, trial.target(),
                         achievements.get(number)));
                 showTarget(running, trial);
             }
@@ -796,16 +799,16 @@ public final class FightService implements FightUseCase {
         Fight fight = running.fight();
         showEndedBuffs(running);
         notifyPlayers(running,
-                new GameNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis(), fight.round()));
+                new FightNotification.TurnStarted(fighter.id(), (int) TURN_TIME.toMillis(), fight.round()));
         watchChallenges(running, challenges ->
                 challenges.turnStarted(fight, fighter.id()));
         List<Mark> expired = fight.takeExpiredMarks();
         if (!expired.isEmpty()) {
-            notifyPlayers(running, new GameNotification.MarksRemoved(expired));
+            notifyPlayers(running, new FightNotification.MarksRemoved(expired));
         }
         List<SpellCasting.Event> lasting = SpellCasting.startTurn(fight, running.grid(), fighter.id(), random);
         if (!lasting.isEmpty()) {
-            notifyPlayers(running, new GameNotification.LastingEffectsTriggered(fighter.id(), lasting));
+            notifyPlayers(running, new FightNotification.LastingEffectsTriggered(fighter.id(), lasting));
             watchChallenges(running, challenges ->
                     challenges.effectsApplied(fight, fighter.id(), lasting));
             afterAction(running, fighter.id(), false);
@@ -818,11 +821,11 @@ public final class FightService implements FightUseCase {
             if (turnsLeft < 0) {
                 fight.kill(fighter.id());
                 fight.forbidRevival(fighter.id());
-                notifyPlayers(running, new GameNotification.FighterAbandoned(fighter.id(), nameOf(fighter)));
+                notifyPlayers(running, new FightNotification.FighterAbandoned(fighter.id(), nameOf(fighter)));
                 afterAction(running, fighter.id(), false);
             } else {
                 if (turnsLeft > 0) {
-                    notifyPlayers(running, new GameNotification.FighterStillAway(nameOf(fighter), turnsLeft));
+                    notifyPlayers(running, new FightNotification.FighterStillAway(nameOf(fighter), turnsLeft));
                 }
                 endTurn(running);
             }
@@ -864,14 +867,14 @@ public final class FightService implements FightUseCase {
         for (AiStep action : monsterAi.play(fight, running.grid(), monster.id(), random)) {
             switch (action) {
                 case AiStep.Move move -> {
-                    notifyPlayers(running, new GameNotification.FighterMoving(monster.id(), move.path()));
-                    notifyPlayers(running, new GameNotification.FighterMoved(monster.id(), move.cost()));
+                    notifyPlayers(running, new FightNotification.FighterMoving(monster.id(), move.path()));
+                    notifyPlayers(running, new FightNotification.FighterMoved(monster.id(), move.cost()));
                     wait = wait.plus(MONSTER_STEP_TIME.multipliedBy(move.cost()));
                 }
                 case AiStep.Cast cast -> {
                     SpellCasting.Outcome.Cast done = cast.outcome();
                     stealKamas(running, done.events());
-                    notifyPlayers(running, new GameNotification.SpellCast(monster.id(), cast.spellId(),
+                    notifyPlayers(running, new FightNotification.SpellCast(monster.id(), cast.spellId(),
                             done.level().grade(), done.targetCell(), done.kind(), done.level().actionPoints(),
                             done.events(), animationOf(cast.spellId())));
                     watchChallenges(running, challenges ->
@@ -879,9 +882,9 @@ public final class FightService implements FightUseCase {
                     wait = wait.plus(MONSTER_CAST_TIME);
                 }
                 case AiStep.Tackled tackled -> notifyPlayers(running,
-                        new GameNotification.FighterTackled(monster.id(), tackled.lostMovementPoints()));
+                        new FightNotification.FighterTackled(monster.id(), tackled.lostMovementPoints()));
                 case AiStep.Trap trap -> {
-                    notifyPlayers(running, new GameNotification.TrapTriggered(trap.triggered()));
+                    notifyPlayers(running, new FightNotification.TrapTriggered(trap.triggered()));
                     watchChallenges(running, challenges ->
                             challenges.effectsApplied(fight, monster.id(), trap.triggered().events()));
                     wait = wait.plus(MONSTER_CAST_TIME);
@@ -908,7 +911,7 @@ public final class FightService implements FightUseCase {
                 challenges.turnEnded(fight, running.grid(), fighter.id()));
         List<SpellCasting.Event> lasting = SpellCasting.endTurn(fight, fighter.id());
         if (!lasting.isEmpty()) {
-            notifyPlayers(running, new GameNotification.LastingEffectsTriggered(fighter.id(), lasting));
+            notifyPlayers(running, new FightNotification.LastingEffectsTriggered(fighter.id(), lasting));
             watchChallenges(running, challenges ->
                     challenges.effectsApplied(fight, fighter.id(), lasting));
             showEndedBuffs(running);
@@ -918,7 +921,7 @@ public final class FightService implements FightUseCase {
                 return;
             }
         }
-        notifyPlayers(running, new GameNotification.TurnEnded(fighter.id(), fight.fighters()));
+        notifyPlayers(running, new FightNotification.TurnEnded(fighter.id(), fight.fighters()));
     }
 
     @Override
@@ -944,7 +947,7 @@ public final class FightService implements FightUseCase {
             OptionalInt cost = fight.move(characterId.value(), stopped, running.layout());
             if (cost.isPresent()) {
                 moved[0] = true;
-                notifyPlayers(running, new GameNotification.FighterMoving(characterId.value(), stopped));
+                notifyPlayers(running, new FightNotification.FighterMoving(characterId.value(), stopped));
             }
         });
         return moved[0];
@@ -962,7 +965,7 @@ public final class FightService implements FightUseCase {
             return false;
         }
         int lost = running.fight().tackle(fighter.id());
-        notifyPlayers(running, new GameNotification.FighterTackled(fighter.id(), lost));
+        notifyPlayers(running, new FightNotification.FighterTackled(fighter.id(), lost));
         return true;
     }
 
@@ -979,7 +982,7 @@ public final class FightService implements FightUseCase {
             if (outcome instanceof SpellCasting.Outcome.Cast done) {
                 cast[0] = true;
                 stealKamas(running, done.events());
-                notifyPlayers(running, new GameNotification.SpellCast(characterId.value(), spellId,
+                notifyPlayers(running, new FightNotification.SpellCast(characterId.value(), spellId,
                         done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events(),
                         animationOf(spellId)));
                 watchChallenges(running, challenges -> challenges.spellCast(fight,
@@ -1007,7 +1010,7 @@ public final class FightService implements FightUseCase {
             if (outcome instanceof SpellCasting.Outcome.Cast done) {
                 attacked[0] = true;
                 stealKamas(running, done.events());
-                notifyPlayers(running, new GameNotification.SpellCast(characterId.value(), Weapon.SPELL_ID,
+                notifyPlayers(running, new FightNotification.SpellCast(characterId.value(), Weapon.SPELL_ID,
                         done.level().grade(), cellId, done.kind(), done.level().actionPoints(), done.events(),
                         SpellAnimation.NONE));
                 watchChallenges(running, challenges -> challenges.spellCast(fight,
@@ -1059,7 +1062,7 @@ public final class FightService implements FightUseCase {
         }
         if (fight.fighter(actorId).map(Fighter::dead).orElse(true)) {
             // Tombé pendant son propre tour : son tour s'arrête là.
-            notifyPlayers(running, new GameNotification.TurnEnded(actorId, fight.fighters()));
+            notifyPlayers(running, new FightNotification.TurnEnded(actorId, fight.fighters()));
             beginTurn(running);
         } else if (endsTurn) {
             endTurn(running);
@@ -1070,16 +1073,16 @@ public final class FightService implements FightUseCase {
     private void showEndedBuffs(RunningFight running) {
         List<Fight.EndedBuff> ended = running.fight().takeEndedBuffs();
         if (!ended.isEmpty()) {
-            notifyPlayers(running, new GameNotification.BuffsEnded(ended));
+            notifyPlayers(running, new FightNotification.BuffsEnded(ended));
         }
     }
 
     @Override
     public void finishMove(CharacterId characterId) {
         withFight(characterId, running -> running.fight().finishMove(characterId.value()).ifPresent(cost -> {
-            notifyPlayers(running, new GameNotification.FighterMoved(characterId.value(), cost));
+            notifyPlayers(running, new FightNotification.FighterMoved(characterId.value(), cost));
             SpellCasting.enterCell(running.fight(), running.grid(), characterId.value(), random).ifPresent(trap -> {
-                notifyPlayers(running, new GameNotification.TrapTriggered(trap));
+                notifyPlayers(running, new FightNotification.TrapTriggered(trap));
                 watchChallenges(running, challenges ->
                         challenges.effectsApplied(running.fight(), characterId.value(), trap.events()));
                 afterAction(running, characterId.value(), false);
@@ -1130,7 +1133,7 @@ public final class FightService implements FightUseCase {
                 return;
             }
             Optional<OnlinePlayer> player = presence.find(characterId);
-            player.ifPresent(found -> found.connection().notify(new GameNotification.FightLeft()));
+            player.ifPresent(found -> found.connection().notify(new FightNotification.FightLeft()));
             if (fight.state() == Fight.State.ACTIVE) {
                 spoils.announceDefeat(fight);
             }
@@ -1183,11 +1186,11 @@ public final class FightService implements FightUseCase {
             return;
         }
         fightsByCharacter.remove(characterId, running);
-        notifyPlayers(running, new GameNotification.PlayerDisappeared(characterId));
-        notifyMap(running, new GameNotification.FightTeamChanged(running.leaderOf(fighter.get().team()), List.of(),
+        notifyPlayers(running, new MapNotification.PlayerDisappeared(characterId));
+        notifyMap(running, new FightFlagNotification.FightTeamChanged(running.leaderOf(fighter.get().team()), List.of(),
                 List.of(characterId.value())));
         presence.find(characterId).ifPresent(player -> {
-            player.connection().notify(new GameNotification.FightLeft());
+            player.connection().notify(new FightNotification.FightLeft());
             rejoinMap(player, fighter.get(), originOf(running, characterId.value()), false);
         });
         running.siege().ifPresent(siege -> siege.left(fighter.get()));
@@ -1202,7 +1205,7 @@ public final class FightService implements FightUseCase {
         fight.kill(id);
         fight.forbidRevival(id);
         Fighter fighter = fight.fighter(id).orElseThrow();
-        notifyPlayers(running, new GameNotification.FighterFled(id, nameOf(fighter)));
+        notifyPlayers(running, new FightNotification.FighterFled(id, nameOf(fighter)));
         running.depart(id);
         fightsByCharacter.remove(characterId, running);
         honour.concede(running, fighter);
@@ -1212,7 +1215,7 @@ public final class FightService implements FightUseCase {
         MapPosition sentTo = captures.hold(fight, fighter, fight.type() == FightType.CHALLENGE
                 ? defeats.sendBack(characterId) : defeats.suffer(characterId));
         presence.find(characterId).ifPresentOrElse(player -> {
-            player.connection().notify(new GameNotification.FightLeft());
+            player.connection().notify(new FightNotification.FightLeft());
             rejoinMap(player, fighter, Optional.of(sentTo), true);
         }, () -> keepLife(characterId, fighter));
         if (hisTurn) {
@@ -1278,13 +1281,13 @@ public final class FightService implements FightUseCase {
             if (!fight.join(newcomer)) {
                 return Joining.REFUSED;
             }
-            notifyPlayers(running, new GameNotification.FightersShown(List.of(newcomer)));
+            notifyPlayers(running, new FightNotification.FightersShown(List.of(newcomer)));
             enlist(running, player);
-            notifyMap(running, new GameNotification.FightTeamChanged(teamId, List.of(newcomer), List.of()));
-            player.connection().notify(new GameNotification.FightJoined(team.get(), fight.places(),
+            notifyMap(running, new FightFlagNotification.FightTeamChanged(teamId, List.of(newcomer), List.of()));
+            player.connection().notify(new FightNotification.FightJoined(team.get(), fight.places(),
                     running.siege().map(Siege::placementMillis).orElse((int) PLACEMENT_TIME.toMillis()),
                     fight.type()));
-            player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
+            player.connection().notify(new FightNotification.FightersShown(fight.fighters()));
             running.siege().ifPresent(siege -> siege.attackerJoined(newcomer));
             return Joining.JOINED;
         }
@@ -1334,11 +1337,11 @@ public final class FightService implements FightUseCase {
 
     private GameNotification flagsOf(RunningFight running) {
         Fight fight = running.fight();
-        List<GameNotification.FightFlag> flags = new ArrayList<>();
+        List<FightFlagNotification.FightFlag> flags = new ArrayList<>();
         for (FightTeam team : List.of(FightTeam.CHALLENGERS, FightTeam.DEFENDERS)) {
             List<Fighter> members = fight.fighters().stream()
                     .filter(fighter -> fighter.team() == team && !fight.isSummon(fighter.id())).toList();
-            flags.add(new GameNotification.FightFlag(running.leaderOf(team), running.flagCellOf(team),
+            flags.add(new FightFlagNotification.FightFlag(running.leaderOf(team), running.flagCellOf(team),
                     team == FightTeam.DEFENDERS && fight.type() == FightType.PVM,
                     fight.type() == FightType.AGGRESSION
                             || fight.type() == FightType.PRISM && team == FightTeam.CHALLENGERS
@@ -1346,13 +1349,13 @@ public final class FightService implements FightUseCase {
                             : Optional.empty(),
                     members));
         }
-        return new GameNotification.FightFlagShown(fight.id(), fight.type(), flags);
+        return new FightFlagNotification.FightFlagShown(fight.id(), fight.type(), flags);
     }
 
     private void removeFlags(RunningFight running) {
         if (running.flagsShown()) {
             running.removeFlags();
-            notifyMap(running, new GameNotification.FightFlagRemoved(running.fight().id()));
+            notifyMap(running, new FightFlagNotification.FightFlagRemoved(running.fight().id()));
         }
     }
 
@@ -1393,7 +1396,7 @@ public final class FightService implements FightUseCase {
                     case TAX_COLLECTOR -> sieges.plunder(running);
                     case CHALLENGE, AGGRESSION, PRISM -> Map.of();
                 };
-        Optional<GameNotification.FightResult> harvest = winner == FightTeam.CHALLENGERS
+        Optional<FightNotification.FightResult> harvest = winner == FightTeam.CHALLENGERS
                 && fight.type() == FightType.PVM
                 ? sieges.watch().flatMap(collectors -> spoils.harvest(running, collectors)) : Optional.empty();
         if (winner == FightTeam.DEFENDERS && fight.type() == FightType.PVM) {
@@ -1402,7 +1405,7 @@ public final class FightService implements FightUseCase {
         if (fight.type() == FightType.CHALLENGE) {
             spoils.announceDuel(running, winner);
         }
-        Map<Long, GameNotification.HonourResult> honours = Map.of();
+        Map<Long, FightNotification.HonourResult> honours = Map.of();
         if (fight.type() == FightType.AGGRESSION) {
             rewards = spoils.settleHunts(running, winner);
             running.extraEnergyLoss(honour.extraEnergyLoss(running, winner));
@@ -1411,15 +1414,15 @@ public final class FightService implements FightUseCase {
         if (fight.type() == FightType.PRISM) {
             honours = prismSieges.share(running, winner);
         }
-        Map<Long, GameNotification.HonourResult> shown = honours;
+        Map<Long, FightNotification.HonourResult> shown = honours;
         Map<Long, FightRewards.Reward> shared = rewards;
-        List<GameNotification.FightResult> results = fight.fighters().stream()
+        List<FightNotification.FightResult> results = fight.fighters().stream()
                 .filter(fighter -> !fight.isSummon(fighter.id()))
                 .map(fighter -> spoils.result(fighter, fighter.team() == winner,
                         shared.getOrDefault(fighter.id(), FightRewards.Reward.NONE),
                         Optional.ofNullable(shown.get(fighter.id()))))
                 .toList();
-        notifyPlayers(running, new GameNotification.FightEnded(
+        notifyPlayers(running, new FightNotification.FightEnded(
                 Duration.between(running.startedAt(), clock.instant()).toMillis(), running.starBonus(),
                 fight.round(), running.initiatorId(), fight.type(), results, harvest));
     }
@@ -1511,7 +1514,7 @@ public final class FightService implements FightUseCase {
     }
 
     private void showGroup(GameMap map, MonsterGroup group) {
-        GameNotification appeared = new GameNotification.InhabitantsAppeared(List.of(), List.of(group));
+        GameNotification appeared = new MapNotification.InhabitantsAppeared(List.of(), List.of(group));
         presence.playersOn(map.id()).forEach(other -> other.connection().notify(appeared));
     }
 
@@ -1523,7 +1526,7 @@ public final class FightService implements FightUseCase {
         OnlinePlayer back = sentTo.map(position -> current.standingAt(position, current.orientation())).orElse(current);
         presence.place(back);
         MapPosition position = back.character().position();
-        GameNotification appeared = new GameNotification.PlayerAppeared(back.toActor());
+        GameNotification appeared = new MapNotification.PlayerAppeared(back.toActor());
         presence.playersOn(position.mapId()).stream()
                 .filter(other -> !other.character().id().equals(back.character().id()))
                 .forEach(other -> other.connection().notify(appeared));
@@ -1555,11 +1558,11 @@ public final class FightService implements FightUseCase {
         for (ChallengeUpdate update : updates) {
             notifyPlayers(running, switch (update) {
                 case ChallengeUpdate.TargetDesignated target ->
-                        new GameNotification.ChallengeTargetShown(target.fighterId(), target.cellId());
+                        new FightNotification.ChallengeTargetShown(target.fighterId(), target.cellId());
                 case ChallengeUpdate.Succeeded succeeded ->
-                        new GameNotification.ChallengeResolved(challenges.numberOf(succeeded.type()), true);
+                        new FightNotification.ChallengeResolved(challenges.numberOf(succeeded.type()), true);
                 case ChallengeUpdate.Failed failed ->
-                        new GameNotification.ChallengeResolved(challenges.numberOf(failed.type()), false);
+                        new FightNotification.ChallengeResolved(challenges.numberOf(failed.type()), false);
             });
         }
     }

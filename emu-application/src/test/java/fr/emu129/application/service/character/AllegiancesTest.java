@@ -18,8 +18,9 @@ import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
-import fr.emu129.application.port.out.GameNotification;
-import fr.emu129.application.port.out.GameNotification.AllegianceChanged.Event;
+import fr.emu129.application.port.out.AllegianceNotification.AllegianceChanged.Event;
+import fr.emu129.application.port.out.AllegianceNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
@@ -76,13 +77,13 @@ class AllegiancesTest {
                 new Level(30), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(MAP, 100)));
     }
 
-    private List<GameNotification.AllegianceChanged> told() {
-        return connection.received().stream().filter(GameNotification.AllegianceChanged.class::isInstance)
-                .map(GameNotification.AllegianceChanged.class::cast).toList();
+    private List<AllegianceNotification.AllegianceChanged> told() {
+        return connection.received().stream().filter(AllegianceNotification.AllegianceChanged.class::isInstance)
+                .map(AllegianceNotification.AllegianceChanged.class::cast).toList();
     }
 
-    private static GameNotification.AllegianceChanged told(Event event, Integer... values) {
-        return new GameNotification.AllegianceChanged(event, List.of(values));
+    private static AllegianceNotification.AllegianceChanged told(Event event, Integer... values) {
+        return new AllegianceNotification.AllegianceChanged(event, List.of(values));
     }
 
     @Test
@@ -91,8 +92,8 @@ class AllegiancesTest {
 
         assertThat(characters.findById(player).orElseThrow().allegiance())
                 .isEqualTo(Allegiance.joining(Alignment.BONTA));
-        assertThat(connection.received()).contains(new GameNotification.SpecializationChanged(1));
-        assertThat(witness.received()).anyMatch(GameNotification.AppearanceChanged.class::isInstance);
+        assertThat(connection.received()).contains(new AllegianceNotification.SpecializationChanged(1));
+        assertThat(witness.received()).anyMatch(MapNotification.AppearanceChanged.class::isInstance);
         assertThat(allegiances.join(player, Alignment.BONTA)).as("already a citizen").isFalse();
     }
 

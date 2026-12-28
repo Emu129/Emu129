@@ -19,7 +19,7 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.guild.AdministerGuildsUseCase.GuildFile;
 import fr.emu129.application.port.in.guild.AdministerGuildsUseCase.Outcome;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.GuildEvent;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
@@ -87,8 +87,8 @@ class GuildAdministrationTest {
 
     private List<GuildEvent> events(int index) {
         List<GuildEvent> events = connections.get(index).received().stream()
-                .filter(GameNotification.GuildChanged.class::isInstance)
-                .map(notification -> ((GameNotification.GuildChanged) notification).event()).toList();
+                .filter(AllegianceNotification.GuildChanged.class::isInstance)
+                .map(notification -> ((AllegianceNotification.GuildChanged) notification).event()).toList();
         connections.get(index).received().clear();
         return events;
     }

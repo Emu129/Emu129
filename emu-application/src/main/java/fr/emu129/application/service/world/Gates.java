@@ -22,6 +22,7 @@ import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Passage;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GateRepository;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.MapPosition;
@@ -126,14 +127,14 @@ public final class Gates {
                 time = gate.opening();
             }
         }
-        tell(lever.mapId(), new GameNotification.InteractiveObjectChanged(lever.cellId(), pulledFrame(lever), false));
+        tell(lever.mapId(), new MapNotification.InteractiveObjectChanged(lever.cellId(), pulledFrame(lever), false));
         scheduler.schedule(time, () -> release(lever));
         return true;
     }
 
     private synchronized void release(MapPosition lever) {
         pulled.remove(lever);
-        tell(lever.mapId(), new GameNotification.InteractiveObjectChanged(lever.cellId(), InteractiveObjectFrame.FULL,
+        tell(lever.mapId(), new MapNotification.InteractiveObjectChanged(lever.cellId(), InteractiveObjectFrame.FULL,
                 true));
     }
 
@@ -182,10 +183,10 @@ public final class Gates {
 
     private void show(Gate gate, boolean opened) {
         byMap(gate.passages()).forEach((mapId, cells) ->
-                tell(mapId, new GameNotification.PassagesChanged(cells, opened)));
+                tell(mapId, new MapNotification.PassagesChanged(cells, opened)));
         InteractiveObjectFrame frame = opened ? InteractiveObjectFrame.OPENING : InteractiveObjectFrame.CLOSING;
         byMap(gate.doors()).forEach((mapId, cells) -> cells.forEach(cell ->
-                tell(mapId, new GameNotification.InteractiveObjectChanged(cell, frame, false))));
+                tell(mapId, new MapNotification.InteractiveObjectChanged(cell, frame, false))));
     }
 
     private InteractiveObjectFrame pulledFrame(MapPosition lever) {

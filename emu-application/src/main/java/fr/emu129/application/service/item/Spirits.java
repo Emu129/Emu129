@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Energies;
@@ -73,7 +73,7 @@ final class Spirits {
             case UseAction.HealAllies heal -> {
                 int maxLife = inventories.sheetOf(player.character(), inventories.of(id)).characteristics().maxLife();
                 int restored = lives.heal(id, Math.max(1, maxLife * heal.percent() / PERCENT));
-                player.connection().notify(new GameNotification.LifeRestored(restored));
+                player.connection().notify(new CharacterNotification.LifeRestored(restored));
                 inventories.showSheet(id);
             }
             case UseAction.FreeSoul free -> soulFreeing.accept(id);

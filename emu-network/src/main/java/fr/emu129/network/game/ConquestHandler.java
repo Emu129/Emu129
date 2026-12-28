@@ -11,7 +11,7 @@ import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest.ConquestRequest;
 import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.ConquestResponse;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.MapResponse;
 
 /** Les messages de la conquête de territoire, pour le personnage en jeu. */
 final class ConquestHandler {
@@ -56,12 +56,12 @@ final class ConquestHandler {
                     conquest.exchangePlaces(characterId, new CharacterId(exchange.characterId()));
             case ConquestRequest.PrismAttack attack -> {
                 if (!conquest.attack(characterId, attack.actorId())) {
-                    sink.send(new InGameResponse.ActionRefused());
+                    sink.send(new MapResponse.ActionRefused());
                 }
             }
             case ConquestRequest.PrismUse use -> conquest.openTravel(characterId, use.actorId())
                     .ifPresentOrElse(menu -> sink.send(ConquestMapper.toPrismList(menu)),
-                            () -> sink.send(new InGameResponse.ActionRefused()));
+                            () -> sink.send(new MapResponse.ActionRefused()));
             case ConquestRequest.PrismTravel travel -> conquest.travel(characterId, travel.mapId())
                     .ifPresent(teleported -> {
                         sink.send(new ConquestResponse.PrismListClosed());

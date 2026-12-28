@@ -20,8 +20,11 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.social.MarriageUseCase.Joining;
 import fr.emu129.application.port.in.social.MarriageUseCase.Presence;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Inventories;
@@ -126,17 +129,17 @@ class MarriageServiceTest {
     void thePriestAsksOneThenTheOtherInFrontOfTheGuests() {
         marriages.beginCeremony(id(GROOM), PRIEST);
         marriages.answerPriest(id(BRIDE), true);
-        assertThat(received(GUEST, GameNotification.MarriageAsked.class)).as("not her turn yet")
-                .containsExactly(new GameNotification.MarriageAsked(id(GROOM).value(), id(BRIDE).value(), PRIEST));
+        assertThat(received(GUEST, PartyNotification.MarriageAsked.class)).as("not her turn yet")
+                .containsExactly(new PartyNotification.MarriageAsked(id(GROOM).value(), id(BRIDE).value(), PRIEST));
 
         marriages.answerPriest(id(GROOM), true);
-        assertThat(received(GUEST, GameNotification.MarriageAsked.class)).last()
-                .isEqualTo(new GameNotification.MarriageAsked(id(BRIDE).value(), id(GROOM).value(), PRIEST));
+        assertThat(received(GUEST, PartyNotification.MarriageAsked.class)).last()
+                .isEqualTo(new PartyNotification.MarriageAsked(id(BRIDE).value(), id(GROOM).value(), PRIEST));
         assertThat(marriages.isMarried(id(GROOM))).isFalse();
 
         marriages.answerPriest(id(BRIDE), true);
-        assertThat(received(GUEST, GameNotification.MarriageConcluded.class)).containsExactly(
-                new GameNotification.MarriageConcluded(id(GROOM).value(), id(BRIDE).value(), PRIEST, true));
+        assertThat(received(GUEST, PartyNotification.MarriageConcluded.class)).containsExactly(
+                new PartyNotification.MarriageConcluded(id(GROOM).value(), id(BRIDE).value(), PRIEST, true));
         assertThat(marriages.spouseOf(id(GROOM)).orElseThrow().character().id()).isEqualTo(id(BRIDE));
         assertThat(marriages.spouseOf(id(BRIDE)).orElseThrow().presence()).contains(new Presence(CHURCH, false));
         assertThat(marriages.spouseOf(id(GUEST))).isEmpty();
@@ -150,7 +153,7 @@ class MarriageServiceTest {
         marriages.answerPriest(id(BRIDE), true);
 
         assertThat(marriages.isMarried(id(BRIDE))).isFalse();
-        assertThat(received(GROOM, GameNotification.MarriageConcluded.class)).singleElement()
+        assertThat(received(GROOM, PartyNotification.MarriageConcluded.class)).singleElement()
                 .matches(concluded -> !concluded.married());
     }
 
@@ -165,21 +168,21 @@ class MarriageServiceTest {
         move(GROOM, CHURCH, 282);
         marriages.beginCeremony(id(GROOM), PRIEST);
         marriages.leaveGame(id(BRIDE));
-        assertThat(received(GUEST, GameNotification.MarriageConcluded.class)).hasSize(2)
-                .noneMatch(GameNotification.MarriageConcluded::married);
+        assertThat(received(GUEST, PartyNotification.MarriageConcluded.class)).hasSize(2)
+                .noneMatch(PartyNotification.MarriageConcluded::married);
     }
 
     @Test
     void thePriestSaysWhatIsMissing() {
         marriages.beginCeremony(id(GUEST), PRIEST);
-        assertThat(received(GUEST, GameNotification.Information.class))
-                .containsExactly(new GameNotification.Information(MarriageService.TWO_NEEDED));
+        assertThat(received(GUEST, ChatNotification.Information.class))
+                .containsExactly(new ChatNotification.Information(MarriageService.TWO_NEEDED));
 
         items.load(id(BRIDE)).items().forEach(ring -> items.move(ring.id(), Optional.empty()));
         marriages.beginCeremony(id(GROOM), PRIEST);
-        assertThat(received(GROOM, GameNotification.Information.class))
-                .containsExactly(new GameNotification.Information(MarriageService.RINGS_NEEDED));
-        assertThat(received(GUEST, GameNotification.MarriageAsked.class)).isEmpty();
+        assertThat(received(GROOM, ChatNotification.Information.class))
+                .containsExactly(new ChatNotification.Information(MarriageService.RINGS_NEEDED));
+        assertThat(received(GUEST, PartyNotification.MarriageAsked.class)).isEmpty();
     }
 
     @Test
@@ -189,8 +192,8 @@ class MarriageServiceTest {
         move(GUEST, CHURCH, 297);
         wear(GUEST, MarriageService.WEDDING_RING, EquipmentSlot.LEFT_RING);
         marriages.beginCeremony(id(GUEST), PRIEST);
-        assertThat(received(GUEST, GameNotification.Information.class))
-                .containsExactly(new GameNotification.Information(MarriageService.ALREADY_MARRIED.formatted("Fiance")));
+        assertThat(received(GUEST, ChatNotification.Information.class))
+                .containsExactly(new ChatNotification.Information(MarriageService.ALREADY_MARRIED.formatted("Fiance")));
     }
 
     @Test
@@ -210,7 +213,7 @@ class MarriageServiceTest {
         maps.restrict(NEARBY, MapCapabilities.NONE);
         assertThat(marriages.joinSpouse(id(GROOM))).isEqualTo(new Joining.Joined());
         assertThat(presence.find(id(GROOM)).orElseThrow().mapId()).isEqualTo(NEARBY);
-        assertThat(received(GROOM, GameNotification.TeleportedAway.class)).hasSize(1);
+        assertThat(received(GROOM, MapNotification.TeleportedAway.class)).hasSize(1);
     }
 
     @Test
@@ -232,11 +235,11 @@ class MarriageServiceTest {
         assertThat(marriages.spouseOf(id(GROOM)).orElseThrow().followed()).isTrue();
         move(BRIDE, NEARBY, 200);
         marriages.arrived(id(BRIDE));
-        assertThat(received(GROOM, GameNotification.CompassPointed.class)).last()
-                .isEqualTo(new GameNotification.CompassPointed(NEARBY_PLACE));
+        assertThat(received(GROOM, PartyNotification.CompassPointed.class)).last()
+                .isEqualTo(new PartyNotification.CompassPointed(NEARBY_PLACE));
 
         marriages.leaveGame(id(BRIDE));
-        assertThat(received(GROOM, GameNotification.CompassCleared.class)).hasSize(1);
+        assertThat(received(GROOM, PartyNotification.CompassCleared.class)).hasSize(1);
         assertThat(marriages.spouseOf(id(GROOM)).orElseThrow().followed()).isFalse();
     }
 
@@ -246,9 +249,9 @@ class MarriageServiceTest {
         marriages.divorce(id(BRIDE));
         assertThat(marriages.isMarried(id(GROOM))).isFalse();
         assertThat(marriages.isMarried(id(BRIDE))).isFalse();
-        assertThat(received(GROOM, GameNotification.Divorced.class))
-                .containsExactly(new GameNotification.Divorced("Fiancee"));
-        assertThat(received(BRIDE, GameNotification.Divorced.class))
-                .containsExactly(new GameNotification.Divorced("Fiance"));
+        assertThat(received(GROOM, PartyNotification.Divorced.class))
+                .containsExactly(new PartyNotification.Divorced("Fiancee"));
+        assertThat(received(BRIDE, PartyNotification.Divorced.class))
+                .containsExactly(new PartyNotification.Divorced("Fiance"));
     }
 }

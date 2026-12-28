@@ -5,6 +5,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiPredicate;
 
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -43,9 +45,9 @@ final class TeamOptions {
                 .filter(team -> running.leaderOf(team) == characterId.value())
                 .ifPresent(team -> {
                     boolean enabled = running.toggleOption(team, option);
-                    notifyTeam(running, team, new GameNotification.TeamOptionChanged(option, enabled));
+                    notifyTeam(running, team, new FightNotification.TeamOptionChanged(option, enabled));
                     if (running.flagsShown()) {
-                        GameNotification flag = new GameNotification.FlagOptionChanged(characterId.value(), option,
+                        GameNotification flag = new FightFlagNotification.FlagOptionChanged(characterId.value(), option,
                                 enabled);
                         presence.playersOn(running.map().id()).stream().filter(other -> !other.fighting())
                                 .forEach(other -> other.connection().notify(flag));
@@ -57,7 +59,7 @@ final class TeamOptions {
     void show(RunningFight running, OnlinePlayer player) {
         for (FightTeam team : List.of(FightTeam.CHALLENGERS, FightTeam.DEFENDERS)) {
             running.optionsOf(team).forEach(option -> player.connection().notify(
-                    new GameNotification.FlagOptionChanged(running.leaderOf(team), option, true)));
+                    new FightFlagNotification.FlagOptionChanged(running.leaderOf(team), option, true)));
         }
     }
 
@@ -75,7 +77,7 @@ final class TeamOptions {
             return;
         }
         running.fight().fighter(characterId.value()).ifPresent(fighter -> notifyTeam(running, fighter.team(),
-                new GameNotification.CellPointed(characterId.value(), cellId)));
+                new FightNotification.CellPointed(characterId.value(), cellId)));
     }
 
     /** Remontre à ce joueur la cible d'un challenge en cours. */
@@ -88,7 +90,7 @@ final class TeamOptions {
                     .flatMap(challenge -> running.fight().fighter(challenge.target().getAsLong()).stream())
                     .findFirst()
                     .ifPresent(target -> presence.find(characterId).ifPresent(player -> player.connection().notify(
-                            new GameNotification.ChallengeTargetShown(target.id(), target.cellId()))));
+                            new FightNotification.ChallengeTargetShown(target.id(), target.cellId()))));
         }
     }
 

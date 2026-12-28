@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.guild.TaxCollectorGoods;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -200,8 +201,8 @@ public final class TaxCollectorChests {
         });
         collection.take(item.template().id(), quantity);
         int left = item.quantity() - quantity;
-        notify(characterId, left == 0 ? new GameNotification.BankItemRemoved(item.id())
-                : new GameNotification.BankItemChanged(new Item(item.id(), item.template(), left, Optional.empty(),
+        notify(characterId, left == 0 ? new ExchangeNotification.BankItemRemoved(item.id())
+                : new ExchangeNotification.BankItemChanged(new Item(item.id(), item.template(), left, Optional.empty(),
                         item.effects())));
     }
 
@@ -224,7 +225,7 @@ public final class TaxCollectorChests {
                     inventories.giveKamas(characterId, taken);
                 });
                 open.takeKamas(taken);
-                notify(characterId, new GameNotification.BankKamasChanged(collector.kamas() - taken));
+                notify(characterId, new ExchangeNotification.BankKamasChanged(collector.kamas() - taken));
             }));
             return collection.isPresent();
         }

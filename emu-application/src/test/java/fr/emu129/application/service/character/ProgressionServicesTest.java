@@ -29,7 +29,9 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.SpellBoostResult;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
@@ -169,11 +171,11 @@ class ProgressionServicesTest {
         assertThat(characters.findById(admin.id()).orElseThrow().level().value()).isEqualTo(6);
         assertThat(spellbookRepository.load(admin.id()).find(FixedBreeds.EPEE_DIVINE))
                 .contains(new SpellSlot(FixedBreeds.EPEE_DIVINE, 1, 4));
-        assertThat(adminConnection.received()).contains(new GameNotification.LevelChanged(6),
-                new GameNotification.SpellLearned(FixedBreeds.CONCENTRATION),
-                new GameNotification.SpellLearned(FixedBreeds.EPEE_DIVINE));
-        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.SpellsChanged.class)
-                .hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
+        assertThat(adminConnection.received()).contains(new CharacterNotification.LevelChanged(6),
+                new CharacterNotification.SpellLearned(FixedBreeds.CONCENTRATION),
+                new CharacterNotification.SpellLearned(FixedBreeds.EPEE_DIVINE));
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(CharacterNotification.SpellsChanged.class)
+                .hasAtLeastOneElementOfType(CharacterNotification.CharacteristicsChanged.class);
     }
 
     @Test
@@ -185,8 +187,8 @@ class ProgressionServicesTest {
         assertThat(progress.boostCharacteristic(player.id(), Characteristic.STRENGTH)).isTrue();
         assertThat(current(player.id()).baseCharacteristics().get(Characteristic.VITALITY)).isEqualTo(2);
         assertThat(current(player.id()).progress().characteristicPoints()).isEqualTo(13);
-        assertThat(playerConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
-                .last().satisfies(changed -> assertThat(((GameNotification.CharacteristicsChanged) changed).sheet()
+        assertThat(playerConnection.received()).filteredOn(CharacterNotification.CharacteristicsChanged.class::isInstance)
+                .last().satisfies(changed -> assertThat(((CharacterNotification.CharacteristicsChanged) changed).sheet()
                         .characteristics().maxLife()).isEqualTo(67));
 
         assertThat(progress.boostSpell(player.id(), FixedBreeds.PRESSION))
@@ -218,7 +220,7 @@ class ProgressionServicesTest {
         assertThat(current(player.id()).baseCharacteristics().get(Characteristic.STRENGTH)).isEqualTo(12);
         assertThat(current(player.id()).progress().characteristicPoints()).isEqualTo(31);
         assertThat(characters.findById(player.id()).orElseThrow().progress().characteristicPoints()).isEqualTo(31);
-        assertThat(playerConnection.received()).filteredOn(GameNotification.CharacteristicsChanged.class::isInstance)
+        assertThat(playerConnection.received()).filteredOn(CharacterNotification.CharacteristicsChanged.class::isInstance)
                 .hasSize(1);
     }
 
@@ -241,7 +243,7 @@ class ProgressionServicesTest {
     void withoutEnoughPointsNothingChangesButTheSheetIsSentAgain() {
         assertThat(progress.boostCharacteristic(player.id(), Characteristic.STRENGTH)).isFalse();
         assertThat(current(player.id()).baseCharacteristics()).isEqualTo(BaseCharacteristics.NONE);
-        assertThat(playerConnection.received()).hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class);
+        assertThat(playerConnection.received()).hasAtLeastOneElementOfType(CharacterNotification.CharacteristicsChanged.class);
     }
 
     @Test
@@ -271,10 +273,10 @@ class ProgressionServicesTest {
         assertThat(spellbookRepository.load(player.id()).slots()).containsExactly(
                 new SpellSlot(FixedBreeds.PRESSION, 1, 1), new SpellSlot(FixedBreeds.BOND, 1, 2),
                 new SpellSlot(FixedBreeds.CONCENTRATION, 1, 3));
-        assertThat(playerConnection.received()).contains(new GameNotification.LevelChanged(4))
-                .hasAtLeastOneElementOfType(GameNotification.ItemMoved.class)
-                .hasAtLeastOneElementOfType(GameNotification.AccessoriesChanged.class);
-        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(GameNotification.AccessoriesChanged.class);
+        assertThat(playerConnection.received()).contains(new CharacterNotification.LevelChanged(4))
+                .hasAtLeastOneElementOfType(ItemNotification.ItemMoved.class)
+                .hasAtLeastOneElementOfType(MapNotification.AccessoriesChanged.class);
+        assertThat(adminConnection.received()).hasAtLeastOneElementOfType(MapNotification.AccessoriesChanged.class);
     }
 
     @Test

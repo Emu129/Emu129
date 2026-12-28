@@ -10,14 +10,14 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.JobNotification;
 import fr.emu129.application.port.out.JointCraftEvent;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.exchange.CraftPayment;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.network.transport.RecordingSink;
-import fr.emu129.protocol.outgoing.JointCraftResponse;
 import fr.emu129.protocol.outgoing.JointCraftResponse.Role;
+import fr.emu129.protocol.outgoing.JointCraftResponse;
 import fr.emu129.protocol.outgoing.ServerMessage;
 
 /** Ce que le client reçoit pour chaque étape d'un artisanat à deux. */
@@ -61,7 +61,7 @@ class JointCraftTranslationTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("events")
     void anEventBecomesOnePacket(String name, JointCraftEvent event, String packet) {
-        connection.notify(new GameNotification.JointCraftChanged(event));
+        connection.notify(new JobNotification.JointCraftChanged(event));
 
         assertThat(sink.sent()).containsExactly(packet);
         assertThat(packet).isNotEmpty();

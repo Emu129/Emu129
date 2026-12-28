@@ -8,9 +8,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 import fr.emu129.application.port.in.game.TeleportUseCase;
-import fr.emu129.application.port.out.ConquestEvent;
+import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.ConquestEvent.VillageNews;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ConquestEvent;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -68,7 +68,7 @@ final class VillageAlarms {
         ConquestEvent event = new ConquestEvent.VillageStruggle(news,
                 dominion.territories().areaOf(village.subAreaId()));
         presence.all().stream().filter(player -> sideOf(player) == side)
-                .forEach(player -> player.connection().notify(new GameNotification.ConquestChanged(event)));
+                .forEach(player -> player.connection().notify(new AllegianceNotification.ConquestChanged(event)));
     }
 
     /** Le village est pris : ceux de l'autre cité n'ont plus rien à y faire. */
@@ -106,7 +106,7 @@ final class VillageAlarms {
     }
 
     private static void tellExpulsion(OnlinePlayer player, boolean afterFight) {
-        player.connection().notify(new GameNotification.ConquestChanged(
+        player.connection().notify(new AllegianceNotification.ConquestChanged(
                 new ConquestEvent.ExpelledFromVillage(afterFight)));
     }
 

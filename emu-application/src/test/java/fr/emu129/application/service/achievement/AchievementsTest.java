@@ -31,6 +31,7 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.achievement.AchievementOverview;
 import fr.emu129.application.port.in.achievement.AchievementsUseCase.ClaimResult;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.QuestNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
@@ -144,9 +145,9 @@ class AchievementsTest {
         achievements.mapDiscovered(player.id(), MAP);
         achievements.mapDiscovered(player.id(), MAP);
 
-        assertThat(received(GameNotification.AchievementAdvanced.class))
-                .containsExactly(new GameNotification.AchievementAdvanced(WALK, 31, 1));
-        assertThat(received(GameNotification.AchievementCompleted.class)).singleElement().satisfies(completed -> {
+        assertThat(received(QuestNotification.AchievementAdvanced.class))
+                .containsExactly(new QuestNotification.AchievementAdvanced(WALK, 31, 1));
+        assertThat(received(QuestNotification.AchievementCompleted.class)).singleElement().satisfies(completed -> {
             assertThat(completed.achievementId()).isEqualTo(WALK);
             assertThat(completed.rewardAvailable()).isTrue();
             assertThat(completed.score()).isEqualTo(1);
@@ -165,8 +166,8 @@ class AchievementsTest {
         assertThat(achievements.claim(player.id(), OptionalInt.empty())).isEqualTo(ClaimResult.CLAIMED);
         assertThat(achievements.claim(player.id(), OptionalInt.empty())).isEqualTo(ClaimResult.NOTHING);
 
-        assertThat(received(GameNotification.AchievementRewarded.class))
-                .extracting(GameNotification.AchievementRewarded::achievementId).containsExactly(LEVEL, WALK);
+        assertThat(received(QuestNotification.AchievementRewarded.class))
+                .extracting(QuestNotification.AchievementRewarded::achievementId).containsExactly(LEVEL, WALK);
         assertThat(titles.owned(player.id())).containsExactly(new Title(8), new Title(131));
         assertThat(titles.worn(player.id())).contains(new Title(8));
         assertThat(inventories.of(player.id()).carried(GIFT)).isEqualTo(10);
@@ -213,7 +214,7 @@ class AchievementsTest {
         assertThat(achievements.grant(player.id(), walk)).isTrue();
         assertThat(achievements.grant(player.id(), walk)).as("only once").isFalse();
 
-        assertThat(received(GameNotification.AchievementCompleted.class)).singleElement()
+        assertThat(received(QuestNotification.AchievementCompleted.class)).singleElement()
                 .satisfies(completed -> assertThat(completed.rewardAvailable()).isTrue());
         assertThat(achievements.scoreOf(player.id())).isEqualTo(1);
         assertThat(achievements.forget(player.id(), walk)).isTrue();

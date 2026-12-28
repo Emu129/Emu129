@@ -12,10 +12,13 @@ import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.in.social.MarriageUseCase;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MarriageRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
@@ -79,7 +82,7 @@ public final class MarriageService implements MarriageUseCase {
         List<OnlinePlayer> couple = atTheAltar(asker.get().mapId());
         Optional<String> obstacle = obstacleTo(couple, askerId);
         if (obstacle.isPresent()) {
-            asker.get().connection().notify(new GameNotification.Information(obstacle.get()));
+            asker.get().connection().notify(new ChatNotification.Information(obstacle.get()));
             return;
         }
         OnlinePlayer other = couple.stream().filter(player -> !idOf(player).equals(askerId)).findFirst().orElseThrow();
@@ -111,7 +114,7 @@ public final class MarriageService implements MarriageUseCase {
     }
 
     private void ask(Ceremony ceremony) {
-        tellGuests(ceremony, new GameNotification.MarriageAsked(ceremony.asked().value(),
+        tellGuests(ceremony, new PartyNotification.MarriageAsked(ceremony.asked().value(),
                 ceremony.other().value(), ceremony.priestActorId()));
     }
 
@@ -140,7 +143,7 @@ public final class MarriageService implements MarriageUseCase {
     private void conclude(Ceremony ceremony, boolean married) {
         ceremonies.remove(ceremony.asked());
         ceremonies.remove(ceremony.other());
-        tellGuests(ceremony, new GameNotification.MarriageConcluded(ceremony.other().value(),
+        tellGuests(ceremony, new PartyNotification.MarriageConcluded(ceremony.other().value(),
                 ceremony.asked().value(), ceremony.priestActorId(), married));
     }
 
@@ -161,7 +164,7 @@ public final class MarriageService implements MarriageUseCase {
     private void tellDivorced(CharacterId characterId, CharacterId formerSpouse) {
         stopFollowing(characterId);
         characters.findById(formerSpouse).ifPresent(former ->
-                notify(characterId, new GameNotification.Divorced(former.name().value())));
+                notify(characterId, new PartyNotification.Divorced(former.name().value())));
     }
 
     // ------------------------------------------------------------------ se retrouver
@@ -198,7 +201,7 @@ public final class MarriageService implements MarriageUseCase {
                         instanceof TeleportResult.Teleported teleported)) {
             return new Joining.Impossible(gender);
         }
-        notify(characterId, new GameNotification.TeleportedAway(characterId, teleported.map()));
+        notify(characterId, new MapNotification.TeleportedAway(characterId, teleported.map()));
         return new Joining.Joined();
     }
 
@@ -233,13 +236,13 @@ public final class MarriageService implements MarriageUseCase {
         }
         marriages.findSpouse(characterId).ifPresent(spouseId -> positionOf(spouseId).ifPresent(position -> {
             followed.put(characterId, spouseId);
-            notify(characterId, new GameNotification.CompassPointed(position));
+            notify(characterId, new PartyNotification.CompassPointed(position));
         }));
     }
 
     private void stopFollowing(CharacterId characterId) {
         if (followed.remove(characterId) != null) {
-            notify(characterId, new GameNotification.CompassCleared());
+            notify(characterId, new PartyNotification.CompassCleared());
         }
     }
 
@@ -248,7 +251,7 @@ public final class MarriageService implements MarriageUseCase {
         followed.forEach((follower, spouse) -> {
             if (spouse.equals(characterId)) {
                 positionOf(characterId).ifPresent(position ->
-                        notify(follower, new GameNotification.CompassPointed(position)));
+                        notify(follower, new PartyNotification.CompassPointed(position)));
             }
         });
     }

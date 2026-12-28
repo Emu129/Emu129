@@ -20,11 +20,14 @@ import fr.emu129.application.port.in.conquest.ConquestUseCase;
 import fr.emu129.application.port.in.conquest.WorldSheet;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
-import fr.emu129.application.port.out.ConquestEvent;
+import fr.emu129.application.port.out.AllegianceNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.ConquestEvent.Fate;
 import fr.emu129.application.port.out.ConquestEvent.Refusal;
+import fr.emu129.application.port.out.ConquestEvent;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -167,7 +170,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         if (placed.isEmpty()) {
             return refuse(characterId, Refusal.ALREADY_A_PRISM);
         }
-        tellMap(placed.get(), new GameNotification.PrismAppeared(placed.get()));
+        tellMap(placed.get(), new AllegianceNotification.PrismAppeared(placed.get()));
         announceOwner(placed.get().subAreaId(), side, false);
         return true;
     }
@@ -331,7 +334,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         ConquestEvent changed = new ConquestEvent.ZonesChanged(territory, dominion.territories().governedBy(territory)
                 .stream().filter(subArea -> subArea != territory).toList(), owner, destroyed);
         presence.all().forEach(player ->
-                player.connection().notify(new GameNotification.ConquestChanged(changed)));
+                player.connection().notify(new AllegianceNotification.ConquestChanged(changed)));
         refreshWorld();
     }
 
@@ -676,7 +679,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         }
         current.ifPresent(prism -> {
             dominion.remove(prism);
-            tellMap(prism, new GameNotification.InhabitantRemoved(prism.id().actorId()));
+            tellMap(prism, new MapNotification.InhabitantRemoved(prism.id().actorId()));
         });
         if (side != Alignment.NEUTRAL) {
             presence.find(characterId).flatMap(player -> dominion.place(zone.get(), side,
@@ -797,13 +800,13 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
                     coordinates.y());
             presence.all().stream()
                     .filter(player -> player.character().allegiance().alignment() == prism.alignment())
-                    .forEach(player -> player.connection().notify(new GameNotification.ConquestChanged(alert)));
+                    .forEach(player -> player.connection().notify(new AllegianceNotification.ConquestChanged(alert)));
         });
     }
 
     private void show(Prism prism) {
-        tellMap(prism, new GameNotification.InhabitantRemoved(prism.id().actorId()));
-        tellMap(prism, new GameNotification.PrismAppeared(prism));
+        tellMap(prism, new MapNotification.InhabitantRemoved(prism.id().actorId()));
+        tellMap(prism, new AllegianceNotification.PrismAppeared(prism));
     }
 
     private void tellMap(Prism prism, GameNotification notification) {
@@ -817,12 +820,12 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
 
     private void tell(CharacterId characterId, ConquestEvent event) {
         presence.find(characterId).ifPresent(player ->
-                player.connection().notify(new GameNotification.ConquestChanged(event)));
+                player.connection().notify(new AllegianceNotification.ConquestChanged(event)));
     }
 
     private void tellInformation(CharacterId characterId, String text) {
         presence.find(characterId).ifPresent(player ->
-                player.connection().notify(new GameNotification.Information(text)));
+                player.connection().notify(new ChatNotification.Information(text)));
     }
 
     private MapCoordinates coordinatesOf(int mapId) {

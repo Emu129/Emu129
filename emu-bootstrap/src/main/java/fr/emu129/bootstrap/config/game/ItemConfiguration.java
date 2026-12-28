@@ -12,12 +12,12 @@ import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.EquipmentSetRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
-import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.HouseRepository;
 import fr.emu129.application.port.out.IncarnationRepository;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemShortcutRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MarriageRepository;
 import fr.emu129.application.port.out.MountRepository;
@@ -110,7 +110,7 @@ class ItemConfiguration {
         created.callMountsWith(mounts::toggleRide);
         created.divorceWith(marriages::isMarried, marriages::divorce);
         created.freeSoulsWith(id -> afterlife.releaseSoul(id).ifPresent(map -> presence.find(id).ifPresent(
-                soul -> soul.connection().notify(new GameNotification.TeleportedAway(id, map)))));
+                soul -> soul.connection().notify(new MapNotification.TeleportedAway(id, map)))));
         return created;
     }
 

@@ -14,9 +14,11 @@ import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest.TaxCollectorRequest;
 import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.ChatResponse;
-import fr.emu129.protocol.outgoing.GuildResponse;
+import fr.emu129.protocol.outgoing.DialogResponse;
+import fr.emu129.protocol.outgoing.ExchangeResponse;
 import fr.emu129.protocol.outgoing.GuildResponse.TaxCollectorRefused.Reason;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.GuildResponse;
+import fr.emu129.protocol.outgoing.MapResponse;
 import fr.emu129.protocol.outgoing.Tip;
 
 /** Les messages des percepteurs de guilde, pour le personnage en jeu. */
@@ -79,7 +81,7 @@ final class TaxCollectorHandler {
             case TOO_EXPENSIVE -> new GuildResponse.TaxCollectorRefused(Reason.TOO_EXPENSIVE);
         });
         if (hiring.outcome() == TaxCollectorUseCase.Hiring.Outcome.HIRED) {
-            sink.send(new InGameResponse.TipShown(Tip.TAX_COLLECTOR));
+            sink.send(new MapResponse.TipShown(Tip.TAX_COLLECTOR));
         }
     }
 
@@ -104,7 +106,7 @@ final class TaxCollectorHandler {
     private void attack(int actorId) {
         TaxCollectorUseCase.Attack attack = collectors.attack(characterId, actorId);
         if (attack != TaxCollectorUseCase.Attack.STARTED) {
-            sink.send(new InGameResponse.ActionRefused());
+            sink.send(new MapResponse.ActionRefused());
         }
         if (attack == TaxCollectorUseCase.Attack.BEING_COLLECTED) {
             sink.send(new ChatResponse.InfoMessage(BEING_COLLECTED_MESSAGE_ID, ""));
@@ -115,8 +117,8 @@ final class TaxCollectorHandler {
     boolean collect(long actorId) {
         Optional<TaxCollectorGoods> goods = collectors.collect(characterId, actorId);
         goods.ifPresent(content -> {
-            sink.send(new InGameResponse.TaxCollectorChestOpened(actorId));
-            sink.send(new InGameResponse.StorageContent(content.items().stream().map(InGameMapper::toItem).toList(),
+            sink.send(new ExchangeResponse.TaxCollectorChestOpened(actorId));
+            sink.send(new ExchangeResponse.StorageContent(content.items().stream().map(InGameMapper::toItem).toList(),
                     content.kamas()));
         });
         return goods.isPresent();
@@ -126,8 +128,8 @@ final class TaxCollectorHandler {
     boolean talkTo(int actorId) {
         Optional<TaxCollectorUseCase.Presentation> presentation = collectors.talkTo(characterId, actorId);
         presentation.ifPresent(told -> {
-            sink.send(new InGameResponse.DialogOpened(actorId));
-            sink.send(new InGameResponse.DialogQuestion(PRESENTATION_QUESTION, List.of(told.guildName(),
+            sink.send(new DialogResponse.DialogOpened(actorId));
+            sink.send(new DialogResponse.DialogQuestion(PRESENTATION_QUESTION, List.of(told.guildName(),
                     String.valueOf(told.pods()), String.valueOf(told.prospecting()), String.valueOf(told.wisdom()),
                     String.valueOf(told.taxCollectors())), List.of()));
         });

@@ -17,12 +17,14 @@ import fr.emu129.domain.mount.MountPark;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountStorageCounts;
+import fr.emu129.protocol.outgoing.CharacterResponse;
 import fr.emu129.protocol.outgoing.ChatResponse;
-import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.ItemView;
+import fr.emu129.protocol.outgoing.MapResponse;
 import fr.emu129.protocol.outgoing.MountResponse;
 import fr.emu129.protocol.outgoing.ParkMountView;
 import fr.emu129.protocol.outgoing.ServerMessage;
+import fr.emu129.protocol.outgoing.SocialResponse;
 
 /** Traduit les dragodindes du domaine en messages du protocole. */
 final class MountMapper {
@@ -150,7 +152,7 @@ final class MountMapper {
             case MountNotice.RidingChanged changed -> new MountResponse.RidingChanged(changed.riding());
             case MountNotice.Renamed renamed -> new MountResponse.Renamed(renamed.name());
             case MountNotice.ExperienceShareChanged changed ->
-                    new InGameResponse.MountExperienceShare(changed.percent());
+                    new CharacterResponse.MountExperienceShare(changed.percent());
             case MountNotice.Arrived arrived -> new MountResponse.Arrived(toPlace(arrived.place()),
                     toView(arrived.mount()));
             case MountNotice.Left left -> new MountResponse.Left(toPlace(left.place()), left.mountId().value());
@@ -163,14 +165,14 @@ final class MountMapper {
             case MountNotice.Told told -> new ChatResponse.InfoMessage(messageId(told.message()),
                     String.join("~", told.parameters()));
             case MountNotice.ParkedMountShown shown ->
-                    new InGameResponse.ActorsAdded(List.of(toActor(shown.mount())));
-            case MountNotice.ParkedMountGone gone -> new InGameResponse.ActorRemoved(toActorId(gone.mountId()));
-            case MountNotice.ParkedMountMoving moving -> new InGameResponse.MovementStarted(
+                    new MapResponse.ActorsAdded(List.of(toActor(shown.mount())));
+            case MountNotice.ParkedMountGone gone -> new MapResponse.ActorRemoved(toActorId(gone.mountId()));
+            case MountNotice.ParkedMountMoving moving -> new MapResponse.MovementStarted(
                     InGameHandler.MOVEMENT_ACTION_ID, toActorId(moving.mountId()), moving.path().start(),
                     InGameMapper.toSegments(moving.path()));
-            case MountNotice.ParkedMountEmoting emoting -> new InGameResponse.EmotePlayed(
+            case MountNotice.ParkedMountEmoting emoting -> new SocialResponse.EmotePlayed(
                     toActorId(emoting.mountId()), OptionalInt.of(emoting.emoteId()));
-            case MountNotice.ParkedMountTurned turned -> new InGameResponse.DirectionChanged(
+            case MountNotice.ParkedMountTurned turned -> new MapResponse.DirectionChanged(
                     toActorId(turned.mountId()), turned.orientation().id());
             case MountNotice.LaidObjectsShown shown -> toLaidObjects(shown.objects());
             case MountNotice.LaidObjectUsed used -> new MountResponse.LaidObjectUsed(used.cellId());

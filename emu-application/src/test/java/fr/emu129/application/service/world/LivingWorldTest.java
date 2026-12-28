@@ -35,8 +35,12 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.application.port.out.ItemNotification;
 import fr.emu129.application.port.out.KnownZaapRepository;
+import fr.emu129.application.port.out.MapNotification;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.service.character.AfterlifeService;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Energies;
@@ -194,7 +198,7 @@ class LivingWorldTest {
         assertThat(moved).isPositive();
         assertThat(populations.ifPopulated(EMPTY)).isEmpty();
         assertThat(connection.received()).hasSize(moved)
-                .allMatch(GameNotification.MonsterGroupMoving.class::isInstance);
+                .allMatch(MapNotification.MonsterGroupMoving.class::isInstance);
         assertThat(describeMap.describeMapOf(player.id()).population().monsterGroups())
                 .extracting(group -> group.cellId())
                 .isNotEqualTo(before)
@@ -324,7 +328,7 @@ class LivingWorldTest {
         assertThat(inventories.of(player.id()).carried(901)).isEqualTo(2);
         assertThat(inventories.of(player.id()).carried(500)).isEqualTo(1);
         assertThat(inventories.kamasOf(player.id())).contains(new Kamas(150));
-        assertThat(connection.received()).contains(new GameNotification.CompassPointed(new MapCoordinates(3, 4, 0)));
+        assertThat(connection.received()).contains(new PartyNotification.CompassPointed(new MapCoordinates(3, 4, 0)));
 
         // Il a déjà l'objet : rien n'est vendu deux fois.
         trader.startDialog(player.id(), -2);
@@ -335,7 +339,7 @@ class LivingWorldTest {
         connection.received().clear();
         trader.startDialog(player.id(), -2);
         assertThat(trader.answer(player.id(), 5, 52)).isEqualTo(new DialogStep.Ended());
-        assertThat(connection.received()).anyMatch(GameNotification.Information.class::isInstance);
+        assertThat(connection.received()).anyMatch(ChatNotification.Information.class::isInstance);
         assertThat(inventories.of(player.id()).carried(500)).isEqualTo(1);
 
         // Sa propre monnaie s'ajoute au prix, chez lui seulement.
@@ -374,8 +378,8 @@ class LivingWorldTest {
         });
         assertThat(presence.find(player.id()).orElseThrow().character().kamas()).isEqualTo(new Kamas(150));
         assertThat(characters.findById(player.id()).orElseThrow().kamas()).isEqualTo(new Kamas(150));
-        assertThat(connection.received()).contains(new GameNotification.ItemsReceived(500, 2),
-                new GameNotification.KamasReceived(150));
+        assertThat(connection.received()).contains(new ItemNotification.ItemsReceived(500, 2),
+                new ItemNotification.KamasReceived(150));
     }
 
     @Test
@@ -402,7 +406,7 @@ class LivingWorldTest {
         describeMap.describeMapOf(player.id());
         describeMap.describeMapOf(player.id());
 
-        assertThat(connection.received()).filteredOn(GameNotification.ZaapDiscovered.class::isInstance).hasSize(1);
+        assertThat(connection.received()).filteredOn(MapNotification.ZaapDiscovered.class::isInstance).hasSize(1);
         assertThat(knownZaaps.findKnown(player.id())).containsExactlyInAnyOrder(ASTRUB, AMAKNA);
     }
 
@@ -456,7 +460,7 @@ class LivingWorldTest {
         assertThat(afterlife.releaseSoul(player.id())).as("alive").isEmpty();
 
         energies.change(player.id(), Energy.of(0));
-        assertThat(connection.received()).contains(new GameNotification.LifeStateChanged(LifeState.TOMB));
+        assertThat(connection.received()).contains(new CharacterNotification.LifeStateChanged(LifeState.TOMB));
         afterlife.approachPhoenix(player.id());
         assertThat(afterlife.stateOf(player.id())).isEqualTo(LifeState.TOMB);
         assertThat(afterlife.releaseSoul(player.id())).hasValueSatisfying(map ->
@@ -469,7 +473,7 @@ class LivingWorldTest {
         teleport.teleport(player.id(), AMAKNA, OptionalInt.of(201));
         afterlife.approachPhoenix(player.id());
         assertThat(characters.findById(player.id()).orElseThrow().energy()).isEqualTo(Energy.of(1_000));
-        assertThat(connection.received()).contains(new GameNotification.LifeStateChanged(LifeState.ALIVE));
+        assertThat(connection.received()).contains(new CharacterNotification.LifeStateChanged(LifeState.ALIVE));
     }
 
     @Test

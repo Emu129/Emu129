@@ -9,8 +9,10 @@ import java.util.function.Function;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -138,7 +140,7 @@ public final class MoveService implements MoveUseCase {
         lives.stand(characterId);
         stepListener.accept(characterId);
         presence.place(presence.find(characterId).orElse(player).moving(path.get()));
-        GameNotification moving = new GameNotification.PlayerMoving(characterId, path.get());
+        GameNotification moving = new MapNotification.PlayerMoving(characterId, path.get());
         presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(moving));
         return new MovementResult.Started(path.get());
     }
@@ -173,7 +175,7 @@ public final class MoveService implements MoveUseCase {
         }
         CharacterId characterId = player.character().id();
         if (!teleporter.opensTo(inventories.of(characterId))) {
-            player.connection().notify(new GameNotification.Information(
+            player.connection().notify(new ChatNotification.Information(
                     "Pour passer par ici, il vous faut : " + teleporter.describeTolls() + "."));
             return false;
         }

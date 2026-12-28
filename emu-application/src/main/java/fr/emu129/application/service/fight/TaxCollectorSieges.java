@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.service.guild.TaxCollectorBattles;
 import fr.emu129.application.service.guild.TaxCollectorProfile;
 import fr.emu129.application.service.guild.TaxCollectorWatch;
@@ -32,7 +32,7 @@ public final class TaxCollectorSieges extends Sieges<TaxCollectorId, TaxCollecto
         return launch(attackerId, new Target<>(collector.id(), collector.id().actorId(), collector.position(),
                 cellId -> fighters.collectorFighter(target, cellId),
                 player -> player.guild().filter(guild -> guild.id().equals(target.guild().id())).isPresent(), 0,
-                new GameNotification.TaxCollectorAggressed(attackerId, collector.id())));
+                new AllegianceNotification.TaxCollectorAggressed(attackerId, collector.id())));
     }
 
     /** Les attaquants ont gagné : ils prennent ce que le percepteur avait récolté. */

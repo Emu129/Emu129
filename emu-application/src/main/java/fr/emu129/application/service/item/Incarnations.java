@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.IncarnationRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -108,7 +108,7 @@ public final class Incarnations {
         }
         taken.ifPresent(worn -> {
             if (mustRest(characterId)) {
-                player.get().connection().notify(new GameNotification.IncarnationTooSoon());
+                player.get().connection().notify(new CharacterNotification.IncarnationTooSoon());
                 inventories.apply(characterId, after,
                         List.of(new InventoryChange.Moved(worn.weapon().id(), Optional.empty())));
             } else {
@@ -154,7 +154,7 @@ public final class Incarnations {
 
     private void tellSpells(CharacterId characterId, Spellbook spellbook) {
         presence.find(characterId).ifPresent(player ->
-                player.connection().notify(new GameNotification.SpellsChanged(spellbook)));
+                player.connection().notify(new CharacterNotification.SpellsChanged(spellbook)));
     }
 
     private Optional<Worn> wornIn(Inventory inventory) {

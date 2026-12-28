@@ -35,7 +35,9 @@ import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.exchange.JointCraftUseCase.Request;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.JobNotification;
 import fr.emu129.application.port.out.JointCraftEvent;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
@@ -179,7 +181,7 @@ class JointCraftServiceTest {
     }
 
     private static GameNotification event(JointCraftEvent event) {
-        return new GameNotification.JointCraftChanged(event);
+        return new JobNotification.JointCraftChanged(event);
     }
 
     @Test
@@ -297,7 +299,7 @@ class JointCraftServiceTest {
         crafts.payWithKamas(client.id(), CraftPayment.ON_SUCCESS, 700);
         crafts.payWithKamas(crafter.id(), CraftPayment.ALWAYS, 5);
         assertThat(crafterConnection.received()).contains(
-                new GameNotification.TradeItemChanged(false, clientAsh, 1),
+                new ExchangeNotification.TradeItemChanged(false, clientAsh, 1),
                 event(new JointCraftEvent.PaymentItemChanged(false, CraftPayment.ALWAYS, bread, 2)),
                 event(new JointCraftEvent.PaymentItemChanged(false, CraftPayment.ON_SUCCESS, bread, 1)),
                 event(new JointCraftEvent.PaymentKamasChanged(CraftPayment.ON_SUCCESS, 300)));
@@ -331,7 +333,7 @@ class JointCraftServiceTest {
         assertThat(kamasOf(client)).isEqualTo(900);
         assertThat(kamasOf(crafter)).isEqualTo(1_100);
         assertThat(clientConnection.received()).contains(
-                new GameNotification.CraftEnded(GameNotification.CraftResult.FAILED, PLANK));
+                new JobNotification.CraftEnded(JobNotification.CraftResult.FAILED, PLANK));
     }
 
     @Test
@@ -342,8 +344,8 @@ class JointCraftServiceTest {
         crafts.payWithKamas(client.id(), CraftPayment.ALWAYS, 100);
         crafts.setQuantity(crafter.id(), 9);
         crafts.setQuantity(client.id(), 3);
-        assertThat(crafterConnection.received()).contains(new GameNotification.CraftQuantityChanged(3))
-                .doesNotContain(new GameNotification.CraftQuantityChanged(9));
+        assertThat(crafterConnection.received()).contains(new JobNotification.CraftQuantityChanged(3))
+                .doesNotContain(new JobNotification.CraftQuantityChanged(9));
         bothReady();
         assertThat(quantityOf(client, PLANK)).isEqualTo(1);
         scheduler.runNext();
@@ -351,8 +353,8 @@ class JointCraftServiceTest {
         assertThat(quantityOf(client, PLANK)).isEqualTo(2);
         assertThat(quantityOf(client, ASH_WOOD)).as("not enough left for the third").isEqualTo(1);
         assertThat(kamasOf(crafter)).isEqualTo(1_200);
-        assertThat(clientConnection.received()).contains(new GameNotification.CraftLoopStarted(3),
-                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
+        assertThat(clientConnection.received()).contains(new JobNotification.CraftLoopStarted(3),
+                new JobNotification.CraftLoopEnded(JobNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
         assertThat(scheduler.delays()).isEmpty();
     }
 
@@ -367,7 +369,7 @@ class JointCraftServiceTest {
         scheduler.runNext();
         assertThat(quantityOf(client, PLANK)).isEqualTo(1);
         assertThat(clientConnection.received()).contains(
-                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.INTERRUPTED));
+                new JobNotification.CraftLoopEnded(JobNotification.CraftLoopEnd.INTERRUPTED));
     }
 
     @Test
@@ -398,10 +400,10 @@ class JointCraftServiceTest {
         crafts.toggleReady(client.id());
         crafts.offerItem(crafter.id(), chestnut.id().value(), 1);
         assertThat(clientConnection.received()).contains(
-                new GameNotification.TradeReadinessChanged(client.id(), false));
+                new ExchangeNotification.TradeReadinessChanged(client.id(), false));
         crafts.offerItem(crafter.id(), bread.id().value(), 1);
         assertThat(clientConnection.received()).as("two slots for both").doesNotContain(
-                new GameNotification.TradeItemChanged(false, bread, 1));
+                new ExchangeNotification.TradeItemChanged(false, bread, 1));
         crafts.withdrawItem(crafter.id(), chestnut.id().value(), 1);
         crafts.payWithKamas(client.id(), CraftPayment.ALWAYS, 100);
 
@@ -411,6 +413,6 @@ class JointCraftServiceTest {
         assertThat(kamasOf(client)).isEqualTo(1_000);
         assertThat(quantityOf(client, ASH_WOOD)).isEqualTo(1);
         assertThat(clientConnection.received()).contains(
-                new GameNotification.CraftEnded(GameNotification.CraftResult.NO_RECIPE, 0));
+                new JobNotification.CraftEnded(JobNotification.CraftResult.NO_RECIPE, 0));
     }
 }

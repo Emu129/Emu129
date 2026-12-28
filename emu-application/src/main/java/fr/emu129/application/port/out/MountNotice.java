@@ -13,7 +13,7 @@ import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 
-/** Ce qui change autour des dragodindes, porté par {@link GameNotification.MountChanged}. */
+/** Ce qui change autour des dragodindes, porté par {@link CharacterNotification.MountChanged}. */
 public sealed interface MountNotice {
 
     /** Sa dragodinde équipée, nouvelle ou changée (niveau, nom…). */

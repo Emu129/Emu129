@@ -888,10 +888,14 @@ l'extérieur. Les dépendances ne vont que vers le centre, et `ArchitectureTest`
 
 Parcours d'un message : `FrameDecoder` (découpe) → `GameSession` (état), puis `InGameHandler` une
 fois le personnage choisi → `GameMessageParser` (typage) → cas d'usage → réponses typées
-(`GameResponse`, `InGameResponse`, `ChatResponse`) → `ServerMessageEncoder`.
+(`GameResponse`, `MapResponse`, `FightResponse`…, `ChatResponse`) → `ServerMessageEncoder`.
 
 Ce qui arrive aux autres joueurs (apparition, départ, message) passe par le port
 `PlayerConnection` : les cas d'usage notifient, l'adaptateur réseau traduit en paquets.
+
+Chaque fonctionnalité a sa famille de nouvelles (`FightNotification`, `ItemNotification`…), son traducteur
+(`FightNotificationTranslator`…) et ses réponses (`FightResponse`, `ItemResponse`…) : ajouter une nouvelle ne touche que sa
+famille.
 
 `ArchitectureTest` garde aussi les frontières qui préparent la suite : rien ne dépend d'un plugin, le serveur de
 connexion (`network.login`) et le serveur de jeu (`network.game`) s'ignorent, le transport TCP ne connaît aucune règle

@@ -26,7 +26,7 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.game.MovementResult;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.ObjectFrame;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Passage;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MoveService;
@@ -145,7 +145,7 @@ class GatesTest {
         MapPosition lever = new MapPosition(MAP, LEVER);
         assertThat(gates.pull(lever)).isTrue();
         assertThat(first.received()).as("the lever moves alone").containsExactly(
-                new GameNotification.InteractiveObjectChanged(LEVER, InteractiveObjectFrame.PULLED_DOWN, false));
+                new MapNotification.InteractiveObjectChanged(LEVER, InteractiveObjectFrame.PULLED_DOWN, false));
         assertThat(isOpen(MAP, DOOR)).isFalse();
         assertThat(gates.pull(lever)).as("it has not come back yet").isFalse();
         scheduler.runNext();
@@ -154,9 +154,9 @@ class GatesTest {
         first.received().clear();
         assertThat(gates.pull(lever)).isTrue();
         assertThat(first.received()).containsExactly(
-                new GameNotification.PassagesChanged(List.of(DOOR), true),
-                new GameNotification.InteractiveObjectChanged(DOOR, InteractiveObjectFrame.OPENING, false),
-                new GameNotification.InteractiveObjectChanged(LEVER, InteractiveObjectFrame.PULLED_DOWN, false));
+                new MapNotification.PassagesChanged(List.of(DOOR), true),
+                new MapNotification.InteractiveObjectChanged(DOOR, InteractiveObjectFrame.OPENING, false),
+                new MapNotification.InteractiveObjectChanged(LEVER, InteractiveObjectFrame.PULLED_DOWN, false));
         assertThat(isOpen(MAP, DOOR)).isTrue();
         assertThat(gates.framesOn(MAP)).containsExactly(
                 new ObjectFrame(LEVER, InteractiveObjectFrame.PULLED_DOWN),
@@ -168,9 +168,9 @@ class GatesTest {
         scheduler.runNext();
         scheduler.runNext();
         assertThat(first.received()).containsExactly(
-                new GameNotification.PassagesChanged(List.of(DOOR), false),
-                new GameNotification.InteractiveObjectChanged(DOOR, InteractiveObjectFrame.CLOSING, false),
-                new GameNotification.InteractiveObjectChanged(LEVER, InteractiveObjectFrame.FULL, true));
+                new MapNotification.PassagesChanged(List.of(DOOR), false),
+                new MapNotification.InteractiveObjectChanged(DOOR, InteractiveObjectFrame.CLOSING, false),
+                new MapNotification.InteractiveObjectChanged(LEVER, InteractiveObjectFrame.FULL, true));
         assertThat(isOpen(MAP, DOOR)).isFalse();
         assertThat(gates.framesOn(MAP)).isEmpty();
     }

@@ -33,7 +33,8 @@ import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.exchange.WorkshopOpening;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
+import fr.emu129.application.port.out.JobNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.game.EnterGameService;
@@ -50,10 +51,6 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
-import fr.emu129.domain.job.CharacterJob;
-import fr.emu129.domain.job.Crafting;
-import fr.emu129.domain.job.Crushing;
-import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.EtherealWeapon;
 import fr.emu129.domain.item.Inventory;
@@ -62,6 +59,10 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.job.CharacterJob;
+import fr.emu129.domain.job.Crafting;
+import fr.emu129.domain.job.Crushing;
+import fr.emu129.domain.job.Forgemagic;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
@@ -185,14 +186,14 @@ class WorkshopsTest {
         openSaw();
 
         exchanges.offerItem(player.id(), ash.id().value(), 2);
-        assertThat(connection.received()).containsExactly(new GameNotification.TradeItemChanged(true,
+        assertThat(connection.received()).containsExactly(new ExchangeNotification.TradeItemChanged(true,
                 inventories.of(player.id()).find(ash.id()).orElseThrow(), 2));
         exchanges.toggleReady(player.id());
 
         assertThat(quantityOf(ASH_WOOD)).isEqualTo(3);
         assertThat(quantityOf(PLANK)).isEqualTo(1);
         assertThat(connection.received()).contains(
-                new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED, PLANK));
+                new JobNotification.CraftEnded(JobNotification.CraftResult.CRAFTED, PLANK));
         assertThat(jobs.of(player.id()).find(LUMBERJACK).orElseThrow().experience())
                 .as("one kind of ingredient below level 10").isEqualTo(1);
 
@@ -201,8 +202,8 @@ class WorkshopsTest {
         scheduler.runNext();
         assertThat(quantityOf(PLANK)).isEqualTo(2);
         assertThat(quantityOf(ASH_WOOD)).isEqualTo(1);
-        assertThat(connection.received()).contains(new GameNotification.CraftLoopProgressed(1, 2),
-                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
+        assertThat(connection.received()).contains(new JobNotification.CraftLoopProgressed(1, 2),
+                new JobNotification.CraftLoopEnded(JobNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
     }
 
     @Test
@@ -215,8 +216,8 @@ class WorkshopsTest {
         exchanges.toggleReady(player.id());
 
         assertThat(quantityOf(PLANK)).isEqualTo(1);
-        assertThat(connection.received()).contains(new GameNotification.CraftLoopStarted(3),
-                new GameNotification.CraftLoopProgressed(1, 3));
+        assertThat(connection.received()).contains(new JobNotification.CraftLoopStarted(3),
+                new JobNotification.CraftLoopProgressed(1, 3));
         exchanges.withdrawItem(player.id(), ash.id().value(), 2);
         exchanges.toggleReady(player.id());
         assertThat(quantityOf(PLANK)).as("nothing changes while it runs").isEqualTo(1);
@@ -224,8 +225,8 @@ class WorkshopsTest {
         scheduler.runNext();
         assertThat(quantityOf(PLANK)).isEqualTo(3);
         assertThat(quantityOf(ASH_WOOD)).isEqualTo(1);
-        assertThat(connection.received()).endsWith(new GameNotification.CraftLoopProgressed(3, 3),
-                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.DONE));
+        assertThat(connection.received()).endsWith(new JobNotification.CraftLoopProgressed(3, 3),
+                new JobNotification.CraftLoopEnded(JobNotification.CraftLoopEnd.DONE));
         assertThat(scheduler.delays()).isEmpty();
     }
 
@@ -239,9 +240,9 @@ class WorkshopsTest {
         connection.received().clear();
 
         exchanges.stopCraft(player.id());
-        assertThat(connection.received()).containsExactly(new GameNotification.TradeItemChanged(true,
+        assertThat(connection.received()).containsExactly(new ExchangeNotification.TradeItemChanged(true,
                         inventories.of(player.id()).find(ash.id()).orElseThrow(), 0),
-                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.INTERRUPTED));
+                new JobNotification.CraftLoopEnded(JobNotification.CraftLoopEnd.INTERRUPTED));
         scheduler.runNext();
         assertThat(quantityOf(PLANK)).isEqualTo(1);
         exchanges.offerItem(player.id(), ash.id().value(), 2);
@@ -259,7 +260,7 @@ class WorkshopsTest {
         exchanges.offerItem(player.id(), ash.id().value(), 2);
         exchanges.toggleReady(player.id());
         assertThat(connection.received()).contains(
-                new GameNotification.CraftEnded(GameNotification.CraftResult.FAILED, PLANK));
+                new JobNotification.CraftEnded(JobNotification.CraftResult.FAILED, PLANK));
         assertThat(quantityOf(ASH_WOOD)).isEqualTo(3);
         assertThat(quantityOf(PLANK)).isZero();
         assertThat(jobs.of(player.id()).find(LUMBERJACK).orElseThrow().experience()).isZero();
@@ -267,7 +268,7 @@ class WorkshopsTest {
         exchanges.offerItem(player.id(), ash.id().value(), 1);
         exchanges.toggleReady(player.id());
         assertThat(connection.received()).contains(
-                new GameNotification.CraftEnded(GameNotification.CraftResult.NO_RECIPE, 0));
+                new JobNotification.CraftEnded(JobNotification.CraftResult.NO_RECIPE, 0));
         assertThat(quantityOf(ASH_WOOD)).isEqualTo(2);
     }
 
@@ -289,7 +290,7 @@ class WorkshopsTest {
 
         connection.received().clear();
         exchanges.replayCraft(player.id());
-        assertThat(connection.received()).containsExactly(new GameNotification.TradeItemChanged(true,
+        assertThat(connection.received()).containsExactly(new ExchangeNotification.TradeItemChanged(true,
                 inventories.of(player.id()).find(ash.id()).orElseThrow(), 2));
         exchanges.leave(player.id());
         assertThat(exchanges.openWorkshop(player.id(), SAW)).isInstanceOf(WorkshopOpening.Opened.class);
@@ -372,13 +373,13 @@ class WorkshopsTest {
                 .filter(item -> item.template().equals(DAGGER)).findFirst().orElseThrow();
         assertThat(forged.effects()).containsExactly(new ItemEffect(100, 4, 10), ItemEffect.fixed(118, 8));
         assertThat(quantityOf(InMemoryJobCatalog.FO.templateId())).isEqualTo(1);
-        assertThat(connection.received()).contains(new GameNotification.TradeItemChanged(false, forged, 1),
-                new GameNotification.ForgemagicApplied(Forgemagic.Outcome.CRITICAL_SUCCESS, false),
-                new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED, DAGGER.id()));
+        assertThat(connection.received()).contains(new ExchangeNotification.TradeItemChanged(false, forged, 1),
+                new JobNotification.ForgemagicApplied(Forgemagic.Outcome.CRITICAL_SUCCESS, false),
+                new JobNotification.CraftEnded(JobNotification.CraftResult.CRAFTED, DAGGER.id()));
         Item left = inventories.of(player.id()).find(runes.id()).orElseThrow();
         assertThat(connection.received()).as("the item and the other rune are ready for the next attempt").endsWith(
-                new GameNotification.TradeItemChanged(true, forged, 1),
-                new GameNotification.TradeItemChanged(true, left, 1));
+                new ExchangeNotification.TradeItemChanged(true, forged, 1),
+                new ExchangeNotification.TradeItemChanged(true, left, 1));
         assertThat(jobs.of(player.id()).find(InMemoryJobCatalog.DAGGER_SMITHMAGUS).orElseThrow().experience())
                 .isEqualTo(Workshops.FORGE_EXPERIENCE);
 
@@ -388,7 +389,7 @@ class WorkshopsTest {
         assertThat(inventories.of(player.id()).items()).filteredOn(item -> item.template().equals(DAGGER))
                 .singleElement().satisfies(again -> assertThat(again.effects()).contains(ItemEffect.fixed(118, 9)));
         assertThat(connection.received()).contains(
-                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.DONE));
+                new JobNotification.CraftLoopEnded(JobNotification.CraftLoopEnd.DONE));
     }
 
     @Test
@@ -401,7 +402,7 @@ class WorkshopsTest {
         exchanges.offerItem(player.id(), potion.id().value(), 1);
         exchanges.toggleReady(player.id());
         assertThat(connection.received()).contains(
-                new GameNotification.CraftEnded(GameNotification.CraftResult.NO_RECIPE, 0));
+                new JobNotification.CraftEnded(JobNotification.CraftResult.NO_RECIPE, 0));
         assertThat(quantityOf(ASH_WOOD)).isEqualTo(1);
         assertThat(quantityOf(InMemoryJobCatalog.SPARK.templateId())).isEqualTo(1);
 
@@ -409,8 +410,8 @@ class WorkshopsTest {
         exchanges.offerItem(player.id(), potion.id().value(), 1);
         exchanges.toggleReady(player.id());
         assertThat(connection.received()).as("no chance at level 1").contains(
-                new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, false),
-                new GameNotification.CraftEnded(GameNotification.CraftResult.FAILED, DAGGER.id()));
+                new JobNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, false),
+                new JobNotification.CraftEnded(JobNotification.CraftResult.FAILED, DAGGER.id()));
         assertThat(quantityOf(InMemoryJobCatalog.SPARK.templateId())).isZero();
         assertThat(inventories.of(player.id()).items()).filteredOn(item -> item.template().equals(DAGGER))
                 .singleElement().satisfies(kept -> assertThat(kept.effects()).contains(new ItemEffect(100, 4, 10)));

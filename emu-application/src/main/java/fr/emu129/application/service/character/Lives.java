@@ -8,8 +8,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CharacterRepository;
-import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
@@ -49,7 +49,7 @@ public final class Lives {
             int interval = sitting ? SITTING_REGENERATION_MILLIS : STANDING_REGENERATION_MILLIS;
             Regeneration previous = regenerations.put(id, new Regeneration(clock.instant(), interval));
             if (previous == null || previous.intervalMillis() != interval) {
-                player.connection().notify(new GameNotification.LifeRegenerationChanged(interval));
+                player.connection().notify(new CharacterNotification.LifeRegenerationChanged(interval));
             }
         });
     }

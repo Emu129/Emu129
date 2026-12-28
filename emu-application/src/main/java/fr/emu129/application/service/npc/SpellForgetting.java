@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.domain.character.CharacterId;
@@ -29,7 +29,7 @@ public final class SpellForgetting {
     void open(CharacterId characterId, Optional<AnswerAction.Pay> price) {
         presence.find(characterId).ifPresent(player -> {
             choosing.put(characterId, price);
-            player.connection().notify(new GameNotification.SpellForgettingOpened());
+            player.connection().notify(new CharacterNotification.SpellForgettingOpened());
         });
     }
 

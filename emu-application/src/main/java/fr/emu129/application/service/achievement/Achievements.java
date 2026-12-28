@@ -18,11 +18,13 @@ import fr.emu129.application.port.in.achievement.AchievementOverview;
 import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.out.AchievementCatalog;
 import fr.emu129.application.port.out.AchievementRepository;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.port.out.QuestNotification;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.item.Gifts;
@@ -80,11 +82,11 @@ public final class Achievements implements AchievementsUseCase {
         if (changes.isEmpty()) {
             return;
         }
-        changes.advanced().forEach(advanced -> notify(characterId, new GameNotification.AchievementAdvanced(
+        changes.advanced().forEach(advanced -> notify(characterId, new QuestNotification.AchievementAdvanced(
                 advanced.achievementId(), advanced.objectiveId(), advanced.progress())));
         int score = journal.score(all);
         changes.completed().forEach(achievement -> journal.find(achievement.id()).ifPresent(earned ->
-                notify(characterId, new GameNotification.AchievementCompleted(achievement.id(), earned.at(),
+                notify(characterId, new QuestNotification.AchievementCompleted(achievement.id(), earned.at(),
                         !earned.claimed(), score))));
     }
 
@@ -243,7 +245,7 @@ public final class Achievements implements AchievementsUseCase {
                 result = ClaimResult.EXPERIENCE_LOCKED;
             } else if (journal.claim(achievement.id())) {
                 repository.saveEarned(characterId, achievement.id(), journal.find(achievement.id()).orElseThrow());
-                notify(characterId, new GameNotification.AchievementRewarded(achievement.id()));
+                notify(characterId, new QuestNotification.AchievementRewarded(achievement.id()));
                 reward(characterId, achievement);
                 result = result == ClaimResult.NOTHING ? ClaimResult.CLAIMED : result;
             }
@@ -256,7 +258,7 @@ public final class Achievements implements AchievementsUseCase {
         achievement.items().forEach((templateId, quantity) ->
                 gifts.giveItem(characterId, templateId, quantity, false));
         if (achievement.experience() > 0) {
-            notify(characterId, new GameNotification.ExperienceGained(achievement.experience()));
+            notify(characterId, new CharacterNotification.ExperienceGained(achievement.experience()));
             progressions.gainExperience(characterId, achievement.experience());
         }
     }

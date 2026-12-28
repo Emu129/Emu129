@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -91,7 +92,7 @@ public final class SoulArena implements SoulHunt {
             return;
         }
         MonsterGroup group = populations.addMonsterGroup(map.get(), player.cellId(), Orientation.DEFAULT, members, true);
-        GameNotification appeared = new GameNotification.InhabitantsAppeared(List.of(), List.of(group));
+        GameNotification appeared = new MapNotification.InhabitantsAppeared(List.of(), List.of(group));
         presence.playersOn(player.mapId()).forEach(witness -> witness.connection().notify(appeared));
     }
 

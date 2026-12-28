@@ -11,7 +11,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 import fr.emu129.application.port.in.fight.WatchFightUseCase;
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
@@ -67,13 +70,13 @@ public final class FightSpectators implements WatchFightUseCase {
                     || running.closedToSpectators() || running.fight().state() != Fight.State.ACTIVE) {
                 return WatchResult.REFUSED;
             }
-            notifyAll(running, new GameNotification.SpectatorArrived(player.character().name().value()));
+            notifyAll(running, new FightNotification.SpectatorArrived(player.character().name().value()));
             running.spectators().add(characterId);
             watchedFights.put(characterId, running);
             presence.place(player.inFight(true));
-            GameNotification gone = new GameNotification.PlayerDisappeared(characterId);
+            GameNotification gone = new MapNotification.PlayerDisappeared(characterId);
             presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(gone));
-            player.connection().notify(new GameNotification.FightWatched(running.fight().type()));
+            player.connection().notify(new FightNotification.FightWatched(running.fight().type()));
             FightReplay.show(running, player.connection());
             return WatchResult.WATCHING;
         }
@@ -93,7 +96,7 @@ public final class FightSpectators implements WatchFightUseCase {
             if (closed) {
                 dismiss(running, true);
             }
-            notifyAll(running, new GameNotification.SpectatorsAllowed(!closed));
+            notifyAll(running, new FightNotification.SpectatorsAllowed(!closed));
             if (running.flagsShown()) {
                 presence.playersOn(running.map().id()).stream().filter(other -> !other.fighting())
                         .forEach(other -> showClosure(running, other));
@@ -196,7 +199,7 @@ public final class FightSpectators implements WatchFightUseCase {
 
     /** Les joueurs de la carte voient combien de combats s'y déroulent. */
     void showFightCount(int mapId) {
-        GameNotification count = new GameNotification.FightCountChanged(
+        GameNotification count = new FightFlagNotification.FightCountChanged(
                 (int) fightsOn(mapId).stream().filter(RunningFight::active).count());
         presence.playersOn(mapId).stream().filter(other -> !other.fighting())
                 .forEach(other -> other.connection().notify(count));
@@ -205,7 +208,7 @@ public final class FightSpectators implements WatchFightUseCase {
     /** Sur les épées d'un combat fermé aux spectateurs, un cadenas. */
     void showClosure(RunningFight running, OnlinePlayer player) {
         for (FightTeam team : List.of(FightTeam.CHALLENGERS, FightTeam.DEFENDERS)) {
-            player.connection().notify(new GameNotification.FlagClosedToSpectators(running.leaderOf(team),
+            player.connection().notify(new FightFlagNotification.FlagClosedToSpectators(running.leaderOf(team),
                     running.closedToSpectators()));
         }
     }
@@ -234,11 +237,11 @@ public final class FightSpectators implements WatchFightUseCase {
         watchedFights.remove(characterId, running);
         presence.find(characterId).ifPresent(player -> {
             if (tell) {
-                player.connection().notify(new GameNotification.FightLeft());
+                player.connection().notify(new FightNotification.FightLeft());
             }
             OnlinePlayer back = player.inFight(false);
             presence.place(back);
-            GameNotification appeared = new GameNotification.PlayerAppeared(back.toActor());
+            GameNotification appeared = new MapNotification.PlayerAppeared(back.toActor());
             presence.playersOn(back.mapId()).stream()
                     .filter(other -> !other.character().id().equals(characterId))
                     .forEach(other -> other.connection().notify(appeared));

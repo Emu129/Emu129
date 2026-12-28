@@ -11,7 +11,7 @@ import java.util.function.BiConsumer;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.out.CharacterQuestRepository;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -126,7 +126,7 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
                 Inventory after = inventories.apply(characterId, inventory, moved.changes());
                 inventories.apply(characterId, after, after.unequipUnmet(wearer));
                 moved.released().ifPresent(item -> player.get().connection().notify(
-                        new GameNotification.HandsFreed(item.template().superType())));
+                        new ItemNotification.HandsFreed(item.template().superType())));
                 yield new InventoryResult.Done();
             }
             case Inventory.MoveResult.Refused refused -> new InventoryResult.Refused(switch (refused.reason()) {

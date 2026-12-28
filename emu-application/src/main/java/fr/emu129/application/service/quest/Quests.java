@@ -17,10 +17,12 @@ import java.util.stream.Collectors;
 import fr.emu129.application.port.in.quest.QuestJournalEntry;
 import fr.emu129.application.port.in.quest.QuestJournalPage;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.port.out.QuestNotification;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.service.achievement.DeedAnnouncer;
 import fr.emu129.application.service.character.Progressions;
@@ -150,7 +152,7 @@ public final class Quests implements QuestJournalUseCase {
             return false;
         }
         progress.save(characterId, QuestProgress.start(quest.get()));
-        notify(characterId, new GameNotification.QuestStarted(questId));
+        notify(characterId, new QuestNotification.QuestStarted(questId));
         return true;
     }
 
@@ -160,7 +162,7 @@ public final class Quests implements QuestJournalUseCase {
                 .filter(QuestProgress::ongoing)
                 .ifPresent(current -> {
                     progress.save(characterId, current.movedTo(stepId));
-                    notify(characterId, new GameNotification.QuestUpdated(current.questId()));
+                    notify(characterId, new QuestNotification.QuestUpdated(current.questId()));
                 });
     }
 
@@ -451,8 +453,8 @@ public final class Quests implements QuestJournalUseCase {
         progress.save(characterId, after.finished() ? after.finishedOn(clock.instant()) : after);
         advance.get().finishedStep().ifPresent(step -> reward(characterId, step.reward()));
         notify(characterId, advance.get().questFinished()
-                ? new GameNotification.QuestFinished(quest.id())
-                : new GameNotification.QuestUpdated(quest.id()));
+                ? new QuestNotification.QuestFinished(quest.id())
+                : new QuestNotification.QuestUpdated(quest.id()));
         if (advance.get().questFinished()) {
             deeds.announce(characterId, new Deed.QuestFinished(quest.id()));
         }
@@ -465,7 +467,7 @@ public final class Quests implements QuestJournalUseCase {
      */
     public void giveExperience(CharacterId characterId, long amount) {
         if (amount > 0 && !progressions.isExperienceLocked(characterId)) {
-            notify(characterId, new GameNotification.ExperienceGained(amount));
+            notify(characterId, new CharacterNotification.ExperienceGained(amount));
             progressions.gainExperience(characterId, amount);
         }
     }
@@ -493,9 +495,9 @@ public final class Quests implements QuestJournalUseCase {
         }
         if (!learned.isEmpty()) {
             spellbooks.save(characterId, spellbook);
-            notify(characterId, new GameNotification.SpellsChanged(
+            notify(characterId, new CharacterNotification.SpellsChanged(
                     spellbooks.shown(characterId, spellbook)));
-            learned.forEach(spellId -> notify(characterId, new GameNotification.SpellLearned(spellId)));
+            learned.forEach(spellId -> notify(characterId, new CharacterNotification.SpellLearned(spellId)));
         }
     }
 

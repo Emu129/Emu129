@@ -12,11 +12,13 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.UnaryOperator;
 
-import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.world.Disguises;
@@ -113,7 +115,7 @@ public final class PlayerCommands implements ConsoleCommands {
                 OptionalInt.of(admin.cellId()));
         if (result instanceof TeleportResult.Teleported teleported) {
             target.get().connection().notify(
-                    new GameNotification.TeleportedAway(target.get().character().id(), teleported.map()));
+                    new MapNotification.TeleportedAway(target.get().character().id(), teleported.map()));
             return success(name + " arrive sur ta carte.");
         }
         return error("Impossible de faire venir " + name + ".");
@@ -125,7 +127,7 @@ public final class PlayerCommands implements ConsoleCommands {
             return error("Usage : ANNOUNCE <message>");
         }
         String text = String.join(" ", arguments);
-        GameNotification announcement = new GameNotification.Announcement(text);
+        GameNotification announcement = new ChatNotification.Announcement(text);
         List<OnlinePlayer> players = presence.all();
         players.forEach(player -> player.connection().notify(announcement));
         return success("Annonce envoyée à " + players.size() + (players.size() > 1 ? " joueurs." : " joueur."));

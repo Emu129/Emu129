@@ -35,7 +35,8 @@ import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.exchange.JointCraftUseCase.Request;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
+import fr.emu129.application.port.out.JobNotification;
 import fr.emu129.application.port.out.JointCraftEvent;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
@@ -184,8 +185,8 @@ class JointForgeServiceTest {
 
     private static JointCraftEvent.ForgeChanged lastForge(RecordingConnection connection) {
         return connection.received().stream()
-                .filter(GameNotification.JointCraftChanged.class::isInstance)
-                .map(notification -> ((GameNotification.JointCraftChanged) notification).event())
+                .filter(JobNotification.JointCraftChanged.class::isInstance)
+                .map(notification -> ((JobNotification.JointCraftChanged) notification).event())
                 .filter(JointCraftEvent.ForgeChanged.class::isInstance)
                 .map(JointCraftEvent.ForgeChanged.class::cast)
                 .reduce((first, second) -> second).orElseThrow();
@@ -264,9 +265,9 @@ class JointForgeServiceTest {
         assertThat(lastForge(crafterConnection).forged()).as("ready for the next rune").contains(forged.id());
         assertThat(lastForge(crafterConnection).runes()).isEqualTo(2);
         assertThat(crafterConnection.received()).contains(
-                new GameNotification.JointCraftChanged(
+                new JobNotification.JointCraftChanged(
                         new JointCraftEvent.PaymentKamasChanged(CraftPayment.ALWAYS, 0)),
-                new GameNotification.JointCraftChanged(new JointCraftEvent.SignatureChanged(false)));
+                new JobNotification.JointCraftChanged(new JointCraftEvent.SignatureChanged(false)));
 
         forges.forgeOnce(crafter.id());
         assertThat(quantityOf(client, FO.templateId())).isEqualTo(1);
@@ -285,9 +286,9 @@ class JointForgeServiceTest {
         assertThat(quantityOf(client, FO.templateId())).isEqualTo(2);
         assertThat(lastForge(clientConnection).rune()).isEmpty();
         assertThat(lastForge(clientConnection).forged()).contains(daggerOfTheClient().id());
-        assertThat(clientConnection.received()).contains(new GameNotification.CraftLoopStarted(3),
-                new GameNotification.CraftLoopProgressed(3, 3),
-                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.DONE));
+        assertThat(clientConnection.received()).contains(new JobNotification.CraftLoopStarted(3),
+                new JobNotification.CraftLoopProgressed(3, 3),
+                new JobNotification.CraftLoopEnded(JobNotification.CraftLoopEnd.DONE));
         assertThat(kamasOf(client)).isEqualTo(900);
     }
 
@@ -302,7 +303,7 @@ class JointForgeServiceTest {
 
         assertThat(quantityOf(client, FO.templateId())).isEqualTo(4);
         assertThat(clientConnection.received()).contains(
-                new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.INTERRUPTED));
+                new JobNotification.CraftLoopEnded(JobNotification.CraftLoopEnd.INTERRUPTED));
         assertThat(lastForge(clientConnection).locked()).isFalse();
     }
 
@@ -315,7 +316,7 @@ class JointForgeServiceTest {
         assertThat(crafts.toggleReady(client.id())).isTrue();
         assertThat(crafts.toggleReady(crafter.id())).isTrue();
         assertThat(clientConnection.received()).noneMatch(notification ->
-                notification instanceof GameNotification.TradeItemChanged
-                        || notification instanceof GameNotification.CraftEnded);
+                notification instanceof ExchangeNotification.TradeItemChanged
+                        || notification instanceof JobNotification.CraftEnded);
     }
 }

@@ -38,7 +38,10 @@ import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.quest.QuestJournalEntry;
 import fr.emu129.application.port.in.quest.QuestJournalPage;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.MapNotification;
+import fr.emu129.application.port.out.QuestNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
@@ -223,11 +226,11 @@ class QuestsTest {
         assertThat(connection.received()).isEmpty();
 
         assertThat(documents.read(player.id(), 101)).isTrue();
-        assertThat(connection.received()).containsExactly(new GameNotification.DocumentOpened(poster));
+        assertThat(connection.received()).containsExactly(new MapNotification.DocumentOpened(poster));
 
         assertThat(documents.acceptQuest(player.id(), 183)).as("no poster offers it").isFalse();
         assertThat(documents.acceptQuest(player.id(), 900)).isTrue();
-        assertThat(connection.received()).contains(new GameNotification.QuestStarted(900));
+        assertThat(connection.received()).contains(new QuestNotification.QuestStarted(900));
         assertThat(documents.acceptQuest(player.id(), 900)).as("already started").isFalse();
     }
 
@@ -241,7 +244,7 @@ class QuestsTest {
 
         assertThat(next).isInstanceOfSatisfying(DialogStep.Question.class,
                 question -> assertThat(question.questionId()).isEqualTo(3707));
-        assertThat(connection.received()).contains(new GameNotification.QuestStarted(183));
+        assertThat(connection.received()).contains(new QuestNotification.QuestStarted(183));
         assertThat(quests.journal(player.id())).containsExactly(new QuestJournalEntry(183, false));
         assertThat(quests.page(player.id(), 183)).contains(new QuestJournalPage(183, 348,
                 List.of(new QuestJournalPage.Objective(756, false)), List.of(), List.of()));
@@ -253,8 +256,8 @@ class QuestsTest {
 
         assertThat(talk.answer(player.id(), 3707, 3250)).isEqualTo(new DialogStep.Ended());
 
-        assertThat(connection.received()).contains(new GameNotification.ExperienceGained(5),
-                new GameNotification.QuestFinished(183));
+        assertThat(connection.received()).contains(new CharacterNotification.ExperienceGained(5),
+                new QuestNotification.QuestFinished(183));
         assertThat(characters.findById(player.id()).orElseThrow().progress().experience()).isEqualTo(5);
         assertThat(quests.journal(player.id())).containsExactly(new QuestJournalEntry(183, true));
         assertThat(quests.page(player.id(), 183)).isEmpty();
@@ -285,9 +288,9 @@ class QuestsTest {
         assertThat(carried(FLAX)).isEqualTo(2);
         assertThat(carried(FEATHER)).isEqualTo(2);
         assertThat(carried(PLUSSAIN)).isEqualTo(1);
-        assertThat(connection.received()).contains(new GameNotification.ItemsGiven(WHEAT, 6),
-                new GameNotification.ItemsGiven(FLAX, 6), new GameNotification.ExperienceGained(250),
-                new GameNotification.ItemsReceived(FEATHER, 2), new GameNotification.QuestFinished(184));
+        assertThat(connection.received()).contains(new ItemNotification.ItemsGiven(WHEAT, 6),
+                new ItemNotification.ItemsGiven(FLAX, 6), new CharacterNotification.ExperienceGained(250),
+                new ItemNotification.ItemsReceived(FEATHER, 2), new QuestNotification.QuestFinished(184));
         assertThat(characters.findById(player.id()).orElseThrow().progress().experience()).isEqualTo(250);
         assertThat(talk.startDialog(player.id(), actorOf(PIOU_NPC))).isInstanceOfSatisfying(
                 DialogStep.Question.class, question -> assertThat(question.questionId()).isEqualTo(3711));
@@ -310,8 +313,8 @@ class QuestsTest {
         assertThat(characters.findById(player.id()).orElseThrow().kamas()).isEqualTo(new Kamas(30));
         assertThat(quests.page(player.id(), 900)).contains(new QuestJournalPage(900, 902,
                 List.of(new QuestJournalPage.Objective(9021, false)), List.of(901), List.of()));
-        assertThat(connection.received()).contains(new GameNotification.QuestStarted(900),
-                new GameNotification.QuestUpdated(900));
+        assertThat(connection.received()).contains(new QuestNotification.QuestStarted(900),
+                new QuestNotification.QuestUpdated(900));
         assertThat(quests.ongoingQuestIds(player.id())).containsExactly(900);
 
         assertThat(quests.completeObjective(player.id(), 9021)).isTrue();
@@ -328,7 +331,7 @@ class QuestsTest {
         quests.moveToStep(player.id(), 922);
 
         assertThat(quests.find(player.id(), 920)).contains(new QuestProgress(920, 922, Set.of(), false));
-        assertThat(connection.received()).contains(new GameNotification.QuestUpdated(920));
+        assertThat(connection.received()).contains(new QuestNotification.QuestUpdated(920));
         quests.completeObjective(player.id(), 9221);
         quests.moveToStep(player.id(), 921);
         assertThat(quests.find(player.id(), 920).orElseThrow().finished()).as("a finished quest stays so").isTrue();

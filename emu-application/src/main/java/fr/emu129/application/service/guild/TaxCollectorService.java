@@ -17,9 +17,11 @@ import fr.emu129.application.port.in.guild.TaxCollectorCount;
 import fr.emu129.application.port.in.guild.TaxCollectorGoods;
 import fr.emu129.application.port.in.guild.TaxCollectorSheet;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase;
+import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GuildEvent;
 import fr.emu129.application.port.out.GuildRepository;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -190,7 +192,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
     private void gone(TaxCollector collector, int guildLevel) {
         collectors.restOn(collector.position().mapId(), clock.instant().plus(TaxCollector.restAfter(guildLevel)));
         chests.unseal(collector.id());
-        tellMap(collector, new GameNotification.InhabitantRemoved(collector.id().actorId()));
+        tellMap(collector, new MapNotification.InhabitantRemoved(collector.id().actorId()));
         countOf(collector.guildId()).ifPresent(count -> tellWatchers(collector.guildId(),
                 new GuildEvent.TaxCollectorUnlisted(count, collector.id())));
     }
@@ -476,7 +478,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
     }
 
     private void show(TaxCollector collector) {
-        profileOf(collector).ifPresent(profile -> tellMap(collector, new GameNotification.TaxCollectorAppeared(
+        profileOf(collector).ifPresent(profile -> tellMap(collector, new AllegianceNotification.TaxCollectorAppeared(
                 collector, profile.guild().identity(), profile.level())));
     }
 
@@ -487,12 +489,12 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
 
     private void tellGuild(GuildId guildId, GuildEvent event) {
         membersOnline(guildId).forEach(player ->
-                player.connection().notify(new GameNotification.GuildChanged(event)));
+                player.connection().notify(new AllegianceNotification.GuildChanged(event)));
     }
 
     private void tellWatchers(GuildId guildId, GuildEvent event) {
         membersOnline(guildId).stream().filter(player -> watchers.contains(player.character().id()))
-                .forEach(player -> player.connection().notify(new GameNotification.GuildChanged(event)));
+                .forEach(player -> player.connection().notify(new AllegianceNotification.GuildChanged(event)));
     }
 
     private void tellWatchers(GuildId guildId, Optional<GuildEvent> event) {

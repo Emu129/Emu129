@@ -8,8 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalLong;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.application.port.in.achievement.AchievementOverview;
 import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
-import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.AfterlifeUseCase;
 import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
@@ -66,13 +66,23 @@ import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.AllegianceNotification;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ChatNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GuildEvent;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.JobNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.port.out.ParkSign;
 import fr.emu129.application.port.out.ParkedMount;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.port.out.PlayerConnection;
+import fr.emu129.application.port.out.QuestNotification;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
@@ -278,7 +288,7 @@ class GameSessionTest {
                             return new MovementResult.Overloaded(1001, 1000);
                         }
                         MovementPath path = new MovementPath(311, requestedPath);
-                        connection.notify(new GameNotification.PlayerMoving(characterId, path));
+                        connection.notify(new MapNotification.PlayerMoving(characterId, path));
                         return new MovementResult.Started(path);
                     }
 
@@ -353,9 +363,9 @@ class GameSessionTest {
                         objectCalls.add(cellId + ";" + skillId);
                         return switch (skillId) {
                             case 102 -> {
-                                connection.notify(new GameNotification.InteractiveObjectUsed(characterId, cellId,
+                                connection.notify(new MapNotification.InteractiveObjectUsed(characterId, cellId,
                                         1500, 4));
-                                connection.notify(new GameNotification.InteractiveObjectChanged(cellId,
+                                connection.notify(new MapNotification.InteractiveObjectChanged(cellId,
                                         InteractiveObjectFrame.EMPTYING, false));
                                 yield new Started(1500);
                             }
@@ -433,18 +443,18 @@ class GameSessionTest {
                         if (emoteId != 1) {
                             return false;
                         }
-                        connection.notify(new GameNotification.EmotePlayed(characterId, OptionalInt.of(1)));
+                        connection.notify(new ChatNotification.EmotePlayed(characterId, OptionalInt.of(1)));
                         return true;
                     }
 
                     @Override
                     public void showSmiley(CharacterId characterId, int smileyId) {
-                        connection.notify(new GameNotification.SmileyShown(characterId, smileyId));
+                        connection.notify(new ChatNotification.SmileyShown(characterId, smileyId));
                     }
 
                     @Override
                     public void turn(CharacterId characterId, int direction) {
-                        connection.notify(new GameNotification.DirectionChanged(characterId,
+                        connection.notify(new MapNotification.DirectionChanged(characterId,
                                 Orientation.fromId(direction).orElseThrow()));
                     }
                 },
@@ -461,7 +471,7 @@ class GameSessionTest {
                         if (itemId == 98) {
                             return new InventoryResult.Refused(InventoryResult.Reason.CONDITIONS_NOT_MET);
                         }
-                        connection.notify(new GameNotification.ItemMoved(new ItemId(itemId),
+                        connection.notify(new ItemNotification.ItemMoved(new ItemId(itemId),
                                 EquipmentSlot.fromPosition(position)));
                         return new InventoryResult.Done();
                     }
@@ -492,14 +502,14 @@ class GameSessionTest {
                                                    OptionalInt cellId) {
                         targetId.ifPresent(target -> itemTargets.add(itemId + " on " + target));
                         if (itemId == 66 && cellId.isPresent()) {
-                            connection.notify(new GameNotification.FireworkLaunched(characterId, cellId.getAsInt(),
+                            connection.notify(new MapNotification.FireworkLaunched(characterId, cellId.getAsInt(),
                                     2900, 2));
                             return new InventoryResult.Done();
                         }
                         if (itemId != 77) {
                             return new InventoryResult.Refused(InventoryResult.Reason.NOT_USABLE);
                         }
-                        connection.notify(new GameNotification.LifeRestored(10));
+                        connection.notify(new CharacterNotification.LifeRestored(10));
                         return new InventoryResult.Done();
                     }
                 },
@@ -568,7 +578,7 @@ class GameSessionTest {
                     @Override
                     public TradeRequest requestTrade(CharacterId characterId, long targetId) {
                         if (targetId == 4) {
-                            connection.notify(new GameNotification.TradeRequested(characterId, new CharacterId(4)));
+                            connection.notify(new ExchangeNotification.TradeRequested(characterId, new CharacterId(4)));
                             return TradeRequest.SENT;
                         }
                         return targetId == 5 ? TradeRequest.BUSY : TradeRequest.UNKNOWN_TARGET;
@@ -576,7 +586,7 @@ class GameSessionTest {
 
                     @Override
                     public void acceptTrade(CharacterId characterId) {
-                        connection.notify(new GameNotification.TradeOpened());
+                        connection.notify(new ExchangeNotification.TradeOpened());
                     }
 
                     @Override
@@ -631,14 +641,14 @@ class GameSessionTest {
 
                     @Override
                     public void toggleReady(CharacterId characterId) {
-                        connection.notify(new GameNotification.TradeReadinessChanged(characterId, true));
+                        connection.notify(new ExchangeNotification.TradeReadinessChanged(characterId, true));
                     }
 
                     @Override
                     public void leave(CharacterId characterId) {
                         exchanges.add("leave");
                         if (connection != null) {
-                            connection.notify(new GameNotification.ExchangeClosed(false));
+                            connection.notify(new ExchangeNotification.ExchangeClosed(false));
                         }
                     }
                 },
@@ -1132,9 +1142,9 @@ class GameSessionTest {
                 55, 6, 3, 10, Resistances.NONE, FighterStats.NONE, Map.of(), false, false);
         Fighter larvaFighter = new Fighter(-1, FightTeam.DEFENDERS, new Combatant.Monster(larva, 1), 2, 354, 12,
                 12, 4, 2, 0, Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
-        connection.notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS,
+        connection.notify(new FightNotification.FightJoined(FightTeam.CHALLENGERS,
                 new FightPlaces(List.of(228), List.of(354)), 45000, FightType.PVM));
-        connection.notify(new GameNotification.FightersShown(List.of(me, larvaFighter)));
+        connection.notify(new FightNotification.FightersShown(List.of(me, larvaFighter)));
         assertThat(sink.sent()).endsWith("GJK2|0|1|0|45000|4", "GPdK|fI|0", "ILF0",
                 "GM|+228;1;0;9;Archer;9;90^100;0;1;0,0,0,9;-1;-1;-1;,,,,;50;6;3;0;0;0;0;0;0;0;0;;0,0,0,0,0"
                         + "|+354;1;0;-1;31;-2;1563^100;1;-1;-1;-1;0,0,0,0;12;4;2;1");
@@ -1157,29 +1167,29 @@ class GameSessionTest {
         assertThat(fightCalls).containsExactly("rejoin", "engage", "place 228", "ready true", "move 337", "move 0", "moved",
                 "cast 161 on 0", "cast 161 on 354", "weapon on 354", "pass", "show", "flee");
 
-        connection.notify(new GameNotification.FightStarted(List.of(me, larvaFighter), List.of(9L, -1L)));
+        connection.notify(new FightNotification.FightStarted(List.of(me, larvaFighter), List.of(9L, -1L)));
         assertThat(sink.sent()).endsWith("GIC|9;228;1|-1;354;1|", "GS", "GTL|9|-1", "GTM|9;0;50;6;3;228;;55|-1;0;12;4;2;354;;12");
-        connection.notify(new GameNotification.FighterMoving(9, new MovementPath(228,
+        connection.notify(new FightNotification.FighterMoving(9, new MovementPath(228,
                 List.of(new PathStep(Orientation.EAST, 230)))));
-        connection.notify(new GameNotification.FighterMoved(9, 2));
+        connection.notify(new FightNotification.FighterMoved(9, 2));
         assertThat(sink.sent()).endsWith("GAS9", "GA0;1;9;adKadM", "GA;129;9;9,-2", "GAF2|9");
-        connection.notify(new GameNotification.SpellCast(9, 161, 2, 354, SpellCasting.Kind.CRITICAL_HIT, 4,
+        connection.notify(new FightNotification.SpellCast(9, 161, 2, 354, SpellCasting.Kind.CRITICAL_HIT, 4,
                 List.of(new SpellCasting.Event.LifeChanged(-1, -12, Optional.of(Element.AIR)), new SpellCasting.Event.Died(-1),
                         new SpellCasting.Event.LifeChanged(9, 6)), new SpellAnimation(102, "11,1,1")));
         assertThat(sink.sent()).endsWith("GAS9", "GA;301;9;161", "GA;300;9;161,354,102,2,11,1,1", "GA;100;9;-1,-12,4",
                 "GA;103;9;-1", "GA;100;9;9,+6", "GA;102;9;9,-4", "GAF0|9");
-        connection.notify(new GameNotification.SpellCast(9, 161, 2, 354, SpellCasting.Kind.CRITICAL_FAILURE, 4,
+        connection.notify(new FightNotification.SpellCast(9, 161, 2, 354, SpellCasting.Kind.CRITICAL_FAILURE, 4,
                 List.of(), SpellAnimation.NONE));
         assertThat(sink.sent()).endsWith("GAS9", "GA;302;9;161", "GA;102;9;9,-4", "GAF0|9");
-        connection.notify(new GameNotification.SpellCast(9, Weapon.SPELL_ID, 1, 354, SpellCasting.Kind.CRITICAL_HIT,
+        connection.notify(new FightNotification.SpellCast(9, Weapon.SPELL_ID, 1, 354, SpellCasting.Kind.CRITICAL_HIT,
                 4, List.of(new SpellCasting.Event.LifeChanged(-1, -25)), SpellAnimation.NONE));
         assertThat(sink.sent()).endsWith("GAS9", "GA;304;9;", "GA;303;9;354", "GA;100;9;-1,-25", "GA;102;9;9,-4",
                 "GAF0|9");
-        connection.notify(new GameNotification.SpellCast(9, Weapon.SPELL_ID, 1, 354,
+        connection.notify(new FightNotification.SpellCast(9, Weapon.SPELL_ID, 1, 354,
                 SpellCasting.Kind.CRITICAL_FAILURE, 4, List.of(), SpellAnimation.NONE));
         assertThat(sink.sent()).endsWith("GAS9", "GA;305;9;", "GA;102;9;9,-4", "GAF0|9");
         SpellEffect poison = new SpellEffect(99, 5, 9, 0, 2, 0, "1d5+4", AreaOfEffect.SINGLE_CELL);
-        connection.notify(new GameNotification.SpellCast(9, 181, 1, 354, SpellCasting.Kind.NORMAL, 3,
+        connection.notify(new FightNotification.SpellCast(9, 181, 1, 354, SpellCasting.Kind.NORMAL, 3,
                 List.of(new SpellCasting.Event.PointsDodged(-1, true, 1),
                         new SpellCasting.Event.BuffAdded(-1, new Buff(9, 181,
                                 new SpellEffect(101, 2, 0, 0, 1, 0, "", AreaOfEffect.SINGLE_CELL), 1,
@@ -1189,12 +1199,12 @@ class GameSessionTest {
                 SpellAnimation.NONE));
         assertThat(sink.sent()).endsWith("GA;308;9;-1,1", "GA;101;9;-1,-1,1", "GIE101;-1;1;;;;1;181",
                 "GIE99;-1;5;9;;;2;181", "GA;102;9;9,-3", "GAF0|9");
-        connection.notify(new GameNotification.LastingEffectsTriggered(-1,
+        connection.notify(new FightNotification.LastingEffectsTriggered(-1,
                 List.of(new SpellCasting.Event.LifeChanged(-1, -7))));
         assertThat(sink.last()).isEqualTo("GA;100;-1;-1,-7");
-        connection.notify(new GameNotification.FighterTackled(9, 3));
+        connection.notify(new FightNotification.FighterTackled(9, 3));
         assertThat(sink.sent()).endsWith("GAS9", "GA;104;9;9", "GA;129;9;9,-3", "GAF2|9");
-        connection.notify(new GameNotification.FightLeft());
+        connection.notify(new FightNotification.FightLeft());
         assertThat(sink.last()).isEqualTo("GV");
 
         inFight = false;
@@ -1231,9 +1241,9 @@ class GameSessionTest {
         session.onMessage("SB169");
         assertThat(sink.last()).isEqualTo("SUE");
 
-        connection.notify(new GameNotification.LevelChanged(12));
-        connection.notify(new GameNotification.SpellLearned(171));
-        connection.notify(new GameNotification.SpellsChanged(new Spellbook(List.of(new SpellSlot(171, 1, 0),
+        connection.notify(new CharacterNotification.LevelChanged(12));
+        connection.notify(new CharacterNotification.SpellLearned(171));
+        connection.notify(new CharacterNotification.SpellsChanged(new Spellbook(List.of(new SpellSlot(171, 1, 0),
                 new SpellSlot(161, 2, 2)))));
         assertThat(sink.sent()).endsWith("AN12", "Im03;171", "TT18", "SL161~2~c;171~1~_;");
     }
@@ -1321,10 +1331,10 @@ class GameSessionTest {
         session.onMessage("QS184|-1");
         assertThat(sink.sent()).hasSize(sent);
 
-        connection.notify(new GameNotification.QuestStarted(183));
-        connection.notify(new GameNotification.QuestUpdated(183));
-        connection.notify(new GameNotification.QuestFinished(183));
-        connection.notify(new GameNotification.ItemsGiven(289, 6));
+        connection.notify(new QuestNotification.QuestStarted(183));
+        connection.notify(new QuestNotification.QuestUpdated(183));
+        connection.notify(new QuestNotification.QuestFinished(183));
+        connection.notify(new ItemNotification.ItemsGiven(289, 6));
         assertThat(sink.sent()).endsWith("Im054;183", "Im055;183", "Im056;183", "Im022;6~289");
     }
 
@@ -1355,18 +1365,18 @@ class GameSessionTest {
         session.onMessage("EL");
         assertThat(exchanges).containsExactly("offer 12x2", "withdraw 1000x1", "kamas -50", "quantity 4", "repeat 3",
                 "stop", "replay");
-        connection.notify(new GameNotification.CraftEnded(GameNotification.CraftResult.CRAFTED, 468));
-        connection.notify(new GameNotification.CraftLoopProgressed(2, 5));
-        connection.notify(new GameNotification.CraftLoopEnded(GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
-        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.CRITICAL_SUCCESS, false));
-        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.NEUTRAL_SUCCESS, true));
-        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, false));
-        connection.notify(new GameNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, true));
+        connection.notify(new JobNotification.CraftEnded(JobNotification.CraftResult.CRAFTED, 468));
+        connection.notify(new JobNotification.CraftLoopProgressed(2, 5));
+        connection.notify(new JobNotification.CraftLoopEnded(JobNotification.CraftLoopEnd.OUT_OF_INGREDIENTS));
+        connection.notify(new JobNotification.ForgemagicApplied(Forgemagic.Outcome.CRITICAL_SUCCESS, false));
+        connection.notify(new JobNotification.ForgemagicApplied(Forgemagic.Outcome.NEUTRAL_SUCCESS, true));
+        connection.notify(new JobNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, false));
+        connection.notify(new JobNotification.ForgemagicApplied(Forgemagic.Outcome.FAILURE, true));
         assertThat(sink.sent()).endsWith("EcK;468", "EA2;5", "Ea3", "Im0194", "Im0183", "Im0117");
-        connection.notify(new GameNotification.BankItemChanged(new Item(new ItemId(1000), BREAD, 2, Optional.empty(),
+        connection.notify(new ExchangeNotification.BankItemChanged(new Item(new ItemId(1000), BREAD, 2, Optional.empty(),
                 List.of(ItemEffect.fixed(125, 20), ItemEffect.fixed(ItemEffect.FORGE_WELL, 5)))));
-        connection.notify(new GameNotification.BankItemRemoved(new ItemId(1000)));
-        connection.notify(new GameNotification.BankKamasChanged(200));
+        connection.notify(new ExchangeNotification.BankItemRemoved(new ItemId(1000)));
+        connection.notify(new ExchangeNotification.BankKamasChanged(200));
         assertThat(sink.sent()).endsWith("EsKO+1000|2|2025|7d#14#0#0#0d0+20", "EsKO-1000", "EsKG200");
 
         bankOpening = new BankOpening.Opened(Bank.EMPTY, 0);
@@ -1410,13 +1420,13 @@ class GameSessionTest {
         assertThat(sink.last()).isEqualTo("EK19");
 
         Item offered = new Item(new ItemId(30), hat, 1, Optional.empty(), List.of(ItemEffect.fixed(125, 20)));
-        connection.notify(new GameNotification.TradeItemChanged(true, offered, 2));
-        connection.notify(new GameNotification.TradeItemChanged(false, offered, 1));
-        connection.notify(new GameNotification.TradeItemChanged(false, offered, 0));
-        connection.notify(new GameNotification.TradeKamasChanged(true, 150));
-        connection.notify(new GameNotification.TradeKamasChanged(false, 20));
-        connection.notify(new GameNotification.TradeReadinessChanged(new CharacterId(4), false));
-        connection.notify(new GameNotification.ExchangeClosed(true));
+        connection.notify(new ExchangeNotification.TradeItemChanged(true, offered, 2));
+        connection.notify(new ExchangeNotification.TradeItemChanged(false, offered, 1));
+        connection.notify(new ExchangeNotification.TradeItemChanged(false, offered, 0));
+        connection.notify(new ExchangeNotification.TradeKamasChanged(true, 150));
+        connection.notify(new ExchangeNotification.TradeKamasChanged(false, 20));
+        connection.notify(new ExchangeNotification.TradeReadinessChanged(new CharacterId(4), false));
+        connection.notify(new ExchangeNotification.ExchangeClosed(true));
         assertThat(sink.sent()).endsWith("EMKO+30|2", "EmKO+30|1|8243|7d#14#0#0#0d0+20", "EmKO-30", "EMKG150",
                 "EmKG20", "EK04", "EVa");
         assertThat(exchanges).containsExactly("buy 2025x3", "buy 8243x1", "sell 12x2", "leave", "offer 12x2",
@@ -1490,25 +1500,25 @@ class GameSessionTest {
                 new SpeakCommand(CRA.id(), ChatChannel.TRADE, "Vends bouftou", ""),
                 SpeakCommand.whisper(CRA.id(), "Ami", "Coucou", ""));
 
-        connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.MAP, CRA, new ChatText("Salut"), ""));
-        connection.notify(new GameNotification.PlayerDisappeared(new CharacterId(4)));
+        connection.notify(new ChatNotification.ChatMessageReceived(ChatChannel.MAP, CRA, new ChatText("Salut"), ""));
+        connection.notify(new MapNotification.PlayerDisappeared(new CharacterId(4)));
         assertThat(sink.sent()).endsWith("cMK|9|Archer|Salut|", "GM|-4");
-        connection.notify(new GameNotification.InhabitantsAppeared(List.of(), List.of(new MonsterGroup(-5, 200,
+        connection.notify(new MapNotification.InhabitantsAppeared(List.of(), List.of(new MonsterGroup(-5, 200,
                 Orientation.SOUTH_WEST, List.of(new MonsterGroup.Member(
                         new MonsterTemplate(31, "Larve Bleue", 1563, "-1,-1,-1", List.of(2)), 2)), true))));
-        connection.notify(new GameNotification.InhabitantRemoved(-5));
+        connection.notify(new MapNotification.InhabitantRemoved(-5));
         assertThat(sink.sent()).endsWith("GM|+200;3;0;-5;31;-3;1563^100;2;-1,-1,-1;0,0,0,0;", "GM|--5");
 
         session.onMessage("Yd1|6|*");
         assertThat(sink.last()).isEqualTo("YdE|DICE_ERROR_RATE_LIMITED|2");
-        connection.notify(new GameNotification.DiceRolled(ChatChannel.GUILD, CRA, new Dice(2, 6), 9));
+        connection.notify(new ChatNotification.DiceRolled(ChatChannel.GUILD, CRA, new Dice(2, 6), 9));
         assertThat(sink.last()).isEqualTo("YdK|9|Archer|2|6|9|GUILD");
 
         session.onMessage("cC-:");
-        connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.TRADE, CRA, new ChatText("Pub"), ""));
+        connection.notify(new ChatNotification.ChatMessageReceived(ChatChannel.TRADE, CRA, new ChatText("Pub"), ""));
         assertThat(sink.last()).isEqualTo("cC-:");
         session.onMessage("cC+:");
-        connection.notify(new GameNotification.ChatMessageReceived(ChatChannel.TRADE, CRA, new ChatText("Pub"), ""));
+        connection.notify(new ChatNotification.ChatMessageReceived(ChatChannel.TRADE, CRA, new ChatText("Pub"), ""));
         assertThat(sink.sent()).endsWith("cC+:", "cMK:|9|Archer|Pub|");
 
         session.onMessage("GA001bfr");
@@ -1547,7 +1557,7 @@ class GameSessionTest {
         session.onMessage("WU7412");
         assertThat(sink.sent()).endsWith("WV", "GA;2;9;", "GDM|7412|0711291819|", "fC0");
 
-        connection.notify(new GameNotification.MonsterGroupMoving(-3, new MovementPath(311,
+        connection.notify(new MapNotification.MonsterGroupMoving(-3, new MovementPath(311,
                 List.of(new PathStep(Orientation.SOUTH_EAST, 326)))));
         assertThat(sink.last()).startsWith("GA0;1;-3;");
 
@@ -1609,7 +1619,7 @@ class GameSessionTest {
                 "hG10", "hG-", "gh68")) {
             session.onMessage(message);
         }
-        connection.notify(new GameNotification.GuildChanged(new GuildEvent.EstatesOpened(GuildEstate.MOUNT_PARKS)));
+        connection.notify(new AllegianceNotification.GuildChanged(new GuildEvent.EstatesOpened(GuildEstate.MOUNT_PARKS)));
         assertThat(sink.last()).isEqualTo("gUF");
         session.onDisconnected();
 
@@ -1671,18 +1681,18 @@ class GameSessionTest {
                 "free in STABLE 7", "STABLE > EQUIPPED 7", "leave");
         assertThat(sink.last()).isEqualTo("EV");
 
-        connection.notify(new GameNotification.MountChanged(new MountNotice.RidingChanged(true)));
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.RidingChanged(true)));
         assertThat(sink.last()).isEqualTo("Rr+");
-        connection.notify(new GameNotification.MountChanged(new MountNotice.Left(MountPlace.STABLE,
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.Left(MountPlace.STABLE,
                 new MountId(7))));
         assertThat(sink.last()).isEqualTo("Ef1-7");
-        connection.notify(new GameNotification.MountChanged(new MountNotice.StorageCounted(
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.StorageCounted(
                 new MountStorageCounts(3, 0, 5, 2, 1, 4))));
         assertThat(sink.last()).isEqualTo("Rq3,100;0,5;2,1,4,0");
-        connection.notify(new GameNotification.MountChanged(new MountNotice.RiderChanged(
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.RiderChanged(
                 new MapActor(CRA, Orientation.DEFAULT, Accessories.NONE, Optional.of(new MountLook(3, false))))));
         assertThat(sink.last()).startsWith("GM|~").endsWith(";0;3;;");
-        connection.notify(new GameNotification.MountChanged(new MountNotice.RiderChanged(
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.RiderChanged(
                 new MapActor(CRA, Orientation.DEFAULT, Accessories.NONE, Optional.of(new MountLook(3, true))))));
         assertThat(sink.last()).as("a chameleon mount carries the rider's colours").startsWith("GM|~")
                 .matches(".*;0;3,[0-9a-f]*,[0-9a-f]*,[0-9a-f]*;;");
@@ -1721,21 +1731,21 @@ class GameSessionTest {
         session.onMessage("eU1");
         assertThat(mounts.calls).containsExactly("call 1");
 
-        connection.notify(new GameNotification.MountChanged(new MountNotice.ParkedMountMoving(new MountId(7),
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.ParkedMountMoving(new MountId(7),
                 new MovementPath(320, List.of(new PathStep(Orientation.SOUTH_WEST, 338))))));
         assertThat(sink.last()).startsWith("GA0;1;-1000007;a");
-        connection.notify(new GameNotification.MountChanged(new MountNotice.ParkedMountEmoting(new MountId(7), 4)));
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.ParkedMountEmoting(new MountId(7), 4)));
         assertThat(sink.last()).isEqualTo("eUK-1000007|4");
-        connection.notify(new GameNotification.MountChanged(
+        connection.notify(new CharacterNotification.MountChanged(
                 new MountNotice.Told(MountMessage.WILD_MALE_FLED, " Fulgur", "-27,-40")));
         assertThat(sink.last()).isEqualTo("Im0111; Fulgur~-27,-40");
-        connection.notify(new GameNotification.MountChanged(new MountNotice.LaidObjectUsed(454)));
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.LaidObjectUsed(454)));
         assertThat(sink.last()).isEqualTo("GDE|454;4");
-        connection.notify(new GameNotification.MountChanged(new MountNotice.LaidObjectRemoved(327)));
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.LaidObjectRemoved(327)));
         assertThat(sink.last()).isEqualTo("GDO-327");
-        connection.notify(new GameNotification.MountChanged(new MountNotice.ParkedMountGone(new MountId(7))));
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.ParkedMountGone(new MountId(7))));
         assertThat(sink.last()).isEqualTo("GM|--1000007");
-        connection.notify(new GameNotification.MountChanged(new MountNotice.Told(MountMessage.PARK_FULL)));
+        connection.notify(new CharacterNotification.MountChanged(new MountNotice.Told(MountMessage.PARK_FULL)));
         assertThat(sink.last()).isEqualTo("Im1107");
     }
 
@@ -1818,7 +1828,7 @@ class GameSessionTest {
         session.onMessage("Ox12|6");
         session.onMessage("Os12|-1|3");
         assertThat(livingItemRequests).containsExactly("feed 12 40", "dissociate 12", "skin 12 3");
-        connection.notify(new GameNotification.ItemChanged(new Item(new ItemId(12), new ItemTemplate(8243,
+        connection.notify(new ItemNotification.ItemChanged(new Item(new ItemId(12), new ItemTemplate(8243,
                 "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 300, List.of()), 1, Optional.of(EquipmentSlot.HAT),
                 List.of(ItemEffect.fixed(970, 9234), ItemEffect.fixed(972, 3)))));
         assertThat(sink.last()).isEqualTo("OCKc~2033~1~6~3ca#0#0#2412,3cc#0#0#3");
@@ -1832,19 +1842,19 @@ class GameSessionTest {
         session.onMessage("OU66||250");
         assertThat(sink.last()).matches("GA0;228;\\d+;250,2900,11,8,2");
 
-        connection.notify(new GameNotification.ItemAdded(new Item(new ItemId(13), hat, 2, Optional.empty(),
+        connection.notify(new ItemNotification.ItemAdded(new Item(new ItemId(13), hat, 2, Optional.empty(),
                 List.of())));
-        connection.notify(new GameNotification.ItemQuantityChanged(new ItemId(13), 1));
-        connection.notify(new GameNotification.ItemRemoved(new ItemId(13)));
-        connection.notify(new GameNotification.ItemsReceived(8243, 2));
-        connection.notify(new GameNotification.KamasReceived(150));
-        connection.notify(new GameNotification.PodsChanged(10, 1000));
-        connection.notify(new GameNotification.AccessoriesChanged(new CharacterId(4), new Accessories(
+        connection.notify(new ItemNotification.ItemQuantityChanged(new ItemId(13), 1));
+        connection.notify(new ItemNotification.ItemRemoved(new ItemId(13)));
+        connection.notify(new ItemNotification.ItemsReceived(8243, 2));
+        connection.notify(new ItemNotification.KamasReceived(150));
+        connection.notify(new ItemNotification.PodsChanged(10, 1000));
+        connection.notify(new MapNotification.AccessoriesChanged(new CharacterId(4), new Accessories(
                 OptionalInt.of(40), OptionalInt.of(8243), OptionalInt.empty(), OptionalInt.empty(),
                 OptionalInt.empty())));
         assertThat(sink.sent()).endsWith("OAKOd~2033~2~~", "OQ13|1", "OR13", "Im021;2~8243", "Im045;150",
                 "Ow10|1000", "Oa4|28,2033,,,");
-        connection.notify(new GameNotification.SpellLevelForgotten(4, 3));
+        connection.notify(new CharacterNotification.SpellLevelForgotten(4, 3));
         assertThat(sink.last()).isEqualTo("Im0154;4~3");
     }
 
@@ -1942,10 +1952,10 @@ class GameSessionTest {
                 .hasSize(2).first().asString().startsWith("FSArcher|90|").endsWith("|7411|1|0|1|9");
         assertThat(sink.sent()).as("the spouse is out of reach").anyMatch(sent -> sent.startsWith("Im179"));
 
-        connection.notify(new GameNotification.MarriageAsked(9, 4, -3));
-        connection.notify(new GameNotification.MarriageConcluded(9, 4, -3, true));
-        connection.notify(new GameNotification.MarriageConcluded(9, 4, -3, false));
-        connection.notify(new GameNotification.Divorced("Ami"));
+        connection.notify(new PartyNotification.MarriageAsked(9, 4, -3));
+        connection.notify(new PartyNotification.MarriageConcluded(9, 4, -3, true));
+        connection.notify(new PartyNotification.MarriageConcluded(9, 4, -3, false));
+        connection.notify(new PartyNotification.Divorced("Ami"));
         assertThat(sink.sent().subList(sink.sent().size() - 4, sink.sent().size())).containsExactly(
                 "GA;617;9;9,4,-3", "GA;618;9;9,4,-3", "GA;619;9;9,4,-3", "Im047;Ami");
     }
@@ -1990,7 +2000,7 @@ class GameSessionTest {
         session.onMessage("GA001baa");
         assertThat(documents.calls).as("a teleportation ends the walk").hasSize(4).endsWith("read 0");
 
-        connection.notify(new GameNotification.DocumentOpened(
+        connection.notify(new MapNotification.DocumentOpened(
                 new ReadableDocument(61, "0802081743", OptionalInt.of(29))));
         assertThat(sink.last()).isEqualTo("dCK61_0802081743");
     }
@@ -2113,13 +2123,13 @@ class GameSessionTest {
         session.onMessage("GA9035;0");
         assertThat(sink.last()).isEqualTo("GA;903;;f");
 
-        connection.notify(new GameNotification.TeamOptionChanged(TeamOption.CLOSED, true));
-        connection.notify(new GameNotification.TeamOptionChanged(TeamOption.PARTY_ONLY, false));
-        connection.notify(new GameNotification.TeamOptionChanged(TeamOption.HELP_WANTED, true));
-        connection.notify(new GameNotification.FlagOptionChanged(12, TeamOption.CLOSED, true));
-        connection.notify(new GameNotification.FlagOptionChanged(12, TeamOption.PARTY_ONLY, true));
-        connection.notify(new GameNotification.FlagOptionChanged(12, TeamOption.HELP_WANTED, false));
-        connection.notify(new GameNotification.CellPointed(12, 250));
+        connection.notify(new FightNotification.TeamOptionChanged(TeamOption.CLOSED, true));
+        connection.notify(new FightNotification.TeamOptionChanged(TeamOption.PARTY_ONLY, false));
+        connection.notify(new FightNotification.TeamOptionChanged(TeamOption.HELP_WANTED, true));
+        connection.notify(new FightFlagNotification.FlagOptionChanged(12, TeamOption.CLOSED, true));
+        connection.notify(new FightFlagNotification.FlagOptionChanged(12, TeamOption.PARTY_ONLY, true));
+        connection.notify(new FightFlagNotification.FlagOptionChanged(12, TeamOption.HELP_WANTED, false));
+        connection.notify(new FightNotification.CellPointed(12, 250));
         assertThat(sink.sent()).endsWith("Im095", "Im094", "Im0103", "Go+A12", "Go+P12", "Go-H12", "Gf12|250");
     }
 
@@ -2150,12 +2160,12 @@ class GameSessionTest {
         session.onMessage("GA9035");
         assertThat(sink.last()).contains("autre carte");
 
-        connection.notify(new GameNotification.FightWatched(FightType.PVM));
-        connection.notify(new GameNotification.SpectatorArrived("Ami"));
-        connection.notify(new GameNotification.SpectatorsAllowed(false));
-        connection.notify(new GameNotification.SpectatorsAllowed(true));
-        connection.notify(new GameNotification.FlagClosedToSpectators(12, true));
-        connection.notify(new GameNotification.FightCountChanged(3));
+        connection.notify(new FightNotification.FightWatched(FightType.PVM));
+        connection.notify(new FightNotification.SpectatorArrived("Ami"));
+        connection.notify(new FightNotification.SpectatorsAllowed(false));
+        connection.notify(new FightNotification.SpectatorsAllowed(true));
+        connection.notify(new FightFlagNotification.FlagClosedToSpectators(12, true));
+        connection.notify(new FightFlagNotification.FightCountChanged(3));
         assertThat(sink.sent()).endsWith("GJK2|0|0|1|0|4", "ILF0", "Im036;Ami", "Im040", "Im039", "Go+S12", "fC3");
     }
 
@@ -2184,12 +2194,12 @@ class GameSessionTest {
                 .containsExactly("PIEnAbsent", "GA;0", "GA;0", "BN", "BN");
 
         int start = sink.sent().size();
-        connection.notify(new GameNotification.PartyInvited("Ami", "Cra"));
-        connection.notify(new GameNotification.PartyJoined("Ami", 4, List.of(
-                new GameNotification.PartyMember(CRA, Accessories.NONE, 50, 55, 120, 100))));
-        connection.notify(new GameNotification.PartyMemberLeft(4));
-        connection.notify(new GameNotification.PartyLeaderChanged(9));
-        connection.notify(new GameNotification.PartyLeft(OptionalLong.of(4)));
+        connection.notify(new PartyNotification.PartyInvited("Ami", "Cra"));
+        connection.notify(new PartyNotification.PartyJoined("Ami", 4, List.of(
+                new PartyNotification.PartyMember(CRA, Accessories.NONE, 50, 55, 120, 100))));
+        connection.notify(new PartyNotification.PartyMemberLeft(4));
+        connection.notify(new PartyNotification.PartyLeaderChanged(9));
+        connection.notify(new PartyNotification.PartyLeft(OptionalLong.of(4)));
         List<String> sent = sink.sent().subList(start, sink.sent().size());
         assertThat(sent).hasSize(7);
         assertThat(sent.subList(0, 3)).containsExactly("PIKAmi|Cra", "PCKAmi", "PL4");
@@ -2197,15 +2207,15 @@ class GameSessionTest {
         assertThat(sent.subList(4, 7)).containsExactly("PM-4", "PL9", "PV4");
 
         int next = sink.sent().size();
-        connection.notify(new GameNotification.PartyMemberChanged(
-                new GameNotification.PartyMember(CRA, Accessories.NONE, 20, 55, 120, 100)));
-        connection.notify(new GameNotification.PartyMemberFollowed(OptionalLong.of(4),
+        connection.notify(new PartyNotification.PartyMemberChanged(
+                new PartyNotification.PartyMember(CRA, Accessories.NONE, 20, 55, 120, 100)));
+        connection.notify(new PartyNotification.PartyMemberFollowed(OptionalLong.of(4),
                 Optional.of(new MapCoordinates(-3, 5, 1))));
-        connection.notify(new GameNotification.FollowedMemberMoved(new MapCoordinates(-2, 5, 1)));
-        connection.notify(new GameNotification.PartyMemberFollowed(OptionalLong.empty(), Optional.empty()));
-        connection.notify(new GameNotification.PartyLocated(List.of(
-                new GameNotification.MemberLocation(4, "Ami", 7411, new MapCoordinates(-3, 5, 1)),
-                new GameNotification.MemberLocation(9, "Cra", 7412, new MapCoordinates(-2, 5, 1)))));
+        connection.notify(new PartyNotification.FollowedMemberMoved(new MapCoordinates(-2, 5, 1)));
+        connection.notify(new PartyNotification.PartyMemberFollowed(OptionalLong.empty(), Optional.empty()));
+        connection.notify(new PartyNotification.PartyLocated(List.of(
+                new PartyNotification.MemberLocation(4, "Ami", 7411, new MapCoordinates(-3, 5, 1)),
+                new PartyNotification.MemberLocation(9, "Cra", 7412, new MapCoordinates(-2, 5, 1)))));
         assertThat(sink.sent().get(next)).startsWith("PM~9;").contains(";20,55;");
         assertThat(sink.sent().subList(next + 1, sink.sent().size())).containsExactly("PFK4", "IC-3|5", "IC-2|5",
                 "PFK", "IC|", "IH-3;5;7411;2;4;Ami|-2;5;7412;2;9;Cra");

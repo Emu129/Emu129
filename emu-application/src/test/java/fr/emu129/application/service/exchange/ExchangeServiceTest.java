@@ -28,7 +28,10 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase.TradeRequest;
 import fr.emu129.application.port.in.exchange.ShopOpening;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
@@ -163,9 +166,9 @@ class ExchangeServiceTest {
         assertThat(itemsOf(buyer)).hasSize(2);
         assertThat(itemsOf(buyer).getFirst().quantity()).isEqualTo(15);
         assertThat(itemsOf(buyer).getLast().effects().getFirst().min()).isBetween(10, 20);
-        assertThat(buyerConnection.received()).hasAtLeastOneElementOfType(GameNotification.ItemAdded.class)
-                .hasAtLeastOneElementOfType(GameNotification.CharacteristicsChanged.class)
-                .doesNotHaveAnyElementsOfTypes(GameNotification.ItemsReceived.class);
+        assertThat(buyerConnection.received()).hasAtLeastOneElementOfType(ItemNotification.ItemAdded.class)
+                .hasAtLeastOneElementOfType(CharacterNotification.CharacteristicsChanged.class)
+                .doesNotHaveAnyElementsOfTypes(ItemNotification.ItemsReceived.class);
     }
 
     @Test
@@ -182,7 +185,7 @@ class ExchangeServiceTest {
 
         exchange.leave(buyer.id());
         assertThat(exchange.buy(buyer.id(), BREAD.id(), 1)).isFalse();
-        assertThat(buyerConnection.received()).contains(new GameNotification.ExchangeClosed(false));
+        assertThat(buyerConnection.received()).contains(new ExchangeNotification.ExchangeClosed(false));
     }
 
     @Test
@@ -212,15 +215,15 @@ class ExchangeServiceTest {
         exchange.leave(friend.id());
 
         assertThat(exchange.requestTrade(buyer.id(), friend.id().value())).isEqualTo(TradeRequest.SENT);
-        GameNotification requested = new GameNotification.TradeRequested(buyer.id(), friend.id());
+        GameNotification requested = new ExchangeNotification.TradeRequested(buyer.id(), friend.id());
         assertThat(buyerConnection.received()).contains(requested);
         assertThat(friendConnection.received()).contains(requested);
         assertThat(exchange.openShop(friend.id(), merchant)).isInstanceOf(ShopOpening.Refused.class);
 
         exchange.acceptTrade(buyer.id());
-        assertThat(buyerConnection.received()).doesNotContain(new GameNotification.TradeOpened());
+        assertThat(buyerConnection.received()).doesNotContain(new ExchangeNotification.TradeOpened());
         exchange.leave(friend.id());
-        assertThat(buyerConnection.received()).endsWith(new GameNotification.ExchangeClosed(false));
+        assertThat(buyerConnection.received()).endsWith(new ExchangeNotification.ExchangeClosed(false));
         assertThat(exchange.requestTrade(friend.id(), buyer.id().value())).isEqualTo(TradeRequest.SENT);
     }
 
@@ -231,7 +234,7 @@ class ExchangeServiceTest {
         give(friend, BREAD, 2, List.of());
         exchange.requestTrade(buyer.id(), friend.id().value());
         exchange.acceptTrade(friend.id());
-        assertThat(buyerConnection.received()).contains(new GameNotification.TradeOpened());
+        assertThat(buyerConnection.received()).contains(new ExchangeNotification.TradeOpened());
 
         exchange.offerItem(buyer.id(), hat.id().value(), 1);
         exchange.offerItem(buyer.id(), bread.id().value(), 4);
@@ -239,17 +242,17 @@ class ExchangeServiceTest {
         exchange.withdrawItem(buyer.id(), bread.id().value(), 3);
         exchange.offerKamas(friend.id(), 1_000_000);
         assertThat(friendConnection.received()).contains(
-                new GameNotification.TradeItemChanged(false, hat, 1),
-                new GameNotification.TradeItemChanged(false, bread, 7),
-                new GameNotification.TradeKamasChanged(true, 300));
-        assertThat(buyerConnection.received()).contains(new GameNotification.TradeItemChanged(true, bread, 10),
-                new GameNotification.TradeKamasChanged(false, 300));
+                new ExchangeNotification.TradeItemChanged(false, hat, 1),
+                new ExchangeNotification.TradeItemChanged(false, bread, 7),
+                new ExchangeNotification.TradeKamasChanged(true, 300));
+        assertThat(buyerConnection.received()).contains(new ExchangeNotification.TradeItemChanged(true, bread, 10),
+                new ExchangeNotification.TradeKamasChanged(false, 300));
 
         exchange.toggleReady(buyer.id());
         exchange.offerKamas(friend.id(), 250);
         assertThat(buyerConnection.received()).endsWith(
-                new GameNotification.TradeReadinessChanged(buyer.id(), false),
-                new GameNotification.TradeKamasChanged(false, 250));
+                new ExchangeNotification.TradeReadinessChanged(buyer.id(), false),
+                new ExchangeNotification.TradeKamasChanged(false, 250));
         exchange.toggleReady(friend.id());
         assertThat(itemsOf(friend)).hasSize(1);
         exchange.toggleReady(buyer.id());
@@ -263,8 +266,8 @@ class ExchangeServiceTest {
         assertThat(itemsOf(friend)).extracting(item -> item.template().id(), Item::quantity, Item::effects)
                 .containsExactlyInAnyOrder(tuple(BREAD.id(), 9, List.of()),
                         tuple(HAT.id(), 1, List.of(ItemEffect.fixed(125, 17))));
-        assertThat(buyerConnection.received()).endsWith(new GameNotification.ExchangeClosed(true));
-        assertThat(friendConnection.received()).endsWith(new GameNotification.ExchangeClosed(true));
+        assertThat(buyerConnection.received()).endsWith(new ExchangeNotification.ExchangeClosed(true));
+        assertThat(friendConnection.received()).endsWith(new ExchangeNotification.ExchangeClosed(true));
         assertThat(exchange.requestTrade(buyer.id(), friend.id().value())).isEqualTo(TradeRequest.SENT);
     }
 
@@ -280,7 +283,7 @@ class ExchangeServiceTest {
         exchange.toggleReady(friend.id());
 
         assertThat(itemsOf(friend)).isEmpty();
-        assertThat(friendConnection.received()).endsWith(new GameNotification.ExchangeClosed(false));
+        assertThat(friendConnection.received()).endsWith(new ExchangeNotification.ExchangeClosed(false));
     }
 
     @Test
@@ -292,7 +295,7 @@ class ExchangeServiceTest {
         exchange.offerItem(buyer.id(), worn.id().value(), 1);
 
         assertThat(friendConnection.received()).doesNotHaveAnyElementsOfTypes(
-                GameNotification.TradeItemChanged.class);
+                ExchangeNotification.TradeItemChanged.class);
     }
 
     @Test
@@ -301,10 +304,10 @@ class ExchangeServiceTest {
         exchange.acceptTrade(friend.id());
         exchange.leave(buyer.id());
 
-        assertThat(friendConnection.received()).endsWith(new GameNotification.ExchangeClosed(false));
+        assertThat(friendConnection.received()).endsWith(new ExchangeNotification.ExchangeClosed(false));
         exchange.toggleReady(friend.id());
         assertThat(friendConnection.received()).doesNotHaveAnyElementsOfTypes(
-                GameNotification.TradeReadinessChanged.class);
+                ExchangeNotification.TradeReadinessChanged.class);
     }
 
     // ------------------------------------------------------------------ coffre en banque
@@ -372,10 +375,10 @@ class ExchangeServiceTest {
         Item storedBread = bankOf(buyer).items().items().getFirst();
         Item storedHat = bankOf(buyer).items().items().getLast();
         assertThat(buyerConnection.received()).contains(
-                new GameNotification.ItemQuantityChanged(bread.id(), 6),
-                new GameNotification.ItemRemoved(bread.id()),
-                new GameNotification.BankItemChanged(new Item(storedBread.id(), BREAD, 4, Optional.empty(), List.of())),
-                new GameNotification.BankItemChanged(storedBread));
+                new ItemNotification.ItemQuantityChanged(bread.id(), 6),
+                new ItemNotification.ItemRemoved(bread.id()),
+                new ExchangeNotification.BankItemChanged(new Item(storedBread.id(), BREAD, 4, Optional.empty(), List.of())),
+                new ExchangeNotification.BankItemChanged(storedBread));
 
         exchange.withdrawItem(buyer.id(), storedBread.id().value(), 3);
         exchange.withdrawItem(buyer.id(), storedHat.id().value(), 5);
@@ -389,8 +392,8 @@ class ExchangeServiceTest {
                 .containsExactlyInAnyOrder(tuple(NOT_SOLD.id(), 1, List.of()), tuple(BREAD.id(), 3, List.of()),
                         tuple(HAT.id(), 1, List.of(ItemEffect.fixed(125, 17))));
         assertThat(buyerConnection.received()).contains(
-                new GameNotification.BankItemChanged(new Item(storedBread.id(), BREAD, 7, Optional.empty(), List.of())),
-                new GameNotification.BankItemRemoved(storedHat.id()));
+                new ExchangeNotification.BankItemChanged(new Item(storedBread.id(), BREAD, 7, Optional.empty(), List.of())),
+                new ExchangeNotification.BankItemRemoved(storedHat.id()));
     }
 
     @Test
@@ -420,7 +423,7 @@ class ExchangeServiceTest {
 
         exchange.offerItem(buyer.id(), favorite.id().value(), 1);
         assertThat(itemsOf(buyer)).contains(favorite);
-        assertThat(buyerConnection.received()).endsWith(new GameNotification.FavoriteItemKept());
+        assertThat(buyerConnection.received()).endsWith(new ItemNotification.FavoriteItemKept());
     }
 
     @Test
@@ -439,9 +442,9 @@ class ExchangeServiceTest {
 
         assertThat(kamasOf(buyer)).isEqualTo(5_000);
         assertThat(bankOf(buyer).kamas()).isEqualTo(Kamas.ZERO);
-        assertThat(buyerConnection.received()).contains(new GameNotification.BankKamasChanged(1_000),
-                new GameNotification.BankKamasChanged(5_000), new GameNotification.BankKamasChanged(4_700))
-                .endsWith(new GameNotification.BankKamasChanged(0));
+        assertThat(buyerConnection.received()).contains(new ExchangeNotification.BankKamasChanged(1_000),
+                new ExchangeNotification.BankKamasChanged(5_000), new ExchangeNotification.BankKamasChanged(4_700))
+                .endsWith(new ExchangeNotification.BankKamasChanged(0));
     }
 
     @Test
@@ -455,7 +458,7 @@ class ExchangeServiceTest {
         assertThat(exchange.openBank(buyer.id())).isInstanceOf(BankOpening.Refused.class);
         assertThat(exchange.requestTrade(friend.id(), buyer.id().value())).isEqualTo(TradeRequest.BUSY);
         exchange.leave(buyer.id());
-        assertThat(buyerConnection.received()).endsWith(new GameNotification.ExchangeClosed(false));
+        assertThat(buyerConnection.received()).endsWith(new ExchangeNotification.ExchangeClosed(false));
         exchange.offerKamas(buyer.id(), -500);
         assertThat(kamasOf(buyer)).isEqualTo(4_500);
 
@@ -483,15 +486,15 @@ class ExchangeServiceTest {
         exchange.offerItem(buyer.id(), bread.id().value(), 19);
         exchange.toggleReady(buyer.id());
         assertThat(buyerConnection.received()).as("not the exact price").containsExactly(
-                new GameNotification.TradeItemChanged(true, bread, 19));
+                new ExchangeNotification.TradeItemChanged(true, bread, 19));
 
         exchange.offerItem(buyer.id(), bread.id().value(), 1);
         Item hats = new Item(new ItemId(HAT.id()), HAT, 2, Optional.empty(), HAT.effects());
-        assertThat(buyerConnection.received()).endsWith(new GameNotification.TradeItemChanged(false, hats, 2),
-                new GameNotification.BarterReadinessChanged(mute, true));
+        assertThat(buyerConnection.received()).endsWith(new ExchangeNotification.TradeItemChanged(false, hats, 2),
+                new ExchangeNotification.BarterReadinessChanged(mute, true));
         exchange.withdrawItem(buyer.id(), bread.id().value(), 5);
-        assertThat(buyerConnection.received()).endsWith(new GameNotification.TradeItemChanged(false, hats, 0),
-                new GameNotification.BarterReadinessChanged(mute, false));
+        assertThat(buyerConnection.received()).endsWith(new ExchangeNotification.TradeItemChanged(false, hats, 0),
+                new ExchangeNotification.BarterReadinessChanged(mute, false));
 
         exchange.offerItem(buyer.id(), bread.id().value(), 5);
         exchange.toggleReady(buyer.id());
@@ -499,7 +502,7 @@ class ExchangeServiceTest {
                 .containsExactlyInAnyOrder(tuple(BREAD.id(), 5), tuple(HAT.id(), 2));
         assertThat(itemsOf(buyer)).filteredOn(item -> item.template().equals(HAT)).singleElement()
                 .satisfies(hat -> assertThat(hat.effects().getFirst().min()).isBetween(10, 20));
-        assertThat(buyerConnection.received()).endsWith(new GameNotification.ExchangeClosed(true));
+        assertThat(buyerConnection.received()).endsWith(new ExchangeNotification.ExchangeClosed(true));
         assertThat(exchange.openShop(buyer.id(), merchant)).as("free again").isInstanceOf(ShopOpening.Opened.class);
     }
 
@@ -529,7 +532,7 @@ class ExchangeServiceTest {
 
         assertThat(itemsOf(buyer)).extracting(item -> item.template().id(), Item::quantity)
                 .containsExactly(tuple(BREAD.id(), 4));
-        assertThat(buyerConnection.received()).endsWith(new GameNotification.ExchangeClosed(false));
+        assertThat(buyerConnection.received()).endsWith(new ExchangeNotification.ExchangeClosed(false));
     }
 
     @Test
@@ -560,8 +563,8 @@ class ExchangeServiceTest {
         assertThat(itemsOf(buyer)).filteredOn(item -> item.template().equals(pet)).singleElement()
                 .satisfies(revived -> assertThat(revived.effects()).containsExactlyInAnyOrder(
                         ItemEffect.fixed(118, 12), ItemEffect.fixed(Pets.LIFE_EFFECT, 1)));
-        assertThat(buyerConnection.received()).contains(new GameNotification.PetResurrectionOpened(healer),
-                new GameNotification.ExchangeClosed(true));
+        assertThat(buyerConnection.received()).contains(new ItemNotification.PetResurrectionOpened(healer),
+                new ExchangeNotification.ExchangeClosed(true));
         assertThat(exchange.openPetResurrection(buyer.id(), healer)).isTrue();
     }
 
@@ -611,7 +614,7 @@ class ExchangeServiceTest {
 
         assertThat(exchange.openBarter(buyer.id(), healer)).isTrue();
 
-        assertThat(buyerConnection.received()).containsExactly(new GameNotification.PetResurrectionOpened(healer));
+        assertThat(buyerConnection.received()).containsExactly(new ItemNotification.PetResurrectionOpened(healer));
         assertThat(Pets.resurrectionPowder(297)).as("Oshimo asks for his own powder").isEqualTo(Pets.HEALING_POWDER);
     }
 }

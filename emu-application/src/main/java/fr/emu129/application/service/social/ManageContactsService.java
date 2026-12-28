@@ -10,8 +10,8 @@ import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.ContactRepository;
-import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.account.Account;
@@ -98,7 +98,7 @@ public final class ManageContactsService implements ManageContactsUseCase {
                 .ifPresent(account -> presence.all().stream()
                         .filter(player -> !player.character().accountId().equals(account.id()))
                         .filter(player -> awaits(player, account.id()) && seenBy.test(player, arrived))
-                        .forEach(player -> player.connection().notify(new GameNotification.FriendArrived(
+                        .forEach(player -> player.connection().notify(new ChatNotification.FriendArrived(
                                 account.nickname(), arrived.character().name().value())))));
     }
 

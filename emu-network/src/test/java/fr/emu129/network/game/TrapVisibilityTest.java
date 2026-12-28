@@ -7,7 +7,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
@@ -35,7 +35,7 @@ class TrapVisibilityTest {
     }
 
     private List<String> zonesAfter(FightTeam team, Runnable actions) {
-        connection.notify(new GameNotification.FightJoined(team, new FightPlaces(List.of(1), List.of(2)), 0,
+        connection.notify(new FightNotification.FightJoined(team, new FightPlaces(List.of(1), List.of(2)), 0,
                 FightType.CHALLENGE));
         int before = sink.sent().size();
         actions.run();
@@ -44,7 +44,7 @@ class TrapVisibilityTest {
     }
 
     private void cast(SpellCasting.Event... events) {
-        connection.notify(new GameNotification.SpellCast(1, 65, 1, 100, SpellCasting.Kind.NORMAL, 3,
+        connection.notify(new FightNotification.SpellCast(1, 65, 1, 100, SpellCasting.Kind.NORMAL, 3,
                 List.of(events), SpellAnimation.NONE));
     }
 
@@ -62,8 +62,8 @@ class TrapVisibilityTest {
         assertThat(zonesAfter(FightTeam.CHALLENGERS, () -> {
             cast(new SpellCasting.Event.MarkPlaced(DEFENDER_TRAP));
             cast(new SpellCasting.Event.MarkRevealed(DEFENDER_TRAP), new SpellCasting.Event.MarkRevealed(DEFENDER_TRAP));
-            connection.notify(new GameNotification.MarksRemoved(List.of(DEFENDER_TRAP)));
-            connection.notify(new GameNotification.MarksRemoved(List.of(DEFENDER_TRAP)));
+            connection.notify(new FightNotification.MarksRemoved(List.of(DEFENDER_TRAP)));
+            connection.notify(new FightNotification.MarksRemoved(List.of(DEFENDER_TRAP)));
         })).containsExactly("GDZ|+200;0;7", "GDZ|-200;0;7");
     }
 
@@ -71,14 +71,14 @@ class TrapVisibilityTest {
     void anUnseenTrapThatGoesOffRemovesNothing() {
         assertThat(zonesAfter(FightTeam.CHALLENGERS, () -> {
             cast(new SpellCasting.Event.MarkPlaced(DEFENDER_TRAP));
-            connection.notify(new GameNotification.MarksRemoved(List.of(DEFENDER_TRAP)));
+            connection.notify(new FightNotification.MarksRemoved(List.of(DEFENDER_TRAP)));
         })).isEmpty();
     }
 
     @Test
     void comingBackIntoAFightShowsTheMarksOfOnesTeam() {
         assertThat(zonesAfter(FightTeam.DEFENDERS, () -> connection.notify(
-                new GameNotification.MarksShown(List.of(CHALLENGER_TRAP, DEFENDER_TRAP, GLYPH)))))
+                new FightNotification.MarksShown(List.of(CHALLENGER_TRAP, DEFENDER_TRAP, GLYPH)))))
                 .containsExactly("GDZ|+200;0;7", "GDZ|+300;0;5");
     }
 }

@@ -12,6 +12,7 @@ import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.game.RollDiceResult;
 import fr.emu129.application.port.in.game.RollDiceUseCase;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -59,7 +60,7 @@ public final class RollDiceService implements RollDiceUseCase {
         lastRolls.values().removeIf(instant -> !instant.plus(DELAY).isAfter(now));
         Dice dice = new Dice(count, faces);
         int total = dice.roll(random);
-        GameNotification result = new GameNotification.DiceRolled(channel, found.get().character(), dice, total);
+        GameNotification result = new ChatNotification.DiceRolled(channel, found.get().character(), dice, total);
         listeners.get().forEach(listener -> listener.connection().notify(result));
         return new RollDiceResult.Rolled(total);
     }

@@ -17,6 +17,8 @@ import java.util.stream.Stream;
 import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.application.port.out.AuctionRepository;
 import fr.emu129.application.port.out.BankRepository;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MountBagRepository;
@@ -845,7 +847,7 @@ public final class MountService implements MountUseCase {
 
     private void inform(CharacterId characterId, String text) {
         presence.find(characterId).ifPresent(player -> player.connection()
-                .notify(new GameNotification.Information(text)));
+                .notify(new ChatNotification.Information(text)));
     }
 
     private void dismount(CharacterId characterId, Mount ridden) {
@@ -863,7 +865,7 @@ public final class MountService implements MountUseCase {
             OnlinePlayer updated = player.riding(look);
             presence.place(updated);
             if (!updated.fighting()) {
-                GameNotification changed = new GameNotification.MountChanged(
+                GameNotification changed = new CharacterNotification.MountChanged(
                         new MountNotice.RiderChanged(updated.toActor()));
                 presence.playersOn(updated.mapId()).forEach(other -> other.connection().notify(changed));
             }
@@ -1031,6 +1033,6 @@ public final class MountService implements MountUseCase {
 
     private void notify(CharacterId characterId, MountNotice notice) {
         presence.find(characterId).ifPresent(player -> player.connection()
-                .notify(new GameNotification.MountChanged(notice)));
+                .notify(new CharacterNotification.MountChanged(notice)));
     }
 }

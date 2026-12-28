@@ -25,7 +25,10 @@ import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.AvailabilityUseCase;
 import fr.emu129.application.port.in.social.Contact;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.EnterGameService;
@@ -100,7 +103,7 @@ class SocialTest {
 
     @Test
     void friendsLearnThatAPlayerArrivesUnlessTheyDeclined() {
-        GameNotification arrival = new GameNotification.FriendArrived("Bobby", "Bob");
+        GameNotification arrival = new ChatNotification.FriendArrived("Bobby", "Bob");
         social.announceArrival(bob.id());
         assertThat(aliceConnection.received()).as("a stranger").isEmpty();
 
@@ -255,14 +258,14 @@ class SocialTest {
         assertThat(express.useEmote(alice.id(), 64)).isFalse();
 
         assertThat(bobConnection.received()).containsExactly(
-                new GameNotification.EmotePlayed(alice.id(), OptionalInt.of(1)),
-                new GameNotification.EmotePlayed(alice.id(), OptionalInt.empty()));
+                new ChatNotification.EmotePlayed(alice.id(), OptionalInt.of(1)),
+                new ChatNotification.EmotePlayed(alice.id(), OptionalInt.empty()));
         // S'asseoir fait remonter la vie deux fois plus vite ; se relever remet le rythme normal.
         assertThat(aliceConnection.received()).containsExactly(
-                new GameNotification.LifeRegenerationChanged(1000),
-                new GameNotification.EmotePlayed(alice.id(), OptionalInt.of(1)),
-                new GameNotification.LifeRegenerationChanged(2000),
-                new GameNotification.EmotePlayed(alice.id(), OptionalInt.empty()));
+                new CharacterNotification.LifeRegenerationChanged(1000),
+                new ChatNotification.EmotePlayed(alice.id(), OptionalInt.of(1)),
+                new CharacterNotification.LifeRegenerationChanged(2000),
+                new ChatNotification.EmotePlayed(alice.id(), OptionalInt.empty()));
     }
 
     @Test
@@ -272,8 +275,8 @@ class SocialTest {
         express.turn(bob.id(), 4);
         express.turn(bob.id(), 12);
 
-        assertThat(aliceConnection.received()).containsExactly(new GameNotification.SmileyShown(bob.id(), 3),
-                new GameNotification.DirectionChanged(bob.id(), Orientation.WEST));
+        assertThat(aliceConnection.received()).containsExactly(new ChatNotification.SmileyShown(bob.id(), 3),
+                new MapNotification.DirectionChanged(bob.id(), Orientation.WEST));
         assertThat(presence.find(bob.id()).orElseThrow().orientation()).isEqualTo(Orientation.WEST);
     }
 }

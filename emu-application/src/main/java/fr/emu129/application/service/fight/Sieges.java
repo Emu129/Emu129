@@ -11,8 +11,11 @@ import java.util.function.Consumer;
 import java.util.function.IntFunction;
 import java.util.function.Predicate;
 
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -105,11 +108,11 @@ abstract class Sieges<K, W extends SiegeWatch<K>> implements SiegeBattles<K> {
             sieges.put(target.id(), siege);
             presence.playersOn(map.get().id()).forEach(other -> other.connection().notify(target.opening()));
             fights.enlist(running, attacker.get());
-            GameNotification gone = new GameNotification.InhabitantRemoved(target.actorId());
+            GameNotification gone = new MapNotification.InhabitantRemoved(target.actorId());
             presence.playersOn(map.get().id()).forEach(other -> other.connection().notify(gone));
-            attacker.get().connection().notify(new GameNotification.FightJoined(FightTeam.CHALLENGERS, places.get(),
+            attacker.get().connection().notify(new FightNotification.FightJoined(FightTeam.CHALLENGERS, places.get(),
                     placementMillis(siege), type));
-            attacker.get().connection().notify(new GameNotification.FightersShown(running.fight().fighters()));
+            attacker.get().connection().notify(new FightNotification.FightersShown(running.fight().fighters()));
             running.plantFlags(attacker.get().cellId(), defender.id(), target.position().cellId());
             fights.showOpening(running);
             report(listener -> listener.attacked(target.id()));
@@ -254,20 +257,20 @@ abstract class Sieges<K, W extends SiegeWatch<K>> implements SiegeBattles<K> {
         }
         CharacterId id = player.character().id();
         siege.cameFrom(id, player.character().position());
-        fights.notifyPlayers(running, new GameNotification.FightersShown(List.of(newcomer)));
+        fights.notifyPlayers(running, new FightNotification.FightersShown(List.of(newcomer)));
         // Il se bat déjà quand il change de carte : la nouvelle ne le voit pas arriver.
         fights.enlist(running, player);
         tools.presence().find(id).ifPresent(there -> tools.presence().place(there.standingAt(
                 new MapPosition(running.map().id(), newcomer.cellId()), there.orientation())));
-        fights.notifyMap(running, new GameNotification.FightTeamChanged(running.leaderOf(FightTeam.DEFENDERS),
+        fights.notifyMap(running, new FightFlagNotification.FightTeamChanged(running.leaderOf(FightTeam.DEFENDERS),
                 List.of(newcomer), List.of()));
         if (player.mapId() != running.map().id()) {
-            player.connection().notify(new GameNotification.TeleportedAway(id, running.map()));
+            player.connection().notify(new MapNotification.TeleportedAway(id, running.map()));
         }
-        player.connection().notify(new GameNotification.FightJoined(FightTeam.DEFENDERS, fight.places(),
+        player.connection().notify(new FightNotification.FightJoined(FightTeam.DEFENDERS, fight.places(),
                 (int) DEFENCE_PLACEMENT_TIME.toMillis(), type));
         if (player.mapId() == running.map().id()) {
-            player.connection().notify(new GameNotification.FightersShown(fight.fighters()));
+            player.connection().notify(new FightNotification.FightersShown(fight.fighters()));
         }
         return true;
     }

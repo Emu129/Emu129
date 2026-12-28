@@ -16,7 +16,10 @@ import java.util.stream.Collectors;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.in.social.MarriageUseCase;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.alignment.HonourGrades;
 import fr.emu129.domain.auction.AuctionLine;
@@ -53,13 +56,13 @@ import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
-import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.merchant.Shop;
 import fr.emu129.domain.merchant.ShopItem;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.domain.mount.MountLook;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcTemplate;
@@ -71,17 +74,25 @@ import fr.emu129.domain.world.PathStep;
 import fr.emu129.protocol.codec.PathCodec;
 import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.AuctionResponse;
+import fr.emu129.protocol.outgoing.CharacterResponse;
 import fr.emu129.protocol.outgoing.CharacteristicsSheet;
+import fr.emu129.protocol.outgoing.ExchangeResponse;
+import fr.emu129.protocol.outgoing.FightFlagResponse;
+import fr.emu129.protocol.outgoing.FightResponse;
 import fr.emu129.protocol.outgoing.FighterStats;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.ItemResponse;
 import fr.emu129.protocol.outgoing.ItemView;
+import fr.emu129.protocol.outgoing.JobResponse;
+import fr.emu129.protocol.outgoing.MapResponse;
 import fr.emu129.protocol.outgoing.MerchantResponse;
 import fr.emu129.protocol.outgoing.MerchantView;
 import fr.emu129.protocol.outgoing.MonsterFighterView;
 import fr.emu129.protocol.outgoing.MonsterGroupView;
 import fr.emu129.protocol.outgoing.NpcView;
+import fr.emu129.protocol.outgoing.PartyResponse;
 import fr.emu129.protocol.outgoing.PlayerFighterView;
 import fr.emu129.protocol.outgoing.PlayerView;
+import fr.emu129.protocol.outgoing.SocialResponse;
 import fr.emu129.protocol.outgoing.TaxCollectorFighterView;
 
 /** Traduit les objets du jeu en données du protocole. */
@@ -94,9 +105,9 @@ final class InGameMapper {
     private InGameMapper() {
     }
 
-    static InGameResponse.Spouse toSpouse(MarriageUseCase.Spouse spouse) {
+    static SocialResponse.Spouse toSpouse(MarriageUseCase.Spouse spouse) {
         PlayerCharacter character = spouse.character();
-        return new InGameResponse.Spouse(character.id().value(), character.name().value(), character.skin(),
+        return new SocialResponse.Spouse(character.id().value(), character.name().value(), character.skin(),
                 List.of(rgb(character.colors().primary()), rgb(character.colors().secondary()),
                         rgb(character.colors().tertiary())),
                 character.level().value(),
@@ -171,18 +182,18 @@ final class InGameMapper {
     }
 
     /** Un membre d'équipe tel que le montrent les épées : le nom d'un joueur, le modèle d'un monstre. */
-    static InGameResponse.FightTeamChanged.Member toTeamMember(Fighter fighter) {
+    static FightFlagResponse.FightTeamChanged.Member toTeamMember(Fighter fighter) {
         String name = switch (fighter.combatant()) {
             case Combatant.Player player -> player.character().name().value();
             case Combatant.Monster monster -> String.valueOf(monster.monster().id());
             case Combatant.Collector collector -> collector.name().encoded();
         };
-        return new InGameResponse.FightTeamChanged.Member(fighter.id(), name, fighter.level());
+        return new FightFlagResponse.FightTeamChanged.Member(fighter.id(), name, fighter.level());
     }
 
     /** Qui se bat sous ces épées. */
     /** Message du client (Im0…) qui annonce l'option à l'équipe. */
-    static String toMessage(GameNotification.TeamOptionChanged changed) {
+    static String toMessage(FightNotification.TeamOptionChanged changed) {
         return switch (changed.option()) {
             case PARTY_ONLY -> changed.enabled() ? "093" : "094";
             case CLOSED -> changed.enabled() ? "095" : "096";
@@ -190,21 +201,21 @@ final class InGameMapper {
         };
     }
 
-    static InGameResponse.FightFlagShown.Side toSide(GameNotification.FightFlag flag) {
+    static FightFlagResponse.FightFlagShown.Side toSide(FightFlagNotification.FightFlag flag) {
         if (flag.members().stream().anyMatch(member -> member.combatant() instanceof Combatant.Collector)) {
-            return InGameResponse.FightFlagShown.Side.TAX_COLLECTOR;
+            return FightFlagResponse.FightFlagShown.Side.TAX_COLLECTOR;
         }
-        return flag.monsters() ? InGameResponse.FightFlagShown.Side.MONSTERS
-                : InGameResponse.FightFlagShown.Side.PLAYERS;
+        return flag.monsters() ? FightFlagResponse.FightFlagShown.Side.MONSTERS
+                : FightFlagResponse.FightFlagShown.Side.PLAYERS;
     }
 
-    static InGameResponse.MapPoint toPoint(MapCoordinates coordinates) {
-        return new InGameResponse.MapPoint(coordinates.x(), coordinates.y());
+    static MapResponse.MapPoint toPoint(MapCoordinates coordinates) {
+        return new MapResponse.MapPoint(coordinates.x(), coordinates.y());
     }
 
-    static InGameResponse.PartyMemberView toPartyMember(GameNotification.PartyMember member) {
+    static PartyResponse.PartyMemberView toPartyMember(PartyNotification.PartyMember member) {
         PlayerCharacter character = member.character();
-        return new InGameResponse.PartyMemberView(character.id().value(), character.name().value(), character.skin(),
+        return new PartyResponse.PartyMemberView(character.id().value(), character.name().value(), character.skin(),
                 rgb(character.colors().primary()), rgb(character.colors().secondary()),
                 rgb(character.colors().tertiary()), toAccessories(member.accessories()), member.life(),
                 member.maxLife(), character.level().value(), member.initiative(), member.prospection());
@@ -252,23 +263,23 @@ final class InGameMapper {
         };
     }
 
-    static List<InGameResponse.FightersPlaced.FighterCell> toFighterCells(List<Fighter> fighters) {
+    static List<FightResponse.FightersPlaced.FighterCell> toFighterCells(List<Fighter> fighters) {
         return fighters.stream().filter(Fighter::alive)
-                .map(fighter -> new InGameResponse.FightersPlaced.FighterCell(fighter.id(), fighter.cellId()))
+                .map(fighter -> new FightResponse.FightersPlaced.FighterCell(fighter.id(), fighter.cellId()))
                 .toList();
     }
 
-    static InGameResponse.FightersState toFightersState(List<Fighter> fighters) {
-        return new InGameResponse.FightersState(fighters.stream()
-                .map(fighter -> new InGameResponse.FightersState.FighterState(fighter.id(), fighter.dead(),
+    static FightResponse.FightersState toFightersState(List<Fighter> fighters) {
+        return new FightResponse.FightersState(fighters.stream()
+                .map(fighter -> new FightResponse.FightersState.FighterState(fighter.id(), fighter.dead(),
                         fighter.life(), fighter.actionPoints(), fighter.movementPoints(), fighter.cellId(),
                         fighter.maxLife()))
                 .toList());
     }
 
-    static InGameResponse.FightEnded.FightResultLine toResultLine(GameNotification.FightResult result) {
+    static FightResponse.FightEnded.FightResultLine toResultLine(FightNotification.FightResult result) {
         Fighter fighter = result.fighter();
-        return new InGameResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), nameOf(fighter),
+        return new FightResponse.FightEnded.FightResultLine(result.winner(), fighter.id(), nameOf(fighter),
                 fighter.level(),
                 fighter.dead(), result.experienceFloor(), result.experience(), result.experienceCeiling(),
                 result.reward().experience(), result.reward().guildExperience(), result.reward().mountExperience(),
@@ -276,29 +287,29 @@ final class InGameMapper {
                 result.reward().kamas(), fighter.combatant().gfxId(), result.experienceLocked());
     }
 
-    private static String itemsOf(GameNotification.FightResult result) {
+    private static String itemsOf(FightNotification.FightResult result) {
         return result.reward().sortedItems().stream().map(item -> item.getKey() + "~" + item.getValue())
                 .collect(Collectors.joining(","));
     }
 
     /** Le tableau d'une agression ou de l'attaque d'un prisme montre l'honneur ; celui des autres combats, l'expérience. */
-    static InGameResponse toFightEnd(GameNotification.FightEnded ended) {
+    static FightResponse toFightEnd(FightNotification.FightEnded ended) {
         if (ended.type() != FightType.AGGRESSION && ended.type() != FightType.PRISM) {
-            return new InGameResponse.FightEnded(ended.durationMillis(), ended.starBonus(), ended.rounds(),
+            return new FightResponse.FightEnded(ended.durationMillis(), ended.starBonus(), ended.rounds(),
                     ended.initiatorId(), ended.results().stream().map(InGameMapper::toResultLine).toList(),
                     ended.harvest().map(InGameMapper::toResultLine));
         }
-        return new InGameResponse.AggressionEnded(ended.durationMillis(), ended.rounds(), ended.initiatorId(),
+        return new FightResponse.AggressionEnded(ended.durationMillis(), ended.rounds(), ended.initiatorId(),
                 ended.results().stream().map(InGameMapper::toHonourLine).toList());
     }
 
-    private static InGameResponse.AggressionEnded.Line toHonourLine(GameNotification.FightResult result) {
+    private static FightResponse.AggressionEnded.Line toHonourLine(FightNotification.FightResult result) {
         Fighter fighter = result.fighter();
-        GameNotification.HonourResult honour = result.honour()
-                .orElse(new GameNotification.HonourResult(Allegiance.NEUTRAL, 0, 0));
+        FightNotification.HonourResult honour = result.honour()
+                .orElse(new FightNotification.HonourResult(Allegiance.NEUTRAL, 0, 0));
         Allegiance after = honour.after();
         int grade = after.grade();
-        return new InGameResponse.AggressionEnded.Line(result.winner(), fighter.id(), nameOf(fighter),
+        return new FightResponse.AggressionEnded.Line(result.winner(), fighter.id(), nameOf(fighter),
                 fighter.level(), fighter.dead(), grade > 0 ? HonourGrades.floorOf(grade) : 0, after.honour(),
                 grade > 0 ? HonourGrades.ceilingOf(grade) : 0, honour.honourWon(), grade, after.disgrace(),
                 honour.disgraceWon(), itemsOf(result), result.reward().kamas(), result.experienceFloor(),
@@ -371,8 +382,8 @@ final class InGameMapper {
         };
     }
 
-    static InGameResponse.ItemSetChanged toItemSet(GameNotification.ItemSetChanged changed) {
-        return new InGameResponse.ItemSetChanged(changed.setId(), changed.wornTemplateIds(), changed.bonus().stream()
+    static ItemResponse.ItemSetChanged toItemSet(ItemNotification.ItemSetChanged changed) {
+        return new ItemResponse.ItemSetChanged(changed.setId(), changed.wornTemplateIds(), changed.bonus().stream()
                 .map(effect -> new ItemView.Effect(effect.effectId(), effect.min(), effect.max())).toList());
     }
 
@@ -400,8 +411,8 @@ final class InGameMapper {
         return effects.stream().filter(effect -> !effect.isHidden()).map(InGameMapper::toEffect).toList();
     }
 
-    static InGameResponse.ShopItems.ShopItem toShopItem(ItemTemplate template) {
-        return new InGameResponse.ShopItems.ShopItem(template.id(), template.effects().stream()
+    static ExchangeResponse.ShopItems.ShopItem toShopItem(ItemTemplate template) {
+        return new ExchangeResponse.ShopItems.ShopItem(template.id(), template.effects().stream()
                 .map(InGameMapper::toEffect).toList());
     }
 
@@ -448,46 +459,46 @@ final class InGameMapper {
     }
 
     /** JS : les compétences de chaque métier, avec ce que le niveau en donne. */
-    static InGameResponse.JobSkills toJobSkills(List<JobProgress> jobs) {
-        return new InGameResponse.JobSkills(jobs.stream()
-                .map(progress -> new InGameResponse.JobSkills.KnownJob(progress.job().jobId(), progress.skills().stream()
+    static JobResponse.JobSkills toJobSkills(List<JobProgress> jobs) {
+        return new JobResponse.JobSkills(jobs.stream()
+                .map(progress -> new JobResponse.JobSkills.KnownJob(progress.job().jobId(), progress.skills().stream()
                         .map(skill -> toJobSkill(skill, progress))
                         .toList()))
                 .toList());
     }
 
-    private static InGameResponse.JobSkills.Skill toJobSkill(JobSkill skill, JobProgress progress) {
+    private static JobResponse.JobSkills.Skill toJobSkill(JobSkill skill, JobProgress progress) {
         int level = progress.job().level();
         return skill.isHarvest()
-                ? new InGameResponse.JobSkills.Skill(skill.skillId(), skill.minQuantityAt(level),
+                ? new JobResponse.JobSkills.Skill(skill.skillId(), skill.minQuantityAt(level),
                         skill.maxQuantityAt(level), skill.harvestMillisAt(level))
-                : new InGameResponse.JobSkills.Skill(skill.skillId(), progress.craftSlots(), 0,
+                : new JobResponse.JobSkills.Skill(skill.skillId(), progress.craftSlots(), 0,
                         progress.fullCraftChance());
     }
 
     /** JX : niveau et expérience de chaque métier. */
-    static InGameResponse.JobExperience toJobExperience(List<JobProgress> jobs) {
-        return new InGameResponse.JobExperience(jobs.stream()
-                .map(progress -> new InGameResponse.JobExperience.Progress(progress.job().jobId(),
+    static JobResponse.JobExperience toJobExperience(List<JobProgress> jobs) {
+        return new JobResponse.JobExperience(jobs.stream()
+                .map(progress -> new JobResponse.JobExperience.Progress(progress.job().jobId(),
                         progress.job().level(), progress.floor(), progress.job().experience(), progress.ceiling()))
                 .toList());
     }
 
     /** JS, JX puis un JO par métier, désigné par sa place dans le livre. */
-    static List<InGameResponse> toJobBook(List<JobProgress> jobs) {
-        List<InGameResponse> messages = new ArrayList<>();
+    static List<JobResponse> toJobBook(List<JobProgress> jobs) {
+        List<JobResponse> messages = new ArrayList<>();
         messages.add(toJobSkills(jobs));
         messages.add(toJobExperience(jobs));
         for (int index = 0; index < jobs.size(); index++) {
-            messages.add(new InGameResponse.JobOptions(index, jobs.get(index).job().options().conditions(),
+            messages.add(new JobResponse.JobOptions(index, jobs.get(index).job().options().conditions(),
                     jobs.get(index).job().options().minSlots()));
         }
         return messages;
     }
 
-    static List<InGameResponse.SpellList.Spell> toSpells(Spellbook spellbook) {
+    static List<CharacterResponse.SpellList.Spell> toSpells(Spellbook spellbook) {
         return spellbook.byPosition().stream()
-                .map(slot -> new InGameResponse.SpellList.Spell(slot.spellId(), slot.level(), slot.position()))
+                .map(slot -> new CharacterResponse.SpellList.Spell(slot.spellId(), slot.level(), slot.position()))
                 .toList();
     }
 
@@ -575,9 +586,9 @@ final class InGameMapper {
         };
     }
 
-    static InGameResponse.GroundItemsShown toGroundItems(List<GroundItem> items) {
-        return new InGameResponse.GroundItemsShown(items.stream()
-                .map(item -> new InGameResponse.GroundItemsShown.GroundItemView(item.cellId(), item.template().id()))
+    static MapResponse.GroundItemsShown toGroundItems(List<GroundItem> items) {
+        return new MapResponse.GroundItemsShown(items.stream()
+                .map(item -> new MapResponse.GroundItemsShown.GroundItemView(item.cellId(), item.template().id()))
                 .toList());
     }
 }

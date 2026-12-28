@@ -25,8 +25,9 @@ import fr.emu129.application.port.in.guild.GuildSheet;
 import fr.emu129.application.port.in.guild.GuildUseCase.Creation;
 import fr.emu129.application.port.in.guild.GuildUseCase.Departure;
 import fr.emu129.application.port.in.guild.GuildUseCase.Invitation;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.GuildEvent;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.ChatAudience;
@@ -112,8 +113,8 @@ class GuildServiceTest {
 
     private List<GuildEvent> events(int index) {
         List<GuildEvent> events = connections.get(index).received().stream()
-                .filter(GameNotification.GuildChanged.class::isInstance)
-                .map(notification -> ((GameNotification.GuildChanged) notification).event()).toList();
+                .filter(AllegianceNotification.GuildChanged.class::isInstance)
+                .map(notification -> ((AllegianceNotification.GuildChanged) notification).event()).toList();
         connections.get(index).received().clear();
         return events;
     }
@@ -190,7 +191,7 @@ class GuildServiceTest {
         guilds.create(id(0), LOOK);
 
         assertThat(connections.get(1).received()).singleElement().isInstanceOfSatisfying(
-                GameNotification.PlayerRedrawn.class, redrawn -> assertThat(redrawn.actor().guild())
+                MapNotification.PlayerRedrawn.class, redrawn -> assertThat(redrawn.actor().guild())
                         .isEqualTo(guilds.identityOf(id(0))));
         presence.remove(id(0));
         enter(0);

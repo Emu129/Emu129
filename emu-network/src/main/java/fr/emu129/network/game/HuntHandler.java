@@ -1,7 +1,7 @@
 package fr.emu129.network.game;
 
 import fr.emu129.application.port.in.hunt.HuntUseCase;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.hunt.Hunt;
 import fr.emu129.domain.hunt.HuntSearchStatus;
@@ -26,11 +26,11 @@ final class HuntHandler {
         }
     }
 
-    static HuntResponse toTarget(GameNotification.HuntTargetChanged changed) {
+    static HuntResponse toTarget(AllegianceNotification.HuntTargetChanged changed) {
         return new HuntResponse.Target(changed.targetId().map(CharacterId::value));
     }
 
-    static HuntResponse toStatus(GameNotification.HuntSearchChanged changed) {
+    static HuntResponse toStatus(AllegianceNotification.HuntSearchChanged changed) {
         return new HuntResponse.SearchChanged(toStatus(changed.before()), toStatus(changed.after()),
                 changed.lastOutcome().map(HuntHandler::toResult).orElse(HuntResponse.LastResult.NONE));
     }

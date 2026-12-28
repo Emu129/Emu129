@@ -9,6 +9,7 @@ import java.util.function.BiPredicate;
 import fr.emu129.application.port.in.game.SpeakCommand;
 import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.game.SpeakUseCase;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -85,7 +86,7 @@ public final class SpeakService implements SpeakUseCase {
             return new SpeakResult.Vetoed(sending.vetoReason());
         }
         String attachments = command.attachments().replace("<", "").replace(">", "");
-        GameNotification message = new GameNotification.ChatMessageReceived(command.channel(),
+        GameNotification message = new ChatNotification.ChatMessageReceived(command.channel(),
                 speaker.character(), text.get(), attachments);
         listeners.get().forEach(listener -> listener.connection().notify(message));
         if (recipient.isPresent()) {

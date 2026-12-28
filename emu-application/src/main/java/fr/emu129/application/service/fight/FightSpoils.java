@@ -17,7 +17,7 @@ import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.CombatDataRepository;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.achievement.DeedAnnouncer;
@@ -294,12 +294,12 @@ final class FightSpoils {
      *
      * @return sa ligne dans la fenêtre de fin de combat ; vide sans percepteur
      */
-    Optional<GameNotification.FightResult> harvest(RunningFight running, TaxCollectorWatch collectors) {
+    Optional<FightNotification.FightResult> harvest(RunningFight running, TaxCollectorWatch collectors) {
         return collectors.harvest(running.map().id(), collector -> {
             Remains remains = remainsOf(running);
             return FightRewards.distribute(List.of(collector), remains.defeated(), remains.loot(), rates,
                     bonusOf(running), random).get(collector.id());
-        }).map(harvest -> new GameNotification.FightResult(harvest.collector(), true, 0, 0, 0, false,
+        }).map(harvest -> new FightNotification.FightResult(harvest.collector(), true, 0, 0, 0, false,
                 harvest.reward(), Optional.empty()));
     }
 
@@ -315,17 +315,17 @@ final class FightSpoils {
     }
 
     /** Ce que la fenêtre de fin de combat montre pour ce combattant. */
-    GameNotification.FightResult result(Fighter fighter, boolean winner, FightRewards.Reward reward,
-                                        Optional<GameNotification.HonourResult> honour) {
+    FightNotification.FightResult result(Fighter fighter, boolean winner, FightRewards.Reward reward,
+                                        Optional<FightNotification.HonourResult> honour) {
         if (fighter.combatant() instanceof Combatant.Player player) {
             PlayerCharacter character = presence.find(player.character().id()).map(OnlinePlayer::character)
                     .or(() -> progressions.find(player.character().id())).orElse(player.character());
             CharacterSheet sheet = inventories.sheetOf(character, inventories.of(character.id()));
-            return new GameNotification.FightResult(fighter, winner, sheet.experienceFloor(),
+            return new FightNotification.FightResult(fighter, winner, sheet.experienceFloor(),
                     sheet.character().progress().experience(), sheet.experienceCeiling(),
                     progressions.isExperienceLocked(character.id()), reward, honour);
         }
-        return new GameNotification.FightResult(fighter, winner, 0, 0, 0, false, FightRewards.Reward.NONE,
+        return new FightNotification.FightResult(fighter, winner, 0, 0, 0, false, FightRewards.Reward.NONE,
                 honour);
     }
 }

@@ -6,8 +6,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.EmoteRepository;
-import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
@@ -62,7 +62,7 @@ public final class KnownEmotes {
         }
         show(characterId);
         presence.find(characterId).ifPresent(player ->
-                player.connection().notify(new GameNotification.EmoteLearned(emoteId)));
+                player.connection().notify(new ChatNotification.EmoteLearned(emoteId)));
     }
 
     /** Il vient d'atteindre ce niveau. */
@@ -76,11 +76,11 @@ public final class KnownEmotes {
     public void gearChanged(CharacterId characterId, Inventory before, Inventory after) {
         Optional<OnlinePlayer> online = presence.find(characterId);
         online.filter(player -> !of(player, before).equals(of(player, after))).ifPresent(player ->
-                player.connection().notify(new GameNotification.EmotesChanged(of(player, after))));
+                player.connection().notify(new ChatNotification.EmotesChanged(of(player, after))));
     }
 
     private void show(CharacterId characterId) {
         presence.find(characterId).ifPresent(player ->
-                player.connection().notify(new GameNotification.EmotesChanged(of(characterId))));
+                player.connection().notify(new ChatNotification.EmotesChanged(of(characterId))));
     }
 }

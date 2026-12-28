@@ -8,7 +8,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.domain.item.GroundItem;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
@@ -18,8 +19,9 @@ import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.mount.BreedingItem;
 import fr.emu129.network.transport.RecordingSink;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.ItemResponse;
 import fr.emu129.protocol.outgoing.ItemView;
+import fr.emu129.protocol.outgoing.MapResponse;
 
 /** Les effets particuliers d'un objet, les panoplies et les objets au sol, tels que le client les lit. */
 class ItemTranslationTest {
@@ -59,9 +61,9 @@ class ItemTranslationTest {
 
     @Test
     void aSetSendsWhatIsWornAndItsBonus() {
-        GameNotification.ItemSetChanged changed = new GameNotification.ItemSetChanged(5, List.of(2411, 2414),
+        ItemNotification.ItemSetChanged changed = new ItemNotification.ItemSetChanged(5, List.of(2411, 2414),
                 List.of(new ItemEffect(118, 10, 20), ItemEffect.fixed(125, 30)));
-        InGameResponse.ItemSetChanged expected = new InGameResponse.ItemSetChanged(5, List.of(2411, 2414),
+        ItemResponse.ItemSetChanged expected = new ItemResponse.ItemSetChanged(5, List.of(2411, 2414),
                 List.of(new ItemView.Effect(118, 10, 20), new ItemView.Effect(125, 30, 30)));
 
         connection.notify(changed);
@@ -72,11 +74,11 @@ class ItemTranslationTest {
 
     @Test
     void itemsOnTheGroundAreSentByCell() {
-        InGameResponse.GroundItemsShown expected = new InGameResponse.GroundItemsShown(List.of(
-                new InGameResponse.GroundItemsShown.GroundItemView(210, 289),
-                new InGameResponse.GroundItemsShown.GroundItemView(211, 289)));
+        MapResponse.GroundItemsShown expected = new MapResponse.GroundItemsShown(List.of(
+                new MapResponse.GroundItemsShown.GroundItemView(210, 289),
+                new MapResponse.GroundItemsShown.GroundItemView(211, 289)));
 
-        connection.notify(new GameNotification.GroundItemsShown(List.of(new GroundItem(210, WHEAT, 3, List.of()),
+        connection.notify(new MapNotification.GroundItemsShown(List.of(new GroundItem(210, WHEAT, 3, List.of()),
                 new GroundItem(211, WHEAT, 1, List.of()))));
 
         assertThat(sink.sent()).containsExactly(expected.encode());

@@ -34,7 +34,11 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.fight.WatchFightUseCase;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.FightFlagNotification;
+import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Defeats;
@@ -197,20 +201,20 @@ class FightServiceTest {
         assertThat(fights.engageMonsters(player.id())).isTrue();
 
         assertThat(fights.isFighting(player.id())).isTrue();
-        GameNotification.FightJoined joined = received(connection, GameNotification.FightJoined.class).getFirst();
+        FightNotification.FightJoined joined = received(connection, FightNotification.FightJoined.class).getFirst();
         assertThat(joined.team()).isEqualTo(FightTeam.CHALLENGERS);
         assertThat(joined.placementMillis()).isEqualTo(45_000);
-        List<Fighter> fighters = received(connection, GameNotification.FightersShown.class).getFirst().fighters();
+        List<Fighter> fighters = received(connection, FightNotification.FightersShown.class).getFirst().fighters();
         assertThat(fighters).extracting(Fighter::id).containsExactly(player.id().value(), -1L, -2L);
         assertThat(fighters).allMatch(fighter -> joined.places().of(fighter.team()).contains(fighter.cellId()));
         assertThat(fighters.get(1).life()).as("grade stats of the monster").isEqualTo(12);
         assertThat(fighters.get(2).life()).as("no stats for this grade: still playable").isEqualTo(40);
 
         assertThat(witnessConnection.received()).startsWith(
-                new GameNotification.PlayerDisappeared(player.id()),
-                new GameNotification.InhabitantRemoved(group.actorId()));
+                new MapNotification.PlayerDisappeared(player.id()),
+                new MapNotification.InhabitantRemoved(group.actorId()));
         assertThat(witnessConnection.received().getLast()).as("the swords of the fight")
-                .isInstanceOf(GameNotification.FightFlagShown.class);
+                .isInstanceOf(FightFlagNotification.FightFlagShown.class);
         assertThat(describeMap.describeMapOf(witness.id()).players()).extracting(actor -> actor.character().id())
                 .containsExactly(witness.id());
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).isEmpty();
@@ -225,20 +229,20 @@ class FightServiceTest {
         assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 3)))).as("unknown grade").isFalse();
         assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).isTrue();
 
-        List<Fighter> fighters = received(connection, GameNotification.FightersShown.class).getFirst().fighters();
+        List<Fighter> fighters = received(connection, FightNotification.FightersShown.class).getFirst().fighters();
         assertThat(fighters).extracting(Fighter::id).containsExactly(player.id().value(), -1L);
         assertThat(fighters.getLast().level()).isEqualTo(2);
-        assertThat(received(witnessConnection, GameNotification.InhabitantRemoved.class)).isEmpty();
+        assertThat(received(witnessConnection, MapNotification.InhabitantRemoved.class)).isEmpty();
         assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).as("already fighting").isFalse();
 
         fights.setReady(player.id(), true);
         assertThat(fights.winFight(player.id())).isTrue();
-        assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class)).isEmpty();
+        assertThat(received(witnessConnection, MapNotification.InhabitantsAppeared.class)).isEmpty();
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).containsExactly(group);
 
         assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1)))).isTrue();
         fights.flee(player.id());
-        assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class)).isEmpty();
+        assertThat(received(witnessConnection, MapNotification.InhabitantsAppeared.class)).isEmpty();
     }
 
     @Test
@@ -249,7 +253,7 @@ class FightServiceTest {
                 .as("one of them is unknown").isFalse();
         assertThat(fights.fightMonsters(player.id(), List.of(new SummonedMonster(31, 1), new SummonedMonster(31, 1))))
                 .isTrue();
-        assertThat(received(connection, GameNotification.FightersShown.class).getFirst().fighters())
+        assertThat(received(connection, FightNotification.FightersShown.class).getFirst().fighters())
                 .extracting(Fighter::id).containsExactly(player.id().value(), -1L, -2L);
     }
 
@@ -282,35 +286,35 @@ class FightServiceTest {
     void storedPlacesAreUsedAndThePlayerMovesAmongHisOwn() {
         maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 230), List.of(10, 11)));
         fights.engageMonsters(player.id());
-        Fighter me = received(connection, GameNotification.FightersShown.class).getFirst().fighters().getFirst();
+        Fighter me = received(connection, FightNotification.FightersShown.class).getFirst().fighters().getFirst();
         int other = me.cellId() == 200 ? 230 : 200;
 
         fights.changePlace(player.id(), 10);
         fights.changePlace(player.id(), other);
 
-        assertThat(received(connection, GameNotification.FighterPlaced.class))
-                .containsExactly(new GameNotification.FighterPlaced(player.id().value(), other));
+        assertThat(received(connection, FightNotification.FighterPlaced.class))
+                .containsExactly(new FightNotification.FighterPlaced(player.id().value(), other));
     }
 
     @Test
     void beingReadyStartsTheFightAndMonstersHandBackTheirTurn() {
         startOnStoredPlaces();
 
-        assertThat(received(connection, GameNotification.FighterReadinessChanged.class)).hasSize(1);
-        GameNotification.FightStarted started = received(connection, GameNotification.FightStarted.class)
+        assertThat(received(connection, FightNotification.FighterReadinessChanged.class)).hasSize(1);
+        FightNotification.FightStarted started = received(connection, FightNotification.FightStarted.class)
                 .getFirst();
         assertThat(started.order()).containsExactly(player.id().value(), -1L, -2L);
-        assertThat(received(connection, GameNotification.TurnStarted.class))
-                .containsExactly(new GameNotification.TurnStarted(player.id().value(), 30_000, 1));
+        assertThat(received(connection, FightNotification.TurnStarted.class))
+                .containsExactly(new FightNotification.TurnStarted(player.id().value(), 30_000, 1));
 
         fights.passTurn(player.id());
-        assertThat(received(connection, GameNotification.TurnEnded.class)).extracting(
-                GameNotification.TurnEnded::fighterId).containsExactly(player.id().value());
+        assertThat(received(connection, FightNotification.TurnEnded.class)).extracting(
+                FightNotification.TurnEnded::fighterId).containsExactly(player.id().value());
         scheduler.runLatest();
         scheduler.runLatest();
 
-        assertThat(received(connection, GameNotification.TurnStarted.class))
-                .extracting(GameNotification.TurnStarted::fighterId)
+        assertThat(received(connection, FightNotification.TurnStarted.class))
+                .extracting(FightNotification.TurnStarted::fighterId)
                 .containsExactly(player.id().value(), -1L, -2L, player.id().value());
     }
 
@@ -327,12 +331,12 @@ class FightServiceTest {
         assertThat(fights.castSpell(player.id(), 998, 10)).as("unknown spell").isFalse();
         assertThat(fights.castSpell(player.id(), 999, 10)).isTrue();
 
-        GameNotification.SpellCast cast = received(connection, GameNotification.SpellCast.class).getFirst();
+        FightNotification.SpellCast cast = received(connection, FightNotification.SpellCast.class).getFirst();
         assertThat(cast.actionPoints()).isEqualTo(4);
         assertThat(cast.events()).contains(new SpellCasting.Event.LifeChanged(-1, -12, NEUTRAL),
                 new SpellCasting.Event.Died(-1), new SpellCasting.Event.LifeChanged(-2, -40, NEUTRAL),
                 new SpellCasting.Event.Died(-2));
-        assertThat(received(connection, GameNotification.FightEnded.class)).hasSize(1);
+        assertThat(received(connection, FightNotification.FightEnded.class)).hasSize(1);
         assertThat(fights.isFighting(player.id())).isFalse();
     }
 
@@ -355,7 +359,7 @@ class FightServiceTest {
         assertThat(inventories.of(player.id()).items()).extracting(item -> item.template().id())
                 .containsExactly(FULL_STONE);
         assertThat(inventories.of(player.id()).souls()).isEqualTo(Map.of(LARVA.id(), 2));
-        assertThat(received(connection, GameNotification.FightEnded.class).getFirst().results().getFirst().reward()
+        assertThat(received(connection, FightNotification.FightEnded.class).getFirst().results().getFirst().reward()
                 .items()).containsKey(FULL_STONE);
     }
 
@@ -421,7 +425,7 @@ class FightServiceTest {
 
         assertThat(generous.winFight(player.id())).isTrue();
 
-        FightRewards.Reward reward = received(connection, GameNotification.FightEnded.class).getFirst().results()
+        FightRewards.Reward reward = received(connection, FightNotification.FightEnded.class).getFirst().results()
                 .getFirst().reward();
         assertThat(reward.experience()).isGreaterThanOrEqualTo(1000);
         assertThat(reward.kamas()).isEqualTo(60);
@@ -431,18 +435,18 @@ class FightServiceTest {
     void winnersEarnExperienceKamasAndItemsAndTheMonstersComeBack() {
         combatData.save(new MonsterLoot(31, 10, 10, List.of(new MonsterLoot.Drop(500, 100, 0, 1))));
         startOnStoredPlaces();
-        int challengeBonus = received(connection, GameNotification.ChallengeShown.class).getFirst().challenge()
+        int challengeBonus = received(connection, FightNotification.ChallengeShown.class).getFirst().challenge()
                 .bonus();
         connection.received().clear();
         witnessConnection.received().clear();
 
         assertThat(fights.winFight(player.id())).isTrue();
 
-        GameNotification.FightResult mine = received(connection, GameNotification.FightEnded.class).getFirst()
+        FightNotification.FightResult mine = received(connection, FightNotification.FightEnded.class).getFirst()
                 .results().getFirst();
         // Le challenge du combat n'a pas pu échouer : il est réussi et son bonus compte.
-        assertThat(received(connection, GameNotification.ChallengeResolved.class))
-                .extracting(GameNotification.ChallengeResolved::succeeded).containsExactly(true);
+        assertThat(received(connection, FightNotification.ChallengeResolved.class))
+                .extracting(FightNotification.ChallengeResolved::succeeded).containsExactly(true);
         // Seul le premier grade a des statistiques : 10 XP, combat équilibré pour un niveau 1 seul, × challenge.
         long experience = (long) (10 * (1 + challengeBonus / 100.0));
         assertThat(mine.reward().experience()).isEqualTo(experience);
@@ -455,7 +459,7 @@ class FightServiceTest {
 
         assertThat(scheduler.delays()).contains(FightService.RESPAWN_TIME);
         scheduler.runLatest();
-        assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class)).hasSize(1);
+        assertThat(received(witnessConnection, MapNotification.InhabitantsAppeared.class)).hasSize(1);
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).hasSize(1);
     }
 
@@ -495,12 +499,12 @@ class FightServiceTest {
     void aMonsterFightStartsWithAChallengeThatFitsTheTeams() {
         startOnStoredPlaces();
 
-        List<GameNotification.ChallengeShown> shown = received(connection, GameNotification.ChallengeShown.class);
+        List<FightNotification.ChallengeShown> shown = received(connection, FightNotification.ChallengeShown.class);
         assertThat(shown).hasSize(1);
         Challenge challenge = shown.getFirst().challenge();
         assertThat(challenge.bonus()).isEqualTo(challenge.type().bonus(2));
         assertThat(challenge.type().fits(new ChallengeType.Teams(1, 2, false, false, Set.of()))).isTrue();
-        assertThat(received(witnessConnection, GameNotification.ChallengeShown.class))
+        assertThat(received(witnessConnection, FightNotification.ChallengeShown.class))
                 .as("only the fighters see it").isEmpty();
     }
 
@@ -510,13 +514,13 @@ class FightServiceTest {
         clock.advance(Duration.ofMinutes(130));
         assertThat(populations.starBonus(group)).as("two full hours: two stars").isEqualTo(40);
         startOnStoredPlaces();
-        int challengeBonus = received(connection, GameNotification.ChallengeShown.class).getFirst().challenge()
+        int challengeBonus = received(connection, FightNotification.ChallengeShown.class).getFirst().challenge()
                 .bonus();
         connection.received().clear();
 
         fights.winFight(player.id());
 
-        GameNotification.FightEnded ended = received(connection, GameNotification.FightEnded.class).getFirst();
+        FightNotification.FightEnded ended = received(connection, FightNotification.FightEnded.class).getFirst();
         assertThat(ended.starBonus()).isEqualTo(40);
         long experience = (long) (10 * (1 + (40 + challengeBonus) / 100.0));
         assertThat(ended.results().getFirst().reward().experience()).isEqualTo(experience);
@@ -551,9 +555,9 @@ class FightServiceTest {
 
         fights.passTurn(player.id());
 
-        List<GameNotification.FighterMoving> moves = received(connection, GameNotification.FighterMoving.class);
-        assertThat(moves).extracting(GameNotification.FighterMoving::fighterId).contains(-1L);
-        GameNotification.SpellCast cast = received(connection, GameNotification.SpellCast.class).getFirst();
+        List<FightNotification.FighterMoving> moves = received(connection, FightNotification.FighterMoving.class);
+        assertThat(moves).extracting(FightNotification.FighterMoving::fighterId).contains(-1L);
+        FightNotification.SpellCast cast = received(connection, FightNotification.SpellCast.class).getFirst();
         assertThat(cast.casterId()).isEqualTo(-1L);
         assertThat(cast.events()).containsExactly(
                 new SpellCasting.Event.LifeChanged(player.id().value(), -5, NEUTRAL));
@@ -562,30 +566,30 @@ class FightServiceTest {
     @Test
     void anErrorDuringATurnDoesNotFreezeTheFight() {
         startOnStoredPlaces();
-        connection.failOnceOn(sent -> sent instanceof GameNotification.TurnStarted turn && turn.fighterId() == -1);
+        connection.failOnceOn(sent -> sent instanceof FightNotification.TurnStarted turn && turn.fighterId() == -1);
 
         fights.passTurn(player.id());
         scheduler.runLatest();
 
-        assertThat(received(connection, GameNotification.TurnStarted.class)).as("the next monster plays")
-                .last().extracting(GameNotification.TurnStarted::fighterId).isEqualTo(-2L);
+        assertThat(received(connection, FightNotification.TurnStarted.class)).as("the next monster plays")
+                .last().extracting(FightNotification.TurnStarted::fighterId).isEqualTo(-2L);
     }
 
     @Test
     void anErrorAtTheEndOfATurnStillHandsItOver() {
         startOnStoredPlaces();
-        connection.failOnceOn(GameNotification.TurnEnded.class::isInstance);
+        connection.failOnceOn(FightNotification.TurnEnded.class::isInstance);
 
         scheduler.runLatest();
 
-        assertThat(received(connection, GameNotification.TurnStarted.class))
-                .last().extracting(GameNotification.TurnStarted::fighterId).isEqualTo(-1L);
+        assertThat(received(connection, FightNotification.TurnStarted.class))
+                .last().extracting(FightNotification.TurnStarted::fighterId).isEqualTo(-1L);
     }
 
     @Test
     void anErrorInTheResultsStillGivesTheMapBackToThePlayers() {
         startOnStoredPlaces();
-        connection.failOnceOn(GameNotification.FightEnded.class::isInstance);
+        connection.failOnceOn(FightNotification.FightEnded.class::isInstance);
 
         fights.winFight(player.id());
 
@@ -611,7 +615,7 @@ class FightServiceTest {
 
         scheduler.runNext();
 
-        assertThat(received(connection, GameNotification.FightStarted.class)).hasSize(1);
+        assertThat(received(connection, FightNotification.FightStarted.class)).hasSize(1);
     }
 
     @Test
@@ -622,9 +626,9 @@ class FightServiceTest {
         fights.finishMove(player.id());
         assertThat(fights.move(player.id(), List.of(new PathStep(Orientation.EAST, 204)))).isFalse();
 
-        assertThat(received(connection, GameNotification.FighterMoving.class)).hasSize(1);
-        assertThat(received(connection, GameNotification.FighterMoved.class))
-                .containsExactly(new GameNotification.FighterMoved(player.id().value(), 2));
+        assertThat(received(connection, FightNotification.FighterMoving.class)).hasSize(1);
+        assertThat(received(connection, FightNotification.FighterMoved.class))
+                .containsExactly(new FightNotification.FighterMoved(player.id().value(), 2));
     }
 
     @Test
@@ -651,9 +655,9 @@ class FightServiceTest {
         fights.flee(player.id());
 
         assertThat(fights.isFighting(player.id())).isFalse();
-        assertThat(received(connection, GameNotification.FightLeft.class)).hasSize(1);
-        assertThat(received(witnessConnection, GameNotification.PlayerAppeared.class)).hasSize(1);
-        assertThat(received(witnessConnection, GameNotification.InhabitantsAppeared.class).getFirst()
+        assertThat(received(connection, FightNotification.FightLeft.class)).hasSize(1);
+        assertThat(received(witnessConnection, MapNotification.PlayerAppeared.class)).hasSize(1);
+        assertThat(received(witnessConnection, MapNotification.InhabitantsAppeared.class).getFirst()
                 .monsterGroups()).containsExactly(group);
         assertThat(describeMap.describeMapOf(witness.id()).population().monsterGroups()).containsExactly(group);
         assertThat(enterGame.resume(player.id()).orElseThrow().map().id()).isEqualTo(ASTRUB);
@@ -679,8 +683,8 @@ class FightServiceTest {
         connection.received().clear();
         startOnStoredPlaces();
         fights.flee(player.id());
-        assertThat(connection.received()).contains(new GameNotification.EnergyLost(cost),
-                new GameNotification.EnergyLow(1));
+        assertThat(connection.received()).contains(new CharacterNotification.EnergyLost(cost),
+                new CharacterNotification.EnergyLow(1));
         assertThat(characters.findById(player.id()).orElseThrow().energy()).isEqualTo(Energy.of(1));
     }
 
@@ -704,7 +708,7 @@ class FightServiceTest {
         energies.change(player.id(), Energy.of(1));
         startOnStoredPlaces();
         fights.flee(player.id());
-        assertThat(connection.received()).contains(new GameNotification.TombForbidden());
+        assertThat(connection.received()).contains(new CharacterNotification.TombForbidden());
         PlayerCharacter dead = presence.find(player.id()).orElseThrow().character();
         assertThat(dead.energy().state()).isEqualTo(LifeState.TOMB);
         assertThat(dead.position()).isEqualTo(new MapPosition(ASTRUB, 250));
@@ -723,12 +727,12 @@ class FightServiceTest {
         enterGame.enterGame(characters.findById(player.id()).orElseThrow(), back);
         assertThat(fights.rejoin(player.id())).isTrue();
         assertThat(presence.find(player.id()).orElseThrow().fighting()).isTrue();
-        assertThat(received(back, GameNotification.FightJoined.class)).hasSize(1);
-        assertThat(received(back, GameNotification.FighterBack.class)).hasSize(1);
+        assertThat(received(back, FightNotification.FightJoined.class)).hasSize(1);
+        assertThat(received(back, FightNotification.FighterBack.class)).hasSize(1);
 
         fights.showFighters(player.id());
-        assertThat(received(back, GameNotification.FightStarted.class)).hasSize(1);
-        assertThat(received(back, GameNotification.TurnStarted.class)).isNotEmpty();
+        assertThat(received(back, FightNotification.FightStarted.class)).hasSize(1);
+        assertThat(received(back, FightNotification.TurnStarted.class)).isNotEmpty();
         assertThat(fights.rejoin(player.id())).as("only once").isFalse();
     }
 
@@ -736,7 +740,7 @@ class FightServiceTest {
     void aSpectatorSeesTheFightAndComesBackToTheMapAtItsEnd() {
         assertThat(fights.engageMonsters(player.id())).isTrue();
         FightSpectators spectators = fights.spectators();
-        int fightId = received(witnessConnection, GameNotification.FightFlagShown.class).getFirst().fightId();
+        int fightId = received(witnessConnection, FightFlagNotification.FightFlagShown.class).getFirst().fightId();
         assertThat(spectators.watch(witness.id(), fightId)).as("still placing")
                 .isEqualTo(WatchFightUseCase.WatchResult.REFUSED);
         assertThat(spectators.fightsAround(witness.id()).getFirst().startedAt()).isEmpty();
@@ -747,12 +751,12 @@ class FightServiceTest {
         assertThat(spectators.watchPlayer(witness.id(), player.id())).isEqualTo(
                 WatchFightUseCase.WatchResult.WATCHING);
 
-        assertThat(witnessConnection.received()).startsWith(new GameNotification.FightWatched(FightType.PVM));
-        assertThat(received(witnessConnection, GameNotification.FightStarted.class)).hasSize(1);
-        assertThat(received(witnessConnection, GameNotification.TurnStarted.class)).hasSize(1);
-        assertThat(received(connection, GameNotification.SpectatorArrived.class))
-                .containsExactly(new GameNotification.SpectatorArrived("Spectateur"));
-        assertThat(passerby.received()).containsExactly(new GameNotification.PlayerDisappeared(witness.id()));
+        assertThat(witnessConnection.received()).startsWith(new FightNotification.FightWatched(FightType.PVM));
+        assertThat(received(witnessConnection, FightNotification.FightStarted.class)).hasSize(1);
+        assertThat(received(witnessConnection, FightNotification.TurnStarted.class)).hasSize(1);
+        assertThat(received(connection, FightNotification.SpectatorArrived.class))
+                .containsExactly(new FightNotification.SpectatorArrived("Spectateur"));
+        assertThat(passerby.received()).containsExactly(new MapNotification.PlayerDisappeared(witness.id()));
         assertThat(fights.isFighting(witness.id())).isTrue();
         assertThat(fights.teammatesOf(witness.id())).containsExactly(witness.id());
         assertThat(fights.teammatesOf(player.id())).containsExactly(player.id());
@@ -762,8 +766,8 @@ class FightServiceTest {
         int life = lives.current(witness).lifeLost();
         fights.winFight(player.id());
 
-        assertThat(received(witnessConnection, GameNotification.FightEnded.class)).hasSize(1);
-        assertThat(received(witnessConnection, GameNotification.FightLeft.class))
+        assertThat(received(witnessConnection, FightNotification.FightEnded.class)).hasSize(1);
+        assertThat(received(witnessConnection, FightNotification.FightLeft.class))
                 .as("the end screen already leaves the fight").isEmpty();
         assertThat(fights.isFighting(witness.id())).isFalse();
         assertThat(presence.find(witness.id()).orElseThrow().fighting()).isFalse();
@@ -781,12 +785,12 @@ class FightServiceTest {
 
         fights.flee(witness.id());
 
-        assertThat(witnessConnection.received()).containsExactly(new GameNotification.FightLeft());
-        assertThat(received(passerby, GameNotification.PlayerAppeared.class)).hasSize(1);
+        assertThat(witnessConnection.received()).containsExactly(new FightNotification.FightLeft());
+        assertThat(received(passerby, MapNotification.PlayerAppeared.class)).hasSize(1);
         assertThat(fights.isFighting(witness.id())).isFalse();
         assertThat(fights.isFighting(player.id())).isTrue();
         fights.passTurn(player.id());
-        assertThat(received(witnessConnection, GameNotification.TurnStarted.class)).isEmpty();
+        assertThat(received(witnessConnection, FightNotification.TurnStarted.class)).isEmpty();
 
         fights.spectators().watchPlayer(witness.id(), player.id());
         fights.disconnect(witness.id());
@@ -805,9 +809,9 @@ class FightServiceTest {
         spectators.toggleSpectators(player.id());
 
         assertThat(fights.isFighting(witness.id())).isFalse();
-        assertThat(received(witnessConnection, GameNotification.FightLeft.class)).hasSize(1);
-        assertThat(received(connection, GameNotification.SpectatorsAllowed.class))
-                .containsExactly(new GameNotification.SpectatorsAllowed(false));
+        assertThat(received(witnessConnection, FightNotification.FightLeft.class)).hasSize(1);
+        assertThat(received(connection, FightNotification.SpectatorsAllowed.class))
+                .containsExactly(new FightNotification.SpectatorsAllowed(false));
         assertThat(spectators.watchPlayer(witness.id(), player.id())).isEqualTo(
                 WatchFightUseCase.WatchResult.REFUSED);
 
@@ -820,8 +824,8 @@ class FightServiceTest {
     void fightsOfTheMapAreListedWithTheirFighters() {
         startOnStoredPlaces();
         FightSpectators spectators = fights.spectators();
-        assertThat(received(witnessConnection, GameNotification.FightCountChanged.class))
-                .containsExactly(new GameNotification.FightCountChanged(1));
+        assertThat(received(witnessConnection, FightFlagNotification.FightCountChanged.class))
+                .containsExactly(new FightFlagNotification.FightCountChanged(1));
 
         WatchFightUseCase.FightSummary fight = spectators.fightsAround(witness.id()).getFirst();
         assertThat(fight.startedAt()).isPresent();
@@ -834,8 +838,8 @@ class FightServiceTest {
         assertThat(spectators.watch(witness.id(), 999)).isEqualTo(WatchFightUseCase.WatchResult.REFUSED);
 
         fights.winFight(player.id());
-        assertThat(received(witnessConnection, GameNotification.FightCountChanged.class).getLast())
-                .isEqualTo(new GameNotification.FightCountChanged(0));
+        assertThat(received(witnessConnection, FightFlagNotification.FightCountChanged.class).getLast())
+                .isEqualTo(new FightFlagNotification.FightCountChanged(0));
         assertThat(spectators.fightsAround(witness.id())).isEmpty();
     }
 
@@ -869,9 +873,9 @@ class FightServiceTest {
 
         assertThat(fights.winFight(player.id())).isTrue();
 
-        GameNotification.FightEnded ended = received(connection, GameNotification.FightEnded.class).getFirst();
+        FightNotification.FightEnded ended = received(connection, FightNotification.FightEnded.class).getFirst();
         assertThat(ended.initiatorId()).isEqualTo(player.id().value());
-        assertThat(ended.results()).extracting(result -> result.fighter().id(), GameNotification.FightResult::winner)
+        assertThat(ended.results()).extracting(result -> result.fighter().id(), FightNotification.FightResult::winner)
                 .containsExactly(Tuple.tuple(player.id().value(), true),
                         Tuple.tuple(-1L, false),
                         Tuple.tuple(-2L, false));
@@ -884,19 +888,19 @@ class FightServiceTest {
     @Test
     void anAcceptedChallengePutsBothPlayersInAChallengeFight() {
         assertThat(fights.challenge(player.id(), witness.id())).isTrue();
-        assertThat(received(witnessConnection, GameNotification.ChallengeProposed.class)).hasSize(1);
+        assertThat(received(witnessConnection, FightFlagNotification.ChallengeProposed.class)).hasSize(1);
         assertThat(fights.challenge(player.id(), witness.id())).as("one challenge at a time").isFalse();
 
         fights.answerChallenge(witness.id(), player.id(), true);
 
-        assertThat(received(connection, GameNotification.ChallengeAnswered.class).getFirst().accepted()).isTrue();
+        assertThat(received(connection, FightFlagNotification.ChallengeAnswered.class).getFirst().accepted()).isTrue();
         assertThat(fights.isFighting(player.id())).isTrue();
         assertThat(fights.isFighting(witness.id())).isTrue();
-        GameNotification.FightJoined joined = received(witnessConnection, GameNotification.FightJoined.class)
+        FightNotification.FightJoined joined = received(witnessConnection, FightNotification.FightJoined.class)
                 .getFirst();
         assertThat(joined.type()).isEqualTo(FightType.CHALLENGE);
         assertThat(joined.team()).isEqualTo(FightTeam.DEFENDERS);
-        assertThat(received(connection, GameNotification.FightJoined.class).getFirst().team())
+        assertThat(received(connection, FightNotification.FightJoined.class).getFirst().team())
                 .isEqualTo(FightTeam.CHALLENGERS);
     }
 
@@ -904,12 +908,12 @@ class FightServiceTest {
     void aRefusedOrCancelledChallengeStartsNothing() {
         fights.challenge(player.id(), witness.id());
         fights.answerChallenge(witness.id(), player.id(), false);
-        assertThat(received(connection, GameNotification.ChallengeAnswered.class).getFirst().accepted()).isFalse();
+        assertThat(received(connection, FightFlagNotification.ChallengeAnswered.class).getFirst().accepted()).isFalse();
 
         fights.challenge(player.id(), witness.id());
         fights.answerChallenge(player.id(), witness.id(), true);
 
-        assertThat(received(witnessConnection, GameNotification.ChallengeAnswered.class)).hasSize(2)
+        assertThat(received(witnessConnection, FightFlagNotification.ChallengeAnswered.class)).hasSize(2)
                 .allMatch(answer -> !answer.accepted());
         assertThat(fights.isFighting(player.id())).isFalse();
         assertThat(fights.isFighting(witness.id())).isFalse();
@@ -922,13 +926,13 @@ class FightServiceTest {
 
         fights.disconnect(player.id());
 
-        assertThat(received(witnessConnection, GameNotification.ChallengeAnswered.class)).hasSize(1)
+        assertThat(received(witnessConnection, FightFlagNotification.ChallengeAnswered.class)).hasSize(1)
                 .allMatch(answer -> !answer.accepted());
         assertThat(fights.challenge(player.id(), witness.id())).as("free again").isTrue();
 
         fights.disconnect(witness.id());
 
-        assertThat(received(connection, GameNotification.ChallengeAnswered.class)).hasSize(2)
+        assertThat(received(connection, FightFlagNotification.ChallengeAnswered.class)).hasSize(2)
                 .allMatch(answer -> !answer.accepted());
         assertThat(fights.challenge(player.id(), witness.id())).as("free again").isTrue();
     }
@@ -946,10 +950,10 @@ class FightServiceTest {
             scheduler.runLatest();
         }
 
-        int first = received(witnessConnection, GameNotification.FighterDisconnected.class).getFirst()
+        int first = received(witnessConnection, FightNotification.FighterDisconnected.class).getFirst()
                 .turnsToComeBack();
-        List<Integer> left = received(witnessConnection, GameNotification.FighterStillAway.class).stream()
-                .map(GameNotification.FighterStillAway::turnsToComeBack).toList();
+        List<Integer> left = received(witnessConnection, FightNotification.FighterStillAway.class).stream()
+                .map(FightNotification.FighterStillAway::turnsToComeBack).toList();
         assertThat(left.getFirst()).isEqualTo(first - 1);
         assertThat(left.getLast()).isEqualTo(1);
         assertThat(left).isSortedAccordingTo(Comparator.reverseOrder()).doesNotHaveDuplicates();
@@ -968,9 +972,9 @@ class FightServiceTest {
 
         fights.flee(player.id());
 
-        GameNotification.FightEnded ended = received(witnessConnection, GameNotification.FightEnded.class)
+        FightNotification.FightEnded ended = received(witnessConnection, FightNotification.FightEnded.class)
                 .getFirst();
-        assertThat(ended.results()).extracting(result -> result.fighter().id(), GameNotification.FightResult::winner)
+        assertThat(ended.results()).extracting(result -> result.fighter().id(), FightNotification.FightResult::winner)
                 .containsExactlyInAnyOrder(Tuple.tuple(player.id().value(), false),
                         Tuple.tuple(witness.id().value(), true));
         assertThat(fights.isFighting(player.id())).isFalse();
@@ -988,8 +992,8 @@ class FightServiceTest {
         allegiances.join(player.id(), Alignment.BRAKMAR);
         assertThat(fights.aggress(witness.id(), player.id())).isTrue();
 
-        assertThat(received(connection, GameNotification.PlayerAggressed.class)).hasSize(1);
-        assertThat(received(connection, GameNotification.FightJoined.class).getFirst().type())
+        assertThat(received(connection, FightFlagNotification.PlayerAggressed.class)).hasSize(1);
+        assertThat(received(connection, FightNotification.FightJoined.class).getFirst().type())
                 .isEqualTo(FightType.AGGRESSION);
         assertThat(fights.aggress(witness.id(), player.id())).as("already fighting").isFalse();
 
@@ -1021,9 +1025,9 @@ class FightServiceTest {
         assertThat(fights.aggress(witness.id(), player.id())).isTrue();
         fights.flee(player.id());
 
-        GameNotification.FightEnded ended = received(witnessConnection, GameNotification.FightEnded.class).getFirst();
+        FightNotification.FightEnded ended = received(witnessConnection, FightNotification.FightEnded.class).getFirst();
         assertThat(ended.type()).isEqualTo(FightType.AGGRESSION);
-        assertThat(ended.results()).extracting(GameNotification.FightResult::winner,
+        assertThat(ended.results()).extracting(FightNotification.FightResult::winner,
                         result -> result.honour().orElseThrow().honourWon(),
                         result -> result.honour().orElseThrow().disgraceWon())
                 .containsExactlyInAnyOrder(Tuple.tuple(true, 118, -1), Tuple.tuple(false, -50, 0));
@@ -1054,13 +1058,13 @@ class FightServiceTest {
 
         assertThat(fights.aggress(witness.id(), player.id())).isTrue();
 
-        List<Fighter> shown = received(connection, GameNotification.FightersShown.class).getFirst().fighters();
+        List<Fighter> shown = received(connection, FightNotification.FightersShown.class).getFirst().fighters();
         assertThat(shown).filteredOn(fighter -> fighter.team() == FightTeam.DEFENDERS)
                 .extracting(Fighter::id, Fighter::level)
                 .containsExactlyInAnyOrder(Tuple.tuple(player.id().value(), 1), Tuple.tuple(-1L, 50));
 
         fights.winFight(witness.id());
-        assertThat(received(witnessConnection, GameNotification.FightEnded.class).getFirst().results()).hasSize(3);
+        assertThat(received(witnessConnection, FightNotification.FightEnded.class).getFirst().results()).hasSize(3);
         assertThat(fights.isFighting(player.id())).isFalse();
     }
 
@@ -1072,14 +1076,14 @@ class FightServiceTest {
         allegiances.join(witness.id(), Alignment.BONTA);
         allegiances.join(player.id(), Alignment.BRAKMAR);
         fights.aggress(witness.id(), player.id());
-        assertThat(received(connection, GameNotification.FightersShown.class).getFirst().fighters()).hasSize(2);
+        assertThat(received(connection, FightNotification.FightersShown.class).getFirst().fighters()).hasSize(2);
         fights.winFight(witness.id());
 
         connection.received().clear();
         maps.moveToArea(ASTRUB, 7);
         allegiances.change(player.id(), allegiance -> Allegiance.NEUTRAL);
         assertThat(fights.aggress(witness.id(), player.id())).isTrue();
-        assertThat(received(connection, GameNotification.FightersShown.class).getFirst().fighters()).hasSize(2);
+        assertThat(received(connection, FightNotification.FightersShown.class).getFirst().fighters()).hasSize(2);
     }
 
     @Test
@@ -1093,8 +1097,8 @@ class FightServiceTest {
         allegiances.showWings(helper, false);
 
         assertThat(fights.aggress(witness.id(), player.id())).isTrue();
-        GameNotification.FightFlagShown flags = received(passerby, GameNotification.FightFlagShown.class).getFirst();
-        assertThat(flags.flags()).extracting(GameNotification.FightFlag::alignment)
+        FightFlagNotification.FightFlagShown flags = received(passerby, FightFlagNotification.FightFlagShown.class).getFirst();
+        assertThat(flags.flags()).extracting(FightFlagNotification.FightFlag::alignment)
                 .containsExactly(Optional.of(Alignment.BONTA), Optional.of(Alignment.BRAKMAR));
 
         assertThat(fights.joinFight(helper, flags.fightId(), witness.id().value())).as("an enemy")
@@ -1103,7 +1107,7 @@ class FightServiceTest {
         assertThat(fights.joinFight(helper, flags.fightId(), player.id().value()))
                 .isEqualTo(FightUseCase.Joining.JOINED);
         assertThat(allegiances.of(helper).wingsShown()).isTrue();
-        assertThat(received(passerby, GameNotification.FightJoined.class).getFirst().team())
+        assertThat(received(passerby, FightNotification.FightJoined.class).getFirst().team())
                 .isEqualTo(FightTeam.DEFENDERS);
 
         // Le premier s'en va pendant le placement : son allié continue sans lui.
@@ -1118,9 +1122,9 @@ class FightServiceTest {
     private int startWithTwoPlaces() {
         maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201), List.of(10, 11)));
         assertThat(fights.engageMonsters(player.id())).isTrue();
-        GameNotification.FightFlagShown flags = received(witnessConnection, GameNotification.FightFlagShown.class)
+        FightFlagNotification.FightFlagShown flags = received(witnessConnection, FightFlagNotification.FightFlagShown.class)
                 .getFirst();
-        assertThat(flags.flags()).extracting(GameNotification.FightFlag::leaderId, GameNotification.FightFlag::monsters)
+        assertThat(flags.flags()).extracting(FightFlagNotification.FightFlag::leaderId, FightFlagNotification.FightFlag::monsters)
                 .containsExactly(Tuple.tuple(player.id().value(), false), Tuple.tuple((long) group.actorId(), true));
         return flags.fightId();
     }
@@ -1134,20 +1138,20 @@ class FightServiceTest {
                 .isEqualTo(FightUseCase.Joining.JOINED);
 
         assertThat(fights.isFighting(witness.id())).isTrue();
-        assertThat(received(witnessConnection, GameNotification.FightJoined.class)).hasSize(1);
-        assertThat(received(connection, GameNotification.FightersShown.class).getLast().fighters())
+        assertThat(received(witnessConnection, FightNotification.FightJoined.class)).hasSize(1);
+        assertThat(received(connection, FightNotification.FightersShown.class).getLast().fighters())
                 .extracting(Fighter::id).containsExactly(witness.id().value());
         fights.setReady(player.id(), true);
-        assertThat(received(connection, GameNotification.FightStarted.class)).as("waits for the newcomer").isEmpty();
+        assertThat(received(connection, FightNotification.FightStarted.class)).as("waits for the newcomer").isEmpty();
         fights.setReady(witness.id(), true);
-        assertThat(received(connection, GameNotification.FightStarted.class)).hasSize(1);
+        assertThat(received(connection, FightNotification.FightStarted.class)).hasSize(1);
 
         assertThat(fights.winFight(player.id())).isTrue();
 
-        GameNotification.FightEnded ended = received(witnessConnection, GameNotification.FightEnded.class)
+        FightNotification.FightEnded ended = received(witnessConnection, FightNotification.FightEnded.class)
                 .getFirst();
         assertThat(ended.results()).filteredOn(result -> result.fighter().isPlayer())
-                .extracting(result -> result.fighter().id(), GameNotification.FightResult::winner)
+                .extracting(result -> result.fighter().id(), FightNotification.FightResult::winner)
                 .containsExactlyInAnyOrder(Tuple.tuple(player.id().value(), true),
                         Tuple.tuple(witness.id().value(), true));
         assertThat(ended.results()).filteredOn(result -> result.fighter().isPlayer())
@@ -1164,7 +1168,7 @@ class FightServiceTest {
         assertThat(fights.joinFight(witness.id(), fightId + 1, player.id().value())).as("no such fight")
                 .isEqualTo(FightUseCase.Joining.REFUSED);
         fights.setReady(player.id(), true);
-        assertThat(received(witnessConnection, GameNotification.FightFlagRemoved.class)).hasSize(1);
+        assertThat(received(witnessConnection, FightFlagNotification.FightFlagRemoved.class)).hasSize(1);
         assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).as("already started")
                 .isEqualTo(FightUseCase.Joining.REFUSED);
         assertThat(fights.showFightsOnMap(witness.id())).isEqualTo(1);
@@ -1227,7 +1231,7 @@ class FightServiceTest {
         allegiances.join(witness.id(), Alignment.BRAKMAR);
         assertThat(fights.engageMonsters(witness.id())).isTrue();
 
-        assertThat(received(witnessConnection, GameNotification.PlayerAggressed.class).getFirst().attackerId())
+        assertThat(received(witnessConnection, FightFlagNotification.PlayerAggressed.class).getFirst().attackerId())
                 .isEqualTo(player.id().value());
         assertThat(fights.sentries().distanceOf(player.id())).as("his rage ends with the fight").isZero();
     }
@@ -1266,20 +1270,20 @@ class FightServiceTest {
 
         assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
                 .isEqualTo(FightUseCase.Joining.TEAM_CLOSED);
-        assertThat(received(connection, GameNotification.TeamOptionChanged.class))
-                .containsExactly(new GameNotification.TeamOptionChanged(TeamOption.CLOSED, true));
-        GameNotification.FlagOptionChanged closed = new GameNotification.FlagOptionChanged(player.id().value(),
+        assertThat(received(connection, FightNotification.TeamOptionChanged.class))
+                .containsExactly(new FightNotification.TeamOptionChanged(TeamOption.CLOSED, true));
+        FightFlagNotification.FlagOptionChanged closed = new FightFlagNotification.FlagOptionChanged(player.id().value(),
                 TeamOption.CLOSED, true);
-        assertThat(received(witnessConnection, GameNotification.FlagOptionChanged.class)).containsExactly(closed);
+        assertThat(received(witnessConnection, FightFlagNotification.FlagOptionChanged.class)).containsExactly(closed);
         fights.showFightsOnMap(witness.id());
-        assertThat(received(witnessConnection, GameNotification.FlagOptionChanged.class)).as("shown to who arrives")
+        assertThat(received(witnessConnection, FightFlagNotification.FlagOptionChanged.class)).as("shown to who arrives")
                 .containsExactly(closed, closed);
 
         fights.toggleTeamOption(player.id(), TeamOption.CLOSED);
         assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
                 .isEqualTo(FightUseCase.Joining.JOINED);
         fights.toggleTeamOption(witness.id(), TeamOption.HELP_WANTED);
-        assertThat(received(connection, GameNotification.TeamOptionChanged.class)).as("only the leader decides")
+        assertThat(received(connection, FightNotification.TeamOptionChanged.class)).as("only the leader decides")
                 .hasSize(2);
     }
 
@@ -1304,9 +1308,9 @@ class FightServiceTest {
         fights.showCell(player.id(), 250);
         fights.showCell(player.id(), 100_000);
 
-        GameNotification.CellPointed pointed = new GameNotification.CellPointed(player.id().value(), 250);
-        assertThat(received(connection, GameNotification.CellPointed.class)).containsExactly(pointed);
-        assertThat(received(witnessConnection, GameNotification.CellPointed.class)).containsExactly(pointed);
+        FightNotification.CellPointed pointed = new FightNotification.CellPointed(player.id().value(), 250);
+        assertThat(received(connection, FightNotification.CellPointed.class)).containsExactly(pointed);
+        assertThat(received(witnessConnection, FightNotification.CellPointed.class)).containsExactly(pointed);
     }
 
     @Test
@@ -1318,11 +1322,11 @@ class FightServiceTest {
 
         assertThat(fights.isFighting(witness.id())).isFalse();
         assertThat(fights.isFighting(player.id())).isTrue();
-        assertThat(received(witnessConnection, GameNotification.FightLeft.class)).hasSize(1);
+        assertThat(received(witnessConnection, FightNotification.FightLeft.class)).hasSize(1);
         assertThat(presence.find(witness.id()).orElseThrow().character().position())
                 .isEqualTo(new MapPosition(ASTRUB, 400));
-        assertThat(received(connection, GameNotification.PlayerDisappeared.class))
-                .extracting(GameNotification.PlayerDisappeared::characterId).contains(witness.id());
+        assertThat(received(connection, MapNotification.PlayerDisappeared.class))
+                .extracting(MapNotification.PlayerDisappeared::characterId).contains(witness.id());
     }
 
     @Test
@@ -1338,14 +1342,14 @@ class FightServiceTest {
 
         assertThat(fights.isFighting(witness.id())).isFalse();
         assertThat(fights.isFighting(player.id())).isTrue();
-        assertThat(received(connection, GameNotification.FighterFled.class)).hasSize(1);
+        assertThat(received(connection, FightNotification.FighterFled.class)).hasSize(1);
         assertThat(characters.findById(witness.id()).orElseThrow().position()).isEqualTo(new MapPosition(ASTRUB, 311));
 
         witnessConnection.received().clear();
         fights.winFight(player.id());
         assertThat(fought).as("once each").containsExactly(witness.id(), player.id());
-        assertThat(received(witnessConnection, GameNotification.FightEnded.class)).isEmpty();
-        GameNotification.FightEnded ended = received(connection, GameNotification.FightEnded.class).getFirst();
+        assertThat(received(witnessConnection, FightNotification.FightEnded.class)).isEmpty();
+        FightNotification.FightEnded ended = received(connection, FightNotification.FightEnded.class).getFirst();
         assertThat(ended.results()).filteredOn(result -> result.fighter().id() == witness.id().value())
                 .allMatch(result -> result.reward().experience() == 0);
     }
@@ -1358,14 +1362,14 @@ class FightServiceTest {
                 ? Map.of(113, 7, 91, 8) : Map.of());
         startOnStoredPlaces();
 
-        assertThat(received(connection, GameNotification.TrialShown.class))
-                .extracting(GameNotification.TrialShown::challengeId, GameNotification.TrialShown::achievementId)
+        assertThat(received(connection, FightNotification.TrialShown.class))
+                .extracting(FightNotification.TrialShown::challengeId, FightNotification.TrialShown::achievementId)
                 .containsExactlyInAnyOrder(tuple(113, 7), tuple(91, 8));
 
         fights.winFight(player.id());
 
-        assertThat(received(connection, GameNotification.ChallengeResolved.class))
-                .extracting(GameNotification.ChallengeResolved::challengeId).contains(113, 91);
+        assertThat(received(connection, FightNotification.ChallengeResolved.class))
+                .extracting(FightNotification.ChallengeResolved::challengeId).contains(113, 91);
         assertThat(deeds).singleElement().isInstanceOfSatisfying(Deed.MonstersDefeated.class, victory -> {
             assertThat(victory.defeated()).containsExactly(Map.entry(31, 2));
             assertThat(victory.trials()).containsExactlyInAnyOrder(91, 113);

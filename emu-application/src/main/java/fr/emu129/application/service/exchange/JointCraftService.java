@@ -15,9 +15,10 @@ import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.exchange.JointCraftUseCase;
 import fr.emu129.application.port.in.exchange.WorkshopOpening;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.FightScheduler;
-import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
+import fr.emu129.application.port.out.JobNotification;
 import fr.emu129.application.port.out.JointCraftEvent;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -331,8 +332,8 @@ public final class JointCraftService implements JointCraftUseCase {
         craft.setIngredients(side, updated);
         cancelReadiness(craft);
         int quantity = updated.quantityOf(item.id());
-        room.notify(side, new GameNotification.TradeItemChanged(true, item, quantity));
-        room.notify(craft.partnerOf(side), new GameNotification.TradeItemChanged(false, item, quantity));
+        room.notify(side, new ExchangeNotification.TradeItemChanged(true, item, quantity));
+        room.notify(craft.partnerOf(side), new ExchangeNotification.TradeItemChanged(false, item, quantity));
     }
 
     /** Les cases de l'artisan sont communes ; un même modèle posé par les deux n'en prend qu'une. */
@@ -398,7 +399,7 @@ public final class JointCraftService implements JointCraftUseCase {
             craft.filter(found -> isRecipeOpen(found) && found.client().equals(characterId)).ifPresent(found -> {
                         found.setQuantity(Math.clamp(quantity, 1, ExchangeService.MAX_QUANTITY));
                         cancelReadiness(found);
-                        room.notifyBoth(found, new GameNotification.CraftQuantityChanged(found.quantity()));
+                        room.notifyBoth(found, new JobNotification.CraftQuantityChanged(found.quantity()));
                     });
             return craft.isPresent();
         }
@@ -422,7 +423,7 @@ public final class JointCraftService implements JointCraftUseCase {
         synchronized (exchanges) {
             Optional<JointCraft> craft = exchanges.activityOf(characterId, JointCraft.class);
             craft.filter(found -> found.loop() != null && found.bench().isEmpty())
-                    .ifPresent(found -> endLoop(found, GameNotification.CraftLoopEnd.INTERRUPTED));
+                    .ifPresent(found -> endLoop(found, JobNotification.CraftLoopEnd.INTERRUPTED));
             return craft.isPresent();
         }
     }
@@ -438,7 +439,7 @@ public final class JointCraftService implements JointCraftUseCase {
                 }
                 if (found.quantity() > 1) {
                     found.setLoop(new CraftLoop(found.quantity()));
-                    room.notifyBoth(found, new GameNotification.CraftLoopStarted(found.quantity()));
+                    room.notifyBoth(found, new JobNotification.CraftLoopStarted(found.quantity()));
                     workOnceMore(found);
                 } else {
                     workOnce(found);
@@ -450,7 +451,7 @@ public final class JointCraftService implements JointCraftUseCase {
 
     private void setReady(JointCraft craft, CharacterId side, boolean ready) {
         craft.setReady(side, ready);
-        room.notifyBoth(craft, new GameNotification.TradeReadinessChanged(side, ready));
+        room.notifyBoth(craft, new ExchangeNotification.TradeReadinessChanged(side, ready));
     }
 
     /** Toute modification annule les validations : chacun doit revoir ce qu'il donne. */
@@ -475,17 +476,17 @@ public final class JointCraftService implements JointCraftUseCase {
         CraftLoop loop = craft.loop();
         JointCraftRoom.Worked worked = work(craft);
         if (worked.outcome() instanceof Workshops.Outcome.MissingIngredients) {
-            endLoop(craft, GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
+            endLoop(craft, JobNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
             return;
         }
         room.report(craft, worked);
-        room.notifyBoth(craft, new GameNotification.CraftLoopProgressed(loop.next(), loop.total()));
+        room.notifyBoth(craft, new JobNotification.CraftLoopProgressed(loop.next(), loop.total()));
         if (worked.outcome() instanceof Workshops.Outcome.NoRecipe) {
-            endLoop(craft, GameNotification.CraftLoopEnd.NO_RECIPE);
+            endLoop(craft, JobNotification.CraftLoopEnd.NO_RECIPE);
         } else if (loop.isOver()) {
-            endLoop(craft, GameNotification.CraftLoopEnd.DONE);
+            endLoop(craft, JobNotification.CraftLoopEnd.DONE);
         } else if (!room.stillOwns(craft, craft.crafter()) || !room.stillOwns(craft, craft.client())) {
-            endLoop(craft, GameNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
+            endLoop(craft, JobNotification.CraftLoopEnd.OUT_OF_INGREDIENTS);
         } else {
             showIngredientsAgain(craft);
             scheduler.schedule(ExchangeService.CRAFT_INTERVAL, () -> {
@@ -503,17 +504,17 @@ public final class JointCraftService implements JointCraftUseCase {
         for (CharacterId side : List.of(craft.crafter(), craft.client())) {
             Inventory inventory = inventories.of(side);
             craft.ingredientsOf(side).items().forEach((id, quantity) -> inventory.find(id).ifPresent(item -> {
-                room.notify(side, new GameNotification.TradeItemChanged(true, item, quantity));
-                room.notify(craft.partnerOf(side), new GameNotification.TradeItemChanged(false, item, quantity));
+                room.notify(side, new ExchangeNotification.TradeItemChanged(true, item, quantity));
+                room.notify(craft.partnerOf(side), new ExchangeNotification.TradeItemChanged(false, item, quantity));
             }));
         }
     }
 
-    private void endLoop(JointCraft craft, GameNotification.CraftLoopEnd end) {
+    private void endLoop(JointCraft craft, JobNotification.CraftLoopEnd end) {
         craft.setLoop(null);
         craft.clear();
         cancelReadiness(craft);
-        room.notifyBoth(craft, new GameNotification.CraftLoopEnded(end));
+        room.notifyBoth(craft, new JobNotification.CraftLoopEnded(end));
     }
 
     /** La recette et son paiement ont lieu ensemble, ou pas du tout. */

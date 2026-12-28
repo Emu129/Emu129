@@ -3,7 +3,7 @@ package fr.emu129.application.service.item;
 import java.util.List;
 import java.util.Objects;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.EtherealWeapon;
@@ -28,7 +28,7 @@ public final class WeaponWear {
             inventories.apply(owner, inventory, List.of(worn));
             if (worn instanceof InventoryChange.Deleted) {
                 presence.find(owner).ifPresent(player ->
-                        player.connection().notify(new GameNotification.WeaponVanished()));
+                        player.connection().notify(new ItemNotification.WeaponVanished()));
             }
         });
     }

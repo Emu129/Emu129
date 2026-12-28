@@ -21,7 +21,7 @@ import fr.emu129.application.port.in.exchange.AuctionUseCase;
 import fr.emu129.application.port.out.AuctionEvent;
 import fr.emu129.application.port.out.AuctionHouseRepository;
 import fr.emu129.application.port.out.AuctionRepository;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -344,7 +344,7 @@ public final class AuctionService implements AuctionUseCase {
     }
 
     private static void send(OnlinePlayer player, AuctionEvent event) {
-        player.connection().notify(new GameNotification.AuctionChanged(event));
+        player.connection().notify(new ExchangeNotification.AuctionChanged(event));
     }
 
     /** Regroupe les lots d'un modèle par exemplaires identiques, avec le meilleur prix de chaque taille. */

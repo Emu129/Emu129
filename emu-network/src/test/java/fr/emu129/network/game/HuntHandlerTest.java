@@ -7,7 +7,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.CharacterId;
@@ -22,7 +22,7 @@ class HuntHandlerTest {
     private static final CharacterId ID = new CharacterId(7);
 
     private static String status(HuntSearchStatus before, HuntSearchStatus after, Optional<Hunt.Outcome> last) {
-        return HuntHandler.toStatus(new GameNotification.HuntSearchChanged(before, after, last)).encode();
+        return HuntHandler.toStatus(new AllegianceNotification.HuntSearchChanged(before, after, last)).encode();
     }
 
     @Test
@@ -50,9 +50,9 @@ class HuntHandlerTest {
 
     @Test
     void theClientKnowsWhomToHunt() {
-        assertThat(HuntHandler.toTarget(new GameNotification.HuntTargetChanged(Optional.of(ID))).encode())
+        assertThat(HuntHandler.toTarget(new AllegianceNotification.HuntTargetChanged(Optional.of(ID))).encode())
                 .isEqualTo("GIhI7");
-        assertThat(HuntHandler.toTarget(new GameNotification.HuntTargetChanged(Optional.empty())).encode())
+        assertThat(HuntHandler.toTarget(new AllegianceNotification.HuntTargetChanged(Optional.empty())).encode())
                 .isEqualTo("GIhI");
     }
 

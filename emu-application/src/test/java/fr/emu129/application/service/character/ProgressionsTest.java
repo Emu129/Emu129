@@ -16,7 +16,9 @@ import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
@@ -83,8 +85,8 @@ class ProgressionsTest {
         assertThat(richer.level().value()).isEqualTo(1);
         assertThat(saved(player).progress().experience()).isEqualTo(500);
         assertThat(presence.find(player.id()).orElseThrow().character().progress().experience()).isEqualTo(500);
-        assertThat(received(GameNotification.PodsChanged.class)).hasSize(1);
-        assertThat(received(GameNotification.LevelChanged.class)).isEmpty();
+        assertThat(received(ItemNotification.PodsChanged.class)).hasSize(1);
+        assertThat(received(CharacterNotification.LevelChanged.class)).isEmpty();
     }
 
     @Test
@@ -93,8 +95,8 @@ class ProgressionsTest {
                 .orElseThrow();
 
         assertThat(raised.level().value()).isEqualTo(3);
-        assertThat(received(GameNotification.LevelChanged.class))
-                .containsExactly(new GameNotification.LevelChanged(3));
+        assertThat(received(CharacterNotification.LevelChanged.class))
+                .containsExactly(new CharacterNotification.LevelChanged(3));
         assertThat(saved(player).level().value()).isEqualTo(3);
     }
 
@@ -130,11 +132,11 @@ class ProgressionsTest {
 
         assertThat(spellbooks.load(player.id()).find(FixedBreeds.PRESSION).orElseThrow().level()).isEqualTo(1);
         assertThat(saved(player).progress().spellPoints()).as("1 + 2 + 3 points").isEqualTo(6);
-        assertThat(received(GameNotification.SpellLevelForgotten.class))
-                .containsExactly(new GameNotification.SpellLevelForgotten(4, 6));
-        assertThat(received(GameNotification.SpellsChanged.class))
-                .containsExactly(new GameNotification.SpellsChanged(spellbooks.load(player.id())));
-        assertThat(received(GameNotification.PodsChanged.class)).as("the sheet follows").hasSize(1);
+        assertThat(received(CharacterNotification.SpellLevelForgotten.class))
+                .containsExactly(new CharacterNotification.SpellLevelForgotten(4, 6));
+        assertThat(received(CharacterNotification.SpellsChanged.class))
+                .containsExactly(new CharacterNotification.SpellsChanged(spellbooks.load(player.id())));
+        assertThat(received(ItemNotification.PodsChanged.class)).as("the sheet follows").hasSize(1);
     }
 
     @Test
@@ -158,16 +160,16 @@ class ProgressionsTest {
 
         assertThat(reset.progress().spellPoints()).isEqualTo(9);
         assertThat(spellbooks.load(player.id()).find(FixedBreeds.PRESSION).orElseThrow().level()).isEqualTo(1);
-        assertThat(received(GameNotification.SpellsChanged.class))
-                .containsExactly(new GameNotification.SpellsChanged(spellbooks.load(player.id())));
-        assertThat(received(GameNotification.PodsChanged.class)).hasSize(1);
+        assertThat(received(CharacterNotification.SpellsChanged.class))
+                .containsExactly(new CharacterNotification.SpellsChanged(spellbooks.load(player.id())));
+        assertThat(received(ItemNotification.PodsChanged.class)).hasSize(1);
         assertThat(progressions.resetSpells(NOBODY)).isEmpty();
     }
 
     @Test
     void resettingCharacteristicsShowsTheSheet() {
         assertThat(progressions.resetCharacteristics(player.id())).isPresent();
-        assertThat(received(GameNotification.PodsChanged.class)).hasSize(1);
+        assertThat(received(ItemNotification.PodsChanged.class)).hasSize(1);
         assertThat(progressions.resetCharacteristics(NOBODY)).isEmpty();
     }
 

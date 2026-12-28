@@ -6,7 +6,7 @@ import java.util.Optional;
 
 import fr.emu129.application.port.in.world.ReadDocumentUseCase;
 import fr.emu129.application.port.out.DocumentRepository;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -36,7 +36,7 @@ public final class ReadDocumentService implements ReadDocumentUseCase {
         Optional<ReadableDocument> document = reader
                 .map(player -> documents.findOnMap(player.mapId()).get(cellId))
                 .filter(found -> isClose(reader.orElseThrow(), cellId));
-        document.ifPresent(found -> reader.orElseThrow().connection().notify(new GameNotification.DocumentOpened(found)));
+        document.ifPresent(found -> reader.orElseThrow().connection().notify(new MapNotification.DocumentOpened(found)));
         return document.isPresent();
     }
 

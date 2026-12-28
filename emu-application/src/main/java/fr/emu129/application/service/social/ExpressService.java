@@ -7,7 +7,9 @@ import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 
 import fr.emu129.application.port.in.social.ExpressUseCase;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Lives;
@@ -62,7 +64,7 @@ public final class ExpressService implements ExpressUseCase {
         } else {
             lives.stand(characterId);
         }
-        tellMap(player.get(), new GameNotification.EmotePlayed(characterId, played));
+        tellMap(player.get(), new ChatNotification.EmotePlayed(characterId, played));
         return true;
     }
 
@@ -72,7 +74,7 @@ public final class ExpressService implements ExpressUseCase {
             return;
         }
         presence.find(characterId).ifPresent(player ->
-                tellMap(player, new GameNotification.SmileyShown(characterId, smileyId)));
+                tellMap(player, new ChatNotification.SmileyShown(characterId, smileyId)));
     }
 
     @Override
@@ -83,7 +85,7 @@ public final class ExpressService implements ExpressUseCase {
             return;
         }
         presence.place(player.get().standingAt(player.get().character().position(), orientation.get()));
-        tellMap(player.get(), new GameNotification.DirectionChanged(characterId, orientation.get()));
+        tellMap(player.get(), new MapNotification.DirectionChanged(characterId, orientation.get()));
     }
 
     private void tellMap(OnlinePlayer player, GameNotification notification) {

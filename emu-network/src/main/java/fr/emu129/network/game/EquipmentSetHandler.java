@@ -11,7 +11,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.EquipmentSet;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.ItemResponse;
 import fr.emu129.protocol.outgoing.ItemView;
 
 /** « Équipement rapide » : les ensembles du personnage, dans l'inventaire du client. */
@@ -54,7 +54,7 @@ final class EquipmentSetHandler {
     void equip(int number) {
         switch (sets.equip(characterId, number)) {
             case ManageEquipmentSetsUseCase.Result.Equipped equipped ->
-                    sink.send(new InGameResponse.EquipmentSetEquipped(number, equipped.missingTemplates()));
+                    sink.send(new ItemResponse.EquipmentSetEquipped(number, equipped.missingTemplates()));
             case ManageEquipmentSetsUseCase.Result.Refused refused -> {
                 LOGGER.debug("Equipment set {} not equipped: {}", number, refused.reason());
                 send(number);
@@ -64,12 +64,12 @@ final class EquipmentSetHandler {
 
     private void send(int number) {
         sink.send(sets.sets(characterId).stream().filter(set -> set.number() == number).findFirst()
-                .<InGameResponse>map(EquipmentSetHandler::toContent)
-                .orElseGet(() -> new InGameResponse.EquipmentSetEmpty(number)));
+                .<ItemResponse>map(EquipmentSetHandler::toContent)
+                .orElseGet(() -> new ItemResponse.EquipmentSetEmpty(number)));
     }
 
-    private static InGameResponse.EquipmentSetContent toContent(EquipmentSet set) {
-        return new InGameResponse.EquipmentSetContent(set.number(), set.icon(), set.name(), set.pieces().stream()
+    private static ItemResponse.EquipmentSetContent toContent(EquipmentSet set) {
+        return new ItemResponse.EquipmentSetContent(set.number(), set.icon(), set.name(), set.pieces().stream()
                 .map(piece -> new ItemView(piece.itemId().value(), piece.templateId(), 1, piece.slot().position(),
                         InGameMapper.toEffects(piece.effects())))
                 .toList());

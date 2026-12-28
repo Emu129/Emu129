@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.game.MapPopulations;
@@ -51,8 +52,8 @@ public final class VillageGuards {
         Stream<GameNotification> gone = Stream.concat(
                         repopulation.previous().monsterGroups().stream().map(MonsterGroup::actorId),
                         repopulation.previous().npcs().stream().map(Npc::actorId))
-                .map(GameNotification.InhabitantRemoved::new);
-        Stream.concat(gone, Stream.of(new GameNotification.InhabitantsAppeared(repopulation.current().npcs(),
+                .map(MapNotification.InhabitantRemoved::new);
+        Stream.concat(gone, Stream.of(new MapNotification.InhabitantsAppeared(repopulation.current().npcs(),
                 repopulation.current().monsterGroups()))).forEach(notification -> presence.playersOn(map.id())
                 .forEach(player -> player.connection().notify(notification)));
     }

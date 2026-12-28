@@ -9,6 +9,7 @@ import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.world.WanderMonstersUseCase;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -85,7 +86,7 @@ public final class WanderMonstersService implements WanderMonstersUseCase {
             blocked.add(path.get().destination());
             populations.moveGroup(map.id(), group.actorId(), path.get().destination(),
                     path.get().finalOrientation());
-            GameNotification notification = new GameNotification.MonsterGroupMoving(group.actorId(), path.get());
+            GameNotification notification = new MapNotification.MonsterGroupMoving(group.actorId(), path.get());
             watchers.forEach(watcher -> watcher.connection().notify(notification));
             moved++;
         }

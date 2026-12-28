@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-import fr.emu129.application.port.out.GameNotification.HonourResult;
+import fr.emu129.application.port.out.FightNotification.HonourResult;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;

@@ -12,10 +12,11 @@ import fr.emu129.domain.exchange.CraftPayment;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.incoming.GameRequest;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.ExchangeResponse;
 import fr.emu129.protocol.outgoing.ItemView;
-import fr.emu129.protocol.outgoing.JointCraftResponse;
 import fr.emu129.protocol.outgoing.JointCraftResponse.Role;
+import fr.emu129.protocol.outgoing.JointCraftResponse;
+import fr.emu129.protocol.outgoing.MapResponse;
 import fr.emu129.protocol.outgoing.ServerMessage;
 
 /** Les messages du travail à deux dans un atelier, pour le personnage en jeu. */
@@ -58,7 +59,7 @@ final class JointCraftHandler {
     void showCrafters(int jobId) {
         crafts.showCrafters(characterId, jobId);
         // Une liste vide n'envoie rien d'autre : sans réponse, le client garde son sablier.
-        sink.send(new InGameResponse.Acknowledged());
+        sink.send(new MapResponse.Acknowledged());
     }
 
     /** ER12 : l'artisan invite un client ; ER13 : un client sollicite un artisan. */
@@ -77,7 +78,7 @@ final class JointCraftHandler {
     }
 
     private void refuse(char reason) {
-        sink.send(new InGameResponse.ExchangeRequestRefused(reason));
+        sink.send(new ExchangeResponse.ExchangeRequestRefused(reason));
     }
 
     boolean accept() {

@@ -17,7 +17,7 @@ import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Energies;
@@ -136,7 +136,7 @@ class SpiritsTest {
         int restored = Math.max(1, maxLife * 10 / 100);
         assertThat(restored).isBetween(1, 19);
         assertThat(lives.current(online(wounded).character()).lifeLost()).isEqualTo(20 - restored);
-        assertThat(connection.received()).contains(new GameNotification.LifeRestored(restored));
+        assertThat(connection.received()).contains(new CharacterNotification.LifeRestored(restored));
     }
 
     @Test
@@ -150,7 +150,7 @@ class SpiritsTest {
 
         spirits.apply(online(wounded), new UseAction.HealAllies(1));
 
-        assertThat(connection.received()).contains(new GameNotification.LifeRestored(1));
+        assertThat(connection.received()).contains(new CharacterNotification.LifeRestored(1));
         assertThat(lives.current(online(wounded).character()).lifeLost()).isEqualTo(4);
     }
 

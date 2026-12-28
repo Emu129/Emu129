@@ -6,10 +6,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-import fr.emu129.application.port.out.ConquestEvent;
+import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.ConquestEvent.DefenceShown;
 import fr.emu129.application.port.out.ConquestEvent.DefenceState;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ConquestEvent;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.siege.SiegeBattles.Defender;
 import fr.emu129.application.service.siege.SiegeBattles.SiegeReport;
@@ -83,6 +83,6 @@ final class PrismDefences {
 
     private void show(CharacterId watcher, ConquestEvent event) {
         presence.find(watcher).ifPresent(player ->
-                player.connection().notify(new GameNotification.ConquestChanged(event)));
+                player.connection().notify(new AllegianceNotification.ConquestChanged(event)));
     }
 }

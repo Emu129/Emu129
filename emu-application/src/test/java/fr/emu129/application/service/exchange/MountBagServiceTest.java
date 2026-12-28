@@ -24,6 +24,8 @@ import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ExchangeNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.service.character.Lives;
@@ -111,7 +113,7 @@ class MountBagServiceTest {
     }
 
     private static GameNotification notice(MountNotice notice) {
-        return new GameNotification.MountChanged(notice);
+        return new CharacterNotification.MountChanged(notice);
     }
 
     @Test
@@ -139,7 +141,7 @@ class MountBagServiceTest {
         assertThat(bagOfRider()).isEmpty();
         Item carried = repository.load(mount.id()).items().getFirst();
         assertThat(carried.effects()).containsExactly(ItemEffect.fixed(125, 17));
-        assertThat(connection.received()).contains(new GameNotification.BankItemChanged(carried),
+        assertThat(connection.received()).contains(new ExchangeNotification.BankItemChanged(carried),
                 notice(new MountNotice.LoadChanged(5, 515)));
 
         bags.withdraw(rider.id(), carried.id().value(), 3);
@@ -147,7 +149,7 @@ class MountBagServiceTest {
         assertThat(carriedBy(mount)).isEmpty();
         assertThat(inventoryRepository.load(rider.id()).items()).singleElement()
                 .extracting(Item::effects).isEqualTo(List.of(ItemEffect.fixed(125, 17)));
-        assertThat(connection.received()).contains(new GameNotification.BankItemRemoved(carried.id()),
+        assertThat(connection.received()).contains(new ExchangeNotification.BankItemRemoved(carried.id()),
                 notice(new MountNotice.LoadChanged(0, 515)));
     }
 

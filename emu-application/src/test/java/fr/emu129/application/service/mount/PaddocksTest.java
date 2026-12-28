@@ -34,6 +34,7 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.mount.MountUseCase.MoveResult;
 import fr.emu129.application.port.in.mount.MountUseCase.ParkOpening;
 import fr.emu129.application.port.in.mount.MountUseCase.RideResult;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
@@ -178,7 +179,7 @@ class PaddocksTest {
     }
 
     private static GameNotification notice(MountNotice notice) {
-        return new GameNotification.MountChanged(notice);
+        return new CharacterNotification.MountChanged(notice);
     }
 
     private static GameNotification told(MountMessage message) {
@@ -195,7 +196,7 @@ class PaddocksTest {
         Mount parked = reload(mount);
         assertThat(parked.isParkedIn(PARK_MAP)).isTrue();
         assertThat(visitorConnection.received()).singleElement().isInstanceOfSatisfying(
-                GameNotification.MountChanged.class, changed -> assertThat(changed.notice())
+                CharacterNotification.MountChanged.class, changed -> assertThat(changed.notice())
                         .isInstanceOfSatisfying(MountNotice.ParkedMountShown.class, shown -> {
                             assertThat(shown.mount().cellId()).isEqualTo(SPAWN);
                             assertThat(shown.mount().ownerName()).isEqualTo("Eleveur");
@@ -241,7 +242,7 @@ class PaddocksTest {
         mounts.callParkedMount(breeder.id(), 10);
 
         assertThat(visitorConnection.received()).hasSize(2);
-        assertThat(visitorConnection.received().getFirst()).isInstanceOfSatisfying(GameNotification.MountChanged.class,
+        assertThat(visitorConnection.received().getFirst()).isInstanceOfSatisfying(CharacterNotification.MountChanged.class,
                 changed -> assertThat(changed.notice()).isInstanceOfSatisfying(MountNotice.ParkedMountMoving.class,
                         moving -> assertThat(moving.path().destination()).isEqualTo(SPAWN + 15)));
         assertThat(visitorConnection.received().getLast())
@@ -256,7 +257,7 @@ class PaddocksTest {
         clear();
         mounts.callParkedMount(breeder.id(), 2);
         assertThat(visitorConnection.received().getFirst()).as("already in front of it: it only turns")
-                .isInstanceOfSatisfying(GameNotification.MountChanged.class, changed -> assertThat(changed.notice())
+                .isInstanceOfSatisfying(CharacterNotification.MountChanged.class, changed -> assertThat(changed.notice())
                         .isInstanceOf(MountNotice.ParkedMountTurned.class));
         assertThat(reload(mount).gauges().serenity()).isEqualTo(-34);
 
@@ -479,7 +480,7 @@ class PaddocksTest {
 
         assertThat(mountRepository.findStabled(breeder.id(), PARK_MAP)).hasSizeBetween(2, 4);
         assertThat(breederConnection.received()).anyMatch(notification ->
-                notification instanceof GameNotification.MountChanged(MountNotice.Told(MountMessage message, var _))
+                notification instanceof CharacterNotification.MountChanged(MountNotice.Told(MountMessage message, var _))
                         && (message == MountMessage.ONE_BIRTH || message == MountMessage.SEVERAL_BIRTHS));
     }
 

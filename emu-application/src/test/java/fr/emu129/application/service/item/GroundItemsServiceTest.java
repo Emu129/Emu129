@@ -19,9 +19,9 @@ import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
-import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.in.item.InventoryResult.Reason;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.in.item.InventoryResult;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.domain.account.AccountId;
@@ -111,7 +111,7 @@ class GroundItemsServiceTest {
         assertThat(bagOf(owner)).singleElement().extracting(Item::quantity).isEqualTo(2);
         GroundItem lying = ground.itemsAround(other.id()).getFirst();
         assertThat(lying.cellId()).isNotEqualTo(START);
-        assertThat(passerBy.received()).contains(new GameNotification.GroundItemsShown(List.of(lying)));
+        assertThat(passerBy.received()).contains(new MapNotification.GroundItemsShown(List.of(lying)));
 
         standOn(other, lying.cellId());
         standOn(owner, lying.cellId());
@@ -123,7 +123,7 @@ class GroundItemsServiceTest {
             assertThat(item.effects()).containsExactly(ItemEffect.fixed(110, 7));
         });
         assertThat(bagOf(owner)).singleElement().extracting(Item::quantity).isEqualTo(2);
-        assertThat(thrower.received()).contains(new GameNotification.GroundItemGone(lying.cellId()));
+        assertThat(thrower.received()).contains(new MapNotification.GroundItemGone(lying.cellId()));
 
         ground.drop(owner.id(), bread, 1);
         timers.runNext();

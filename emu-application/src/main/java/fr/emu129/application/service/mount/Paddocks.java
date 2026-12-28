@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.random.RandomGenerator;
 
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.LaidObjectRepository;
@@ -223,7 +224,7 @@ public final class Paddocks {
             release(male);
             mounts.delete(male.id());
             presence.find(male.owner()).ifPresent(owner -> owner.connection().notify(
-                    new GameNotification.MountChanged(new MountNotice.Told(MountMessage.WILD_MALE_FLED,
+                    new CharacterNotification.MountChanged(new MountNotice.Told(MountMessage.WILD_MALE_FLED,
                             " " + male.name(), placeOf(park)))));
         } else {
             mounts.update(male.havingMated());
@@ -316,7 +317,7 @@ public final class Paddocks {
     }
 
     private void tellMap(int mapId, MountNotice notice) {
-        GameNotification notification = new GameNotification.MountChanged(notice);
+        GameNotification notification = new CharacterNotification.MountChanged(notice);
         presence.playersOn(mapId).forEach(player -> player.connection().notify(notification));
     }
 

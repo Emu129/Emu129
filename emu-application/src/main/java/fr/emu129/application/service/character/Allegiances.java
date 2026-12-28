@@ -11,9 +11,11 @@ import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 import fr.emu129.application.port.in.character.ShowWingsUseCase;
+import fr.emu129.application.port.out.AllegianceNotification.AllegianceChanged.Event;
+import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.GameNotification;
-import fr.emu129.application.port.out.GameNotification.AllegianceChanged.Event;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.alignment.Alignment;
@@ -153,11 +155,11 @@ public final class Allegiances implements ShowWingsUseCase {
             OnlinePlayer updated = player.withCharacter(player.character().withAllegiance(after));
             presence.place(updated);
             if (before.specialization() != after.specialization()) {
-                updated.connection().notify(new GameNotification.SpecializationChanged(after.specialization()));
+                updated.connection().notify(new AllegianceNotification.SpecializationChanged(after.specialization()));
             }
             progressions.showSheet(id);
             if (looksDifferent(before, after) && !updated.fighting()) {
-                GameNotification redrawn = new GameNotification.AppearanceChanged(updated.toActor());
+                GameNotification redrawn = new MapNotification.AppearanceChanged(updated.toActor());
                 presence.playersOn(updated.mapId()).forEach(other -> other.connection().notify(redrawn));
             }
         });
@@ -178,6 +180,6 @@ public final class Allegiances implements ShowWingsUseCase {
 
     private void tell(CharacterId id, Event event, Integer... values) {
         presence.find(id).ifPresent(player -> player.connection()
-                .notify(new GameNotification.AllegianceChanged(event, List.of(values))));
+                .notify(new AllegianceNotification.AllegianceChanged(event, List.of(values))));
     }
 }

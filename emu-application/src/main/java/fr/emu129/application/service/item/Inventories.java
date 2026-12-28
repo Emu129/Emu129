@@ -11,10 +11,13 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 import fr.emu129.application.port.out.CharacterJobRepository;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.InventoryRepository;
+import fr.emu129.application.port.out.ItemNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -35,8 +38,8 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.SpellBoost;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.Stats;
-import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.item.WornItemSet;
+import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.mount.Mount;
 
 /**
@@ -106,7 +109,7 @@ public final class Inventories {
 
     /** Montre sa fiche au joueur, et prévient ceux qui la suivent. */
     public void tellSheet(OnlinePlayer player, CharacterSheet sheet) {
-        player.connection().notify(new GameNotification.CharacteristicsChanged(sheet));
+        player.connection().notify(new CharacterNotification.CharacteristicsChanged(sheet));
         sheetListeners.forEach(listener -> listener.accept(player.character().id()));
     }
 
@@ -145,7 +148,7 @@ public final class Inventories {
             Inventory inventory = of(owner);
             CharacterSheet sheet = sheetOf(player.character(), inventory);
             tellSheet(player, sheet);
-            player.connection().notify(new GameNotification.PodsChanged(inventory.usedPods(),
+            player.connection().notify(new ItemNotification.PodsChanged(inventory.usedPods(),
                     sheet.characteristics().maxPods()));
         });
     }
@@ -169,7 +172,7 @@ public final class Inventories {
                 : inventory.find(new ItemId(itemId)).filter(item -> !item.isEquipped());
         if (carried.filter(Item::isFavorite).isPresent()) {
             presence.find(owner).ifPresent(player -> player.connection()
-                    .notify(new GameNotification.FavoriteItemKept()));
+                    .notify(new ItemNotification.FavoriteItemKept()));
         }
         return carried.filter(Item::canLeaveBag);
     }
@@ -179,7 +182,7 @@ public final class Inventories {
         Inventory inventory = of(owner);
         apply(owner, inventory, inventory.add(template, quantity, effects));
         presence.find(owner).ifPresent(player -> player.connection()
-                .notify(new GameNotification.ItemsReceived(template.id(), quantity)));
+                .notify(new ItemNotification.ItemsReceived(template.id(), quantity)));
     }
 
     /** Prend au personnage des objets de son sac, autant qu'il en a, et le lui dit. */
@@ -198,7 +201,7 @@ public final class Inventories {
         }
         int given = quantity - left;
         presence.find(owner).ifPresent(player -> player.connection()
-                .notify(new GameNotification.ItemsGiven(templateId, given)));
+                .notify(new ItemNotification.ItemsGiven(templateId, given)));
     }
 
     /** Prend ces exemplaires au personnage, et le lui dit. */
@@ -209,7 +212,7 @@ public final class Inventories {
             if (item.isPresent()) {
                 inventory = apply(owner, inventory, inventory.remove(entry.getKey(), entry.getValue()).orElseThrow());
                 presence.find(owner).ifPresent(player -> player.connection().notify(
-                        new GameNotification.ItemsGiven(item.get().template().id(), entry.getValue())));
+                        new ItemNotification.ItemsGiven(item.get().template().id(), entry.getValue())));
             }
         }
     }
@@ -219,7 +222,7 @@ public final class Inventories {
         kamasOf(owner).ifPresent(kamas -> {
             setKamas(owner, kamas.plus(amount));
             presence.find(owner).ifPresent(online -> online.connection()
-                    .notify(new GameNotification.KamasReceived(amount)));
+                    .notify(new ItemNotification.KamasReceived(amount)));
         });
     }
 
@@ -235,7 +238,7 @@ public final class Inventories {
         presence.find(owner).ifPresent(online -> {
             PlayerCharacter updated = online.character().withKamas(kamas);
             presence.place(online.withCharacter(updated));
-            online.connection().notify(new GameNotification.CharacteristicsChanged(sheetOf(updated, of(owner))));
+            online.connection().notify(new CharacterNotification.CharacteristicsChanged(sheetOf(updated, of(owner))));
         });
     }
 
@@ -254,22 +257,22 @@ public final class Inventories {
         for (InventoryChange change : changes) {
             notifications.add(switch (change) {
                 case InventoryChange.Created created -> shown(
-                        new GameNotification.ItemAdded(inventories.add(owner, created.draft())));
+                        new ItemNotification.ItemAdded(inventories.add(owner, created.draft())));
                 case InventoryChange.QuantityChanged changed -> {
                     inventories.updateQuantity(changed.itemId(), changed.quantity());
-                    yield shown(new GameNotification.ItemQuantityChanged(changed.itemId(), changed.quantity()));
+                    yield shown(new ItemNotification.ItemQuantityChanged(changed.itemId(), changed.quantity()));
                 }
                 case InventoryChange.Moved moved -> {
                     inventories.move(moved.itemId(), moved.slot());
-                    yield shown(new GameNotification.ItemMoved(moved.itemId(), moved.slot()));
+                    yield shown(new ItemNotification.ItemMoved(moved.itemId(), moved.slot()));
                 }
                 case InventoryChange.EffectsChanged changed -> {
                     inventories.updateEffects(changed.itemId(), changed.effects());
-                    yield inventory -> inventory.find(changed.itemId()).map(GameNotification.ItemChanged::new);
+                    yield inventory -> inventory.find(changed.itemId()).map(ItemNotification.ItemChanged::new);
                 }
                 case InventoryChange.Deleted deleted -> {
                     inventories.delete(deleted.itemId());
-                    yield shown(new GameNotification.ItemRemoved(deleted.itemId()));
+                    yield shown(new ItemNotification.ItemRemoved(deleted.itemId()));
                 }
             });
         }
@@ -297,7 +300,7 @@ public final class Inventories {
         if (!before.equipmentStats().equals(after.equipmentStats())) {
             tellSheet(player, sheet);
         }
-        player.connection().notify(new GameNotification.PodsChanged(after.usedPods(),
+        player.connection().notify(new ItemNotification.PodsChanged(after.usedPods(),
                 sheet.characteristics().maxPods()));
         if (!weaponOf(before).equals(weaponOf(after))) {
             weaponListeners.forEach(listener -> listener.accept(player.character().id()));
@@ -312,8 +315,8 @@ public final class Inventories {
         if (followerChanged && player.fighting()) {
             return;
         }
-        GameNotification look = followerChanged ? new GameNotification.PlayerRedrawn(player.toActor())
-                : new GameNotification.AccessoriesChanged(player.character().id(), player.accessories());
+        GameNotification look = followerChanged ? new MapNotification.PlayerRedrawn(player.toActor())
+                : new MapNotification.AccessoriesChanged(player.character().id(), player.accessories());
         presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(look));
     }
 
@@ -325,11 +328,11 @@ public final class Inventories {
     private static void showSpellBoosts(OnlinePlayer player, Inventory before, Inventory after) {
         List<SpellBoost> now = after.spellBoosts();
         now.stream().filter(boost -> !before.spellBoosts().contains(boost))
-                .forEach(boost -> player.connection().notify(new GameNotification.SpellBoosted(boost)));
+                .forEach(boost -> player.connection().notify(new ItemNotification.SpellBoosted(boost)));
         before.spellBoosts().stream()
                 .filter(old -> now.stream().noneMatch(boost -> boost.effectId() == old.effectId()
                         && boost.spellId() == old.spellId()))
-                .forEach(old -> player.connection().notify(new GameNotification.SpellBoosted(
+                .forEach(old -> player.connection().notify(new ItemNotification.SpellBoosted(
                         new SpellBoost(old.effectId(), old.spellId(), 0))));
     }
 
@@ -339,10 +342,10 @@ public final class Inventories {
         before.wornItemSets().forEach(worn -> previous.put(worn.set().id(), worn));
         for (WornItemSet worn : after.wornItemSets()) {
             if (!worn.equals(previous.remove(worn.set().id()))) {
-                player.connection().notify(GameNotification.ItemSetChanged.of(worn));
+                player.connection().notify(ItemNotification.ItemSetChanged.of(worn));
             }
         }
         previous.keySet().stream().sorted()
-                .forEach(setId -> player.connection().notify(GameNotification.ItemSetChanged.removed(setId)));
+                .forEach(setId -> player.connection().notify(ItemNotification.ItemSetChanged.removed(setId)));
     }
 }

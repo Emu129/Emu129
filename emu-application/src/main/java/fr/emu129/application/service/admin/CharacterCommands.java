@@ -9,8 +9,8 @@ import java.util.Objects;
 import java.util.Optional;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CombatDataRepository;
-import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Progressions;
@@ -154,10 +154,10 @@ public final class CharacterCommands implements ConsoleCommands {
         Spellbook taught = spellbooks.load(character.id()).teach(spell.get().id(), grade);
         spellbooks.save(character.id(), taught);
         presence.find(character.id()).ifPresent(player -> {
-            player.connection().notify(new GameNotification.SpellsChanged(
+            player.connection().notify(new CharacterNotification.SpellsChanged(
                     spellbooks.shown(character.id(), taught)));
             if (!known) {
-                player.connection().notify(new GameNotification.SpellLearned(spell.get().id()));
+                player.connection().notify(new CharacterNotification.SpellLearned(spell.get().id()));
             }
         });
         return success(character.name().value() + " connaît " + spell.get().name() + " (" + spell.get().id()

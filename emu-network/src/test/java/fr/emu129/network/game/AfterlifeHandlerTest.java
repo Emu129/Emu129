@@ -8,7 +8,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.port.in.character.AfterlifeUseCase;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.world.GameMap;
@@ -73,12 +73,12 @@ class AfterlifeHandlerTest {
     @Test
     void thePlayerIsToldAboutHisEnergy() {
         SessionPlayerConnection connection = new SessionPlayerConnection(sink, () -> { });
-        connection.notify(new GameNotification.EnergyLost(300));
-        connection.notify(new GameNotification.EnergyLow(900));
-        connection.notify(new GameNotification.EnergyRestored(150));
-        connection.notify(new GameNotification.TombForbidden());
-        connection.notify(new GameNotification.LifeStateChanged(LifeState.GHOST));
-        connection.notify(new GameNotification.LifeStateChanged(LifeState.ALIVE));
+        connection.notify(new CharacterNotification.EnergyLost(300));
+        connection.notify(new CharacterNotification.EnergyLow(900));
+        connection.notify(new CharacterNotification.EnergyRestored(150));
+        connection.notify(new CharacterNotification.TombForbidden());
+        connection.notify(new CharacterNotification.LifeStateChanged(LifeState.GHOST));
+        connection.notify(new CharacterNotification.LifeStateChanged(LifeState.ALIVE));
         assertThat(sink.sent()).containsExactly("Im034;300", "TT13", "M111|900|", "Im07;150", "Im1142", "AR6zr",
                 "M115||", "TT14", "AR6bk", "Im033");
     }

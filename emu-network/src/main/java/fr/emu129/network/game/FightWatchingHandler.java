@@ -5,15 +5,16 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 
-import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.application.port.in.fight.WatchFightUseCase.FightSummary;
 import fr.emu129.application.port.in.fight.WatchFightUseCase.Member;
 import fr.emu129.application.port.in.fight.WatchFightUseCase.TeamSummary;
 import fr.emu129.application.port.in.fight.WatchFightUseCase.WatchResult;
+import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.network.transport.MessageSink;
 import fr.emu129.protocol.outgoing.ChatResponse;
-import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.FightFlagResponse;
+import fr.emu129.protocol.outgoing.MapResponse;
 
 /** Demandes d'un joueur qui veut regarder les combats de sa carte. */
 final class FightWatchingHandler {
@@ -43,7 +44,7 @@ final class FightWatchingHandler {
         if (result == WatchResult.WATCHING) {
             return;
         }
-        sink.send(new InGameResponse.ActionRefused());
+        sink.send(new MapResponse.ActionRefused());
         sink.send(result == WatchResult.ELSEWHERE
                 ? new ChatResponse.ServerNotice("Ce combat se déroule sur une autre carte : rejoins-la pour le regarder.",
                         InGameHandler.COMMAND_COLOR)
@@ -51,27 +52,27 @@ final class FightWatchingHandler {
     }
 
     void list() {
-        sink.send(new InGameResponse.FightList(fights.fightsAround(characterId).stream()
+        sink.send(new FightFlagResponse.FightList(fights.fightsAround(characterId).stream()
                 .map(FightWatchingHandler::toEntry).toList()));
     }
 
     void describe(int fightId) {
-        fights.membersOf(characterId, fightId).ifPresent(members -> sink.send(new InGameResponse.FightDetails(fightId,
+        fights.membersOf(characterId, fightId).ifPresent(members -> sink.send(new FightFlagResponse.FightDetails(fightId,
                 toMembers(members.challengers()), toMembers(members.defenders()))));
     }
 
-    private static InGameResponse.FightList.Entry toEntry(FightSummary fight) {
-        return new InGameResponse.FightList.Entry(fight.fightId(),
+    private static FightFlagResponse.FightList.Entry toEntry(FightSummary fight) {
+        return new FightFlagResponse.FightList.Entry(fight.fightId(),
                 fight.startedAt().map(FightWatchingHandler::clientMillis).orElse(-1L), toTeam(fight.challengers()),
                 toTeam(fight.defenders()));
     }
 
-    private static InGameResponse.FightList.Team toTeam(TeamSummary team) {
-        return new InGameResponse.FightList.Team(team.monsters(), team.size());
+    private static FightFlagResponse.FightList.Team toTeam(TeamSummary team) {
+        return new FightFlagResponse.FightList.Team(team.monsters(), team.size());
     }
 
-    private static List<InGameResponse.FightDetails.Member> toMembers(List<Member> members) {
-        return members.stream().map(member -> new InGameResponse.FightDetails.Member(
+    private static List<FightFlagResponse.FightDetails.Member> toMembers(List<Member> members) {
+        return members.stream().map(member -> new FightFlagResponse.FightDetails.Member(
                 member.monsterId().isPresent() ? String.valueOf(member.monsterId().getAsInt()) : member.name(),
                 member.level())).toList();
     }

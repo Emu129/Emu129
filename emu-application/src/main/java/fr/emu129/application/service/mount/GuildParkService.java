@@ -8,7 +8,8 @@ import java.util.Optional;
 
 import fr.emu129.application.port.in.mount.GuildParkUseCase;
 import fr.emu129.application.port.in.mount.MountUseCase.ParkView;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.CharacterNotification;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
@@ -17,8 +18,8 @@ import fr.emu129.application.port.out.OwnedParkRepository;
 import fr.emu129.application.port.out.ParkSign;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.exchange.EstatePayments;
-import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.guild.GuildDirectory.Membership;
+import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.guild.GuildTravel;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
@@ -172,7 +173,7 @@ public final class GuildParkService implements GuildParkUseCase {
             if (refusal.isPresent()) {
                 tell(buyer, new MountNotice.Told(refusal.get()));
             } else if (priceOf(park, former) != price) {
-                buyer.connection().notify(new GameNotification.Information(
+                buyer.connection().notify(new ChatNotification.Information(
                         "Le prix de cet enclos vient de changer : il est maintenant de " + priceOf(park, former)
                                 + " kamas."));
             } else {
@@ -209,7 +210,7 @@ public final class GuildParkService implements GuildParkUseCase {
             if (refusal.isPresent()) {
                 tell(seller, new MountNotice.Told(refusal.get()));
             } else if (price < 0 || price > OwnedPark.MAX_SALE_PRICE) {
-                seller.connection().notify(new GameNotification.Information(
+                seller.connection().notify(new ChatNotification.Information(
                         "Un enclos se vend " + OwnedPark.MAX_SALE_PRICE + " kamas au plus."));
             } else {
                 owned.save(ownership.orElseThrow().withSalePrice(price));
@@ -283,6 +284,6 @@ public final class GuildParkService implements GuildParkUseCase {
     }
 
     private static void tell(OnlinePlayer player, MountNotice notice) {
-        player.connection().notify(new GameNotification.MountChanged(notice));
+        player.connection().notify(new CharacterNotification.MountChanged(notice));
     }
 }

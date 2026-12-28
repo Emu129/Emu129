@@ -5,9 +5,10 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BiConsumer;
 
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
-import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.ItemNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.achievement.DeedAnnouncer;
@@ -97,11 +98,11 @@ public final class Progressions {
             inventories.apply(id, inventory, changes);
         }
         presence.find(id).ifPresent(player -> {
-            player.connection().notify(new GameNotification.LevelChanged(level.value()));
-            player.connection().notify(new GameNotification.SpellsChanged(
+            player.connection().notify(new CharacterNotification.LevelChanged(level.value()));
+            player.connection().notify(new CharacterNotification.SpellsChanged(
                     spellbooks.shown(id, learning.spellbook())));
             learning.learned().forEach(spell -> player.connection()
-                    .notify(new GameNotification.SpellLearned(spell.id())));
+                    .notify(new CharacterNotification.SpellLearned(spell.id())));
             showSheet(player);
         });
         deeds.announce(id, new Deed.LevelReached(level.value()));
@@ -155,9 +156,9 @@ public final class Progressions {
         spellbooks.save(id, after.get());
         save(character.get().gainingPoints(0, points));
         presence.find(id).ifPresent(player -> {
-            player.connection().notify(new GameNotification.SpellsChanged(
+            player.connection().notify(new CharacterNotification.SpellsChanged(
                     spellbooks.shown(id, after.get())));
-            player.connection().notify(new GameNotification.SpellLevelForgotten(level, points));
+            player.connection().notify(new CharacterNotification.SpellLevelForgotten(level, points));
         });
         showSheet(id);
         return true;
@@ -179,7 +180,7 @@ public final class Progressions {
         spellbooks.save(id, spellbook);
         save(after);
         presence.find(id).ifPresent(player -> {
-            player.connection().notify(new GameNotification.SpellsChanged(
+            player.connection().notify(new CharacterNotification.SpellsChanged(
                     spellbooks.shown(id, spellbook)));
             showSheet(player);
         });
@@ -232,7 +233,7 @@ public final class Progressions {
         Inventory inventory = inventories.of(player.character().id());
         CharacterSheet sheet = inventories.sheetOf(player.character(), inventory);
         inventories.tellSheet(player, sheet);
-        player.connection().notify(new GameNotification.PodsChanged(inventory.usedPods(),
+        player.connection().notify(new ItemNotification.PodsChanged(inventory.usedPods(),
                 sheet.characteristics().maxPods()));
     }
 

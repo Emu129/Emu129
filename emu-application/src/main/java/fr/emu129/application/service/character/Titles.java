@@ -9,6 +9,7 @@ import java.util.function.Function;
 import fr.emu129.application.port.in.character.ChooseTitleUseCase;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.MapNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TitleCatalog;
@@ -147,7 +148,7 @@ public final class Titles implements ChooseTitleUseCase {
         characters.updateName(character.id(), name.get());
         online.ifPresent(player -> {
             redraw(player.withCharacter(player.character().renamed(name.get())));
-            player.connection().notify(new GameNotification.CharacterReloaded());
+            player.connection().notify(new MapNotification.CharacterReloaded());
         });
         return new Rename.Renamed(character.name(), name.get(), online.isPresent());
     }
@@ -159,7 +160,7 @@ public final class Titles implements ChooseTitleUseCase {
     private void redraw(OnlinePlayer changed) {
         presence.place(changed);
         if (!changed.fighting()) {
-            GameNotification notification = new GameNotification.PlayerRedrawn(changed.toActor());
+            GameNotification notification = new MapNotification.PlayerRedrawn(changed.toActor());
             presence.playersOn(changed.mapId()).forEach(player -> player.connection().notify(notification));
         }
     }

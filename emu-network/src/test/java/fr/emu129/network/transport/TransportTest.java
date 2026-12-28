@@ -1,0 +1,171 @@
+package fr.emu129.network.transport;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.handler.codec.TooLongFrameException;
+import io.netty.handler.timeout.IdleStateEvent;
+
+/** Le transport TCP sans réseau : découpage des messages, session d'une connexion, réglages du serveur. */
+class TransportTest {
+
+    private static final int MAX_LENGTH = 16;
+
+    private static List<String> decoded(EmbeddedChannel channel) {
+        List<String> messages = new ArrayList<>();
+        for (Object message = channel.readInbound(); message != null; message = channel.readInbound()) {
+            messages.add((String) message);
+        }
+        return messages;
+    }
+
+    private static void write(EmbeddedChannel channel, String text) {
+        channel.writeInbound(Unpooled.copiedBuffer(text, StandardCharsets.UTF_8));
+    }
+
+    /** Session qui note tout ce qui lui arrive. */
+    private static final class RecordingSession implements ConnectionSession {
+        private final List<String> events = new ArrayList<>();
+
+        @Override
+        public void onConnected() {
+            events.add("connected");
+        }
+
+        @Override
+        public void onMessage(String rawMessage) {
+            events.add(rawMessage);
+            if (rawMessage.equals("boom")) {
+                throw new IllegalStateException("boom");
+            }
+        }
+
+        @Override
+        public void onDisconnected() {
+            events.add("disconnected");
+        }
+    }
+
+    @Test
+    void theClientEndsEachMessageWithALineFeedAndANullByte() {
+        EmbeddedChannel channel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH));
+
+        write(channel, "1.29.1\n\u0000");
+
+        assertThat(decoded(channel)).containsExactly("1.29.1");
+    }
+
+    @Test
+    void severalMessagesSentAtOnceAreSplitAndEmptyOnesIgnored() {
+        EmbeddedChannel channel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH));
+
+        write(channel, "compte\n#1mdp\n\u0000\r\n\u0000Af\u0000");
+
+        assertThat(decoded(channel)).containsExactly("compte", "#1mdp", "Af");
+    }
+
+    @Test
+    void aMessageCutInTwoIsKeptUntilItsEndArrives() {
+        EmbeddedChannel channel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH));
+
+        write(channel, "Bonj");
+        assertThat(decoded(channel)).isEmpty();
+        write(channel, "our\u0000Ap");
+        assertThat(decoded(channel)).containsExactly("Bonjour");
+        write(channel, "\n");
+        assertThat(decoded(channel)).containsExactly("Ap");
+    }
+
+    @Test
+    void accentsAreReadAsUtf8() {
+        EmbeddedChannel channel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH));
+
+        write(channel, "BM*|Élu\u0000");
+
+        assertThat(decoded(channel)).containsExactly("BM*|Élu");
+    }
+
+    @Test
+    void aMessageOfExactlyTheMaximumLengthPassesAndALongerOneIsRefused() {
+        EmbeddedChannel exact = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH));
+        write(exact, "a".repeat(MAX_LENGTH));
+        write(exact, "\u0000");
+        assertThat(decoded(exact)).containsExactly("a".repeat(MAX_LENGTH));
+
+        EmbeddedChannel tooLong = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH));
+        assertThatThrownBy(() -> write(tooLong, "a".repeat(MAX_LENGTH + 1)))
+                .isInstanceOf(TooLongFrameException.class);
+        write(tooLong, "ok\u0000");
+        assertThat(decoded(tooLong)).as("the oversized bytes are dropped").containsExactly("ok");
+    }
+
+    @Test
+    void aConnectionGetsItsOwnSessionWhichReceivesEachMessageUntilTheEnd() {
+        RecordingSession session = new RecordingSession();
+        List<MessageSink> sinks = new ArrayList<>();
+        EmbeddedChannel channel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH),
+                new SessionChannelHandler("game", sink -> {
+                    sinks.add(sink);
+                    return session;
+                }));
+
+        write(channel, "AT1\u0000AV\u0000");
+        channel.close();
+
+        assertThat(sinks).hasSize(1);
+        assertThat(session.events).containsExactly("connected", "AT1", "AV", "disconnected");
+    }
+
+    @Test
+    void aMessageThatMakesTheSessionFailDoesNotCloseTheConnection() {
+        RecordingSession session = new RecordingSession();
+        EmbeddedChannel channel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH),
+                new SessionChannelHandler("game", sink -> session));
+
+        write(channel, "boom\u0000AV\u0000");
+
+        assertThat(session.events).containsExactly("connected", "boom", "AV");
+        assertThat(channel.isOpen()).isTrue();
+    }
+
+    @Test
+    void anIdleConnectionOrAnOversizedMessageClosesTheConnection() {
+        RecordingSession idle = new RecordingSession();
+        EmbeddedChannel idleChannel = new EmbeddedChannel(new SessionChannelHandler("game", sink -> idle));
+        idleChannel.pipeline().fireUserEventTriggered("other event");
+        assertThat(idleChannel.isOpen()).isTrue();
+        idleChannel.pipeline().fireUserEventTriggered(IdleStateEvent.READER_IDLE_STATE_EVENT);
+        assertThat(idleChannel.isOpen()).isFalse();
+        assertThat(idle.events).containsExactly("connected", "disconnected");
+
+        RecordingSession flooded = new RecordingSession();
+        EmbeddedChannel floodedChannel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH),
+                new SessionChannelHandler("game", sink -> flooded));
+        write(floodedChannel, "a".repeat(MAX_LENGTH + 1));
+        assertThat(floodedChannel.isOpen()).isFalse();
+        assertThat(flooded.events).containsExactly("connected", "disconnected");
+    }
+
+    @Test
+    void theServerSettingsRefuseAnImpossiblePortOrMessageLength() {
+        Duration idle = Duration.ofMinutes(10);
+
+        assertThat(new TcpServerSettings("login", "0.0.0.0", 0, 1, idle).port()).isZero();
+        assertThat(new TcpServerSettings("login", "0.0.0.0", 65_535, 1, idle).port()).isEqualTo(65_535);
+        assertThatThrownBy(() -> new TcpServerSettings("login", "0.0.0.0", -1, 1, idle))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new TcpServerSettings("login", "0.0.0.0", 65_536, 1, idle))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new TcpServerSettings("login", "0.0.0.0", 443, 0, idle))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+}

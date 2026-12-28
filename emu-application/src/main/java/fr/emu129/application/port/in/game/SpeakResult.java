@@ -24,6 +24,14 @@ public sealed interface SpeakResult {
     record Unavailable(String reason) implements SpeakResult {
     }
 
+    /** Une annonce de commerce ou de recrutement trop proche de la précédente. */
+    record TooSoon(long secondsLeft) implements SpeakResult {
+    }
+
+    /** Le même message que le précédent. */
+    record Repeated() implements SpeakResult {
+    }
+
     /** Message vide, trop long, ou joueur hors jeu. */
     record Rejected(String reason) implements SpeakResult {
     }

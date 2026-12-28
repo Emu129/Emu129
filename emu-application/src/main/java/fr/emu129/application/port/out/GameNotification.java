@@ -866,6 +866,28 @@ public sealed interface GameNotification {
         }
     }
 
+    /** Le tour d'un joueur déconnecté passe sans lui. */
+    record FighterStillAway(String name, int turnsToComeBack) implements GameNotification {
+        public FighterStillAway {
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
+    /** Un joueur déconnecté est revenu dans le combat. */
+    record FighterBack(String name) implements GameNotification {
+        public FighterBack {
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
+    /** Un ami vient d'entrer en jeu. */
+    record FriendArrived(String accountNickname, String characterName) implements GameNotification {
+        public FriendArrived {
+            Objects.requireNonNull(accountNickname, "accountNickname");
+            Objects.requireNonNull(characterName, "characterName");
+        }
+    }
+
     /** Un joueur déconnecté n'est pas revenu à temps : il est hors de combat. */
     record FighterAbandoned(long fighterId, String name) implements GameNotification {
         public FighterAbandoned {

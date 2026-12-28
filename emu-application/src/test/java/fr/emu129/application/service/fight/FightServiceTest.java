@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -702,6 +703,7 @@ class FightServiceTest {
         assertThat(fights.rejoin(player.id())).isTrue();
         assertThat(presence.find(player.id()).orElseThrow().fighting()).isTrue();
         assertThat(received(back, GameNotification.FightJoined.class)).hasSize(1);
+        assertThat(received(back, GameNotification.FighterBack.class)).hasSize(1);
 
         fights.showFighters(player.id());
         assertThat(received(back, GameNotification.FightStarted.class)).hasSize(1);
@@ -908,6 +910,28 @@ class FightServiceTest {
         assertThat(received(connection, GameNotification.ChallengeAnswered.class)).hasSize(2)
                 .allMatch(answer -> !answer.accepted());
         assertThat(fights.challenge(player.id(), witness.id())).as("free again").isTrue();
+    }
+
+    @Test
+    void theOthersLearnHowLongTheyWaitForTheAbsent() {
+        fights.challenge(player.id(), witness.id());
+        fights.answerChallenge(witness.id(), player.id(), true);
+        fights.setReady(player.id(), true);
+        fights.setReady(witness.id(), true);
+
+        fights.disconnect(player.id());
+        presence.remove(player.id());
+        for (int i = 0; i < 200 && fights.isFighting(witness.id()); i++) {
+            scheduler.runLatest();
+        }
+
+        int first = received(witnessConnection, GameNotification.FighterDisconnected.class).getFirst()
+                .turnsToComeBack();
+        List<Integer> left = received(witnessConnection, GameNotification.FighterStillAway.class).stream()
+                .map(GameNotification.FighterStillAway::turnsToComeBack).toList();
+        assertThat(left.getFirst()).isEqualTo(first - 1);
+        assertThat(left.getLast()).isEqualTo(1);
+        assertThat(left).isSortedAccordingTo(Comparator.reverseOrder()).doesNotHaveDuplicates();
     }
 
     @Test

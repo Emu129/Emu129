@@ -1,5 +1,6 @@
 package fr.emu129.application.service.game;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -23,14 +24,24 @@ public final class SpeakService implements SpeakUseCase {
     private final DomainEventPublisher events;
     private final ChatAudience audience;
     private final BiPredicate<OnlinePlayer, OnlinePlayer> reaches;
+    private final FloodGuard flood;
 
     public SpeakService(PresenceRegistry presence, DomainEventPublisher events, ChatAudience audience) {
         this(presence, events, audience, (speaker, recipient) -> true);
     }
 
-    /** @param reaches si un message privé du premier parvient au second, qui peut être absent ou invisible */
     public SpeakService(PresenceRegistry presence, DomainEventPublisher events, ChatAudience audience,
                         BiPredicate<OnlinePlayer, OnlinePlayer> reaches) {
+        this(presence, events, audience, reaches, new FloodGuard(Clock.systemUTC()));
+    }
+
+    /**
+     * @param reaches si un message privé du premier parvient au second, qui peut être absent ou invisible
+     * @param flood   retient les bavards
+     */
+    public SpeakService(PresenceRegistry presence, DomainEventPublisher events, ChatAudience audience,
+                        BiPredicate<OnlinePlayer, OnlinePlayer> reaches, FloodGuard flood) {
+        this.flood = Objects.requireNonNull(flood, "flood");
         this.reaches = Objects.requireNonNull(reaches, "reaches");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.events = Objects.requireNonNull(events, "events");
@@ -63,6 +74,10 @@ public final class SpeakService implements SpeakUseCase {
                 : audience.listeners(command.channel(), speaker);
         if (listeners.isEmpty()) {
             return new SpeakResult.Unavailable(command.channel() + " channel is not available yet");
+        }
+        Optional<SpeakResult> held = flood.hold(speaker, command.channel(), text.get());
+        if (held.isPresent()) {
+            return held.get();
         }
         ChatMessageSending sending = events.publish(
                 new ChatMessageSending(speaker.character(), command.channel(), text.get()));

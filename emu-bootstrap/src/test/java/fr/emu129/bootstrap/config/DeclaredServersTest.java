@@ -118,6 +118,21 @@ class DeclaredServersTest {
         assertThatThrownBy(() -> environment("migration")).hasMessageContaining(problem);
     }
 
+    @Test
+    void theIdAndThePortAreRequired() {
+        settings.remove("emu.servers[1].port");
+        assertThatThrownBy(() -> environment("migration")).hasMessageContaining("Server 22")
+                .hasMessageContaining("needs a port");
+        settings.remove("emu.servers[1].id");
+        assertThatThrownBy(() -> environment("migration")).hasMessageContaining("needs an id");
+    }
+
+    @Test
+    void aMisspelledSettingOfAServerIsRefusedAtStartup() {
+        settings.put("emu.servers[1].nmae", "Rapide");
+        assertThatThrownBy(() -> environment("migration")).hasMessageContaining("emu.servers");
+    }
+
     @ParameterizedTest
     @CsvSource({"fights.drop-rates, 2", "world.client-maps, x", "fights.drop-rate, many"})
     void aMisspelledRuleIsRefusedAtStartup(String rule, String value) {

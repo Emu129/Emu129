@@ -30,20 +30,25 @@ record DeclaredServers(List<DeclaredServer> servers, SaveLocation main) {
 
     static DeclaredServers read(Environment environment) {
         Binder binder = Binder.get(environment);
-        List<DeclaredServer> servers = binder.bind(PROPERTY, Bindable.listOf(DeclaredServer.class)).orElse(List.of());
-        BindHandler strict = new NoUnboundElementsBindHandler(BindHandler.DEFAULT, new UnboundElementsSourceFilter());
+        List<DeclaredServer> servers = binder.bind(PROPERTY, Bindable.listOf(DeclaredServer.class), strict())
+                .orElse(List.of());
         for (int index = 0; index < servers.size(); index++) {
-            binder.bind(PROPERTY + "[" + index + "].rules", Bindable.of(DeclaredServer.Rules.class), strict);
+            binder.bind(PROPERTY + "[" + index + "].rules", Bindable.of(DeclaredServer.Rules.class), strict());
         }
         DeclaredServers declared = new DeclaredServers(List.copyOf(servers), SaveLocation.main(environment));
         declared.check(environment.getProperty("emu.login.port", Integer.class, 0));
         return declared;
     }
 
+    /** Refuse un nom inconnu, qui serait ignoré sans rien dire. Il retient les noms lus : un neuf à chaque lecture. */
+    private static BindHandler strict() {
+        return new NoUnboundElementsBindHandler(BindHandler.DEFAULT, new UnboundElementsSourceFilter());
+    }
+
     /** Le serveur demandé, ou le seul de la liste. */
     Optional<DeclaredServer> choose(Integer id) {
         if (id != null) {
-            return Optional.of(servers.stream().filter(server -> server.id() == id).findFirst()
+            return Optional.of(servers.stream().filter(server -> server.id().equals(id)).findFirst()
                     .orElseThrow(() -> new IllegalStateException("No server " + id + " in " + PROPERTY)));
         }
         if (servers.size() > 1) {
@@ -62,8 +67,9 @@ record DeclaredServers(List<DeclaredServer> servers, SaveLocation main) {
         Set<Integer> ports = new HashSet<>(Set.of(loginPort));
         List<SaveLocation> saves = new ArrayList<>();
         for (DeclaredServer server : servers) {
-            require(server.id() > 0, server, "needs an id above 0");
+            require(server.id() != null && server.id() > 0, server, "needs an id above 0");
             require(ids.add(server.id()), server, "has the id of another server");
+            require(server.port() != null, server, "needs a port");
             require(server.port() >= 0 && server.port() <= LAST_PORT, server, "has an invalid port " + server.port());
             // 0 : un port libre, choisi au démarrage.
             require(server.port() == 0 || ports.add(server.port()), server,

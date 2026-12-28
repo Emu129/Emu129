@@ -13,11 +13,11 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param rules règles qui lui sont propres, avec les mêmes noms que sous {@code emu} : {@code fights.drop-rate}…
  */
 record DeclaredServer(
-        int id,
+        Integer id,
         @DefaultValue("") String name,
         @DefaultValue("") String description,
         @DefaultValue("") String image,
-        int port,
+        Integer port,
         @DefaultValue Save save,
         @DefaultValue Map<String, String> rules) {
 

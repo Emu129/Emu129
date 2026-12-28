@@ -148,6 +148,7 @@ import fr.emu129.application.service.item.ItemShortcutsService;
 import fr.emu129.application.service.item.LivingItemsService;
 import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.item.PetCare;
+import fr.emu129.application.service.item.WeaponWear;
 import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.Workshops;
@@ -702,6 +703,14 @@ class ApplicationConfiguration {
         Boosts boosts = new Boosts(inventories);
         fights.onFightFought(boosts::fightFought);
         return boosts;
+    }
+
+    /** Les armes éthérées s'usent à chaque combat. */
+    @Bean
+    WeaponWear weaponWear(Inventories inventories, PresenceRegistry presence, FightService fights) {
+        WeaponWear wear = new WeaponWear(inventories, presence);
+        fights.onFightFought(wear::fightFought);
+        return wear;
     }
 
     @Bean

@@ -22,7 +22,7 @@ class ShopCommandJourneyTest extends EndToEndTest {
 
             client.send("GI", OPEN_LIST);
             assertThat(readUntilPrefix(client, "WC").split("\\|")).as("free ways out")
-                    .contains(DUTY_FREE + ";0", INCARNAM + ";0", AMAKNA_VILLAGE + ";0").hasSize(34);
+                    .contains(DUTY_FREE + ";0", INCARNAM + ";0", AMAKNA_VILLAGE + ";0").hasSize(35);
             client.send("WU" + INCARNAM);
             assertThat(readUntilPrefix(client, "GDM")).startsWith("GDM|" + INCARNAM + '|');
 

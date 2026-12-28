@@ -282,7 +282,7 @@ class JdbcWorldRepositoriesTest {
     void someWeaponsTransformTheirBearer() {
         List<Incarnation> incarnations = new JdbcIncarnationRepository(jdbc).findAll();
 
-        assertThat(incarnations).hasSize(19).allSatisfy(incarnation ->
+        assertThat(incarnations).hasSize(20).allSatisfy(incarnation ->
                 assertThat(incarnation.experience().size()).isEqualTo(Incarnation.MAX_LEVEL));
         assertThat(incarnations.getFirst().spellIds()).containsExactly(1283, 1284, 1285, 1286, 1287);
         assertThat(incarnations.getFirst().experience().floorsByLevel()).containsEntry(2, 600L)
@@ -291,7 +291,11 @@ class JdbcWorldRepositoriesTest {
                 .filter(incarnation -> incarnation.weaponTemplateId() == 10133).findFirst().orElseThrow();
         assertThat(lastBandit.spellIds()).hasSize(20).endsWith(1620);
         assertThat(lastBandit.experience().floorsByLevel()).containsEntry(50, 1_237_750L);
-        assertThat(incarnations.getLast().spellIds()).hasSize(20).startsWith(1921).endsWith(1925);
+        assertThat(incarnations.get(incarnations.size() - 2).spellIds()).hasSize(20).startsWith(1921).endsWith(1925);
+        assertThat(incarnations.getLast().spellIds()).as("the sword of Hyrkul")
+                .containsExactly(101080, 101081, 101082, 101084, 101085, 101077);
+        assertThat(incarnations.getLast().body()).as("lent with the life of Hyrkul").isPresent();
+        assertThat(incarnations.getFirst().body()).isEmpty();
     }
 
     @Test
@@ -340,14 +344,14 @@ class JdbcWorldRepositoriesTest {
 
         assertThat(fromStart).isNotEmpty();
         assertThat(exits.findAt(fromStart.getFirst().location())).contains(fromStart.getFirst());
-        assertThat(new JdbcZaapRepository(jdbc).count()).isEqualTo(33);
+        assertThat(new JdbcZaapRepository(jdbc).count()).isEqualTo(34);
     }
 
     @Test
     void dutyFreeZaapLeadsOneWayToEveryOtherZaap() {
         JdbcZaapRepository zaaps = new JdbcZaapRepository(jdbc);
 
-        assertThat(zaaps.findOneWayFrom(10114)).hasSize(32).doesNotHaveDuplicates()
+        assertThat(zaaps.findOneWayFrom(10114)).hasSize(33).doesNotHaveDuplicates()
                 .extracting(zaap -> maps.findPlace(zaap.mapId()).orElseThrow().superArea())
                 .containsOnly("Continent Amaknien", "Zone de départ");
         assertThat(zaaps.findAll()).filteredOn(zaap -> zaap.mapId() != 10114)
@@ -719,7 +723,7 @@ class JdbcWorldRepositoriesTest {
         String stall = "SELECT item_template_id FROM npc_sales WHERE npc_template_id = ? ORDER BY position";
         assertThat(jdbc.queryForList(stall, Integer.class, 397)).containsExactly(6670, 6669, 6668);
         assertThat(jdbc.queryForList(stall, Integer.class, 401)).containsExactly(6667, 6666, 992, 991, 990, 989);
-        assertThat(jdbc.queryForList(stall, Integer.class, 402)).containsExactly(6648, 6649, 6650, 6651, 6652);
+        assertThat(jdbc.queryForList(stall, Integer.class, 402)).containsExactly(6648, 6649, 6650, 6651, 6652, 6626);
         assertThat(jdbc.queryForList(stall, Integer.class, 404)).containsExactly(6643, 6644, 6646, 6647);
     }
 
@@ -845,12 +849,12 @@ class JdbcWorldRepositoriesTest {
     @Test
     void mostMonstersMetInTheWorldLeaveSomething() {
         // Restent sans butin : fantômes, gardes, cibles d'entraînement, protecteurs, les sept cœurs de village,
-        // la suite d'Ilyzaelle et Chafer Lamicel…
+        // la suite d'Ilyzaelle, Chafer Lamicel, Dardondakal…
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(76);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(77);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),

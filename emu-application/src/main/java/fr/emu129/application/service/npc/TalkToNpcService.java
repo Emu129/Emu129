@@ -82,6 +82,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private volatile Consumer<CharacterId> hunts = character -> { };
     private volatile Consumer<CharacterId> soulVessels = character -> { };
     private volatile BiConsumer<CharacterId, Integer> looks = (character, gfxId) -> { };
+    private volatile BiConsumer<CharacterId, Integer> outfits = (character, templateId) -> { };
     private volatile IntUnaryOperator dice = sides -> {
         throw new IllegalStateException("Aucun dé : appeler gambleWith");
     };
@@ -170,6 +171,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     /** @param games les jeux de la foire */
     public void playWith(Minigames games) {
         this.minigames = Optional.of(games);
+    }
+
+    /** @param wear fait mettre à un joueur un objet de son sac */
+    public void dressWith(BiConsumer<CharacterId, Integer> wear) {
+        this.outfits = Objects.requireNonNull(wear, "wear");
     }
 
     /** @param change donne ce dessin à ce joueur ; 0 lui rend le sien */
@@ -416,6 +422,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private void give(CharacterId characterId, AnswerAction.Gift gift) {
         switch (gift) {
             case AnswerAction.GiveItem item -> gifts.giveItem(characterId, item.templateId(), item.quantity(), false);
+            case AnswerAction.WearItem worn -> outfits.accept(characterId, worn.templateId());
             case AnswerAction.GiveOneOf draw -> give(characterId, draw.lots().get(dice.applyAsInt(draw.lots().size())));
             case AnswerAction.GiveKamas kamas -> gifts.giveKamas(characterId, kamas.amount());
             case AnswerAction.GiveExperience experience ->

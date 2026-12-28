@@ -15,6 +15,8 @@ public enum Stat {
     DAMAGE,
     PHYSICAL_DAMAGE,
     DAMAGE_PERCENT,
+    /** Pourcentage ajouté aux dommages une fois les autres bonus comptés, avant les résistances. */
+    FINAL_DAMAGE_PERCENT,
     HEALS,
     TRAP_DAMAGE,
     TRAP_DAMAGE_PERCENT,

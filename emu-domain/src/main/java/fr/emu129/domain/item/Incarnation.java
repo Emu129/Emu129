@@ -3,11 +3,13 @@ package fr.emu129.domain.item;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
+import fr.emu129.domain.monster.SummonedMonster;
 
 /**
  * L'incarnation d'une arme (Tourmenteurs, armes des bandits Magik Riktus) : qui la porte prend son allure et ses sorts
@@ -16,9 +18,11 @@ import fr.emu129.domain.character.Spellbook;
  * @param weaponTemplateId modèle de l'arme
  * @param gfxId            dessin de l'incarnation
  * @param spellIds         ses sorts, dans l'ordre de la barre
+ * @param body             monstre dont il prend la vie, les points et les forces ; vide s'il garde les siens
  * @param experience       expérience qu'il faut à l'arme pour chaque niveau
  */
-public record Incarnation(int weaponTemplateId, int gfxId, List<Integer> spellIds, ExperienceTable experience) {
+public record Incarnation(int weaponTemplateId, int gfxId, List<Integer> spellIds,
+                          Optional<SummonedMonster> body, ExperienceTable experience) {
 
     public static final int MAX_LEVEL = 50;
     /** « Niveau : … », sur l'arme. */
@@ -27,11 +31,16 @@ public record Incarnation(int weaponTemplateId, int gfxId, List<Integer> spellId
     private static final int LEVELS_PER_SPELL_LEVEL = 10;
 
     public Incarnation {
+        Objects.requireNonNull(body, "body");
         Objects.requireNonNull(experience, "experience");
         spellIds = List.copyOf(spellIds);
         if (weaponTemplateId <= 0 || gfxId <= 0) {
             throw new IllegalArgumentException("Invalid incarnation: " + weaponTemplateId + "/" + gfxId);
         }
+    }
+
+    public Incarnation(int weaponTemplateId, int gfxId, List<Integer> spellIds, ExperienceTable experience) {
+        this(weaponTemplateId, gfxId, spellIds, Optional.empty(), experience);
     }
 
     /** L'arme a-t-elle déjà un niveau ? Non si elle n'a encore jamais été portée. */

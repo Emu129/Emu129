@@ -15,18 +15,26 @@ import java.util.Objects;
  * @param damageReflection  dommages renvoyés à chaque coup reçu (effet 220)
  * @param trapDamage        dommages fixes ajoutés aux pièges posés (effet 225)
  * @param trapDamagePercent pourcentage de dommages ajouté aux pièges posés (effet 226)
+ * @param finalDamagePercent pourcentage ajouté à tous les dommages, après les autres bonus (effet 2008)
  * @param pvpPercent        résistances en % aux coups des joueurs, entre joueurs (effets 250 à 259)
  * @param pvpReduction      réductions fixes aux coups des joueurs, entre joueurs (effets 260 à 264)
  */
 public record Gear(int physicalDamage, int physicalReduction, int magicReduction, int criticalFailures, int summons,
-                   int damageReflection, int trapDamage, int trapDamagePercent, Elemental pvpPercent,
-                   Elemental pvpReduction) {
+                   int damageReflection, int trapDamage, int trapDamagePercent,
+                   int finalDamagePercent, Elemental pvpPercent, Elemental pvpReduction) {
 
-    public static final Gear NONE = new Gear(0, 0, 0, 0, 0, 0, 0, 0, Elemental.NONE, Elemental.NONE);
+    public static final Gear NONE = new Gear(0, 0, 0, 0, 0, 0, 0, 0, 0, Elemental.NONE, Elemental.NONE);
 
     public Gear {
         Objects.requireNonNull(pvpPercent, "pvpPercent");
         Objects.requireNonNull(pvpReduction, "pvpReduction");
+    }
+
+    public Gear(int physicalDamage, int physicalReduction, int magicReduction, int criticalFailures, int summons,
+                int damageReflection, int trapDamage, int trapDamagePercent, Elemental pvpPercent,
+                Elemental pvpReduction) {
+        this(physicalDamage, physicalReduction, magicReduction, criticalFailures, summons, damageReflection,
+                trapDamage, trapDamagePercent, 0, pvpPercent, pvpReduction);
     }
 
     /** Ce que l'équipement ajoute à une valeur que le combat compte d'après les effets ; 0 pour les autres. */

@@ -1,6 +1,7 @@
 package fr.emu129.application.service.inventory;
 
 import java.time.Clock;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -98,7 +99,8 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
             return useItem(characterId, itemId, OptionalLong.empty(), OptionalInt.empty());
         }
         Optional<EquipmentSlot> target = EquipmentSlot.fromPosition(position);
-        if (target.isEmpty() && position != BACKPACK || target.equals(Optional.of(EquipmentSlot.BOOST))) {
+        if (target.isEmpty() && position != BACKPACK || target.equals(Optional.of(EquipmentSlot.BOOST))
+                || target.equals(Optional.of(EquipmentSlot.SOURCE_GIFT))) {
             return new InventoryResult.Refused(InventoryResult.Reason.WRONG_SLOT);
         }
         Inventory inventory = inventories.of(characterId);
@@ -138,6 +140,14 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
                 case ALREADY_EQUIPPED -> InventoryResult.Reason.ALREADY_EQUIPPED;
             });
         };
+    }
+
+    /** Met un objet de son sac, à sa place habituelle ; rien s'il le porte déjà, ne l'a pas ou ne peut pas le porter. */
+    public void wear(CharacterId characterId, int templateId) {
+        inventories.of(characterId).items().stream()
+                .filter(item -> !item.isEquipped() && item.template().id() == templateId).findFirst()
+                .ifPresent(item -> item.template().superType().slots().stream().min(Comparator.naturalOrder())
+                        .ifPresent(slot -> moveItem(characterId, item.id().value(), slot.position())));
     }
 
     /**

@@ -17,6 +17,7 @@ import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GateRepository;
 import fr.emu129.application.port.out.HouseRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.KnownZaapRepository;
 import fr.emu129.application.port.out.LaidObjectRepository;
 import fr.emu129.application.port.out.MapRepository;
@@ -37,6 +38,7 @@ import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.inventory.ManageInventoryService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.GroundItemsService;
 import fr.emu129.application.service.item.Inventories;
@@ -51,6 +53,7 @@ import fr.emu129.application.service.world.Gates;
 import fr.emu129.application.service.world.MovingMaze;
 import fr.emu129.application.service.world.ReadDocumentService;
 import fr.emu129.application.service.world.RelicGuardians;
+import fr.emu129.application.service.world.Shrines;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.TouchableScenery;
 import fr.emu129.application.service.world.UseInteractiveObjectService;
@@ -182,7 +185,8 @@ class WorldConfiguration {
                                                             Jobs jobs, ExchangeService exchanges,
                                                             FightService fights, Gates gates, MovingMaze maze,
                                                             SceneryTouchRepository touches, SavePoints savePoints,
-                                                            Inventories inventories, KnownEmotes emotes) {
+                                                            Inventories inventories, KnownEmotes emotes,
+                                                            Shrines shrines) {
         UseInteractiveObjectService service = new UseInteractiveObjectService(presence, maps, objects, teleport, gifts,
                 lives, scheduler,
                 randoms.forUser(UseInteractiveObjectService.class),
@@ -191,9 +195,27 @@ class WorldConfiguration {
                 Optional.of(new ResourceProtectors(jobs.catalog(),
                         (harvester, protector) -> fights.fightMonsters(harvester, List.of(protector)),
                         randoms.forUser(ResourceProtectors.class), rules.jobs().protectorChance())));
-        service.fitWith(gates, maze, new TouchableScenery(touches, teleport, savePoints, inventories, emotes, gifts),
+        service.fitWith(gates, maze,
+                new TouchableScenery(touches, teleport, savePoints, inventories, emotes, gifts, shrines),
                 new TrashBins(exchanges), inventories);
         return service;
+    }
+
+    /** La Source : ses quêtes, ses dons de deux heures, et ce qu'on ne porte que là où elle le permet. */
+    @Bean
+    Shrines shrines(PresenceRegistry presence, Inventories inventories, ItemTemplateRepository itemTemplates,
+                    FightScheduler scheduler, Lives lives, Clock clock, Quests quests, FightService fights,
+                    DescribeMapService mapDescriptions,
+                    ManageInventoryService equipment) {
+        Shrines created = new Shrines(presence, inventories, itemTemplates, scheduler, lives, clock,
+                randoms.forUser(Shrines.class));
+        created.completeObjectivesWith(quests::completeObjective);
+        fights.onBackOnMap(created::backFromFight);
+        mapDescriptions.onMapDescribed((characterId, mapId) -> {
+            created.refresh(characterId);
+            equipment.takeOffUnmet(characterId);
+        });
+        return created;
     }
 
     /** Chaque groupe d'une carte occupée a une chance sur cinq de bouger à chaque passage. */

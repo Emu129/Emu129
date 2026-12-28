@@ -21,6 +21,8 @@ public enum EquipmentSlot {
     DOFUS_5(13),
     DOFUS_6(14),
     SHIELD(15),
+    /** Don de la Source en cours : comme une friandise, il ne se met ni ne s'enlève à la main. */
+    SOURCE_GIFT(22),
     /** Friandise en cours : montrée à part par le client, elle ne se met ni ne s'enlève à la main. */
     BOOST(25);
 

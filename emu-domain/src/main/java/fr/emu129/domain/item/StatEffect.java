@@ -94,7 +94,9 @@ public enum StatEffect {
     ADD_WATER_PVP_RESISTANCE(261, Stat.WATER_PVP_RESISTANCE, 1),
     ADD_AIR_PVP_RESISTANCE(262, Stat.AIR_PVP_RESISTANCE, 1),
     ADD_FIRE_PVP_RESISTANCE(263, Stat.FIRE_PVP_RESISTANCE, 1),
-    ADD_NEUTRAL_PVP_RESISTANCE(264, Stat.NEUTRAL_PVP_RESISTANCE, 1);
+    ADD_NEUTRAL_PVP_RESISTANCE(264, Stat.NEUTRAL_PVP_RESISTANCE, 1),
+    /** « Augmente les dommages finaux de #% » (Don Ocre). */
+    ADD_FINAL_DAMAGE_PERCENT(2008, Stat.FINAL_DAMAGE_PERCENT, 1);
 
     private static final Map<Integer, StatEffect> BY_ID = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(StatEffect::effectId, Function.identity()));

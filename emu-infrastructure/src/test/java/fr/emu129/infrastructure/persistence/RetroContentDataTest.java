@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -258,5 +259,32 @@ class RetroContentDataTest {
                 WHERE o.id =""" + " " + vessel.objectiveIds().getLast())).isEqualTo(556);
         assertThat(number("SELECT item_template_id FROM quest_step_reward_items r JOIN quest_steps s ON s.id = r.step_id"
                 + " WHERE s.quest_id = " + quest)).as("its bright version").isEqualTo(fragment + 6);
+    }
+
+    @Test
+    void theStatueOfTheSourceGrantsItsGiftsAndTheFrescoNone() {
+        JdbcSceneryTouchRepository touches = new JdbcSceneryTouchRepository(jdbc);
+
+        assertThat(touches.findAt(new MapPosition(12332, 311))).hasValue(new SceneryTouch.Shrine(OptionalInt.of(4695),
+                List.of(13813, 13814, 13815, 13816, 13817, 13818)));
+        assertThat(touches.findAt(new MapPosition(12334, 166)))
+                .hasValue(new SceneryTouch.Shrine(OptionalInt.of(4690), List.of()));
+        assertThat(jdbc.queryForList("SELECT min_value FROM item_template_effects WHERE effect_id = 2196 "
+                + "AND template_id BETWEEN 13813 AND 13818", Integer.class)).as("minutes").hasSize(6).containsOnly(120);
+    }
+
+    @Test
+    void everyDialogOfTheSourceLeadsSomewhere() {
+        assertThat(jdbc.queryForList("""
+                SELECT a.answer_id FROM dialog_question_answers a WHERE a.question_id BETWEEN 10048 AND 10130
+                AND a.answer_id NOT IN (SELECT answer_id FROM dialog_answer_effects)
+                AND a.answer_id NOT IN (SELECT answer_id FROM dialog_answer_fights)""", Integer.class)).isEmpty();
+        assertThat(jdbc.queryForList("""
+                SELECT o.id FROM quest_objectives o JOIN quest_steps s ON s.id = o.step_id
+                WHERE s.quest_id IN (1187, 1188)
+                AND o.id NOT IN (SELECT objective_id FROM dialog_answer_quests WHERE objective_id IS NOT NULL)
+                AND o.id NOT IN (SELECT objective_id FROM quest_objective_maps)
+                AND o.id NOT IN (SELECT objective_id FROM shrines WHERE objective_id IS NOT NULL)
+                AND o.monster_id IS NULL""", Integer.class)).as("objectives nothing completes").isEmpty();
     }
 }

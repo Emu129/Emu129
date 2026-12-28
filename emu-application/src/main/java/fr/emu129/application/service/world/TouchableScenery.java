@@ -32,15 +32,17 @@ public final class TouchableScenery {
     private final Inventories inventories;
     private final KnownEmotes emotes;
     private final Gifts gifts;
+    private final Shrines shrines;
 
     public TouchableScenery(SceneryTouchRepository touches, TeleportUseCase teleport, SavePoints savePoints,
-                            Inventories inventories, KnownEmotes emotes, Gifts gifts) {
+                            Inventories inventories, KnownEmotes emotes, Gifts gifts, Shrines shrines) {
         this.touches = Objects.requireNonNull(touches, "touches");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
         this.savePoints = Objects.requireNonNull(savePoints, "savePoints");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.emotes = Objects.requireNonNull(emotes, "emotes");
         this.gifts = Objects.requireNonNull(gifts, "gifts");
+        this.shrines = Objects.requireNonNull(shrines, "shrines");
     }
 
     InteractionResult touch(OnlinePlayer player, MapPosition position) {
@@ -54,6 +56,10 @@ public final class TouchableScenery {
                 yield new Started(0);
             }
             case SceneryTouch.RelicCandle candle -> extinguish(characterId, candle);
+            case SceneryTouch.Shrine shrine -> {
+                shrines.touched(characterId, shrine);
+                yield new Started(0);
+            }
             case SceneryTouch.Fight fight -> new FightRequested(fight.monster());
         }).orElseGet(() -> new Refused(Reason.NO_SUCH_OBJECT));
     }

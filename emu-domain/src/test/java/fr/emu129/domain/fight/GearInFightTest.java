@@ -106,6 +106,15 @@ class GearInFightTest {
     }
 
     @Test
+    void finalDamageRaisesEveryHit() {
+        spells.put(1, level(1, damage(97, 20)));
+        Gear ochre = new Gear(0, 0, 0, 0, 0, 0, 0, 0, 10, NO_ELEMENT, NO_ELEMENT);
+
+        assertThat(lifeAfter(fight(FightType.PVM, ochre, Gear.NONE), 1)).isEqualTo(78);
+        assertThat(lifeAfter(fight(FightType.PVM, ochre, reductions(5, 0)), 1)).isEqualTo(83);
+    }
+
+    @Test
     void damageReflectionOfTheGearHurtsTheAttacker() {
         spells.put(1, level(1, damage(97, 20)));
         Fight fight = fight(FightType.PVM, Gear.NONE, new Gear(0, 0, 0, 0, 0, 4, 0, 0, NO_ELEMENT, NO_ELEMENT));

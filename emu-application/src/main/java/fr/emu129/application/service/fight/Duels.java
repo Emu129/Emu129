@@ -135,8 +135,8 @@ final class Duels {
         FightPlaces places = chosen.get();
         List<Integer> defenderCells = openings.shuffled(places.defenders());
         List<Fighter> fighters = new ArrayList<>(List.of(
-                fighterFactory.playerFighter(attacker, openings.shuffled(places.challengers()).getFirst()),
-                fighterFactory.playerFighter(target, defenderCells.getFirst()).inTeam(FightTeam.DEFENDERS)));
+                fighterFactory.playerFighter(attacker, openings.shuffled(places.challengers()).getFirst(), type),
+                fighterFactory.playerFighter(target, defenderCells.getFirst(), type).inTeam(FightTeam.DEFENDERS)));
         if (type == FightType.AGGRESSION && honour.alignmentOf(target.character().id()) == Alignment.NEUTRAL) {
             knights.rescue(attacker, defenderCells.subList(1, defenderCells.size())).ifPresent(fighters::add);
         }

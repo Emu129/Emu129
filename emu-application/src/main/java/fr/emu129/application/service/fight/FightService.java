@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.in.fight.FightUseCase;
@@ -74,6 +75,7 @@ public final class FightService implements FightUseCase {
     private final MonsterEngagements engagements;
     private final Duels duels;
     private final Reinforcements reinforcements;
+    private final FighterFactory fighterFactory;
     private final ChallengeReferee referee;
     private final FightTurns turns;
     private final FighterActions actions;
@@ -105,7 +107,7 @@ public final class FightService implements FightUseCase {
                         RiderExperience riderExperience, FightRates rates) {
         this.presence = Objects.requireNonNull(presence, "presence");
         HonourSpoils honour = new HonourSpoils(allegiances);
-        FighterFactory fighterFactory = new FighterFactory(combatData, monsters, inventories, spellbooks);
+        fighterFactory = new FighterFactory(combatData, monsters, inventories, spellbooks);
         spoils = new FightSpoils(presence, combatData, inventories, progressions, gifts, riderExperience, random,
                 rates);
         Map<CharacterId, RunningFight> byCharacter = new ConcurrentHashMap<>();
@@ -139,6 +141,11 @@ public final class FightService implements FightUseCase {
         actions = new FighterActions(fights, turns, referee, casts, combatData, random);
         departures = new Departures(presence, fights, spectators, turns, ending, losses, mapReturn, spoils, honour,
                 prismSieges);
+    }
+
+    /** @param bodies monstre dont un joueur incarné prend la vie et les forces ; vide pour les autres */
+    public void embodyWith(Function<CharacterId, Optional<SummonedMonster>> bodies) {
+        fighterFactory.embodyWith(bodies);
     }
 
     private void begin(RunningFight running) {

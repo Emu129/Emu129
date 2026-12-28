@@ -1,5 +1,6 @@
 package fr.emu129.domain.scene;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
 
@@ -39,6 +40,19 @@ public sealed interface SceneryTouch {
     record RelicCandle(int relicTemplateId, MapPosition destination) implements SceneryTouch {
         public RelicCandle {
             Objects.requireNonNull(destination, "destination");
+        }
+    }
+
+    /**
+     * Un lieu qu'une quête demande d'observer ou de toucher, et qui peut accorder un don.
+     *
+     * @param objectiveId objectif de quête qu'il remplit ; vide pour aucun
+     * @param giftIds     dons dont il accorde un seul, au hasard ; vide pour aucun
+     */
+    record Shrine(OptionalInt objectiveId, List<Integer> giftIds) implements SceneryTouch {
+        public Shrine {
+            Objects.requireNonNull(objectiveId, "objectiveId");
+            giftIds = List.copyOf(giftIds);
         }
     }
 

@@ -8,8 +8,6 @@ import fr.emu129.application.port.out.CharacterSummary;
 /** Ce que partagent les deux bouts du lien entre le serveur de connexion et un serveur de jeu. */
 final class GameLinkProtocol {
 
-    /** Interface locale : le lien ne sort pas de la machine ou du conteneur. */
-    static final String HOST = "127.0.0.1";
     static final String SECRET_HEADER = "X-Emu-Link-Secret";
     static final String STATUS = "/status";
     static final String ADMISSION = "admission";

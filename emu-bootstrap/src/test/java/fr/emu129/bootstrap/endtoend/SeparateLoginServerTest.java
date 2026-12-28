@@ -54,7 +54,7 @@ class SeparateLoginServerTest extends EndToEndTest {
         if (loginApplication != null) {
             return;
         }
-        link = new GameLinkEndpoint(gameServer, SECRET, 0);
+        link = new GameLinkEndpoint(gameServer, SECRET, "127.0.0.1", 0);
         link.start();
         ownLinkPort = freePort();
         loginApplication = new SpringApplicationBuilder(Emu129Application.class).web(WebApplicationType.NONE)
@@ -66,7 +66,7 @@ class SeparateLoginServerTest extends EndToEndTest {
                 "--emu.login.port=0",
                 "--emu.game.port=0",
                 "--emu.game.link-port=" + ownLinkPort,
-                "--emu.login.game-link-ports=" + link.boundPort(),
+                "--emu.login.game-addresses=127.0.0.1:" + link.boundPort() + ":8080",
                 "--emu.network.link-secret=" + SECRET,
                 "--emu.login.database.url=" + settings.getProperty("spring.datasource.url"),
                 "--emu.world.database.url=" + settings.getProperty("emu.world.database.url")));
@@ -97,7 +97,7 @@ class SeparateLoginServerTest extends EndToEndTest {
     /** La seconde application a aussi un serveur de jeu, sans joueur : son propre lien répond pour lui. */
     @Test
     void aGameServerOpensItsLinkOnTheConfiguredPort() {
-        try (RemoteGameServerLink ownLink = new RemoteGameServerLink(ownLinkPort, SECRET, Clock.systemUTC())) {
+        try (RemoteGameServerLink ownLink = new RemoteGameServerLink("127.0.0.1", ownLinkPort, SECRET, Clock.systemUTC())) {
             assertThat(ownLink.online()).isTrue();
         }
     }

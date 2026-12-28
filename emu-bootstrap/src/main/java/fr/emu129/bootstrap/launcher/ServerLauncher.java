@@ -10,17 +10,23 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
-import java.util.function.ToIntFunction;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+import fr.emu129.bootstrap.config.GameAddress;
 import fr.emu129.bootstrap.config.ServerRole;
 
 /**
  * Démarre un processus par serveur à partir du même jar, et les garde en vie : la connexion et le site d'un côté,
  * le jeu de l'autre. Les bases sont mises à jour avant, par un processus qui ne fait que ça.
+ *
+ * <p>{@code emu.role} (variable {@code EMU_ROLE}) réserve le conteneur à la connexion, qui met aussi les bases à jour,
+ * ou à un serveur de jeu. Par défaut, il les tient tous.
  *
  * <p>Volontairement sans Spring : ce processus ne fait qu'attendre, il doit rester petit.
  */
@@ -29,6 +35,8 @@ public final class ServerLauncher {
     /** Docker laisse dix secondes avant de tuer tout le monde. */
     private static final Duration STOP_TIMEOUT = Duration.ofSeconds(25);
     private static final int SECRET_BYTES = 32;
+    private static final String SECRET = "EMU_NETWORK_LINKSECRET";
+    private static final int WRONG_SETTINGS = 2;
 
     private final List<ServerProcess> running = new ArrayList<>();
     private final CountDownLatch stopped = new CountDownLatch(1);
@@ -50,15 +58,42 @@ public final class ServerLauncher {
     }
 
     private int run(JavaCommand java) throws InterruptedException, IOException {
+        String role = java.setting(ServerRole.PROPERTY, "all").toLowerCase(Locale.ROOT);
+        if (!role.equals("all") && java.setting("emu.network.link-secret", "").isBlank()) {
+            LauncherLog.write(SECRET + " is missing: the login and game containers need the same one");
+            return WRONG_SETTINGS;
+        }
+        return switch (role) {
+            case "all" -> updateThenRun(java, plan -> startAll(java, plan));
+            case "login" -> updateThenRun(java, plan -> keepAlive(
+                    new ServerProcess("login", java.server(ServerRole.LOGIN, List.of(), Map.of()))));
+            case "game" -> runGame(java, GameProcess.alone(java.setting("emu.server-id", "")));
+            default -> {
+                LauncherLog.write("Unknown EMU_ROLE '" + role + "': all, login or game");
+                yield WRONG_SETTINGS;
+            }
+        };
+    }
+
+    /** Les bases sont mises à jour par le conteneur de la connexion : le serveur de jeu l'attend. */
+    private int runGame(JavaCommand java, GameProcess game) throws InterruptedException {
+        keepAlive(java, game, Map.of());
+        stopped.await();
+        return 0;
+    }
+
+    private int updateThenRun(JavaCommand java, Consumer<List<String>> servers)
+            throws InterruptedException, IOException {
         Path plan = Files.createTempFile("emu129-servers", ".txt");
         try {
-            return run(java, plan);
+            return updateThenRun(java, plan, servers);
         } finally {
             Files.deleteIfExists(plan);
         }
     }
 
-    private int run(JavaCommand java, Path plan) throws InterruptedException, IOException {
+    private int updateThenRun(JavaCommand java, Path plan, Consumer<List<String>> servers)
+            throws InterruptedException, IOException {
         ServerProcess migration = new ServerProcess("migration", java.server(ServerRole.MIGRATION,
                 List.of("--spring.main.web-application-type=none", "--emu.launch-plan=" + plan), Map.of()));
         if (!start(migration)) {
@@ -69,26 +104,26 @@ public final class ServerLauncher {
             LauncherLog.write("database migration failed (exit code " + migrated + "), nothing started");
             return migrated;
         }
-        // Par l'environnement : la ligne de commande d'un processus se lit de partout.
-        Map<String, String> secret = Map.of("EMU_NETWORK_LINKSECRET", newSecret());
-        List<GameProcess> games = gameProcesses(Files.readAllLines(plan));
-        keepAlive(new ServerProcess("login", java.server(ServerRole.LOGIN, List.of(
-                "--emu.login.game-link-ports=" + ports(games, GameProcess::linkPort),
-                "--emu.login.game-web-ports=" + ports(games, GameProcess::webPort)), secret)));
-        games.forEach(game -> keepAlive(new ServerProcess(game.name(),
-                java.server(ServerRole.GAME, game.settings(), game.environment(secret)))));
+        servers.accept(Files.readAllLines(plan));
         stopped.await();
         return 0;
     }
 
     /** @param serverIds serveurs déclarés ; aucun : les réglages généraux décrivent le seul serveur */
-    private static List<GameProcess> gameProcesses(List<String> serverIds) {
-        List<String> ids = serverIds.isEmpty() ? List.of("") : serverIds;
-        return ids.stream().map(id -> new GameProcess(id, freeLocalPort(), freeLocalPort())).toList();
+    private void startAll(JavaCommand java, List<String> serverIds) {
+        // Par l'environnement : la ligne de commande d'un processus se lit de partout.
+        Map<String, String> secret = Map.of(SECRET, newSecret());
+        Map<String, GameAddress> games = new LinkedHashMap<>();
+        (serverIds.isEmpty() ? List.of("") : serverIds).forEach(id -> games.put(id, freeLocalAddress()));
+        String addresses = games.values().stream().map(GameAddress::toString).collect(Collectors.joining(","));
+        keepAlive(new ServerProcess("login",
+                java.server(ServerRole.LOGIN, List.of("--emu.login.game-addresses=" + addresses), secret)));
+        games.forEach((id, address) -> keepAlive(java, GameProcess.beside(id, address), secret));
     }
 
-    private static String ports(List<GameProcess> games, ToIntFunction<GameProcess> port) {
-        return games.stream().mapToInt(port).mapToObj(String::valueOf).collect(Collectors.joining(","));
+    private void keepAlive(JavaCommand java, GameProcess game, Map<String, String> secret) {
+        keepAlive(new ServerProcess(game.name(),
+                java.server(ServerRole.GAME, game.settings(), game.environment(secret))));
     }
 
     private void keepAlive(ServerProcess server) {
@@ -141,6 +176,10 @@ public final class ServerLauncher {
             server.awaitStop(Duration.ofNanos(deadline - System.nanoTime()));
         }
         stopped.countDown();
+    }
+
+    private static GameAddress freeLocalAddress() {
+        return new GameAddress(InetAddress.getLoopbackAddress().getHostAddress(), freeLocalPort(), freeLocalPort());
     }
 
     private static int freeLocalPort() {

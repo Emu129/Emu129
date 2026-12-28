@@ -36,7 +36,7 @@ class RemoteGameServerLinkTest {
 
     private final FakeGameServer gameServer = new FakeGameServer();
     private final AdjustableClock clock = new AdjustableClock();
-    private final GameLinkEndpoint endpoint = new GameLinkEndpoint(gameServer, SECRET, 0);
+    private final GameLinkEndpoint endpoint = new GameLinkEndpoint(gameServer, SECRET, "127.0.0.1", 0);
     private RemoteGameServerLink link;
 
     private static final class FakeGameServer implements GameServerLink {
@@ -93,7 +93,7 @@ class RemoteGameServerLinkTest {
     @BeforeEach
     void open() {
         endpoint.start();
-        link = new RemoteGameServerLink(endpoint.boundPort(), SECRET, clock);
+        link = new RemoteGameServerLink("127.0.0.1", endpoint.boundPort(), SECRET, clock);
     }
 
     @AfterEach
@@ -139,7 +139,7 @@ class RemoteGameServerLinkTest {
         assertThat(link.characters(ACCOUNT)).isEmpty();
         assertThat(link.disconnect(ACCOUNT)).isFalse();
 
-        GameLinkEndpoint restarted = new GameLinkEndpoint(gameServer, SECRET, port);
+        GameLinkEndpoint restarted = new GameLinkEndpoint(gameServer, SECRET, "127.0.0.1", port);
         restarted.start();
         try {
             assertThat(link.online()).as("still left alone").isFalse();
@@ -154,7 +154,7 @@ class RemoteGameServerLinkTest {
     @Test
     void aSilentGameServerIsOnlyWaitedForOnce() throws IOException {
         try (ServerSocket silent = new ServerSocket(0, 10, InetAddress.getLoopbackAddress());
-                RemoteGameServerLink waiting = new RemoteGameServerLink(silent.getLocalPort(), SECRET, clock)) {
+                RemoteGameServerLink waiting = new RemoteGameServerLink("127.0.0.1", silent.getLocalPort(), SECRET, clock)) {
             assertThat(waiting.online()).isFalse();
 
             long start = System.nanoTime();
@@ -170,7 +170,7 @@ class RemoteGameServerLinkTest {
     void theWrongSecretOpensNothing() {
         gameServer.playing.add(ACCOUNT);
 
-        try (RemoteGameServerLink stranger = new RemoteGameServerLink(endpoint.boundPort(), "guess", clock)) {
+        try (RemoteGameServerLink stranger = new RemoteGameServerLink("127.0.0.1", endpoint.boundPort(), "guess", clock)) {
             assertThat(stranger.online()).isFalse();
             assertThat(stranger.admit(ACCOUNT)).isEmpty();
             assertThat(stranger.disconnect(ACCOUNT)).isFalse();
@@ -180,8 +180,9 @@ class RemoteGameServerLinkTest {
 
     @Test
     void aSecretIsRequiredOnBothSides() {
-        assertThatThrownBy(() -> new GameLinkEndpoint(gameServer, " ", 0))
+        assertThatThrownBy(() -> new GameLinkEndpoint(gameServer, " ", "127.0.0.1", 0))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new RemoteGameServerLink(1, "", clock)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new RemoteGameServerLink("127.0.0.1", 1, "", clock))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

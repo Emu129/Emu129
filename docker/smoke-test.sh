@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
-# Vérifie une image avant sa publication : les deux serveurs répondent, la connexion survit au jeu, l'arrêt est propre.
+# Vérifie une image avant sa publication, tout dans un conteneur puis un conteneur par serveur : les deux serveurs
+# répondent, la connexion survit au jeu, l'arrêt est propre.
 # Usage : docker/smoke-test.sh <image>
 set -euo pipefail
 
 image=$1
-container=$(docker run -d -p 127.0.0.1::450 -p 127.0.0.1::5555 -p 127.0.0.1::8080 "$image")
-trap 'docker rm -f "$container" >/dev/null' EXIT
+run="emu129-smoke-$$"
+containers=()
+cleanup() {
+    [ ${#containers[@]} -eq 0 ] || docker rm -f "${containers[@]}" >/dev/null
+    docker network rm "$run" >/dev/null 2>&1 || true
+    docker volume rm "$run" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
 
-port() { docker port "$container" "$1" | head -1 | cut -d: -f2; }
-login=$(port 450)
-game=$(port 5555)
-web=$(port 8080)
+port() { docker port "$1" "$2" | head -1 | cut -d: -f2; }
 
 fail() {
     echo "FAILED: $1"
-    docker logs "$container" 2>&1 | tail -80
+    for container in "${containers[@]}"; do
+        echo "--- $container"
+        docker logs "$container" 2>&1 | tail -80
+    done
     exit 1
 }
 
@@ -30,14 +37,55 @@ wait_for_game() {
     fail "the game server did not start"
 }
 
-wait_for_game
-[ "$(greeting "$login")" = HC ] || fail "the login server does not answer"
+stop_cleanly() {
+    docker stop -t 30 "$1" >/dev/null
+    if docker logs "$1" 2>&1 | grep -q "did not stop in time"; then fail "a server had to be killed"; fi
+}
 
-game_process=$(docker top "$container" -eo pid,args | awk '/--emu.role=game/ {print $1}')
-sudo -n kill -9 "$game_process" 2>/dev/null || kill -9 "$game_process"
-[ "$(greeting "$login")" = HC ] || fail "the login server fell with the game server"
-wait_for_game
+all_in_one() {
+    local container game_process
+    container=$(docker run -d -p 127.0.0.1::450 -p 127.0.0.1::5555 -p 127.0.0.1::8080 "$image")
+    containers+=("$container")
+    login=$(port "$container" 450)
+    game=$(port "$container" 5555)
+    web=$(port "$container" 8080)
 
-docker stop -t 30 "$container" >/dev/null
-docker logs "$container" 2>&1 | grep -q "did not stop in time" && fail "a server had to be killed"
-echo "OK: $image"
+    wait_for_game
+    [ "$(greeting "$login")" = HC ] || fail "the login server does not answer"
+
+    game_process=$(docker top "$container" -eo pid,args | awk '/--emu.role=game/ {print $1}')
+    sudo -n kill -9 "$game_process" 2>/dev/null || kill -9 "$game_process"
+    [ "$(greeting "$login")" = HC ] || fail "the login server fell with the game server"
+    wait_for_game
+    stop_cleanly "$container"
+}
+
+split() {
+    local shared=(--network "$run" -v "$run:/emu129" -e "EMU_NETWORK_LINKSECRET=$run")
+    docker network create "$run" >/dev/null
+    # Le jeu part le premier : il doit attendre que la connexion ait créé les bases.
+    containers+=("$run-game" "$run-login")
+    docker run -d --name "$run-game" "${shared[@]}" -e EMU_ROLE=game -p 127.0.0.1::5555 "$image" >/dev/null
+    docker run -d --name "$run-login" "${shared[@]}" -e EMU_ROLE=login -e "EMU_LOGIN_GAMEADDRESSES=$run-game" \
+        -p 127.0.0.1::450 -p 127.0.0.1::8080 "$image" >/dev/null
+    login=$(port "$run-login" 450)
+    game=$(port "$run-game" 5555)
+    web=$(port "$run-login" 8080)
+
+    wait_for_game
+    [ "$(greeting "$login")" = HC ] || fail "the login server does not answer"
+
+    stop_cleanly "$run-game"
+    [ "$(greeting "$login")" = HC ] || fail "the login server fell with the game server"
+    [ "$(status /api/encyclopedia/filters)" = 503 ] || fail "the site does not see that the game server is stopped"
+    docker start "$run-game" >/dev/null
+    game=$(port "$run-game" 5555)
+    wait_for_game
+    stop_cleanly "$run-game"
+    stop_cleanly "$run-login"
+}
+
+all_in_one
+echo "OK: $image, all in one container"
+split
+echo "OK: $image, one container per server"

@@ -5,6 +5,8 @@ emu:
   network:
     bind-address: 0.0.0.0          # dans un conteneur, il faut écouter partout pour que -p fonctionne
     public-address: 127.0.0.1      # adresse que le client utilise pour joindre le serveur de jeu
+  game:
+    link-port: 5600                # seulement avec un conteneur par serveur (EMU_ROLE) ; ne jamais le publier
   lang:
     directory: /dofus/lang         # contient lang/versions_fr.txt, fourni par l'image
   client:

@@ -1,6 +1,7 @@
 package fr.emu129.bootstrap.config;
 
 import java.nio.file.Path;
+import java.util.List;
 
 import org.flywaydb.core.api.exception.FlywayValidateException;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +21,7 @@ class WorldDatabaseConfigurationTest {
     @BeforeEach
     void createWorld(@TempDir Path directory) {
         world.setUrl("jdbc:sqlite:" + directory.resolve("world.db"));
-        WorldDatabaseConfiguration.migrate(world);
+        WorldDatabaseConfiguration.migrate(world, List.of());
     }
 
     @Test
@@ -29,7 +30,7 @@ class WorldDatabaseConfigurationTest {
         jdbc.update("UPDATE flyway_schema_history SET checksum = -112809587 WHERE version = '92'");
         jdbc.update("UPDATE flyway_schema_history SET checksum = 1220924486 WHERE version = '108'");
 
-        WorldDatabaseConfiguration.migrate(world);
+        WorldDatabaseConfiguration.migrate(world, List.of());
 
         assertThat(checksum("92")).isEqualTo(current);
     }
@@ -38,7 +39,7 @@ class WorldDatabaseConfigurationTest {
     void anyOtherChangedMigrationStopsTheServer() {
         jdbc.update("UPDATE flyway_schema_history SET checksum = 1 WHERE version = '91'");
 
-        assertThatThrownBy(() -> WorldDatabaseConfiguration.migrate(world))
+        assertThatThrownBy(() -> WorldDatabaseConfiguration.migrate(world, List.of()))
                 .isInstanceOf(FlywayValidateException.class);
     }
 

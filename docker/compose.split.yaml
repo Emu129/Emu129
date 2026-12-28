@@ -1,0 +1,35 @@
+# Un conteneur par serveur, à partir de la même image. Pour tout garder dans un seul : voir le README.
+# Lancer : EMU_NETWORK_LINKSECRET=$(openssl rand -hex 32) docker compose -f docker/compose.split.yaml up -d
+x-server: &server
+  image: ghcr.io/emu129/emu129:latest
+  restart: unless-stopped
+  stop_grace_period: 30s           # le jeu enregistre ses personnages en s'arrêtant
+  volumes:
+    - emu129-data:/emu129
+
+x-settings: &settings
+  EMU_NETWORK_LINKSECRET: "${EMU_NETWORK_LINKSECRET:?the same secret for every container}"
+  EMU_NETWORK_PUBLICADDRESS: "${SERVER_ADDRESS:-127.0.0.1}"
+
+services:
+  login:
+    <<: *server
+    environment:
+      <<: *settings
+      EMU_ROLE: login
+      EMU_LOGIN_GAMEADDRESSES: game      # un nom par serveur de jeu, dans l'ordre de emu.servers : game,fast
+    ports:
+      - "450:450"
+      - "8080:8080"
+
+  game:
+    <<: *server
+    environment:
+      <<: *settings
+      EMU_ROLE: game
+      # EMU_SERVERID: 4007               # avec plusieurs serveurs dans emu.servers : lequel tient ce conteneur
+    ports:
+      - "5555:5555"                      # le port 5600, entre les deux conteneurs, ne se publie jamais
+
+volumes:
+  emu129-data:

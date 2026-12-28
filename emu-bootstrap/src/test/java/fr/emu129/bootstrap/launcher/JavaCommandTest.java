@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.bootstrap.config.GameAddress;
 import fr.emu129.bootstrap.config.ServerRole;
 
 class JavaCommandTest {
@@ -36,6 +37,24 @@ class JavaCommandTest {
         ProcessBuilder game = java.server(ServerRole.GAME, List.of(), Map.of("EMU_NETWORK_LINKSECRET", "hush"));
         assertThat(game.command()).noneMatch(argument -> argument.contains("hush"));
         assertThat(game.environment()).containsEntry("EMU_NETWORK_LINKSECRET", "hush");
+    }
+
+    @Test
+    void theLauncherReadsItsOwnSettingsLikeSpring() {
+        JavaCommand command = new JavaCommand(List.of("--emu.role=game"),
+                Map.of("EMU_ROLE", "login", "EMU_SERVERID", "22"));
+        assertThat(command.setting("emu.role", "all")).isEqualTo("game");
+        assertThat(command.setting("emu.server-id", "")).isEqualTo("22");
+        assertThat(command.setting("emu.network.link-secret", "none")).isEqualTo("none");
+    }
+
+    @Test
+    void aGameServerAloneInItsContainerIsReachableFromTheLoginContainer() {
+        assertThat(GameProcess.alone("22").settings())
+                .containsExactly("--emu.game.link-address=0.0.0.0", "--emu.server-id=22");
+        assertThat(GameProcess.beside("", GameAddress.valueOf("127.0.0.1:41000:42000")).settings())
+                .containsExactly("--emu.game.link-port=41000", "--emu.game.link-address=127.0.0.1",
+                        "--server.address=127.0.0.1", "--server.port=42000");
     }
 
     @Test

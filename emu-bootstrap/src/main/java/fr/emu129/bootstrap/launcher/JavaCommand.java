@@ -28,6 +28,15 @@ final class JavaCommand {
         this.environment = Map.copyOf(environment);
     }
 
+    /** Réglage demandé au lanceur lui-même : son argument, sinon la variable d'environnement que Spring lirait. */
+    String setting(String name, String defaultValue) {
+        String prefix = "--" + name + "=";
+        return arguments.stream().filter(argument -> argument.startsWith(prefix))
+                .map(argument -> argument.substring(prefix.length())).findFirst()
+                .orElseGet(() -> environment.getOrDefault(
+                        name.replace("-", "").replace('.', '_').toUpperCase(Locale.ROOT), defaultValue));
+    }
+
     /** @param settings réglages propres à ce rôle : ils remplacent ceux de l'environnement et des arguments */
     ProcessBuilder server(ServerRole role, List<String> settings, Map<String, String> secrets) {
         List<String> command = new ArrayList<>();

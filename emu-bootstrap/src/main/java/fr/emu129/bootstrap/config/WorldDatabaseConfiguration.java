@@ -1,6 +1,7 @@
 package fr.emu129.bootstrap.config;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 import javax.sql.DataSource;
@@ -38,20 +39,26 @@ class WorldDatabaseConfiguration {
         // SQLite n'accepte qu'un écrivain à la fois.
         dataSource.setMaximumPoolSize(postgresql ? 4 : 1);
         if (properties.role().migrates()) {
-            migrate(dataSource);
+            migrate(dataSource, properties.gameServersToStop());
+        } else {
+            SchemaUpdate.awaitDone(migrations(dataSource));
         }
         return new WorldDatabase(dataSource);
     }
 
-    static void migrate(DataSource dataSource) {
-        Flyway flyway = Flyway.configure()
+    static void migrate(DataSource dataSource, List<GameAddress> gameServers) {
+        Flyway flyway = migrations(dataSource);
+        acceptRewrittenMigrations(flyway);
+        SchemaUpdate.apply(flyway, gameServers);
+    }
+
+    private static Flyway migrations(DataSource dataSource) {
+        return Flyway.configure()
                 .dataSource(dataSource)
                 .locations("classpath:db/world")
                 // Deux chantiers parallèles peuvent livrer leurs migrations dans le désordre.
                 .outOfOrder(true)
                 .load();
-        acceptRewrittenMigrations(flyway);
-        flyway.migrate();
     }
 
     /**

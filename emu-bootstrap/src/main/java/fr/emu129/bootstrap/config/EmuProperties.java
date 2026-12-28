@@ -51,6 +51,14 @@ public record EmuProperties(
     private static final String IPV4 = "^\\d{1,3}(\\.\\d{1,3}){3}$";
 
     /**
+     * Les serveurs de jeu qui se servent des bases que ce processus met à jour. Celui qui tient tout ne met à jour que
+     * les siennes.
+     */
+    List<GameAddress> gameServersToStop() {
+        return role == ServerRole.MIGRATION ? login.gameAddresses() : List.of();
+    }
+
+    /**
      * @param bindAddress   adresse d'écoute des serveurs (127.0.0.1 = ce PC uniquement)
      * @param publicAddress adresse IPv4 annoncée au client pour rejoindre le serveur de jeu
      * @param loginTokenTimeToLive durée de validité du jeton qui connecte le jeu navigateur avec la session du site
@@ -72,9 +80,8 @@ public record EmuProperties(
     }
 
     /**
-     * @param gameLinkPorts ports locaux des serveurs de jeu des autres processus, dans l'ordre où ils sont annoncés ;
+     * @param gameAddresses serveurs de jeu des autres processus ou conteneurs, dans l'ordre où ils sont annoncés ;
      *                      aucun : le jeu est dans ce processus
-     * @param gameWebPorts  ports HTTP locaux de ces mêmes serveurs de jeu, où partent leurs pages du site
      * @param database      base des comptes, quand elle n'est pas la sauvegarde de ce serveur de jeu
      */
     public record Login(
@@ -83,8 +90,7 @@ public record EmuProperties(
             @Min(1) @DefaultValue("4007") int serverId,
             @Min(0) @DefaultValue("31536000000") long subscriptionMillis,
             @DefaultValue("true") boolean encryptedAddress,
-            @NotNull @DefaultValue List<@Min(1) @Max(65535) Integer> gameLinkPorts,
-            @NotNull @DefaultValue List<@Min(1) @Max(65535) Integer> gameWebPorts,
+            @NotNull @DefaultValue List<GameAddress> gameAddresses,
             @Valid @DefaultValue LoginDatabase database) {
     }
 
@@ -100,13 +106,15 @@ public record EmuProperties(
     }
 
     /**
-     * @param linkPort       port local ouvert à un serveur de connexion d'un autre processus ; 0 : aucun
+     * @param linkPort       port ouvert à un serveur de connexion d'un autre processus ; 0 : aucun
+     * @param linkAddress    interface où ce port écoute : la locale, sauf quand la connexion est dans un autre conteneur
      * @param welcomeMessage message affiché à chaque entrée en jeu ; vide pour aucun
      * @param welcomeColor   couleur du message, RGB hexadécimal sans #
      */
     public record Game(
             @Min(0) @Max(65535) @DefaultValue("5555") int port,
             @Min(0) @Max(65535) @DefaultValue("0") int linkPort,
+            @NotBlank @DefaultValue("127.0.0.1") String linkAddress,
             @NotNull @DefaultValue("") String welcomeMessage,
             @Pattern(regexp = "^[0-9a-fA-F]{6}$") @DefaultValue("000000") String welcomeColor) {
     }

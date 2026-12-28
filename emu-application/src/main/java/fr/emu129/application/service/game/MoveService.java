@@ -42,6 +42,7 @@ public final class MoveService implements MoveUseCase {
     private volatile MovementLimit limit = (player, layout, path) -> path;
     private Consumer<CharacterId> mapChangeListener = characterId -> { };
     private Consumer<MapPosition> arrivalListener = position -> { };
+    private Consumer<MapPosition> departureListener = exit -> { };
     private Function<GameMap, MapLayout> layouts = MapLayout::of;
 
     public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
@@ -77,6 +78,11 @@ public final class MoveService implements MoveUseCase {
     /** Prévient listener quand un personnage s'arrête sur une cellule. */
     public void onArrival(Consumer<MapPosition> listener) {
         arrivalListener = arrivalListener.andThen(listener);
+    }
+
+    /** Prévient listener quand un personnage quitte sa carte par cette sortie, avant qu'il n'arrive sur la suivante. */
+    public void onDeparture(Consumer<MapPosition> listener) {
+        departureListener = departureListener.andThen(listener);
     }
 
     /** @param current les cellules d'une carte telles qu'elles sont en ce moment, portes ouvertes ou fermées */
@@ -127,6 +133,7 @@ public final class MoveService implements MoveUseCase {
         Optional<Teleporter> teleporter = teleporters.findAt(arrived.character().position());
         Optional<GameMap> destinationMap = teleporter.flatMap(target -> maps.findById(target.destination().mapId()));
         if (teleporter.isPresent() && destinationMap.isPresent() && payTolls(arrived, teleporter.get())) {
+            departureListener.accept(arrived.character().position());
             transfer.transfer(arrived, destinationMap.get(), teleporter.get().destination());
             mapChangeListener.accept(characterId);
             return new MovementResult.ChangedMap(destinationMap.get(), teleporter.get().destination().cellId());

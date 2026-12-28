@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -142,6 +143,35 @@ public final class MapPopulations {
         return added[0];
     }
 
+    /**
+     * Pose sur la carte un groupe tiré selon ses règles, mené par ce monstre. Vaincu, il ne revient pas ; vainqueur, si.
+     *
+     * @return vide si la carte ne fait pas apparaître de monstres, n'a plus de place ou si l'espèce n'existe pas
+     */
+    public Optional<MonsterGroup> addGroupLedBy(GameMap map, int monsterId, RandomGenerator random) {
+        MonsterTemplate leader = monsters.findMonsters(Set.of(monsterId)).get(monsterId);
+        Optional<MapMonsterRules> rules = monsters.findRules(map.id());
+        if (leader == null || rules.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<Integer, MonsterTemplate> templates = monsters.findMonsters(rules.get().pool().stream()
+                .map(MonsterGrade::monsterId).collect(Collectors.toSet()));
+        return populator.randomGroup(map, rules.get(), templates, takenCells(map, of(map)), -1).map(group -> {
+            List<MonsterGroup.Member> members = new ArrayList<>(group.members());
+            members.set(0, new MonsterGroup.Member(leader,
+                    leader.levels().get(random.nextInt(leader.levels().size()))));
+            return addMonsterGroup(map, group.cellId(), group.orientation(), members, true);
+        });
+    }
+
+    private Set<Integer> takenCells(GameMap map, MapPopulation population) {
+        Set<Integer> taken = new HashSet<>();
+        population.npcs().forEach(npc -> taken.add(npc.cellId()));
+        population.monsterGroups().forEach(group -> taken.add(group.cellId()));
+        teleporters.findOnMap(map.id()).forEach(teleporter -> taken.add(teleporter.location().cellId()));
+        return taken;
+    }
+
     /** Pose un PNJ de plus sur la carte ; il reçoit un identifiant libre. */
     public Npc addNpc(GameMap map, NpcTemplate template, int cellId, Orientation orientation) {
         Npc[] added = new Npc[1];
@@ -194,12 +224,8 @@ public final class MapPopulations {
         MonsterGroup[] added = new MonsterGroup[1];
         populations.compute(map.id(), (id, current) -> {
             MapPopulation population = current == null ? populate(map) : current;
-            Set<Integer> taken = new HashSet<>();
-            population.npcs().forEach(npc -> taken.add(npc.cellId()));
-            population.monsterGroups().forEach(group -> taken.add(group.cellId()));
-            teleporters.findOnMap(map.id()).forEach(teleporter -> taken.add(teleporter.location().cellId()));
-            Optional<MonsterGroup> group = populator.randomGroup(map, rules.get(), templates, taken,
-                    nextActorId(population));
+            Optional<MonsterGroup> group = populator.randomGroup(map, rules.get(), templates,
+                    takenCells(map, population), nextActorId(population));
             if (group.isEmpty()) {
                 return population;
             }

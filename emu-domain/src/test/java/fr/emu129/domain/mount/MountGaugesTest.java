@@ -1,6 +1,7 @@
 package fr.emu129.domain.mount;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -114,6 +115,14 @@ class MountGaugesTest {
                 .isEqualTo(gauges(2).withMaturity(110).withTiredness(1, NOW));
         assertThat(gauges(0).using(item(BreedingItemKind.MANGER), 10, true, NOW))
                 .isEqualTo(gauges(2).withEnergy(110));
+    }
+
+    @Test
+    void anObjectGivesWhatItsDurabilityOrItsEfficiencySays() {
+        assertThat(new BreedingItem(7604, BreedingItemKind.DRINKING_TROUGH, 9000).gain()).isEqualTo(18);
+        assertThat(new BreedingItem(20288, BreedingItemKind.DRINKING_TROUGH, 2500, 100).gain()).isEqualTo(100);
+        assertThatThrownBy(() -> new BreedingItem(20288, BreedingItemKind.DRINKING_TROUGH, 2500, 0))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

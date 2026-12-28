@@ -36,7 +36,7 @@ import fr.emu129.domain.character.Stats;
  *       d'âmes ;</li>
  *   <li>{@code PJ} métier appris ({@code PJ=43}, ou {@code PJ>2,20} au-dessus du niveau 20), {@code Pj} métier dont
  *       il porte l'outil, {@code PR} marié (1) ou non (0), {@code PX} réservé aux maîtres du jeu,
- *       {@code PB} sous-zone où il se trouve ;</li>
+ *       {@code PB} sous-zone où il se trouve, {@code Pq} une monture est équipée (1) ou non (0) ;</li>
  *   <li>{@code BI} : objet qu'on ne peut jamais porter.</li>
  * </ul>
  * Les autres critères du client ({@link #NOT_APPLICABLE}) n'ont pas de sens ici et sont toujours remplis.
@@ -53,8 +53,8 @@ public final class ItemConditions {
      */
     public static final Set<String> NOT_APPLICABLE = Set.of("PZ", "SI", "Sc", "MK", "PM", "PW");
     private static final Set<String> CHECKED = Set.of("BI", "PL", "PG", "PS", "PK", "PN", "PO", "Qa", "Qo", "Qf", "SK",
-            "SC", "SF", "Ps", "Pa", "PP", "Pg", "AG", "AD", "AM", "AO", "AR", "PJ", "Pj", "PR", "PX", "PB", "CS", "Cs", "CI",
-            "Ci", "CA", "Ca", "CW", "Cw", "CC", "Cc", "CV", "Cv", "CM", "CP");
+            "SC", "SF", "Ps", "Pa", "PP", "Pg", "AG", "AD", "AM", "AO", "AR", "PJ", "Pj", "PR", "PX", "PB", "Pq",
+            "CS", "Cs", "CI", "Ci", "CA", "Ca", "CW", "Cw", "CC", "Cc", "CV", "Cv", "CM", "CP");
 
     private final String expression;
     private final Optional<Node> root;
@@ -181,6 +181,7 @@ public final class ItemConditions {
                 case "PJ" -> reaches(subject.civilStatus()::jobLevel);
                 case "Pj" -> reaches(subject.civilStatus()::currentJobLevel);
                 case "PR" -> compare(subject.civilStatus().married() ? 1 : 0);
+                case "Pq" -> compare(subject.civilStatus().mountEquipped() ? 1 : 0);
                 case "PX" -> subject.civilStatus().staff();
                 case "AG" -> compare(subject.allegiance().allegiance().grade());
                 case "AD" -> compare(subject.allegiance().daysSinceChange());

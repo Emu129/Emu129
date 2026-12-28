@@ -203,6 +203,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                         .orElseThrow(() -> new IllegalArgumentException("unknown breed " + first)));
                 case "HATCH_MONSTER" -> new UseAction.HatchMonster(first, second);
                 case "CALL_MOUNT" -> new UseAction.CallMount();
+                case "CHAMELEON_MOUNT" -> new UseAction.MakeMountChameleon();
                 case "DIVORCE" -> new UseAction.Divorce();
                 case "REVIVE" -> new UseAction.Revive(first);
                 case "REVIVE_ALLIES" -> new UseAction.ReviveAllies(first);

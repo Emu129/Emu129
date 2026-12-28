@@ -27,6 +27,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.domain.item.SoulVessel;
+import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.mount.BreedingItem;
+import fr.emu129.domain.mount.BreedingItemKind;
 import fr.emu129.domain.scene.SceneryTouch;
 import fr.emu129.domain.world.MapPosition;
 
@@ -205,6 +208,35 @@ class RetroContentDataTest {
         assertThat(jdbc.queryForList("""
                 SELECT a.answer_id FROM dialog_question_answers a WHERE a.question_id BETWEEN 9869 AND 9929
                 AND a.answer_id NOT IN (SELECT answer_id FROM dialog_answer_effects)""", Integer.class)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({"20283, DRINKING_TROUGH, 500, 10", "20304, SLAPPER, 4500, 110", "20305, STROKER, 250, 10",
+            "20326, DRAGOBUTT, 10000, 90", "20332, MANGER, 3250, 100", "20348, LIGHTNING_THROWER, 10000, 90"})
+    void theHandymenBuildTheEnclosureObjectsOfTheRetro(int item, BreedingItemKind kind, int durability, int gain) {
+        assertThat(new JdbcMountCatalog(jdbc).findBreedingItem(item))
+                .hasValue(new BreedingItem(item, kind, durability, gain));
+        assertThat(number("SELECT COUNT(*) FROM skill_recipes WHERE skill_id = 171 AND item_template_id = " + item))
+                .isEqualTo(1);
+        assertThat(number("SELECT min_value FROM item_template_effects WHERE effect_id = 812 AND template_id = "
+                + item))
+                .as("it is new when built").isEqualTo(durability);
+        assertThat(number("SELECT min_value FROM item_template_effects WHERE effect_id = 448 AND template_id = "
+                + item))
+                .as("it shows what it gives").isEqualTo(gain);
+    }
+
+    @Test
+    void mountsAreCaughtWithBetterNetsAndKeptInWeightlessCertificates() {
+        assertThat(jdbc.queryForList("""
+                SELECT min_value FROM item_template_effects WHERE effect_id = 706 AND template_id IN (597, 20349, 20350)
+                ORDER BY template_id""", Integer.class)).containsExactly(10, 20, 40);
+        assertThat(number("SELECT COUNT(*) FROM skill_recipes WHERE item_template_id IN (597, 20349, 20350)"))
+                .isEqualTo(3);
+        assertThat(number("SELECT MAX(weight) FROM item_templates WHERE type_id = 97")).isZero();
+        assertThat(new JdbcItemTemplateRepository(jdbc).findUseActions(2))
+                .containsExactly(new UseAction.MakeMountChameleon());
+        assertThat(number("SELECT COUNT(*) FROM recipe_ingredients WHERE item_template_id = 2")).isEqualTo(5);
     }
 
     @ParameterizedTest

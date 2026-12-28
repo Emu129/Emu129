@@ -178,6 +178,16 @@ class ItemConditionsTest {
     }
 
     @Test
+    void aSturdyNetIsForThoseWithoutAMount() {
+        ItemConditions net = ItemConditions.parse("Pq=0");
+        CivilStatus rider = new CivilStatus(Map.of(), OptionalInt.empty(), false, false, OptionalInt.empty(), true);
+
+        assertThat(net.unknownCriteria()).isEmpty();
+        assertThat(net.isMetBy(citizen(CivilStatus.NONE))).isTrue();
+        assertThat(net.isMetBy(citizen(rider))).isFalse();
+    }
+
+    @Test
     void someItemsWorkInAFewPlacesOnly() {
         CivilStatus lost = CivilStatus.NONE;
         CivilStatus inTheForest = new CivilStatus(Map.of(), OptionalInt.empty(), false, false, OptionalInt.of(22));

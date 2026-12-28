@@ -92,9 +92,13 @@ public final class JdbcMountCatalog implements MountCatalog {
                     effects.getOrDefault(id, List.of()), row.getInt("generation"), row.getInt("max_maturity")));
         });
         Map<Integer, BreedingItem> breedingItems = new HashMap<>();
-        jdbc.query("SELECT template_id, kind, durability FROM breeding_items", row -> {
-            breedingItems.put(row.getInt("template_id"), new BreedingItem(row.getInt("template_id"),
-                    BreedingItemKind.valueOf(row.getString("kind")), row.getInt("durability")));
+        jdbc.query("SELECT template_id, kind, durability, gain FROM breeding_items", row -> {
+            int templateId = row.getInt("template_id");
+            BreedingItemKind kind = BreedingItemKind.valueOf(row.getString("kind"));
+            int durability = row.getInt("durability");
+            int gain = row.getInt("gain");
+            breedingItems.put(templateId, gain == 0 ? new BreedingItem(templateId, kind, durability)
+                    : new BreedingItem(templateId, kind, durability, gain));
         });
         Map<Integer, Map<Integer, BreedingItem>> fixtures = new HashMap<>();
         jdbc.query("SELECT map_id, cell_id, template_id FROM mount_park_fixtures", row -> {

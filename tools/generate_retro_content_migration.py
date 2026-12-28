@@ -30,11 +30,15 @@ ZONE_EFFECTS = {400, 401, 402}
 IGNORED_SPELL_EFFECTS = {300}
 # Marqueurs sans effet en jeu : lié au compte, échangeable à partir d'une date.
 IGNORED_EFFECTS = {521, 983}
+# Effets dont la valeur tient dans le troisième paramètre : efficacité et résistance d'un objet d'élevage, gène d'une monture.
+THIRD_VALUE_EFFECTS = {448, 812, 945}
+# Critère que le client ne sait pas nommer (aucune monture équipée) : seul le serveur le vérifie.
+SERVER_CRITERION = re.compile(r'&?Pq=0')
 HUNTING_TYPE = 63
 # Taille des cartes ordinaires, et longueur d'une cellule dans le texte d'une carte.
 USUAL_SIZE, USUAL_CELLS, CELL_LENGTH = (15, 17), 479, 10
 # Clés d'un objet que notre client connaît, dans l'ordre de son fichier ; les autres sont propres au Retro.
-ITEM_KEYS = ('n', 't', 'd', 'ep', 'g', 'l', 'wd', 'fm', 'w', 'an', 'tw', 'e', 'c', 's', 'u', 'm', 'p')
+ITEM_KEYS = ('n', 't', 'd', 'ep', 'g', 'l', 'wd', 'fm', 'w', 'an', 'tw', 'e', 'c', 's', 'u', 'ut', 'm', 'p')
 # Marchands de la zone Duty Free, qui vend tout ce qui se porte au-dessus du niveau 50, comme dans V133.
 MERCHANTS = {1: 2019, 2: 2000, 3: 2001, 4: 2002, 5: 2003, 6: 2004, 7: 2005, 9: 2021, 10: 2025, 11: 2023, 16: 2027,
              17: 2029, 19: 2007}
@@ -162,6 +166,10 @@ def effects_of(description):
         fields = part.split('#')
         effect = int(fields[0], 16)
         if effect in IGNORED_EFFECTS:
+            continue
+        if effect in THIRD_VALUE_EFFECTS:
+            value = int(fields[3], 16)
+            yield effect, value, value
             continue
         first, second = ([int(value or '0', 16) for value in fields[1:3]] + [0, 0])[:2]
         yield effect, min(first, second or first), max(first, second)
@@ -358,7 +366,10 @@ class Importer:
                 entry['c'] = entry['c'].replace('POE', 'PO=')
             if entry['t'] not in types:
                 raise SystemExit(f'Type {entry["t"]} inconnu pour {item}')
-            self.lang('items').add(f'I.u[{item}]', written({key: entry[key] for key in ITEM_KEYS if key in entry}))
+            shown = {**entry, 'c': SERVER_CRITERION.sub('', entry.get('c') or '')}
+            if not shown['c']:
+                del shown['c']
+            self.lang('items').add(f'I.u[{item}]', written({key: shown[key] for key in ITEM_KEYS if key in shown}))
             if item in self.known_items:
                 continue
             self.add('item_templates', item, entry['t'], entry['n'], entry['l'], entry['w'], entry['p'])

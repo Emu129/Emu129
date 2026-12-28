@@ -71,6 +71,8 @@ public final class Consumables {
     private final RandomGenerator random;
     private final Spirits spirits;
     private Consumer<CharacterId> mountCall = characterId -> { };
+    private Predicate<CharacterId> dullMount = characterId -> false;
+    private Consumer<CharacterId> chameleons = characterId -> { };
     private Predicate<CharacterId> married = characterId -> false;
     private Consumer<CharacterId> divorces = characterId -> { };
     private BiConsumer<OnlinePlayer, List<SoulStone.Soul>> soulRelease = (player, souls) -> { };
@@ -135,6 +137,15 @@ public final class Consumables {
     /** @param call fait venir la monture d'un joueur, ou la renvoie */
     public void callMountsWith(Consumer<CharacterId> call) {
         this.mountCall = Objects.requireNonNull(call, "call");
+    }
+
+    /**
+     * @param hasDullMount ce joueur a-t-il une monture équipée sans le gène Caméléon
+     * @param change       donne ce gène à sa monture
+     */
+    public void changeMountsWith(Predicate<CharacterId> hasDullMount, Consumer<CharacterId> change) {
+        this.dullMount = Objects.requireNonNull(hasDullMount, "hasDullMount");
+        this.chameleons = Objects.requireNonNull(change, "change");
     }
 
     /** @param freeing envoie au cimetière l'âme d'un joueur mort */
@@ -294,6 +305,7 @@ public final class Consumables {
             case UseAction.GiveOneOf surprise -> Verdict.USEFUL;
             case UseAction.HatchMonster egg -> Verdict.USEFUL;
             case UseAction.CallMount call -> Verdict.USEFUL;
+            case UseAction.MakeMountChameleon potion -> usefulIf(dullMount.test(character.id()));
             case UseAction.GainJobExperience gain -> usefulIf(jobs.of(character.id()).find(gain.jobId()).isPresent());
             case UseAction.EnhancePet dose -> usefulIf(Pets.canBeEnhanced(inventories.of(character.id()),
                     dose.petTemplateId()));
@@ -423,6 +435,7 @@ public final class Consumables {
             case UseAction.HatchMonster egg ->
                     soulRelease.accept(player, List.of(new SoulStone.Soul(egg.monsterId(), egg.level())));
             case UseAction.CallMount call -> mountCall.accept(id);
+            case UseAction.MakeMountChameleon potion -> chameleons.accept(id);
             case UseAction.Divorce divorce -> divorces.accept(id);
             case UseAction.SpiritAction spirit -> spirits.beneficiaries(user, player, spirit)
                     .forEach(beneficiary -> spirits.apply(beneficiary, spirit));

@@ -60,8 +60,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   moins, repas perdu) ; oublié, il maigrit, puis perd un point de vie à chaque retour en jeu. Les dévoreurs d'âmes
   grandissent avec les monstres vaincus en les portant. Une défaite (hors défi) coûte un point de vie, que la poudre
   d'Eniripsa rend ; à zéro, le familier devient un fantôme. Doro le Blak (temple Xélor) et Oshima le ressuscitent
-  contre une poudre de résurrection : il garde ses bonus et revient avec un point de vie. Pas encore : potions
-  d'amélioration (Eupéoh), chanil.
+  contre une poudre de résurrection : il garde ses bonus et revient avec un point de vie. Une potion Eupéoh fait
+  dépasser d'un dixième ses maximums au familier porté dont elle porte le nom (une seule dose). Le chanil d'Oshimo garde
+  un familier contre un certificat : 10 kamas par heure depuis son dernier repas plus un forfait (sa puissance) pour le
+  déposer, 10 kamas par heure de garde plus un pour le reprendre, tel qu'il était et sans avoir eu faim (`Kennel`).
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre super-zone, la 2, avec sa propre carte du monde ; son zaap ne mène qu'à lui-même) : des vendeurs qui
@@ -243,6 +245,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `fD`, puis « rejoindre ») ou l'icône de combat d'un ami. Le spectateur quitte la carte, voit tout ce que voient les
   combattants sauf les pièges, parle aux autres spectateurs et repart quand il veut (`GQ`), sans rien gagner ni perdre.
   Un combattant ferme le combat aux spectateurs (`fS`), ce qui renvoie ceux qui regardent. Suivi par `FightSpectators`.
+- Boutons du combat : pendant le placement, le meneur d'une équipe la ferme (`fN`), la réserve à son groupe (`fP`) ou
+  appelle à l'aide (`fH`) ; les épées le montrent sur la carte, et l'équipe le lit dans la discussion. À tout moment, un
+  combattant montre une case à ses alliés (`Gf`) ou revoit la cible d'un challenge (`Gdi`). Suivi par `TeamOptions`.
 - Attaques à l'arme : la case de l'arme dans la barre de sorts frappe avec l'arme portée (ou à mains nues, sort 0
   « Coup de poing »), avec son coût en PA, sa portée, ses taux et son bonus de coup critique (table `weapon_templates`,
   recopiée du client) et les effets de l'exemplaire porté, forgemagie comprise. Dégâts selon l'habileté de la classe

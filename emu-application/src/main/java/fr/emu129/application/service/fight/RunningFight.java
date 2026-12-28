@@ -1,6 +1,8 @@
 package fr.emu129.application.service.fight;
 
 import java.time.Instant;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -12,6 +14,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.Fight;
 import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.fight.challenge.FightChallenges;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapLayout;
@@ -42,6 +45,7 @@ final class RunningFight {
     /** Joueurs qui regardent sans combattre, dans l'ordre de leur arrivée. */
     private final Set<CharacterId> spectators = new LinkedHashSet<>();
     private boolean closedToSpectators;
+    private final Map<FightTeam, Set<TeamOption>> options = new EnumMap<>(FightTeam.class);
     /** Attaque d'un percepteur ; nul pour les autres combats. */
     private Siege<?> siege;
     /** Agression entre ennemis aux ailes déployées. */
@@ -160,6 +164,16 @@ final class RunningFight {
     boolean toggleSpectators() {
         closedToSpectators = !closedToSpectators;
         return closedToSpectators;
+    }
+
+    Set<TeamOption> optionsOf(FightTeam team) {
+        return options.getOrDefault(team, Set.of());
+    }
+
+    /** @return l'option est maintenant active */
+    boolean toggleOption(FightTeam team, TeamOption option) {
+        Set<TeamOption> active = options.computeIfAbsent(team, key -> EnumSet.noneOf(TeamOption.class));
+        return active.add(option) || !active.remove(option);
     }
 
     void disconnect(long fighterId) {

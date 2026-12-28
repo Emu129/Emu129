@@ -3,6 +3,7 @@ package fr.emu129.application.port.in.fight;
 import java.util.List;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.PathStep;
 
@@ -32,9 +33,29 @@ public interface FightUseCase {
      * Rejoindre un combat contre des monstres pendant son placement, dans l'équipe des joueurs.
      *
      * @param teamId identifiant du meneur de l'équipe, tel que les épées le montrent
-     * @return faux si le combat a commencé, est complet, est ailleurs ou si le joueur ne peut pas se battre
      */
-    boolean joinFight(CharacterId characterId, int fightId, long teamId);
+    Joining joinFight(CharacterId characterId, int fightId, long teamId);
+
+    enum Joining {
+        JOINED,
+        /** Son meneur a fermé l'équipe, ou la réserve à son groupe. */
+        TEAM_CLOSED,
+        /** Le combat a commencé, est complet, est ailleurs, ou le joueur ne peut pas se battre. */
+        REFUSED
+    }
+
+    /** Pendant le placement, le meneur d'une équipe active ou désactive une option ; sans effet pour les autres. */
+    void toggleTeamOption(CharacterId characterId, TeamOption option);
+
+    /** Montrer une case à son équipe. */
+    void showCell(CharacterId characterId, int cellId);
+
+    /**
+     * Revoir la cible d'un challenge en cours.
+     *
+     * @param challengeNumber numéro du challenge dans le client
+     */
+    void showChallengeTarget(CharacterId characterId, int challengeNumber);
 
     /** Montre au joueur, hors combat, les épées des combats en placement sur sa carte ; renvoie leur nombre. */
     int showFightsOnMap(CharacterId characterId);

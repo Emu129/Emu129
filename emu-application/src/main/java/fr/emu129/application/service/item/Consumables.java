@@ -31,6 +31,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.UseAction;
 
@@ -223,6 +224,8 @@ public final class Consumables {
             case UseAction.HatchMonster egg -> Verdict.USEFUL;
             case UseAction.CallMount call -> Verdict.USEFUL;
             case UseAction.GainJobExperience gain -> usefulIf(jobs.of(character.id()).find(gain.jobId()).isPresent());
+            case UseAction.EnhancePet dose -> usefulIf(Pets.canBeEnhanced(inventories.of(character.id()),
+                    dose.petTemplateId()));
             case UseAction.LearnJob manual -> usefulIf(jobs.of(character.id()).find(manual.jobId()).isEmpty());
             case UseAction.Disguise disguise -> usefulIf(!player.appearance().morph()
                     .equals(OptionalInt.of(lookOf(character, disguise))));
@@ -326,6 +329,10 @@ public final class Consumables {
             case UseAction.ReleaseSouls released -> soulRelease.accept(player, released.souls());
             case UseAction.Disguise disguise -> looks.accept(id, lookOf(player.character(), disguise));
             case UseAction.GainJobExperience gain -> jobs.giveExperience(id, gain.jobId(), gain.points());
+            case UseAction.EnhancePet dose -> {
+                Inventory inventory = inventories.of(id);
+                inventories.apply(id, inventory, Pets.enhance(inventory, dose.petTemplateId()));
+            }
             case UseAction.LearnJob manual -> jobs.learn(id, manual.jobId());
             case UseAction.HatchMonster egg ->
                     soulRelease.accept(player, List.of(new SoulStone.Soul(egg.monsterId(), egg.level())));

@@ -375,6 +375,7 @@ public sealed interface GameRequest extends ClientMessage {
         /** Inventaire de la dragodinde équipée : sans cible. */
         public static final int MOUNT_BAG = 15;
         /** « Ressusciter un familier », dans le menu d'un PNJ. */
+        public static final int KENNEL = 9;
         public static final int PET_RESURRECTION = 17;
         /** « Échanger une monture », dans le menu d'un PNJ : son certificat contre un parchemin. */
         public static final int MOUNT_BARTER = 18;
@@ -792,6 +793,24 @@ public sealed interface GameRequest extends ClientMessage {
 
     /** fD combat : qui se bat dans ce combat. */
     record FightDetails(int fightId) implements GameRequest {
+    }
+
+    /** fN, fP, fH : le meneur d'une équipe la ferme, la réserve à son groupe ou appelle à l'aide, ou l'inverse. */
+    record TeamOptionToggle(TeamOptionKind kind) implements GameRequest {
+    }
+
+    enum TeamOptionKind {
+        CLOSED,
+        PARTY_ONLY,
+        HELP_WANTED
+    }
+
+    /** Gf : montrer cette case à son équipe. */
+    record CellPointing(int cellId) implements GameRequest {
+    }
+
+    /** Gdi : revoir la cible de ce challenge. */
+    record ChallengeTargetQuery(int challengeId) implements GameRequest {
     }
 
     /** fS : fermer son combat aux spectateurs, ou le rouvrir. */

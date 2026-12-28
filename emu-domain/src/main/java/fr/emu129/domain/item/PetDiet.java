@@ -12,8 +12,10 @@ import java.util.OptionalInt;
  * @param power           total des bonus au maximum, en points de poids (1 pour une force, 4 pour un % de résistance…)
  * @param mealTimes       temps entre deux repas ; vide s'il n'a jamais faim
  * @param ghostTemplateId fantôme qu'il devient en mourant ; vide s'il ne meurt pas
+ * @param certificateTemplateId certificat que donne le chanil qui le garde ; vide s'il ne le prend pas
  */
-public record PetDiet(int power, Optional<MealTimes> mealTimes, OptionalInt ghostTemplateId, List<PetFood> foods) {
+public record PetDiet(int power, Optional<MealTimes> mealTimes, OptionalInt ghostTemplateId,
+                      OptionalInt certificateTemplateId, List<PetFood> foods) {
 
     /**
      * @param min avant ce délai, il n'a pas encore faim
@@ -30,10 +32,16 @@ public record PetDiet(int power, Optional<MealTimes> mealTimes, OptionalInt ghos
     public PetDiet {
         Objects.requireNonNull(mealTimes, "mealTimes");
         Objects.requireNonNull(ghostTemplateId, "ghostTemplateId");
+        Objects.requireNonNull(certificateTemplateId, "certificateTemplateId");
         foods = List.copyOf(foods);
         if (power < 0) {
             throw new IllegalArgumentException("Negative power: " + power);
         }
+    }
+
+    /** Un familier que le chanil ne prend pas. */
+    public PetDiet(int power, Optional<MealTimes> mealTimes, OptionalInt ghostTemplateId, List<PetFood> foods) {
+        this(power, mealTimes, ghostTemplateId, OptionalInt.empty(), foods);
     }
 
     /** Ce bonus s'obtient-il en le nourrissant ? */

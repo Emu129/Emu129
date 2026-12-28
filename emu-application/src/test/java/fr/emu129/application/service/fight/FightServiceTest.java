@@ -31,6 +31,7 @@ import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Allegiances;
@@ -71,6 +72,7 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
@@ -993,9 +995,11 @@ class FightServiceTest {
         assertThat(flags.flags()).extracting(GameNotification.FightFlag::alignment)
                 .containsExactly(Optional.of(Alignment.BONTA), Optional.of(Alignment.BRAKMAR));
 
-        assertThat(fights.joinFight(helper, flags.fightId(), witness.id().value())).as("an enemy").isFalse();
+        assertThat(fights.joinFight(helper, flags.fightId(), witness.id().value())).as("an enemy")
+                .isEqualTo(FightUseCase.Joining.REFUSED);
         assertThat(allegiances.of(helper).wingsShown()).isFalse();
-        assertThat(fights.joinFight(helper, flags.fightId(), player.id().value())).isTrue();
+        assertThat(fights.joinFight(helper, flags.fightId(), player.id().value()))
+                .isEqualTo(FightUseCase.Joining.JOINED);
         assertThat(allegiances.of(helper).wingsShown()).isTrue();
         assertThat(received(passerby, GameNotification.FightJoined.class).getFirst().team())
                 .isEqualTo(FightTeam.DEFENDERS);
@@ -1024,7 +1028,8 @@ class FightServiceTest {
         int fightId = startWithTwoPlaces();
         assertThat(fights.showFightsOnMap(witness.id())).isEqualTo(1);
 
-        assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).isTrue();
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
+                .isEqualTo(FightUseCase.Joining.JOINED);
 
         assertThat(fights.isFighting(witness.id())).isTrue();
         assertThat(received(witnessConnection, GameNotification.FightJoined.class)).hasSize(1);
@@ -1052,12 +1057,66 @@ class FightServiceTest {
     void joiningIsRefusedOutsideThePlacementOrOnTheWrongTeam() {
         int fightId = startWithTwoPlaces();
 
-        assertThat(fights.joinFight(witness.id(), fightId, (long) group.actorId())).as("monsters' team").isFalse();
-        assertThat(fights.joinFight(witness.id(), fightId + 1, player.id().value())).as("no such fight").isFalse();
+        assertThat(fights.joinFight(witness.id(), fightId, (long) group.actorId())).as("monsters' team")
+                .isEqualTo(FightUseCase.Joining.REFUSED);
+        assertThat(fights.joinFight(witness.id(), fightId + 1, player.id().value())).as("no such fight")
+                .isEqualTo(FightUseCase.Joining.REFUSED);
         fights.setReady(player.id(), true);
         assertThat(received(witnessConnection, GameNotification.FightFlagRemoved.class)).hasSize(1);
-        assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).as("already started").isFalse();
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value())).as("already started")
+                .isEqualTo(FightUseCase.Joining.REFUSED);
         assertThat(fights.showFightsOnMap(witness.id())).isEqualTo(1);
+    }
+
+    @Test
+    void theLeaderClosesHisTeamAndOpensItAgain() {
+        int fightId = startWithTwoPlaces();
+
+        fights.toggleTeamOption(player.id(), TeamOption.CLOSED);
+
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
+                .isEqualTo(FightUseCase.Joining.TEAM_CLOSED);
+        assertThat(received(connection, GameNotification.TeamOptionChanged.class))
+                .containsExactly(new GameNotification.TeamOptionChanged(TeamOption.CLOSED, true));
+        GameNotification.FlagOptionChanged closed = new GameNotification.FlagOptionChanged(player.id().value(),
+                TeamOption.CLOSED, true);
+        assertThat(received(witnessConnection, GameNotification.FlagOptionChanged.class)).containsExactly(closed);
+        fights.showFightsOnMap(witness.id());
+        assertThat(received(witnessConnection, GameNotification.FlagOptionChanged.class)).as("shown to who arrives")
+                .containsExactly(closed, closed);
+
+        fights.toggleTeamOption(player.id(), TeamOption.CLOSED);
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
+                .isEqualTo(FightUseCase.Joining.JOINED);
+        fights.toggleTeamOption(witness.id(), TeamOption.HELP_WANTED);
+        assertThat(received(connection, GameNotification.TeamOptionChanged.class)).as("only the leader decides")
+                .hasSize(2);
+    }
+
+    @Test
+    void aTeamKeptForAPartyOnlyTakesItsMembers() {
+        int fightId = startWithTwoPlaces();
+        fights.toggleTeamOption(player.id(), TeamOption.PARTY_ONLY);
+
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
+                .isEqualTo(FightUseCase.Joining.TEAM_CLOSED);
+        fights.recognizePartiesWith((leader, newcomer) -> leader.equals(player.id())
+                && newcomer.equals(witness.id()));
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
+                .isEqualTo(FightUseCase.Joining.JOINED);
+    }
+
+    @Test
+    void aFighterPointsACellToHisTeam() {
+        int fightId = startWithTwoPlaces();
+        fights.joinFight(witness.id(), fightId, player.id().value());
+
+        fights.showCell(player.id(), 250);
+        fights.showCell(player.id(), 100_000);
+
+        GameNotification.CellPointed pointed = new GameNotification.CellPointed(player.id().value(), 250);
+        assertThat(received(connection, GameNotification.CellPointed.class)).containsExactly(pointed);
+        assertThat(received(witnessConnection, GameNotification.CellPointed.class)).containsExactly(pointed);
     }
 
     @Test

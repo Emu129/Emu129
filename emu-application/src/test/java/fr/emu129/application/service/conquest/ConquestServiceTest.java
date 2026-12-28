@@ -33,6 +33,7 @@ import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.conquest.ConquestUseCase;
 import fr.emu129.application.port.in.conquest.WorldSheet;
+import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.out.ConquestEvent;
 import fr.emu129.application.port.out.ConquestEvent.DefenceState;
 import fr.emu129.application.port.out.ConquestEvent.Fate;
@@ -433,8 +434,8 @@ class ConquestServiceTest {
         GameNotification.FightFlagShown flags = received(DARK_SQUIRE, GameNotification.FightFlagShown.class).getFirst();
         long attackers = flags.flags().getFirst().leaderId();
 
-        assertThat(fights.joinFight(id(WHITE_SQUIRE), flags.fightId(), attackers)).isFalse();
-        assertThat(fights.joinFight(id(DARK_SQUIRE), flags.fightId(), attackers)).isTrue();
+        assertThat(fights.joinFight(id(WHITE_SQUIRE), flags.fightId(), attackers)).isEqualTo(FightUseCase.Joining.REFUSED);
+        assertThat(fights.joinFight(id(DARK_SQUIRE), flags.fightId(), attackers)).isEqualTo(FightUseCase.Joining.JOINED);
     }
 
     // ------------------------------------------------------------------ villages

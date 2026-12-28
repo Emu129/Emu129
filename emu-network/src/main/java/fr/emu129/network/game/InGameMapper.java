@@ -44,6 +44,7 @@ import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
+import fr.emu129.domain.item.Kennel;
 import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Pets;
@@ -179,6 +180,15 @@ final class InGameMapper {
     }
 
     /** Qui se bat sous ces épées. */
+    /** Message du client (Im0…) qui annonce l'option à l'équipe. */
+    static String toMessage(GameNotification.TeamOptionChanged changed) {
+        return switch (changed.option()) {
+            case PARTY_ONLY -> changed.enabled() ? "093" : "094";
+            case CLOSED -> changed.enabled() ? "095" : "096";
+            case HELP_WANTED -> changed.enabled() ? "0103" : "0104";
+        };
+    }
+
     static InGameResponse.FightFlagShown.Side toSide(GameNotification.FightFlag flag) {
         if (flag.members().stream().anyMatch(member -> member.combatant() instanceof Combatant.Collector)) {
             return InGameResponse.FightFlagShown.Side.TAX_COLLECTOR;
@@ -314,8 +324,8 @@ final class InGameMapper {
     /**
      * Un effet d'objet possédé. Le client lit la valeur des effets d'Obvijevan les clefs d'un trousseau, les
      * combats restants d'une friandise, le métier ou le sort d'une potion d'oubli dans le
-     * troisième paramètre, et la date du dernier repas en trois paramètres : année, mois (à partir de 0) × 100 + jour,
-     * heure × 100 + minute.
+     * troisième paramètre, et une date (dernier repas, arrivée au chanil) en trois paramètres : année, mois (à partir de
+     * 0) × 100 + jour, heure × 100 + minute.
      */
     static ItemView.Effect toEffect(ItemEffect effect) {
         return switch (effect.effectId()) {
@@ -338,7 +348,7 @@ final class InGameMapper {
             case SoulStone.CAPTURE_EFFECT -> ItemView.Effect.raw(effect.effectId(), SoulStone.chanceOf(effect), 0,
                     SoulStone.powerOf(effect));
             case SoulStone.SOUL_EFFECT -> ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
-            case LivingItem.LAST_MEAL_EFFECT -> {
+            case LivingItem.LAST_MEAL_EFFECT, Kennel.RECEIVED_EFFECT -> {
                 ZonedDateTime date = Instant.ofEpochSecond(effect.min() * 60L).atZone(ZoneId.systemDefault());
                 yield ItemView.Effect.raw(effect.effectId(), date.getYear(),
                         (date.getMonthValue() - 1) * 100 + date.getDayOfMonth(),

@@ -16,6 +16,10 @@ class TroolFairJourneyTest extends QuestPlaythroughTest {
     private static final int FEY_GNAN = 406;
     private static final int RUDLA = 408;
     private static final int HINSS = 398;
+    private static final int YOVA_ETNA = 393;
+    private static final int DARK_VLAD_MAP = 325;
+    private static final int DARK_VLAD = 107;
+    private static final int DOPPLE_VILLAGE = 5349;
     private static final int TOKEN = 1749;
     private static final int CONSOLATION_CANDY = 2332;
     private static final int TOFU_PLUSH = 6618;
@@ -92,6 +96,52 @@ class TroolFairJourneyTest extends QuestPlaythroughTest {
             assertThat(greet(player, 3336, RUDLA)).startsWith("DQ1646;" + FIRST_JACKPOT + '|');
             assertThat(kamas(player)).isEqualTo(purse - 200 + FIRST_JACKPOT + 50);
         }
+    }
+
+    @Test
+    void theFortuneTellerKnowsWhenDarkVladReturns() throws Exception {
+        try (TestPlayer player = newPlayer("Curieuse", IOP)) {
+            player.command("KAMAS 5000");
+            int purse = kamas(player);
+            talk(player, YOVA_ETNA, 1640);
+            answer(player, 1640, 1275, 1651);
+            answer(player, 1651, 1284, 1663);
+            assertThat(kamas(player)).isEqualTo(purse - 100);
+
+            attack(player, DARK_VLAD_MAP, cellOf(goTo(player, DARK_VLAD_MAP, 300), DARK_VLAD));
+            talk(player, YOVA_ETNA, 1640);
+            answer(player, 1640, 1275, 1651);
+            answer(player, 1651, 1284, 1664);
+            int before = kamas(player);
+            player.client().send("DR1664|2574");
+            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ2936;354");
+            assertThat(kamas(player)).isEqualTo(before - 1000);
+        }
+    }
+
+    @Test
+    void theFortuneTellerWatchesTheVillages() throws Exception {
+        try (TestPlayer player = newPlayer("Prudente", IOP)) {
+            player.command("KAMAS 5000");
+            goTo(player, DOPPLE_VILLAGE, 300);
+            player.command("PRISM GIVE NEUTRAL");
+            talk(player, YOVA_ETNA, 1640);
+            answer(player, 1640, 1274, 1650);
+            answer(player, 1650, 1277, 1658);
+
+            goTo(player, DOPPLE_VILLAGE, 300);
+            player.command("PRISM GIVE BRAKMAR");
+            talk(player, YOVA_ETNA, 1640);
+            answer(player, 1640, 1274, 1650);
+            answer(player, 1650, 1277, 1655);
+            answer(player, 1655, 1283, 1659);
+        }
+    }
+
+    private static int cellOf(List<String> arrival, int monster) {
+        return groupsIn(arrival).stream()
+                .filter(group -> List.of(group[4].split(",")).contains(String.valueOf(monster)))
+                .mapToInt(group -> Integer.parseInt(group[0].substring(1))).findFirst().orElseThrow();
     }
 
     /** Commence la partie : le client charge l'arène, puis reçoit le scénario à jouer. */

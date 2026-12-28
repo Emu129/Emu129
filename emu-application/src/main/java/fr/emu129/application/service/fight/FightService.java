@@ -3,6 +3,7 @@ package fr.emu129.application.service.fight;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -323,7 +324,8 @@ public final class FightService implements FightUseCase {
                 .flatMap(population -> population.monsterGroups().stream())
                 .filter(group -> group.cellId() == player.cellId()
                         || layout.areNeighbours(group.cellId(), player.cellId()))
-                .findFirst()
+                // Celui qu'il a rejoint, avant un autre qui se tient juste à côté.
+                .min(Comparator.comparing(group -> group.cellId() != player.cellId()))
                 .or(() -> aggressions.attackerOf(player, layout, player.cellId()));
         Optional<MonsterGroup> group = target.flatMap(wanted -> populations.takeGroup(player.mapId(),
                 wanted.actorId()));
@@ -1420,8 +1422,9 @@ public final class FightService implements FightUseCase {
             if (winner.filter(team -> team == FightTeam.CHALLENGERS).isEmpty()) {
                 showGroup(running.map(), populations.returnGroup(running.map(), group));
             } else {
-                scheduler.schedule(RESPAWN_TIME, () -> populations.respawn(running.map(), group)
-                        .ifPresent(respawned -> showGroup(running.map(), respawned)));
+                scheduler.schedule(populations.returnDelayOf(running.map(), group, RESPAWN_TIME),
+                        () -> populations.respawn(running.map(), group)
+                                .ifPresent(respawned -> showGroup(running.map(), respawned)));
             }
         });
     }

@@ -54,6 +54,7 @@ import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.GameResponse;
 import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.JointCraftResponse;
+import fr.emu129.protocol.outgoing.Tip;
 
 /**
  * Le personnage choisi, de l'accueil jusqu'à la déconnexion. Séquence du client 1.29.1 :
@@ -1160,6 +1161,7 @@ final class InGameHandler {
         useCases.useZaap().save(character.id()).ifPresent(mapId -> {
             sink.send(new InGameResponse.ZaapSaved(mapId));
             sink.send(new ChatResponse.InfoMessage(POSITION_SAVED_MESSAGE_ID, ""));
+            sink.send(new InGameResponse.TipShown(Tip.POSITION_SAVED));
         });
     }
 

@@ -12,6 +12,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.IntUnaryOperator;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.game.TeleportResult;
@@ -40,6 +41,7 @@ import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
+import fr.emu129.domain.npc.Vision;
 
 /**
  * Suit la conversation de chaque joueur : seule une réponse proposée par la question en cours est acceptée.
@@ -57,6 +59,8 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
 
     /** « Désolé, je ne peux pas vous apprendre ce métier… » */
     static final int JOB_REFUSED_QUESTION = 336;
+
+    private static final int DARK_VLAD = 107;
 
     static final String REFUSED = "Vous n'avez pas ce que cette personne demande, ou vous possédez déjà ce qu'elle offre.";
 
@@ -76,6 +80,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private volatile Consumer<CharacterId> hunts = character -> { };
     private volatile BiConsumer<CharacterId, Integer> looks = (character, gfxId) -> { };
     private volatile IntUnaryOperator dice = sides -> ThreadLocalRandom.current().nextInt(sides);
+    private volatile Predicate<Vision> fortunes = vision -> false;
     private volatile IntSupplier hour = () -> LocalTime.now().getHour();
     private volatile Optional<KnownEmotes> emotes = Optional.empty();
     private volatile Optional<SpellForgetting> forgetting = Optional.empty();
@@ -181,6 +186,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         this.emotes = Optional.of(known);
     }
 
+    /** @param sees ce que les voyantes voient se vérifier */
+    public void foretellWith(Predicate<Vision> sees) {
+        this.fortunes = Objects.requireNonNull(sees, "sees");
+    }
+
     /** @param currentHour l'heure du serveur, de 0 à 23 */
     public void tellHourWith(IntSupplier currentHour) {
         this.hour = Objects.requireNonNull(currentHour, "currentHour");
@@ -271,6 +281,12 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             switch (action) {
                 case AnswerAction.AskQuestion next -> {
                     return ask(player.get(), conversation.npcActorId(), next.questionId());
+                }
+                case AnswerAction.Foretell future -> {
+                    Optional<Vision> seen = future.visions().stream().filter(fortunes).findFirst();
+                    if (seen.isPresent()) {
+                        return ask(player.get(), conversation.npcActorId(), seen.get().questionId());
+                    }
                 }
                 case AnswerAction.Teleport destination -> {
                     conversations.remove(characterId);
@@ -452,8 +468,16 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 ? banks.load(player.character().accountId()).openingCost()
                 : 0;
         return new DialogStep.Question(npcActorId, questionId,
-                question.get().parametersFor(player.character().name().value(), bankCost, jackpotOf(question.get())),
+                question.get().parametersFor(player.character().name().value(), bankCost, jackpotOf(question.get()),
+                        minutesOf(question.get())),
                 conversation.answers());
+    }
+
+    /** Arrondi à la minute du dessus : « 0 minute » voudrait dire qu'il est déjà là. */
+    private long minutesOf(NpcQuestion question) {
+        return question.mentionsDarkVlad()
+                ? populations.timeBeforeReturnOf(DARK_VLAD).map(left -> left.toMinutes() + 1).orElse(1L)
+                : 0;
     }
 
     /** La cagnotte que met en jeu l'une des réponses de cette question. */

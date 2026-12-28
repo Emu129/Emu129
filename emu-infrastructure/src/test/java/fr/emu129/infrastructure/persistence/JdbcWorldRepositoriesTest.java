@@ -536,6 +536,16 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void rareMonstersTakeTheirTimeToComeBack() {
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+
+        assertThat(monsters.findFixedGroups(325).getFirst().returnDelay()).as("Dark Vlad")
+                .contains(Duration.ofSeconds(21_200));
+        assertThat(monsters.findFixedGroups(2038).getFirst().returnDelay()).as("Meulou").contains(Duration.ofHours(22));
+        assertThat(monsters.findFixedGroups(2073).getFirst().returnDelay()).as("dungeon room").isEmpty();
+    }
+
+    @Test
     void someMonstersAreAggressive() {
         JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
 
@@ -604,6 +614,19 @@ class JdbcWorldRepositoriesTest {
         assertThat(jdbc.queryForList(stall, Integer.class, 166)).containsExactly(1468, 1463, 1460, 1459, 1473);
         assertThat(jdbc.queryForList(stall, Integer.class, 277)).containsExactly(491);
         assertThat(jdbc.queryForList(stall, Integer.class, 409)).containsExactly(6601);
+    }
+
+    /** Valeurs déduites de ce que disent ces PNJ et de ce que vendent leurs semblables. */
+    @Test
+    void tavernKeepersServeDrinksAndAuctioneersGreetTheirCustomers() {
+        String stall = "SELECT item_template_id FROM npc_sales WHERE npc_template_id = ? ORDER BY position";
+        assertThat(jdbc.queryForList(stall, Integer.class, 711)).containsExactly(311, 7517);
+        assertThat(jdbc.queryForList(stall, Integer.class, 295)).containsExactly(2044, 2089, 2351);
+        assertThat(jdbc.queryForList(stall, Integer.class, 292)).endsWith(2087);
+        assertThat(jdbc.queryForList("SELECT name FROM npc_templates WHERE greeting_question_id IS NULL "
+                + "AND (name LIKE 'Vendeur%de Bonta' OR name LIKE 'Vendeur%de Brâkmar')", String.class)).isEmpty();
+        assertThat(new JdbcNpcRepository(jdbc).findTemplates(Set.of(692)).get(692).greetingQuestionId())
+                .as("banker of Pandala").isEqualTo(318);
     }
 
     @Test

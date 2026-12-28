@@ -2,6 +2,7 @@ package fr.emu129.infrastructure.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -111,8 +112,9 @@ public final class JdbcMonsterRepository implements MonsterRepository {
     public List<FixedMonsterGroup> findFixedGroups(int mapId) {
         Map<Integer, List<FixedMonsterGroup.Member>> byCell = new LinkedHashMap<>();
         Set<Integer> motionless = new HashSet<>();
+        Map<Integer, Duration> returnDelays = new HashMap<>();
         jdbc.query("""
-                SELECT g.cell_id, g.motionless, m.monster_id, low.level AS min_level, high.level AS max_level
+                SELECT g.cell_id, g.motionless, g.return_seconds, m.monster_id, low.level AS min_level, high.level AS max_level
                 FROM fixed_monster_groups g
                 JOIN fixed_monster_group_members m ON m.group_id = g.id
                 JOIN monster_grades low ON low.monster_id = m.monster_id AND low.grade = m.min_grade
@@ -125,11 +127,16 @@ public final class JdbcMonsterRepository implements MonsterRepository {
                     if (row.getBoolean("motionless")) {
                         motionless.add(row.getInt("cell_id"));
                     }
+                    int seconds = row.getInt("return_seconds");
+                    if (!row.wasNull()) {
+                        returnDelays.put(row.getInt("cell_id"), Duration.ofSeconds(seconds));
+                    }
                 },
                 mapId);
         return byCell.entrySet().stream()
                 .map(entry -> new FixedMonsterGroup(new MapPosition(mapId, entry.getKey()), entry.getValue(),
-                        motionless.contains(entry.getKey())))
+                        motionless.contains(entry.getKey()),
+                        Optional.ofNullable(returnDelays.get(entry.getKey()))))
                 .toList();
     }
 

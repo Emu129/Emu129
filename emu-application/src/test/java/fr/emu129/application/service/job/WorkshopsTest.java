@@ -301,9 +301,11 @@ class WorkshopsTest {
                 10, List.of());
         ItemTemplate shavings = new ItemTemplate(2539, "Potion de Copeaux de Bois", 26, ItemSuperType.RESOURCE, 1, 1,
                 10, List.of());
-        templates.save(potion, shavings);
+        ItemTemplate smithHammer = new ItemTemplate(InMemoryJobCatalog.SMITH_HAMMER, "Marteau du forgeur de dagues", 7,
+                ItemSuperType.WEAPON, 1, 10, 50, List.of());
+        templates.save(potion, shavings, smithHammer);
         jobs.learn(player.id(), InMemoryJobCatalog.DAGGER_SMITH);
-        Item hammer = give(InMemoryJobCatalog.SMITHMAGUS_HAMMER, 1);
+        Item hammer = give(InMemoryJobCatalog.SMITH_HAMMER, 1);
         inventories.apply(player.id(), inventories.of(player.id()),
                 List.of(new InventoryChange.Moved(hammer.id(), Optional.of(EquipmentSlot.WEAPON))));
         Item metal = give(potion.id(), 3);

@@ -35,8 +35,9 @@ public final class InMemoryJobCatalog implements JobCatalog {
     /** Reforger une dague (forgemage de dagues), et son outil. */
     public static final int REFORGE_DAGGER = 1;
     public static final int DAGGER_TYPE = 5;
-    /** Réparer une dague. */
+    /** Réparer une dague, et l'outil du forgeur de dagues. */
     public static final int REPAIR_DAGGER = 142;
+    public static final int SMITH_HAMMER = 494;
     public static final int SMITHMAGUS_HAMMER = 1520;
     /** Rune Fo (+1 force, poids 1) et potion d'étincelle (dégâts feu, niveau 1). */
     public static final ForgeRune FO = new ForgeRune(1519, 118, 1, 1);
@@ -139,7 +140,7 @@ public final class InMemoryJobCatalog implements JobCatalog {
     @Override
     public boolean isTool(int jobId, int itemTemplateId) {
         return jobId == LUMBERJACK && itemTemplateId == LUMBERJACK_AXE
-                || jobId == DAGGER_SMITH && itemTemplateId == SMITHMAGUS_HAMMER
+                || jobId == DAGGER_SMITH && itemTemplateId == SMITH_HAMMER
                 || jobId == DAGGER_SMITHMAGUS && itemTemplateId == SMITHMAGUS_HAMMER;
     }
 }

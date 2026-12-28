@@ -42,7 +42,7 @@ import fr.emu129.domain.guild.GuildRights;
  *   <li>GUILD FREE ou GUILD STRICT : la dispenser du nombre de membres nécessaire aux percepteurs, ou plus.</li>
  * </ul>
  */
-public final class GuildCommands {
+public final class GuildCommands implements ConsoleCommands {
 
     static final String SYNTAX = "GUILD LIST | INFO | CREATE | NEW <nom> | ADD <personnage> | JOIN <guilde> | KICK "
             + "| RANK <0 à 35> | RIGHTS <ALL|NONE> | LEVEL <niveau> | RENAME <nom> | FREE | STRICT | DISBAND [personnage]";
@@ -56,6 +56,16 @@ public final class GuildCommands {
         this.guilds = Objects.requireNonNull(guilds, "guilds");
         this.administration = Objects.requireNonNull(administration, "administration");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("GUILD", SYNTAX,
+                        "gérer les guildes : les voir, ouvrir la création sans guildalogemme (CREATE) ou fonder d'office (NEW), "
+                        + "faire entrer ou sortir, rang (1 : meneur), droits, niveau (1 à 200), nom (« _ » pour une "
+                        + "espace), dispense des membres nécessaires aux percepteurs (FREE), dissolution ; toi par "
+                        + "défaut, sinon [personnage] à la fin", this::guild, "GUILDE"));
     }
 
     ConsoleReply guild(OnlinePlayer admin, List<String> arguments) {

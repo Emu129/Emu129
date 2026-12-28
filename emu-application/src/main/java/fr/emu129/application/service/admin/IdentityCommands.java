@@ -26,7 +26,7 @@ import fr.emu129.domain.social.Emotes;
  * Commandes de la console sur ce qui s'affiche au-dessus d'un personnage (toi par défaut, sinon par son nom, en
  * jeu ou non) : ses titres et son nom.
  */
-public final class IdentityCommands {
+public final class IdentityCommands implements ConsoleCommands {
 
     static final String TITLE_USAGE = "Usage : TITLE [numéro[:texte] | OFF | DEL <numéro>] [personnage]";
     private static final String OFF = "OFF";
@@ -40,6 +40,21 @@ public final class IdentityCommands {
         this.titles = Objects.requireNonNull(titles, "titles");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
         this.emotes = Objects.requireNonNull(emotes, "emotes");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("TITLE", "TITLE [numéro[:texte] | OFF | DEL <numéro>] [personnage]",
+                        "liste des titres, ou donner un titre (porté aussitôt, vu au survol du personnage), ne plus en "
+                        + "porter, en retirer un", this::title, "TITRE"),
+                ConsoleCommand.of("TITLES", "TITLES [personnage]", "les titres d'un personnage et celui qu'il porte",
+                        this::ownedTitles, "TITRES"),
+                ConsoleCommand.of("EMOTE", "EMOTE <numéro> [personnage]", "apprendre une attitude (toi par défaut)",
+                        this::emote, "ATTITUDE"),
+                ConsoleCommand.of("RENAME", "RENAME [personnage] <nouveau nom>",
+                        "renommer un personnage (toi par défaut), en jeu ou non, nom libre (ex. [Admin]Bou-Tal)",
+                        this::rename, "RENOMMER"));
     }
 
     /**

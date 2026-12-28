@@ -23,7 +23,7 @@ import fr.emu129.domain.spell.Spell;
  * Commandes de la console sur la progression d'un personnage (toi par défaut, sinon par son nom, en jeu ou non) :
  * points de caractéristiques, points de sorts, sorts appris, remises à zéro.
  */
-public final class CharacterCommands {
+public final class CharacterCommands implements ConsoleCommands {
 
     /** Assez pour tous les points de 200 niveaux, sans risque de débordement. */
     static final int MAX_POINTS = 100_000;
@@ -39,6 +39,23 @@ public final class CharacterCommands {
         this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
         this.combat = Objects.requireNonNull(combat, "combat");
         this.presence = Objects.requireNonNull(presence, "presence");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("CAPITAL", "CAPITAL <points> [personnage]",
+                        "donner (ou retirer) des points de caractéristiques", this::characteristicPoints),
+                ConsoleCommand.of("SPELLPOINT", "SPELLPOINT <points> [personnage]",
+                        "donner (ou retirer) des points de sorts", this::spellPoints, "SPELLPOINTS"),
+                ConsoleCommand.of("LEARNSPELL", "LEARNSPELL <sort> [niveau] [personnage]",
+                        "apprendre un sort, de sa classe ou non, à un niveau (1 par défaut)", this::learnSpell),
+                ConsoleCommand.of("RESTAT", "RESTAT [personnage]",
+                        "remettre à zéro les caractéristiques (sauf parchemins) et rendre tous les points du niveau",
+                        this::resetCharacteristics),
+                ConsoleCommand.of("SPELLRESTAT", "SPELLRESTAT [personnage]",
+                        "remettre les sorts de la classe au niveau 1 et rendre tous les points de sorts du niveau",
+                        this::resetSpells, "RESTATSPELL"));
     }
 
     /** CAPITAL &lt;points&gt; [personnage] : points de caractéristiques en plus (ou en moins). */

@@ -2,6 +2,7 @@ package fr.emu129.bootstrap.startup.game;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -11,9 +12,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.stereotype.Component;
 
+import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.service.admin.ConsoleCommand;
+import fr.emu129.application.service.admin.ConsoleCommandRegistry;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.plugin.api.EventSubscriptions;
 import fr.emu129.plugin.api.GamePlugin;
+import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginSettings;
 
@@ -25,10 +31,12 @@ class PluginInstaller implements SmartInitializingSingleton {
 
     private final EmuProperties properties;
     private final EventSubscriptions subscriptions;
+    private final ConsoleCommandRegistry console;
 
-    PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions) {
+    PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions, ConsoleCommandRegistry console) {
         this.properties = properties;
         this.subscriptions = subscriptions;
+        this.console = console;
     }
 
     @Override
@@ -57,6 +65,14 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public PluginSettings settings() {
                 return pluginSettings;
+            }
+
+            @Override
+            public void addConsoleCommand(PluginCommand command) {
+                console.add(ConsoleCommand.of(command.name(), command.usage(), command.description(),
+                        (gameMaster, arguments) -> new ConsoleReply(command.action()
+                                .run(gameMaster.character(), arguments).stream().map(ConsoleLine::info).toList(),
+                                Optional.empty())));
             }
         });
         LOGGER.info("Plugin installed: {} ({})", plugin.id(), plugin.description());

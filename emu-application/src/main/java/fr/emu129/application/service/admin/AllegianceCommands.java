@@ -24,7 +24,7 @@ import fr.emu129.domain.character.PlayerCharacter;
  * Commandes de la console sur le camp d'un personnage (toi par défaut, sinon par son nom, en jeu ou non) : le lui
  * faire rejoindre, fixer son grade, son honneur, son déshonneur, son niveau d'alignement et sa spécialisation.
  */
-public final class AllegianceCommands {
+public final class AllegianceCommands implements ConsoleCommands {
 
     static final String ALIGN_USAGE = "Usage : ALIGN <INFO|0 neutre|1 Bonta|2 Brâkmar|3 mercenaire> [personnage]";
     static final String GRADE_USAGE = "Usage : GRADE <1 à " + HonourGrades.MAX_GRADE + "|UP|DOWN> [personnage]";
@@ -36,6 +36,26 @@ public final class AllegianceCommands {
     public AllegianceCommands(Allegiances allegiances, Progressions progressions) {
         this.allegiances = Objects.requireNonNull(allegiances, "allegiances");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("ALIGN", "ALIGN <camp|INFO> [personnage]",
+                        "faire rejoindre un camp (0 neutre, 1 Bonta, 2 Brâkmar, 3 mercenaire), où il repart de zéro ; INFO : "
+                        + "voir son camp, son grade et son honneur", this::align, "ALIGNEMENT"),
+                ConsoleCommand.of("GRADE", "GRADE <1 à 10|UP|DOWN> [personnage]",
+                        "changer le grade d'un personnage aligné (UP : un de plus, DOWN : un de moins)", this::grade),
+                ConsoleCommand.of("HONOUR", "HONOUR <points> [personnage]",
+                        "fixer l'honneur d'un personnage aligné (0 à 18000), donc son grade", this::honour, "HONNEUR"),
+                ConsoleCommand.of("DISGRACE", "DISGRACE <points> [personnage]",
+                        "fixer le déshonneur d'un personnage aligné, pour essayer ses sanctions", this::disgrace,
+                        "DESHONNEUR"),
+                ConsoleCommand.of("ALIGNLEVEL", "ALIGNLEVEL <niveau> [personnage]",
+                        "fixer le niveau d'alignement d'un personnage aligné (0 à 100)", this::level),
+                ConsoleCommand.of("SPECIALIZATION", "SPECIALIZATION <numéro> [personnage]",
+                        "fixer la spécialisation d'un personnage aligné, par son numéro du client (Bonta 1 à 17, "
+                        + "Brâkmar 18 à 33)", this::specialization, "SPECIALISATION"));
     }
 
     /** ALIGN &lt;camp&gt; [personnage] : rejoindre ce camp, comme chez son recruteur ; ALIGN INFO : voir le sien. */

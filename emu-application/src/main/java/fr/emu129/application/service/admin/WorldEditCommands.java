@@ -27,7 +27,7 @@ import fr.emu129.domain.world.Teleporter;
  * Commandes de la console qui modifient la carte du maître du jeu dans la base monde : cellules de placement des
  * combats et sorties (cellules qui changent de carte). Elles valent tout de suite et restent après un redémarrage.
  */
-public final class WorldEditCommands {
+public final class WorldEditCommands implements ConsoleCommands {
 
     private static final String FIGHT_USAGE = "Usage : FIGHTPOS [ADD <1|2> [cellule] | DEL [cellule] | CLEAR]";
     private static final String EXIT_USAGE = "Usage : TRIGGER [ADD <carte> <cellule> | DEL [cellule]]";
@@ -38,6 +38,17 @@ public final class WorldEditCommands {
     public WorldEditCommands(MapRepository maps, TeleporterRepository teleporters) {
         this.maps = Objects.requireNonNull(maps, "maps");
         this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("FIGHTPOS", "FIGHTPOS [ADD <1|2> [cellule] | DEL [cellule] | CLEAR]",
+                        "voir ou changer les cellules de placement des combats de la carte (enregistré)",
+                        this::fightPlaces),
+                ConsoleCommand.of("TRIGGER", "TRIGGER [ADD <carte> <cellule> | DEL [cellule]]",
+                        "voir les sorties de la carte (cellules qui changent de carte), en poser une sur ta cellule ou en "
+                        + "retirer une (enregistré)", this::exits));
     }
 
     /** FIGHTPOS : voir, ajouter ou retirer les cellules de placement des combats de la carte. */

@@ -15,7 +15,7 @@ import fr.emu129.application.service.character.Progressions;
 import fr.emu129.domain.character.PlayerCharacter;
 
 /** UNMERCHANT &lt;personnage&gt; : fermer l'étal d'un marchand ; ses objets et ses gains l'attendent. */
-public final class MerchantCommands {
+public final class MerchantCommands implements ConsoleCommands {
 
     private final MerchantUseCase merchants;
     private final MerchantRepository stands;
@@ -25,6 +25,14 @@ public final class MerchantCommands {
         this.merchants = Objects.requireNonNull(merchants, "merchants");
         this.stands = Objects.requireNonNull(stands, "stands");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("UNMERCHANT", "UNMERCHANT <personnage>",
+                        "fermer l'étal d'un personnage en mode marchand ; ses objets et ses gains l'attendent",
+                        this::close));
     }
 
     ConsoleReply close(OnlinePlayer admin, List<String> arguments) {

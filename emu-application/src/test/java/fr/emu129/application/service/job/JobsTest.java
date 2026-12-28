@@ -33,15 +33,20 @@ import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
-import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
+import fr.emu129.application.service.admin.ConsoleCommandRegistry;
+import fr.emu129.application.service.admin.FightCommands;
+import fr.emu129.application.service.admin.GiftCommands;
 import fr.emu129.application.service.admin.JobCommands;
+import fr.emu129.application.service.admin.LevelCommands;
 import fr.emu129.application.service.admin.MapCommands;
+import fr.emu129.application.service.admin.TravelCommands;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
@@ -65,8 +70,8 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.job.CharacterJob;
-import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.job.CharacterJobs;
+import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.NpcAnswer;
@@ -111,13 +116,18 @@ class JobsTest {
     private final Spellbooks spellbooks = new Spellbooks(new InMemorySpellbookRepository(), new FixedBreeds());
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             spellbooks, inventories);
-    private final AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
+    private final TravelCommands travel = new TravelCommands(
+            teleport, maps);
+    private final AdminConsoleService console = new AdminConsoleService(presence, travel, new ConsoleCommandRegistry(List.of(
+            travel,
+            new GiftCommands(gifts, progressions),
+            new LevelCommands(progressions),
+            new CombatCommands(new InMemoryCombatData(), new InMemoryMonsterRepository(), progressions,
+                    inventories, lives, new Energies(characters, presence)),
             new MapCommands(presence, maps, populations, npcs, new InMemoryMonsterRepository(),
                     new SplittableRandom(1)),
-            progressions, new CombatCommands(new InMemoryCombatData(), new InMemoryMonsterRepository(), progressions,
-                    inventories, lives, new Energies(characters, presence)),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.of(new JobCommands(jobs, progressions)));
+            new FightCommands(character -> false),
+            new JobCommands(jobs, progressions))));
     private final RecordingConnection connection = new RecordingConnection();
     private final PlayerCharacter player;
 

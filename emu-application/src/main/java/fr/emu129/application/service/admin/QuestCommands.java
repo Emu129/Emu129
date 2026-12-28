@@ -22,7 +22,7 @@ import fr.emu129.domain.quest.QuestProgress;
  * Commandes de la console sur les quêtes d'un personnage (toi par défaut, sinon par son nom, en jeu ou non) :
  * voir ses quêtes, en commencer une, finir une étape, en effacer une pour la refaire (recette).
  */
-public final class QuestCommands {
+public final class QuestCommands implements ConsoleCommands {
 
     static final String QUEST_USAGE = "Usage : QUEST <quête> [personnage]";
     static final String NEXT_USAGE = "Usage : QUESTNEXT <quête> [personnage]";
@@ -34,6 +34,20 @@ public final class QuestCommands {
     public QuestCommands(Quests quests, Progressions progressions) {
         this.quests = Objects.requireNonNull(quests, "quests");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("QUESTS", "QUESTS [personnage]",
+                        "les quêtes d'un personnage : étape en cours et objectifs remplis, ou terminée", this::known,
+                        "QUETES"),
+                ConsoleCommand.of("QUEST", "QUEST <quête> [personnage]", "commencer une quête par son numéro",
+                        this::start, "QUETE"),
+                ConsoleCommand.of("QUESTNEXT", "QUESTNEXT <quête> [personnage]",
+                        "finir l'étape en cours d'une quête et recevoir sa récompense", this::finishStep),
+                ConsoleCommand.of("UNQUEST", "UNQUEST <quête> [personnage]",
+                        "effacer une quête d'un personnage, qui pourra la refaire depuis le début", this::forget));
     }
 
     /** QUESTS [personnage] : ses quêtes, l'étape en cours et les objectifs remplis. */

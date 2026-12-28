@@ -20,7 +20,7 @@ import fr.emu129.domain.character.CharacterId;
  * Commandes de la console sur la zone où l'on se trouve : à qui elle est, la donner à un camp sans combat, lever la
  * protection de son prisme, ouvrir la porte de son village.
  */
-public final class ConquestCommands {
+public final class ConquestCommands implements ConsoleCommands {
 
     static final String SYNTAX = "PRISM INFO | GIVE <BONTA|BRAKMAR|NEUTRAL> | UNPROTECT | GATES";
     private static final String USAGE = "Usage : " + SYNTAX;
@@ -30,6 +30,15 @@ public final class ConquestCommands {
 
     public ConquestCommands(ConquestService conquest) {
         this.conquest = Objects.requireNonNull(conquest, "conquest");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("PRISM", SYNTAX,
+                        "Conquête : INFO dit à qui est la zone où tu es, GIVE la donne à un camp sans combat (son prisme "
+                        + "apparaît sous tes pieds), UNPROTECT permet d'attaquer son prisme tout de suite, GATES ouvre "
+                        + "la porte du village", this::prism, "PRISME"));
     }
 
     ConsoleReply prism(OnlinePlayer admin, List<String> arguments) {

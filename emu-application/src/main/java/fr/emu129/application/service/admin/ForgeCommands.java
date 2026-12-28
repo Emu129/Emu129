@@ -34,7 +34,7 @@ import fr.emu129.domain.job.Forgemagic;
  *   au-delà du maximum de l'objet s'il le faut (exotique ou « over »). Le malus contraire baisse d'abord.</li>
  * </ul>
  */
-public final class ForgeCommands {
+public final class ForgeCommands implements ConsoleCommands {
 
     static final String USAGE = "Usage : FM <emplacement> <caractéristique> <points> [personnage] "
             + "ou FM ARME <TERRE|FEU|EAU|AIR> [1|25|50] [personnage]";
@@ -106,6 +106,15 @@ public final class ForgeCommands {
     public ForgeCommands(Inventories inventories, Progressions progressions) {
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("FM", "FM <emplacement> <caractéristique> <points> | FM ARME <élément> [1|25|50]",
+                        "forgemagie réussie à coup sûr sur un objet porté (toi par défaut, sinon [personnage] à la fin) : "
+                        + "ajouter des points à une caractéristique, même au-delà du maximum, ou rendre une arme "
+                        + "élémentaire", this::forge, "FORGEMAGIE"));
     }
 
     /** FM : forgemagie réussie à coup sûr sur un objet porté. */

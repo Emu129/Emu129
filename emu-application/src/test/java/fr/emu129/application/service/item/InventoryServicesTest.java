@@ -17,8 +17,8 @@ import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryCombatData;
 import fr.emu129.application.fake.InMemoryEquipmentSetRepository;
 import fr.emu129.application.fake.InMemoryHouses;
-import fr.emu129.application.fake.InMemoryItemShortcutRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
+import fr.emu129.application.fake.InMemoryItemShortcutRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryJobCatalog;
 import fr.emu129.application.fake.InMemoryMapRepository;
@@ -39,8 +39,13 @@ import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.CombatCommands;
+import fr.emu129.application.service.admin.ConsoleCommandRegistry;
+import fr.emu129.application.service.admin.FightCommands;
 import fr.emu129.application.service.admin.ForgeCommands;
+import fr.emu129.application.service.admin.GiftCommands;
+import fr.emu129.application.service.admin.LevelCommands;
 import fr.emu129.application.service.admin.MapCommands;
+import fr.emu129.application.service.admin.TravelCommands;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
@@ -66,9 +71,9 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.ItemShortcut;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSet;
+import fr.emu129.domain.item.ItemShortcut;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.world.GameMap;
@@ -124,27 +129,29 @@ class InventoryServicesTest {
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             spellbooks, inventories);
     private final InMemoryCombatData combatData = new InMemoryCombatData();
-    private final AdminConsoleService console = new AdminConsoleService(presence, maps,
-            new TeleportService(presence, maps, characters, events),
-            new Gifts(templates, inventories, new SplittableRandom(1)),
-            new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(),
-                    new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
-                    new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
-            progressions,
-            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives,
-                    new Energies(characters, presence)));
-    private final AdminConsoleService forgeConsole = new AdminConsoleService(presence, maps,
-            new TeleportService(presence, maps, characters, events),
-            new Gifts(templates, inventories, new SplittableRandom(1)),
-            new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(),
-                    new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
-                    new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
-            progressions,
+    private final TravelCommands travel = new TravelCommands(
+            new TeleportService(presence, maps, characters, events), maps);
+    private final AdminConsoleService console = new AdminConsoleService(presence, travel, new ConsoleCommandRegistry(List.of(
+            travel,
+            new GiftCommands(new Gifts(templates, inventories, new SplittableRandom(1)), progressions),
+            new LevelCommands(progressions),
             new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives,
                     new Energies(characters, presence)),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.of(new ForgeCommands(inventories, progressions)));
+            new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(),
+                    new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
+                    new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
+            new FightCommands(character -> false))));
+    private final AdminConsoleService forgeConsole = new AdminConsoleService(presence, travel, new ConsoleCommandRegistry(List.of(
+            travel,
+            new GiftCommands(new Gifts(templates, inventories, new SplittableRandom(1)), progressions),
+            new LevelCommands(progressions),
+            new CombatCommands(combatData, new InMemoryMonsterRepository(), progressions, inventories, lives,
+                    new Energies(characters, presence)),
+            new MapCommands(presence, maps, new MapPopulations(new InMemoryNpcRepository(),
+                    new InMemoryMonsterRepository(), new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
+                    new InMemoryNpcRepository(), new InMemoryMonsterRepository(), new SplittableRandom(1)),
+            new FightCommands(character -> false),
+            new ForgeCommands(inventories, progressions))));
     private final ManageInventoryService manage = new ManageInventoryService(presence, inventories, templates,
             new Consumables(presence, lives, new Energies(characters, presence), progressions, spellbooks,
                     new Jobs(new InMemoryJobCatalog(), new InMemoryCharacterJobRepository(), presence, inventories, 1),

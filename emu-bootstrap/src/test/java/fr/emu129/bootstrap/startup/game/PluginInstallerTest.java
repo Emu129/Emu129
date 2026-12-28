@@ -1,0 +1,56 @@
+package fr.emu129.bootstrap.startup.game;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
+
+import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.service.admin.ConsoleCommandRegistry;
+import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.world.Orientation;
+
+class PluginInstallerTest {
+
+    private final ConsoleCommandRegistry console = new ConsoleCommandRegistry(List.of());
+
+    private void install(Map<String, String> settings) {
+        EmuProperties properties = new Binder(new MapConfigurationPropertySource(settings))
+                .bindOrCreate("emu", EmuProperties.class);
+        new PluginInstaller(properties, null, console).afterSingletonsInstantiated();
+    }
+
+    @Test
+    void anEnabledPluginAddsItsConsoleCommand() {
+        install(Map.of("emu.plugins.enabled", "greeting"));
+
+        OnlinePlayer gameMaster = new OnlinePlayer(new PlayerCharacter(new CharacterId(1), new AccountId(1),
+                new CharacterName("Gardien"), Breed.IOP, Gender.MALE, new Level(1), new Progress(0, 0, 0),
+                Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, 100)), Orientation.DEFAULT, notification -> { });
+        ConsoleReply reply = console.find("greet").orElseThrow().action().run(gameMaster, List.of("Bouftou"));
+        assertThat(reply.lines()).containsExactly(ConsoleLine.info("Bonjour Bouftou"));
+    }
+
+    @Test
+    void aPluginThatIsNotEnabledChangesNothing() {
+        install(Map.of());
+        assertThat(console.find("greet")).isEmpty();
+    }
+}

@@ -27,7 +27,7 @@ import fr.emu129.domain.job.Job;
  * voir ses métiers. Les règles de la 1.29 s'appliquent (trois
  * métiers, niveau 30 pour en apprendre un autre, niveau 65 pour une spécialisation).
  */
-public final class JobCommands {
+public final class JobCommands implements ConsoleCommands {
 
     static final String JOB_USAGE = "Usage : JOB <métier> [niveau|MAX] [personnage]";
     static final String JOBUP_USAGE = "Usage : JOBUP [niveau|MAX] [personnage]";
@@ -40,6 +40,24 @@ public final class JobCommands {
     public JobCommands(Jobs jobs, Progressions progressions) {
         this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("JOB", "JOB [métier [niveau|MAX] [personnage]]",
+                        "liste des métiers, ou apprendre un métier (par son numéro ou son nom) à un niveau (1 par défaut), "
+                        + "ou changer son niveau", this::job, "METIER"),
+                ConsoleCommand.of("JOBUP", "JOBUP [niveau|MAX] [personnage]",
+                        "passer tous les métiers d'un personnage à un niveau (100 par défaut)", this::levelUpAll,
+                        "METIERSMAX"),
+                ConsoleCommand.of("JOBXP", "JOBXP <métier> <expérience> [personnage]",
+                        "donner de l'expérience dans un métier exercé (sans le taux du serveur)", this::experience,
+                        "XPMETIER"),
+                ConsoleCommand.of("UNJOB", "UNJOB <métier|TOUS> [personnage]", "oublier un métier, ou tous",
+                        this::forget, "OUBLIER"),
+                ConsoleCommand.of("JOBS", "JOBS [personnage]", "les métiers d'un personnage, niveau et expérience",
+                        this::known, "METIERS"));
     }
 
     /**

@@ -16,7 +16,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
 
 /** Commandes de la console sur les traques d'un personnage : qui il chasse, et lui permettre d'en relancer une. */
-public final class HuntCommands {
+public final class HuntCommands implements ConsoleCommands {
 
     static final String SYNTAX = "HUNT INFO | RESET [personnage]";
     private static final String USAGE = "Usage : " + SYNTAX;
@@ -27,6 +27,14 @@ public final class HuntCommands {
     public HuntCommands(HuntService hunts, Progressions progressions) {
         this.hunts = Objects.requireNonNull(hunts, "hunts");
         this.progressions = Objects.requireNonNull(progressions, "progressions");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("HUNT", SYNTAX,
+                        "Traques : INFO dit qui un personnage chasse, RESET oublie ses contrats (il peut en redemander un tout "
+                        + "de suite, sur les mêmes joueurs)", this::hunt, "TRAQUE"));
     }
 
     ConsoleReply hunt(OnlinePlayer admin, List<String> arguments) {

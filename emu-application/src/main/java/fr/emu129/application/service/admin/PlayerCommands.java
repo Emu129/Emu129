@@ -26,7 +26,7 @@ import fr.emu129.domain.world.Appearance;
  * Commandes de la console sur les joueurs en jeu : qui est là, aller vers l'un d'eux ou le faire venir, annoncer
  * un message à tous, changer l'allure d'un personnage (jusqu'à sa déconnexion).
  */
-public final class PlayerCommands {
+public final class PlayerCommands implements ConsoleCommands {
 
     private final PresenceRegistry presence;
     private final TeleportUseCase teleport;
@@ -34,6 +34,26 @@ public final class PlayerCommands {
     public PlayerCommands(PresenceRegistry presence, TeleportUseCase teleport) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
+    }
+
+    @Override
+    public List<ConsoleCommand> commands() {
+        return List.of(
+                ConsoleCommand.of("WHO", "WHO", "les joueurs en jeu, leur niveau et leur carte", this::who, "QUI"),
+                ConsoleCommand.of("GONAME", "GONAME <personnage>", "rejoindre un joueur en jeu sur sa carte",
+                        this::goToPlayer, "JOIN"),
+                ConsoleCommand.of("NAMEGO", "NAMEGO <personnage>", "faire venir un joueur en jeu sur ta carte",
+                        this::bringPlayer),
+                ConsoleCommand.of("ANNOUNCE", "ANNOUNCE <message>", "message affiché à tous les joueurs en jeu",
+                        this::announce, "ANNONCE"),
+                ConsoleCommand.of("MORPH", "MORPH <apparence> [personnage]",
+                        "prendre l'apparence d'un monstre ou d'un PNJ par son numéro de dessin, jusqu'à la déconnexion",
+                        this::morph),
+                ConsoleCommand.of("DEMORPH", "DEMORPH [personnage]", "retrouver son apparence et sa taille",
+                        this::demorph),
+                ConsoleCommand.of("SIZE", "SIZE <pourcentage> [personnage]",
+                        "changer la taille d'un personnage (100 : normale), jusqu'à la déconnexion", this::size,
+                        "TAILLE"));
     }
 
     /** WHO : les joueurs en jeu, leur niveau et leur carte. */

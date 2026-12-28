@@ -1,7 +1,7 @@
 package fr.emu129.bootstrap.config.game;
 
 import java.time.Clock;
-import java.util.Optional;
+import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,16 +20,23 @@ import fr.emu129.application.service.admin.AllegianceCommands;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ConquestCommands;
+import fr.emu129.application.service.admin.ConsoleCommandRegistry;
+import fr.emu129.application.service.admin.DungeonCommands;
+import fr.emu129.application.service.admin.FightCommands;
 import fr.emu129.application.service.admin.ForgeCommands;
+import fr.emu129.application.service.admin.GiftCommands;
 import fr.emu129.application.service.admin.GuildCommands;
 import fr.emu129.application.service.admin.HuntCommands;
 import fr.emu129.application.service.admin.IdentityCommands;
 import fr.emu129.application.service.admin.JobCommands;
+import fr.emu129.application.service.admin.LevelCommands;
 import fr.emu129.application.service.admin.MapCommands;
 import fr.emu129.application.service.admin.MerchantCommands;
 import fr.emu129.application.service.admin.MountCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
 import fr.emu129.application.service.admin.QuestCommands;
+import fr.emu129.application.service.admin.SoulStoneCommands;
+import fr.emu129.application.service.admin.TravelCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Energies;
@@ -66,37 +73,55 @@ class AdminConsoleConfiguration {
     }
 
     @Bean
-    AdminConsoleService adminConsoleService(PresenceRegistry presence, MapRepository maps, TeleportService teleport,
-                                            Gifts gifts, MapPopulations populations, NpcRepository npcs,
-                                            MonsterRepository monsters, Progressions progressions,
-                                            CombatDataRepository combat, Inventories inventories, Lives lives,
-                                            Energies energies,
-                                            FightService fights, Dungeons dungeons, Spellbooks spellbooks,
-                                            TeleporterRepository teleporters, Titles titles,
-                                            MountService mounts, Jobs jobs, Quests quests, GuildService guilds,
-                                            GuildAdministration guildAdministration, Allegiances allegiances,
-                                            Achievements achievements, MerchantService merchants,
-                                            MerchantRepository stands, SoulArena souls, ConquestService conquest,
-                                            HuntService hunts,
-                                            KnownEmotes emotes, Clock clock) {
-        AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
-                new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
-                new CombatCommands(combat, monsters, progressions, inventories, lives, energies), Optional.of(fights),
-                Optional.of(dungeons), Optional.of(new PlayerCommands(presence, teleport)),
-                Optional.of(new CharacterCommands(progressions, spellbooks, combat, presence)),
-                Optional.of(new WorldEditCommands(maps, teleporters)),
-                Optional.of(new IdentityCommands(titles, progressions, emotes)),
-                Optional.of(new MountCommands(mounts, progressions, clock)),
-                Optional.of(new JobCommands(jobs, progressions)),
-                Optional.of(new QuestCommands(quests, progressions)),
-                Optional.of(new ForgeCommands(inventories, progressions)),
-                Optional.of(new AllegianceCommands(allegiances, progressions)));
-        console.register(new GuildCommands(guilds, guildAdministration, progressions));
-        console.register(new AchievementCommands(achievements, progressions));
-        console.register(new ConquestCommands(conquest));
-        console.register(new HuntCommands(hunts, progressions));
-        console.register(souls);
-        console.register(new MerchantCommands(merchants, stands, progressions));
-        return console;
+    TravelCommands travelCommands(TeleportService teleport, MapRepository maps) {
+        return new TravelCommands(teleport, maps);
+    }
+
+    @Bean
+    AdminConsoleService adminConsoleService(PresenceRegistry presence, TravelCommands travel,
+                                            ConsoleCommandRegistry commands) {
+        return new AdminConsoleService(presence, travel, commands);
+    }
+
+    /** L'ordre des groupes est celui de HELP. */
+    @Bean
+    ConsoleCommandRegistry consoleCommandRegistry(TravelCommands travel, PresenceRegistry presence,
+                                                  MapRepository maps, TeleportService teleport, Gifts gifts,
+                                                  MapPopulations populations, NpcRepository npcs,
+                                                  MonsterRepository monsters, Progressions progressions,
+                                                  CombatDataRepository combat, Inventories inventories, Lives lives,
+                                                  Energies energies, FightService fights, Dungeons dungeons,
+                                                  Spellbooks spellbooks, TeleporterRepository teleporters,
+                                                  Titles titles, MountService mounts, Jobs jobs, Quests quests,
+                                                  GuildService guilds, GuildAdministration guildAdministration,
+                                                  Allegiances allegiances, Achievements achievements,
+                                                  MerchantService merchants, MerchantRepository stands,
+                                                  SoulArena souls, ConquestService conquest, HuntService hunts,
+                                                  KnownEmotes emotes, Clock clock) {
+        MapCommands mapCommands = new MapCommands(presence, maps, populations, npcs, monsters,
+                randoms.forUser(MapCommands.class));
+        return new ConsoleCommandRegistry(List.of(
+                travel,
+                new GiftCommands(gifts, progressions),
+                new LevelCommands(progressions),
+                new CombatCommands(combat, monsters, progressions, inventories, lives, energies),
+                mapCommands,
+                new FightCommands(fights::winFight),
+                new DungeonCommands(dungeons, teleport, maps),
+                new PlayerCommands(presence, teleport),
+                new CharacterCommands(progressions, spellbooks, combat, presence),
+                new WorldEditCommands(maps, teleporters),
+                new IdentityCommands(titles, progressions, emotes),
+                new MountCommands(mounts, progressions, clock),
+                new JobCommands(jobs, progressions),
+                new QuestCommands(quests, progressions),
+                new ForgeCommands(inventories, progressions),
+                new AllegianceCommands(allegiances, progressions),
+                new GuildCommands(guilds, guildAdministration, progressions),
+                new AchievementCommands(achievements, progressions),
+                new ConquestCommands(conquest),
+                new HuntCommands(hunts, progressions),
+                new SoulStoneCommands(mapCommands, souls),
+                new MerchantCommands(merchants, stands, progressions)));
     }
 }

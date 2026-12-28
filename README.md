@@ -937,6 +937,10 @@ injectée partout où le câblage a besoin de l'heure.
 `CharacterDeleted`, `CharacterSelected`, `PlayerEnteredMap`, `PlayerLeftMap`, `PlayerArrivedOnCell`, et
 `ChatMessageSending` (annulable : idéal pour des commandes comme `.start`).
 
+`PluginContext.addConsoleCommand` ajoute une commande à la console des maîtres du jeu : le serveur vérifie les droits et la
+montre dans `HELP`. Côté serveur, chaque sujet a son groupe (`ConsoleCommands`) ; en ajouter un ne demande que de le citer
+dans `AdminConsoleConfiguration`.
+
 ## Base de données
 
 Deux bases séparées, SQLite par défaut, PostgreSQL possible (`--spring.profiles.active=postgres`) :

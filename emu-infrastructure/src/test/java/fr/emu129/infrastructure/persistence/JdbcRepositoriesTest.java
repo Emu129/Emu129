@@ -18,6 +18,7 @@ import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountDraft;
+import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
@@ -64,6 +65,7 @@ class JdbcRepositoriesTest {
     private JdbcContactRepository contacts;
     private JdbcSpellbookRepository spellbooks;
     private JdbcRememberedLoginStore rememberedLogins;
+    private JdbcCharacterCountStore characterCounts;
     private JdbcGuildRepository guilds;
     private JdbcKnownZaapRepository knownZaaps;
 
@@ -81,6 +83,7 @@ class JdbcRepositoriesTest {
         contacts = new JdbcContactRepository(jdbc);
         spellbooks = new JdbcSpellbookRepository(jdbc);
         rememberedLogins = new JdbcRememberedLoginStore(jdbc);
+        characterCounts = new JdbcCharacterCountStore(jdbc);
         guilds = new JdbcGuildRepository(jdbc);
         knownZaaps = new JdbcKnownZaapRepository(jdbc);
     }
@@ -119,6 +122,26 @@ class JdbcRepositoriesTest {
         assertThat(accounts.count()).isEqualTo(1);
         assertThat(accounts.findByUsername(new Username("ADMIN"))).contains(created);
         assertThat(accounts.findById(created.id())).contains(created);
+    }
+
+    @Test
+    void countsTheCharactersOfEachAccountOnEachServer() {
+        Account owner = anAccount();
+        AccountId stranger = new AccountId(owner.id().value() + 1);
+        CharacterId first = characters.add(aCharacter(owner, "Premiere")).id();
+        characters.add(aCharacter(owner, "Seconde"));
+        assertThat(characters.countByAccounts()).isEqualTo(Map.of(owner.id(), 2));
+
+        characterCounts.update(1, stranger, 1);
+        characterCounts.update(2, owner.id(), 4);
+        characterCounts.replaceAll(1, characters.countByAccounts());
+        assertThat(characterCounts.findByAccount(owner.id())).isEqualTo(Map.of(1, 2, 2, 4));
+        assertThat(characterCounts.findByAccount(stranger)).isEmpty();
+
+        characters.remove(first);
+        characterCounts.replaceAll(1, characters.countByAccounts());
+        characterCounts.update(2, owner.id(), 0);
+        assertThat(characterCounts.findByAccount(owner.id())).isEqualTo(Map.of(1, 1));
     }
 
     @Test

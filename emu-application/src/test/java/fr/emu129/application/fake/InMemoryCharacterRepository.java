@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.domain.account.AccountId;
@@ -50,6 +51,12 @@ public final class InMemoryCharacterRepository implements CharacterRepository {
     @Override
     public int countByAccount(AccountId accountId) {
         return findByAccount(accountId).size();
+    }
+
+    @Override
+    public Map<AccountId, Integer> countByAccounts() {
+        return characters.stream()
+                .collect(Collectors.toMap(PlayerCharacter::accountId, character -> 1, Integer::sum));
     }
 
     @Override

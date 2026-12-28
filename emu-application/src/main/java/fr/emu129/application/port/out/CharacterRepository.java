@@ -2,6 +2,7 @@ package fr.emu129.application.port.out;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import fr.emu129.domain.account.AccountId;
@@ -27,6 +28,9 @@ public interface CharacterRepository {
     Optional<PlayerCharacter> findByName(String name);
 
     int countByAccount(AccountId accountId);
+
+    /** Le nombre de personnages de chaque compte qui en a. */
+    Map<AccountId, Integer> countByAccounts();
 
     PlayerCharacter add(CharacterDraft draft);
 

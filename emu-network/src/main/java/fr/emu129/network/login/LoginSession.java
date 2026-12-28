@@ -1,6 +1,7 @@
 package fr.emu129.network.login;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.random.RandomGenerator;
@@ -167,8 +168,10 @@ public final class LoginSession implements ConnectionSession {
     }
 
     private List<LoginResponse.CharacterCount> characterCounts() {
-        return gameServers.byId().entrySet().stream().map(server -> new LoginResponse.CharacterCount(
-                server.getKey(), server.getValue().characters(account.id()).size())).toList();
+        // Un serveur éteint compte aussi : sans personnage nulle part, le client propose d'en créer un.
+        Map<Integer, Integer> counts = useCases.characterCounts().findByAccount(account.id());
+        return gameServers.byId().keySet().stream()
+                .map(server -> new LoginResponse.CharacterCount(server, counts.getOrDefault(server, 0))).toList();
     }
 
     private LoginResponse addressOf(GameAdmission admission) {

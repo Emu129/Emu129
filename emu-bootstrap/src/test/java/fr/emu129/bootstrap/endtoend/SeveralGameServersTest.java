@@ -19,6 +19,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import fr.emu129.application.port.in.account.LoginTokenUseCase;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.GameTicketIssuer;
 import fr.emu129.application.service.rules.ServerRules;
@@ -43,6 +44,7 @@ class SeveralGameServersTest {
     @TempDir
     private static Path directory;
 
+    private static int classicLinkPort;
     private static ConfigurableApplicationContext classic;
     private static ConfigurableApplicationContext heroic;
 
@@ -54,7 +56,8 @@ class SeveralGameServersTest {
         }
         start("migration", "--spring.main.web-application-type=none",
                 "--emu.launch-plan=" + directory.resolve("plan.txt")).close();
-        classic = start("game", "--emu.server-id=1", "--emu.game.link-port=" + freePort());
+        classicLinkPort = freePort();
+        classic = start("game", "--emu.server-id=1", "--emu.game.link-port=" + classicLinkPort);
         heroic = start("game", "--emu.server-id=2", "--emu.game.link-port=" + freePort());
     }
 
@@ -153,6 +156,33 @@ class SeveralGameServersTest {
                 GuildJourneyTest.foundGuildFromAnywhere(there);
                 assertThat(breadOnSale(there)).isEqualTo("EHL33|");
             }
+        }
+    }
+
+    /** EMU129-266 : le serveur de connexion démarre alors que le second serveur ne répond pas. */
+    @Test
+    void theCharactersOfAStoppedServerAreStillAnnounced() throws Exception {
+        AccountId owner = account("prevoyant");
+        AccountId newcomer = account("nouveau");
+        try (FakeClient fast = join(heroic, owner)) {
+            created(fast, "Prevoyant");
+        }
+        try (ConfigurableApplicationContext login = start("login", "--emu.login.port=0",
+                "--emu.login.game-addresses=127.0.0.1:" + classicLinkPort + ":8080,127.0.0.1:" + freePort()
+                        + ":8080")) {
+            assertThat(charactersSeenBy(login, owner, "prevoyant")).endsWith("|2,1").doesNotContain("|1,");
+            assertThat(charactersSeenBy(login, newcomer, "nouveau")).doesNotContain("|");
+        }
+    }
+
+    private static String charactersSeenBy(ConfigurableApplicationContext login, AccountId account, String username)
+            throws Exception {
+        String token = login.getBean(LoginTokenUseCase.class).issueLoginToken(account).value();
+        try (FakeClient client = new FakeClient(login.getBean(ServersLifecycle.class).loginPort())) {
+            assertThat(EndToEndTest.sendCredentials(client, username, token)).startsWith("Ad");
+            assertThat(readUntilPrefix(client, "AH")).startsWith("AH1;1;").contains("|2;0;");
+            client.send("Ax");
+            return readUntilPrefix(client, "AxK");
         }
     }
 

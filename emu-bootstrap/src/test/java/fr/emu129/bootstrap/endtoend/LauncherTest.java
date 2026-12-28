@@ -35,6 +35,8 @@ class LauncherTest {
     private static final String ONLINE = "AH4007;1;110;1";
     private static final String OFFLINE = "AH4007;0;110;1";
     private static final String CHARACTER = "Rescape";
+    /** Une sauvegarde à part : les autres tests partagent celle du compte admin. */
+    private static final String SCHEMA = "launcher";
 
     @TempDir
     private Path directory;
@@ -45,16 +47,23 @@ class LauncherTest {
     private Process launcher;
 
     @BeforeEach
-    void choosePorts() throws IOException {
+    void prepare() throws IOException {
         loginPort = freePort();
         gamePort = freePort();
         webPort = freePort();
+        if (EndToEndTest.onPostgresql()) {
+            EndToEndTest.database("test.db").execute("DROP SCHEMA IF EXISTS " + SCHEMA + " CASCADE");
+            EndToEndTest.database("test.db").execute("CREATE SCHEMA " + SCHEMA);
+        }
     }
 
     @AfterEach
     void stopEverything() throws InterruptedException {
         if (launcher != null) {
             stop();
+        }
+        if (EndToEndTest.onPostgresql()) {
+            EndToEndTest.database("test.db").execute("DROP SCHEMA " + SCHEMA + " CASCADE");
         }
     }
 
@@ -124,7 +133,7 @@ class LauncherTest {
         process.environment().remove("EMU_LOG_DIR");
         String postgresql = System.getenv("EMU_TEST_POSTGRESQL_URL");
         if (postgresql != null) {
-            process.environment().put("SPRING_DATASOURCE_URL", postgresql + "/emu129");
+            process.environment().put("SPRING_DATASOURCE_URL", postgresql + "/emu129?currentSchema=" + SCHEMA);
             process.environment().put("EMU_WORLD_DATABASE_URL", postgresql + "/emu129_world");
         }
         launcher = process.start();

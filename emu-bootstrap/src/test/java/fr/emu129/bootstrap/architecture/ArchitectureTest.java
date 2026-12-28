@@ -142,6 +142,15 @@ class ArchitectureTest {
             .resideInAPackage("fr.emu129.bootstrap.config.game..")
             .should().dependOnClassesThat().resideInAPackage("fr.emu129.bootstrap.config.login..");
 
+    /** Les règles d'un serveur de jeu ne sortent de la configuration qu'à un endroit : ailleurs, on les reçoit. */
+    @ArchTest
+    static final ArchRule SERVER_RULES_ARE_INJECTED = noClasses().that()
+            .resideInAnyPackage("fr.emu129.bootstrap.config.game..", "fr.emu129.bootstrap.startup.game..",
+                    "fr.emu129.bootstrap.web.game..")
+            .and().doNotHaveSimpleName("ServerRulesConfiguration")
+            .should().dependOnClassesThat()
+            .haveNameMatching(".*EmuProperties\\$(Characters|Fights|Drops|Jobs|Guilds|Archmonsters|Zaaps)");
+
     /** Le lanceur ne fait qu'attendre : sans Spring ni serveur, son processus reste petit. */
     @ArchTest
     static final ArchRule LAUNCHER_ONLY_STARTS_PROCESSES = noClasses().that()

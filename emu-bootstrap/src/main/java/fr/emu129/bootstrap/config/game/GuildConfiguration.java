@@ -25,7 +25,7 @@ import fr.emu129.application.service.guild.GuildService;
 import fr.emu129.application.service.guild.GuildTravel;
 import fr.emu129.application.service.guild.TaxCollectorService;
 import fr.emu129.application.service.item.Inventories;
-import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.domain.guild.Guild;
 
@@ -41,8 +41,8 @@ class GuildConfiguration {
 
     @Bean
     GuildDirectory guildDirectory(GuildRepository guilds, CharacterRepository characters,
-                                  ExperienceRepository experience, EmuProperties properties) {
-        return new GuildDirectory(guilds, characters, experience, properties.guilds().minMembers());
+                                  ExperienceRepository experience, ServerRules rules) {
+        return new GuildDirectory(guilds, characters, experience, rules.guildMinMembers());
     }
 
     @Bean
@@ -56,10 +56,10 @@ class GuildConfiguration {
     GuildService guildService(PresenceRegistry presence, GuildRepository guilds, CharacterRepository characters,
                               Inventories inventories, MapRepository maps, ExperienceRepository experience,
                               Achievements achievements, UnitOfWork unitOfWork, FightService fights,
-                              MerchantService merchants, EmuProperties properties, GuildDirectory directory,
+                              MerchantService merchants, ServerRules rules, GuildDirectory directory,
                               Clock clock) {
         GuildService created = new GuildService(presence, guilds, characters, inventories, maps, experience,
-                achievements::scoreOf, unitOfWork, clock, properties.guilds().minMembers());
+                achievements::scoreOf, unitOfWork, clock, rules.guildMinMembers());
         fights.shareExperienceWith(created);
         // Sans le verrou des guildes : les marchands le demandent sous celui des échanges.
         merchants.showGuildsWith(owner -> directory.guildOf(owner).flatMap(directory::find).map(Guild::identity));

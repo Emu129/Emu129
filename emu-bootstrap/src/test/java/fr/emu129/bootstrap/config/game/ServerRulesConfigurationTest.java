@@ -1,0 +1,54 @@
+package fr.emu129.bootstrap.config.game;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Duration;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+
+import fr.emu129.application.service.game.Archmonsters;
+import fr.emu129.application.service.rules.ServerRules;
+import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.domain.character.CharacterRules;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.character.StartingConditions;
+import fr.emu129.domain.fight.FightRates;
+import fr.emu129.domain.world.ZaapFares;
+
+class ServerRulesConfigurationTest {
+
+    @EnableConfigurationProperties(EmuProperties.class)
+    static class Settings {
+    }
+
+    private final ApplicationContextRunner server = new ApplicationContextRunner()
+            .withUserConfiguration(Settings.class, ServerRulesConfiguration.class);
+
+    @Test
+    void aServerWithoutSettingsPlaysLikeTheOriginal() {
+        server.run(context -> assertThat(context.getBean(ServerRules.class)).isEqualTo(new ServerRules(
+                new CharacterRules(new StartingConditions(new MapPosition(10298, 314), new Level(1), new Kamas(0)), 5),
+                new MapPosition(10298, 314), FightRates.CLASSIC, false, new ServerRules.JobRates(1, 1, 1), 10,
+                new Archmonsters.Settings(2, Duration.ofHours(2)), new ZaapFares(10), false)));
+    }
+
+    @Test
+    void everyRuleOfAServerCanBeChanged() {
+        server.withPropertyValues("emu.characters.max-per-account=2", "emu.characters.start-map-id=7411",
+                "emu.characters.start-cell-id=311", "emu.characters.start-level=50", "emu.characters.start-kamas=99",
+                "emu.characters.incarnam-map-id=8", "emu.characters.incarnam-cell-id=9",
+                "emu.fights.experience-rate=3", "emu.fights.kamas-rate=4", "emu.fights.drop-rate=5",
+                "emu.drops.all-items=true", "emu.jobs.experience-rate=6", "emu.jobs.forgemagic-rate=7",
+                "emu.jobs.protector-chance=8", "emu.guilds.min-members=1", "emu.archmonsters.chance=9",
+                "emu.archmonsters.respawn-delay=1h", "emu.zaaps.kamas-per-map=0", "emu.zaaps.known-from-start=true")
+                .run(context -> assertThat(context.getBean(ServerRules.class)).isEqualTo(new ServerRules(
+                        new CharacterRules(new StartingConditions(new MapPosition(7411, 311), new Level(50),
+                                new Kamas(99)), 2),
+                        new MapPosition(8, 9), new FightRates(3, 4, 5), true, new ServerRules.JobRates(6, 7, 8), 1,
+                        new Archmonsters.Settings(9, Duration.ofHours(1)), ZaapFares.FREE, true)));
+    }
+}

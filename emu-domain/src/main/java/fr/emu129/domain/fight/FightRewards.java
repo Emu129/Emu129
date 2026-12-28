@@ -55,9 +55,9 @@ public final class FightRewards {
 
     /** Le même partage, quand personne ne remplit de condition particulière. */
     public static Map<Long, Reward> distribute(List<Fighter> winners, List<Defeated> defeated,
-                                               Map<Integer, MonsterLoot> loot, double rate,
+                                               Map<Integer, MonsterLoot> loot, FightRates rates,
                                                int experienceBonus, RandomGenerator random) {
-        return distribute(winners, defeated, loot, rate, experienceBonus, (winner, drop) -> false, winner -> 0,
+        return distribute(winners, defeated, loot, rates, experienceBonus, (winner, drop) -> false, winner -> 0,
                 random);
     }
 
@@ -65,7 +65,7 @@ public final class FightRewards {
      * @param winners   joueurs de l'équipe gagnante, morts compris
      * @param defeated  monstres vaincus et l'expérience que rapporte chacun
      * @param loot      ce que laisse chaque espèce, par numéro de monstre
-     * @param rate      multiplicateur d'expérience du serveur (1 : officiel)
+     * @param rates     multiplicateurs du serveur
      * @param experienceBonus bonus en pour cent des étoiles du groupe et des challenges réussis : il s'applique à
      *                        l'expérience et à la prospection de l'équipe pour le butin (seuils et chances)
      * @param entitled        vrai si ce gagnant remplit la condition de ce butin personnel
@@ -74,7 +74,7 @@ public final class FightRewards {
      * @return le gain de chaque joueur, par identifiant de combattant, dans l'ordre des gagnants
      */
     public static Map<Long, Reward> distribute(List<Fighter> winners, List<Defeated> defeated,
-                                               Map<Integer, MonsterLoot> loot, double rate, int experienceBonus,
+                                               Map<Integer, MonsterLoot> loot, FightRates rates, int experienceBonus,
                                                BiPredicate<Fighter, MonsterLoot.Drop> entitled,
                                                ToIntFunction<Fighter> zoneBonus, RandomGenerator random) {
         Objects.requireNonNull(random, "random");
@@ -109,7 +109,7 @@ public final class FightRewards {
                         || drop.max() > 0 && dropped.getOrDefault(drop.itemTemplateId(), 0) >= drop.max()) {
                     continue;
                 }
-                double chance = drop.percent() * Math.max(dropProspection, 1) / PERCENT;
+                double chance = drop.percent() * Math.max(dropProspection, 1) / PERCENT * rates.drops();
                 if (drop.condition().isPersonal()) {
                     winners.stream().filter(winner -> entitled.test(winner, drop))
                             .forEach(winner -> tryPersonalDrop(drop, chance, items.get(winner.id()), random));
@@ -122,12 +122,13 @@ public final class FightRewards {
                 }
             }
         }
+        kamas = (long) (kamas * rates.kamas());
         long kamasLeft = kamas;
         for (int i = 0; i < winners.size(); i++) {
             Fighter winner = winners.get(i);
             long share = groupExperience * Math.min(winner.level(), levelsCap) / levels;
             long withWisdom = share * (HUNDRED + Math.max(0, winner.stats().wisdom())) / HUNDRED;
-            long experience = with(zoneBonus.applyAsInt(winner), (long) (withWisdom * bonus * rate));
+            long experience = with(zoneBonus.applyAsInt(winner), (long) (withWisdom * bonus * rates.experience()));
             long kamasShare = i == winners.size() - 1 ? kamasLeft
                     : teamProspection == 0 ? kamas / winners.size()
                     : kamas * prospections.get(winner.id()) / teamProspection;

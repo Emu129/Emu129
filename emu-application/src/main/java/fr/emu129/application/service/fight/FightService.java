@@ -55,6 +55,7 @@ import fr.emu129.domain.fight.FightFormulas;
 import fr.emu129.domain.fight.FightGrid;
 import fr.emu129.domain.fight.FightPlacement;
 import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.fight.FightRewards;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
@@ -155,19 +156,21 @@ public final class FightService implements FightUseCase {
                         Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
                         Optional<Dungeons> dungeons, Clock clock, RandomGenerator random) {
         this(presence, maps, populations, combatData, monsters, inventories, spellbooks, lives, progressions, gifts,
-                defeats, allegiances, scheduler, dungeons, clock, random, RiderExperience.NONE);
+                defeats, allegiances, scheduler, dungeons, clock, random, RiderExperience.NONE,
+                FightRates.CLASSIC);
     }
 
     /**
      * @param dungeons        salles de donjon, où une victoire fait passer à la suivante ; vide sans donjons
      * @param riderExperience part de l'expérience des vainqueurs que prend la dragodinde qu'ils chevauchent
+     * @param rates           multiplicateurs du serveur sur le gain des combats
      */
     public FightService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                         CombatDataRepository combatData, MonsterRepository monsters, Inventories inventories,
                         SpellbookRepository spellbooks, Lives lives, Progressions progressions, Gifts gifts,
                         Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
                         Optional<Dungeons> dungeons, Clock clock, RandomGenerator random,
-                        RiderExperience riderExperience) {
+                        RiderExperience riderExperience, FightRates rates) {
         this.honour = new HonourSpoils(allegiances);
         this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.presence = Objects.requireNonNull(presence, "presence");
@@ -184,7 +187,8 @@ public final class FightService implements FightUseCase {
         this.clock = Objects.requireNonNull(clock, "clock");
         this.random = Objects.requireNonNull(random, "random");
         fighterFactory = new FighterFactory(combatData, monsters, inventories, spellbooks);
-        this.spoils = new FightSpoils(presence, combatData, inventories, progressions, gifts, riderExperience, random);
+        this.spoils = new FightSpoils(presence, combatData, inventories, progressions, gifts, riderExperience, random,
+                rates);
         spectators = new FightSpectators(presence, fightsByCharacter);
         Sieges.Tools siegeTools = new Sieges.Tools(this, presence, maps, fighterFactory, scheduler, clock,
                 new ConcurrentHashMap<>());

@@ -1,5 +1,6 @@
 package fr.emu129.domain.fight;
 
+import static fr.emu129.domain.fight.FightRates.CLASSIC;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayDeque;
@@ -75,17 +76,17 @@ class FightRewardsSharingTest {
     }
 
     private static Map<Long, FightRewards.Reward> distribute(List<Fighter> winners, MonsterLoot loot, Dice dice) {
-        return FightRewards.distribute(winners, larva(1, 0), Map.of(31, loot), 1.0, 0, dice);
+        return FightRewards.distribute(winners, larva(1, 0), Map.of(31, loot), CLASSIC, 0, dice);
     }
 
     private static long soloExperience(int level, int monsterLevel) {
-        return FightRewards.distribute(List.of(winner(1, level, 0, 100)), larva(monsterLevel, 1000), Map.of(), 1.0, 0,
+        return FightRewards.distribute(List.of(winner(1, level, 0, 100)), larva(monsterLevel, 1000), Map.of(), CLASSIC, 0,
                 new Dice()).get(1L).experience();
     }
 
     @Test
     void noWinnerNoReward() {
-        assertThat(FightRewards.distribute(List.of(), larva(1, 100), Map.of(), 1.0, 0, new Dice())).isEmpty();
+        assertThat(FightRewards.distribute(List.of(), larva(1, 100), Map.of(), CLASSIC, 0, new Dice())).isEmpty();
     }
 
     @Test
@@ -183,9 +184,9 @@ class FightRewardsSharingTest {
                 new MonsterLoot.Drop(WHEAT, 0.5, 0, 0, new DropCondition.HunterLevel(1), Set.of())));
         List<Fighter> winners = List.of(winner(1, 10, 0, 50), winner(2, 10, 0, 50), winner(3, 10, 0, 0));
 
-        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, larva(1, 0), Map.of(31, loot), 1.0,
+        Map<Long, FightRewards.Reward> rewards = FightRewards.distribute(winners, larva(1, 0), Map.of(31, loot), CLASSIC,
                 0, (winner, drop) -> winner.id() != 3, winner -> 0, new Dice().rolls(0.0049, 0.005));
-        Map<Long, FightRewards.Reward> nobody = FightRewards.distribute(winners, larva(1, 0), Map.of(31, loot), 1.0,
+        Map<Long, FightRewards.Reward> nobody = FightRewards.distribute(winners, larva(1, 0), Map.of(31, loot), CLASSIC,
                 0, new Dice());
 
         assertThat(rewards.get(1L).items()).isEqualTo(Map.of(WHEAT, 1));
@@ -204,9 +205,9 @@ class FightRewardsSharingTest {
 
     @Test
     void negativeWisdomDoesNotLowerTheExperience() {
-        assertThat(FightRewards.distribute(List.of(winner(1, 10, -50, 100)), larva(10, 1000), Map.of(), 1.0, 0,
+        assertThat(FightRewards.distribute(List.of(winner(1, 10, -50, 100)), larva(10, 1000), Map.of(), CLASSIC, 0,
                 new Dice()).get(1L).experience()).isEqualTo(1000);
-        assertThat(FightRewards.distribute(List.of(winner(1, 10, 25, 100)), larva(10, 1000), Map.of(), 2.0, 0,
+        assertThat(FightRewards.distribute(List.of(winner(1, 10, 25, 100)), larva(10, 1000), Map.of(), new FightRates(2, 1, 1), 0,
                 new Dice()).get(1L).experience()).as("wisdom then the rate of the server").isEqualTo(2500);
     }
 

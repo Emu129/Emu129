@@ -44,6 +44,7 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.ResourceProtectors;
 import fr.emu129.application.service.quest.Quests;
+import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.application.service.world.Gates;
@@ -57,12 +58,9 @@ import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.UseZaapiService;
 import fr.emu129.application.service.world.WanderMonstersService;
 import fr.emu129.application.service.world.ZaapDiscoveries;
-import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.RandomSource;
-import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.world.MapPopulator;
-import fr.emu129.domain.world.ZaapFares;
 
 /** Le monde : cartes, déplacements, décor, zaaps et monstres qui s'y promènent. */
 @Configuration(proxyBeanMethods = false)
@@ -124,11 +122,10 @@ class WorldConfiguration {
 
     @Bean
     MapPopulations mapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
-                                  EmuProperties properties, Clock clock) {
-        EmuProperties.Archmonsters settings = properties.archmonsters();
+                                  ServerRules rules, Clock clock) {
         return new MapPopulations(npcs, monsters, teleporters, new MapPopulator(randoms.forUser(MapPopulator.class)),
                 clock, new Archmonsters(monsters, randoms.forUser(Archmonsters.class), clock,
-                        new Archmonsters.Settings(settings.chance(), settings.respawnDelay())));
+                        rules.archmonsters()));
     }
 
     @Bean
@@ -158,15 +155,15 @@ class WorldConfiguration {
     @Bean
     UseZaapService useZaapService(PresenceRegistry presence, MapRepository maps, ZaapRepository zaaps,
                                   TeleportService teleport, SavePoints savePoints, ZaapDiscoveries discoveries,
-                                  Inventories inventories, EmuProperties properties) {
+                                  Inventories inventories, ServerRules rules) {
         return new UseZaapService(presence, maps, zaaps, teleport, savePoints, discoveries, inventories,
-                new ZaapFares(properties.zaaps().kamasPerMap()));
+                rules.zaapFares());
     }
 
     @Bean
     ZaapDiscoveries zaapDiscoveries(KnownZaapRepository known, ZaapRepository zaaps, PresenceRegistry presence,
-                                    DescribeMapService mapDescriptions, EmuProperties properties) {
-        ZaapDiscoveries created = new ZaapDiscoveries(known, zaaps, presence, properties.zaaps().knownFromStart());
+                                    DescribeMapService mapDescriptions, ServerRules rules) {
+        ZaapDiscoveries created = new ZaapDiscoveries(known, zaaps, presence, rules.zaapsKnownFromStart());
         mapDescriptions.onMapDescribed(created::mapEntered);
         return created;
     }
@@ -181,20 +178,19 @@ class WorldConfiguration {
     UseInteractiveObjectService useInteractiveObjectService(PresenceRegistry presence, MapRepository maps,
                                                             InteractiveObjectRepository objects,
                                                             TeleportService teleport, Gifts gifts, Lives lives,
-                                                            FightScheduler scheduler, EmuProperties properties,
+                                                            FightScheduler scheduler, ServerRules rules,
                                                             Jobs jobs, ExchangeService exchanges,
                                                             FightService fights, Gates gates, MovingMaze maze,
                                                             SceneryTouchRepository touches, SavePoints savePoints,
                                                             Inventories inventories, KnownEmotes emotes) {
-        EmuProperties.Characters characters = properties.characters();
         UseInteractiveObjectService service = new UseInteractiveObjectService(presence, maps, objects, teleport, gifts,
                 lives, scheduler,
                 randoms.forUser(UseInteractiveObjectService.class),
-                new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
+                rules.incarnam(),
                 Optional.of(jobs), Optional.of(exchanges),
                 Optional.of(new ResourceProtectors(jobs.catalog(),
                         (harvester, protector) -> fights.fightMonsters(harvester, List.of(protector)),
-                        randoms.forUser(ResourceProtectors.class), properties.jobs().protectorChance())));
+                        randoms.forUser(ResourceProtectors.class), rules.jobs().protectorChance())));
         service.fitWith(gates, maze, new TouchableScenery(touches, teleport, savePoints, inventories, emotes),
                 new TrashBins(exchanges), inventories);
         return service;

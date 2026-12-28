@@ -236,6 +236,113 @@ class FightChallengesTest {
                 .containsExactly(new ChallengeUpdate.Failed(ChallengeType.ELITIST));
     }
 
+    // ------------------------------------------------------------------ réussite acquise avant la fin
+
+    private static ChallengeUpdate.Succeeded succeeded(ChallengeType type) {
+        return new ChallengeUpdate.Succeeded(type);
+    }
+
+    @Test
+    void theOrderOfDeathsIsSettledOnceOneMonsterIsLeft() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262),
+                monster(-3, 6, 264));
+        FightChallenges challenges = track(fight, ChallengeType.CRUEL);
+
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -1))).as("two levels are left")
+                .containsExactly(new ChallengeUpdate.TargetDesignated(ChallengeType.CRUEL, -2, 262));
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -2))).as("no more target to show")
+                .containsExactly(succeeded(ChallengeType.CRUEL));
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -3))).isEmpty();
+        assertThat(challenges.fightEnded(fight, FightTeam.CHALLENGERS)).as("announced only once").isEmpty();
+        assertThat(challenges.bonus()).isEqualTo(35 + 10 * 3);
+    }
+
+    @Test
+    void theOrderOfDeathsIsSettledWhenTheRemainingMonstersShareALevel() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 6, 260), monster(-2, 4, 262),
+                monster(-3, 4, 264));
+        FightChallenges challenges = track(fight, ChallengeType.ORDERED);
+
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -1)))
+                .containsExactly(succeeded(ChallengeType.ORDERED));
+    }
+
+    @Test
+    void theHitmanIsSettledOnceOnlyHisLastTargetIsLeft() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262),
+                monster(-3, 6, 264));
+        FightChallenges challenges = track(fight, ChallengeType.HITMAN);
+
+        long first = challenges.challenges().getFirst().target().orElseThrow();
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, first))).hasSize(1)
+                .first().isInstanceOf(ChallengeUpdate.TargetDesignated.class);
+        long second = challenges.challenges().getFirst().target().orElseThrow();
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, second)))
+                .containsExactly(succeeded(ChallengeType.HITMAN));
+    }
+
+    @Test
+    void everyDeathOfAnActionCountsBeforeAChallengeIsSettled() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262),
+                monster(-3, 6, 264));
+        FightChallenges challenges = track(fight, ChallengeType.ORDERED);
+
+        List<Event> blast = new ArrayList<>(kill(fight, -3));
+        blast.addAll(kill(fight, -1));
+
+        assertThat(challenges.effectsApplied(fight, PLAYER, blast)).as("-1 fell while -2 was stronger")
+                .contains(new ChallengeUpdate.Failed(ChallengeType.ORDERED))
+                .doesNotContain(succeeded(ChallengeType.ORDERED));
+    }
+
+    @Test
+    void theReprieveIsSettledOnceOnlyTheTargetIsLeft() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262),
+                monster(-3, 6, 264));
+        FightChallenges challenges = track(fight, ChallengeType.REPRIEVE);
+        long spared = challenges.challenges().getFirst().target().orElseThrow();
+        List<Long> others = List.of(-1L, -2L, -3L).stream().filter(id -> id != spared).toList();
+
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, others.getFirst()))).isEmpty();
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, others.getLast())))
+                .containsExactly(succeeded(ChallengeType.REPRIEVE));
+    }
+
+    @Test
+    void theElitistIsSettledWhenItsTargetFalls() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262));
+        FightChallenges challenges = track(fight, ChallengeType.ELITIST);
+        long target = challenges.challenges().getFirst().target().orElseThrow();
+        long other = target == -1 ? -2 : -1;
+
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, kill(fight, target)))
+                .containsExactly(succeeded(ChallengeType.ELITIST));
+        assertThat(challenges.spellCast(fight, PLAYER, PRESSURE, SpellCasting.Kind.NORMAL, hit(fight, other)))
+                .isEmpty();
+    }
+
+    @Test
+    void sharingIsSettledOnceEveryoneHasFinishedAMonster() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), player(FRIEND, Gender.MALE, 10, 202),
+                monster(-1, 2, 260), monster(-2, 4, 262), monster(-3, 6, 264));
+        FightChallenges challenges = track(fight, ChallengeType.SHARING);
+
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -1))).isEmpty();
+        assertThat(challenges.effectsApplied(fight, FRIEND, kill(fight, -2)))
+                .containsExactly(succeeded(ChallengeType.SHARING));
+    }
+
+    @Test
+    void whatCanStillFailIsNotSettledBeforeTheEnd() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262));
+        FightChallenges challenges = track(fight, ChallengeType.UNTOUCHABLE, ChallengeType.FOCUS,
+                ChallengeType.UNPREDICTABLE, ChallengeType.STATUE);
+
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -1))).isEmpty();
+        assertThat(challenges.challenges()).extracting(Challenge::status)
+                .containsOnly(Challenge.Status.RUNNING);
+    }
+
     @Test
     void focusFinishesOneEnemyBeforeAttackingAnother() {
         Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262));
@@ -488,11 +595,11 @@ class FightChallengesTest {
 
         assertThat(challenges.effectsApplied(fight, FRIEND, kill(fight, -1)))
                 .containsExactly(new ChallengeUpdate.Failed(ChallengeType.NO_WOMEN_KILLING));
-        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -2))).containsExactlyInAnyOrder(
-                new ChallengeUpdate.Failed(ChallengeType.NO_MEN_KILLING),
-                new ChallengeUpdate.Failed(ChallengeType.LITTLE_ONES_FIRST));
-        assertThat(challenges.fightEnded(fight, FightTeam.CHALLENGERS))
-                .as("each one finished a monster").containsExactly(new ChallengeUpdate.Succeeded(ChallengeType.SHARING));
+        assertThat(challenges.effectsApplied(fight, PLAYER, kill(fight, -2))).as("each one finished a monster")
+                .containsExactlyInAnyOrder(new ChallengeUpdate.Failed(ChallengeType.NO_MEN_KILLING),
+                        new ChallengeUpdate.Failed(ChallengeType.LITTLE_ONES_FIRST),
+                        new ChallengeUpdate.Succeeded(ChallengeType.SHARING));
+        assertThat(challenges.fightEnded(fight, FightTeam.CHALLENGERS)).isEmpty();
     }
 
     @Test

@@ -57,7 +57,7 @@ public final class UseZaapService implements UseZaapUseCase {
 
     /**
      * Un zaap ne mène qu'aux zaaps connus de sa super-zone : le continent amaknien, Incarnam et le Duty Free ont
-     * chacun leur réseau. S'y ajoutent les liaisons à sens unique, gratuites et ouvertes à tous.
+     * chacun leur réseau. S'y ajoutent les liaisons à sens unique, gratuites.
      */
     private List<Destination> destinationsFrom(CharacterId characterId, int mapId) {
         Optional<MapPlace> here = maps.findPlace(mapId);
@@ -73,9 +73,20 @@ public final class UseZaapService implements UseZaapUseCase {
                 .flatMap(Optional::stream)
                 .filter(place -> place.superArea().equals(here.get().superArea()))
                 .map(place -> new Destination(place.map().id(), fares.between(here.get(), place)));
-        Stream<Destination> oneWay = zaaps.findOneWayFrom(mapId).stream()
+        Stream<Destination> oneWay = oneWayFrom(mapId, known).stream()
                 .map(zaap -> new Destination(zaap.mapId(), 0));
         return Stream.concat(network, oneWay).toList();
+    }
+
+    /** Les liaisons vers des zaaps connus ; sans aucun, celles d'Incarnam, pour que personne ne reste bloqué. */
+    private List<Zaap> oneWayFrom(int mapId, IntPredicate known) {
+        List<Zaap> links = zaaps.findOneWayFrom(mapId);
+        List<Zaap> discovered = links.stream().filter(zaap -> known.test(zaap.mapId())).toList();
+        return discovered.isEmpty() ? links.stream().filter(this::isForBeginners).toList() : discovered;
+    }
+
+    private boolean isForBeginners(Zaap zaap) {
+        return maps.findPlace(zaap.mapId()).filter(MapPlace::inBeginnerArea).isPresent();
     }
 
     @Override

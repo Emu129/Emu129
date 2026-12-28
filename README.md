@@ -91,7 +91,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre super-zone, la 2, avec sa propre carte du monde ; on y vient par `!shop`, et son zaap ramène
-  gratuitement à tous ceux d'Incarnam et du continent, même jamais découverts, sans retour : table `waypoint_links` de la base monde) : des vendeurs qui
+  gratuitement à ceux d'Incarnam et du continent déjà découverts (à ceux d'Incarnam si le joueur n'en connaît aucun), sans retour : table `waypoint_links` de la base monde) : des vendeurs qui
   vendent tous les objets de leur catégorie (amulettes, anneaux, bottes, ceintures, coiffes, capes et sacs, Dofus,
   boucliers, familiers, pierres d'âme, un vendeur par type d'arme, sans les armes éthérées), plus le pain, les
   potions, les potions d'oubli, les parchemins, les runes, les clés, et des vendeurs de cosmétiques (obvijevants
@@ -506,7 +506,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   plus) et `MESSAGE <texte>` ; `conditions` s'écrit comme celles des objets (`PL>19` : niveau 20 et plus, `PX=1` :
   maîtres du jeu), vide pour tous ; `price` est en kamas. Une ligne mal écrite est ignorée, avec un avertissement dans le
   journal. Une commande qui téléporte est refusée en combat, mort, pendant un échange et sur les cartes qui interdisent
-  la téléportation (prisons…). Exemple :
+  la téléportation (prisons…), sauf celles d'Incarnam, où elle marche. Exemple :
   `INSERT INTO chat_commands (name, description, actions, price) VALUES ('astrub', 'aller à Astrub', 'TELEPORT 7411 311', 100);`
 
 | Commande | Pour | Effet |

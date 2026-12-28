@@ -124,6 +124,15 @@ class CustomChatCommandsTest {
         assertStaysPut("!shop", "Impossible de se téléporter depuis cette carte.");
     }
 
+    /** Toutes les cartes d'Incarnam interdisent la téléportation (78). */
+    @Test
+    void beginnersMayLeaveIncarnam() {
+        maps.restrict(ASTRUB, new MapCapabilities(78));
+        maps.place(ASTRUB, "Champs", "Incarnam", "Zone de départ");
+
+        assertThat(run("!shop").teleported()).isPresent();
+    }
+
     @Test
     void nobodyTeleportsInTheMiddleOfAnExchange() {
         exchanging.add(player);

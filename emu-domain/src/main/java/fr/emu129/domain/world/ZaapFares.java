@@ -9,8 +9,7 @@ public record ZaapFares(int kamasPerMap) {
 
     public static final ZaapFares FREE = new ZaapFares(0);
 
-    /** Super-zone d'Incarnam, où voyagent les débutants : le quart du prix. */
-    private static final String BEGINNER_SUPER_AREA = "Zone de départ";
+    /** À Incarnam, les débutants paient le quart du prix. */
     private static final int BEGINNER_DIVISOR = 4;
 
     public ZaapFares {
@@ -23,6 +22,6 @@ public record ZaapFares(int kamasPerMap) {
         MapCoordinates start = from.map().coordinates();
         MapCoordinates end = to.map().coordinates();
         double fare = kamasPerMap * Math.hypot(end.x() - start.x(), end.y() - start.y());
-        return (int) (from.superArea().equals(BEGINNER_SUPER_AREA) ? fare / BEGINNER_DIVISOR : fare);
+        return (int) (from.inBeginnerArea() ? fare / BEGINNER_DIVISOR : fare);
     }
 }

@@ -453,7 +453,8 @@ class LivingWorldTest {
     }
 
     @Test
-    void oneWayLinksAreFreeOpenToAllAndDoNotLeadBack() {
+    void oneWayLinksAreFreeAndDoNotLeadBack() {
+        knownZaaps.add(player.id(), AMAKNA);
         zaaps.linkOneWay(DUTY_FREE, AMAKNA);
         teleport.teleport(player.id(), DUTY_FREE, OptionalInt.empty());
         describeMap.describeMapOf(player.id());
@@ -464,6 +465,27 @@ class LivingWorldTest {
         assertThat(zaap.travel(player.id(), AMAKNA)).hasValueSatisfying(teleported ->
                 assertThat(teleported.cellId()).isEqualTo(300));
         assertThat(zaap.travel(player.id(), DUTY_FREE)).as("no way back").isEmpty();
+    }
+
+    @Test
+    void oneWayLinksLeadToDiscoveredZaapsOrToIncarnamWithoutAny() {
+        int incarnam = AMAKNA;
+        int farAway = EMPTY;
+        maps.place(incarnam, "Champs", "Incarnam", "Zone de départ");
+        zaaps.saveAll(List.of(new Zaap(new MapPosition(farAway, 310))));
+        zaaps.linkOneWay(DUTY_FREE, incarnam, farAway);
+        teleport.teleport(player.id(), DUTY_FREE, OptionalInt.empty());
+        describeMap.describeMapOf(player.id());
+        UseZaapUseCase.Destination here = new UseZaapUseCase.Destination(DUTY_FREE, 0);
+
+        assertThat(zaap.open(player.id())).as("nobody gets stuck").isEqualTo(new UseZaapUseCase.Opened(ASTRUB,
+                List.of(here, new UseZaapUseCase.Destination(incarnam, 0))));
+        assertThat(zaap.travel(player.id(), farAway)).as("not discovered").isEmpty();
+
+        knownZaaps.add(player.id(), farAway);
+        assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(ASTRUB,
+                List.of(here, new UseZaapUseCase.Destination(farAway, 0))));
+        assertThat(zaap.travel(player.id(), incarnam)).as("not discovered").isEmpty();
     }
 
     @Test

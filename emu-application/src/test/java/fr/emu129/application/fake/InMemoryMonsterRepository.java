@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -19,6 +20,7 @@ public final class InMemoryMonsterRepository implements MonsterRepository {
 
     private final Map<Integer, MonsterTemplate> monsters = new HashMap<>();
     private final Map<Integer, MapMonsterRules> rules = new HashMap<>();
+    private final Map<Integer, Aggression> aggressions = new HashMap<>();
     private final Set<Integer> uncapturable = new HashSet<>();
     private final List<FixedMonsterGroup> fixedGroups = new ArrayList<>();
 
@@ -41,6 +43,16 @@ public final class InMemoryMonsterRepository implements MonsterRepository {
     @Override
     public Set<Integer> findUncapturable(Collection<Integer> ids) {
         return ids.stream().filter(uncapturable::contains).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** Sur toutes les cartes. */
+    @Override
+    public Map<Integer, Aggression> findAggressions(int mapId) {
+        return Map.copyOf(aggressions);
+    }
+
+    public void saveAggression(int monsterId, Aggression aggression) {
+        aggressions.put(monsterId, aggression);
     }
 
     public void saveUncapturable(int monsterId) {

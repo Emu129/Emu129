@@ -82,6 +82,7 @@ spring:
       maximum-pool-size: 1          # SQLite n'accepte qu'un écrivain à la fois
   flyway:
     locations: classpath:db/save/{vendor}
+    out-of-order: true              # deux chantiers parallèles peuvent livrer leurs migrations dans le désordre
 
 server:
   address: 127.0.0.1

@@ -39,6 +39,7 @@ public final class MoveService implements MoveUseCase {
     private final MapTransfer transfer;
     private final Lives lives;
     private Passages passages = (characterId, from, to) -> true;
+    private volatile MovementLimit limit = (player, layout, path) -> path;
     private Consumer<CharacterId> mapChangeListener = characterId -> { };
 
     public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
@@ -64,6 +65,18 @@ public final class MoveService implements MoveUseCase {
 
     public void guardPassagesWith(Passages guard) {
         this.passages = Objects.requireNonNull(guard, "guard");
+    }
+
+    /** Ce qui arrête un joueur en chemin, comme des monstres agressifs. */
+    @FunctionalInterface
+    public interface MovementLimit {
+
+        /** @return le trajet, ou son début */
+        MovementPath limit(OnlinePlayer player, MapLayout layout, MovementPath path);
+    }
+
+    public void limitWith(MovementLimit newLimit) {
+        limit = Objects.requireNonNull(newLimit, "newLimit");
     }
 
     /** Prévient listener quand un personnage change de carte en marchant. */
@@ -93,6 +106,7 @@ public final class MoveService implements MoveUseCase {
         if (path.isEmpty()) {
             return new MovementResult.Refused("already next to the object");
         }
+        path = Optional.of(limit.limit(player, layout.orElseThrow(), path.get()));
         lives.stand(characterId);
         presence.place(presence.find(characterId).orElse(player).moving(path.get()));
         GameNotification moving = new GameNotification.PlayerMoving(characterId, path.get());

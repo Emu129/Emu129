@@ -37,6 +37,8 @@ class WorldDatabaseConfiguration {
         Flyway.configure()
                 .dataSource(dataSource)
                 .locations("classpath:db/world")
+                // Deux chantiers parallèles peuvent livrer leurs migrations dans le désordre.
+                .outOfOrder(true)
                 .load()
                 .migrate();
         return new WorldDatabase(dataSource);

@@ -311,6 +311,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Groupes de joueurs (jusqu'à 8) : invitation, chef, exclusion, canal de groupe (`$`). En combat contre des
   monstres, les épées du combat restent sur la carte pendant le placement et les autres joueurs peuvent rejoindre
   l'équipe ; expérience, kamas et butin sont partagés.
+- Monstres agressifs (149 espèces, distances de la base publique StarLoco) : chafers, bworks, DragOeufs, rats, wabbits,
+  koalaks… attaquent le joueur qui passe à 1, 2 ou 3 cases d'eux (10 pour les miliciens de Bonta, qui ne visent que
+  leurs ennemis). Son trajet s'arrête à la première case de leur zone. Les Mineurs Sombres ne le font que dans les
+  souterrains, le marécage et la mine d'Astrub. Un fantôme passe sans être vu. Suivi par `MonsterAggressions`.
 - Combats entre joueurs : défi (accepté ou refusé, chacun garde sa vie et sa place) et agression (le perdant
   retourne à son point de sauvegarde). Fuir donne la victoire à l'autre équipe ; ni expérience ni butin.
 - Alignements : Amayiro (milice de Bonta) et Oto Mustam (milice de Brâkmar) recrutent un neutre contre dix armes de

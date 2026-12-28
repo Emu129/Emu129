@@ -60,6 +60,7 @@ import fr.emu129.domain.item.WeaponStats;
 import fr.emu129.domain.job.ForgePotion;
 import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.JobSkill;
+import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
@@ -474,6 +475,19 @@ class JdbcWorldRepositoriesTest {
         assertThat(monsters.findRules(2074).filter(rules -> !rules.spawnsNothing())).as("no random group").isEmpty();
         // Le Wabbit n'avait pas de groupe fixe : il vient de la migration des donjons.
         assertThat(monsters.findFixedGroups(1783)).isNotEmpty();
+    }
+
+    @Test
+    void someMonstersAreAggressive() {
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+
+        // Chafer 1 case, Wo Wabbit 3 ; un Milicien n'attaque que les ennemis de Bonta.
+        assertThat(monsters.findAggressions(ASTRUB_START)).containsEntry(54, new Aggression(1, Alignment.NEUTRAL))
+                .containsEntry(97, new Aggression(3, Alignment.NEUTRAL))
+                .containsEntry(296, new Aggression(10, Alignment.BONTA))
+                .doesNotContainKey(118);
+        int mine = jdbc.queryForObject("SELECT MIN(id) FROM maps WHERE sub_area_id = 96", Integer.class);
+        assertThat(monsters.findAggressions(mine)).as("dark miners defend their mines").containsKey(118);
     }
 
     @Test

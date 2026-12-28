@@ -14,7 +14,8 @@ import fr.emu129.domain.world.PathStep;
 public interface FightUseCase {
 
     /**
-     * Le joueur vient de s'arrêter : s'il est sur un groupe de monstres ou juste à côté, le combat commence.
+     * Le joueur vient de s'arrêter : s'il est sur un groupe de monstres, juste à côté, ou dans
+     * la zone d'un groupe agressif, le combat commence.
      *
      * @return vrai si un combat a commencé
      */

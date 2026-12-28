@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.WorkshopOpening;
@@ -24,10 +25,15 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.exchange.TrashBins;
 import fr.emu129.application.service.item.Gifts;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.item.EquipmentSlot;
+import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.item.Item;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.Crushing;
 import fr.emu129.domain.job.JobSkill;
@@ -37,9 +43,10 @@ import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.Skill;
 
 /**
- * Les objets du décor, comme en 1.29.1 : on puise de l'eau aux puits, on se régénère aux sources et aux
- * marmites, les statues de classe ramènent les débutants à Incarnam. On récolte les ressources
- * (couper, faucher, miner, pêcher…) et on travaille aux ateliers dans un métier qu'on exerce, son outil en main.
+ * Les objets du décor, comme en 1.29.1 : on puise de l'eau aux puits, on se régénère aux sources et aux marmites, les
+ * statues de classe ramènent les débutants à Incarnam, les leviers ouvrent des portes, on fouille les poubelles et on
+ * joue à la foire du Trool. On récolte les ressources (couper, faucher, miner, pêcher…) et on travaille aux ateliers
+ * dans un métier qu'on exerce, son outil en main.
  */
 public final class UseInteractiveObjectService implements UseInteractiveObjectUseCase {
 
@@ -71,6 +78,23 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     /** Animation du personnage qui puise. */
     static final int DRAWING_ANIMATION = 4;
 
+    /** Actionner un levier. */
+    static final int LEVER_SKILL = 179;
+    /** Fouiller une poubelle. */
+    static final int SEARCH_BIN_SKILL = 153;
+    /** Établi en bois et établi à fées d'artifice : sans métier. */
+    static final int PLANK_BENCH_SKILL = 110;
+    static final int FIREWORK_BENCH_SKILL = 151;
+    /** La machine de force de la foire : la cloche monte et redescend. */
+    static final int STRENGTH_MACHINE_SKILL = 150;
+    static final Duration STRENGTH_MACHINE_TIME = Duration.ofSeconds(5);
+    /** Pêcher un koinkoin à la foire : une canne achetée sur place, un seul essai, réussi une fois sur deux. */
+    static final int FISH_KOINKOIN_SKILL = 152;
+    static final int KOINKOIN_ROD_TEMPLATE_ID = 6661;
+    static final int KOINKOIN_TEMPLATE_ID = 6659;
+    static final Duration KOINKOIN_TIME = Duration.ofMillis(2900);
+    static final Duration KOINKOIN_RETURN_TIME = Duration.ofSeconds(5);
+
     /** Une ressource récoltée repousse trois minutes plus tard. */
     static final Duration RESOURCE_REGROWTH_TIME = Duration.ofMinutes(3);
 
@@ -91,6 +115,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     private final MapPosition incarnam;
     private final Optional<Jobs> jobs;
     private final Optional<ExchangeUseCase> exchanges;
+    private volatile Optional<Fittings> fittings = Optional.empty();
     /** Objets qui ne sont pas pleins, par carte puis par cellule ; un objet absent est plein. */
     private final Map<Integer, Map<Integer, InteractiveObjectFrame>> frames = new ConcurrentHashMap<>();
 
@@ -128,6 +153,13 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
         this.incarnam = Objects.requireNonNull(incarnam, "incarnam");
     }
 
+    /**
+     * Ce qui fait fonctionner les leviers, les objets à toucher, les poubelles et la pêche aux koinkoins.
+     */
+    public void fitWith(Gates gates, TouchableScenery touchable, TrashBins bins, Inventories inventories) {
+        this.fittings = Optional.of(new Fittings(gates, touchable, bins, inventories));
+    }
+
     @Override
     public InteractionResult use(CharacterId characterId, int cellId, int skillId) {
         Optional<OnlinePlayer> found = presence.find(characterId).filter(player -> !player.fighting());
@@ -150,7 +182,16 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
             case YOUTH_SPRING_SKILL -> level <= NOVICE_LEVEL ? regenerate(characterId)
                     : new Refused(Reason.LEVEL_TOO_HIGH);
             case CAULDRON_SKILL -> regenerate(characterId);
-            case Crushing.SKILL, PEEL_SKILL, CRUSH_RESOURCES_SKILL -> openWorkshop(characterId, skillId);
+            case LEVER_SKILL -> fittings.map(known -> pull(known.gates(), new MapPosition(player.mapId(), cellId)))
+                    .orElseGet(() -> new Refused(Reason.NOT_SUPPORTED));
+            case SEARCH_BIN_SKILL -> fittings
+                    .map(known -> openBin(characterId, new MapPosition(player.mapId(), cellId), known.bins()))
+                    .orElseGet(() -> new Refused(Reason.NOT_SUPPORTED));
+            case STRENGTH_MACHINE_SKILL -> strike(player.mapId(), cellId);
+            case FISH_KOINKOIN_SKILL -> fittings.map(known -> fishKoinkoin(player, cellId, known.inventories()))
+                    .orElseGet(() -> new Refused(Reason.NOT_SUPPORTED));
+            case Crushing.SKILL, PEEL_SKILL, CRUSH_RESOURCES_SKILL, PLANK_BENCH_SKILL, FIREWORK_BENCH_SKILL ->
+                    openWorkshop(characterId, skillId);
             case CRAFTER_BOOK_SKILL -> openCrafterBook(player);
             case RETURN_TO_INCARNAM_SKILL -> level <= INCARNAM_MAX_LEVEL
                     ? teleported(teleport.teleport(characterId, incarnam.mapId(), OptionalInt.of(incarnam.cellId())))
@@ -160,10 +201,90 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     }
 
     @Override
+    public InteractionResult touch(CharacterId characterId, int cellId) {
+        Optional<OnlinePlayer> found = presence.find(characterId).filter(player -> !player.fighting());
+        if (found.isEmpty() || fittings.isEmpty()) {
+            return new Refused(Reason.NOT_IN_GAME);
+        }
+        OnlinePlayer player = found.get();
+        if (maps.findById(player.mapId()).map(MapLayout::of)
+                .filter(layout -> layout.areClose(player.cellId(), cellId)).isEmpty()) {
+            return new Refused(Reason.NO_SUCH_OBJECT);
+        }
+        MapPosition position = new MapPosition(player.mapId(), cellId);
+        Gates gates = fittings.get().gates();
+        return gates.hasLeverAt(position) ? pull(gates, position)
+                : fittings.get().touchable().touch(player, position);
+    }
+
+    @Override
+    public List<Passage> passagesAround(CharacterId characterId) {
+        return presence.find(characterId).flatMap(player -> fittings.map(known ->
+                known.gates().passagesOn(player.mapId()))).orElse(List.of());
+    }
+
+    private static InteractionResult pull(Gates gates, MapPosition lever) {
+        return gates.pull(lever) ? new Started(0) : new Refused(Reason.OBJECT_BUSY);
+    }
+
+    private static InteractionResult openBin(CharacterId characterId, MapPosition position, TrashBins bins) {
+        return bins.open(characterId, position).<InteractionResult>map(ChestOpened::new)
+                .orElseGet(() -> new Refused(Reason.OBJECT_BUSY));
+    }
+
+    private InteractionResult strike(int mapId, int cellId) {
+        if (!changeFrame(mapId, cellId, InteractiveObjectFrame.FULL, InteractiveObjectFrame.STRUCK)) {
+            return new Refused(Reason.OBJECT_BUSY);
+        }
+        notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.STRUCK, false));
+        scheduler.schedule(STRENGTH_MACHINE_TIME, () -> {
+            changeFrame(mapId, cellId, InteractiveObjectFrame.STRUCK, InteractiveObjectFrame.FULL);
+            notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.FULL, true));
+        });
+        return new Started((int) STRENGTH_MACHINE_TIME.toMillis());
+    }
+
+    /** Un essai use la canne, qu'on attrape le koinkoin ou non. */
+    private InteractionResult fishKoinkoin(OnlinePlayer player, int cellId, Inventories inventories) {
+        CharacterId characterId = player.character().id();
+        Inventory inventory = inventories.of(characterId);
+        Optional<Item> rod = inventory.equippedIn(EquipmentSlot.WEAPON)
+                .filter(item -> item.template().id() == KOINKOIN_ROD_TEMPLATE_ID);
+        if (rod.isEmpty()) {
+            return new Refused(Reason.TOOL_REQUIRED);
+        }
+        int mapId = player.mapId();
+        if (!changeFrame(mapId, cellId, InteractiveObjectFrame.FULL, InteractiveObjectFrame.EMPTYING)) {
+            return new Refused(Reason.OBJECT_BUSY);
+        }
+        int duration = (int) KOINKOIN_TIME.toMillis();
+        notifyMap(mapId, new GameNotification.InteractiveObjectUsed(characterId, cellId, duration,
+                OptionalInt.empty()));
+        notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTYING,
+                false));
+        inventories.apply(characterId, inventory, inventory.remove(rod.get().id(), 1).orElseThrow());
+        scheduler.schedule(KOINKOIN_TIME, () -> {
+            changeFrame(mapId, cellId, InteractiveObjectFrame.EMPTYING, InteractiveObjectFrame.EMPTY);
+            notifyMap(mapId, new GameNotification.InteractiveObjectChanged(cellId, InteractiveObjectFrame.EMPTY,
+                    false));
+            if (random.nextBoolean()) {
+                gifts.giveItem(characterId, KOINKOIN_TEMPLATE_ID, 1, false);
+            } else {
+                presence.find(characterId).ifPresent(fisher -> fisher.connection()
+                        .notify(new GameNotification.Information("Raté ! Le koinkoin vous a échappé.")));
+            }
+            refillLater(mapId, cellId, KOINKOIN_RETURN_TIME);
+        });
+        return new Started(duration);
+    }
+
+    @Override
     public List<ObjectFrame> objectsAround(CharacterId characterId) {
         return presence.find(characterId).stream()
-                .flatMap(player -> frames.getOrDefault(player.mapId(), Map.of()).entrySet().stream())
-                .map(entry -> new ObjectFrame(entry.getKey(), entry.getValue()))
+                .flatMap(player -> Stream.concat(
+                        frames.getOrDefault(player.mapId(), Map.of()).entrySet().stream()
+                                .map(entry -> new ObjectFrame(entry.getKey(), entry.getValue())),
+                        fittings.stream().flatMap(known -> known.gates().framesOn(player.mapId()).stream())))
                 .sorted(Comparator.comparingInt(ObjectFrame::cellId))
                 .toList();
     }
@@ -321,5 +442,8 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     private void notifyMap(int mapId, GameNotification notification) {
         List<OnlinePlayer> players = presence.playersOn(mapId);
         players.forEach(player -> player.connection().notify(notification));
+    }
+
+    private record Fittings(Gates gates, TouchableScenery touchable, TrashBins bins, Inventories inventories) {
     }
 }

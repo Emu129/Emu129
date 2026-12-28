@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.MovementResult;
@@ -39,6 +40,8 @@ public final class MoveService implements MoveUseCase {
     private final MapTransfer transfer;
     private final Lives lives;
     private Consumer<CharacterId> mapChangeListener = characterId -> { };
+    private Consumer<MapPosition> arrivalListener = position -> { };
+    private Function<GameMap, MapLayout> layouts = MapLayout::of;
 
     public MoveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                        CharacterRepository characters, DomainEventPublisher events, Lives lives,
@@ -58,6 +61,16 @@ public final class MoveService implements MoveUseCase {
         mapChangeListener = mapChangeListener.andThen(listener);
     }
 
+    /** Prévient listener quand un personnage s'arrête sur une cellule. */
+    public void onArrival(Consumer<MapPosition> listener) {
+        arrivalListener = arrivalListener.andThen(listener);
+    }
+
+    /** @param current les cellules d'une carte telles qu'elles sont en ce moment, portes ouvertes ou fermées */
+    public void readLayoutsWith(Function<GameMap, MapLayout> current) {
+        layouts = Objects.requireNonNull(current, "current");
+    }
+
     @Override
     public MovementResult startMovement(CharacterId characterId, List<PathStep> requestedPath) {
         Optional<OnlinePlayer> found = presence.find(characterId);
@@ -70,7 +83,7 @@ public final class MoveService implements MoveUseCase {
         if (inventory.usedPods() > maxPods) {
             return new MovementResult.Overloaded(inventory.usedPods(), maxPods);
         }
-        Optional<MapLayout> layout = maps.findById(player.mapId()).map(MapLayout::of);
+        Optional<MapLayout> layout = maps.findById(player.mapId()).map(layouts);
         Optional<MovementPath> path = layout.flatMap(
                 cells -> MovementPath.validate(cells, player.cellId(), requestedPath));
         if (path.isEmpty()) {
@@ -131,7 +144,7 @@ public final class MoveService implements MoveUseCase {
         }
         OnlinePlayer player = found.get();
         MovementPath path = player.movement().orElseThrow();
-        Optional<MapLayout> layout = maps.findById(player.mapId()).map(MapLayout::of);
+        Optional<MapLayout> layout = maps.findById(player.mapId()).map(layouts);
         int cell = layout.isPresent() && path.passesThrough(reachedCellId, layout.get())
                 ? reachedCellId
                 : player.cellId();
@@ -145,6 +158,7 @@ public final class MoveService implements MoveUseCase {
         presence.place(settled);
         characters.updatePosition(settled.character().id(), settled.character().position());
         events.publish(new PlayerArrivedOnCell(settled.character()));
+        arrivalListener.accept(settled.character().position());
         return settled;
     }
 }

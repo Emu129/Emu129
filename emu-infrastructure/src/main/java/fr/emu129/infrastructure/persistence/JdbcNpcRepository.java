@@ -126,6 +126,12 @@ public final class JdbcNpcRepository implements NpcRepository {
                             : new AnswerAction.GiveKamas(kamas);
                 },
                 id));
+        List<AnswerAction.GiveItem> lots = jdbc.query(
+                "SELECT item_template_id FROM dialog_answer_lots WHERE answer_id = ? ORDER BY item_template_id",
+                (row, rowNumber) -> new AnswerAction.GiveItem(row.getInt("item_template_id"), 1), id);
+        if (!lots.isEmpty()) {
+            actions.add(new AnswerAction.GiveOneOf(lots));
+        }
         actions.addAll(jdbc.query("SELECT alignment, level FROM dialog_answer_alignments WHERE answer_id = ?",
                 (row, rowNumber) -> {
                     Alignment alignment = Alignment.fromId(row.getInt("alignment")).orElseThrow();

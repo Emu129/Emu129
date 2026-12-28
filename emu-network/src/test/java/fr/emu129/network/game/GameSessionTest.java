@@ -344,6 +344,17 @@ class GameSessionTest {
                     }
 
                     @Override
+                    public InteractionResult touch(CharacterId characterId, int cellId) {
+                        objectCalls.add("touch " + cellId);
+                        return new Refused(Reason.NO_SUCH_OBJECT);
+                    }
+
+                    @Override
+                    public List<Passage> passagesAround(CharacterId characterId) {
+                        return List.of();
+                    }
+
+                    @Override
                     public List<ObjectFrame> objectsAround(CharacterId characterId) {
                         return List.of(new ObjectFrame(301, InteractiveObjectFrame.EMPTY));
                     }

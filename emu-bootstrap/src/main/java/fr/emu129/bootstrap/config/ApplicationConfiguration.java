@@ -2,6 +2,7 @@ package fr.emu129.bootstrap.config;
 
 import java.time.Clock;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,6 +31,7 @@ import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GameTicketStore;
+import fr.emu129.application.port.out.GateRepository;
 import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.HouseChestRepository;
 import fr.emu129.application.port.out.HouseRepository;
@@ -56,6 +58,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.RememberedLoginStore;
 import fr.emu129.application.port.out.RestPlaceRepository;
+import fr.emu129.application.port.out.SceneryTouchRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TaxCollectorRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
@@ -116,6 +119,7 @@ import fr.emu129.application.service.exchange.JointForgeService;
 import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.exchange.MountBagService;
 import fr.emu129.application.service.exchange.TaxCollectorChests;
+import fr.emu129.application.service.exchange.TrashBins;
 import fr.emu129.application.service.fight.DropConditions;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.fight.FightSpectators;
@@ -168,9 +172,11 @@ import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.application.service.social.PartyService;
 import fr.emu129.application.service.world.Disguises;
 import fr.emu129.application.service.world.Dungeons;
+import fr.emu129.application.service.world.Gates;
 import fr.emu129.application.service.world.ReadDocumentService;
 import fr.emu129.application.service.world.Scenery;
 import fr.emu129.application.service.world.SynchronizeClientMapsService;
+import fr.emu129.application.service.world.TouchableScenery;
 import fr.emu129.application.service.world.UseInteractiveObjectService;
 import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.UseZaapiService;
@@ -182,6 +188,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.StartingConditions;
 import fr.emu129.domain.guild.Guild;
+import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.world.MapPopulator;
 
 /** Câblage des cas d'usage : chaque service reçoit ses ports de sortie. */
@@ -318,8 +325,22 @@ class ApplicationConfiguration {
     @Bean
     MoveService moveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                             CharacterRepository characters, DomainEventPublisher events, Lives lives,
-                            Inventories inventories) {
-        return new MoveService(presence, maps, teleporters, characters, events, lives, inventories);
+                            Inventories inventories, Gates gates) {
+        MoveService move = new MoveService(presence, maps, teleporters, characters, events, lives, inventories);
+        move.readLayoutsWith(gates::layoutOf);
+        move.onArrival(gates::steppedOn);
+        return move;
+    }
+
+    /** Les portes que les joueurs ouvrent : elles regardent qui, et quoi, se trouve sur leurs dalles. */
+    @Bean
+    Gates gates(GateRepository gates, PresenceRegistry presence, MapRepository maps, FightScheduler scheduler,
+                GroundItemsService groundItems, MapPopulations populations) {
+        Gates created = new Gates(gates, presence, maps, scheduler);
+        created.watch(groundItems::itemAt, mapId -> populations.ifPopulated(mapId).stream()
+                .flatMap(population -> population.monsterGroups().stream()).map(MonsterGroup::cellId)
+                .collect(Collectors.toSet()));
+        return created;
     }
 
     @Bean
@@ -815,12 +836,18 @@ class ApplicationConfiguration {
                                                             InteractiveObjectRepository objects,
                                                             TeleportService teleport, Gifts gifts, Lives lives,
                                                             FightScheduler scheduler, EmuProperties properties,
-                                                            Jobs jobs, ExchangeService exchanges) {
+                                                            Jobs jobs, ExchangeService exchanges, Gates gates,
+                                                            SceneryTouchRepository touches, SavePoints savePoints,
+                                                            Inventories inventories) {
         EmuProperties.Characters characters = properties.characters();
-        return new UseInteractiveObjectService(presence, maps, objects, teleport, gifts, lives, scheduler,
+        UseInteractiveObjectService service = new UseInteractiveObjectService(presence, maps, objects, teleport, gifts,
+                lives, scheduler,
                 randoms.forUser(UseInteractiveObjectService.class),
                 new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
                 Optional.of(jobs), Optional.of(exchanges));
+        service.fitWith(gates, new TouchableScenery(touches, teleport, savePoints, inventories),
+                new TrashBins(exchanges), inventories);
+        return service;
     }
 
     @Bean

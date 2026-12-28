@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -126,6 +127,12 @@ public final class GroundItemsService implements DropItemsUseCase {
         return presence.find(characterId)
                 .map(player -> List.copyOf(ground.getOrDefault(player.mapId(), Map.of()).values()))
                 .orElse(List.of());
+    }
+
+    /** Le modèle de l'objet posé à cet endroit. */
+    public synchronized OptionalInt itemAt(MapPosition position) {
+        GroundItem lying = ground.getOrDefault(position.mapId(), Map.of()).get(position.cellId());
+        return lying == null ? OptionalInt.empty() : OptionalInt.of(lying.template().id());
     }
 
     /** Disparaît, sauf si quelqu'un l'a ramassé ; un autre objet a pu être posé là depuis. */

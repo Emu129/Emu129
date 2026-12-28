@@ -74,6 +74,10 @@ class ServerMessageEncodingTest {
                 new InGameResponse.InteractiveObjectFrames.Frame(268, 3, false),
                 new InGameResponse.InteractiveObjectFrames.Frame(300, 5, true))).encode())
                 .isEqualTo("GDF|268;3;0|300;5;1");
+        assertThat(new InGameResponse.PassagesChanged(List.of(192, 207), true).encode())
+                .isEqualTo("GDC192;aaGaaaaaaa801;1|207;aaGaaaaaaa801;1");
+        assertThat(new InGameResponse.PassagesChanged(List.of(192), false).encode())
+                .isEqualTo("GDC192;aaaaaaaaaa801;1");
     }
 
     @Test
@@ -395,6 +399,7 @@ class ServerMessageEncodingTest {
         assertThat(PathCodec.decode("bfr")).contains(List.of(new PathCodec.Segment(1, 337)));
         assertThat(new InGameResponse.ActionRefused().encode()).isEqualTo("GA;0");
         assertThat(new InGameResponse.MapChangeStarted(3).encode()).isEqualTo("GA;2;3;");
+        assertThat(new InGameResponse.MapChangeStarted(3, OptionalInt.of(4)).encode()).isEqualTo("GA;2;3;4");
     }
 
     @Test

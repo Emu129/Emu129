@@ -18,8 +18,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.flywaydb.core.Flyway;
@@ -67,6 +69,7 @@ import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
 import fr.emu129.domain.npc.DialogPassage;
@@ -91,6 +94,7 @@ import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.Gate;
 import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapLayout;
@@ -98,6 +102,7 @@ import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PhoenixStatue;
 import fr.emu129.domain.world.ReadableDocument;
+import fr.emu129.domain.world.SceneryTouch;
 import fr.emu129.domain.world.Skill;
 import fr.emu129.domain.world.Teleporter;
 import fr.emu129.infrastructure.lang.LangSource;
@@ -305,6 +310,45 @@ class JdbcWorldRepositoriesTest {
         assertThat(statues).hasSize(25);
         assertThat(statues.stream().filter(statue -> statue.arrival().isPresent())).hasSize(17)
                 .allMatch(statue -> statue.arrival().orElseThrow().mapId() == statue.position().mapId());
+    }
+
+    @Test
+    void leversAndPlatesOpenGates() {
+        Map<Integer, Gate> gates = new JdbcGateRepository(jdbc).findAll().stream()
+                .collect(Collectors.toMap(Gate::id, Function.identity()));
+        MapPosition kwakLever = new MapPosition(2017, 181);
+        assertThat(gates.values().stream().filter(gate -> gate.levers().contains(kwakLever))).singleElement()
+                .satisfies(gate -> {
+                    assertThat(gate.doors()).containsExactly(new MapPosition(2017, 192));
+                    assertThat(gate.conditions()).hasSize(5);
+                    assertThat(gate.opening()).isEqualTo(Duration.ofSeconds(30));
+                });
+        assertThat(gates.values().stream().filter(gate -> gate.maze().isPresent())).as("the maze of the Minotoror")
+                .hasSize(60).allMatch(gate -> gate.doors().size() == 2 && gate.conditions().isEmpty());
+        assertThat(gates.values().stream().flatMap(gate -> gate.conditions().stream())
+                .filter(condition -> condition.occupant() == Gate.Occupant.MONSTERS)).singleElement()
+                .satisfies(condition -> assertThat(condition.cells()).hasSize(4));
+    }
+
+    @Test
+    void someSceneryOnlyHasToBeTouched() {
+        JdbcSceneryTouchRepository touches = new JdbcSceneryTouchRepository(jdbc);
+        assertThat(touches.findAt(new MapPosition(2109, 432))).get().isInstanceOfSatisfying(SceneryTouch.Travel.class,
+                travel -> assertThat(travel.passage().describeTolls()).isEqualTo("1 Clef du Donjon des Squelettes"));
+        assertThat(touches.findAt(new MapPosition(6840, 309))).contains(new SceneryTouch.ReturnToSavedPosition());
+        assertThat(touches.findAt(new MapPosition(2067, 340)))
+                .contains(new SceneryTouch.Fight(new SummonedMonster(272, 1)));
+        assertThat(touches.findAt(new MapPosition(ASTRUB_START, 1))).isEmpty();
+    }
+
+    @Test
+    void theTroolFairSellsRodsAndGivesLots() {
+        JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
+        assertThat(npcs.findAnswer(1303).orElseThrow().actions()).anyMatch(AnswerAction.Pay.class::isInstance)
+                .contains(new AnswerAction.GiveItem(6661, 1));
+        assertThat(npcs.findAnswer(1334).orElseThrow().actions())
+                .anyMatch(action -> action instanceof AnswerAction.GiveOneOf draw && draw.lots().size() == 4)
+                .endsWith(new AnswerAction.AskQuestion(1669));
     }
 
     @Test

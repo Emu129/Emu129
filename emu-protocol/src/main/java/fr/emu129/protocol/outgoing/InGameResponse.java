@@ -366,10 +366,15 @@ public sealed interface InGameResponse extends ServerMessage {
     }
 
     /** GA;2;id; : le personnage quitte la carte (écran de transition). */
-    record MapChangeStarted(long actorId) implements InGameResponse {
+    record MapChangeStarted(long actorId, OptionalInt cinematicId) implements InGameResponse {
+
+        public MapChangeStarted(long actorId) {
+            this(actorId, OptionalInt.empty());
+        }
+
         @Override
         public String encode() {
-            return "GA;2;" + actorId + ';';
+            return "GA;2;" + actorId + ';' + (cinematicId.isPresent() ? cinematicId.getAsInt() : "");
         }
     }
 
@@ -2300,6 +2305,24 @@ public sealed interface InGameResponse extends ServerMessage {
         @Override
         public String encode() {
             return "GA0;228;" + actorId + ';' + cellId + ',' + gfx + ",11,8," + size;
+        }
+    }
+
+    /** GDCcellule;données;1|… : ces cellules se traversent désormais, ou ne se traversent plus, sans changer de dessin. */
+    record PassagesChanged(List<Integer> cellIds, boolean open) implements InGameResponse {
+
+        /** Praticable ou non dans les données d'une cellule, puis ce que le client doit en retenir. */
+        private static final String OPEN_CELL = ";aaGaaaaaaa801;1";
+        private static final String CLOSED_CELL = ";aaaaaaaaaa801;1";
+
+        public PassagesChanged {
+            cellIds = List.copyOf(cellIds);
+        }
+
+        @Override
+        public String encode() {
+            return cellIds.stream().map(cellId -> cellId + (open ? OPEN_CELL : CLOSED_CELL))
+                    .collect(Collectors.joining("|", "GDC", ""));
         }
     }
 

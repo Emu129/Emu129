@@ -4,13 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.FixedExperience;
+import fr.emu129.application.fake.InMemoryBankRepository;
 import fr.emu129.application.fake.InMemoryCharacterJobRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInteractiveObjects;
@@ -18,21 +21,31 @@ import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryJobCatalog;
 import fr.emu129.application.fake.InMemoryMapRepository;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.fake.InMemoryNpcRepository;
 import fr.emu129.application.fake.InMemoryPresence;
+import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.SceneryMaps;
 import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.ChestOpened;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.FightRequested;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Healed;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.ObjectFrame;
+import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Passage;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Reason;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Refused;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Started;
 import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase.Teleported;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.character.SavePoints;
+import fr.emu129.application.service.exchange.ExchangeService;
+import fr.emu129.application.service.exchange.TrashBins;
 import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
@@ -53,10 +66,15 @@ import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.Gate;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.SceneryTouch;
 import fr.emu129.domain.world.Skill;
+import fr.emu129.domain.world.Teleporter;
 
 /** Puits, sources, statues de classe et ressources des métiers. */
 class InteractiveObjectsTest {
@@ -75,6 +93,10 @@ class InteractiveObjectsTest {
     private static final int LEVER_CELL = 127;
     private static final int CHESTNUT_CELL = 128;
     private static final int HEAP_CELL = 129;
+    private static final int BIN_CELL = 130;
+    private static final int KOINKOIN_CELL = 131;
+    private static final int STRENGTH_CELL = 132;
+    private static final int SKULL_CELL = 99;
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -89,7 +111,9 @@ class InteractiveObjectsTest {
             .save(new ItemTemplate(InMemoryJobCatalog.ASH_WOOD, "Bois de Frêne", 38, ItemSuperType.RESOURCE, 1, 5,
                     10, List.of()))
             .save(new ItemTemplate(InMemoryJobCatalog.LUMBERJACK_AXE, "Hache de l'apprenti bûcheron", 19,
-                    ItemSuperType.WEAPON, 1, 10, 50, List.of()));
+                    ItemSuperType.WEAPON, 1, 10, 50, List.of()))
+            .save(new ItemTemplate(6661, "Canne à Koinkoin", 20, ItemSuperType.WEAPON, 1, 10, 50, List.of()))
+            .save(new ItemTemplate(6659, "Faux Koinkoin", 48, ItemSuperType.RESOURCE, 1, 10, 50, List.of()));
     private final InMemoryInteractiveObjects objects = new InMemoryInteractiveObjects()
             .graphic(7519, 84).skill(new Skill(102, 84, Skill.BASIC_JOB_ID))
             .graphic(7510, 48).skill(new Skill(42, 48, Skill.BASIC_JOB_ID))
@@ -98,7 +122,10 @@ class InteractiveObjectsTest {
             .graphic(1853, 128).skill(new Skill(183, 128, Skill.BASIC_JOB_ID))
             .graphic(7004, 56).skill(new Skill(62, 56, Skill.BASIC_JOB_ID))
             .graphic(7017, 60).skill(new Skill(111, 60, Skill.BASIC_JOB_ID))
-            .graphic(7020, 127).skill(new Skill(179, 127, Skill.BASIC_JOB_ID));
+            .graphic(7020, 127).skill(new Skill(179, 127, Skill.BASIC_JOB_ID))
+            .graphic(7352, 105).skill(new Skill(153, 105, Skill.BASIC_JOB_ID))
+            .graphic(7549, 104).skill(new Skill(152, 104, Skill.BASIC_JOB_ID))
+            .graphic(7546, 102).skill(new Skill(150, 102, Skill.BASIC_JOB_ID));
     private final ManualFightScheduler scheduler = new ManualFightScheduler();
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
@@ -127,6 +154,9 @@ class InteractiveObjectsTest {
         SceneryMaps.placeObject(cells, CAULDRON_CELL, 7017);
         SceneryMaps.placeObject(cells, LEVER_CELL, 7020);
         SceneryMaps.placeObject(cells, CHESTNUT_CELL, 7501);
+        SceneryMaps.placeObject(cells, BIN_CELL, 7352);
+        SceneryMaps.placeObject(cells, KOINKOIN_CELL, 7549);
+        SceneryMaps.placeObject(cells, STRENGTH_CELL, 7546);
         maps.saveAll(List.of(
                 new GameMap(MAP, "v", "", 15, 17, new MapCoordinates(4, -19, 440), cells.toString()),
                 new GameMap(INCARNAM, "v", "", 15, 17, new MapCoordinates(0, 0, 440), PLAIN_CELL.repeat(CELLS))));
@@ -195,10 +225,14 @@ class InteractiveObjectsTest {
 
     /** Met une hache de bûcheron dans la main du personnage. */
     private void wieldAxe(PlayerCharacter wielder) {
+        wield(wielder, InMemoryJobCatalog.LUMBERJACK_AXE);
+    }
+
+    private void wield(PlayerCharacter wielder, int templateId) {
         Item axe = inventories.apply(wielder.id(), inventories.of(wielder.id()),
-                        inventories.of(wielder.id()).add(templates.findById(InMemoryJobCatalog.LUMBERJACK_AXE)
+                        inventories.of(wielder.id()).add(templates.findById(templateId)
                                 .orElseThrow(), 1, List.of()))
-                .items().getFirst();
+                .items().stream().filter(item -> item.template().id() == templateId).findFirst().orElseThrow();
         inventories.apply(wielder.id(), inventories.of(wielder.id()),
                 List.of(new InventoryChange.Moved(axe.id(), Optional.of(EquipmentSlot.WEAPON))));
     }
@@ -302,5 +336,96 @@ class InteractiveObjectsTest {
         assertThat(service.use(veteran.id(), SPRING_CELL, 62)).as("youth springs are for beginners")
                 .isEqualTo(new Refused(Reason.LEVEL_TOO_HIGH));
         assertThat(service.use(veteran.id(), CAULDRON_CELL, 111)).isEqualTo(new Healed(10));
+    }
+
+    /** Branche leviers, poubelles et objets à toucher sur le service. */
+    private UseInteractiveObjectService fitted(int seed, Map<MapPosition, SceneryTouch> touches) {
+        TeleportService teleport = new TeleportService(presence, maps, characters, events);
+        UseInteractiveObjectService fitted = new UseInteractiveObjectService(presence, maps, objects, teleport,
+                new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler,
+                new SplittableRandom(seed), new MapPosition(INCARNAM, 200));
+        ExchangeService exchanges = new ExchangeService(presence, maps,
+                new MapPopulations(new InMemoryNpcRepository(), new InMemoryMonsterRepository(),
+                        new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),
+                templates, inventories, new InMemoryBankRepository(), new SplittableRandom(1));
+        Gate gate = new Gate(1, Set.of(new MapPosition(MAP, 50)), Set.of(new MapPosition(MAP, 50)),
+                Set.of(new MapPosition(MAP, LEVER_CELL)), List.of(), Duration.ofSeconds(30), Optional.empty());
+        fitted.fitWith(new Gates(() -> List.of(gate), presence, maps, scheduler),
+                new TouchableScenery(position -> Optional.ofNullable(touches.get(position)), teleport,
+                        new SavePoints(characters, new MapPosition(INCARNAM, 210)), inventories),
+                new TrashBins(exchanges), inventories);
+        return fitted;
+    }
+
+    @Test
+    void aLeverIsPulledOnceUntilItComesBack() {
+        UseInteractiveObjectService fitted = fitted(1, Map.of());
+        assertThat(fitted.passagesAround(player.id())).containsExactly(new Passage(50, false));
+        assertThat(fitted.use(player.id(), LEVER_CELL, 179)).isEqualTo(new Started(0));
+        assertThat(fitted.use(other.id(), LEVER_CELL, 179)).isEqualTo(new Refused(Reason.OBJECT_BUSY));
+        assertThat(fitted.passagesAround(player.id())).isEmpty();
+        assertThat(fitted.objectsAround(other.id())).containsExactly(
+                new ObjectFrame(50, InteractiveObjectFrame.OPEN),
+                new ObjectFrame(LEVER_CELL, InteractiveObjectFrame.PULLED));
+    }
+
+    @Test
+    void aBinIsSharedByEverybody() {
+        UseInteractiveObjectService fitted = fitted(1, Map.of());
+        assertThat(fitted.use(player.id(), BIN_CELL, 153))
+                .isInstanceOfSatisfying(ChestOpened.class, bin -> assertThat(bin.content().items().items()).isEmpty());
+        assertThat(fitted.use(player.id(), BIN_CELL, 153)).isEqualTo(new Refused(Reason.OBJECT_BUSY));
+        assertThat(fitted.use(other.id(), BIN_CELL, 153)).isInstanceOf(ChestOpened.class);
+    }
+
+    @Test
+    void aKoinkoinIsFishedWithARodThatServesOnce() {
+        UseInteractiveObjectService fitted = fitted(1, Map.of());
+        assertThat(fitted.use(player.id(), KOINKOIN_CELL, 152)).isEqualTo(new Refused(Reason.TOOL_REQUIRED));
+        int caught = 0;
+        for (int tries = 0; tries < 20; tries++) {
+            wield(player, 6661);
+            assertThat(fitted.use(player.id(), KOINKOIN_CELL, 152)).isEqualTo(new Started(2900));
+            assertThat(inventories.of(player.id()).equippedIn(EquipmentSlot.WEAPON)).isEmpty();
+            scheduler.runNext();
+            scheduler.runNext();
+            caught = inventories.of(player.id()).carried(6659);
+        }
+        assertThat(caught).isBetween(1, 19);
+    }
+
+    @Test
+    void theBellOfTheStrengthMachineGoesUpAndDown() {
+        assertThat(service.use(player.id(), STRENGTH_CELL, 150)).isEqualTo(new Started(5000));
+        assertThat(service.use(other.id(), STRENGTH_CELL, 150)).isEqualTo(new Refused(Reason.OBJECT_BUSY));
+        scheduler.runNext();
+        assertThat(neighbour.received()).containsExactly(
+                new GameNotification.InteractiveObjectChanged(STRENGTH_CELL, InteractiveObjectFrame.STRUCK, false),
+                new GameNotification.InteractiveObjectChanged(STRENGTH_CELL, InteractiveObjectFrame.FULL, true));
+    }
+
+    @Test
+    void someObjectsOnlyHaveToBeTouched() {
+        MapPosition skull = new MapPosition(MAP, SKULL_CELL);
+        MapPosition far = new MapPosition(MAP, 400);
+        SummonedMonster guardian = new SummonedMonster(272, 1);
+        assertThat(fitted(1, Map.of(skull, new SceneryTouch.Fight(guardian), far, new SceneryTouch.Fight(guardian)))
+                .touch(player.id(), SKULL_CELL)).isEqualTo(new FightRequested(guardian));
+        assertThat(fitted(1, Map.of(far, new SceneryTouch.Fight(guardian))).touch(player.id(), 400))
+                .as("too far away").isEqualTo(new Refused(Reason.NO_SUCH_OBJECT));
+
+        UseInteractiveObjectService locked = fitted(1, Map.of(skull, new SceneryTouch.Travel(
+                new Teleporter(skull, new MapPosition(INCARNAM, 118),
+                        List.of(new Teleporter.Toll(311, "Eau", 1, true))), OptionalInt.of(4))));
+        assertThat(locked.touch(player.id(), SKULL_CELL)).isEqualTo(new Refused(Reason.TOLL_REQUIRED));
+        inventories.give(player.id(), templates.findById(311).orElseThrow(), 1, List.of());
+        assertThat(locked.touch(player.id(), SKULL_CELL)).isInstanceOfSatisfying(Teleported.class,
+                teleported -> assertThat(teleported.cinematicId()).hasValue(4));
+        assertThat(water()).as("the key is gone").isZero();
+        assertThat(presence.find(player.id()).orElseThrow().cellId()).isEqualTo(118);
+
+        assertThat(fitted(1, Map.of(skull, new SceneryTouch.ReturnToSavedPosition())).touch(other.id(), SKULL_CELL))
+                .isInstanceOf(Teleported.class);
+        assertThat(presence.find(other.id()).orElseThrow().cellId()).isEqualTo(210);
     }
 }

@@ -20,6 +20,14 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15.
+- **Portes à leviers et à dalles** (table `gates`, V106) : une porte s'ouvre 30 secondes quand chaque dalle est occupée
+  par un joueur, ou porte l'objet attendu, et que quelqu'un tire le levier ; sans levier, elle s'ouvre sous les pieds.
+  Les grottes aux attitudes demandent de 5 à 9 joueurs et le donjon des larves deux. Au labyrinthe du Minotoror, un
+  levier ouvre le passage entre la salle voisine et la suivante, dans sa direction, et referme tous les autres.
+- Poubelles des villes : un coffre commun à tous, vidé au redémarrage. Foire du Trool : la canne à koinkoin coûte dix
+  kamas à Krip Soue et sert une fois, un essai sur deux réussit, le koinkoin s'échange contre un lot ; la machine de
+  force est gratuite ; les fées d'artifice se fabriquent sans métier. Objets sans menu (table `touchable_objects`) : la
+  grille du donjon des squelettes prend la clef, les pierres des kwakeres réveillent leur gardien.
 - **Maisons** : le clic sur la porte d'une maison donne son propriétaire, et fait entrer, acheter ou vendre. Une maison
   abandonnée coûte de 100 000 kamas (une pièce) à 2 000 000 (cinq et plus) ; 49 maisons ne se vendent pas, parce qu'un
   PNJ, des monstres ou une quête s'y trouvent, ou qu'elles mènent ailleurs (`tools/generate_houses_migration.py`, V86).

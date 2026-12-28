@@ -57,8 +57,9 @@ class LoginInfrastructureConfiguration {
     LangFiles langFiles(EmuProperties properties, AnnouncedServers announced, JdbcItemTemplateRepository templates,
                         WorldDatabase world) {
         return new LangFiles(Path.of(properties.lang().directory()).toAbsolutePath().normalize(),
+                properties.server().name(),
                 announced.servers().stream().map(server -> new ServerIdentity(server.id(), server.name(),
-                        server.description(), properties.server().website())).toList(),
+                        server.description(), server.type(), properties.server().website())).toList(),
                 Map.of(ItemStatisticsText.FILE, SingletonSupplier.of(
                         () -> ItemStatisticsText.write(templates.findAll())),
                         JdbcBestiaryText.FILE, SingletonSupplier.of(

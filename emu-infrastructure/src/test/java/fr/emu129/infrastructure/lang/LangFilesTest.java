@@ -1,6 +1,7 @@
 package fr.emu129.infrastructure.lang;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.LIST;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,7 +29,7 @@ import fr.emu129.infrastructure.lang.script.SwfScriptReader;
 class LangFilesTest {
 
     private static final ServerIdentity SERVER = new ServerIdentity(1, "Mon serveur", "Rien que pour moi",
-            "https://example.org");
+            ServerType.CLASSIC, "https://example.org");
     private static final Pattern ENTRY = Pattern.compile("([A-Za-z]+),fr,(\\d+)");
 
     @TempDir
@@ -55,7 +56,7 @@ class LangFilesTest {
 
     @Test
     void servesTheFilesTheServerWritesItself() {
-        LangFiles written = new LangFiles(directory, List.of(SERVER), Map.of("stats", () -> "ST = 1;\n"));
+        LangFiles written = new LangFiles(directory, "Mon serveur", List.of(SERVER), Map.of("stats", () -> "ST = 1;\n"));
 
         Matcher entry = ENTRY.matcher(written.versions("fr").orElseThrow());
         int version = 0;
@@ -81,7 +82,7 @@ class LangFilesTest {
 
     @Test
     void serverListVersionChangesWithTheServerName() {
-        LangFiles renamed = new LangFiles(directory, new ServerIdentity(1, "Autre nom", "",
+        LangFiles renamed = new LangFiles(directory, new ServerIdentity(1, "Autre nom", "", ServerType.CLASSIC,
                 "https://example.org"));
 
         assertThat(renamed.versions("fr").orElseThrow()).isNotEqualTo(lang.versions("fr").orElseThrow());
@@ -117,7 +118,7 @@ class LangFilesTest {
         Files.writeString(text.resolve("extra_fr.txt"),
                 "LOGIN_ACCOUNT = \"Compte ${server.name}\";\nLINK = \"${server.website}/account/\";\n");
         LangFiles quoted = new LangFiles(directory, new ServerIdentity(1, "Le \"Bouftou\" \\o/", "",
-                "https://example.org"));
+                ServerType.CLASSIC, "https://example.org"));
         int version = version(quoted, "extra");
 
         assertThat(SwfScriptReader.read(quoted.swf("extra", "fr", version).orElseThrow())).contains(
@@ -127,15 +128,17 @@ class LangFilesTest {
     }
 
     @Test
-    void everyServerHasItsEntryAndTheFirstNamesTheTexts() throws IOException {
+    void everyServerHasItsEntryAndTheCommonNameIsInTheTexts() throws IOException {
         Files.writeString(text.resolve("extra_fr.txt"), "LOGIN_ACCOUNT = \"Compte ${server.name}\";\n");
-        LangFiles both = new LangFiles(directory, List.of(SERVER, new ServerIdentity(22, "Rapide", "",
-                "https://example.org")), Map.of());
+        LangFiles both = new LangFiles(directory, "Royaume", List.of(SERVER,
+                new ServerIdentity(22, "Rapide", "", ServerType.TEMPORIS, "https://example.org")), Map.of());
 
         assertThat(SwfScriptReader.read(both.swf("servers", "fr", version(both, "servers")).orElseThrow()))
-                .filteredOn(SetMember.class::isInstance).hasSize(3);
+                .filteredOn(SetMember.class::isInstance).hasSize(3)
+                .last().extracting(set -> ((ObjectLiteral) ((SetMember) set).value()).properties()).asInstanceOf(LIST)
+                .contains(new Property(new StringValue("t"), new IntegerValue(6)));
         assertThat(SwfScriptReader.read(both.swf("extra", "fr", version(both, "extra")).orElseThrow()))
-                .contains(new SetVariable("LOGIN_ACCOUNT", new StringValue("Compte Mon serveur")));
+                .contains(new SetVariable("LOGIN_ACCOUNT", new StringValue("Compte Royaume")));
     }
 
     @Test

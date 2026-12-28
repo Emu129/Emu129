@@ -40,7 +40,7 @@ import fr.emu129.infrastructure.lang.script.Statement.SetMember;
  * <p>Le client garde chaque fichier en cache selon le numéro annoncé par versions_&lt;langue&gt;.txt : ce numéro
  * est donc calculé à partir du texte, pour qu'une modification soit toujours rechargée. Le fichier « servers »
  * reçoit en plus l'entrée de chacun de nos serveurs. Dans tous les textes, ${server.name} et ${server.website} sont
- * remplacés par le nom et l'adresse du site de notre serveur.
+ * remplacés par le nom et l'adresse du site, communs à tous nos serveurs.
  *
  * <p>D'autres fichiers n'ont pas de source dans lang/text : le serveur écrit leur texte depuis la base monde, pour que
  * le client montre toujours les données du jeu.
@@ -61,6 +61,7 @@ public final class LangFiles {
     private static final String OPENING_DATE = "1262300400000";
 
     private final Path directory;
+    private final String name;
     private final List<ServerIdentity> servers;
     private final Map<String, Supplier<String>> generated;
     private final Map<String, Compiled> compiled = new ConcurrentHashMap<>();
@@ -68,16 +69,19 @@ public final class LangFiles {
 
     /** @param directory dossier qui contient lang/versions_fr.txt et lang/text/ */
     public LangFiles(Path directory, ServerIdentity server) {
-        this(directory, List.of(server), Map.of());
+        this(directory, server.name(), List.of(server), Map.of());
     }
 
     /**
      * @param directory dossier qui contient lang/versions_fr.txt et lang/text/
-     * @param servers   serveurs de jeu proposés au joueur ; le premier donne son nom aux textes du client
+     * @param name      nom commun à tous les serveurs, dans les textes du client (« Compte … »)
+     * @param servers   serveurs de jeu proposés au joueur
      * @param generated texte des fichiers que le serveur écrit lui-même, par nom, le même dans toutes les langues
      */
-    public LangFiles(Path directory, List<ServerIdentity> servers, Map<String, Supplier<String>> generated) {
+    public LangFiles(Path directory, String name, List<ServerIdentity> servers,
+                     Map<String, Supplier<String>> generated) {
         this.directory = Objects.requireNonNull(directory, "directory");
+        this.name = Objects.requireNonNull(name, "name");
         if (servers.isEmpty()) {
             throw new IllegalArgumentException("At least one server is required");
         }
@@ -132,7 +136,7 @@ public final class LangFiles {
             return written.get();
         }
         String text = new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8)
-                .replace(NAME_PLACEHOLDER, escape(servers.getFirst().name()))
+                .replace(NAME_PLACEHOLDER, escape(this.name))
                 .replace(WEBSITE_PLACEHOLDER, escape(servers.getFirst().website()));
         if (!name.equals(SERVERS)) {
             return text;
@@ -153,7 +157,7 @@ public final class LangFiles {
                 property("rlng", new ArrayLiteral(List.of())),
                 property("date", new StringValue(OPENING_DATE)),
                 property("c", new StringValue("0")),
-                property("t", new IntegerValue(0)),
+                property("t", new IntegerValue(server.type().clientId())),
                 property("p", new StringValue("4")),
                 property("l", new StringValue(language)),
                 property("d", new StringValue(server.description())),

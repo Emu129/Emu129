@@ -5,6 +5,8 @@ import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import fr.emu129.infrastructure.lang.ServerType;
+
 @Configuration(proxyBeanMethods = false)
 class AnnouncedServersConfiguration {
 
@@ -14,9 +16,9 @@ class AnnouncedServersConfiguration {
         if (properties.role() != ServerRole.LOGIN || declared.servers().isEmpty()) {
             EmuProperties.Server server = properties.server();
             return new AnnouncedServers(List.of(new AnnouncedServer(properties.login().serverId(), server.name(),
-                    server.description(), server.image())));
+                    server.description(), ServerType.CLASSIC, server.image())));
         }
         return new AnnouncedServers(declared.servers().stream().map(server -> new AnnouncedServer(server.id(),
-                server.name(), server.description(), server.image())).toList());
+                server.name(), server.description(), server.type(), server.image())).toList());
     }
 }

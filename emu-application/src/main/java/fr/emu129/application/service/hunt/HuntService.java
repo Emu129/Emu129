@@ -300,6 +300,8 @@ public final class HuntService implements HuntUseCase, HuntScrolls, HuntSpoils {
                 CharacterId hunted = hunt.targetId();
                 rewards.merge(hunted, pay(hunted, HuntRules.targetExperience(levelOf(hunted)), 0,
                         HuntRules.TARGET_PEVETONS), HuntService::sum);
+                progressions.find(loser).ifPresent(hunter -> tell(hunted,
+                        new GameNotification.HunterSurvived(hunter.name().value())));
             });
         }
         return Map.copyOf(rewards);

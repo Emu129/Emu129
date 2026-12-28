@@ -41,6 +41,19 @@ public sealed interface ConquestEvent {
         }
     }
 
+    /** Où en est l'attaque d'un village, pour ceux qui le tiennent ou pour les alliés de ceux qui l'attaquent. */
+    enum VillageNews {
+        UNDER_ATTACK, HEART_EXPOSED, HEART_CLOSED, ALLIES_ATTACKING, HEART_WITHIN_REACH
+    }
+
+    /** @param areaId zone du village */
+    record VillageStruggle(VillageNews news, int areaId) implements ConquestEvent {
+    }
+
+    /** @param afterFight il partira à la fin de son combat ; sinon, c'est fait */
+    record ExpelledFromVillage(boolean afterFight) implements ConquestEvent {
+    }
+
     record Refused(Refusal reason) implements ConquestEvent {
     }
 

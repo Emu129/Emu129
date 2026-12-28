@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -163,5 +164,18 @@ class ConquestHandlerTest {
                 .containsExactly("CIJ-3");
         assertThat(sentFor(new ConquestEvent.DefenderGone(40, ID))).containsExactly("CP-14|7");
         assertThat(sentFor(new ConquestEvent.AttackerGone(40, ID))).containsExactly("Cp-14|7");
+    }
+
+    @Test
+    void theAttackOfAVillageIsToldWithTheTextsOfTheClient() {
+        assertThat(Arrays.stream(ConquestEvent.VillageNews.values())
+                .map(news -> texts(new ConquestEvent.VillageStruggle(news, 8))).toList())
+                .containsExactly("Im286;8", "Im287;8", "Im288;8", "Im289;8", "Im290;8");
+        assertThat(texts(new ConquestEvent.ExpelledFromVillage(false))).isEqualTo("Im0186");
+        assertThat(texts(new ConquestEvent.ExpelledFromVillage(true))).isEqualTo("Im0187");
+    }
+
+    private static String texts(ConquestEvent event) {
+        return ConquestMapper.toMessages(event).getFirst().encode();
     }
 }

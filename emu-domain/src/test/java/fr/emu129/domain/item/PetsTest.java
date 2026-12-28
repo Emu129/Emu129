@@ -138,7 +138,7 @@ class PetsTest {
         assertThat(feed(2, NOW.plusSeconds(7200))).containsExactly(Pets.Reaction.INDIGESTION);
         assertThat(pet(Pets.LIFE_EFFECT)).isEqualTo(9);
         assertThat(pet(STRENGTH)).as("le repas d'une indigestion ne compte pas").isZero();
-        assertThat(feed(2, NOW.plus(Duration.ofHours(14)))).containsExactly(Pets.Reaction.ENJOYED);
+        assertThat(feed(2, NOW.plus(Duration.ofHours(14)))).containsExactly(Pets.Reaction.SLIMMED);
         assertThat(pet(Pets.CORPULENCE_EFFECT)).isEqualTo(Pets.Corpulence.NORMAL.ordinal());
     }
 
@@ -163,7 +163,7 @@ class PetsTest {
         apply(second);
         assertThat(second.reactions()).containsExactly(Pets.Reaction.FORGOTTEN_WHILE_LEAN);
         assertThat(pet(Pets.LIFE_EFFECT)).isEqualTo(9);
-        assertThat(feed(2, NOW.plus(Duration.ofDays(60)))).containsExactly(Pets.Reaction.STARVING);
+        assertThat(feed(2, NOW.plus(Duration.ofDays(60)))).containsExactly(Pets.Reaction.STUFFED_WHILE_LEAN);
         assertThat(pet(Pets.CORPULENCE_EFFECT)).isEqualTo(Pets.Corpulence.NORMAL.ordinal());
     }
 

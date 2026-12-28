@@ -96,12 +96,21 @@ record TestPlayer(FakeClient client, String id, String name) implements AutoClos
         for (int i = 1; i < monsterIds.length; i++) {
             command("FIGHTPOS ADD 2 " + (TARGET_CELL + i / ROWS + i % ROWS * CELLS_PER_ROW));
         }
-        // Plus de groupe laissé par un autre test ; celui de la cible naît sous le joueur, qui s'écarte puis revient.
+        // Plus de groupe laissé par un autre test ; celui de la cible naît sous le joueur, qui s'écarte puis revient,
+        // à moins que des monstres agressifs ne l'attaquent dès son premier pas.
         command("MOBRELOAD");
         command("MOBSPAWN " + Arrays.stream(monsterIds).mapToObj(String::valueOf).collect(Collectors.joining(" ")));
         walk(TO_TARGET_CELL);
-        walk(TO_PLAYER_CELL);
-        EndToEndTest.readUntilPrefix(client, "GJK");
+        client.send("GA001" + TO_PLAYER_CELL);
+        String walked = "GA0;1;" + id + ';';
+        String reply;
+        do {
+            reply = client.read();
+        } while (!reply.startsWith(walked) && !reply.startsWith("GJK"));
+        if (reply.startsWith(walked)) {
+            client.send("GKK0");
+            EndToEndTest.readUntilPrefix(client, "GJK");
+        }
     }
 
     private void walk(String path) throws Exception {

@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -19,6 +20,9 @@ public interface MonsterRepository {
 
     /** Parmi ces espèces, celles dont l'âme ne se capture pas. */
     Set<Integer> findUncapturable(Collection<Integer> ids);
+
+    /** Les espèces agressives sur cette carte. */
+    Map<Integer, Aggression> findAggressions(int mapId);
 
     Optional<MapMonsterRules> findRules(int mapId);
 

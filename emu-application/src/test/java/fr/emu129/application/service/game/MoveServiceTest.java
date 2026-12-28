@@ -98,6 +98,16 @@ class MoveServiceTest {
     }
 
     @Test
+    void aLimitCutsTheWalkShort() {
+        move.limitWith((player, layout, path) -> path.stoppedAt(115, layout).orElseThrow());
+
+        assertThat(move.startMovement(walkerCharacter.id(), List.of(new PathStep(Orientation.SOUTH_EAST, 130))))
+                .isInstanceOfSatisfying(MovementResult.Started.class,
+                        started -> assertThat(started.path().destination()).isEqualTo(115));
+        assertThat(move.finishMovement(walkerCharacter.id())).isEqualTo(new MovementResult.Arrived(115));
+    }
+
+    @Test
     void movementIsAnnouncedToTheMapThenSavedOnArrival() {
         MovementResult started = move.startMovement(walkerCharacter.id(),
                 List.of(new PathStep(Orientation.SOUTH_EAST, 130)));

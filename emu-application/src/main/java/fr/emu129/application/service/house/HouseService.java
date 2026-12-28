@@ -20,13 +20,17 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.OwnedHouseRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.exchange.HouseChests;
+import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.world.Scenery;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.guild.Guild;
+import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.house.AccessCode;
 import fr.emu129.domain.house.House;
+import fr.emu129.domain.house.HouseAccess;
 import fr.emu129.domain.house.HouseChest;
 import fr.emu129.domain.house.HouseSale;
 import fr.emu129.domain.house.OwnedHouse;
@@ -65,11 +69,12 @@ public final class HouseService implements HouseUseCase {
     private final HouseChests contents;
     private final Scenery scenery;
     private final TeleportUseCase teleport;
+    private final GuildDirectory guilds;
     private final Map<CharacterId, PendingWindow> windows = new HashMap<>();
 
     public HouseService(PresenceRegistry presence, AccountRepository accounts, HouseRepository houses,
                         OwnedHouseRepository owned, HouseChestRepository chests, HouseChests contents,
-                        Scenery scenery, TeleportUseCase teleport) {
+                        Scenery scenery, TeleportUseCase teleport, GuildDirectory guilds) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.accounts = Objects.requireNonNull(accounts, "accounts");
         this.houses = Objects.requireNonNull(houses, "houses");
@@ -78,6 +83,7 @@ public final class HouseService implements HouseUseCase {
         this.contents = Objects.requireNonNull(contents, "contents");
         this.scenery = Objects.requireNonNull(scenery, "scenery");
         this.teleport = Objects.requireNonNull(teleport, "teleport");
+        this.guilds = Objects.requireNonNull(guilds, "guilds");
     }
 
     // ------------------------------------------------------------------ ce que chacun voit
@@ -106,17 +112,19 @@ public final class HouseService implements HouseUseCase {
         return presence.find(characterId).stream()
                 .flatMap(player -> houses.findDoorsOn(player.mapId()).stream())
                 .map(HouseDoor::houseId).distinct().sorted()
-                .map(this::signOf)
+                .map(houseId -> signOf(houseId, characterId))
                 .toList();
     }
 
-    private HouseEvent.SignShown signOf(int houseId) {
+    private HouseEvent.SignShown signOf(int houseId, CharacterId passerby) {
         Optional<OwnedHouse> house = owned.find(houseId);
+        Optional<GuildIdentity> emblem = house.filter(found -> found.showsEmblemTo(guilds.guildOf(passerby)))
+                .flatMap(OwnedHouse::share).flatMap(share -> guilds.find(share.guildId())).map(Guild::identity);
         return new HouseEvent.SignShown(houseId, house.map(found -> nameOf(found.owner())),
-                priceOf(houseId, house) > 0);
+                priceOf(houseId, house) > 0, emblem);
     }
 
-    private String nameOf(AccountId accountId) {
+    String nameOf(AccountId accountId) {
         return accounts.findById(accountId).map(Account::nickname).orElseThrow();
     }
 
@@ -127,11 +135,10 @@ public final class HouseService implements HouseUseCase {
     }
 
     /** L'écriteau a changé : tous ceux qui sont devant une de ses portes le voient. */
-    private void refreshSign(int houseId) {
-        HouseEvent sign = signOf(houseId);
+    void refreshSign(int houseId) {
         houses.findDoors(houseId).stream().map(door -> door.door().mapId()).distinct()
                 .flatMap(mapId -> presence.playersOn(mapId).stream())
-                .forEach(player -> tell(player, sign));
+                .forEach(player -> tell(player, signOf(houseId, player.character().id())));
     }
 
     // ------------------------------------------------------------------ portes
@@ -175,12 +182,23 @@ public final class HouseService implements HouseUseCase {
     }
 
     private void enter(OnlinePlayer player, HouseDoor door) {
-        Optional<OwnedHouse> house = owned.find(door.houseId());
-        if (house.isEmpty() || isOwner(player, house.get()) || !house.get().code().locks()) {
-            goInside(player, door);
+        pass(player, accessTo(player, door), () -> goInside(player, door), new PendingWindow.DoorUnlocking(door));
+    }
+
+    /** Une porte ou un coffre s'ouvre, demande son code ou reste fermé. */
+    private void pass(OnlinePlayer player, HouseAccess access, Runnable opening, PendingWindow unlocking) {
+        if (access == HouseAccess.OPEN) {
+            opening.run();
+        } else if (access == HouseAccess.LOCKED) {
+            askCode(player, unlocking, false);
         } else {
-            askCode(player, new PendingWindow.DoorUnlocking(door), false);
+            tell(player, new HouseEvent.AccessDenied());
         }
+    }
+
+    private HouseAccess accessTo(OnlinePlayer player, HouseDoor door) {
+        return owned.find(door.houseId()).filter(house -> !isOwner(player, house))
+                .map(house -> house.doorFor(guilds.guildOf(player.character().id()))).orElse(HouseAccess.OPEN);
     }
 
     private void goInside(OnlinePlayer player, HouseDoor door) {
@@ -312,11 +330,9 @@ public final class HouseService implements HouseUseCase {
             return;
         }
         HouseChest chest = chestAt(position, house.get());
-        if (owner || !chest.code().locks()) {
-            openChest(player, chest);
-        } else {
-            askCode(player, new PendingWindow.ChestUnlocking(position), false);
-        }
+        HouseAccess access = owner ? HouseAccess.OPEN
+                : house.get().chestFor(guilds.guildOf(player.character().id()), chest.code());
+        pass(player, access, () -> openChest(player, chest), new PendingWindow.ChestUnlocking(position));
     }
 
     /** Un coffre n'est enregistré qu'une fois utilisé. */
@@ -351,6 +367,12 @@ public final class HouseService implements HouseUseCase {
         switch (window.get()) {
             case PendingWindow.DoorUnlocking unlocking -> {
                 HouseDoor door = unlocking.door();
+                if (accessTo(player, door) == HouseAccess.FORBIDDEN) {
+                    // Le propriétaire vient de réserver sa maison à sa guilde.
+                    closeCodeWindow(characterId);
+                    tell(player, new HouseEvent.AccessDenied());
+                    return;
+                }
                 AccessCode expected = owned.find(door.houseId()).map(OwnedHouse::code).orElse(AccessCode.NONE);
                 if (accept(player, expected, code.get())) {
                     goInside(player, door);
@@ -434,7 +456,7 @@ public final class HouseService implements HouseUseCase {
 
     // ------------------------------------------------------------------
 
-    private Optional<OnlinePlayer> freePlayer(CharacterId characterId) {
+    Optional<OnlinePlayer> freePlayer(CharacterId characterId) {
         return presence.find(characterId).filter(player -> !player.fighting());
     }
 
@@ -449,7 +471,7 @@ public final class HouseService implements HouseUseCase {
                 .filter(kind::isInstance).map(kind::cast));
     }
 
-    private Optional<OwnedHouse> ownHouse(OnlinePlayer player, int houseId) {
+    Optional<OwnedHouse> ownHouse(OnlinePlayer player, int houseId) {
         return owned.find(houseId).filter(house -> isOwner(player, house));
     }
 
@@ -465,7 +487,7 @@ public final class HouseService implements HouseUseCase {
         }
     }
 
-    private static void tell(OnlinePlayer player, HouseEvent event) {
+    static void tell(OnlinePlayer player, HouseEvent event) {
         player.connection().notify(new GameNotification.HouseChanged(event));
     }
 }

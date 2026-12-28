@@ -1038,6 +1038,8 @@ GUILD_HOUSE_DISPLAY_EMBLEM_FOR_NONE = "Pour personne";
 GUILD_HOUSE_DISPLAY_EMBLEM_FOR_OTHERS = "Pour les autres";
 GUILD_HOUSE_DISPLAY_EMBLEM_ON_DOOR_TITLE = "Afficher le blason sur la porte";
 GUILD_HOUSE_ENABLED_FOR_THIS_HOUSE = "Partager cette maison avec ma guilde";
+// Le client lit ce nom-ci, sans D.
+GUILD_HOUSE_ENABLE_FOR_THIS_HOUSE = "Partager cette maison avec ma guilde";
 GUILD_HOUSE_HOUSE_ACCESS_TITLE = "Accès à la maison";
 GUILD_HOUSE_NOTICE = "Le partage de maison à la guilde vous permet de configurer des accès particuliers à votre maison et à ses coffres pour les membres de votre guilde, ainsi que d'afficher le nom de votre guilde sur votre porte.";
 GUILD_HOUSE_OTHER_TITLE = "Autres paramètres";

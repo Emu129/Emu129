@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.domain.character.CharacterId;
@@ -44,6 +46,18 @@ public final class InMemoryMountRepository implements MountRepository {
     @Override
     public List<Mount> findParked(int parkMapId) {
         return mounts.values().stream().filter(mount -> mount.isParkedIn(parkMapId)).toList();
+    }
+
+    @Override
+    public List<Mount> findLeftInParks(CharacterId owner) {
+        return mounts.values().stream()
+                .filter(mount -> mount.owner().equals(owner) && mount.parkMapId().isPresent()).toList();
+    }
+
+    @Override
+    public Set<Integer> findParksInUse() {
+        return mounts.values().stream().filter(mount -> mount.place() == MountPlace.PARK)
+                .map(mount -> mount.parkMapId().orElseThrow()).collect(Collectors.toSet());
     }
 
     @Override

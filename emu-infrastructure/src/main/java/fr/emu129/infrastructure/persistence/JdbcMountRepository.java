@@ -96,6 +96,24 @@ public final class JdbcMountRepository implements MountRepository {
     }
 
     @Override
+    public List<Mount> findLeftInParks(CharacterId owner) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM mounts WHERE character_id = ? AND place = 'STABLE' ORDER BY id")
+                .param(owner.value())
+                .query((row, rowNumber) -> toMount(row))
+                .list().stream()
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    @Override
+    public Set<Integer> findParksInUse() {
+        return jdbc.sql("""
+                        SELECT DISTINCT park_map_id FROM mounts
+                        WHERE place = 'STABLE' AND park_cell_id IS NOT NULL""")
+                .query(Integer.class).set();
+    }
+
+    @Override
     public Mount create(CharacterId owner, MountModel model, Gender gender, MountPlace place) {
         if (place == MountPlace.STABLE || place == MountPlace.PARK) {
             throw new IllegalArgumentException("A new mount cannot be created in a stable or a park");

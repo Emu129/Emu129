@@ -8,6 +8,7 @@ import fr.emu129.domain.mount.MountId;
 import fr.emu129.domain.mount.MountPlace;
 import fr.emu129.domain.mount.MountSheet;
 import fr.emu129.domain.mount.MountStorageCounts;
+import fr.emu129.domain.mount.ParkSale;
 import fr.emu129.domain.world.MapActor;
 import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
@@ -133,6 +134,27 @@ public sealed interface MountNotice {
     }
 
     record LaidObjectRemoved(int cellId) implements MountNotice {
+    }
+
+    /** L'enclos de la carte change de guilde ou de prix. */
+    record ParkSignShown(ParkSign sign) implements MountNotice {
+        public ParkSignShown {
+            Objects.requireNonNull(sign, "sign");
+        }
+    }
+
+    /** La fenêtre de vente de l'enclos s'ouvre : sa guilde y fixe le prix, une autre y achète. */
+    record ParkSaleOpened(int mapId, long price) implements MountNotice {
+    }
+
+    record ParkSaleClosed() implements MountNotice {
+    }
+
+    /** Un enclos de sa guilde a été vendu ; le prix est à la banque. */
+    record ParkSold(ParkSale sale) implements MountNotice {
+        public ParkSold {
+            Objects.requireNonNull(sale, "sale");
+        }
     }
 
     /** Un joueur de la carte monte ou descend : tous le redessinent. */

@@ -2,6 +2,7 @@ package fr.emu129.protocol.outgoing;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** Dragodindes : fiche, équipement, chevauchée, étable de l'enclos. */
@@ -185,13 +186,42 @@ public sealed interface MountResponse extends ServerMessage {
     }
 
     /**
-     * Rp propriétaire;prix;taille;objets;guilde;blason : l'enclos de la carte. Un enclos public n'a pas de
-     * propriétaire (-1) ni de prix.
+     * Rp propriétaire;prix;taille;objets;guilde;blason : l'enclos de la carte. Le client reconnaît celui de sa guilde à
+     * son nom.
+     *
+     * @param owner   {@link #PUBLIC}, {@link #NOBODY}, ou le numéro de sa guilde
+     * @param price   0 s'il n'est pas à vendre
+     * @param items   objets d'élevage qu'on peut y poser
      */
-    record ParkShown(int size) implements MountResponse {
+    record ParkShown(long owner, long price, int size, int items, Optional<GuildBadge> guild)
+            implements MountResponse {
+
+        public static final long PUBLIC = -1;
+        public static final long NOBODY = 0;
+
+        public ParkShown {
+            Objects.requireNonNull(guild, "guild");
+        }
+
         @Override
         public String encode() {
-            return "Rp-1;0;" + size + ";0;;";
+            return "Rp" + owner + ';' + price + ';' + size + ';' + items + ';' + GuildBadge.encode(guild);
+        }
+    }
+
+    /** RD carte|prix : la fenêtre d'achat de l'enclos, ou de vente pour sa guilde. */
+    record ParkSaleOpened(int mapId, long price) implements MountResponse {
+        @Override
+        public String encode() {
+            return "RD" + mapId + '|' + price;
+        }
+    }
+
+    /** Rv : elle se ferme. */
+    record ParkSaleClosed() implements MountResponse {
+        @Override
+        public String encode() {
+            return "Rv";
         }
     }
 

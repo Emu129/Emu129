@@ -88,9 +88,9 @@ final class MountHandler {
         }
     }
 
-    /** Le personnage est sur la carte d'un enclos. */
+    /** Le personnage est à l'intérieur d'un enclos. */
     boolean inPark() {
-        return mounts.parkHere(characterId).isPresent();
+        return mounts.standsInPark(characterId);
     }
 
     /** Compétence « Accéder » de la barrière d'un enclos. */

@@ -24,8 +24,8 @@ public interface MountUseCase {
     /** Sa dragodinde équipée et la part d'expérience qu'il lui donne, à envoyer à l'entrée en jeu. */
     Status status(CharacterId characterId);
 
-    /** L'enclos de la carte où il se trouve. */
-    Optional<MountPark> parkHere(CharacterId characterId);
+    /** Vrai s'il se tient à l'intérieur d'un enclos, et pas seulement sur sa carte. */
+    boolean standsInPark(CharacterId characterId);
 
     /** Ouvre l'étable de l'enclos de sa carte : il y voit ses dragodindes. */
     ParkOpening openPark(CharacterId characterId);

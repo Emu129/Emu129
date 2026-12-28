@@ -131,8 +131,9 @@ public final class MountService implements MountUseCase {
     }
 
     @Override
-    public Optional<MountPark> parkHere(CharacterId characterId) {
-        return presence.find(characterId).flatMap(player -> catalog.findPark(player.mapId()));
+    public boolean standsInPark(CharacterId characterId) {
+        return presence.find(characterId).filter(player -> catalog.findPark(player.mapId())
+                .filter(park -> paddocks.encloses(park, player.cellId())).isPresent()).isPresent();
     }
 
     @Override

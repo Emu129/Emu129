@@ -176,13 +176,12 @@ class MountServiceTest {
 
     @Test
     void theParkOpensOnlyOnAMapThatHasOne() {
-        assertThat(mounts.parkHere(rider.id())).contains(new MountPark(PARK_MAP, 605, 5, 567, Map.of()));
+        assertThat(mounts.standsInPark(rider.id())).as("in front of it, not inside").isFalse();
         assertThat(mounts.openPark(rider.id())).isEqualTo(new ParkOpening.Opened(new MountPark(PARK_MAP, 605, 5, 567,
                 Map.of()), List.of(), List.of(), List.of(), new MountStorageCounts(0, 0, 5, 0, 0, 0)));
 
         PlayerCharacter away = character("Ailleurs", 60, ELSEWHERE);
         enterGame.enterGame(away, new RecordingConnection());
-        assertThat(mounts.parkHere(away.id())).isEmpty();
         assertThat(mounts.openPark(away.id())).isInstanceOf(ParkOpening.Refused.class);
         assertThat(mounts.move(away.id(), MountPlace.STABLE, MountPlace.EQUIPPED, new MountId(1)))
                 .isEqualTo(MoveResult.REFUSED);

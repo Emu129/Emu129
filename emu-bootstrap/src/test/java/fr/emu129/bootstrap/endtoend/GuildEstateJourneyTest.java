@@ -33,7 +33,7 @@ class GuildEstateJourneyTest extends EndToEndTest {
 
     @Test
     void aGuildBuysAParkAndKeepsItsStable() throws Exception {
-        try (TestPlayer leader = newPlayer("Acheteuse", 8); TestPlayer stranger = newPlayer("Curieux", 8)) {
+        try (TestPlayer leader = newPlayer("Acheteuse", 8); TestPlayer stranger = newPlayer("Passante", 8)) {
             found(leader, "Les Eleveurs", 254);
             leader.command("KAMAS 600000").command("TELEPORT " + PARK);
             stranger.command("TELEPORT " + PARK);

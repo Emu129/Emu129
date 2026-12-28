@@ -35,8 +35,8 @@ final class FakeMountUseCase implements MountUseCase {
     }
 
     @Override
-    public Optional<MountPark> parkHere(CharacterId characterId) {
-        return park;
+    public boolean standsInPark(CharacterId characterId) {
+        return false;
     }
 
     @Override

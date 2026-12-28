@@ -217,6 +217,11 @@ class PaddocksTest {
     }
 
     @Test
+    void whoeverStandsOnItsGroundIsInsideThePaddock() {
+        assertThat(mounts.standsInPark(breeder.id())).isTrue();
+    }
+
+    @Test
     void eachBreederHasALimitedNumberOfPlaces() {
         parked(breeder);
         parked(breeder);

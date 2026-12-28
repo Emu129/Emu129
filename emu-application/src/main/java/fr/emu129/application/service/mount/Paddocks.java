@@ -265,10 +265,14 @@ public final class Paddocks {
 
     /** Vrai si l'on peut poser un objet d'élevage sur cette cellule : du sol d'enclos, que rien n'occupe. */
     boolean hasRoomAt(MountPark park, int cellId) {
-        return cellId != park.spawnCellId()
-                && layoutOf(park.mapId()).flatMap(layout -> layout.cell(cellId)).filter(MapCell::isPaddock).isPresent()
+        return cellId != park.spawnCellId() && encloses(park, cellId)
                 && !objectsOf(park).containsKey(cellId)
                 && mounts.findParked(park.mapId()).stream().noneMatch(mount -> standOf(mount).cellId() == cellId);
+    }
+
+    /** Vrai si cette cellule est du sol de l'enclos. */
+    boolean encloses(MountPark park, int cellId) {
+        return layoutOf(park.mapId()).flatMap(layout -> layout.cell(cellId)).filter(MapCell::isPaddock).isPresent();
     }
 
     Optional<LaidObject> objectAt(MountPark park, int cellId) {

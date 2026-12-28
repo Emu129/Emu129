@@ -304,6 +304,10 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.ActorsAdded(List.of(ConquestMapper.toActor(appeared.prism()))));
             case GameNotification.PrismAggressed aggressed -> sink.send(new InGameResponse.DefendedActorAttacked(
                     aggressed.attackerId().value(), aggressed.prism().id().actorId()));
+            case GameNotification.HuntTargetChanged changed -> sink.send(HuntHandler.toTarget(changed));
+            case GameNotification.HuntSearchChanged changed -> sink.send(HuntHandler.toStatus(changed));
+            case GameNotification.HuntTargetNotFound lost ->
+                    sink.send(new ChatResponse.InfoMessage(HuntHandler.TARGET_NOT_FOUND_MESSAGE, ""));
             case GameNotification.ConquestChanged changed ->
                     ConquestMapper.toMessages(changed.event()).forEach(sink::send);
             case GameNotification.TaxCollectorAggressed aggressed -> sink.send(new InGameResponse.DefendedActorAttacked(

@@ -523,6 +523,11 @@ final class InGameHandler {
                     conquest.handle(asked);
                 }
             }
+            case GameRequest.HuntRequest asked -> {
+                if (inGame) {
+                    HuntHandler.handle(asked, useCases.hunts(), character.id());
+                }
+            }
             case GameRequest.HouseRequest house -> {
                 if (inGame) {
                     houses.handle(house);
@@ -778,6 +783,7 @@ final class InGameHandler {
             attempt("fight", () -> useCases.fight().disconnect(character.id()));
             attempt("tax collector", () -> useCases.taxCollectors().leaveGame(character.id()));
             attempt("conquest", () -> useCases.conquest().leaveGame(character.id()));
+            attempt("hunt", () -> useCases.hunts().leaveGame(character.id()));
             attempt("house", () -> useCases.houses().leaveGame(character.id()));
             attempt("exchange", () -> useCases.exchange().leave(character.id()));
             attempt("public workshop", () -> jointCrafts.setPublic(false));
@@ -838,6 +844,7 @@ final class InGameHandler {
                 useCases.manageInventory().welcomeByPets(character.id());
                 auctions.tellNotices();
                 useCases.houses().welcome(character.id());
+                useCases.hunts().enterGame(character.id());
                 useCases.guildParks().welcome(character.id());
                 useCases.merchants().collectEarnings(character.id());
             }

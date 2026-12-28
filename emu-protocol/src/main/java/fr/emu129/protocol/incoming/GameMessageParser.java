@@ -100,6 +100,12 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));
             case "Ww" -> new GameRequest.ConquestRequest.PrismListClose();
             case "Wv" -> new GameRequest.ZaapiClose();
+            case "Gh" -> switch (body) {
+                case "r" -> GameRequest.HuntRequest.SEARCH;
+                case "u" -> GameRequest.HuntRequest.CANCEL;
+                case "A" -> GameRequest.HuntRequest.ACCEPT;
+                default -> new ClientMessage.Malformed(raw, "unknown hunt request");
+            };
             case "GK" -> parseActionEnd(raw, body);
             case "Gp" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.FightPlaceChange::new)

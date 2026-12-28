@@ -371,6 +371,18 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du prisme cinq minutes. Ailes déployées, les
   zones de son camp donnent un bonus d'expérience, de butin et de récolte selon le grade, celles de l'ennemi un malus. Les
   prismes de son camp mènent les uns aux autres contre des kamas.
+- **Traques** : la fenêtre d'alignement (« Lancer une traque ») ou un membre de la famille Sacre (Thomas à Bonta, Emma à
+  Brâkmar) donne à un citoyen de niveau 50, ailes déployées, une cible de l'autre cité en jeu, ailes déployées, à vingt
+  niveaux au plus. La cible trouvée est réservée une minute (« accepter » dans le tchat) ; sans cible, la recherche continue. Dix
+  minutes au moins séparent deux contrats, et une cible ne revient au même chasseur qu'après un jour. Le contrat donne 25
+  ordres d'exécution, qui indiquent où est la cible (boussole et tchat). Il se règle dans une agression entre les deux,
+  quel que soit l'agresseur : le chasseur vainqueur gagne 2 pévétons, 2 000 kamas et de l'expérience selon son niveau
+  (`HuntRules`) ; la cible qui le bat, 1 pévéton et la moitié de l'expérience. Les parchemins de recherche vierges (Ebru
+  Of El, à Bonta) s'utilisent sur un joueur du camp ennemi et donnent 1, 10 ou 100 parchemins à son nom ; ceux de
+  mercenariat, vendus au même endroit, servent aux mercenaires sur tout joueur aligné. Les Sacre échangent les pévétons
+  contre des parchemins de caractéristique (2, 3, 5 ou 16 selon leur puissance), de sort (100) et contre les gemmes
+  spirituelles des gardiens de donjon, au prix et au niveau écrits dans leurs réponses. Les contrats sont dans la
+  sauvegarde (`hunts`).
 - Trocs : 51 PNJ échangent des objets contre d'autres (« Échanger » dans leur menu). Le PNJ montre ce qu'il donne dès que le
   compte exact, ou un multiple, est posé. Garde Montay prend un certificat de dragodinde contre un parchemin, et Oshimo
   rend la vie à un fantôme de familier contre une poudre d'Eniripsa. Trocs en base par
@@ -522,6 +534,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `HONOUR <points> [personnage]` / `DISGRACE <points> [personnage]` | fixer l'honneur (0 à 18000, il fait le grade) ou le déshonneur (0 à 500) d'un personnage qui a un camp |
 | `PRISM INFO` / `PRISM GIVE <BONTA\|BRAKMAR\|NEUTRAL>` | à qui est la zone de conquête où l'on se trouve, ou la donner à un camp sans combat |
 | `PRISM UNPROTECT` / `PRISM GATES` | lever l'heure de protection de son prisme, ou ouvrir les portes de son village |
+| `HUNT INFO` / `HUNT RESET` `[personnage]` | qui un personnage chasse, ou oublier ses contrats : il peut en relancer un tout de suite, sur les mêmes joueurs |
 | `ALIGNLEVEL <niveau> [personnage]` / `SPECIALIZATION <numéro> [personnage]` | fixer son niveau d'alignement (0 à 100) ou sa place dans son camp (numéro du client, ex. 2 à 6 : Coeur Vaillant) |
 | `ACHIEVEMENTS [personnage]` | ses succès : nombre, points et récompenses à réclamer |
 | `ACHIEVEMENT <numéro> [personnage]` / `ACHIEVEMENT <mots du nom>` | lui donner un succès (la récompense reste à réclamer) / chercher un succès, ex. `ACHIEVEMENT niveau 100` |

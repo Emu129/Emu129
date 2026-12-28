@@ -28,6 +28,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   possédée garde ses objets et ses kamas, dans la même fenêtre que la banque. La porte et chaque coffre peuvent avoir un
   code ; sans code, n'importe qui entre et se sert. À la vente, le prix, le contenu des coffres et leurs kamas vont à la
   banque du vendeur, même absent, et les codes disparaissent.
+  Maisons de guilde : de l'intérieur, le propriétaire partage sa maison avec sa guilde (une par tranche de dix niveaux)
+  et choisit ce qu'elle y gagne : entrer ou ouvrir les coffres sans code, s'y téléporter, s'y reposer deux fois plus
+  vite, montrer le blason sur la porte aux membres ou à tous, et refuser la porte ou les coffres aux autres. Le partage
+  cesse avec la vente, le départ du propriétaire ou la fin de la guilde.
 - Inventaire : objets, kamas, équipement porté (avec ses bonus sur la fiche de caractéristiques et son
   apparence vue par tous), objets jetés. Pour porter un objet, il faut son niveau et remplir ses conditions
   telles que le client les affiche (caractéristiques totales ou de base, classe, sexe, niveau, kamas, objet
@@ -51,7 +55,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   niveau débloque une apparence à choisir. Un second repas en moins de douze heures le rend obèse, et obèse il refuse
   de manger jusqu'à ce que les douze heures soient passées ; trois jours sans repas le rendent maigre (l'humeur est
   mise à jour à la connexion et à chaque action). Dissocié, il revient dans le sac avec son niveau, son apparence et
-  son humeur. Pas encore : les phrases des objets vivants.
+  son humeur. Porté, il parle de temps en temps (toutes les trente minutes environ, plus tôt après un combat ou un
+  coup critique) : le client choisit la phrase selon l'humeur (effet 971) et le niveau (effet 974) que lui donne le
+  serveur, et l'envoie une fois sur cent à toute la carte, que le serveur relaie telle quelle.
 - Objets d'apparat Retro : utilisés, ils donnent leur apparence à l'objet porté au même emplacement (bouton
   « Dissocier » pour la retirer) ; ils ne se portent jamais à la place de cet objet.
 - Familiers (54 du client 1.29, `V53`) : neufs, ils n'ont aucun bonus. Une ressource qu'ils aiment, déposée sur
@@ -118,7 +124,13 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   (5 à 35 %), filet (10 %) et race (15 % pour l'Amande et la Rousse, 5 % pour la Dorée). Le certificat arrive dans le
   butin et le filet est consommé ; en cas d'échec, il reste. Le même sort donne à la dragodinde chevauchée 5 à 35 %
   d'expérience en plus.
-  Pas encore : enclos de guilde.
+  Enclos de guilde : les 437 autres enclos des cartes se vendent, de 395 000 à 4 295 000 kamas selon leur taille
+  (`tools/generate_guild_parks_migration.py`, V104). Le meneur en achète un par tranche de dix niveaux de la guilde, le
+  met en vente, change le prix ou renonce, à la barrière ; le prix d'une revente va à la banque du meneur vendeur. La
+  guilde s'y partage la place (sa taille, pour les dragodindes en liberté comme pour les objets d'élevage), et chacun y
+  fait ce que permettent ses droits : ouvrir l'étable, poser et reprendre des objets, rentrer à l'étable les dragodindes
+  des autres. Quand un enclos est vendu ou qu'un membre s'en va, ses dragodindes l'attendent dans la prochaine étable
+  qu'il ouvre.
 - Métiers (33 du client, dont les 11 spécialisations de forgemagie) : les maîtres de métier les apprennent
   (« Apprendre le métier de … » : bûcheron, mineur, paysan, alchimiste, pêcheur, boulanger, bijoutier, cordonnier,
   sculpteurs, forgeur de boucliers, bricoleur), sans limite de nombre, comme dans le Retro remastered ; il faut
@@ -282,7 +294,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   plus le niveau). Comme en 1.29, il faut 10 membres pour que le client
   affiche toute la guilde, dépenser ses points et poser des percepteurs : `emu.guilds.min-members` (variable
   `EMU_GUILDS_MINMEMBERS`) change ce nombre, et 1 supprime ce minimum.
-  Pas encore : enclos et maisons de guilde.
+  Les onglets « Enclos » et « Maisons » de la fenêtre de guilde montrent ce qu'elle possède. On s'y téléporte en buvant
+  une Potion d'enclos de Guilde (9035) ou une Potion de Foyer de Guilde (8883), qui ouvrent aussi ces onglets.
 - **Percepteurs** : un membre qui en a le droit en pose un depuis la fenêtre de guilde (1000 kamas, et 10 de plus par
   niveau), si la guilde a assez de membres et l'a gagné avec ses points. Il faut une carte où l'on peut se battre : un seul
   percepteur par carte, un seul par zone et par guilde, et un temps de repos (10 minutes par niveau) après un départ.
@@ -596,7 +609,7 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- prismes et conquête de territoire, enclos et maisons de guilde.
+- prismes et conquête de territoire.
 
 ## Lancer
 

@@ -25,5 +25,27 @@ public enum MountMessage {
     /** Paramètres : son nom, les coordonnées de l'enclos. */
     WILD_MALE_FLED,
     /** Paramètre : son nom. */
-    WILD_FEMALE_FLED
+    WILD_FEMALE_FLED,
+    /** L'enclos est à une autre guilde. */
+    WRONG_GUILD,
+    /** Sa guilde ne lui a pas donné ce droit. */
+    MISSING_RIGHT,
+    /** On ne touche pas aux objets de l'enclos d'une autre guilde. */
+    PARK_NOT_YOURS,
+    PUBLIC_PARK_NOT_SOLD,
+    /** Seule la guilde qui possède l'enclos le vend. */
+    PARK_NOT_YOURS_TO_SELL,
+    PUBLIC_PARK_NOT_BOUGHT,
+    PARK_NOT_FOR_SALE,
+    /** Seul le meneur achète des enclos. */
+    LEADER_BUYS,
+    /** Une guilde a un enclos par tranche de dix niveaux. */
+    PARK_LIMIT,
+    NOT_ENOUGH_KAMAS,
+    GUILD_REQUIRED,
+    OUT_OF_PARK_POTION,
+    /** L'enclos où elle était en liberté est vendu. Paramètre : son nom. */
+    STABLED_BY_SALE,
+    /** Un membre de la guilde l'a remise à l'étable. Paramètres : son nom, l'enclos, qui l'a fait. */
+    STABLED_BY_GUILDMATE
 }

@@ -6,6 +6,8 @@ import java.util.Optional;
 
 import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.MapPosition;
+import fr.emu129.domain.guild.GuildIdentity;
+import fr.emu129.domain.house.HouseRights;
 import fr.emu129.domain.house.HouseSale;
 
 /** Ce que le client d'un joueur apprend des maisons, de leurs coffres et de leurs codes. */
@@ -15,10 +17,13 @@ public sealed interface HouseEvent {
      * L'écriteau d'une maison, lu à sa porte.
      *
      * @param ownerName vide pour une maison abandonnée
+     * @param guild     la guilde dont la porte lui montre le blason
      */
-    record SignShown(int houseId, Optional<String> ownerName, boolean forSale) implements HouseEvent {
+    record SignShown(int houseId, Optional<String> ownerName, boolean forSale, Optional<GuildIdentity> guild)
+            implements HouseEvent {
         public SignShown {
             Objects.requireNonNull(ownerName, "ownerName");
+            Objects.requireNonNull(guild, "guild");
         }
     }
 
@@ -126,6 +131,33 @@ public sealed interface HouseEvent {
         public KickedOut {
             Objects.requireNonNull(ownerName, "ownerName");
         }
+    }
+
+    /** Le code n'y change rien : cette porte ou ce coffre est réservé à la guilde du propriétaire. */
+    record AccessDenied() implements HouseEvent {
+    }
+
+    /** Le partage de sa maison avec sa guilde ; vide si elle n'est pas partagée. */
+    record GuildShareShown(int houseId, Optional<GuildIdentity> guild, HouseRights rights) implements HouseEvent {
+        public GuildShareShown {
+            Objects.requireNonNull(guild, "guild");
+            Objects.requireNonNull(rights, "rights");
+        }
+    }
+
+    /** Sa guilde partage déjà autant de maisons que son niveau le permet. */
+    record GuildHouseLimitReached() implements HouseEvent {
+    }
+
+    /** Il faut être dans la guilde de cette maison. */
+    record GuildRequired() implements HouseEvent {
+    }
+
+    /** Le propriétaire ne laisse pas sa guilde se téléporter dans sa maison. */
+    record TravelForbidden() implements HouseEvent {
+    }
+
+    record OutOfHousePotion() implements HouseEvent {
     }
 
     /** Il faut posséder une maison pour utiliser cet objet. */

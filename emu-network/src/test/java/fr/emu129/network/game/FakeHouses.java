@@ -26,8 +26,8 @@ class FakeHouses implements HouseUseCase {
 
     @Override
     public List<HouseEvent.SignShown> signsAround(CharacterId characterId) {
-        return List.of(new HouseEvent.SignShown(68, Optional.of("Admin"), false),
-                new HouseEvent.SignShown(69, Optional.empty(), true));
+        return List.of(new HouseEvent.SignShown(68, Optional.of("Admin"), false, Optional.empty()),
+                new HouseEvent.SignShown(69, Optional.empty(), true, Optional.empty()));
     }
 
     @Override

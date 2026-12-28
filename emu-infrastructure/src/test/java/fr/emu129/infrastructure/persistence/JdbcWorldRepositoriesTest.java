@@ -44,10 +44,11 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.guild.GuildEstate;
 import fr.emu129.domain.house.House;
-import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.PetDiet;
@@ -59,12 +60,15 @@ import fr.emu129.domain.item.WeaponStats;
 import fr.emu129.domain.job.ForgePotion;
 import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.JobSkill;
+<<<<<<< HEAD
 import fr.emu129.domain.monster.Aggression;
+=======
+import fr.emu129.domain.monster.DropCondition;
+>>>>>>> origin/main
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterGradeStats;
-import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.AnswerAction;
@@ -75,8 +79,14 @@ import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.quest.CityQuest;
 import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.OrderQuest;
+import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.quest.QuestGreeting;
+import fr.emu129.domain.quest.QuestObjective;
+import fr.emu129.domain.quest.QuestReward;
+import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.Spell;
@@ -87,12 +97,6 @@ import fr.emu129.domain.world.Dungeon;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapCapabilities;
-import fr.emu129.domain.quest.CityQuest;
-import fr.emu129.domain.quest.Quest;
-import fr.emu129.domain.quest.QuestGreeting;
-import fr.emu129.domain.quest.QuestObjective;
-import fr.emu129.domain.quest.QuestReward;
-import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.Orientation;
@@ -203,6 +207,14 @@ class JdbcWorldRepositoriesTest {
                 .as("doors that open on another house").isZero();
         assertThat(new JdbcItemTemplateRepository(jdbc).findUseActions(2542)).as("Potion de Foyer")
                 .containsExactly(new UseAction.ReturnHome());
+        assertThat(new JdbcItemTemplateRepository(jdbc).findUseActions(8883)).as("Potion de Foyer de Guilde")
+                .containsExactly(new UseAction.OpenGuildEstates(GuildEstate.HOUSES));
+        assertThat(new JdbcItemTemplateRepository(jdbc).findUseActions(9035)).as("Potion d'enclos de Guilde")
+                .containsExactly(new UseAction.OpenGuildEstates(GuildEstate.MOUNT_PARKS));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mount_parks WHERE price = 0", Integer.class))
+                .as("the public parks").isEqualTo(12);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM mount_parks WHERE price > 0", Integer.class))
+                .as("the parks a guild can buy").isEqualTo(437);
     }
 
     @Test

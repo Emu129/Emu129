@@ -14,6 +14,9 @@ public interface HouseRepository {
     /** La maison dont cette carte est une pièce. */
     Optional<House> findByRoom(int mapId);
 
+    /** Les cartes de ses pièces. */
+    List<Integer> findRooms(int houseId);
+
     /** Ses portes sur la rue, de la première à la dernière. */
     List<HouseDoor> findDoors(int houseId);
 

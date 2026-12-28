@@ -1,5 +1,7 @@
 package fr.emu129.application.service.world;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -19,6 +21,17 @@ public final class Scenery {
     public Scenery(MapRepository maps, InteractiveObjectRepository objects) {
         this.maps = Objects.requireNonNull(maps, "maps");
         this.objects = Objects.requireNonNull(objects, "objects");
+    }
+
+    /** Les métiers qu'on exerce sur ces cartes : les compétences de leurs ateliers, par numéro. */
+    public List<Integer> workshopSkillsOn(Collection<Integer> mapIds) {
+        return mapIds.stream().flatMap(mapId -> maps.findById(mapId).stream())
+                .flatMap(map -> MapLayout.of(map).cells().stream())
+                .filter(MapCell::hasInteractiveObject).map(MapCell::interactiveObject).distinct()
+                .flatMap(graphic -> objects.findTypeOfGraphic(graphic).stream())
+                .flatMap(type -> objects.findSkillsOn(type).stream())
+                .filter(Skill::requiresJob)
+                .map(Skill::id).distinct().sorted().toList();
     }
 
     /** La compétence, si elle s'exerce sur l'objet posé à cet endroit. */

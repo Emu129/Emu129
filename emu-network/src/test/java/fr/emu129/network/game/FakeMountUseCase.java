@@ -35,8 +35,8 @@ final class FakeMountUseCase implements MountUseCase {
     }
 
     @Override
-    public Optional<MountPark> parkHere(CharacterId characterId) {
-        return park;
+    public boolean standsInPark(CharacterId characterId) {
+        return false;
     }
 
     @Override
@@ -138,6 +138,11 @@ final class FakeMountUseCase implements MountUseCase {
     public ExperienceShare changeExperienceShare(CharacterId characterId, int percent) {
         calls.add("share " + percent);
         return ExperienceShare.clamped(percent);
+    }
+
+    @Override
+    public void removeLaidObject(CharacterId characterId, int cellId) {
+        calls.add("remove " + cellId);
     }
 
     @Override

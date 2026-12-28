@@ -41,6 +41,12 @@ public final class InMemoryHouses implements HouseRepository {
     }
 
     @Override
+    public List<Integer> findRooms(int houseId) {
+        return rooms.entrySet().stream().filter(room -> room.getValue() == houseId).map(Map.Entry::getKey).sorted()
+                .toList();
+    }
+
+    @Override
     public List<HouseDoor> findDoors(int houseId) {
         return doors.stream().filter(door -> door.houseId() == houseId).toList();
     }

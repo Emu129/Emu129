@@ -1,6 +1,7 @@
 package fr.emu129.application.fake;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -8,6 +9,7 @@ import java.util.Optional;
 
 import fr.emu129.application.port.out.OwnedHouseRepository;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.guild.GuildId;
 import fr.emu129.domain.house.HouseSale;
 import fr.emu129.domain.house.OwnedHouse;
 
@@ -24,6 +26,12 @@ public final class InMemoryOwnedHouses implements OwnedHouseRepository {
     @Override
     public Optional<OwnedHouse> findByOwner(AccountId owner) {
         return houses.values().stream().filter(house -> house.owner().equals(owner)).findFirst();
+    }
+
+    @Override
+    public List<OwnedHouse> findSharedWith(GuildId guildId) {
+        return houses.values().stream().filter(house -> house.isSharedWith(Optional.of(guildId)))
+                .sorted(Comparator.comparingInt(OwnedHouse::houseId)).toList();
     }
 
     @Override

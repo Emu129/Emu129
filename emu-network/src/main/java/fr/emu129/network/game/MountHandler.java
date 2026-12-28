@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import fr.emu129.application.port.in.exchange.MountBagUseCase;
+import fr.emu129.application.port.in.mount.GuildParkUseCase;
 import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.mount.LaidObject;
@@ -22,7 +23,7 @@ import fr.emu129.protocol.outgoing.InGameResponse;
 import fr.emu129.protocol.outgoing.MountResponse;
 import fr.emu129.protocol.outgoing.ParkMountView;
 
-/** Les messages des dragodindes et de l'enclos public, pour le personnage en jeu. */
+/** Les messages des dragodindes et des enclos, pour le personnage en jeu. */
 final class MountHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(MountHandler.class);
@@ -30,12 +31,15 @@ final class MountHandler {
     private final MessageSink sink;
     private final MountUseCase mounts;
     private final MountBagUseCase bags;
+    private final GuildParkUseCase parks;
     private final CharacterId characterId;
 
-    MountHandler(MessageSink sink, MountUseCase mounts, MountBagUseCase bags, CharacterId characterId) {
+    MountHandler(MessageSink sink, MountUseCase mounts, MountBagUseCase bags, GuildParkUseCase parks,
+                 CharacterId characterId) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.mounts = Objects.requireNonNull(mounts, "mounts");
         this.bags = Objects.requireNonNull(bags, "bags");
+        this.parks = Objects.requireNonNull(parks, "parks");
         this.characterId = Objects.requireNonNull(characterId, "characterId");
     }
 
@@ -56,10 +60,10 @@ final class MountHandler {
         return mounts.lookAtPark(characterId).mounts().stream().map(MountMapper::toActor).toList();
     }
 
-    /** Une fois la carte décrite : son enclos public, s'il y en a un (Rp), et ses objets d'élevage (GDO). */
+    /** Une fois la carte décrite : son enclos, s'il y en a un (Rp), et ses objets d'élevage (GDO). */
     void showPark() {
-        mounts.parkHere(characterId).ifPresent(park -> {
-            sink.send(new MountResponse.ParkShown(park.size()));
+        parks.signHere(characterId).ifPresent(sign -> {
+            sink.send(MountMapper.toPark(sign));
             List<LaidObject> objects = mounts.lookAtPark(characterId).objects();
             if (!objects.isEmpty()) {
                 sink.send(MountMapper.toLaidObjects(objects));
@@ -84,9 +88,9 @@ final class MountHandler {
         }
     }
 
-    /** Le personnage est sur la carte d'un enclos public. */
+    /** Le personnage est à l'intérieur d'un enclos. */
     boolean inPark() {
-        return mounts.parkHere(characterId).isPresent();
+        return mounts.standsInPark(characterId);
     }
 
     /** Compétence « Accéder » de la barrière d'un enclos. */
@@ -178,6 +182,11 @@ final class MountHandler {
             case GameRequest.MountRequest.CastrateIn castration -> report(castration,
                     inPlace(castration.place(), castration.mountId(),
                             place -> mounts.castrateIn(characterId, place, new MountId(castration.mountId()))));
+            case GameRequest.MountRequest.ParkPurchase purchase -> parks.buy(characterId, purchase.price());
+            case GameRequest.MountRequest.ParkPriceChange change -> parks.setPrice(characterId, change.price());
+            case GameRequest.MountRequest.ParkSaleClose close -> parks.closeSaleWindow(characterId);
+            case GameRequest.MountRequest.LaidObjectRemoval removal ->
+                    mounts.removeLaidObject(characterId, removal.cellId());
             case GameRequest.MountRequest.Castrate castration -> report(castration, mounts.castrate(characterId));
         }
     }

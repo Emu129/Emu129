@@ -38,8 +38,8 @@ import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemShortcutRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.JobCatalog;
-import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.LaidObjectRepository;
+import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MarriageRepository;
 import fr.emu129.application.port.out.MerchantRepository;
@@ -49,6 +49,7 @@ import fr.emu129.application.port.out.MountCatalog;
 import fr.emu129.application.port.out.MountRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.OwnedHouseRepository;
+import fr.emu129.application.port.out.OwnedParkRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.PhoenixStatueRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -72,8 +73,8 @@ import fr.emu129.application.service.account.ProvisionDefaultAccountService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.account.RememberedLoginService;
 import fr.emu129.application.service.achievement.Achievements;
-import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.AchievementCommands;
+import fr.emu129.application.service.admin.AdminConsoleService;
 import fr.emu129.application.service.admin.AllegianceCommands;
 import fr.emu129.application.service.admin.CharacterCommands;
 import fr.emu129.application.service.admin.CombatCommands;
@@ -87,8 +88,8 @@ import fr.emu129.application.service.admin.MountCommands;
 import fr.emu129.application.service.admin.PlayerCommands;
 import fr.emu129.application.service.admin.QuestCommands;
 import fr.emu129.application.service.admin.WorldEditCommands;
-import fr.emu129.application.service.character.AfterlifeService;
 import fr.emu129.application.service.character.AdministerCharactersService;
+import fr.emu129.application.service.character.AfterlifeService;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.Defeats;
@@ -107,6 +108,7 @@ import fr.emu129.application.service.chat.ChatCommandService;
 import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.encyclopedia.EncyclopediaService;
 import fr.emu129.application.service.exchange.AuctionService;
+import fr.emu129.application.service.exchange.EstatePayments;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.exchange.HouseChests;
 import fr.emu129.application.service.exchange.JointCraftService;
@@ -116,8 +118,8 @@ import fr.emu129.application.service.exchange.MountBagService;
 import fr.emu129.application.service.exchange.TaxCollectorChests;
 import fr.emu129.application.service.fight.DropConditions;
 import fr.emu129.application.service.fight.FightService;
-import fr.emu129.application.service.fight.SoulArena;
 import fr.emu129.application.service.fight.FightSpectators;
+import fr.emu129.application.service.fight.SoulArena;
 import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.DescribeMapService;
 import fr.emu129.application.service.game.EnterGameService;
@@ -128,9 +130,13 @@ import fr.emu129.application.service.game.RollDiceService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.guild.GuildAdministration;
+import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.guild.GuildService;
+import fr.emu129.application.service.guild.GuildTravel;
 import fr.emu129.application.service.guild.TaxCollectorService;
+import fr.emu129.application.service.house.GuildHouseService;
 import fr.emu129.application.service.house.Homes;
+import fr.emu129.application.service.house.HouseRest;
 import fr.emu129.application.service.house.HouseService;
 import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
@@ -145,8 +151,10 @@ import fr.emu129.application.service.item.PetCare;
 import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.Workshops;
+import fr.emu129.application.service.mount.GuildParkService;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.mount.Paddocks;
+import fr.emu129.application.service.mount.ParkAccess;
 import fr.emu129.application.service.npc.DialogConditions;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.SpellForgetting;
@@ -172,6 +180,7 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.StartingConditions;
+import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.world.MapPopulator;
 
 /** Câblage des cas d'usage : chaque service reçoit ses ports de sortie. */
@@ -266,9 +275,10 @@ class ApplicationConfiguration {
     SelectCharacterService selectCharacterService(CharacterRepository characters, InventoryRepository inventories,
                                                   Inventories bonuses, DomainEventPublisher events,
                                                   Spellbooks spellbooks, Jobs jobs,
-                                                  RestPlaceRepository restPlaces) {
+                                                  RestPlaceRepository restPlaces, HouseRepository houses,
+                                                  OwnedHouseRepository ownedHouses, GuildDirectory guilds) {
         return new SelectCharacterService(characters, inventories, bonuses, events, spellbooks, Optional.of(jobs),
-                Clock.systemUTC(), restPlaces);
+                Clock.systemUTC(), new HouseRest(restPlaces, houses, ownedHouses, guilds)::isComfortableFor);
     }
 
     @Bean
@@ -320,16 +330,29 @@ class ApplicationConfiguration {
                 rules.startingConditions().position(), Optional.of(titles), guilds::identityOf);
     }
 
+    @Bean
+    GuildDirectory guildDirectory(GuildRepository guilds, CharacterRepository characters,
+                                  ExperienceRepository experience, EmuProperties properties) {
+        return new GuildDirectory(guilds, characters, experience, properties.guilds().minMembers());
+    }
+
+    @Bean
+    GuildTravel guildTravel(PresenceRegistry presence, MapRepository maps, Inventories inventories,
+                            TeleportService teleport) {
+        return new GuildTravel(presence, maps, inventories, teleport);
+    }
+
     /** Les guildes prennent leur part de l'expérience des combats, et leur blason suit les marchands. */
     @Bean
     GuildService guildService(PresenceRegistry presence, GuildRepository guilds, CharacterRepository characters,
                               Inventories inventories, MapRepository maps, ExperienceRepository experience,
                               Achievements achievements, UnitOfWork unitOfWork, FightService fights,
-                              MerchantService merchants, EmuProperties properties) {
+                              MerchantService merchants, EmuProperties properties, GuildDirectory directory) {
         GuildService created = new GuildService(presence, guilds, characters, inventories, maps, experience,
                 achievements::scoreOf, unitOfWork, Clock.systemUTC(), properties.guilds().minMembers());
         fights.shareExperienceWith(created);
-        merchants.showGuildsWith(created::identityOf);
+        // Sans le verrou des guildes : les marchands le demandent sous celui des échanges.
+        merchants.showGuildsWith(owner -> directory.guildOf(owner).flatMap(directory::find).map(Guild::identity));
         return created;
     }
 
@@ -337,12 +360,12 @@ class ApplicationConfiguration {
     @Bean
     TaxCollectorService taxCollectorService(PresenceRegistry presence, GuildRepository guilds,
                                             TaxCollectorRepository collectors, MapRepository maps,
-                                            ExperienceRepository experience, ExchangeService exchanges,
+                                            GuildDirectory directory, ExchangeService exchanges,
                                             ItemTemplateRepository templates, Inventories inventories,
                                             FightService fights, GuildService guildService) {
         TaxCollectorChests chests = new TaxCollectorChests(exchanges, presence, collectors, templates, inventories,
                 randoms.forUser(TaxCollectorChests.class));
-        TaxCollectorService created = new TaxCollectorService(presence, guilds, collectors, maps, experience, chests,
+        TaxCollectorService created = new TaxCollectorService(presence, guilds, collectors, maps, directory, chests,
                 fights.sieges(), guildService, Clock.systemUTC(), randoms.forUser(TaxCollectorService.class));
         fights.sieges().reportTo(created);
         guildService.onDisbanded(created::dismissAll);
@@ -607,11 +630,23 @@ class ApplicationConfiguration {
     MountService mountService(PresenceRegistry presence, MountRepository mounts, MountCatalog catalog,
                               ItemTemplateRepository itemTemplates, Inventories inventories, BankRepository bank,
                               AuctionRepository auctions, MountBagRepository mountBags, Paddocks paddocks,
-                              MoveService move) {
+                              MoveService move, OwnedParkRepository ownedParks, GuildDirectory guilds) {
         MountService service = new MountService(presence, mounts, catalog, itemTemplates, inventories, bank, auctions, mountBags,
-                randoms.forUser(MountService.class), paddocks, Clock.systemUTC());
+                randoms.forUser(MountService.class), paddocks, new ParkAccess(ownedParks, guilds), Clock.systemUTC());
         move.onMapChanged(service::rideToAnotherMap);
         return service;
+    }
+
+    /** Les enclos suivent la vie de leur guilde. */
+    @Bean
+    GuildParkService guildParkService(PresenceRegistry presence, MountCatalog catalog, OwnedParkRepository ownedParks,
+                                      GuildDirectory directory, MountService mounts, ExchangeService exchanges,
+                                      Inventories inventories, GuildTravel travel, GuildService guilds) {
+        GuildParkService created = new GuildParkService(presence, catalog, ownedParks, directory, mounts,
+                new EstatePayments(exchanges, inventories), travel);
+        guilds.onDisbanded(created::release);
+        guilds.onDeparture((guild, member) -> created.leaveGuild(member));
+        return created;
     }
 
     @Bean
@@ -785,9 +820,21 @@ class ApplicationConfiguration {
     HouseService houseService(PresenceRegistry presence, AccountRepository accounts, HouseRepository houses,
                               OwnedHouseRepository ownedHouses, HouseChestRepository chests, MapRepository maps,
                               InteractiveObjectRepository objects, ExchangeService exchanges, Inventories inventories,
-                              TeleportService teleport) {
+                              TeleportService teleport, GuildDirectory guilds) {
         return new HouseService(presence, accounts, houses, ownedHouses, chests,
-                new HouseChests(exchanges, chests, inventories), new Scenery(maps, objects), teleport);
+                new HouseChests(exchanges, chests, inventories), new Scenery(maps, objects), teleport, guilds);
+    }
+
+    /** Les maisons partagées suivent la vie de leur guilde. */
+    @Bean
+    GuildHouseService guildHouseService(HouseService service, HouseRepository houses, OwnedHouseRepository ownedHouses,
+                                        GuildDirectory directory, GuildTravel travel, MapRepository maps,
+                                        InteractiveObjectRepository objects, GuildService guilds) {
+        GuildHouseService created = new GuildHouseService(service, houses, ownedHouses, directory, travel, maps,
+                new Scenery(maps, objects));
+        guilds.onDisbanded(created::release);
+        guilds.onDeparture((guild, member) -> created.leaveGuild(guild));
+        return created;
     }
 
     /** Chaque groupe d'une carte occupée a une chance sur cinq de bouger à chaque passage. */

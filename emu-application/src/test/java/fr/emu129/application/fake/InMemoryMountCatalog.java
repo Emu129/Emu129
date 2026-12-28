@@ -1,8 +1,6 @@
 package fr.emu129.application.fake;
 
-import java.util.Collection;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -58,11 +56,6 @@ public final class InMemoryMountCatalog implements MountCatalog {
     @Override
     public Optional<MountPark> findPark(int mapId) {
         return Optional.ofNullable(parks.get(mapId));
-    }
-
-    @Override
-    public Collection<MountPark> parks() {
-        return List.copyOf(parks.values());
     }
 
     @Override

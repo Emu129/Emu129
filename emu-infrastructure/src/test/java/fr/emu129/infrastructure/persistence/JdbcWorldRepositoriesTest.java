@@ -695,7 +695,7 @@ class JdbcWorldRepositoriesTest {
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(69);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(66);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),
@@ -735,6 +735,25 @@ class JdbcWorldRepositoriesTest {
         JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
         assertThat(npcs.findAnswer(1966).orElseThrow().actions()).contains(new AnswerAction.StartFight(101, 4));
         assertThat(npcs.findAnswer(1968).orElseThrow().actions()).first().isEqualTo(new AnswerAction.LearnJob(41));
+    }
+
+    @Test
+    void questMonstersCanFight() {
+        JdbcCombatDataRepository combat = new JdbcCombatDataRepository(jdbc);
+        MonsterGradeStats krachan = combat.findMonsterGrades(399).getLast();
+        assertThat(krachan.life()).isEqualTo(7550);
+        assertThat(krachan.actionPoints()).isEqualTo(6);
+        assertThat(krachan.movementPoints()).isEqualTo(3);
+        assertThat(krachan.spells()).extracting(MonsterGradeStats.MonsterSpell::spellId).containsExactly(208, 205, 224);
+        // Dike Tarak et Puja Mustam : aucune source ne dit ce qu'ils valent.
+        assertThat(jdbc.queryForList("""
+                SELECT DISTINCT monster_id FROM monster_grades
+                WHERE action_points = 1 AND movement_points = 1 AND life = 10
+                  AND monster_id IN (370, 376, 398, 399, 400, 402, 405, 458, 469, 470, 482, 505, 506, 567, 776, 951,
+                                     953, 993, 1002, 1233, 2670)
+                ORDER BY monster_id""", Integer.class)).containsExactly(398, 405);
+        assertThat(combat.findMonsterLoot(1072).drops()).extracting(MonsterLoot.Drop::itemTemplateId)
+                .contains(8770, 8777, 8916, 8997);
     }
 
     @Test

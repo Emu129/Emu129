@@ -83,8 +83,11 @@ public final class MapPopulations {
         int monsterOn(int mapId, int monsterId);
     }
 
-    public void replaceMonstersWith(Substitution chosen) {
-        this.substitution = Objects.requireNonNull(chosen, "chosen");
+    /** Ce remplacement s'ajoute aux précédents et passe après eux. */
+    public synchronized void replaceMonstersWith(Substitution chosen) {
+        Objects.requireNonNull(chosen, "chosen");
+        Substitution previous = substitution;
+        substitution = (mapId, monsterId) -> chosen.monsterOn(mapId, previous.monsterOn(mapId, monsterId));
     }
 
     private Optional<MapMonsterRules> rulesOf(int mapId) {
@@ -195,7 +198,7 @@ public final class MapPopulations {
      */
     public Optional<MonsterGroup> addGroupLedBy(GameMap map, int monsterId, RandomGenerator random) {
         MonsterTemplate leader = monsters.findMonsters(Set.of(monsterId)).get(monsterId);
-        Optional<MapMonsterRules> rules = monsters.findRules(map.id());
+        Optional<MapMonsterRules> rules = rulesOf(map.id());
         if (leader == null || rules.isEmpty()) {
             return Optional.empty();
         }
@@ -215,6 +218,13 @@ public final class MapPopulations {
         population.monsterGroups().forEach(group -> taken.add(group.cellId()));
         teleporters.findOnMap(map.id()).forEach(teleporter -> taken.add(teleporter.location().cellId()));
         return taken;
+    }
+
+    /** Retire pour de bon un groupe que mène ce monstre ; vide s'il n'y en a pas, ou s'il est en combat. */
+    public Optional<MonsterGroup> removeGroupLedBy(int mapId, int monsterId) {
+        return ifPopulated(mapId).stream().flatMap(population -> population.monsterGroups().stream())
+                .filter(group -> group.members().getFirst().monster().id() == monsterId).findFirst()
+                .flatMap(group -> takeGroup(mapId, group.actorId()));
     }
 
     /** Pose un PNJ de plus sur la carte ; il reçoit un identifiant libre. */

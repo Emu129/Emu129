@@ -15,6 +15,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.FightNotification;
@@ -321,9 +322,11 @@ final class FightSpoils {
                 loot.drops().stream().filter(drop -> drop.fallsOn(mapId)).toList());
     }
 
+    /** Les objets portés, et ceux dont ils ont l'apparence : des succès les demandent. */
     private Set<Integer> wornBy(CharacterId id) {
-        return inventories.of(id).items().stream().filter(Item::isEquipped).map(item -> item.template().id())
-                .collect(Collectors.toSet());
+        return inventories.of(id).items().stream().filter(Item::isEquipped)
+                .flatMapToInt(item -> IntStream.concat(IntStream.of(item.template().id()), item.appearance().stream()))
+                .boxed().collect(Collectors.toSet());
     }
 
     /** Ce que la fenêtre de fin de combat montre pour ce combattant. */

@@ -307,9 +307,42 @@ public final class Inventory {
                 .<InventoryChange>map(item -> new InventoryChange.Deleted(item.id())).toList();
     }
 
-    /** Un combat de moins pour la friandise en cours, qui disparaît après le dernier. */
+    /** Un combat de moins pour la friandise et la transformation en cours, qui disparaissent après leur dernier. */
     public List<InventoryChange> spendBoostFight() {
-        return equippedIn(EquipmentSlot.BOOST).<List<InventoryChange>>map(boost -> {
+        return Stream.of(EquipmentSlot.BOOST, EquipmentSlot.TRANSFORMATION).map(this::spendFightOf)
+                .flatMap(List::stream).toList();
+    }
+
+    /** Transforme le personnage ; rien s'il l'est déjà : la première malédiction doit finir avant une autre. */
+    public List<InventoryChange> startTransformation(ItemTemplate template) {
+        return equippedIn(EquipmentSlot.TRANSFORMATION).isPresent() ? List.of()
+                : List.of(new InventoryChange.Created(new ItemDraft(template, 1,
+                Optional.of(EquipmentSlot.TRANSFORMATION), template.effects())));
+    }
+
+    /** Lève la malédiction du personnage. */
+    public List<InventoryChange> endTransformation() {
+        return equippedIn(EquipmentSlot.TRANSFORMATION)
+                .<List<InventoryChange>>map(item -> List.of(new InventoryChange.Deleted(item.id()))).orElse(List.of());
+    }
+
+    /**
+     * Un combat de moins pour les objets d'apparat qui s'usent, sur les objets portés. Usé, l'objet d'apparat est perdu
+     * et l'objet porté retrouve son apparence.
+     */
+    public List<InventoryChange> wearCosmetics() {
+        return items.stream().filter(item -> item.isEquipped() && item.appearance().isPresent())
+                .<InventoryChange>flatMap(item -> item.cosmeticResistance().stream().map(resistance ->
+                        new InventoryChange.EffectsChanged(item.id(), resistance.min() <= 1
+                                ? item.effectsWithAppearance(OptionalInt.empty())
+                                : item.effects().stream().map(effect -> effect.equals(resistance)
+                                ? new ItemEffect(resistance.effectId(), resistance.min() - 1, resistance.max())
+                                : effect).toList())))
+                .toList();
+    }
+
+    private List<InventoryChange> spendFightOf(EquipmentSlot slot) {
+        return equippedIn(slot).<List<InventoryChange>>map(boost -> {
             int left = boost.effects().stream().filter(effect -> effect.effectId() == ItemUse.REMAINING_FIGHTS)
                     .mapToInt(ItemEffect::min).findFirst().orElse(0) - 1;
             return left <= 0 ? List.of(new InventoryChange.Deleted(boost.id()))
@@ -401,8 +434,10 @@ public final class Inventory {
             return new CosmeticResult.Refused(CosmeticResult.Reason.ALREADY_APPLIED);
         }
         List<InventoryChange> changes = new ArrayList<>(remove(cosmeticId, 1).orElseThrow());
-        changes.add(new InventoryChange.EffectsChanged(host.get().id(),
-                host.get().effectsWithAppearance(OptionalInt.of(cosmetic.template().id()))));
+        List<ItemEffect> dressed = new ArrayList<>(
+                host.get().effectsWithAppearance(OptionalInt.of(cosmetic.template().id())));
+        cosmetic.cosmeticResistance().ifPresent(dressed::add);
+        changes.add(new InventoryChange.EffectsChanged(host.get().id(), dressed));
         return new CosmeticResult.Applied(host.get(), changes, previous);
     }
 
@@ -429,6 +464,11 @@ public final class Inventory {
                 Objects.requireNonNull(host, "host");
                 changes = List.copyOf(changes);
                 Objects.requireNonNull(returned, "returned");
+            }
+
+            /** Les effets de l'objet d'apparat rendu : son usure, s'il en a une. */
+            public List<ItemEffect> returnedEffects() {
+                return host.cosmeticResistance().stream().toList();
             }
         }
 

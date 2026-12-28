@@ -44,6 +44,7 @@ import fr.emu129.application.service.character.SelectCharacterService;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.character.Titles;
+import fr.emu129.application.service.event.MonsterCurses;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.LeaveGameService;
 import fr.emu129.application.service.game.TeleportService;
@@ -145,11 +146,12 @@ class CharacterConfiguration {
                                       PresenceRegistry presence, DomainEventPublisher events,
                                       CharacterRepository characters, ServerRules rules,
                                       Titles titles, GuildService guilds,
-                                      IntroductionRepository introductions, Incarnations incarnations) {
+                                      IntroductionRepository introductions, Incarnations incarnations,
+                                      MonsterCurses curses) {
         EnterGameService service = new EnterGameService(maps, inventories, presence, events, characters,
                 rules.characters().startingConditions().position(), titles::shown, guilds::identityOf,
                 introductions);
-        service.showLooksWith(incarnations::appearanceOf);
+        service.showLooksWith(id -> curses.appearanceOf(id, incarnations.appearanceOf(id)));
         return service;
     }
 

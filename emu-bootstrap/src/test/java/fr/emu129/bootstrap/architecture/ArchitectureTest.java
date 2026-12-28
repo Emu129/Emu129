@@ -172,7 +172,7 @@ class ArchitectureTest {
                     "fr.emu129.bootstrap.web.game..")
             .and().doNotHaveSimpleName("ServerRulesConfiguration")
             .should().dependOnClassesThat()
-            .haveNameMatching(".*EmuProperties\\$(Characters|Fights|Drops|Jobs|Guilds|Archmonsters|Zaaps)");
+            .haveNameMatching(".*EmuProperties\\$(Characters|Fights|Drops|Jobs|Guilds|Archmonsters|Zaaps|Events|Halloween)");
 
     /** Le lanceur ne fait qu'attendre : sans Spring ni serveur, son processus reste petit. */
     @ArchTest

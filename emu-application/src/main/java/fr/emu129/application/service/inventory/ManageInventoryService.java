@@ -181,7 +181,8 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         if (inventory.find(new ItemId(itemId)).filter(Item::isFavorite).isPresent()) {
             return new InventoryResult.Refused(InventoryResult.Reason.FAVORITE_ITEM);
         }
-        Optional<List<InventoryChange>> changes = inventory.find(new ItemId(itemId)).filter(item -> !item.isCurse())
+        Optional<List<InventoryChange>> changes = inventory.find(new ItemId(itemId))
+                .filter(item -> !item.isCurse() && !item.isTransformation())
                 .flatMap(item -> inventory.remove(item.id(), quantity));
         if (changes.isEmpty()) {
             return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);

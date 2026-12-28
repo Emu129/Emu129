@@ -1,8 +1,11 @@
 package fr.emu129.application.service.rules;
 
+import java.util.Map;
 import java.util.Objects;
 
 import fr.emu129.application.service.game.Archmonsters;
+import fr.emu129.domain.calendar.EventSchedule;
+import fr.emu129.domain.calendar.WorldEvent;
 import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.world.MapPosition;
@@ -21,10 +24,12 @@ import fr.emu129.domain.world.ZaapFares;
  * @param archmonsters       apparition des archimonstres
  * @param zaapFares          prix des trajets en zaap
  * @param zaapsKnownFromStart vrai si chacun connaît tous les zaaps sans les avoir découverts
+ * @param events             quand a lieu chaque événement de l'année
  */
 public record ServerRules(CharacterRules characters, MapPosition incarnam, FightRates fights, boolean allItemsDrop,
                           JobRates jobs, int guildMinMembers, Archmonsters.Settings archmonsters,
-                          ZaapFares zaapFares, boolean zaapsKnownFromStart) {
+                          ZaapFares zaapFares, boolean zaapsKnownFromStart,
+                          Map<WorldEvent, EventSchedule> events) {
 
     public ServerRules {
         Objects.requireNonNull(characters, "characters");
@@ -33,6 +38,7 @@ public record ServerRules(CharacterRules characters, MapPosition incarnam, Fight
         Objects.requireNonNull(jobs, "jobs");
         Objects.requireNonNull(archmonsters, "archmonsters");
         Objects.requireNonNull(zaapFares, "zaapFares");
+        events = Map.copyOf(events);
     }
 
     /**

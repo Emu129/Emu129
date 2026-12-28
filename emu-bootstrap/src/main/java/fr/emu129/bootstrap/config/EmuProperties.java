@@ -17,6 +17,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
+import fr.emu129.domain.calendar.EventSchedule;
 import fr.emu129.network.transport.TcpServerSettings;
 import fr.emu129.network.transport.TrustedRelays;
 
@@ -46,9 +47,11 @@ public record EmuProperties(
         @Valid @DefaultValue Guilds guilds,
         @Valid @DefaultValue Archmonsters archmonsters,
         @Valid @DefaultValue Zaaps zaaps,
+        @Valid @DefaultValue Events events,
         @Valid @DefaultValue Plugins plugins,
         @Valid @DefaultValue Web web) {
 
+    private static final String MONTH_DAY = "^(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$";
     private static final String IPV4 = "^\\d{1,3}(\\.\\d{1,3}){3}$";
 
     /**
@@ -250,6 +253,22 @@ public record EmuProperties(
      */
     public record Archmonsters(@DecimalMin("0") @DecimalMax("100") @DefaultValue("2") double chance,
                                @NotNull @DefaultValue("2h") Duration respawnDelay) {
+    }
+
+    /** Événements de l'année, chacun à ses dates. */
+    public record Events(@Valid @DefaultValue Halloween halloween) {
+    }
+
+    /**
+     * L'Halouine. Le jeu officiel change un peu ses dates chaque année.
+     *
+     * @param mode auto : à ses dates ; on : tout le temps ; off : jamais
+     * @param from premier jour (mois-jour)
+     * @param to   dernier jour (mois-jour)
+     */
+    public record Halloween(@NotNull @DefaultValue("auto") EventSchedule.Mode mode,
+                            @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("10-20") String from,
+                            @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("11-03") String to) {
     }
 
     /**

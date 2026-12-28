@@ -376,7 +376,7 @@ final class InGameMapper {
             case SoulVessel.PROGRESS_EFFECT -> ItemView.Effect.raw(effect.effectId(), 0,
                     SoulVessel.perMille(effect) / 10, SoulVessel.perMille(effect) % 10);
             // « Résistance : reste / maximum » d'une arme éthérée ou d'un objet d'élevage
-            case BreedingItem.DURABILITY_EFFECT ->
+            case BreedingItem.DURABILITY_EFFECT, Item.COSMETIC_RESISTANCE_EFFECT ->
                     ItemView.Effect.raw(effect.effectId(), 0, effect.min(), effect.max());
             case BreedingItem.EFFICIENCY_EFFECT -> ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
             default -> SpellModifierEffect.is(effect.effectId())

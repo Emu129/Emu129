@@ -22,7 +22,9 @@ public record Appearance(OptionalInt morph, int scale, End end) {
         /** Le premier pas, ou un combat (« si vous bougez, vous reprendrez votre apparence normale »). */
         STEP,
         /** L'arme qui l'incarne, quand il l'enlève : ni potion ni malédiction ne cache l'incarnation. */
-        WEAPON
+        WEAPON,
+        /** La malédiction d'un monstre, au bout de quelques combats : aucune potion ne la cache. */
+        CURSE
     }
 
     /** Dessin vide du client : le personnage est camouflé aux yeux des autres. */
@@ -53,12 +55,23 @@ public record Appearance(OptionalInt morph, int scale, End end) {
     }
 
     public Appearance morphedInto(int gfxId, End until) {
-        return incarnated() && until != End.LOGOUT ? this : new Appearance(OptionalInt.of(gfxId), scale, until);
+        boolean kept = (incarnated() || end == End.CURSE) && until != End.LOGOUT;
+        return kept ? this : new Appearance(OptionalInt.of(gfxId), scale, until);
     }
 
     /** L'allure d'une incarnation, tant que l'arme est portée. */
     public Appearance incarnatedAs(int gfxId) {
         return new Appearance(OptionalInt.of(gfxId), scale, End.WEAPON);
+    }
+
+    /** L'allure du monstre qui l'a maudit ; une incarnation passe avant elle. */
+    public Appearance cursedAs(int gfxId) {
+        return incarnated() ? this : new Appearance(OptionalInt.of(gfxId), scale, End.CURSE);
+    }
+
+    /** Son allure une fois la malédiction levée. */
+    public Appearance uncursed() {
+        return end == End.CURSE ? revealed() : this;
     }
 
     public boolean incarnated() {
@@ -85,7 +98,7 @@ public record Appearance(OptionalInt morph, int scale, End end) {
 
     /** Son allure une fois entré en combat. */
     public Appearance afterFight() {
-        return end == End.LOGOUT || incarnated() ? this : revealed();
+        return end == End.LOGOUT || end == End.CURSE || incarnated() ? this : revealed();
     }
 
     /** Il reprend son dessin et garde sa taille. */

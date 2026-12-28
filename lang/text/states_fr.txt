@@ -56,3 +56,4 @@ ST[61] = {p: 0, n: "Bagarreur", d: true, s: ""};
 ST[95] = {p: 0, n: "Souffrance I", d: true, s: "Souffr. I"};
 ST[98] = {p: 0, n: "Prédation", d: false, s: ""};
 ST[99] = {p: 0, n: "Rassasié", d: false, s: ""};
+ST[116] = {p: 0, n: "Citrouillard", d: false, s: ""};

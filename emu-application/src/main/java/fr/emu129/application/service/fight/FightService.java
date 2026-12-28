@@ -234,6 +234,11 @@ public final class FightService implements FightUseCase {
         engagements.shieldMonstersWith(allowed);
     }
 
+    /** @param listener prévenu de celui qui rejoint un monstre qu'il ne peut pas attaquer */
+    public void onShielded(BiConsumer<CharacterId, Integer> listener) {
+        engagements.onShielded(listener);
+    }
+
     /** Appelle listener pour chaque joueur qui gagne un défi contre d'autres joueurs. */
     public void onDuelWon(Consumer<CharacterId> listener) {
         spoils.onDuelWon(listener);

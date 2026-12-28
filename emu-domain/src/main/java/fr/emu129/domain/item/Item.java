@@ -45,10 +45,12 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
      * ni être détruit ni quitter l'inventaire.
      */
     public static final int FAVORITE_EFFECT = 2155;
+    /** « Résistance d'apparat : reste / maximum » d'un objet d'apparat qui s'use au combat. */
+    public static final int COSMETIC_RESISTANCE_EFFECT = 2149;
     private static final int HIT_REMOVES_ACTION_POINTS = 101;
     private static final int HIT_REMOVES_MOVEMENT_POINTS = 127;
     private static final Set<Integer> ASSOCIATION_EFFECTS = Set.of(APPEARANCE_EFFECT,
-            MOOD_EFFECT, SKIN_EFFECT);
+            MOOD_EFFECT, SKIN_EFFECT, COSMETIC_RESISTANCE_EFFECT);
 
     /** Modèle de l'objet d'apparat appliqué, dont l'objet prend l'apparence. */
     public OptionalInt appearance() {
@@ -120,9 +122,20 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
         return result;
     }
 
-    /** Friandise mangée ou don de la Source : ses bonus ne comptent qu'un temps. */
+    /** Friandise mangée, don de la Source ou transformation : ni mis ni enlevé à la main, il ne compte qu'un temps. */
     public boolean isBoost() {
-        return slot.filter(worn -> worn == EquipmentSlot.BOOST || worn == EquipmentSlot.SOURCE_GIFT).isPresent();
+        return isTransformation()
+                || slot.filter(worn -> worn == EquipmentSlot.BOOST || worn == EquipmentSlot.SOURCE_GIFT).isPresent();
+    }
+
+    /** La malédiction d'un monstre, qui donne son allure à celui qui l'a vaincu. */
+    public boolean isTransformation() {
+        return slot.filter(worn -> worn == EquipmentSlot.TRANSFORMATION).isPresent();
+    }
+
+    /** L'usure d'un objet d'apparat, sur lui-même ou sur l'objet auquel il est appliqué ; vide s'il ne s'use pas. */
+    public Optional<ItemEffect> cosmeticResistance() {
+        return effects.stream().filter(effect -> effect.effectId() == COSMETIC_RESISTANCE_EFFECT).findFirst();
     }
 
     /** Même modèle, mêmes effets : des exemplaires rangés dans le sac s'empilent. */

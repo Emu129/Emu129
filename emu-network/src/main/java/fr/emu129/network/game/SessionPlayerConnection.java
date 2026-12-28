@@ -24,6 +24,7 @@ import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.fight.Weapon;
+import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.spell.SpellEffect;
@@ -102,6 +103,8 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String FIGHTER_STILL_AWAY = "0162";
     static final String FIGHTER_GONE = "1182";
     static final String FIGHTER_BACK = "1184";
+    static final String WEAPON_RELEASED = "078";
+    static final String SHIELD_RELEASED = "079";
     /** Couleur des messages du serveur (combat, objets d'apparat…). */
     private static final String NOTICE_COLOR = "888888";
     /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
@@ -309,6 +312,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.TradeReadinessChanged(changed.npcActorId(), changed.ready()));
             case GameNotification.WeaponVanished vanished ->
                     sink.send(new ChatResponse.InfoMessage(WEAPON_VANISHED, ""));
+            case GameNotification.HandsFreed freed -> sink.send(new ChatResponse.InfoMessage(
+                    freed.released() == ItemSuperType.SHIELD ? SHIELD_RELEASED : WEAPON_RELEASED, ""));
             case GameNotification.KennelOpened opened ->
                     sink.send(new InGameResponse.PetTableOpened(opened.npcActorId()));
             case GameNotification.PetResurrectionOpened opened ->

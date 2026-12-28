@@ -1124,6 +1124,8 @@ class JdbcWorldRepositoriesTest {
             assertThat(hat.effects()).isEmpty();
         });
         assertThat(templates.findById(7196).orElseThrow().superType()).isEqualTo(ItemSuperType.SHIELD);
+        assertThat(templates.findById(88).orElseThrow().twoHanded()).as("a bow").isTrue();
+        assertThat(templates.findById(7196).orElseThrow().twoHanded()).isFalse();
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_templates WHERE id IN (7196, 9924, 10957, 11472)",
                 Integer.class)).isEqualTo(4);
         assertThat(templates.isCosmetic(10958)).isTrue();

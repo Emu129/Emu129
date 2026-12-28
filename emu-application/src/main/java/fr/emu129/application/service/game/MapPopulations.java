@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -44,6 +45,7 @@ public final class MapPopulations {
     private final TeleporterRepository teleporters;
     private final MapPopulator populator;
     private final Clock clock;
+    private final Archmonsters archmonsters;
     private final Map<Integer, MapPopulation> populations = new ConcurrentHashMap<>();
 
     public MapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
@@ -53,11 +55,18 @@ public final class MapPopulations {
 
     public MapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
                           MapPopulator populator, Clock clock) {
+        this(npcs, monsters, teleporters, populator, clock,
+                new Archmonsters(monsters, new SplittableRandom(), clock, Archmonsters.Settings.NEVER));
+    }
+
+    public MapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
+                          MapPopulator populator, Clock clock, Archmonsters archmonsters) {
         this.npcs = Objects.requireNonNull(npcs, "npcs");
         this.monsters = Objects.requireNonNull(monsters, "monsters");
         this.teleporters = Objects.requireNonNull(teleporters, "teleporters");
         this.populator = Objects.requireNonNull(populator, "populator");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.archmonsters = Objects.requireNonNull(archmonsters, "archmonsters");
     }
 
     /** Bonus en pour cent des étoiles du groupe, à cet instant. */
@@ -169,6 +178,8 @@ public final class MapPopulations {
      * @return l'ancienne population (vide si la carte n'était pas peuplée) et la nouvelle
      */
     public Repopulation repopulate(GameMap map) {
+        ifPopulated(map.id()).ifPresent(old -> old.monsterGroups()
+                .forEach(group -> archmonsters.dismissed(map.id(), group)));
         MapPopulation fresh = populate(map);
         MapPopulation previous = populations.put(map.id(), fresh);
         return new Repopulation(previous == null ? MapPopulation.EMPTY : previous, fresh);
@@ -185,6 +196,7 @@ public final class MapPopulations {
         if (defeated.temporary()) {
             return Optional.empty();
         }
+        archmonsters.defeated(map.id(), defeated);
         Optional<MapMonsterRules> rules = monsters.findRules(map.id()).filter(found -> !found.spawnsNothing());
         if (rules.isEmpty()) {
             return Optional.of(returnGroup(map, defeated.withSpawnedAt(clock.instant())));
@@ -203,7 +215,8 @@ public final class MapPopulations {
             if (group.isEmpty()) {
                 return population;
             }
-            added[0] = group.get().withSpawnedAt(clock.instant());
+            added[0] = archmonsters.visit(map.id(), List.of(group.get())).getFirst()
+                    .withSpawnedAt(clock.instant());
             List<MonsterGroup> groups = new ArrayList<>(population.monsterGroups());
             groups.add(added[0]);
             return new MapPopulation(population.npcs(), groups);
@@ -238,7 +251,12 @@ public final class MapPopulations {
                         : npcs.findTemplates(spawns.stream().map(NpcSpawn::templateId).collect(Collectors.toSet())),
                 rules, fixedGroups, monsterIds.isEmpty() ? Map.of() : monsters.findMonsters(monsterIds), reserved);
         var now = clock.instant();
+        Set<Integer> fixedCells = fixedGroups.stream().map(group -> group.position().cellId())
+                .collect(Collectors.toSet());
+        Map<Boolean, List<MonsterGroup>> groups = population.monsterGroups().stream()
+                .collect(Collectors.partitioningBy(group -> fixedCells.contains(group.cellId())));
         return new MapPopulation(population.npcs(),
-                population.monsterGroups().stream().map(group -> group.withSpawnedAt(now)).toList());
+                Stream.concat(groups.get(true).stream(), archmonsters.visit(map.id(), groups.get(false)).stream())
+                        .map(group -> group.withSpawnedAt(now)).toList());
     }
 }

@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -20,6 +21,7 @@ import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.monster.Aggression;
+import fr.emu129.domain.monster.ArchmonsterZone;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
@@ -129,6 +131,33 @@ public final class JdbcMonsterRepository implements MonsterRepository {
                 .map(entry -> new FixedMonsterGroup(new MapPosition(mapId, entry.getKey()), entry.getValue(),
                         motionless.contains(entry.getKey())))
                 .toList();
+    }
+
+    @Override
+    public ArchmonsterZone findArchmonsters(int mapId) {
+        Map<Integer, List<Integer>> idsByBase = new HashMap<>();
+        int[] zoneId = new int[1];
+        jdbc.query("""
+                SELECT DISTINCT m.sub_area_id, a.base_monster_id, a.archmonster_id
+                FROM map_monster_candidates c
+                JOIN maps m ON m.id = c.map_id
+                JOIN archmonster_bases a ON a.base_monster_id = c.monster_id
+                WHERE c.map_id = ? AND c.map_id NOT IN (SELECT map_id FROM archmonster_barred_maps)
+                ORDER BY a.archmonster_id""",
+                row -> {
+                    zoneId[0] = row.getInt("sub_area_id");
+                    idsByBase.computeIfAbsent(row.getInt("base_monster_id"), id -> new ArrayList<>())
+                            .add(row.getInt("archmonster_id"));
+                },
+                mapId);
+        if (idsByBase.isEmpty()) {
+            return ArchmonsterZone.NONE;
+        }
+        Map<Integer, MonsterTemplate> archmonsters = findMonsters(idsByBase.values().stream()
+                .flatMap(List::stream).collect(Collectors.toSet()));
+        Map<Integer, List<MonsterTemplate>> byBase = new HashMap<>();
+        idsByBase.forEach((base, ids) -> byBase.put(base, ids.stream().map(archmonsters::get).toList()));
+        return new ArchmonsterZone(zoneId[0], byBase);
     }
 
     /** Le pool est réécrit en entier ; chaque niveau redevient le premier grade du monstre qui l'a. */

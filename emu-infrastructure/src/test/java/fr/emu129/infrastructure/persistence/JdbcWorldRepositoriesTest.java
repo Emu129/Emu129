@@ -63,11 +63,13 @@ import fr.emu129.domain.job.ForgeRune;
 import fr.emu129.domain.job.JobSkill;
 import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.DropCondition;
+import fr.emu129.domain.monster.ArchmonsterZone;
 import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MapMonsterRules;
 import fr.emu129.domain.monster.MonsterGrade;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
+import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogParameter;
@@ -650,7 +652,7 @@ class JdbcWorldRepositoriesTest {
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(75);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(73);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),
@@ -757,6 +759,37 @@ class JdbcWorldRepositoriesTest {
         }
         List<FixedMonsterGroup> fixed = monsters.findFixedGroups(534);
         assertThat(fixed).extracting(FixedMonsterGroup::position).contains(new MapPosition(534, 211));
+    }
+
+    /** Chaque archimonstre a au moins un congénère sur une carte où il a le droit d'apparaître. */
+    @Test
+    void everyArchmonsterCanReplaceOneOfItsKindOutsideDungeons() {
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(DISTINCT a.archmonster_id) FROM archmonster_bases a
+                JOIN map_monster_candidates c ON c.monster_id = a.base_monster_id
+                JOIN map_monster_spawns s ON s.map_id = c.map_id AND s.group_count > 0
+                WHERE c.map_id NOT IN (SELECT map_id FROM archmonster_barred_maps)""", Integer.class)).isEqualTo(286);
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM map_monster_candidates
+                WHERE monster_id IN (SELECT archmonster_id FROM archmonster_bases)""", Integer.class))
+                .as("never an ordinary monster").isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM archmonster_bases a WHERE
+                (SELECT GROUP_CONCAT(level) FROM monster_grades WHERE monster_id = a.archmonster_id) <>
+                (SELECT GROUP_CONCAT(level) FROM monster_grades WHERE monster_id = a.base_monster_id)""",
+                Integer.class)).as("same levels as its kind").isZero();
+
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+        int field = jdbc.queryForObject("""
+                SELECT MIN(map_id) FROM map_monster_candidates WHERE monster_id = 31
+                AND map_id NOT IN (SELECT map_id FROM archmonster_barred_maps)""", Integer.class);
+        assertThat(monsters.findArchmonsters(field).byBase().get(31)).extracting(MonsterTemplate::name)
+                .containsExactly("Larvonika l'Instrument");
+        int dungeon = jdbc.queryForObject("""
+                SELECT MIN(c.map_id) FROM map_monster_candidates c
+                JOIN archmonster_barred_maps b ON b.map_id = c.map_id
+                JOIN archmonster_bases a ON a.base_monster_id = c.monster_id""", Integer.class);
+        assertThat(monsters.findArchmonsters(dungeon)).isEqualTo(ArchmonsterZone.NONE);
     }
 
     @Test

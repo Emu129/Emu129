@@ -51,7 +51,7 @@ final class ConquestMapper {
                 world.zones().stream().map(zone -> new ConquestResponse.World.Zone(zone.subAreaId(),
                         zone.owner().id(), zone.fighting(), zone.prismMapId(), zone.attackable())).toList(),
                 world.ownedVillages(),
-                world.villages().stream().map(village -> new ConquestResponse.World.Village(village.subAreaId(),
+                world.villages().stream().map(village -> new ConquestResponse.World.Village(village.areaId(),
                         village.owner().id(), village.doorOpen(), village.prismOpen())).toList());
     }
 

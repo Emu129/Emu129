@@ -47,21 +47,21 @@ import fr.emu129.infrastructure.persistence.JdbcGuildRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseChestRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseRepository;
 import fr.emu129.infrastructure.persistence.JdbcHuntRepository;
-import fr.emu129.infrastructure.persistence.JdbcIntroductionRepository;
 import fr.emu129.infrastructure.persistence.JdbcInteractiveObjectRepository;
+import fr.emu129.infrastructure.persistence.JdbcIntroductionRepository;
 import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemShortcutRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
-import fr.emu129.infrastructure.persistence.JdbcJobCatalog;
-import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
 import fr.emu129.infrastructure.persistence.JdbcJackpotRepository;
-import fr.emu129.infrastructure.persistence.JdbcMapRepository;
+import fr.emu129.infrastructure.persistence.JdbcJobCatalog;
 import fr.emu129.infrastructure.persistence.JdbcKnownZaapRepository;
+import fr.emu129.infrastructure.persistence.JdbcLaidObjectRepository;
+import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
+import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMarriageRepository;
 import fr.emu129.infrastructure.persistence.JdbcMazeRepository;
 import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
-import fr.emu129.infrastructure.persistence.JdbcLaidObjectRepository;
 import fr.emu129.infrastructure.persistence.JdbcMountBagRepository;
 import fr.emu129.infrastructure.persistence.JdbcMountCatalog;
 import fr.emu129.infrastructure.persistence.JdbcMountRepository;
@@ -69,15 +69,17 @@ import fr.emu129.infrastructure.persistence.JdbcNpcRepository;
 import fr.emu129.infrastructure.persistence.JdbcOwnedHouseRepository;
 import fr.emu129.infrastructure.persistence.JdbcOwnedParkRepository;
 import fr.emu129.infrastructure.persistence.JdbcPhoenixStatueRepository;
+import fr.emu129.infrastructure.persistence.JdbcPrismRepository;
+import fr.emu129.infrastructure.persistence.JdbcPrisonRepository;
+import fr.emu129.infrastructure.persistence.JdbcPrisonerRepository;
 import fr.emu129.infrastructure.persistence.JdbcQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcRememberedLoginStore;
-import fr.emu129.infrastructure.persistence.JdbcPrismRepository;
 import fr.emu129.infrastructure.persistence.JdbcRestPlaceRepository;
 import fr.emu129.infrastructure.persistence.JdbcSceneryTouchRepository;
 import fr.emu129.infrastructure.persistence.JdbcSpellbookRepository;
 import fr.emu129.infrastructure.persistence.JdbcTaxCollectorRepository;
-import fr.emu129.infrastructure.persistence.JdbcTerritoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
+import fr.emu129.infrastructure.persistence.JdbcTerritoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcTitleRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapiRepository;
@@ -349,6 +351,16 @@ class InfrastructureConfiguration {
     @Bean
     JdbcHuntRepository huntRepository(JdbcClient jdbc) {
         return new JdbcHuntRepository(jdbc);
+    }
+
+    @Bean
+    JdbcPrisonRepository prisonRepository(WorldDatabase world) {
+        return new JdbcPrisonRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcPrisonerRepository prisonerRepository(JdbcClient jdbc) {
+        return new JdbcPrisonerRepository(jdbc);
     }
 
     @Bean

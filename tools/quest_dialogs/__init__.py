@@ -127,6 +127,15 @@ CREATE TABLE quest_jobs (
     'lost_quests': (('lost_quests',), "Quêtes d'Amakna, d'Astrub et d'Otomaï absentes de la base (EMU129-201)", ''),
     'pandala_quests': (('pandala_quests',),
                        "Quêtes de Pandala, du Dark Vlad, de l'Horloge divine et de Wogew (EMU129-202)", ''),
+    'lenalde_legend': (('lenalde_legend',), 'Légende Lénalde (EMU129-222)', """\
+-- Le sage Lenald envoie d'abord sur l'île des Wabbits, et ne parle du Dark Vlad qu'ensuite.
+INSERT INTO dialog_questions (id, text) VALUES
+    (2560, 'Je vois à ton oeil injectlé de sang que tu tles acquittlé de ta mission ! Tu méritles de connaîtle l''histoile de notle peuple. ');
+UPDATE npc_quest_greetings SET question_id = 2560
+WHERE npc_template_id = 633 AND quest_id = 100 AND situation = 'VISITED';
+UPDATE npc_quest_greetings SET finished_quest_id = 106
+WHERE npc_template_id = 633 AND quest_id = 107 AND situation = 'AVAILABLE';
+"""),
 }
 
 

@@ -73,7 +73,8 @@ public sealed interface ConquestResponse extends ServerMessage {
         public record Zone(int subAreaId, int alignment, boolean fighting, int prismMapId, boolean attackable) {
         }
 
-        public record Village(int subAreaId, int alignment, boolean doorOpen, boolean prismOpen) {
+        /** Le client cherche le nom du village parmi les zones, pas parmi les sous-zones. */
+        public record Village(int areaId, int alignment, boolean doorOpen, boolean prismOpen) {
         }
 
         public World {
@@ -88,7 +89,7 @@ public sealed interface ConquestResponse extends ServerMessage {
                             + flag(zone.fighting()) + ',' + zone.prismMapId() + ',' + flag(zone.attackable()))
                             .collect(Collectors.joining(";"))
                     + '|' + ownedVillages + '|' + villages.size() + '|'
-                    + villages.stream().map(village -> village.subAreaId() + "," + village.alignment() + ','
+                    + villages.stream().map(village -> village.areaId() + "," + village.alignment() + ','
                             + flag(village.doorOpen()) + ',' + flag(village.prismOpen()))
                             .collect(Collectors.joining(";"));
         }

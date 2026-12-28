@@ -19,8 +19,12 @@ public record WorldSheet(int owned, int possible, int ownedVillages, List<Zone> 
     public record Zone(int subAreaId, Alignment owner, boolean fighting, int prismMapId, boolean attackable) {
     }
 
-    /** @param doorOpen la porte du village est ouverte, prismOpen : la salle de son prisme l'est */
-    public record VillageSheet(int subAreaId, Alignment owner, boolean doorOpen, boolean prismOpen) {
+    /**
+     * @param areaId    zone du village, dont le client affiche le nom
+     * @param doorOpen  la porte du village est ouverte
+     * @param prismOpen la salle de son prisme est ouverte
+     */
+    public record VillageSheet(int areaId, Alignment owner, boolean doorOpen, boolean prismOpen) {
     }
 
     public WorldSheet {

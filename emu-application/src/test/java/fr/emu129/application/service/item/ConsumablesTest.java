@@ -31,6 +31,7 @@ import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.HouseEvent;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
@@ -43,6 +44,7 @@ import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.SharedCraftPositions;
 import fr.emu129.application.service.world.Disguises;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
@@ -711,6 +713,21 @@ class ConsumablesTest {
                 .isEqualTo(new InventoryResult.Done());
 
         assertThat(energies.of(other.id())).isEqualTo(Energy.of(1000));
+        assertThat(quantityOf(PHOENIX_BLOOD)).isEqualTo(1);
+    }
+
+    @Test
+    void phoenixBloodIsNotWastedOnAnEnemy() {
+        Allegiances allegiances = new Allegiances(characters, presence, progressions, new TestClock());
+        allegiances.join(player.id(), Alignment.BONTA);
+        allegiances.join(other.id(), Alignment.BRAKMAR);
+        energies.change(other.id(), Energy.of(0).released());
+        Item blood = give(PHOENIX_BLOOD, 1);
+
+        assertThat(manage.useItem(player.id(), blood.id().value(), OptionalLong.of(other.id().value()),
+                OptionalInt.empty())).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+
+        assertThat(connection.received()).contains(new GameNotification.EnemyRevivalRefused());
         assertThat(quantityOf(PHOENIX_BLOOD)).isEqualTo(1);
     }
 

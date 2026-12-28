@@ -58,6 +58,11 @@ public final class VillageGates {
         return true;
     }
 
+    /** Ses gardiens sont tombés, et ni la prise du village ni le temps n'ont encore tout refermé. */
+    boolean isUnderAttack(Village village) {
+        return openings.containsKey(village.subAreaId());
+    }
+
     /** Le village change de camp : tout se referme derrière les vainqueurs. */
     void close(Village village) {
         openings.remove(village.subAreaId());

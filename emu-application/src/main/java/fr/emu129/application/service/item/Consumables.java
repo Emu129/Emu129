@@ -195,6 +195,10 @@ public final class Consumables {
             player.connection().notify(new GameNotification.ForbiddenOnMap());
             return Outcome.FORBIDDEN_ON_MAP;
         }
+        if (use.actions().stream().anyMatch(action -> spirits.isEnemyRevival(user, player, action))) {
+            user.connection().notify(new GameNotification.EnemyRevivalRefused());
+            return Outcome.USELESS;
+        }
         if (useful.isEmpty()) {
             if (use.actions().contains(new UseAction.ReturnHome()) && homes.of(character.accountId()).isEmpty()) {
                 player.connection().notify(new GameNotification.HouseChanged(new HouseEvent.HouseRequired()));

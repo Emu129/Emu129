@@ -98,6 +98,8 @@ final class SessionPlayerConnection implements PlayerConnection {
     /** « Cette action n'est pas autorisée sur cette carte. » */
     static final String FORBIDDEN_ON_MAP = "113";
     static final String DIVORCED = "047";
+    static final String HUNTER_SURVIVED = "0180";
+    static final String ENEMY_REVIVAL_REFUSED = "186";
     /** Couleur des messages du serveur (combat, objets d'apparat…). */
     private static final String NOTICE_COLOR = "888888";
     /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
@@ -518,6 +520,10 @@ final class SessionPlayerConnection implements PlayerConnection {
                     answered.challengerId(), answered.targetId(), answered.accepted()));
             case GameNotification.PlayerAggressed aggressed ->
                     sink.send(new InGameResponse.PlayerAggressed(aggressed.attackerId(), aggressed.targetId()));
+            case GameNotification.HunterSurvived survived ->
+                    sink.send(new ChatResponse.InfoMessage(HUNTER_SURVIVED, survived.hunterName()));
+            case GameNotification.EnemyRevivalRefused refused ->
+                    sink.send(new ChatResponse.InfoMessage(ENEMY_REVIVAL_REFUSED, ""));
             case GameNotification.FighterDisconnected gone -> sink.send(new ChatResponse.ServerNotice(gone.name()
                     + " s'est déconnecté : il a " + gone.turnsToComeBack() + " tours pour revenir.", NOTICE_COLOR));
             case GameNotification.FighterAbandoned abandoned -> {
@@ -788,7 +794,9 @@ final class SessionPlayerConnection implements PlayerConnection {
             case HAPPY -> "025";
             case NOT_HUNGRY -> "026";
             case INDIGESTION -> "027";
-            case STARVING -> "029";
+            case RECOVERED -> "028";
+            case SLIMMED -> "030";
+            case STUFFED_WHILE_LEAN -> "031";
             case ENJOYED -> "032";
             case FORGOTTEN -> "150";
             case FORGOTTEN_WHILE_FAT -> "151";

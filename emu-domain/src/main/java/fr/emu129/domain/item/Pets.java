@@ -57,7 +57,8 @@ public final class Pets {
 
     /** Ce que le joueur apprend de son familier. */
     public enum Reaction {
-        HAPPY, ENJOYED, NOT_HUNGRY, INDIGESTION, STARVING, FORGOTTEN, FORGOTTEN_WHILE_FAT, FORGOTTEN_WHILE_LEAN, DIED
+        HAPPY, ENJOYED, NOT_HUNGRY, INDIGESTION, RECOVERED, SLIMMED, STUFFED_WHILE_LEAN,
+        FORGOTTEN, FORGOTTEN_WHILE_FAT, FORGOTTEN_WHILE_LEAN, DIED
     }
 
     /** Des changements d'inventaire et les réactions à montrer, dans l'ordre. */
@@ -288,10 +289,10 @@ public final class Pets {
             boolean digested = true;
             if (corpulence == Corpulence.LEAN) {
                 corpulence = Corpulence.NORMAL;
-                reactions.add(Reaction.STARVING);
+                reactions.add(hungry ? Reaction.RECOVERED : Reaction.STUFFED_WHILE_LEAN);
             } else if (hungry) {
+                reactions.add(corpulence == Corpulence.FAT ? Reaction.SLIMMED : Reaction.ENJOYED);
                 corpulence = Corpulence.NORMAL;
-                reactions.add(Reaction.ENJOYED);
             } else if (corpulence == Corpulence.NORMAL) {
                 corpulence = Corpulence.FAT;
                 reactions.add(Reaction.NOT_HUNGRY);

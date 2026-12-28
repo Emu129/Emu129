@@ -88,6 +88,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
     private final Set<CharacterId> worldWatchers = ConcurrentHashMap.newKeySet();
     /** Prismes attaqués, et le camp de leurs attaquants. */
     private final Map<PrismId, Alignment> assailants = new ConcurrentHashMap<>();
+    private final VillageAlarms alarms;
     private volatile Consumer<Village> villageListener = village -> { };
 
     public ConquestService(PresenceRegistry presence, MapRepository maps, Dominion dominion, VillageGates gates,
@@ -106,6 +107,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         this.clock = Objects.requireNonNull(clock, "clock");
         this.busy = Objects.requireNonNull(busy, "busy");
         this.defences = new PrismDefences(presence, battles);
+        this.alarms = new VillageAlarms(presence, maps, dominion, teleport);
         allegiances.onChange(this::allegianceChanged);
     }
 
@@ -130,6 +132,12 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         stopWatchingPrism(characterId);
         stopWatchingWorld(characterId);
         wingsSince.remove(characterId);
+        alarms.leaveGame(characterId);
+    }
+
+    /** Un combat s'achève pour ce joueur, revenu sur sa carte. */
+    public void fightEnded(CharacterId characterId) {
+        alarms.fightEnded(characterId);
     }
 
     private void allegianceChanged(CharacterId characterId) {
@@ -565,32 +573,29 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         presence.find(winner).map(OnlinePlayer::mapId).flatMap(mapId -> dominion.territories().villages().stream()
                         .filter(village -> village.doorMapId() == mapId).findFirst())
                 .filter(village -> species.stream().anyMatch(dominion.territories()::isGuard))
-                .ifPresent(this::openGates);
+                .ifPresent(village -> openGates(village, allegiances.of(winner).alignment()));
     }
 
-    private boolean openGates(Village village) {
+    private boolean openGates(Village village, Alignment attackers) {
         if (!gates.open(village)) {
             return false;
         }
-        tellVillage(village, "Les gardiens sont vaincus : la porte du village est ouverte pour "
-                + VillageGates.DOOR_TIME.toMinutes() + " minutes.");
+        alarms.doorOpened(village, attackers);
         refreshWorld();
         scheduler.schedule(VillageGates.DOOR_TIME, () -> {
-            if (gates.isPrismOpen(village)) {
-                tellVillage(village, "La porte du village se referme : la salle du prisme est ouverte pour "
-                        + VillageGates.PRISM_TIME.toMinutes() + " minutes.");
+            if (gates.isUnderAttack(village) && gates.isPrismOpen(village)) {
+                alarms.heartOpened(village, attackers);
             }
             refreshWorld();
         });
-        scheduler.schedule(VillageGates.DOOR_TIME.plus(VillageGates.PRISM_TIME), this::refreshWorld);
+        scheduler.schedule(VillageGates.DOOR_TIME.plus(VillageGates.PRISM_TIME), () -> {
+            if (gates.isUnderAttack(village) && !gates.isDoorOpen(village) && !gates.isPrismOpen(village)) {
+                gates.close(village);
+                alarms.heartClosed(village);
+            }
+            refreshWorld();
+        });
         return true;
-    }
-
-    private void tellVillage(Village village, String text) {
-        presence.all().stream()
-                .filter(player -> dominion.territories().territoryOf(coordinatesOf(player.mapId()).subAreaId())
-                        .filter(zone -> zone == village.subAreaId()).isPresent())
-                .forEach(player -> player.connection().notify(new GameNotification.Information(text)));
     }
 
     /** Vrai si ce passage lui est ouvert ; sinon, le joueur apprend pourquoi. */
@@ -671,7 +676,8 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
 
     /** Ouvre la porte du village où il est, comme si ses gardiens étaient vaincus. */
     public boolean openGates(CharacterId characterId) {
-        return zoneOf(characterId).flatMap(dominion.territories()::village).filter(this::openGates).isPresent();
+        return zoneOf(characterId).flatMap(dominion.territories()::village)
+                .filter(village -> openGates(village, allegiances.of(characterId).alignment())).isPresent();
     }
 
     // ------------------------------------------------------------------ ce que lui signalent les combats
@@ -766,6 +772,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         gates.close(village);
         announceOwner(village.subAreaId(), side, side == Alignment.NEUTRAL);
         villageListener.accept(village);
+        alarms.captured(village);
     }
 
     // ------------------------------------------------------------------ prévenir

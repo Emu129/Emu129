@@ -512,6 +512,62 @@ class ConquestServiceTest {
         assertRefused(WHITE_KNIGHT, Refusal.HOSTILE_DESTINATION);
     }
 
+    @Test
+    void bothSidesFollowTheAttackOfAVillage() {
+        whitePlainTaken();
+        goTo(DARK_KNIGHT, VILLAGE_DOOR);
+        forgetMessages();
+
+        conquest.monstersDefeated(id(DARK_KNIGHT), Set.of(WHITE_GUARD));
+        assertNews(WHITE_SQUIRE, ConquestEvent.VillageNews.UNDER_ATTACK);
+        assertNews(DARK_SQUIRE, ConquestEvent.VillageNews.ALLIES_ATTACKING);
+        clock.advance(VillageGates.DOOR_TIME);
+        scheduler.runNext();
+        assertNews(WHITE_SQUIRE, ConquestEvent.VillageNews.HEART_EXPOSED);
+        assertNews(DARK_SQUIRE, ConquestEvent.VillageNews.HEART_WITHIN_REACH);
+        clock.advance(VillageGates.PRISM_TIME);
+        scheduler.runNext();
+        assertNews(WHITE_SQUIRE, ConquestEvent.VillageNews.HEART_CLOSED);
+        assertThat(events(DARK_SQUIRE, ConquestEvent.VillageStruggle.class)).hasSize(2);
+        assertThat(events(PEASANT, ConquestEvent.VillageStruggle.class)).isEmpty();
+    }
+
+    private void assertNews(int index, ConquestEvent.VillageNews news) {
+        assertThat(events(index, ConquestEvent.VillageStruggle.class)).last()
+                .isEqualTo(new ConquestEvent.VillageStruggle(news, 20));
+    }
+
+    @Test
+    void theDefeatedAreThrownOutOfTheVillage() {
+        whitePlainTaken();
+        fights.onBackOnMap(conquest::fightEnded);
+        goTo(DARK_KNIGHT, PRISM_ROOM);
+        conquest.attack(id(DARK_KNIGHT), dominion.prismOf(VILLAGE).orElseThrow().id().actorId());
+        goTo(WHITE_KNIGHT, VILLAGE_SQUARE);
+        goTo(WHITE_SQUIRE, VILLAGE_SQUARE);
+        goTo(PEASANT, VILLAGE_SQUARE);
+        presence.place(presence.find(id(WHITE_SQUIRE)).orElseThrow().inFight(true));
+        scheduler.runNext();
+        fights.winFight(id(DARK_KNIGHT));
+
+        assertThat(mapOf(WHITE_KNIGHT)).as("put outside").isEqualTo(VILLAGE_DOOR);
+        assertThat(events(WHITE_KNIGHT, ConquestEvent.ExpelledFromVillage.class))
+                .containsExactly(new ConquestEvent.ExpelledFromVillage(false));
+        assertThat(mapOf(PEASANT)).as("no side").isEqualTo(VILLAGE_SQUARE);
+        assertThat(mapOf(DARK_KNIGHT)).as("the conqueror").isEqualTo(PRISM_ROOM);
+
+        assertThat(mapOf(WHITE_SQUIRE)).as("his fight goes on").isEqualTo(VILLAGE_SQUARE);
+        presence.place(presence.find(id(WHITE_SQUIRE)).orElseThrow().inFight(false));
+        conquest.fightEnded(id(WHITE_SQUIRE));
+        assertThat(mapOf(WHITE_SQUIRE)).isEqualTo(VILLAGE_DOOR);
+        assertThat(events(WHITE_SQUIRE, ConquestEvent.ExpelledFromVillage.class)).containsExactly(
+                new ConquestEvent.ExpelledFromVillage(true), new ConquestEvent.ExpelledFromVillage(false));
+    }
+
+    private int mapOf(int index) {
+        return presence.find(id(index)).orElseThrow().mapId();
+    }
+
     // ------------------------------------------------------------------ ce que valent les zones
 
     @Test

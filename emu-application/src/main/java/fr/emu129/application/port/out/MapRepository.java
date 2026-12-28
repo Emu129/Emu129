@@ -3,6 +3,7 @@ package fr.emu129.application.port.out;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.world.GameMap;
@@ -27,6 +28,9 @@ public interface MapRepository {
 
     /** La carte et les zones auxquelles elle appartient. */
     Optional<MapPlace> findPlace(int mapId);
+
+    /** Numéro de la zone de la carte (Amakna, Bonta…), celui des fichiers du client ; vide si elle n'existe pas. */
+    OptionalInt findAreaId(int mapId);
 
     /** Cartes placées à ces coordonnées, avec leurs zones : Incarnam et Amakna ont chacune un 0,0. */
     List<MapPlace> findPlacesAt(int x, int y);

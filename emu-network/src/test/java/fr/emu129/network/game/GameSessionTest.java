@@ -957,7 +957,8 @@ class GameSessionTest {
                         allegiance = shown ? allegiance.showingWings() : allegiance.hidingWings();
                         return changes;
                     }
-                }, houses, marriages, guildParks, guildHouses, new NoConquest(), new NoHunts()),
+                }, houses, marriages, guildParks, guildHouses, new NoConquest(), new NoHunts(),
+                new FakeAvailability()),
                 connections);
     }
 
@@ -1845,6 +1846,23 @@ class GameSessionTest {
 
         assertThat(houses.calls).containsExactly("welcome", "indoors 98", "buy 1000", "price 2000", "close sale",
                 "kick 12", "code 12______", "code ", "close code", "leave");
+    }
+
+    @Test
+    void playersHideAndLookForEachOther() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        int start = sink.sent().size();
+
+        for (String message : List.of("BYA", "BYA", "BYI", "BYI", "BWBob", "BWPersonne")) {
+            session.onMessage(message);
+        }
+
+        assertThat(sink.sent().subList(start, sink.sent().size())).containsExactly("Im037", "Im038", "Im050", "Im051",
+                "BWKBobby|2|Bob|0", "BWEPersonne");
     }
 
     @Test

@@ -71,6 +71,12 @@ public final class GameMessageParser {
             case "Yd" -> parseDiceRoll(raw, body);
             case "BA" -> new GameRequest.AdminCommand(body);
             case "BD" -> new GameRequest.ServerTimeRequest();
+            case "BW" -> new GameRequest.WhoIsRequest(body);
+            case "BY" -> switch (body) {
+                case "A" -> new GameRequest.AwayToggle();
+                case "I" -> new GameRequest.InvisibleToggle();
+                default -> new ClientMessage.Malformed(raw, "unknown availability");
+            };
             case "Ba" -> parseWorldMapTeleport(raw, body);
             case "GA" -> parseGameAction(raw, body);
             case "DC" -> Numbers.parseInt(body)

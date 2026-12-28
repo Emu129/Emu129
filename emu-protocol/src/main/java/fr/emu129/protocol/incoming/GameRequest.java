@@ -133,6 +133,18 @@ public sealed interface GameRequest extends ClientMessage {
     record AdminCommand(String commandLine) implements GameRequest {
     }
 
+    /** BYA : se dire absent, ou de retour. */
+    record AwayToggle() implements GameRequest {
+    }
+
+    /** BYI : devenir invisible à qui n'est pas ami, ou redevenir visible. */
+    record InvisibleToggle() implements GameRequest {
+    }
+
+    /** BW nom : où est ce joueur ? Sans nom, soi-même. */
+    record WhoIsRequest(String name) implements GameRequest {
+    }
+
     /** BD : le client demande la date et l'heure du serveur, pour son horloge et le calendrier du jeu. */
     record ServerTimeRequest() implements GameRequest {
     }

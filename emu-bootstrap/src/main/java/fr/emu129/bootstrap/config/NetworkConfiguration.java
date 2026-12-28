@@ -53,6 +53,7 @@ import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
+import fr.emu129.application.port.in.social.AvailabilityUseCase;
 import fr.emu129.application.port.in.social.MarriageUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.ReadDocumentUseCase;
@@ -104,7 +105,8 @@ class NetworkConfiguration {
                           WatchFightUseCase watchFights, ReadDocumentUseCase documents,
                           GuildUseCase guilds, TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings,
                           HouseUseCase houses, MarriageUseCase marriages, GuildParkUseCase guildParks,
-                          GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts) {
+                          GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
+                          AvailabilityUseCase availability) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor());
         GameUseCases useCases = new GameUseCases(redeemGameTicket, listCharacters, createCharacter, deleteCharacter,
@@ -113,7 +115,8 @@ class NetworkConfiguration {
                 dropItems, livingItems, exchange, progressCharacter, fight, party, mounts, chatCommands, quests, titles,
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
                 jointCrafts, jointForges, achievements, mountBags, watchFights, documents, guilds,
-                taxCollectors, showWings, houses, marriages, guildParks, guildHouses, conquest, hunts);
+                taxCollectors, showWings, houses, marriages, guildParks, guildHouses, conquest, hunts,
+                availability);
         return new GameServer(new TcpServer(tcpSettings("game", properties, properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, connections)));
     }

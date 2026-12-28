@@ -3,6 +3,7 @@ package fr.emu129.application.service.world;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -37,6 +38,7 @@ import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.ResourceProtectors;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -53,6 +55,7 @@ import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.InteractiveObjectFrame;
 import fr.emu129.domain.world.MapCoordinates;
@@ -111,7 +114,7 @@ class InteractiveObjectsTest {
     private final UseInteractiveObjectService harvesting = new UseInteractiveObjectService(presence, maps, objects,
             new TeleportService(presence, maps, characters, events),
             new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler, new SplittableRandom(1),
-            new MapPosition(INCARNAM, 200), Optional.of(jobs), Optional.empty());
+            new MapPosition(INCARNAM, 200), Optional.of(jobs), Optional.empty(), Optional.empty());
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter player;
@@ -251,6 +254,34 @@ class InteractiveObjectsTest {
         assertThat(neighbour.received()).endsWith(
                 new GameNotification.InteractiveObjectChanged(ASH_CELL, InteractiveObjectFrame.REFILLING, true));
         assertThat(harvesting.objectsAround(other.id())).isEmpty();
+    }
+
+    @Test
+    void aHarvestWakesTheProtectorOfTheResource() {
+        List<SummonedMonster> awoken = new ArrayList<>();
+        jobs.learn(player.id(), InMemoryJobCatalog.LUMBERJACK);
+        wieldAxe(player);
+        harvestAsh(100, awoken);
+        assertThat(awoken).as("the protectors spare the beginners").isEmpty();
+
+        jobs.setLevel(player.id(), InMemoryJobCatalog.LUMBERJACK, 30);
+        harvestAsh(0, awoken);
+        assertThat(awoken).as("no chance at all").isEmpty();
+        harvestAsh(100, awoken);
+        assertThat(awoken).containsExactly(new SummonedMonster(InMemoryJobCatalog.ENCHANTED_ASH, 1));
+    }
+
+    /** Coupe un frêne jusqu'au bout ; les protecteurs qui se réveillent s'ajoutent à cette liste. */
+    private void harvestAsh(double chance, List<SummonedMonster> awoken) {
+        ResourceProtectors protectors = new ResourceProtectors(jobs.catalog(),
+                (harvester, protector) -> awoken.add(protector), new SplittableRandom(1), chance);
+        UseInteractiveObjectService forest = new UseInteractiveObjectService(presence, maps, objects,
+                new TeleportService(presence, maps, characters, events),
+                new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler, new SplittableRandom(1),
+                new MapPosition(INCARNAM, 200), Optional.of(jobs), Optional.empty(), Optional.of(protectors));
+        assertThat(forest.use(player.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH)).isInstanceOf(Started.class);
+        scheduler.runNext();
+        scheduler.runNext();
     }
 
     @Test

@@ -41,6 +41,18 @@ class LangAchievementCatalogTest {
     }
 
     @Test
+    void theResourceProtectorsCountForTheirAchievements() {
+        List<Achievement> all = LangAchievementCatalog.french(Path.of("..", "lang")).all();
+
+        assertThat(all).filteredOn(achievement -> achievement.id() == 632).singleElement()
+                .satisfies(lands -> assertThat(lands.objectives()).extracting(Achievement.Objective::goal)
+                        .singleElement().isInstanceOfSatisfying(Goal.DefeatMonsters.class, goal -> {
+                            assertThat(goal.count()).isEqualTo(25);
+                            assertThat(goal.monsters()).hasSize(57).contains(684, 739, 782);
+                        }));
+    }
+
+    @Test
     void hasNoAchievementWithoutTheFile() {
         assertThat(new LangAchievementCatalog(directory.resolve("absent.txt")).all()).isEmpty();
     }

@@ -145,7 +145,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   outil pour cette action »). La récolte dure 12 s moins 0,1 s par niveau de métier, rapporte de 1 à 2 exemplaires au
   niveau requis et un de plus tous les 5 niveaux (toujours un poisson à la pêche), affiche la quantité au-dessus du
   personnage et donne l'expérience de métier de la ressource. Tous les joueurs de la carte voient la ressource
-  s'épuiser ; elle repousse trois minutes plus tard.
+  s'épuiser ; elle repousse trois minutes plus tard. Une pêche remonte l'un des poissons de l'endroit, au hasard
+  (`V108`, d'après la base publique StarLoco).
+- Protecteurs de ressources (57, `V108`, d'après la base publique StarLoco) : dès le niveau 30 du métier, une récolte
+  sur cent réveille le protecteur de la ressource, qui attaque aussitôt. Il est de niveau 10 contre un personnage de
+  moins de 40, puis gagne 10 niveaux tous les 40 (50 au plus). `emu.jobs.protector-chance` règle la chance, en
+  pour cent. Les vaincre fait avancer leurs trois succès ; leur âme ne se capture pas.
 - Ateliers (2 129 recettes du client, 31 ateliers) : avec le métier et son outil en main, l'atelier ouvre la fenêtre
   de fabrication avec autant de cases que le niveau de métier (2 avant le niveau 10, puis 3 et une de plus tous les
   20 niveaux, 9 au niveau 100). Valider consomme les ingrédients posés, même si la recette n'existe pas (« Cette

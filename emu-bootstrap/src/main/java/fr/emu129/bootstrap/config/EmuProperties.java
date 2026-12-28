@@ -9,6 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -151,9 +152,11 @@ public record EmuProperties(
      *
      * @param experienceRate multiplicateur de l'expérience de métier gagnée (1 : celle de la 1.29, 2 : double…)
      * @param forgemagicRate multiplicateur des chances de réussite des runes de forgemagie (1 : celles d'iCore)
+     * @param protectorChance chances sur cent qu'une récolte réveille un protecteur de ressources (0 : jamais)
      */
     public record Jobs(@DecimalMin("0") @DefaultValue("1") double experienceRate,
-                       @DecimalMin("0.01") @DefaultValue("1") double forgemagicRate) {
+                       @DecimalMin("0.01") @DefaultValue("1") double forgemagicRate,
+                       @DecimalMin("0") @DecimalMax("100") @DefaultValue("1") double protectorChance) {
     }
 
     /**

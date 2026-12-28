@@ -66,7 +66,8 @@ public final class ConquestCommands {
 
     private static ConsoleReply describe(ZoneState zone) {
         String prism = zone.prism().map(found -> "prisme de niveau " + found.level() + " sur la carte "
-                + found.position().mapId() + (zone.protectedNow() ? ", encore protégé" : "")).orElse("aucun prisme");
+                + found.position().mapId() + (zone.protectedNow() ? ", encore protégé" : ""))
+                .orElse(zone.village() ? "sans prisme : son cœur le défend" : "aucun prisme");
         return new ConsoleReply(List.of(ConsoleLine.success("Zone " + zone.subAreaId()
                 + (zone.village() ? " (village)" : "") + " : " + nameOf(zone.owner()) + ", " + prism + ".")),
                 Optional.empty());

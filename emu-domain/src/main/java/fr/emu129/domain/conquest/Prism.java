@@ -9,8 +9,7 @@ import fr.emu129.domain.alignment.HonourGrades;
 import fr.emu129.domain.character.MapPosition;
 
 /**
- * Un prisme : la zone où il se tient est à son camp. Celui d'un village n'appartient à personne tant qu'aucune cité ne
- * l'a pris.
+ * Un prisme : la zone où il se tient est à son camp.
  *
  * @param honour   honneur gagné en résistant aux attaques, qui fait son niveau
  * @param placedAt le jour où son camp a pris la zone
@@ -64,10 +63,5 @@ public record Prism(PrismId id, int subAreaId, Alignment alignment, MapPosition 
     public Prism gainingHonour(int points) {
         return new Prism(id, subAreaId, alignment, position,
                 (int) Math.clamp((long) honour + points, 0, HonourGrades.MAX_HONOUR), placedAt);
-    }
-
-    /** Passe à un autre camp, où il repart de zéro. */
-    public Prism takenBy(Alignment conqueror, Instant now) {
-        return new Prism(id, subAreaId, conqueror, position, 0, now);
     }
 }

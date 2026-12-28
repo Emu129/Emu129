@@ -55,7 +55,7 @@ final class ConquestMapper {
                         zone.owner().id(), zone.fighting(), zone.prismMapId(), zone.attackable())).toList(),
                 world.ownedVillages(),
                 world.villages().stream().map(village -> new ConquestResponse.World.Village(village.areaId(),
-                        village.owner().id(), village.doorOpen(), village.prismOpen())).toList());
+                        village.owner().id(), village.doorOpen(), village.heartOpen())).toList());
     }
 
     static ConquestResponse.PrismList toPrismList(ConquestUseCase.PrismMenu menu) {

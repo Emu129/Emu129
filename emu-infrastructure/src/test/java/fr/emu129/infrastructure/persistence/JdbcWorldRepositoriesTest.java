@@ -817,12 +817,12 @@ class JdbcWorldRepositoriesTest {
 
     @Test
     void mostMonstersMetInTheWorldLeaveSomething() {
-        // Restent sans butin : fantômes, gardes, cibles d'entraînement, protecteurs…
+        // Restent sans butin : fantômes, gardes, cibles d'entraînement, protecteurs, les sept cœurs de village…
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(65);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(72);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),

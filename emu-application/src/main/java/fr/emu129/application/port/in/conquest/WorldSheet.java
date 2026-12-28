@@ -22,9 +22,9 @@ public record WorldSheet(int owned, int possible, int ownedVillages, List<Zone> 
     /**
      * @param areaId    zone du village, dont le client affiche le nom
      * @param doorOpen  la porte du village est ouverte
-     * @param prismOpen la salle de son prisme est ouverte
+     * @param heartOpen la salle de son cœur est ouverte
      */
-    public record VillageSheet(int areaId, Alignment owner, boolean doorOpen, boolean prismOpen) {
+    public record VillageSheet(int areaId, Alignment owner, boolean doorOpen, boolean heartOpen) {
     }
 
     public WorldSheet {

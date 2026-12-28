@@ -177,6 +177,12 @@ class JdbcRepositoriesTest {
         assertThat(contacts.findContacts(admin.id(), ContactKind.ENEMY)).isEmpty();
         assertThat(contacts.isContact(admin.id(), other.id(), ContactKind.FRIEND)).isTrue();
         assertThat(contacts.isContact(other.id(), admin.id(), ContactKind.FRIEND)).isFalse();
+        assertThat(contacts.wantsFriendAlerts(admin.id())).as("by default").isTrue();
+        contacts.changeFriendAlerts(admin.id(), false);
+        contacts.changeFriendAlerts(admin.id(), false);
+        assertThat(contacts.wantsFriendAlerts(admin.id())).isFalse();
+        contacts.changeFriendAlerts(admin.id(), true);
+        assertThat(contacts.wantsFriendAlerts(admin.id())).isTrue();
         assertThat(contacts.noteOf(admin.id(), other.id(), ContactKind.FRIEND)).isEqualTo(ContactNote.NONE);
         assertThat(contacts.changeNote(admin.id(), other.id(), ContactKind.FRIEND, new ContactNote("mon ami"))).isTrue();
         assertThat(contacts.changeNote(admin.id(), other.id(), ContactKind.ENEMY, new ContactNote("non"))).isFalse();

@@ -24,6 +24,7 @@ import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Statistic;
 import fr.emu129.domain.fight.Weapon;
+import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.job.CharacterJobs;
 import fr.emu129.domain.spell.SpellEffect;
@@ -100,6 +101,12 @@ final class SessionPlayerConnection implements PlayerConnection {
     static final String DIVORCED = "047";
     static final String HUNTER_SURVIVED = "0180";
     static final String ENEMY_REVIVAL_REFUSED = "186";
+    static final String FRIEND_ONLINE = "0143";
+    static final String FIGHTER_STILL_AWAY = "0162";
+    static final String FIGHTER_GONE = "1182";
+    static final String FIGHTER_BACK = "1184";
+    static final String WEAPON_RELEASED = "078";
+    static final String SHIELD_RELEASED = "079";
     /** Couleur des messages du serveur (combat, objets d'apparat…). */
     private static final String NOTICE_COLOR = "888888";
     /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
@@ -307,6 +314,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.TradeReadinessChanged(changed.npcActorId(), changed.ready()));
             case GameNotification.WeaponVanished vanished ->
                     sink.send(new ChatResponse.InfoMessage(WEAPON_VANISHED, ""));
+            case GameNotification.HandsFreed freed -> sink.send(new ChatResponse.InfoMessage(
+                    freed.released() == ItemSuperType.SHIELD ? SHIELD_RELEASED : WEAPON_RELEASED, ""));
             case GameNotification.KennelOpened opened ->
                     sink.send(new InGameResponse.PetTableOpened(opened.npcActorId()));
             case GameNotification.PetResurrectionOpened opened ->
@@ -524,8 +533,16 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new ChatResponse.InfoMessage(HUNTER_SURVIVED, survived.hunterName()));
             case GameNotification.EnemyRevivalRefused refused ->
                     sink.send(new ChatResponse.InfoMessage(ENEMY_REVIVAL_REFUSED, ""));
-            case GameNotification.FighterDisconnected gone -> sink.send(new ChatResponse.ServerNotice(gone.name()
-                    + " s'est déconnecté : il a " + gone.turnsToComeBack() + " tours pour revenir.", NOTICE_COLOR));
+            case GameNotification.FighterDisconnected gone -> sink.send(new ChatResponse.InfoMessage(FIGHTER_GONE,
+                    gone.name() + '~' + gone.turnsToComeBack()));
+            case GameNotification.FighterStillAway away -> sink.send(new ChatResponse.InfoMessage(FIGHTER_STILL_AWAY,
+                    away.name() + '~' + away.turnsToComeBack()));
+            case GameNotification.FighterBack back ->
+                    sink.send(new ChatResponse.InfoMessage(FIGHTER_BACK, back.name()));
+            // Le nom du personnage ouvre le menu d'un joueur, comme dans le tchat.
+            case GameNotification.FriendArrived friend -> sink.send(new ChatResponse.InfoMessage(FRIEND_ONLINE,
+                    friend.accountNickname() + " (<b><a href='asfunction:onHref,ShowPlayerPopupMenu,"
+                            + friend.characterName() + "'>" + friend.characterName() + "</a></b>)"));
             case GameNotification.FighterAbandoned abandoned -> {
                 sink.send(new InGameResponse.FighterDied(abandoned.fighterId(), abandoned.fighterId()));
                 sink.send(new ChatResponse.ServerNotice(abandoned.name() + " n'est pas revenu à temps.",

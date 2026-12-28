@@ -42,6 +42,7 @@ import fr.emu129.domain.item.GroundItem;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
+import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SpellBoost;
 import fr.emu129.domain.item.WornItemSet;
@@ -529,6 +530,10 @@ public sealed interface GameNotification {
     record WeaponVanished() implements GameNotification {
     }
 
+    /** Une arme à deux mains et un bouclier ne se portent pas ensemble : il a dû lâcher le premier des deux. */
+    record HandsFreed(ItemSuperType released) implements GameNotification {
+    }
+
     /** La table du chanil s'ouvre. */
     record KennelOpened(int npcActorId) implements GameNotification {
     }
@@ -870,6 +875,28 @@ public sealed interface GameNotification {
 
     /** On ne ressuscite pas un joueur de la cité ennemie. */
     record EnemyRevivalRefused() implements GameNotification {
+    }
+
+    /** Le tour d'un joueur déconnecté passe sans lui. */
+    record FighterStillAway(String name, int turnsToComeBack) implements GameNotification {
+        public FighterStillAway {
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
+    /** Un joueur déconnecté est revenu dans le combat. */
+    record FighterBack(String name) implements GameNotification {
+        public FighterBack {
+            Objects.requireNonNull(name, "name");
+        }
+    }
+
+    /** Un ami vient d'entrer en jeu. */
+    record FriendArrived(String accountNickname, String characterName) implements GameNotification {
+        public FriendArrived {
+            Objects.requireNonNull(accountNickname, "accountNickname");
+            Objects.requireNonNull(characterName, "characterName");
+        }
     }
 
     /** Un joueur déconnecté n'est pas revenu à temps : il est hors de combat. */

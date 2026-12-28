@@ -700,6 +700,7 @@ public final class FightService implements FightUseCase {
             Fighter fighter = running.fight().fighter(characterId.value()).orElseThrow();
             player.get().connection().notify(new GameNotification.FightJoined(fighter.team(),
                     running.fight().places(), 0, running.fight().type()));
+            notifyPlayers(running, new GameNotification.FighterBack(nameOf(fighter)));
         });
         return rejoined[0];
     }
@@ -789,12 +790,16 @@ public final class FightService implements FightUseCase {
             }
         }
         if (running.disconnected(fighter.id())) {
-            if (running.missTurn(fighter.id()) > MAX_MISSED_TURNS) {
+            int turnsLeft = MAX_MISSED_TURNS - running.missTurn(fighter.id());
+            if (turnsLeft < 0) {
                 fight.kill(fighter.id());
                 fight.forbidRevival(fighter.id());
                 notifyPlayers(running, new GameNotification.FighterAbandoned(fighter.id(), nameOf(fighter)));
                 afterAction(running, fighter.id(), false);
             } else {
+                if (turnsLeft > 0) {
+                    notifyPlayers(running, new GameNotification.FighterStillAway(nameOf(fighter), turnsLeft));
+                }
                 endTurn(running);
             }
             return;

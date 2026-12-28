@@ -64,6 +64,20 @@ public final class JdbcContactRepository implements ContactRepository {
     }
 
     @Override
+    public boolean wantsFriendAlerts(AccountId owner) {
+        return jdbc.sql("SELECT COUNT(*) FROM declined_friend_alerts WHERE account_id = ?").param(owner.value())
+                .query(Long.class).single() == 0;
+    }
+
+    @Override
+    public void changeFriendAlerts(AccountId owner, boolean wanted) {
+        jdbc.sql("DELETE FROM declined_friend_alerts WHERE account_id = ?").param(owner.value()).update();
+        if (!wanted) {
+            jdbc.sql("INSERT INTO declined_friend_alerts (account_id) VALUES (?)").param(owner.value()).update();
+        }
+    }
+
+    @Override
     public boolean remove(AccountId owner, AccountId contact, ContactKind kind) {
         return jdbc.sql("DELETE FROM account_contacts WHERE account_id = ? AND contact_account_id = ? AND kind = ?")
                 .params(owner.value(), contact.value(), kind.name())

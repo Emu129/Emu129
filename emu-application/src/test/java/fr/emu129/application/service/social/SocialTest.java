@@ -3,6 +3,7 @@ package fr.emu129.application.service.social;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.OptionalInt;
 
@@ -28,6 +29,7 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.FloodGuard;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.Account;
@@ -45,6 +47,7 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.social.ContactKind;
 import fr.emu129.domain.social.ContactNote;
 import fr.emu129.domain.world.GameMap;
@@ -93,6 +96,49 @@ class SocialTest {
     private PlayerCharacter character(Account account, String name) {
         return characters.add(new CharacterDraft(account.id(), new CharacterName(name), Breed.IOP, Gender.FEMALE,
                 new Level(12), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(MAP, 100)));
+    }
+
+    @Test
+    void friendsLearnThatAPlayerArrivesUnlessTheyDeclined() {
+        GameNotification arrival = new GameNotification.FriendArrived("Bobby", "Bob");
+        social.announceArrival(bob.id());
+        assertThat(aliceConnection.received()).as("a stranger").isEmpty();
+
+        social.add(alice.id(), ContactKind.FRIEND, "Bob");
+        social.announceArrival(bob.id());
+        assertThat(aliceConnection.received()).containsExactly(arrival);
+        assertThat(bobConnection.received()).isEmpty();
+
+        aliceConnection.received().clear();
+        social.changeFriendAlerts(alice.id(), false);
+        assertThat(social.wantsFriendAlerts(alice.accountId())).isFalse();
+        social.announceArrival(bob.id());
+        assertThat(aliceConnection.received()).as("alerts declined").isEmpty();
+    }
+
+    @Test
+    void announcementsAreSpacedOutAndNothingIsRepeated() {
+        SpeakService speak = new SpeakService(presence, new RecordingEventPublisher(),
+                new ChatAudience(presence, id -> List.of(), id -> List.of()), (speaker, recipient) -> true,
+                new FloodGuard(clock));
+        SpeakCommand offer = new SpeakCommand(alice.id(), ChatChannel.TRADE, "Vends arc", "");
+
+        assertThat(speak.speak(offer)).isInstanceOf(SpeakResult.Sent.class);
+        assertThat(speak.speak(new SpeakCommand(alice.id(), ChatChannel.RECRUITMENT, "Cherche groupe", "")))
+                .as("each channel has its own delay").isInstanceOf(SpeakResult.Sent.class);
+        clock.advance(Duration.ofMillis(9_500));
+        assertThat(speak.speak(new SpeakCommand(alice.id(), ChatChannel.TRADE, "Vends arc !", "")))
+                .isEqualTo(new SpeakResult.TooSoon(21));
+        clock.advance(Duration.ofSeconds(21));
+        assertThat(speak.speak(offer)).isEqualTo(new SpeakResult.Repeated());
+        assertThat(speak.speak(new SpeakCommand(alice.id(), ChatChannel.TRADE, "Vends arc !", "")))
+                .isInstanceOf(SpeakResult.Sent.class);
+
+        SpeakCommand hello = new SpeakCommand(alice.id(), ChatChannel.MAP, "Salut", "");
+        assertThat(speak.speak(hello)).isInstanceOf(SpeakResult.Sent.class);
+        assertThat(speak.speak(hello)).isEqualTo(new SpeakResult.Repeated());
+        assertThat(speak.speak(new SpeakCommand(alice.id(), ChatChannel.MAP, "Ca va ?", "")))
+                .as("no delay on the map").isInstanceOf(SpeakResult.Sent.class);
     }
 
     @Test

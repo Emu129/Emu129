@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.IntPredicate;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
@@ -56,7 +57,7 @@ public final class UseZaapService implements UseZaapUseCase {
 
     /**
      * Un zaap ne mène qu'aux zaaps connus de sa super-zone : le continent amaknien, Incarnam et le Duty Free ont
-     * chacun leur réseau.
+     * chacun leur réseau. S'y ajoutent les liaisons à sens unique, gratuites et ouvertes à tous.
      */
     private List<Destination> destinationsFrom(CharacterId characterId, int mapId) {
         Optional<MapPlace> here = maps.findPlace(mapId);
@@ -64,15 +65,17 @@ public final class UseZaapService implements UseZaapUseCase {
             return List.of();
         }
         IntPredicate known = discoveries.knownBy(characterId);
-        return zaaps.findAll().stream()
+        Stream<Destination> network = zaaps.findAll().stream()
                 .map(Zaap::mapId)
                 .filter(known::test)
                 .sorted()
                 .map(maps::findPlace)
                 .flatMap(Optional::stream)
                 .filter(place -> place.superArea().equals(here.get().superArea()))
-                .map(place -> new Destination(place.map().id(), fares.between(here.get(), place)))
-                .toList();
+                .map(place -> new Destination(place.map().id(), fares.between(here.get(), place)));
+        Stream<Destination> oneWay = zaaps.findOneWayFrom(mapId).stream()
+                .map(zaap -> new Destination(zaap.mapId(), 0));
+        return Stream.concat(network, oneWay).toList();
     }
 
     @Override

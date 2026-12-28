@@ -344,6 +344,17 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void dutyFreeZaapLeadsOneWayToEveryOtherZaap() {
+        JdbcZaapRepository zaaps = new JdbcZaapRepository(jdbc);
+
+        assertThat(zaaps.findOneWayFrom(10114)).hasSize(32).doesNotHaveDuplicates()
+                .extracting(zaap -> maps.findPlace(zaap.mapId()).orElseThrow().superArea())
+                .containsOnly("Continent Amaknien", "Zone de départ");
+        assertThat(zaaps.findAll()).filteredOn(zaap -> zaap.mapId() != 10114)
+                .as("no way back").allMatch(zaap -> zaaps.findOneWayFrom(zaap.mapId()).isEmpty());
+    }
+
+    @Test
     void booksPostersAndSignsHaveTheirDocument() {
         JdbcDocumentRepository documents = new JdbcDocumentRepository(jdbc);
 

@@ -90,7 +90,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   déposer, 10 kamas par heure de garde plus un pour le reprendre, tel qu'il était et sans avoir eu faim (`Kennel`).
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
-- Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre super-zone, la 2, avec sa propre carte du monde ; son zaap ne mène qu'à lui-même) : des vendeurs qui
+- Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre super-zone, la 2, avec sa propre carte du monde ; on y vient par `!shop`, et son zaap ramène
+  gratuitement à tous ceux d'Incarnam et du continent, même jamais découverts, sans retour : table `waypoint_links` de la base monde) : des vendeurs qui
   vendent tous les objets de leur catégorie (amulettes, anneaux, bottes, ceintures, coiffes, capes et sacs, Dofus,
   boucliers, familiers, pierres d'âme, un vendeur par type d'arme, sans les armes éthérées), plus le pain, les
   potions, les potions d'oubli, les parchemins, les runes, les clés, et des vendeurs de cosmétiques (obvijevants
@@ -499,13 +500,20 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   sorts). Pas encore : l'émote d'Igloute.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
-  Pour en ajouter une : `ChatCommandService.register`, en disant qui peut l'utiliser.
+  Pour en ajouter une dans le code : `ChatCommandService.register`, en disant qui peut l'utiliser.
+- Commandes du tchat réglées en base, comme sur iCore : table `chat_commands` de la sauvegarde, une ligne par commande,
+  relue à chaque usage (pas de redémarrage). `actions` enchaîne, séparées par `;`, `TELEPORT <carte> <cellule>` (une au
+  plus) et `MESSAGE <texte>` ; `conditions` s'écrit comme celles des objets (`PL>19` : niveau 20 et plus, `PX=1` :
+  maîtres du jeu), vide pour tous ; `price` est en kamas. Une ligne mal écrite est ignorée, avec un avertissement dans le
+  journal. Une commande qui téléporte est refusée en combat, mort, pendant un échange et sur les cartes qui interdisent
+  la téléportation (prisons…). Exemple :
+  `INSERT INTO chat_commands (name, description, actions, price) VALUES ('astrub', 'aller à Astrub', 'TELEPORT 7411 311', 100);`
 
 | Commande | Pour | Effet |
 | --- | --- | --- |
 | `!help` (`!commandes`, `!aide`) | tous | liste des commandes du tchat permises au joueur |
 | `!admin` (`!console`) | maîtres du jeu | ouvrir la console, en secours quand la touche ² ne marche pas (Linux, Mac) |
-| `!titre [numéro\|off]` (`!title`) | tous | voir ses titres, en porter un (`!titre 8`) ou plus aucun (`!titre off`) ; seul un maître du jeu en donne |
+| `!shop` | tous | aller au Duty Free (table `chat_commands`) |
 
 - Console des maîtres du jeu (touche ², ou `!admin` dans le tchat) :
 

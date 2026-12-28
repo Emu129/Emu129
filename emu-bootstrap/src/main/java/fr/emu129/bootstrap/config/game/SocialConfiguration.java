@@ -8,23 +8,28 @@ import org.springframework.context.annotation.Configuration;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.ContactRepository;
+import fr.emu129.application.port.out.CustomCommandRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.EmoteRepository;
 import fr.emu129.application.port.out.GearExpressionRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MarriageRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Progressions;
-import fr.emu129.application.service.character.Titles;
+import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.chat.ChatCommandService;
-import fr.emu129.application.service.chat.TitleChatCommand;
+import fr.emu129.application.service.chat.CustomChatCommands;
+import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.FloodGuard;
 import fr.emu129.application.service.game.RollDiceService;
 import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.inventory.Wearers;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.npc.DialogConditions;
 import fr.emu129.application.service.social.AvailabilityService;
 import fr.emu129.application.service.social.ExpressService;
 import fr.emu129.application.service.social.KnownEmotes;
@@ -73,10 +78,20 @@ class SocialConfiguration {
     }
 
     @Bean
-    ChatCommandService chatCommandService(PresenceRegistry presence, Titles titles) {
+    ChatCommandService chatCommandService(PresenceRegistry presence, CustomChatCommands custom) {
         ChatCommandService commands = new ChatCommandService(presence);
-        commands.register(new TitleChatCommand(titles).command(), TitleChatCommand.aliases());
+        commands.extendWith(custom);
         return commands;
+    }
+
+    @Bean
+    CustomChatCommands customChatCommands(CustomCommandRepository commands, TeleportService teleport,
+                                          MapRepository maps, Inventories inventories, Wearers wearers,
+                                          Allegiances allegiances, Spellbooks spellbooks,
+                                          ExchangeService exchanges) {
+        return new CustomChatCommands(commands, teleport, maps, inventories,
+                new DialogConditions(inventories, wearers, allegiances, spellbooks)::areMetBy,
+                exchanges::isExchanging);
     }
 
     @Bean

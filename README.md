@@ -506,7 +506,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   plus) et `MESSAGE <texte>` ; `conditions` s'écrit comme celles des objets (`PL>19` : niveau 20 et plus, `PX=1` :
   maîtres du jeu), vide pour tous ; `price` est en kamas. Une ligne mal écrite est ignorée, avec un avertissement dans le
   journal. Une commande qui téléporte est refusée en combat, mort, pendant un échange et sur les cartes qui interdisent
-  la téléportation (prisons…). Exemple :
+  la téléportation (prisons…), sauf celles d'Incarnam, où elle marche. Exemple :
   `INSERT INTO chat_commands (name, description, actions, price) VALUES ('astrub', 'aller à Astrub', 'TELEPORT 7411 311', 100);`
 
 | Commande | Pour | Effet |

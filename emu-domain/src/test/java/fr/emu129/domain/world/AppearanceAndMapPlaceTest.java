@@ -42,6 +42,12 @@ class AppearanceAndMapPlaceTest {
     }
 
     @Test
+    void beginnersStartInIncarnam() {
+        assertThat(new MapPlace(MAP, "Champs", "Incarnam", "Zone de départ").inBeginnerArea()).isTrue();
+        assertThat(new MapPlace(MAP, "Port", "Amakna", "Continent Amaknien").inBeginnerArea()).isFalse();
+    }
+
+    @Test
     void theLabelGivesTheAreaThenTheSubAreaUnlessTheyAreTheSame() {
         assertThat(new MapPlace(MAP, "//Forêt des Abraknydes", "Amakna", "Monde").label())
                 .isEqualTo("Amakna, Forêt des Abraknydes");

@@ -10,11 +10,19 @@ import java.util.Objects;
  */
 public record MapPlace(GameMap map, String subArea, String area, String superArea) {
 
+    /** Super-zone d'Incarnam. */
+    private static final String BEGINNER_SUPER_AREA = "Zone de départ";
+
     public MapPlace {
         Objects.requireNonNull(map, "map");
         Objects.requireNonNull(subArea, "subArea");
         Objects.requireNonNull(area, "area");
         Objects.requireNonNull(superArea, "superArea");
+    }
+
+    /** Incarnam, où commencent les nouveaux personnages. */
+    public boolean inBeginnerArea() {
+        return superArea.equals(BEGINNER_SUPER_AREA);
     }
 
     /** Vrai si l'un des trois noms contient le texte, sans tenir compte des majuscules ni des accents. */

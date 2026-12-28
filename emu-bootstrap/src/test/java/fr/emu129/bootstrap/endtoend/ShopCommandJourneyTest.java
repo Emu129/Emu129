@@ -23,6 +23,14 @@ class ShopCommandJourneyTest extends EndToEndTest {
             client.send("GI", OPEN_LIST);
             assertThat(readUntilPrefix(client, "WC").split("\\|")).as("free ways out")
                     .contains(DUTY_FREE + ";0", INCARNAM + ";0", AMAKNA_VILLAGE + ";0").hasSize(34);
+            client.send("WU" + INCARNAM);
+            assertThat(readUntilPrefix(client, "GDM")).startsWith("GDM|" + INCARNAM + '|');
+
+            client.send("GI", "BM*|!shop|");
+            assertThat(readUntilPrefix(client, "GDM")).as("although Incarnam forbids recall potions")
+                    .startsWith("GDM|" + DUTY_FREE + '|');
+            client.send("GI", OPEN_LIST);
+            readUntilPrefix(client, "WC");
             client.send("WU" + AMAKNA_VILLAGE);
             assertThat(readUntilPrefix(client, "GDM")).startsWith("GDM|" + AMAKNA_VILLAGE + '|');
 

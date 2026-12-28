@@ -20,11 +20,13 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.LifeState;
 import fr.emu129.domain.chat.CustomCommand;
 import fr.emu129.domain.item.ItemConditions;
+import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.MapPosition;
 
 /**
  * Commandes du tchat réglées en base (table {@code chat_commands}), comme « !shop ». Une commande qui téléporte est
  * refusée là où une potion de rappel le serait : en combat, mort, ou sur une carte qui l'interdit (prison, donjon).
+ * Seule exception, Incarnam : toutes ses cartes l'interdisent, mais ces commandes y marchent.
  */
 public final class CustomChatCommands {
 
@@ -98,13 +100,18 @@ public final class CustomChatCommands {
         if (player.character().energy().state() != LifeState.ALIVE) {
             return Optional.of("Impossible de se téléporter avant d'être revenu à la vie.");
         }
-        if (!maps.findCapabilities(player.mapId()).allowsTeleport()) {
+        if (!allowsTeleport(player.mapId())) {
             return Optional.of("Impossible de se téléporter depuis cette carte.");
         }
         if (exchanging.test(player.character().id())) {
             return Optional.of("Ferme d'abord la fenêtre d'échange.");
         }
         return player.mapId() == destination.mapId() ? Optional.of("Tu y es déjà.") : Optional.empty();
+    }
+
+    private boolean allowsTeleport(int mapId) {
+        return maps.findCapabilities(mapId).allowsTeleport()
+                || maps.findPlace(mapId).filter(MapPlace::inBeginnerArea).isPresent();
     }
 
     private Optional<TeleportResult.Teleported> bring(CharacterId id, MapPosition destination) {

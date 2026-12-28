@@ -1,6 +1,7 @@
 package fr.emu129.bootstrap.config;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.context.annotation.Bean;
@@ -143,6 +144,7 @@ import fr.emu129.application.service.item.ManageInventoryService;
 import fr.emu129.application.service.item.PetCare;
 import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.ResourceProtectors;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.mount.Paddocks;
@@ -768,12 +770,16 @@ class ApplicationConfiguration {
                                                             InteractiveObjectRepository objects,
                                                             TeleportService teleport, Gifts gifts, Lives lives,
                                                             FightScheduler scheduler, EmuProperties properties,
-                                                            Jobs jobs, ExchangeService exchanges) {
+                                                            Jobs jobs, ExchangeService exchanges,
+                                                            FightService fights) {
         EmuProperties.Characters characters = properties.characters();
         return new UseInteractiveObjectService(presence, maps, objects, teleport, gifts, lives, scheduler,
                 randoms.forUser(UseInteractiveObjectService.class),
                 new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
-                Optional.of(jobs), Optional.of(exchanges));
+                Optional.of(jobs), Optional.of(exchanges),
+                Optional.of(new ResourceProtectors(jobs.catalog(),
+                        (harvester, protector) -> fights.fightMonsters(harvester, List.of(protector)),
+                        randoms.forUser(ResourceProtectors.class), properties.jobs().protectorChance())));
     }
 
     @Bean

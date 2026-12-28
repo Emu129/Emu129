@@ -42,6 +42,8 @@ public final class InMemoryJobCatalog implements JobCatalog {
     /** Bois de frêne et de châtaignier. */
     public static final int ASH_WOOD = 303;
     public static final int CHESTNUT_WOOD = 473;
+    /** Frêne Ensorcelé, le protecteur du bois de frêne. */
+    public static final int ENCHANTED_ASH = 711;
 
     private final Map<Integer, Job> jobs = new LinkedHashMap<>();
     private final Map<Integer, List<JobSkill>> skills = new LinkedHashMap<>();
@@ -83,12 +85,17 @@ public final class InMemoryJobCatalog implements JobCatalog {
     }
 
     @Override
-    public OptionalInt resourceOf(int skillId) {
+    public List<Integer> resourcesOf(int skillId) {
         return switch (skillId) {
-            case CUT_ASH -> OptionalInt.of(ASH_WOOD);
-            case CUT_CHESTNUT -> OptionalInt.of(CHESTNUT_WOOD);
-            default -> OptionalInt.empty();
+            case CUT_ASH -> List.of(ASH_WOOD);
+            case CUT_CHESTNUT -> List.of(CHESTNUT_WOOD);
+            default -> List.of();
         };
+    }
+
+    @Override
+    public OptionalInt protectorOf(int resourceId) {
+        return resourceId == ASH_WOOD ? OptionalInt.of(ENCHANTED_ASH) : OptionalInt.empty();
     }
 
     /** Éplucher : une bûche de frêne donne une planche, sans métier. */

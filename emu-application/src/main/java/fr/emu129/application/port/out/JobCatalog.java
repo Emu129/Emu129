@@ -24,8 +24,11 @@ public interface JobCatalog {
     /** La compétence de métier, quel que soit le métier qui la donne. */
     Optional<JobSkill> skill(int skillId);
 
-    /** Ce que rapporte une compétence de récolte (modèle d'objet). */
-    OptionalInt resourceOf(int skillId);
+    /** Ce que peut rapporter une compétence de récolte (modèles d'objet) : une ressource, ou l'un de ces poissons. */
+    List<Integer> resourcesOf(int skillId);
+
+    /** Le monstre qui protège cette ressource (modèle d'objet). */
+    OptionalInt protectorOf(int resourceId);
 
     /**
      * L'objet que fabrique cette compétence d'atelier avec exactement ces ingrédients.

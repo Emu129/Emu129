@@ -50,7 +50,7 @@ class ConquestHandlerTest {
         @Override
         public WorldSheet watchWorld(CharacterId characterId) {
             return new WorldSheet(1, 17, 1, List.of(new WorldSheet.Zone(62, Alignment.BONTA, true, 5383, true)),
-                    List.of(new WorldSheet.VillageSheet(62, Alignment.BONTA, true, false)));
+                    List.of(new WorldSheet.VillageSheet(13, Alignment.BONTA, true, false)));
         }
 
         @Override
@@ -103,7 +103,7 @@ class ConquestHandlerTest {
         handler.handle(new ConquestRequest.WorldWatch());
 
         assertThat(sink.sent()).containsExactly("al43;1|53;2", "CB4,4,4;2,2,2;5,5,5", "Cb40;60",
-                "CW1|1|17|62,1,1,5383,1|1|1|62,1,1,0");
+                "CW1|1|17|62,1,1,5383,1|1|1|13,1,1,0");
     }
 
     @Test

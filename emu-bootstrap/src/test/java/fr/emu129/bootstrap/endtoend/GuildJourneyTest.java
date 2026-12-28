@@ -24,18 +24,29 @@ class GuildJourneyTest extends EndToEndTest {
         player.client().send("GKK0");
     }
 
+    /** Déjà devant l'objet : le cliquer encore suffit. */
+    private static void foundGuild(TestPlayer leader) throws Exception {
+        leader.command("ITEM " + GUILDALOGEM);
+        leader.client().send("GA001" + TO_CREATION_OBJECT);
+        readUntilPrefix(leader.client(), "gn");
+        leader.client().send(CREATION);
+        assertThat(readUntilPrefix(leader.client(), "gS")).isEqualTo("gSLes Bouftous|9|73|10|0|1");
+        readUntilPrefix(leader.client(), "gCK");
+    }
+
+    /** Fonde « Les Bouftous » depuis n'importe où : son nom ne doit pas être pris sur ce serveur. */
+    static void foundGuildFromAnywhere(TestPlayer leader) throws Exception {
+        clickCreationObject(leader);
+        readUntilPrefix(leader.client(), "Im14");
+        foundGuild(leader);
+    }
+
     @Test
     void aGuildIsFoundedAtTheTempleAndWelcomesAFriend() throws Exception {
         try (TestPlayer leader = newPlayer("Fondateur", 8); TestPlayer friend = newPlayer("Recrue", 8)) {
             clickCreationObject(leader);
             assertThat(readUntilPrefix(leader.client(), "Im14")).isEqualTo("Im14");
-            leader.command("ITEM " + GUILDALOGEM);
-            // Déjà devant l'objet : le cliquer encore suffit.
-            leader.client().send("GA001" + TO_CREATION_OBJECT);
-            readUntilPrefix(leader.client(), "gn");
-            leader.client().send(CREATION);
-            assertThat(readUntilPrefix(leader.client(), "gS")).isEqualTo("gSLes Bouftous|9|73|10|0|1");
-            readUntilPrefix(leader.client(), "gCK");
+            foundGuild(leader);
 
             leader.client().send("gJRRecrue");
             assertThat(readUntilPrefix(friend.client(), "gJr"))

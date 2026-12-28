@@ -22,12 +22,14 @@ import fr.emu129.network.transport.TcpServerSettings;
 /**
  * Tous les réglages de l'émulateur (préfixe {@code emu}), validés au démarrage.
  *
- * @param role ce que ce processus tient : tout, la connexion ou le jeu
+ * @param role       ce que ce processus tient : tout, la connexion ou le jeu
+ * @param launchPlan fichier où la mise à jour des bases écrit au lanceur les identifiants des serveurs à démarrer
  */
 @Validated
 @ConfigurationProperties(prefix = "emu")
 public record EmuProperties(
         @NotNull @DefaultValue("all") ServerRole role,
+        @NotNull @DefaultValue("") String launchPlan,
         @Valid @DefaultValue Network network,
         @Valid @DefaultValue Login login,
         @Valid @DefaultValue Game game,

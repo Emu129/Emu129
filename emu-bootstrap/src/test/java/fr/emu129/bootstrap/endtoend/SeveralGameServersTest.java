@@ -1,0 +1,207 @@
+package fr.emu129.bootstrap.endtoend;
+
+import static fr.emu129.bootstrap.endtoend.EndToEndTest.readUntilPrefix;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.net.ServerSocket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.GameTicketIssuer;
+import fr.emu129.application.service.rules.ServerRules;
+import fr.emu129.bootstrap.Emu129Application;
+import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.bootstrap.config.ServersLifecycle;
+import fr.emu129.domain.account.AccountDraft;
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.account.PasswordHash;
+import fr.emu129.domain.account.SecretChallenge;
+import fr.emu129.domain.account.Username;
+
+/** Deux serveurs de jeu déclarés : mêmes comptes et même monde, mais chacun ses joueurs et ses règles. */
+@Tag("e2e")
+class SeveralGameServersTest {
+
+    private static final String BREAD = "468";
+    private static final String BREAD_TYPE = "33";
+    private static final String ACCOUNTS_SCHEMA = "several_accounts";
+    private static final String HEROIC_SCHEMA = "several_heroic";
+
+    @TempDir
+    private static Path directory;
+
+    private static ConfigurableApplicationContext classic;
+    private static ConfigurableApplicationContext heroic;
+
+    @BeforeAll
+    static void startBothServers() throws IOException {
+        dropSchemas();
+        if (EndToEndTest.onPostgresql()) {
+            EndToEndTest.database("test.db").execute("CREATE SCHEMA " + ACCOUNTS_SCHEMA);
+        }
+        start("migration", "--spring.main.web-application-type=none",
+                "--emu.launch-plan=" + directory.resolve("plan.txt")).close();
+        classic = start("game", "--emu.server-id=1", "--emu.game.link-port=" + freePort());
+        heroic = start("game", "--emu.server-id=2", "--emu.game.link-port=" + freePort());
+    }
+
+    @AfterAll
+    static void stopBothServers() {
+        classic.close();
+        heroic.close();
+        dropSchemas();
+    }
+
+    private static void dropSchemas() {
+        if (EndToEndTest.onPostgresql()) {
+            for (String schema : List.of(ACCOUNTS_SCHEMA, HEROIC_SCHEMA)) {
+                EndToEndTest.database("test.db").execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+            }
+        }
+    }
+
+    private static int freePort() throws IOException {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        }
+    }
+
+    private static ConfigurableApplicationContext start(String role, String... settings) {
+        List<String> arguments = new ArrayList<>(List.of(
+                "--emu.role=" + role,
+                "--server.port=0",
+                "--emu.network.link-secret=test-several",
+                "--emu.zaaps.known-from-start=true",
+                "--emu.characters.start-kamas=1000000",
+                "--emu.characters.start-map-id=7411",
+                "--emu.characters.start-cell-id=311",
+                "--emu.servers[0].id=1",
+                "--emu.servers[0].name=Classique",
+                "--emu.servers[0].port=0",
+                "--emu.servers[1].id=2",
+                "--emu.servers[1].name=Rapide",
+                "--emu.servers[1].port=0",
+                "--emu.servers[1].rules.fights.experience-rate=3",
+                "--emu.servers[1].rules.characters.start-level=60"));
+        if (EndToEndTest.onPostgresql()) {
+            String postgresql = System.getenv("EMU_TEST_POSTGRESQL_URL");
+            arguments.add("--spring.datasource.url=" + postgresql + "/emu129?currentSchema=" + ACCOUNTS_SCHEMA);
+            arguments.add("--emu.world.database.url=" + postgresql + "/emu129_world");
+            arguments.add("--emu.servers[1].save.schema=" + HEROIC_SCHEMA);
+        } else {
+            arguments.add("--spring.datasource.url=jdbc:sqlite:" + directory.resolve("save.db")
+                    + "?foreign_keys=true&transaction_mode=IMMEDIATE&busy_timeout=10000");
+            arguments.add("--emu.world.database.url=jdbc:sqlite:" + directory.resolve("world.db"));
+            arguments.add("--emu.servers[1].save.url=jdbc:sqlite:" + directory.resolve("heroic.db"));
+        }
+        arguments.addAll(List.of(settings));
+        return new SpringApplicationBuilder(Emu129Application.class).run(arguments.toArray(String[]::new));
+    }
+
+    @Test
+    void theLauncherLearnsWhichServersToStart() throws Exception {
+        assertThat(Files.readAllLines(directory.resolve("plan.txt"))).containsExactly("1", "2");
+    }
+
+    @Test
+    void eachServerHasItsOwnNameAndRules() throws Exception {
+        assertThat(classic.getBean(EmuProperties.class).server().name()).isEqualTo("Classique");
+        assertThat(heroic.getBean(EmuProperties.class).server().name()).isEqualTo("Rapide");
+        assertThat(classic.getBean(ServerRules.class).fights().experience()).isEqualTo(1);
+        assertThat(heroic.getBean(ServerRules.class).fights().experience()).isEqualTo(3);
+
+        AccountId account = account("regles");
+        try (FakeClient slow = join(classic, account); FakeClient fast = join(heroic, account)) {
+            assertThat(created(slow, "Regles")).contains(";Regles;1;");
+            assertThat(created(fast, "Regles")).contains(";Regles;60;");
+        }
+    }
+
+    @Test
+    void charactersGuildsAndAuctionsStayOnTheirServer() throws Exception {
+        AccountId founder = account("fondateur");
+        AccountId visitor = account("visiteur");
+        try (TestPlayer here = play(classic, founder, "Fondateur")) {
+            try (FakeClient there = join(heroic, founder)) {
+                there.send("AL");
+                assertThat(readUntilPrefix(there, "ALK")).doesNotContain("Fondateur");
+            }
+            GuildJourneyTest.foundGuildFromAnywhere(here);
+            here.command("ITEM " + BREAD + " 20");
+            here.client().send("ER10|" + AuctionJourneyTest.goToMarket(here));
+            readUntilPrefix(here.client(), "EL");
+            here.client().send("EMO+" + itemOf(here) + "|2|1000");
+            readUntilPrefix(here.client(), "EmK+");
+            here.client().send("EV");
+            assertThat(breadOnSale(here)).isEqualTo("EHL33|" + BREAD);
+
+            // Le même nom de guilde est libre sur l'autre serveur, et son hôtel de vente est vide.
+            try (TestPlayer there = play(heroic, visitor, "Fondateur")) {
+                GuildJourneyTest.foundGuildFromAnywhere(there);
+                assertThat(breadOnSale(there)).isEqualTo("EHL33|");
+            }
+        }
+    }
+
+    private static String breadOnSale(TestPlayer player) throws Exception {
+        player.client().send("ER11|" + AuctionJourneyTest.goToMarket(player));
+        readUntilPrefix(player.client(), "ECK11");
+        player.client().send("EHT" + BREAD_TYPE);
+        return readUntilPrefix(player.client(), "EHL");
+    }
+
+    private static long itemOf(TestPlayer player) {
+        return classic.getBean(JdbcClient.class)
+                .sql("SELECT id FROM character_items WHERE character_id = ? AND template_id = ?")
+                .params(Long.valueOf(player.id()), Integer.valueOf(BREAD)).query(Long.class).single();
+    }
+
+    /** Les comptes sont communs : créé d'un côté, il entre des deux. */
+    private static AccountId account(String username) {
+        return classic.getBean(AccountRepository.class).add(new AccountDraft(new Username(username),
+                new PasswordHash("unused"), username, new SecretChallenge("", ""), 1)).id();
+    }
+
+    private static FakeClient join(ConfigurableApplicationContext server, AccountId account) throws Exception {
+        String ticket = server.getBean(GameTicketIssuer.class).issue(account).value();
+        FakeClient game = new FakeClient(server.getBean(ServersLifecycle.class).gamePort());
+        assertThat(game.read()).isEqualTo("HG");
+        game.send("AT" + ticket);
+        assertThat(game.read()).isEqualTo("ATK0");
+        game.send("AV");
+        return game;
+    }
+
+    /** Crée un personnage et renvoie la liste où il apparaît. */
+    private static String created(FakeClient game, String name) throws Exception {
+        game.send("AA" + name + "|8|0|-1|-1|-1");
+        readUntilPrefix(game, "AAK");
+        return readUntilPrefix(game, "ALK");
+    }
+
+    private static TestPlayer play(ConfigurableApplicationContext server, AccountId account, String name)
+            throws Exception {
+        FakeClient game = join(server, account);
+        String id = created(game, name).split("\\|")[2].split(";")[0];
+        game.send("AS" + id);
+        readUntilPrefix(game, "ASK");
+        game.send("GC1");
+        readUntilPrefix(game, "GDM");
+        game.send("GI");
+        readUntilPrefix(game, "GDK");
+        return new TestPlayer(game, id, name);
+    }
+}

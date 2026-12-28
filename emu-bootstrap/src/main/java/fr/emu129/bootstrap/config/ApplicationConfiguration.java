@@ -34,7 +34,8 @@ import fr.emu129.application.port.out.EquipmentSetRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
 import fr.emu129.application.port.out.GameNotification;
-import fr.emu129.application.port.out.GameTicketStore;
+import fr.emu129.application.port.out.GameTicketIssuer;
+import fr.emu129.application.port.out.GameTicketRedeemer;
 import fr.emu129.application.port.out.GateRepository;
 import fr.emu129.application.port.out.GearExpressionRepository;
 import fr.emu129.application.port.out.GuildRepository;
@@ -278,7 +279,7 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    IssueGameTicketService issueGameTicketService(GameTicketStore tickets) {
+    IssueGameTicketService issueGameTicketService(GameTicketIssuer tickets) {
         return new IssueGameTicketService(tickets);
     }
 
@@ -295,7 +296,7 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    RedeemGameTicketService redeemGameTicketService(GameTicketStore tickets, AccountRepository accounts) {
+    RedeemGameTicketService redeemGameTicketService(GameTicketRedeemer tickets, AccountRepository accounts) {
         return new RedeemGameTicketService(tickets, accounts);
     }
 

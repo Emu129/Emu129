@@ -163,7 +163,7 @@ import fr.emu129.domain.world.MovementPath;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PathStep;
 import fr.emu129.domain.world.ReadableDocument;
-import fr.emu129.network.account.AccountConnections;
+import fr.emu129.network.account.ConnectionRegistry;
 import fr.emu129.network.transport.RecordingSink;
 import fr.emu129.protocol.outgoing.MountResponse;
 
@@ -183,7 +183,7 @@ class GameSessionTest {
     private CreateCharacterResult creation = new CreateCharacterResult.AccountFull();
     private DeleteCharacterResult deletion = new DeleteCharacterResult.NotFound();
     private final List<Long> deletedIds = new ArrayList<>();
-    private final AccountConnections connections = new AccountConnections();
+    private final ConnectionRegistry connections = new ConnectionRegistry("game");
     private final List<SpeakCommand> spoken = new ArrayList<>();
     private final List<CharacterId> left = new ArrayList<>();
     private final List<String> livingItemRequests = new ArrayList<>();
@@ -1026,8 +1026,7 @@ class GameSessionTest {
         session.onMessage("ATgood");
         session.onDisconnected();
 
-        RecordingSink login = new RecordingSink();
-        assertThat(connections.disconnectOthers(ADMIN.id(), login)).isFalse();
+        assertThat(connections.disconnect(ADMIN.id())).isFalse();
     }
 
     @Test

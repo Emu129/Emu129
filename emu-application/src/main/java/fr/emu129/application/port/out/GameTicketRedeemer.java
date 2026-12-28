@@ -4,9 +4,8 @@ import java.util.Optional;
 
 import fr.emu129.domain.account.AccountId;
 
-public interface GameTicketStore {
-
-    GameTicket issue(AccountId accountId);
+/** Côté serveur de jeu : reconnaît le compte derrière un ticket créé par le serveur de connexion. */
+public interface GameTicketRedeemer {
 
     /** Consomme le ticket : un second appel avec le même ticket renvoie vide. */
     Optional<AccountId> redeem(GameTicket ticket);

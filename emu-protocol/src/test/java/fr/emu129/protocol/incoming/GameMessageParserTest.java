@@ -107,7 +107,7 @@ class GameMessageParserTest {
         assertThat(parser.parse("hSNaN")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("hV")).isEqualTo(new GameRequest.HouseRequest.SaleClose());
         assertThat(parser.parse("hQ12")).isEqualTo(new GameRequest.HouseRequest.KickOut(12));
-        assertThat(parser.parse("hG")).isEqualTo(new ClientMessage.Unknown("hG"));
+        assertThat(parser.parse("hZ")).isEqualTo(new ClientMessage.Unknown("hZ"));
         assertThat(parser.parse("KK0|12______")).isEqualTo(new GameRequest.HouseRequest.CodeEntry("12______"));
         assertThat(parser.parse("KK1|-")).isEqualTo(new GameRequest.HouseRequest.CodeEntry(""));
         assertThat(parser.parse("KK2|1")).isInstanceOf(ClientMessage.Malformed.class);

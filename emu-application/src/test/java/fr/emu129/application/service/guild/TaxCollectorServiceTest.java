@@ -151,7 +151,8 @@ class TaxCollectorServiceTest {
             new InMemoryBankRepository(), new SplittableRandom(7));
     private final InMemoryTaxCollectorRepository repository = new InMemoryTaxCollectorRepository();
     private final TaxCollectorService collectors = new TaxCollectorService(presence, guilds, repository, maps,
-            new FixedExperience(), new TaxCollectorChests(exchange, presence, repository, templates, inventories,
+            new GuildDirectory(guilds, characters, new FixedExperience(), Guild.DEFAULT_MIN_MEMBERS),
+            new TaxCollectorChests(exchange, presence, repository, templates, inventories,
                     new SplittableRandom(8)), fights.sieges(), guildService, clock, new SplittableRandom(9));
     private final List<PlayerCharacter> players = new ArrayList<>();
     private final List<RecordingConnection> connections = new ArrayList<>();

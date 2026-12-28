@@ -15,7 +15,18 @@ final class HouseMessageParser {
             case 'S' -> number(raw, body, GameRequest.HouseRequest.PriceChange::new);
             case 'V' -> new GameRequest.HouseRequest.SaleClose();
             case 'Q' -> number(raw, body, GameRequest.HouseRequest.KickOut::new);
+            case 'G' -> parseSharing(raw, body);
             default -> new ClientMessage.Unknown(raw);
+        };
+    }
+
+    private static ClientMessage parseSharing(String raw, String body) {
+        return switch (body) {
+            case "" -> new GameRequest.HouseRequest.ShareQuery();
+            case "+" -> new GameRequest.HouseRequest.Sharing(true);
+            case "-" -> new GameRequest.HouseRequest.Sharing(false);
+            default -> Numbers.parseInt(body).<ClientMessage>map(GameRequest.HouseRequest.ShareRights::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "expected a sum of rights"));
         };
     }
 

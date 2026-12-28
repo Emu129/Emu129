@@ -31,12 +31,14 @@ import fr.emu129.application.port.in.game.RollDiceUseCase;
 import fr.emu129.application.port.in.game.SpeakUseCase;
 import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase;
+import fr.emu129.application.port.in.house.GuildHouseUseCase;
 import fr.emu129.application.port.in.house.HouseUseCase;
 import fr.emu129.application.port.in.item.DropItemsUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
 import fr.emu129.application.port.in.item.ManageItemShortcutsUseCase;
 import fr.emu129.application.port.in.item.ManageLivingItemsUseCase;
+import fr.emu129.application.port.in.mount.GuildParkUseCase;
 import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
@@ -87,7 +89,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            AchievementsUseCase achievements, MountBagUseCase mountBags,
                            WatchFightUseCase watchFights, ReadDocumentUseCase documents, GuildUseCase guilds,
                            TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings, HouseUseCase houses,
-                           MarriageUseCase marriages) {
+                           MarriageUseCase marriages, GuildParkUseCase guildParks,
+                           GuildHouseUseCase guildHouses) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -136,5 +139,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(taxCollectors, "taxCollectors");
         Objects.requireNonNull(houses, "houses");
         Objects.requireNonNull(marriages, "marriages");
+        Objects.requireNonNull(guildParks, "guildParks");
+        Objects.requireNonNull(guildHouses, "guildHouses");
     }
 }

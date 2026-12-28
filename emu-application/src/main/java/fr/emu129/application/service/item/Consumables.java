@@ -11,6 +11,7 @@ import java.util.random.RandomGenerator;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.GuildEvent;
 import fr.emu129.application.port.out.HouseEvent;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.OnlinePlayer;
@@ -113,7 +114,7 @@ public final class Consumables {
     public enum Outcome {
         /** Utilisé : il faut en retirer un exemplaire. */
         USED,
-        /** Lu : l'objet reste dans le sac. */
+        /** Lu, ou n'a fait qu'ouvrir une fenêtre : l'objet reste dans le sac. */
         READ,
         /** Rien ne changerait : l'objet reste dans le sac. */
         USELESS,
@@ -146,7 +147,7 @@ public final class Consumables {
             return Outcome.USELESS;
         }
         boolean reading = useful.stream().anyMatch(action -> action instanceof UseAction.ReadDocument
-                || action instanceof UseAction.CallMount);
+                || action instanceof UseAction.OpenGuildEstates || action instanceof UseAction.CallMount);
         if (!reading) {
             consume.run();
         }
@@ -197,6 +198,7 @@ public final class Consumables {
             case UseAction.Divorce divorce -> usefulIf(married.test(character.id()));
             case UseAction.SpiritAction spirit -> usefulIf(!spirits.beneficiaries(user, player, spirit).isEmpty());
             case UseAction.ReadDocument reading -> Verdict.USEFUL;
+            case UseAction.OpenGuildEstates opening -> Verdict.USEFUL;
         };
     }
 
@@ -297,6 +299,9 @@ public final class Consumables {
             case UseAction.GiveOneOf surprise -> gifts.giveItem(id, surprise.draw(random), 1, false);
             case UseAction.GiveItem gift -> gifts.giveItem(id, gift.templateId(), gift.quantity(), false);
             case UseAction.ReadDocument reading -> notify(id, new GameNotification.DocumentOpened(reading.document()));
+            // Sans guilde, le client répond lui-même qu'il en faut une.
+            case UseAction.OpenGuildEstates opening ->
+                    notify(id, new GameNotification.GuildChanged(new GuildEvent.EstatesOpened(opening.estate())));
             case UseAction.LaunchFirework firework -> tellMap(player,
                     new GameNotification.FireworkLaunched(id, cell.orElseThrow(), firework.gfx(), firework.size()));
         }

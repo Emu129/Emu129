@@ -18,6 +18,7 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryAuctionRepository;
 import fr.emu129.application.fake.InMemoryBankRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryGuildRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryLaidObjectRepository;
@@ -25,6 +26,7 @@ import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMountBagRepository;
 import fr.emu129.application.fake.InMemoryMountCatalog;
 import fr.emu129.application.fake.InMemoryMountRepository;
+import fr.emu129.application.fake.InMemoryOwnedParks;
 import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
@@ -37,6 +39,7 @@ import fr.emu129.application.port.out.MountMessage;
 import fr.emu129.application.port.out.MountNotice;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.achievement.Deed;
@@ -103,6 +106,8 @@ class PaddocksTest {
             .with(WILD).with(new MountPark(PARK_MAP, 605, 2, SPAWN, Map.of(FIXTURE_CELL, SLAPPER)));
     private final Inventories inventories = new Inventories(items, characters, presence, new FixedExperience(),
             new Lives(characters, presence, clock), mountRepository);
+    private final ParkAccess access = new ParkAccess(new InMemoryOwnedParks(),
+            new GuildDirectory(new InMemoryGuildRepository(), characters, new FixedExperience(), 1));
     private final MountService mounts = service();
     private final RecordingConnection breederConnection = new RecordingConnection();
     private final RecordingConnection visitorConnection = new RecordingConnection();
@@ -129,7 +134,7 @@ class PaddocksTest {
                 new InMemoryItemTemplates().save(CERTIFICATE, STROKER_ITEM, DISMANTLER, FISH, BREAD), inventories,
                 new InMemoryBankRepository(), new InMemoryAuctionRepository(), new InMemoryMountBagRepository(),
                 new SplittableRandom(3), new Paddocks(presence, maps, characters, mountRepository, catalog,
-                laidObjects, new SplittableRandom(4), clock), clock);
+                laidObjects, new SplittableRandom(4), clock), access, clock);
     }
 
     private static ItemTemplate template(int id, int type, List<ItemEffect> effects) {
@@ -209,6 +214,11 @@ class PaddocksTest {
                 .isEqualTo(MoveResult.MOVED);
         assertThat(visitorConnection.received()).containsExactly(notice(new MountNotice.ParkedMountGone(mount.id())));
         assertThat(mounts.lookAtPark(visitor.id()).mounts()).isEmpty();
+    }
+
+    @Test
+    void whoeverStandsOnItsGroundIsInsideThePaddock() {
+        assertThat(mounts.standsInPark(breeder.id())).isTrue();
     }
 
     @Test

@@ -223,7 +223,7 @@ public final class GuildAdministration implements AdministerGuildsUseCase {
             if (others.isEmpty()) {
                 service.end(id.get());
             } else {
-                guilds.removeMember(characterId);
+                service.withdraw(id.get(), characterId);
             }
             sendAway(characterId);
             if (!others.isEmpty()) {

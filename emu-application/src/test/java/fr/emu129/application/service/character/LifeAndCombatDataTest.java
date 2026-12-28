@@ -214,7 +214,7 @@ class LifeAndCombatDataTest {
 
     private SelectCharacterService selectWithRest(boolean comfortable) {
         return new SelectCharacterService(characters, inventoryRepository, inventories, events, spellbooks,
-                Optional.empty(), clock, mapId -> comfortable);
+                Optional.empty(), clock, character -> comfortable);
     }
 
     @Test

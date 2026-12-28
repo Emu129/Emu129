@@ -1,5 +1,6 @@
 package fr.emu129.infrastructure.persistence;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -28,5 +29,12 @@ public final class JdbcInteractiveObjectRepository implements InteractiveObjectR
         return jdbc.query("SELECT id, type_id, job_id FROM skills WHERE id = ?",
                 (row, rowNumber) -> new Skill(row.getInt("id"), row.getInt("type_id"), row.getInt("job_id")),
                 skillId).stream().findFirst();
+    }
+
+    @Override
+    public List<Skill> findSkillsOn(int objectTypeId) {
+        return jdbc.query("SELECT id, type_id, job_id FROM skills WHERE type_id = ? ORDER BY id",
+                (row, rowNumber) -> new Skill(row.getInt("id"), row.getInt("type_id"), row.getInt("job_id")),
+                objectTypeId);
     }
 }

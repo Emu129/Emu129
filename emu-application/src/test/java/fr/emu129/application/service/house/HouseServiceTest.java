@@ -16,6 +16,7 @@ import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.InMemoryAccountRepository;
 import fr.emu129.application.fake.InMemoryBankRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
+import fr.emu129.application.fake.InMemoryGuildRepository;
 import fr.emu129.application.fake.InMemoryHouseChests;
 import fr.emu129.application.fake.InMemoryHouses;
 import fr.emu129.application.fake.InMemoryInteractiveObjects;
@@ -40,6 +41,7 @@ import fr.emu129.application.service.exchange.HouseChests;
 import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.guild.GuildDirectory;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.world.Scenery;
 import fr.emu129.domain.account.AccountDraft;
@@ -134,7 +136,8 @@ class HouseServiceTest {
             objects.skill(new Skill(skill, 85, Skill.BASIC_JOB_ID));
         }
         return new HouseService(presence, accounts, houses, owned, chests,
-                new HouseChests(exchanges, chests, inventories), new Scenery(maps, objects), teleport);
+                new HouseChests(exchanges, chests, inventories), new Scenery(maps, objects), teleport,
+                new GuildDirectory(new InMemoryGuildRepository(), characters, new FixedExperience(), 1));
     }
 
     @BeforeEach
@@ -219,14 +222,14 @@ class HouseServiceTest {
     @Test
     void signsTellWhoOwnsTheHousesOfTheStreet() {
         assertThat(service.signsAround(visitor.id())).containsExactly(
-                new HouseEvent.SignShown(HOUSE, Optional.empty(), true),
-                new HouseEvent.SignShown(OTHER_HOUSE, Optional.empty(), true),
-                new HouseEvent.SignShown(PUBLIC_HOUSE, Optional.empty(), false));
+                new HouseEvent.SignShown(HOUSE, Optional.empty(), true, Optional.empty()),
+                new HouseEvent.SignShown(OTHER_HOUSE, Optional.empty(), true, Optional.empty()),
+                new HouseEvent.SignShown(PUBLIC_HOUSE, Optional.empty(), false, Optional.empty()));
 
         buy(owner, DOOR, PRICE);
 
         assertThat(service.signsAround(visitor.id()))
-                .contains(new HouseEvent.SignShown(HOUSE, Optional.of("Proprio-compte"), false));
+                .contains(new HouseEvent.SignShown(HOUSE, Optional.of("Proprio-compte"), false, Optional.empty()));
     }
 
     @Test
@@ -236,7 +239,7 @@ class HouseServiceTest {
 
         service.buy(owner.id(), PRICE);
 
-        HouseEvent sign = new HouseEvent.SignShown(HOUSE, Optional.of("Proprio-compte"), false);
+        HouseEvent sign = new HouseEvent.SignShown(HOUSE, Optional.of("Proprio-compte"), false, Optional.empty());
         assertThat(newsOf(owner)).containsExactly(new HouseEvent.SaleWindowClosed(),
                 new HouseEvent.HouseBought(HOUSE, PRICE), new HouseEvent.HouseOwned(HOUSE, false, false), sign);
         assertThat(newsOf(visitor)).as("the neighbours read the new sign").containsExactly(sign);
@@ -282,9 +285,9 @@ class HouseServiceTest {
         putOnSale(owner, 250_000);
         assertThat(newsOf(owner)).containsExactly(new HouseEvent.SaleWindowOpened(HOUSE, 0),
                 new HouseEvent.SaleWindowClosed(), new HouseEvent.PriceSet(HOUSE, 250_000),
-                new HouseEvent.SignShown(HOUSE, Optional.of("Proprio-compte"), true));
+                new HouseEvent.SignShown(HOUSE, Optional.of("Proprio-compte"), true, Optional.empty()));
         assertThat(newsOf(visitor))
-                .containsExactly(new HouseEvent.SignShown(HOUSE, Optional.of("Proprio-compte"), true));
+                .containsExactly(new HouseEvent.SignShown(HOUSE, Optional.of("Proprio-compte"), true, Optional.empty()));
 
         service.use(visitor.id(), DOOR, HouseService.BUY);
         assertThat(newsOf(visitor)).containsExactly(new HouseEvent.SaleWindowOpened(HOUSE, 250_000));
@@ -299,7 +302,7 @@ class HouseServiceTest {
         service.use(owner.id(), DOOR, HouseService.CHANGE_PRICE);
         service.setPrice(owner.id(), 0);
         assertThat(newsOf(owner)).contains(new HouseEvent.PriceSet(HOUSE, 0),
-                new HouseEvent.SignShown(HOUSE, Optional.of("Proprio-compte"), false));
+                new HouseEvent.SignShown(HOUSE, Optional.of("Proprio-compte"), false, Optional.empty()));
         service.use(visitor.id(), DOOR, HouseService.BUY);
         assertThat(newsOf(visitor)).noneMatch(HouseEvent.SaleWindowOpened.class::isInstance);
     }

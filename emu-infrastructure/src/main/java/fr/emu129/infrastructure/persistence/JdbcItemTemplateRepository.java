@@ -23,6 +23,7 @@ import org.springframework.jdbc.core.RowCallbackHandler;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.guild.GuildEstate;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSet;
@@ -180,6 +181,8 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 case "FORGET_JOB" -> new UseAction.ForgetJob(first);
                 case "CHANGE_LOOK" -> new UseAction.ChangeLook(first);
                 case "RETURN_HOME" -> new UseAction.ReturnHome();
+                case "OPEN_GUILD_HOUSES" -> new UseAction.OpenGuildEstates(GuildEstate.HOUSES);
+                case "OPEN_GUILD_PARKS" -> new UseAction.OpenGuildEstates(GuildEstate.MOUNT_PARKS);
                 case "GIVE_ITEM" -> new UseAction.GiveItem(first, second);
                 case "GAIN_JOB_EXPERIENCE" -> new UseAction.GainJobExperience(first, second);
                 case "ENHANCE_PET" -> new UseAction.EnhancePet(first);

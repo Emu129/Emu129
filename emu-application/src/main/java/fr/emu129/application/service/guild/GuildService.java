@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
 import java.util.function.UnaryOperator;
@@ -65,6 +66,8 @@ public final class GuildService implements GuildUseCase, GuildExperience {
     private final Map<CharacterId, Boolean> founders = new HashMap<>();
     /** Prévenus juste avant qu'une guilde disparaisse. */
     private final List<Consumer<Guild>> disbandListeners = new CopyOnWriteArrayList<>();
+    /** Prévenus quand un membre a quitté une guilde qui continue sans lui. */
+    private final List<BiConsumer<GuildId, CharacterId>> departureListeners = new CopyOnWriteArrayList<>();
     /** Invité → celui qui l'invite. */
     private final Map<CharacterId, CharacterId> invitations = new HashMap<>();
 
@@ -108,6 +111,11 @@ public final class GuildService implements GuildUseCase, GuildExperience {
     /** Appelle listener juste avant qu'une guilde disparaisse, avec son dernier membre ou dissoute. */
     public void onDisbanded(Consumer<Guild> listener) {
         disbandListeners.add(Objects.requireNonNull(listener, "listener"));
+    }
+
+    /** Appelle listener quand un membre a quitté sa guilde, de lui-même ou non ; pas quand elle disparaît. */
+    public void onDeparture(BiConsumer<GuildId, CharacterId> listener) {
+        departureListeners.add(Objects.requireNonNull(listener, "listener"));
     }
 
     // ------------------------------------------------------------------ création
@@ -393,10 +401,16 @@ public final class GuildService implements GuildUseCase, GuildExperience {
         if (found.members().size() == 1) {
             end(found.id());
         } else {
-            guilds.removeMember(leaving);
+            withdraw(found.id(), leaving);
         }
         roster.show(leaving, Optional.empty());
         roster.tellGuild(found.id(), new GuildEvent.MemberGone(leaving.value()));
+    }
+
+    /** Ce membre quitte la guilde, qui continue sans lui. */
+    synchronized void withdraw(GuildId id, CharacterId leaving) {
+        guilds.removeMember(leaving);
+        departureListeners.forEach(listener -> listener.accept(id, leaving));
     }
 
     /** La guilde disparaît, avec tout ce qui est à elle. */

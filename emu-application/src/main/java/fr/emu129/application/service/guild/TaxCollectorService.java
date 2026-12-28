@@ -17,7 +17,6 @@ import fr.emu129.application.port.in.guild.TaxCollectorCount;
 import fr.emu129.application.port.in.guild.TaxCollectorGoods;
 import fr.emu129.application.port.in.guild.TaxCollectorSheet;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase;
-import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GuildEvent;
 import fr.emu129.application.port.out.GuildRepository;
@@ -26,6 +25,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.TaxCollectorRepository;
 import fr.emu129.application.service.exchange.TaxCollectorChests;
+import fr.emu129.application.service.guild.GuildDirectory.Membership;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.PlayerCharacter;
@@ -37,7 +37,6 @@ import fr.emu129.domain.fight.FighterStats;
 import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.guild.GuildCharacteristic;
 import fr.emu129.domain.guild.GuildId;
-import fr.emu129.domain.guild.GuildLevels;
 import fr.emu129.domain.guild.GuildMember;
 import fr.emu129.domain.guild.GuildRight;
 import fr.emu129.domain.guild.TaxCollector;
@@ -57,7 +56,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
     private final GuildRepository guilds;
     private final TaxCollectorRepository collectors;
     private final MapRepository maps;
-    private final ExperienceRepository experience;
+    private final GuildDirectory directory;
     private final TaxCollectorChests chests;
     private final TaxCollectorBattles battles;
     private final GuildService guildService;
@@ -67,14 +66,14 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
     private final Set<CharacterId> watchers = ConcurrentHashMap.newKeySet();
 
     public TaxCollectorService(PresenceRegistry presence, GuildRepository guilds, TaxCollectorRepository collectors,
-                               MapRepository maps, ExperienceRepository experience, TaxCollectorChests chests,
+                               MapRepository maps, GuildDirectory directory, TaxCollectorChests chests,
                                TaxCollectorBattles battles, GuildService guildService, Clock clock,
                                RandomGenerator random) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.guilds = Objects.requireNonNull(guilds, "guilds");
         this.collectors = Objects.requireNonNull(collectors, "collectors");
         this.maps = Objects.requireNonNull(maps, "maps");
-        this.experience = Objects.requireNonNull(experience, "experience");
+        this.directory = Objects.requireNonNull(directory, "directory");
         this.chests = Objects.requireNonNull(chests, "chests");
         this.battles = Objects.requireNonNull(battles, "battles");
         this.guildService = Objects.requireNonNull(guildService, "guildService");
@@ -82,24 +81,9 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
         this.random = Objects.requireNonNull(random, "random");
     }
 
-    /** Un joueur, sa guilde et ce qu'il y est. */
-    private record Membership(Guild guild, GuildMember member, int level, boolean valid) {
-    }
-
-    private Optional<Membership> membershipOf(CharacterId characterId) {
-        return guilds.guildOf(characterId).flatMap(guilds::find).flatMap(guild -> {
-            List<GuildMember> members = guilds.members(guild.id());
-            return members.stream().filter(member -> member.id().equals(characterId)).findFirst()
-                    .map(member -> new Membership(guild, member, levelOf(guild), guildService.isValid(guild, members.size())));
-        });
-    }
-
-    private int levelOf(Guild guild) {
-        return new GuildLevels(experience.load()).levelFor(guild.experience());
-    }
-
     private Optional<TaxCollectorProfile> profileOf(TaxCollector collector) {
-        return guilds.find(collector.guildId()).map(guild -> new TaxCollectorProfile(collector, guild, levelOf(guild)));
+        return guilds.find(collector.guildId()).map(guild -> new TaxCollectorProfile(collector, guild,
+                directory.levelOf(guild)));
     }
 
     // ------------------------------------------------------------------ poser et retirer
@@ -108,7 +92,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
     public Hiring hire(CharacterId characterId) {
         Optional<OnlinePlayer> player = presence.find(characterId)
                 .filter(found -> !found.fighting() && found.movement().isEmpty() && !chests.isBusy(characterId));
-        Optional<Membership> author = membershipOf(characterId);
+        Optional<Membership> author = directory.membershipOf(characterId);
         if (player.isEmpty() || author.isEmpty()) {
             return new Hiring(Hiring.Outcome.NOT_ALLOWED, 0);
         }
@@ -181,7 +165,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
         if (player.isEmpty() || collector.isEmpty()) {
             return Removal.BUSY;
         }
-        Optional<Membership> author = membershipOf(characterId)
+        Optional<Membership> author = directory.membershipOf(characterId)
                 .filter(found -> found.guild().id().equals(collector.get().guildId()));
         if (author.isEmpty()) {
             return Removal.NOT_YOURS;
@@ -213,7 +197,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
 
     /** La guilde disparaît, ses percepteurs aussi. */
     public void dismissAll(Guild guild) {
-        int level = levelOf(guild);
+        int level = directory.levelOf(guild);
         collectors.ofGuild(guild.id()).forEach(collector -> {
             collectors.remove(collector.id());
             if (!chests.isSealed(collector.id())) {
@@ -226,7 +210,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
 
     @Override
     public Optional<Roster> watch(CharacterId characterId) {
-        Optional<Membership> member = membershipOf(characterId).filter(Membership::valid);
+        Optional<Membership> member = directory.membershipOf(characterId).filter(Membership::valid);
         member.ifPresent(found -> watchers.add(characterId));
         return member.map(found -> {
             List<TaxCollector> hired = collectors.ofGuild(found.guild().id());
@@ -241,7 +225,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
 
     private TaxCollectorCount countOf(Guild guild, int hired) {
         return new TaxCollectorCount(hired, guild.boosts().valueOf(GuildCharacteristic.TAX_COLLECTORS),
-                Guild.hireCostAt(levelOf(guild)));
+                Guild.hireCostAt(directory.levelOf(guild)));
     }
 
     private Optional<TaxCollectorCount> countOf(GuildId id) {
@@ -301,7 +285,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
     @Override
     public Optional<TaxCollectorGoods> collect(CharacterId characterId, long actorId) {
         return collectorNear(characterId, actorId)
-                .filter(collector -> membershipOf(characterId)
+                .filter(collector -> directory.membershipOf(characterId)
                         .filter(member -> member.guild().id().equals(collector.guildId())
                                 && collector.canBeCollectedBy(member.member())).isPresent())
                 .flatMap(collector -> chests.open(characterId, collector.id()));
@@ -368,7 +352,7 @@ public final class TaxCollectorService implements TaxCollectorUseCase, TaxCollec
         Optional<OnlinePlayer> player = presence.find(characterId);
         Optional<TaxCollector> collector = collectorId <= 0 ? Optional.empty()
                 : collectors.find(new TaxCollectorId(collectorId));
-        Optional<GuildMember> member = membershipOf(characterId)
+        Optional<GuildMember> member = directory.membershipOf(characterId)
                 .filter(found -> collector.filter(wanted -> wanted.guildId().equals(found.guild().id())).isPresent())
                 .map(Membership::member);
         if (player.isEmpty() || member.isEmpty()) {

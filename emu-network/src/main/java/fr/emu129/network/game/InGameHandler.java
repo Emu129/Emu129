@@ -154,7 +154,8 @@ final class InGameHandler {
         this.account = Objects.requireNonNull(account, "account");
         this.selected = Objects.requireNonNull(selected, "selected");
         this.character = selected.character();
-        this.mounts = new MountHandler(sink, useCases.mounts(), useCases.mountBags(), character.id());
+        this.mounts = new MountHandler(sink, useCases.mounts(), useCases.mountBags(), useCases.guildParks(),
+                character.id());
         this.fightWatching = new FightWatchingHandler(useCases.watchFights(), character.id(), sink);
         this.equipmentSets = new EquipmentSetHandler(sink, useCases.equipmentSets(), character.id());
         this.itemShortcuts = new ItemShortcutHandler(sink, useCases.itemShortcuts(), character.id());
@@ -166,8 +167,9 @@ final class InGameHandler {
         this.achievements = new AchievementHandler(sink, useCases.achievements(), character.id());
         this.taxCollectors = new TaxCollectorHandler(sink, useCases.taxCollectors(), character.id());
         this.spouses = new SpouseHandler(sink, useCases.marriages(), character.id());
-        this.houses = new HouseHandler(sink, useCases.houses(), character);
-        this.guilds = new GuildHandler(sink, useCases.guilds(), taxCollectors, character.id());
+        this.houses = new HouseHandler(sink, useCases.houses(), useCases.guildHouses(), character);
+        this.guilds = new GuildHandler(sink, useCases.guilds(), taxCollectors, useCases.guildParks(),
+                useCases.guildHouses(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -516,6 +518,11 @@ final class InGameHandler {
                     houses.handle(house);
                 }
             }
+            case GameRequest.GuildTravelRequest travel -> {
+                if (inGame) {
+                    guilds.handle(travel);
+                }
+            }
             case GameRequest.GuildRequest guild -> guilds.handle(guild);
             case GameRequest.ExchangeKamas kamas -> {
                 // Prendre des kamas à un percepteur s'écrit comme en prendre au coffre : un montant négatif.
@@ -764,6 +771,7 @@ final class InGameHandler {
             attempt("exchange", () -> useCases.exchange().leave(character.id()));
             attempt("public workshop", () -> jointCrafts.setPublic(false));
             attempt("mount park", mounts::leavePark);
+            attempt("mount park sale", () -> useCases.guildParks().leaveGame(character.id()));
             attempt("dialog", () -> useCases.talkToNpc().leaveDialog(character.id()));
             attempt("guild", () -> useCases.guilds().leaveGame(character.id()));
             attempt("party", () -> useCases.party().leave(character.id()));
@@ -819,6 +827,7 @@ final class InGameHandler {
                 useCases.manageInventory().welcomeByPets(character.id());
                 auctions.tellNotices();
                 useCases.houses().welcome(character.id());
+                useCases.guildParks().welcome(character.id());
                 useCases.merchants().collectEarnings(character.id());
             }
             case EnterGameResult.MapNotFound missing -> {
@@ -1022,6 +1031,8 @@ final class InGameHandler {
                     menu.currentMapId(), menu.destinationMapIds(), menu.cost())));
         } else if (interaction.skillId() == OPEN_MOUNT_PARK_SKILL) {
             mounts.openPark();
+        } else if (useCases.guildParks().handles(interaction.skillId())) {
+            useCases.guildParks().use(character.id(), interaction.skillId());
         } else if (interaction.skillId() == SAVE_AT_ZAAP_SKILL) {
             saveAtZaap();
         } else if (useCases.houses().handles(interaction.skillId())) {

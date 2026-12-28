@@ -1,7 +1,6 @@
 package fr.emu129.infrastructure.persistence;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,11 +46,6 @@ public final class JdbcMountCatalog implements MountCatalog {
     @Override
     public Optional<MountPark> findPark(int mapId) {
         return Optional.ofNullable(catalog().parks().get(mapId));
-    }
-
-    @Override
-    public Collection<MountPark> parks() {
-        return catalog().parks().values();
     }
 
     @Override
@@ -108,10 +102,10 @@ public final class JdbcMountCatalog implements MountCatalog {
                     .put(row.getInt("cell_id"), breedingItems.get(row.getInt("template_id")));
         });
         Map<Integer, MountPark> parks = new HashMap<>();
-        jdbc.query("SELECT map_id, cell_id, size, spawn_cell_id FROM mount_parks", row -> {
+        jdbc.query("SELECT map_id, cell_id, size, spawn_cell_id, price FROM mount_parks", row -> {
             int mapId = row.getInt("map_id");
             parks.put(mapId, new MountPark(mapId, row.getInt("cell_id"), row.getInt("size"),
-                    row.getInt("spawn_cell_id"), fixtures.getOrDefault(mapId, Map.of())));
+                    row.getInt("spawn_cell_id"), row.getLong("price"), fixtures.getOrDefault(mapId, Map.of())));
         });
         List<MountCrossings.Crossing> crossings = jdbc.query(
                 "SELECT first_model_id, second_model_id, child_model_id FROM mount_crossings",

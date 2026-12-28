@@ -22,6 +22,11 @@ public interface ContactRepository {
     /** @return faux si le compte n'est pas dans la liste */
     boolean changeNote(AccountId owner, AccountId contact, ContactKind kind, ContactNote note);
 
+    /** Ce joueur veut-il être prévenu quand un ami se connecte ? Oui tant qu'il ne l'a pas refusé. */
+    boolean wantsFriendAlerts(AccountId owner);
+
+    void changeFriendAlerts(AccountId owner, boolean wanted);
+
     /** @return faux si le compte n'était pas dans la liste */
     boolean remove(AccountId owner, AccountId contact, ContactKind kind);
 }

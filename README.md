@@ -382,6 +382,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du prisme cinq minutes. Ailes déployées, les
   zones de son camp donnent un bonus d'expérience, de butin et de récolte selon le grade, celles de l'ennemi un malus. Les
   prismes de son camp mènent les uns aux autres contre des kamas.
+- **Potions des ordres** (V128) : camouflage total (jusqu'au premier combat) ou immobile (jusqu'au premier pas), allure de
+  poubelle, tonneau, tombe, rocher, tabouret, souche ou plante, remouflage qui révèle toute la carte. Les potions d'agression
+  font attaquer d'office l'ennemi qui passe à 2 à 6 cases selon leur rang (portée déduite, dans `item_use_actions`). Toutes
+  les transformations, sauf `MORPH`, cessent au premier combat. Les dessins 9900 à 9907 sont dans notre client.
 - **Traques** : la fenêtre d'alignement (« Lancer une traque ») ou un membre de la famille Sacre (Thomas à Bonta, Emma à
   Brâkmar) donne à un citoyen de niveau 50, ailes déployées, une cible de l'autre cité en jeu, ailes déployées, à vingt
   niveaux au plus. La cible trouvée est réservée une minute (« accepter » dans le tchat) ; sans cible, la recherche continue. Dix

@@ -9,6 +9,7 @@ import java.util.random.RandomGenerator;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.guild.GuildEstate;
+import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.ReadableDocument;
 
 /**
@@ -79,12 +80,35 @@ public sealed interface UseAction {
         }
     }
 
-    /** Transforme celui qui la boit, jusqu'à sa déconnexion (potion de transformation). */
+    /** Transforme celui qui la boit, jusqu'à son prochain combat ou sa déconnexion (potion de transformation). */
     record ChangeLook(int gfxId) implements UseAction {
         public ChangeLook {
             if (gfxId <= 0) {
                 throw new IllegalArgumentException("Invalid look: " + gfxId);
             }
+        }
+    }
+
+    /**
+     * Cache celui qui la boit, ou le fait passer pour un objet (potions de camouflage, de Pouflage…).
+     *
+     * @param end ce qui met fin au camouflage
+     */
+    record Camouflage(int gfxId, Appearance.End end) implements UseAction {
+        public Camouflage {
+            checkPositive(gfxId);
+            Objects.requireNonNull(end, "end");
+        }
+    }
+
+    /** Révèle les personnages camouflés de la carte (Potion de remouflage). */
+    record RevealCamouflaged() implements UseAction {
+    }
+
+    /** Fait attaquer de lui-même les ennemis qui s'approchent à moins de tant de cases (potions d'agression). */
+    record StandGuard(int distance) implements UseAction {
+        public StandGuard {
+            checkPositive(distance);
         }
     }
 

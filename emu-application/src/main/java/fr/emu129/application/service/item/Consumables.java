@@ -24,10 +24,12 @@ import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
+import fr.emu129.application.service.fight.Sentries;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.hunt.HuntScrolls;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.social.KnownEmotes;
+import fr.emu129.application.service.world.Disguises;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.MapPosition;
@@ -68,6 +70,8 @@ public final class Consumables {
     private HuntScrolls hunts = HuntScrolls.NONE;
     private BiConsumer<CharacterId, Integer> looks = (characterId, gfxId) -> { };
     private Optional<KnownEmotes> emotes = Optional.empty();
+    private Optional<Disguises> disguises = Optional.empty();
+    private Optional<Sentries> sentries = Optional.empty();
 
     public Consumables(PresenceRegistry presence, Lives lives, Energies energies, Progressions progressions,
                        Spellbooks spellbooks, Jobs jobs, Inventories inventories, Gifts gifts,
@@ -97,6 +101,16 @@ public final class Consumables {
     /** @param change donne ce dessin à ce joueur */
     public void changeLooksWith(BiConsumer<CharacterId, Integer> change) {
         this.looks = Objects.requireNonNull(change, "change");
+    }
+
+    /** @param camouflages cache les joueurs, ou les fait passer pour des objets */
+    public void camouflageWith(Disguises camouflages) {
+        this.disguises = Optional.of(camouflages);
+    }
+
+    /** @param posted les joueurs qui attaquent d'eux-mêmes l'ennemi qui s'approche */
+    public void standGuardWith(Sentries posted) {
+        this.sentries = Optional.of(posted);
     }
 
     /** @param known les attitudes, que des parchemins apprennent */
@@ -245,6 +259,12 @@ public final class Consumables {
             case UseAction.StartBoost boost -> Verdict.USEFUL;
             case UseAction.ChangeLook look -> player.appearance().morph().equals(OptionalInt.of(look.gfxId()))
                     ? Verdict.USELESS : Verdict.USEFUL;
+            case UseAction.Camouflage camouflage -> usefulIf(disguises.isPresent()
+                    && !player.appearance().morph().equals(OptionalInt.of(camouflage.gfxId())));
+            case UseAction.RevealCamouflaged reveal -> usefulIf(disguises.isPresent()
+                    && !disguises.get().camouflagedOn(player.mapId()).isEmpty());
+            case UseAction.StandGuard guard -> usefulIf(sentries.isPresent()
+                    && sentries.get().distanceOf(character.id()) < guard.distance());
             case UseAction.LaunchFirework firework -> cell.isPresent() && cell.getAsInt() >= 0 ? Verdict.USEFUL
                     : Verdict.USELESS;
             case UseAction.Ranged ranged -> ranged.max() > 0 ? Verdict.USEFUL : Verdict.USELESS;
@@ -363,6 +383,9 @@ public final class Consumables {
                 inventories.apply(id, inventory, inventory.startBoost(boost.template(), boost.effects()));
             }
             case UseAction.ChangeLook look -> looks.accept(id, look.gfxId());
+            case UseAction.Camouflage camouflage -> disguises.ifPresent(worn -> worn.camouflage(id, camouflage));
+            case UseAction.RevealCamouflaged reveal -> disguises.ifPresent(worn -> worn.revealAllOn(player.mapId()));
+            case UseAction.StandGuard guard -> sentries.ifPresent(posted -> posted.post(id, guard.distance()));
             case UseAction.ReleaseSouls released -> soulRelease.accept(player, released.souls());
             case UseAction.Disguise disguise -> looks.accept(id, lookOf(player.character(), disguise));
             case UseAction.GainJobExperience gain -> jobs.giveExperience(id, gain.jobId(), gain.points());

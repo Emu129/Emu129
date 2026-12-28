@@ -20,6 +20,8 @@ class ConquestJourneyTest extends EndToEndTest {
     /** Une carte des champs de Cania, voisins de Bonta. */
     private static final int CANIA_FIELDS = 68;
     private static final int CANIA_MAP = 2579;
+    private static final int BONTA_AREA = 7;
+    private static final int BRAKMAR_AREA = 11;
     private static final String ACTOR_TYPE = ";-10;";
 
     private static void enlist(TestPlayer player, int side) throws Exception {
@@ -50,6 +52,24 @@ class ConquestJourneyTest extends EndToEndTest {
     private int ownerInTheSave(int subArea) {
         return database("test.db").queryForObject("SELECT alignment FROM prisms WHERE sub_area_id = ?", Integer.class,
                 subArea);
+    }
+
+    /** Quartiers, égouts, fortifications, bordures et « Bonta » pour les cartes sans quartier. */
+    @Test
+    void everyDistrictOfACityHasItsSideAsSoonAsThePlayerEnters() throws Exception {
+        createAccount("citadine", 1);
+        try (FakeClient client = joinGameServer("citadine")) {
+            client.send("AS" + createCharacter(client, "Citadine|8|0|-1|-1|-1"));
+            client.send("GC1");
+            List<String> owners = List.of(readUntilPrefix(client, "al|").substring(3).split("\\|"));
+
+            assertThat(owners).containsAll(districts(BONTA_AREA, 1)).containsAll(districts(BRAKMAR_AREA, 2));
+        }
+    }
+
+    private List<String> districts(int area, int side) {
+        return database("world.db").queryForList("SELECT id || ';' || ? FROM sub_areas WHERE area_id = ?",
+                String.class, side, area);
     }
 
     @Test

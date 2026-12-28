@@ -125,6 +125,7 @@ import fr.emu129.application.service.chat.TitleChatCommand;
 import fr.emu129.application.service.encyclopedia.EncyclopediaService;
 import fr.emu129.application.service.conquest.ConquestService;
 import fr.emu129.application.service.conquest.Dominion;
+import fr.emu129.application.service.conquest.FortuneTelling;
 import fr.emu129.application.service.conquest.VillageGates;
 import fr.emu129.application.service.conquest.VillageGuards;
 import fr.emu129.application.service.exchange.AuctionService;
@@ -175,6 +176,7 @@ import fr.emu129.application.service.item.WeaponWear;
 import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.ResourceProtectors;
+import fr.emu129.application.service.job.SharedCraftPositions;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.mount.GuildParkService;
 import fr.emu129.application.service.mount.MountService;
@@ -467,9 +469,10 @@ class ApplicationConfiguration {
                                     Allegiances allegiances, FightService fights, Inventories inventories,
                                     TeleportService teleport, FightScheduler scheduler, ExchangeService exchanges,
                                     MapPopulations populations, MoveService moves, Consumables consumables,
-                                    UseInteractiveObjectService interactiveObjects) {
+                                    UseInteractiveObjectService interactiveObjects, TalkToNpcService dialogs) {
+        VillageGates gates = new VillageGates(dominion, Clock.systemUTC());
         ConquestService created = new ConquestService(presence, maps, dominion,
-                new VillageGates(dominion, Clock.systemUTC()), allegiances, fights.prismSieges(), inventories,
+                gates, allegiances, fights.prismSieges(), inventories,
                 teleport, scheduler, Clock.systemUTC(), exchanges::isExchanging);
         fights.prismSieges().reportTo(created);
         fights.onMonstersDefeated((winner, defeated) -> created.monstersDefeated(winner, defeated.keySet()));
@@ -478,6 +481,7 @@ class ApplicationConfiguration {
         moves.guardPassagesWith(created::mayPass);
         consumables.conquerWith(created);
         populations.replaceMonstersWith(created::guardOn);
+        dialogs.foretellWith(new FortuneTelling(populations, dominion, gates)::sees);
         created.onVillageTaken(new VillageGuards(populations, maps, presence, dominion)::relieve);
         return created;
     }
@@ -619,7 +623,9 @@ class ApplicationConfiguration {
                 randoms.forUser(FightService.class), mounts::shareFightExperience);
         service.captureMountsWith(mounts::capture);
         service.captureSoulsWith(souls);
-        moves.limitWith(service.aggressions()::stopNearMonsters);
+        moves.limitWith((player, layout, path) -> service.sentries().stopNearSentries(player, layout,
+                service.aggressions().stopNearMonsters(player, layout, path)));
+        moves.onStep(new Disguises(presence)::step);
         service.recognizePartiesWith((leader, newcomer) -> parties.partyOf(leader).contains(newcomer));
         return service;
     }
@@ -800,11 +806,14 @@ class ApplicationConfiguration {
                             Gifts gifts, SavePoints savePoints, HouseRepository houses,
                             OwnedHouseRepository ownedHouses, TeleportService teleport, MapRepository maps,
                             SoulArena souls, MountService mounts, MarriageService marriages, AfterlifeService afterlife,
-                            KnownEmotes emotes) {
+                            KnownEmotes emotes, FightService fights, SharedCraftPositions craftPositions) {
         Consumables created = new Consumables(presence, lives, energies, progressions, spellbooks, jobs, inventories, gifts,
                 savePoints, new Homes(houses, ownedHouses), teleport, maps, randoms.forUser(Consumables.class));
         created.releaseSoulsWith(souls::release);
         created.changeLooksWith(new Disguises(presence)::change);
+        created.camouflageWith(new Disguises(presence));
+        created.standGuardWith(fights.sentries());
+        created.shareCraftPositionsWith(craftPositions);
         created.teachEmotesWith(emotes);
         created.callMountsWith(mounts::toggleRide);
         created.divorceWith(marriages::isMarried, marriages::divorce);
@@ -893,8 +902,18 @@ class ApplicationConfiguration {
     @Bean
     JointCraftService jointCraftService(ExchangeService exchanges, PresenceRegistry presence, Inventories inventories,
                                         Jobs jobs, Workshops workshops, MapRepository maps,
-                                        InteractiveObjectRepository objects, FightScheduler scheduler) {
-        return new JointCraftService(exchanges, presence, inventories, jobs, workshops, maps, objects, scheduler);
+                                        InteractiveObjectRepository objects, FightScheduler scheduler,
+                                        SharedCraftPositions craftPositions) {
+        JointCraftService created = new JointCraftService(exchanges, presence, inventories, jobs, workshops, maps, objects,
+                scheduler);
+        created.sharePositionsWith(craftPositions);
+        return created;
+    }
+
+    /** Partagées entre les runes de métier et la liste des artisans. */
+    @Bean
+    SharedCraftPositions sharedCraftPositions() {
+        return new SharedCraftPositions();
     }
 
     @Bean

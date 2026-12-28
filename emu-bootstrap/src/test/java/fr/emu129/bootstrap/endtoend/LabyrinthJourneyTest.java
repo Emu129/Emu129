@@ -2,7 +2,6 @@ package fr.emu129.bootstrap.endtoend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -10,11 +9,8 @@ import java.util.Random;
 import java.util.TreeMap;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 
-import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.domain.world.MapLayout;
-import fr.emu129.protocol.codec.PathCodec;
 
 /** Les labyrinthes du Minotoror et du Dragon Cochon, de l'entrée à la récompense. */
 class LabyrinthJourneyTest extends QuestPlaythroughTest {
@@ -37,11 +33,6 @@ class LabyrinthJourneyTest extends QuestPlaythroughTest {
     private static final String PULL_LEVER = ";179";
     /** Combien de salles un joueur qui choisit ses portes au hasard peut traverser avant le centre. */
     private static final int MANY_ROOMS = 3_000;
-    /** Direction du client selon l'écart entre deux cellules voisines. */
-    private static final Map<Integer, Integer> DIRECTIONS = Map.of(15, 1, 14, 3, -15, 5, -14, 7);
-
-    @Autowired
-    private MapRepository maps;
 
     @Test
     void theMinotororIsReachedByTwoPlayersWithBothRelics() throws Exception {
@@ -65,10 +56,8 @@ class LabyrinthJourneyTest extends QuestPlaythroughTest {
             assertThat(readUntilPrefix(thesee.client(), "GDC443;aaG")).isNotEmpty();
             assertThat(passes(thesee, 9572, 443, 457)).as("opened by the lever").isTrue();
 
-            defeatGuardian(thesee, MOMINOTOR);
-            defeatGuardian(thesee, DEMINOBOULE);
-            assertThat(carried(thesee, MOMINOTOR_RELIC)).isEqualTo(1);
-            assertThat(carried(thesee, DEMINOBOULE_RELIC)).isEqualTo(1);
+            defeatGuardian(thesee, MOMINOTOR, MOMINOTOR_RELIC);
+            defeatGuardian(thesee, DEMINOBOULE, DEMINOBOULE_RELIC);
 
             goTo(thesee, 9576, stepBefore(441, 455));
             goTo(ariane, 9571, stepBefore(428, 442));
@@ -201,34 +190,15 @@ class LabyrinthJourneyTest extends QuestPlaythroughTest {
         }
     }
 
-    /** @return faux si le joueur ne va pas jusqu'au bout du chemin */
-    private static boolean walk(TestPlayer player, int from, int cell) throws Exception {
-        int step = Math.abs(cell - from) > 15 ? (cell - from) / 2 : cell - from;
-        String path = PathCodec.encode(List.of(new PathCodec.Segment(DIRECTIONS.get(step), cell)));
-        player.client().send("GA001" + path);
-        String reply;
-        do {
-            reply = player.client().read();
-        } while (!reply.startsWith("GA"));
-        return reply.startsWith("GA0;1;" + player.id()) && reply.endsWith(PathCodec.encodeCell(cell));
-    }
-
-    private MapLayout layoutOf(int map) {
-        return MapLayout.of(maps.findById(map).orElseThrow());
-    }
-
-    private static int neighbourOf(MapLayout layout, int cell) {
-        return DIRECTIONS.keySet().stream().map(step -> cell - step)
-                .filter(from -> layout.isWalkable(from) && layout.areNeighbours(from, cell)).findFirst().orElseThrow();
-    }
-
     /** Cherche ce gardien dans les salles qui entourent le centre et le vainc. */
-    private void defeatGuardian(TestPlayer player, int guardian) throws Exception {
+    private void defeatGuardian(TestPlayer player, int guardian, int relic) throws Exception {
         for (int room : List.of(9575, 9576, 9577, 9556, 9561, 9562, 9563)) {
             List<String> arrival = goTo(player, room, 238);
             for (String[] group : groupsIn(arrival)) {
                 if (List.of(group[4].split(",")).contains(String.valueOf(guardian))) {
-                    attack(player, room, Integer.parseInt(group[0].substring(1)));
+                    List<String> fight = attack(player, room, Integer.parseInt(group[0].substring(1)));
+                    assertThat(carried(player, relic)).as("relic of %s, seen in room %s as %s, after the fight %s",
+                            guardian, room, String.join(";", group), fight).isEqualTo(1);
                     return;
                 }
             }
@@ -240,28 +210,5 @@ class LabyrinthJourneyTest extends QuestPlaythroughTest {
         List<String[]> groups = groupsIn(arrival);
         assertThat(groups).as("monsters of room " + room).isNotEmpty();
         attack(player, room, Integer.parseInt(groups.getFirst()[0].substring(1)));
-    }
-
-    /** « +cellule;orientation;bonus;id;modèles;-3;… » */
-    private static List<String[]> groupsIn(List<String> arrival) {
-        List<String[]> groups = new ArrayList<>();
-        arrival.stream().filter(message -> message.startsWith("GM"))
-                .flatMap(message -> Arrays.stream(message.split("\\|"))).map(actor -> actor.split(";"))
-                .filter(actor -> actor.length > 5 && actor[5].equals("-3")).forEach(groups::add);
-        return groups;
-    }
-
-    private void attack(TestPlayer player, int room, int cell) throws Exception {
-        int start = neighbourOf(layoutOf(room), cell);
-        goTo(player, room, start);
-        assertThat(walk(player, start, cell)).as("step to the monsters of room " + room).isTrue();
-        player.client().send("GKK0");
-        readUntilPrefix(player.client(), "GJK");
-        win(player);
-    }
-
-    /** Gagne dès la phase de placement : aucun monstre n'a le temps de jouer. */
-    private static void win(TestPlayer player) throws Exception {
-        player.command("WIN");
     }
 }

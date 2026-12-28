@@ -3,7 +3,6 @@ type;70;Ingrédient de fabrication, le client ne propose pas de l'utiliser
 type;77;Se rend au gardien du chanil
 type;85;Relâche ses monstres selon ses propres âmes ; une pierre sans âme est vide
 type;86;Potion du percepteur, traitée avec les guildes
-type;88;Aucune source ne dit ce que voyait le client de l'artisan ; le livre des artisans donne déjà leur position
 type;93;Se pose dans un enclos
 type;97;Se rend à l'enclos
 type;115;Se glisse sur une arme de Shushu
@@ -18,7 +17,6 @@ item;1451;Le sort à oublier n'existe pas en 1.29
 item;1573;Le client ne propose pas de l'utiliser
 item;1677;Ingrédient de fabrication, le client ne propose pas de l'utiliser
 item;2034;Le client ne propose pas de l'utiliser
-item;2064;Aucune source ne dit comment le client cache un joueur hors combat
 item;2151;Le client ne propose pas de l'utiliser
 item;2159;Effet noté « en attente » par Ankama, jamais distribué
 item;2160;Effet noté « en attente » par Ankama, jamais distribué
@@ -87,30 +85,14 @@ item;8980;Cadeau d'événement jamais distribué, contenu inconnu
 item;8981;Cadeau d'événement jamais distribué, contenu inconnu
 item;8982;Cadeau d'événement jamais distribué, contenu inconnu
 item;9037;Le client ne propose pas de l'utiliser
-item;9038;Ni la portée ni la durée de la rage ne sont dans les données
-item;9040;Ni la portée ni la durée de la rage ne sont dans les données
-item;9041;Ni la portée ni la durée de la rage ne sont dans les données
-item;9042;Ni la portée ni la durée de la rage ne sont dans les données
-item;9043;Ni la portée ni la durée de la rage ne sont dans les données
 item;9118;Cadeau du serveur Shika, contenu inconnu
 item;9119;Cadeau du serveur Shika, contenu inconnu
 item;9523;Rang de mercenaire donné par les maîtres du clan, jamais distribué
 item;9525;Cadeau d'événement jamais distribué, contenu inconnu
-item;9558;Personne ne peut être invisible hors combat
-item;9869;Aucune source ne dit comment le client cache un joueur hors combat
-item;9870;Dessin de l'objet (poubelle, tonneau…) absent des données
-item;9882;Dessin de l'objet (poubelle, tonneau…) absent des données
-item;9883;Dessin de l'objet (poubelle, tonneau…) absent des données
-item;9884;Dessin de l'objet (poubelle, tonneau…) absent des données
-item;9885;Dessin de l'objet (poubelle, tonneau…) absent des données
-item;9886;Dessin de l'objet (poubelle, tonneau…) absent des données
-item;9887;Dessin de l'objet (poubelle, tonneau…) absent des données
-item;9888;Aucune source ne dit comment le client cache un joueur hors combat
 item;9903;Traité avec les guildes
 item;9964;Cadeau d'événement jamais distribué
 item;9968;Aucun effet dans les données
 item;9979;Le client ne propose pas de l'utiliser
 item;9995;Ne sert qu'une fois un nom inscrit : le parchemin vierge le donne
-item;10044;Dessin de Mylaise absent des données
 item;10085;Ne sert qu'une fois un nom inscrit : le contrat de traque le donne
 item;10659;Éclot au bout de 600 heures dans les données, sans dire en quoi ; jamais distribué

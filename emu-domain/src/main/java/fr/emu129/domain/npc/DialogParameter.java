@@ -10,5 +10,8 @@ public enum DialogParameter {
     BANK_COST,
 
     /** Kamas que contient la cagnotte mise en jeu par l'une des réponses. */
-    JACKPOT
+    JACKPOT,
+
+    /** Minutes avant le retour du Dark Vlad. */
+    DARK_VLAD_RETURN
 }

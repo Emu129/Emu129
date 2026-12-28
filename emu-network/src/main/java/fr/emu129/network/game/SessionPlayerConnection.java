@@ -32,6 +32,7 @@ import fr.emu129.protocol.outgoing.ActorView;
 import fr.emu129.protocol.outgoing.AuctionResponse;
 import fr.emu129.protocol.outgoing.ChatResponse;
 import fr.emu129.protocol.outgoing.InGameResponse;
+import fr.emu129.protocol.outgoing.Tip;
 
 /** Envoie au client d'un joueur ce qui se passe autour de lui. */
 final class SessionPlayerConnection implements PlayerConnection {
@@ -222,8 +223,10 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new ChatResponse.InfoMessage(LIFE_RESTORED, String.valueOf(restored.points())));
             case GameNotification.EnergyRestored restored ->
                     sink.send(new ChatResponse.InfoMessage(ENERGY_RESTORED, String.valueOf(restored.points())));
-            case GameNotification.EnergyLost lost ->
-                    sink.send(new ChatResponse.InfoMessage(ENERGY_LOST, String.valueOf(lost.points())));
+            case GameNotification.EnergyLost lost -> {
+                sink.send(new ChatResponse.InfoMessage(ENERGY_LOST, String.valueOf(lost.points())));
+                sink.send(new InGameResponse.TipShown(Tip.FIGHT_LOST));
+            }
             case GameNotification.EnergyLow low ->
                     sink.send(new ChatResponse.ServerDialog(ENERGY_LOW_MESSAGE, String.valueOf(low.points())));
             case GameNotification.SpecializationChanged changed ->
@@ -253,8 +256,10 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.JobsShown shown -> InGameMapper.toJobBook(shown.jobs()).forEach(sink::send);
             case GameNotification.JobExperienceChanged changed ->
                     sink.send(InGameMapper.toJobExperience(changed.jobs()));
-            case GameNotification.JobLearned learned ->
-                    sink.send(new ChatResponse.InfoMessage(JOB_LEARNED, String.valueOf(learned.jobId())));
+            case GameNotification.JobLearned learned -> {
+                sink.send(new ChatResponse.InfoMessage(JOB_LEARNED, String.valueOf(learned.jobId())));
+                sink.send(new InGameResponse.TipShown(Tip.RESOURCE_GATHERING));
+            }
             case GameNotification.JobLearningRefused refused -> sink.send(switch (refused.refusal()) {
                 case ALREADY_KNOWN -> new ChatResponse.InfoMessage(JOB_ALREADY_KNOWN, "");
                 case OTHER_JOBS_TOO_LOW -> new ChatResponse.InfoMessage(OTHER_JOBS_TOO_LOW,
@@ -268,8 +273,10 @@ final class SessionPlayerConnection implements PlayerConnection {
             case GameNotification.CurrentJobChanged current -> sink.send(new InGameResponse.CurrentJob(current.jobId()));
             case GameNotification.HarvestedQuantityShown shown ->
                     sink.send(new InGameResponse.HarvestedQuantity(shown.characterId().value(), shown.quantity()));
-            case GameNotification.SpellLearned learned ->
-                    sink.send(new ChatResponse.InfoMessage(SPELL_LEARNED, String.valueOf(learned.spellId())));
+            case GameNotification.SpellLearned learned -> {
+                sink.send(new ChatResponse.InfoMessage(SPELL_LEARNED, String.valueOf(learned.spellId())));
+                sink.send(new InGameResponse.TipShown(Tip.SPELL_LEARNED));
+            }
             case GameNotification.AccessoriesChanged changed -> sink.send(new InGameResponse.AccessoriesChanged(
                     changed.characterId().value(), InGameMapper.toAccessories(changed.accessories())));
             case GameNotification.AppearanceChanged changed ->
@@ -815,6 +822,9 @@ final class SessionPlayerConnection implements PlayerConnection {
             case TOMB -> new ChatResponse.ServerDialog(AfterlifeHandler.DEAD_MESSAGE, "");
             case GHOST -> new ChatResponse.ServerDialog(GHOST_MESSAGE, "");
         });
+        if (state != LifeState.ALIVE) {
+            sink.send(new InGameResponse.TipShown(state == LifeState.TOMB ? Tip.TOMB : Tip.GHOST));
+        }
     }
 
     /** Messages du client sur l'honneur, le déshonneur et le niveau d'alignement. */

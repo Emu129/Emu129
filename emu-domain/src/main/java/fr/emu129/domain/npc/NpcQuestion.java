@@ -67,20 +67,26 @@ public record NpcQuestion(int id, List<DialogParameter> parameters, List<Integer
      * @param playerName nom du personnage qui parle au PNJ
      * @param bankCost   prix d'une consultation de son coffre en banque
      * @param jackpot    kamas de la cagnotte qu'il peut gagner
+     * @param minutes    minutes avant le retour du monstre dont parle la question
      */
-    public List<String> parametersFor(String playerName, long bankCost, long jackpot) {
+    public List<String> parametersFor(String playerName, long bankCost, long jackpot, long minutes) {
         Objects.requireNonNull(playerName, "playerName");
         return parameters.stream()
                 .map(parameter -> switch (parameter) {
                     case PLAYER_NAME -> playerName;
                     case BANK_COST -> String.valueOf(bankCost);
                     case JACKPOT -> String.valueOf(jackpot);
+                    case DARK_VLAD_RETURN -> String.valueOf(minutes);
                 })
                 .toList();
     }
 
     public boolean mentionsBankCost() {
         return parameters.contains(DialogParameter.BANK_COST);
+    }
+
+    public boolean mentionsDarkVlad() {
+        return parameters.contains(DialogParameter.DARK_VLAD_RETURN);
     }
 
     public boolean mentionsJackpot() {

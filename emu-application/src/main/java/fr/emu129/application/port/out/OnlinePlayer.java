@@ -98,6 +98,11 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
         return new MapActor(character, orientation, accessories, mount, appearance, title, guild);
     }
 
+    /** Caché aux yeux des autres, il se voit encore. */
+    public MapActor seenByHimself() {
+        return appearance.hidden() ? appearing(appearance.revealed()).toActor() : toActor();
+    }
+
     public OnlinePlayer moving(MovementPath path) {
         return new OnlinePlayer(character, orientation, connection, Optional.of(path), gameMaster, accessories,
                 fighting, mount, appearance, title, guild);
@@ -117,6 +122,11 @@ public record OnlinePlayer(PlayerCharacter character, Orientation orientation, P
     public OnlinePlayer wearing(Accessories worn) {
         return new OnlinePlayer(character, orientation, connection, movement, gameMaster, worn, fighting, mount,
                 appearance, title, guild);
+    }
+
+    /** Prend part à un combat : sa transformation ne résiste pas au premier choc. */
+    public OnlinePlayer enteringFight() {
+        return inFight(true).appearing(appearance.afterFight());
     }
 
     /** Entre en combat (ou en sort) ; un déplacement hors combat en cours est abandonné. */

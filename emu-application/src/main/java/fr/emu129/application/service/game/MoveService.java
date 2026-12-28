@@ -42,6 +42,7 @@ public final class MoveService implements MoveUseCase {
     private Passages passages = (characterId, from, to) -> true;
     private volatile MovementLimit limit = (player, layout, path) -> path;
     private Consumer<CharacterId> mapChangeListener = characterId -> { };
+    private Consumer<CharacterId> stepListener = characterId -> { };
     private Consumer<MapPosition> arrivalListener = position -> { };
     private Consumer<MapPosition> departureListener = exit -> { };
     private Function<GameMap, MapLayout> layouts = MapLayout::of;
@@ -88,6 +89,11 @@ public final class MoveService implements MoveUseCase {
         mapChangeListener = mapChangeListener.andThen(listener);
     }
 
+    /** Prévient listener quand un personnage se met en marche. */
+    public void onStep(Consumer<CharacterId> listener) {
+        stepListener = stepListener.andThen(listener);
+    }
+
     /** Prévient listener quand un personnage s'arrête sur une cellule. */
     public void onArrival(Consumer<MapPosition> listener) {
         arrivalListener = arrivalListener.andThen(listener);
@@ -127,6 +133,7 @@ public final class MoveService implements MoveUseCase {
         }
         path = Optional.of(limit.limit(player, layout.orElseThrow(), path.get()));
         lives.stand(characterId);
+        stepListener.accept(characterId);
         presence.place(presence.find(characterId).orElse(player).moving(path.get()));
         GameNotification moving = new GameNotification.PlayerMoving(characterId, path.get());
         presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(moving));

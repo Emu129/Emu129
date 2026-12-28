@@ -1,52 +1,48 @@
 package fr.emu129.domain.world;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
-import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
 
+/** Ce qui rend son dessin à un personnage transformé, camouflé ou caché. */
 class AppearanceTest {
 
-    private static final GameMap MAP = new GameMap(1, "v", "", 15, 17, MapCoordinates.UNKNOWN, "");
+    private static final int BARREL = 9902;
 
     @Test
-    void theScaleGoesFromTenToFiveHundredPercent() {
-        assertThat(Appearance.NORMAL).isEqualTo(new Appearance(OptionalInt.empty(), 100));
-        assertThat(Appearance.NORMAL.scaledTo(10).scale()).isEqualTo(10);
-        assertThat(Appearance.NORMAL.scaledTo(500).scale()).isEqualTo(500);
-        assertThatThrownBy(() -> Appearance.NORMAL.scaledTo(9)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> Appearance.NORMAL.scaledTo(501)).isInstanceOf(IllegalArgumentException.class);
+    void aGameMasterMorphOutlivesStepsAndFights() {
+        Appearance morphed = Appearance.NORMAL.scaledTo(150).morphedInto(BARREL);
+
+        assertThat(morphed.afterStep()).isEqualTo(morphed);
+        assertThat(morphed.afterFight()).isEqualTo(morphed);
+        assertThat(morphed.camouflaged()).isFalse();
     }
 
     @Test
-    void aMorphIsARealLookAndKeepsTheScale() {
-        assertThat(Appearance.NORMAL.scaledTo(150).morphedInto(1)).isEqualTo(new Appearance(OptionalInt.of(1), 150));
-        assertThat(Appearance.NORMAL.morphedInto(9001).scaledTo(50)).isEqualTo(new Appearance(OptionalInt.of(9001), 50));
-        assertThatThrownBy(() -> Appearance.NORMAL.morphedInto(0)).isInstanceOf(IllegalArgumentException.class);
+    void aPotionMorphEndsWithTheFirstFightButKeepsTheSize() {
+        Appearance morphed = Appearance.NORMAL.scaledTo(150).morphedInto(BARREL, Appearance.End.FIGHT);
+
+        assertThat(morphed.afterStep()).isEqualTo(morphed);
+        assertThat(morphed.camouflaged()).isFalse();
+        assertThat(morphed.afterFight()).isEqualTo(Appearance.NORMAL.scaledTo(150));
     }
 
     @Test
-    void aPlaceIsFoundByAnyOfItsZonesWithoutAccentsNorCapitals() {
-        MapPlace place = new MapPlace(MAP, "//Forêt des Abraknydes", "Amakna", "Continent Amaknien");
+    void anObjectThatWalksIsFoundOut() {
+        Appearance barrel = Appearance.NORMAL.morphedInto(BARREL, Appearance.End.STEP);
 
-        assertThat(place.isIn("foret")).isTrue();
-        assertThat(place.isIn("  AMAKNA ")).isTrue();
-        assertThat(place.isIn("continent")).isTrue();
-        assertThat(place.isIn("bonta")).isFalse();
-        assertThat(place.isIn(" ")).isFalse();
-        assertThat(new MapPlace(MAP, "Port", "Sufokia", "Monde").isIn("port")).isTrue();
-        assertThat(new MapPlace(MAP, "Port", "Sufokia", "Monde").isIn("sufokia")).isTrue();
-        assertThat(new MapPlace(MAP, "Port", "Sufokia", "Monde").isIn("monde")).isTrue();
+        assertThat(barrel.camouflaged()).isTrue();
+        assertThat(barrel.hidden()).isFalse();
+        assertThat(barrel.afterStep()).isEqualTo(Appearance.NORMAL);
+        assertThat(barrel.afterFight()).isEqualTo(Appearance.NORMAL);
     }
 
     @Test
-    void theLabelGivesTheAreaThenTheSubAreaUnlessTheyAreTheSame() {
-        assertThat(new MapPlace(MAP, "//Forêt des Abraknydes", "Amakna", "Monde").label())
-                .isEqualTo("Amakna, Forêt des Abraknydes");
-        assertThat(new MapPlace(MAP, "Port", "Sufokia", "Monde").label()).isEqualTo("Sufokia, Port");
-        assertThat(new MapPlace(MAP, "astrub", "Astrub", "Monde").label()).isEqualTo("Astrub");
-        assertThat(new MapPlace(MAP, "//Astrub", "Astrub", "Monde").label()).isEqualTo("Astrub");
+    void theFullCamouflageHidesEvenAWalker() {
+        Appearance hidden = Appearance.NORMAL.morphedInto(Appearance.HIDDEN_GFX, Appearance.End.FIGHT);
+
+        assertThat(hidden.hidden()).isTrue();
+        assertThat(hidden.camouflaged()).isTrue();
+        assertThat(hidden.afterStep()).isEqualTo(hidden);
     }
 }

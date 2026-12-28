@@ -24,11 +24,17 @@ record TestPlayer(FakeClient client, String id, String name) implements AutoClos
 
     /** Envoie une commande de la console, qui doit réussir. */
     TestPlayer command(String command) throws Exception {
+        replyTo(command);
+        return this;
+    }
+
+    /** Envoie une commande de la console, qui doit réussir, et rend tout ce que le serveur a envoyé jusqu'à sa réponse. */
+    List<String> replyTo(String command) throws Exception {
         // L'heure du serveur, demandée juste après, dit que toutes les lignes de la réponse sont arrivées.
         client.send("BA" + command, "BD");
         List<String> reply = readThrough("BD");
         assertThat(reply).as(command).anyMatch(message -> message.startsWith("BAT2"));
-        return this;
+        return reply;
     }
 
     TestPlayer level(int level) throws Exception {

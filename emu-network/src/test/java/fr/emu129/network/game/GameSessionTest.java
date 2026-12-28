@@ -1215,7 +1215,7 @@ class GameSessionTest {
         connection.notify(new GameNotification.SpellLearned(171));
         connection.notify(new GameNotification.SpellsChanged(new Spellbook(List.of(new SpellSlot(171, 1, 0),
                 new SpellSlot(161, 2, 2)))));
-        assertThat(sink.sent()).endsWith("AN12", "Im03;171", "SL161~2~c;171~1~_;");
+        assertThat(sink.sent()).endsWith("AN12", "Im03;171", "TT18", "SL161~2~c;171~1~_;");
     }
 
     @Test
@@ -1521,7 +1521,7 @@ class GameSessionTest {
         session.onMessage("GKE0|337");
         assertThat(sink.sent()).endsWith("BN", "WC7411|7411;0|7412;0");
         session.onMessage("WS");
-        assertThat(sink.sent()).endsWith("WS7411", "Im06");
+        assertThat(sink.sent()).endsWith("WS7411", "Im06", "TT26");
         session.onMessage("WU7411");
         assertThat(sink.last()).isEqualTo("WUE");
         session.onMessage("WU7412");

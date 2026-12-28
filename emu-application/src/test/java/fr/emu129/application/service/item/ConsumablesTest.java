@@ -30,6 +30,7 @@ import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.item.InventoryResult;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.HouseEvent;
+import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Lives;
 import fr.emu129.application.service.character.Progressions;
@@ -39,6 +40,8 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.SharedCraftPositions;
+import fr.emu129.application.service.world.Disguises;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
@@ -64,6 +67,7 @@ import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.Stat;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.HouseDoor;
 import fr.emu129.domain.world.MapCapabilities;
@@ -102,8 +106,13 @@ class ConsumablesTest {
     private static final int OTHER_CANDY = 8949;
     private static final int JOB_SCROLL = 695;
     private static final int JOB_MANUAL = 966;
+    private static final int JOB_RUNE = 7467;
     private static final int DISGUISE_POTION = 9050;
     private static final int HEALING_POTION = 9898;
+    private static final int HIDING_POTION = 9869;
+    private static final int STATUE_POTION = 9883;
+    private static final int REVEALING_POTION = 9558;
+    private static final int TOMB_GFX = 9903;
     private static final int PHOENIX_BLOOD = 1741;
     private static final int SURPRISE = 8335;
     private static final int BWAK_EGG = 1515;
@@ -143,7 +152,11 @@ class ConsumablesTest {
                     consumable(CANDY, "Shigekax Pomme", 42, ItemEffect.fixed(811, 2), ItemEffect.fixed(176, 10)),
                     consumable(OTHER_CANDY, "Shigekax Banane", 42, ItemEffect.fixed(811, 5), ItemEffect.fixed(124, 20)),
                     consumable(JOB_SCROLL, "Parchemin de Bûcheron", 13), consumable(JOB_MANUAL, "Manuel", 25),
+                    consumable(JOB_RUNE, "Rune du Bûcheron", 88),
                     consumable(DISGUISE_POTION, "Potion de déguisement Sram", 14),
+                    consumable(HIDING_POTION, "Potion de camouflage total", 14),
+                    consumable(STATUE_POTION, "Potion de Tombeflage", 14),
+                    consumable(REVEALING_POTION, "Potion de remouflage", 14),
                     consumable(HEALING_POTION, "Potion de soin de masse", 14),
                     consumable(PHOENIX_BLOOD, "Sang de Phénix", 14), consumable(SURPRISE, "Cadeau de Nowel", 89),
                     consumable(BWAK_EGG, "Oeuf de Bwak de feu", 72), consumable(MOUNT_WHISTLE, "Le Saut Sifflard", 94),
@@ -157,8 +170,12 @@ class ConsumablesTest {
             .useActions(JOB_POTION, new UseAction.ForgetJob(LUMBERJACK))
             .useActions(FIREWORK, new UseAction.LaunchFirework(2900, 1))
             .useActions(JOB_SCROLL, new UseAction.GainJobExperience(LUMBERJACK, 30))
+            .useActions(JOB_RUNE, new UseAction.ShareCraftPosition(LUMBERJACK))
             .useActions(JOB_MANUAL, new UseAction.LearnJob(LUMBERJACK))
             .useActions(DISGUISE_POTION, new UseAction.Disguise(Breed.SRAM))
+            .useActions(HIDING_POTION, new UseAction.Camouflage(Appearance.HIDDEN_GFX, Appearance.End.FIGHT))
+            .useActions(STATUE_POTION, new UseAction.Camouflage(TOMB_GFX, Appearance.End.STEP))
+            .useActions(REVEALING_POTION, new UseAction.RevealCamouflaged())
             .useActions(HEALING_POTION, new UseAction.HealAllies(50))
             .useActions(PHOENIX_BLOOD, new UseAction.Revive(1000))
             .useActions(SURPRISE, new UseAction.GiveOneOf(Map.of(PET, 1)))
@@ -228,6 +245,73 @@ class ConsumablesTest {
 
     private InventoryResult use(Item item) {
         return manage.useItem(player.id(), item.id().value());
+    }
+
+    @Test
+    void aCamouflagedPlayerVanishesForTheOthersOnly() {
+        Disguises disguises = new Disguises(presence);
+        consumables.camouflageWith(disguises);
+        Item potion = give(HIDING_POTION, 2);
+
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Done());
+        assertThat(use(potion)).as("already hidden")
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+
+        assertThat(morphSeenBy(neighbour)).hasValue(Appearance.HIDDEN_GFX);
+        assertThat(morphSeenBy(connection)).as("he still sees himself").isEmpty();
+        disguises.step(player.id());
+        OnlinePlayer walking = presence.find(player.id()).orElseThrow();
+        assertThat(walking.appearance().hidden()).as("walking does not reveal him").isTrue();
+        assertThat(walking.enteringFight().appearance()).isEqualTo(Appearance.NORMAL);
+    }
+
+    @Test
+    void aPlayerTakenForATombIsFoundOutAtHisFirstStep() {
+        Disguises disguises = new Disguises(presence);
+        consumables.camouflageWith(disguises);
+        use(give(STATUE_POTION, 1));
+        assertThat(morphSeenBy(neighbour)).hasValue(TOMB_GFX);
+
+        disguises.step(player.id());
+
+        assertThat(morphSeenBy(neighbour)).isEmpty();
+    }
+
+    @Test
+    void theRevealingPotionShowsEveryHiddenPlayerOfTheMap() {
+        consumables.camouflageWith(new Disguises(presence));
+        Item potion = give(REVEALING_POTION, 2);
+        assertThat(use(potion)).as("nobody hides here")
+                .isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+        new Disguises(presence).camouflage(other.id(),
+                new UseAction.Camouflage(Appearance.HIDDEN_GFX, Appearance.End.STEP));
+
+        assertThat(use(potion)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(presence.find(other.id()).orElseThrow().appearance()).isEqualTo(Appearance.NORMAL);
+        assertThat(quantityOf(REVEALING_POTION)).isEqualTo(1);
+    }
+
+    @Test
+    void aJobRuneSharesThePositionOfThoseWhoHaveTheJobOnce() {
+        SharedCraftPositions positions = new SharedCraftPositions();
+        consumables.shareCraftPositionsWith(positions);
+        Item rune = give(JOB_RUNE, 2);
+        InventoryResult useless = new InventoryResult.Refused(InventoryResult.Reason.USELESS);
+        assertThat(use(rune)).as("not his job").isEqualTo(useless);
+
+        jobs.learn(player.id(), LUMBERJACK);
+        assertThat(use(rune)).isEqualTo(new InventoryResult.Done());
+
+        assertThat(positions.isShared(player.id(), LUMBERJACK)).isTrue();
+        assertThat(use(rune)).as("already shared").isEqualTo(useless);
+        assertThat(quantityOf(JOB_RUNE)).isEqualTo(1);
+    }
+
+    /** Le dessin que ce client donne en dernier au joueur. */
+    private static OptionalInt morphSeenBy(RecordingConnection client) {
+        return client.received().stream().filter(GameNotification.AppearanceChanged.class::isInstance)
+                .map(GameNotification.AppearanceChanged.class::cast).toList().getLast().actor().appearance().morph();
     }
 
     @Test

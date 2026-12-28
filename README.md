@@ -459,6 +459,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   déconnexion ou sa guérison (`dialog_answer_looks`). Grizmine joue aux chopines, à la tombola et à pierre-feuille-ciseaux
   (`dialog_answer_gambles`), Wob enseigne Cawotte contre 100 cawottes. Dernières quêtes (V99) : la faux maudite de Farle (245)
   et les recrues de Snori Nairb (441, 442, 447, 448).
+- Astuces : le client montre seul la plupart de ses bulles d'aide ; le serveur déclenche les autres (`TT`, `Tip`) après une
+  défaite, une mort, un sort ou un métier appris, une position sauvegardée, un percepteur posé.
+- Retour des groupes fixes (V126) : `fixed_monster_groups.return_seconds` donne le délai propre au Dark Vlad, au Meulou, au
+  Chouque… ; vide, 30 secondes. Yova Etna le prédit, avec l'état des villages de conquête (`dialog_answer_visions`).
 - Foire du Trool (V124) : Tofu Smash, Tir au ballon, Mémoire de Blop et course de larves se jouent dans le client (`TC` lance le
   scénario, `TV` en rend le résultat) et rapportent des jetons, à échanger chez Hinss Hairt. La Roulette du Bouftou gagne une
   fois sur 200 ; sa cagnotte, sauvegardée, prend 50 kamas à chaque partie perdue (`jackpots`).
@@ -848,6 +852,11 @@ afficher dessins, noms et textes ; les noms et textes sont recopiés dans la bas
 ./mvnw verify              # Checkstyle, tests unitaires, JDBC, bout en bout, ArchUnit
 ./mvnw -pl emu-bootstrap -am package   # produit emu-bootstrap/target/emu129.jar
 ```
+
+Les tests de bout en bout se jouent aussi sur PostgreSQL (la CI le fait) : créer deux bases vides `emu129` et
+`emu129_world`, puis lancer `./mvnw verify -Dgroups=e2e` avec `EMU_TEST_POSTGRESQL_URL=jdbc:postgresql://localhost:5432`
+et `SPRING_PROFILES_ACTIVE=postgres`. Une migration doit passer sur les deux : une colonne `BOOLEAN` reçoit `TRUE` ou
+`FALSE`, jamais 1 ou 0.
 
 Tests de bout en bout seuls (serveur assemblé, faux client 1.29) : `./mvnw verify -Dgroups=e2e` ; sans eux :
 `./mvnw verify -DexcludedGroups=e2e`. La CI lance les deux à chaque PR, dans deux jobs (`verify` et `e2e`).

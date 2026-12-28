@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.sqlite.SQLiteDataSource;
@@ -86,6 +87,9 @@ abstract class EndToEndTest {
         }
     }
 
+    /** Serveur PostgreSQL où jouer les tests, ex. {@code jdbc:postgresql://localhost:5432} ; sans elle, SQLite. */
+    private static final String POSTGRESQL_VARIABLE = "EMU_TEST_POSTGRESQL_URL";
+
     private static final String SUBSCRIPTION = "ALK31536000000";
 
     /** Un seul dossier pour toutes les classes : elles partagent la même application, donc les mêmes bases. */
@@ -103,6 +107,12 @@ abstract class EndToEndTest {
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
+        String postgresql = System.getenv(POSTGRESQL_VARIABLE);
+        if (postgresql != null) {
+            registry.add("spring.datasource.url", () -> postgresql + "/emu129");
+            registry.add("emu.world.database.url", () -> postgresql + "/emu129_world");
+            return;
+        }
         registry.add("spring.datasource.url",
                 () -> "jdbc:sqlite:" + DATABASES.resolve("test.db") + "?foreign_keys=true");
         registry.add("emu.world.database.url", () -> "jdbc:sqlite:" + DATABASES.resolve("world.db"));
@@ -227,7 +237,18 @@ abstract class EndToEndTest {
         return message;
     }
 
+    protected static boolean onPostgresql() {
+        return System.getenv(POSTGRESQL_VARIABLE) != null;
+    }
+
     protected static JdbcTemplate database(String file) {
+        String postgresql = System.getenv(POSTGRESQL_VARIABLE);
+        if (postgresql != null) {
+            String database = file.equals("world.db") ? "emu129_world" : "emu129";
+            return new JdbcTemplate(new DriverManagerDataSource(
+                    // Les tests passent souvent en texte les identifiants lus dans les messages.
+                    postgresql + "/" + database + "?stringtype=unspecified", "emu129", "emu129"));
+        }
         SQLiteDataSource database = new SQLiteDataSource();
         database.setUrl("jdbc:sqlite:" + DATABASES.resolve(file));
         return new JdbcTemplate(database);

@@ -536,6 +536,16 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void rareMonstersTakeTheirTimeToComeBack() {
+        JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
+
+        assertThat(monsters.findFixedGroups(325).getFirst().returnDelay()).as("Dark Vlad")
+                .contains(Duration.ofSeconds(21_200));
+        assertThat(monsters.findFixedGroups(2038).getFirst().returnDelay()).as("Meulou").contains(Duration.ofHours(22));
+        assertThat(monsters.findFixedGroups(2073).getFirst().returnDelay()).as("dungeon room").isEmpty();
+    }
+
+    @Test
     void someMonstersAreAggressive() {
         JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
 

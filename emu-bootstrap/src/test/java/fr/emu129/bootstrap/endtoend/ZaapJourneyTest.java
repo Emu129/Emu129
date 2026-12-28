@@ -38,6 +38,7 @@ class ZaapJourneyTest extends EndToEndTest {
             traveller.client().send("WS");
             assertThat(readUntilPrefix(traveller.client(), "WS")).isEqualTo("WS" + destination);
             assertThat(readUntilPrefix(traveller.client(), "Im")).isEqualTo("Im06");
+            assertThat(readUntilPrefix(traveller.client(), "TT")).as("tip").isEqualTo("TT26");
 
             traveller.client().send(OPEN_LIST);
             assertThat(readUntilPrefix(traveller.client(), "WC")).startsWith("WC" + destination + '|');

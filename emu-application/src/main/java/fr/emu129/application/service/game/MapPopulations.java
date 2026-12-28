@@ -1,6 +1,8 @@
 package fr.emu129.application.service.game;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -48,6 +50,8 @@ public final class MapPopulations {
     private final Clock clock;
     private final Archmonsters archmonsters;
     private final Map<Integer, MapPopulation> populations = new ConcurrentHashMap<>();
+    /** Quand chaque monstre des groupes fixes vaincus revient. */
+    private final Map<Integer, Instant> returns = new ConcurrentHashMap<>();
     private volatile Substitution substitution = (mapId, monsterId) -> monsterId;
 
     public MapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
@@ -235,14 +239,52 @@ public final class MapPopulations {
         ifPopulated(map.id()).ifPresent(old -> old.monsterGroups()
                 .forEach(group -> archmonsters.dismissed(map.id(), group)));
         MapPopulation fresh = populate(map);
+        monsters.findFixedGroups(map.id()).stream().flatMap(group -> group.members().stream())
+                .forEach(member -> returns.remove(member.monsterId()));
         MapPopulation previous = populations.put(map.id(), fresh);
         return new Repopulation(previous == null ? MapPopulation.EMPTY : previous, fresh);
     }
 
     /**
+     * Un groupe vient d'être vaincu.
+     *
+     * @param usual délai de retour des groupes qui n'ont pas le leur
+     * @return dans combien de temps le faire réapparaître avec {@link #respawn}
+     */
+    public Duration returnDelayOf(GameMap map, MonsterGroup defeated, Duration usual) {
+        Optional<FixedMonsterGroup> fixed = missingFixedGroup(map, defeated);
+        Duration delay = fixed.flatMap(FixedMonsterGroup::returnDelay).orElse(usual);
+        fixed.ifPresent(group -> group.members()
+                .forEach(member -> returns.put(member.monsterId(), clock.instant().plus(delay))));
+        return delay;
+    }
+
+    /** Le temps qu'il reste avant le retour de ce monstre d'un groupe fixe ; vide s'il n'est pas vaincu. */
+    public Optional<Duration> timeBeforeReturnOf(int monsterId) {
+        return Optional.ofNullable(returns.get(monsterId))
+                .map(back -> Duration.between(clock.instant(), back))
+                .filter(Duration::isPositive);
+    }
+
+    /**
+     * Le groupe fixe qu'est ce groupe vaincu ; vide si c'en est un ordinaire. Un groupe tiré au hasard peut lui
+     * ressembler : ce n'est pas lui tant que le vrai est encore sur la carte.
+     */
+    private Optional<FixedMonsterGroup> missingFixedGroup(GameMap map, MonsterGroup defeated) {
+        if (defeated.temporary()) {
+            return Optional.empty();
+        }
+        List<FixedMonsterGroup> alike = monsters.findFixedGroups(map.id()).stream()
+                .filter(fixed -> fixed.isComposedLike(defeated)).toList();
+        long present = alike.isEmpty() ? 0 : of(map).monsterGroups().stream()
+                .filter(other -> !other.temporary() && alike.getFirst().isComposedLike(other)).count();
+        return present < alike.size() ? Optional.of(alike.getFirst()) : Optional.empty();
+    }
+
+    /**
      * Fait réapparaître des monstres à la place d'un groupe vaincu : un nouveau groupe tiré selon les règles de
      * la carte, ou le même groupe à sa place si c'est un groupe fixe (donjon, quête). Un groupe posé par un
-     * maître du jeu ne revient pas.
+     * maître du jeu ne revient pas, ni un groupe fixe déjà revenu.
      *
      * @return le groupe posé ; vide si rien ne revient
      */
@@ -250,10 +292,16 @@ public final class MapPopulations {
         if (defeated.temporary()) {
             return Optional.empty();
         }
+        if (missingFixedGroup(map, defeated).isPresent()) {
+            return Optional.of(returnGroup(map, defeated.withSpawnedAt(clock.instant())));
+        }
         archmonsters.defeated(map.id(), defeated);
         Optional<MapMonsterRules> rules = rulesOf(map.id()).filter(found -> !found.spawnsNothing());
         if (rules.isEmpty()) {
-            return Optional.of(returnGroup(map, defeated.withSpawnedAt(clock.instant())));
+            boolean alreadyBack = monsters.findFixedGroups(map.id()).stream()
+                    .anyMatch(fixed -> fixed.isComposedLike(defeated));
+            return alreadyBack ? Optional.empty()
+                    : Optional.of(returnGroup(map, defeated.withSpawnedAt(clock.instant())));
         }
         Map<Integer, MonsterTemplate> templates = monsters.findMonsters(rules.get().pool().stream()
                 .map(MonsterGrade::monsterId).collect(Collectors.toSet()));

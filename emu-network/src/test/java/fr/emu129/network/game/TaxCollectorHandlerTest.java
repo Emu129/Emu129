@@ -84,13 +84,21 @@ class TaxCollectorHandlerTest {
     }, ID);
 
     @ParameterizedTest
-    @CsvSource({"HIRED,gHK", "NOT_ALLOWED,gHEd", "MAXIMUM_REACHED,gHEm", "MAP_TAKEN,gHEa", "AREA_TAKEN,Im1168;1",
+    @CsvSource({"NOT_ALLOWED,gHEd", "MAXIMUM_REACHED,gHEm", "MAP_TAKEN,gHEa", "AREA_TAKEN,Im1168;1",
             "RESTING,Im1167;25", "FORBIDDEN_MAP,gHEh", "TOO_EXPENSIVE,gHEk"})
     void hiringSaysItsOutcome(Hiring.Outcome outcome, String message) {
         hiring = new Hiring(outcome, 25);
         handler.handle(new TaxCollectorRequest.Hire());
 
         assertThat(sink.sent()).containsExactly(message);
+    }
+
+    @Test
+    void theFirstOneComesWithATip() {
+        hiring = new Hiring(Hiring.Outcome.HIRED, 0);
+        handler.handle(new TaxCollectorRequest.Hire());
+
+        assertThat(sink.sent()).containsExactly("gHK", "TT33");
     }
 
     @Test

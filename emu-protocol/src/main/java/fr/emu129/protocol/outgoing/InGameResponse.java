@@ -2139,6 +2139,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** TT astuce : une bulle s'affiche, si le joueur ne l'a jamais vue et n'a pas coupé les astuces. */
+    record TipShown(Tip tip) implements InGameResponse {
+        @Override
+        public String encode() {
+            return "TT" + tip.id();
+        }
+    }
+
     /** SF+ : la fenêtre « Oublier un sort » s'ouvre ; le client y montre les sorts de sa classe au-dessus du niveau 1. */
     record SpellForgettingOpened() implements InGameResponse {
         @Override

@@ -670,7 +670,8 @@ une migration.
 
 Pas encore (le détail et les priorités sont sur le [tableau Jira EMU129](https://rawz06.atlassian.net/jira/software/projects/EMU129/boards/1)) :
 
-- traques, parchemins de recherche et mercenaires.
+- bots qui simulent l'activité d'autres joueurs ;
+- saisons Temporis.
 
 ## Lancer
 

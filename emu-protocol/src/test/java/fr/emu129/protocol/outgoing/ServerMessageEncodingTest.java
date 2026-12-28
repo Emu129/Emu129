@@ -324,6 +324,9 @@ class ServerMessageEncodingTest {
         assertThat(new MapResponse.GameContextCreated("Bou-Tal").encode()).isEqualTo("GCK|1|Bou-Tal");
         assertThat(new MapResponse.MapData(7411, "0711291819", "6b6579").encode())
                 .isEqualTo("GDM|7411|0711291819|6b6579");
+        assertThat(new MapResponse.MapData(12280, "2407231815", "2B22b32b").encode())
+                .as("the client turns a raw plus of the key into a space")
+                .isEqualTo("GDM|12280|2407231815|25324222b3253242");
         assertThat(new ChatResponse.ChannelsEnabled("*#%!pi$:?^").encode()).isEqualTo("cC+*#%!pi$:?^");
         assertThat(new ChatResponse.InfoMessage("189", "").encode()).isEqualTo("Im189");
         assertThat(new ChatResponse.ConsoleMessage(0, "ITEMSET <numéro|nom> [MAX] : panoplie & co").encode())

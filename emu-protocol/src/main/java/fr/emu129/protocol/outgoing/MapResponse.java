@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import fr.emu129.protocol.codec.PathCodec;
@@ -28,11 +29,20 @@ public sealed interface MapResponse extends ServerMessage {
         }
     }
 
-    /** GDM|id|version|clé : le client charge data/maps/&lt;id&gt;_&lt;version&gt;X.swf avec cette clé. */
+    /**
+     * GDM|id|version|clé : le client charge data/maps/&lt;id&gt;_&lt;version&gt;X.swf avec cette clé. Il en lit les
+     * octets, puis leur applique unescape, qui change un « + » en espace : la carte s'afficherait avec un décor
+     * mélangé. Le « + » part donc sous la forme %2B.
+     */
     record MapData(int mapId, String version, String key) implements MapResponse {
+        private static final Pattern BYTE = Pattern.compile("..");
+        private static final String PLUS = "2b";
+        private static final String ESCAPED_PLUS = "253242";
+
         @Override
         public String encode() {
-            return "GDM|" + mapId + '|' + version + '|' + key;
+            return "GDM|" + mapId + '|' + version + '|' + BYTE.matcher(key).replaceAll(found ->
+                    found.group().equalsIgnoreCase(PLUS) ? ESCAPED_PLUS : found.group());
         }
     }
 

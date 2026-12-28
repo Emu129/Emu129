@@ -15,7 +15,7 @@ import fr.emu129.domain.scene.SceneryTouch;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.MapPosition;
 
-/** Objets à toucher de la base monde (tables touchable_objects et emote_plinths). */
+/** Objets à toucher de la base monde (tables touchable_objects, emote_plinths et relic_candles). */
 public final class JdbcSceneryTouchRepository implements SceneryTouchRepository {
 
     private final JdbcTemplate jdbc;
@@ -31,7 +31,17 @@ public final class JdbcSceneryTouchRepository implements SceneryTouchRepository 
                 LEFT JOIN item_templates t ON t.id = o.toll_item_id
                 WHERE o.map_id = ? AND o.cell_id = ?""",
                 (row, rowNumber) -> toTouch(row, position), position.mapId(), position.cellId()).stream().findFirst()
-                .or(() -> plinthAt(position));
+                .or(() -> plinthAt(position))
+                .or(() -> candleAt(position));
+    }
+
+    private Optional<SceneryTouch> candleAt(MapPosition position) {
+        return jdbc.query("""
+                SELECT item_template_id, target_map_id, target_cell_id FROM relic_candles
+                WHERE map_id = ? AND cell_id = ?""",
+                (row, rowNumber) -> (SceneryTouch) new SceneryTouch.RelicCandle(row.getInt("item_template_id"),
+                        new MapPosition(row.getInt("target_map_id"), row.getInt("target_cell_id"))),
+                position.mapId(), position.cellId()).stream().findFirst();
     }
 
     private Optional<SceneryTouch> plinthAt(MapPosition position) {

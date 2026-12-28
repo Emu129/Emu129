@@ -86,6 +86,8 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
 
     /** Actionner un levier. */
     static final int LEVER_SKILL = 179;
+    /** Éteindre une bougie spectrale (Sanctuaire de Pandala). */
+    static final int EXTINGUISH_SKILL = 190;
     /** Fouiller une poubelle. */
     static final int SEARCH_BIN_SKILL = 153;
     /** Établi en bois et établi à fées d'artifice : sans métier. */
@@ -196,6 +198,9 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
                     : new Refused(Reason.LEVEL_TOO_HIGH);
             case CAULDRON_SKILL -> regenerate(characterId);
             case LEVER_SKILL -> fittings.map(known -> pull(known.gates(), new MapPosition(player.mapId(), cellId)))
+                    .orElseGet(() -> new Refused(Reason.NOT_SUPPORTED));
+            case EXTINGUISH_SKILL -> fittings
+                    .map(known -> known.touchable().touch(player, new MapPosition(player.mapId(), cellId)))
                     .orElseGet(() -> new Refused(Reason.NOT_SUPPORTED));
             case SEARCH_BIN_SKILL -> fittings
                     .map(known -> openBin(characterId, new MapPosition(player.mapId(), cellId), known.bins()))

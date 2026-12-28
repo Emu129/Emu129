@@ -275,7 +275,7 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findSet(-1)).isEmpty();
         assertThat(templates.findSetsContaining(2411)).extracting(ItemSet::id).containsExactly(1);
         assertThat(templates.findSetsContaining(-1)).isEmpty();
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_sets", Integer.class)).isEqualTo(153);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_sets", Integer.class)).isEqualTo(154);
     }
 
     @Test
@@ -940,6 +940,7 @@ class JdbcWorldRepositoriesTest {
                 WHERE r.target_map_id NOT IN (SELECT map_id FROM dungeon_rooms)
                   AND r.target_map_id NOT IN (SELECT map_id FROM map_exits)
                   AND r.target_map_id NOT IN (SELECT map_id FROM dialog_passages)
+                  AND r.target_map_id NOT IN (SELECT map_id FROM relic_candles)
                   AND r.target_map_id NOT IN (
                       SELECT p.map_id FROM npc_placements p JOIN npc_templates t ON t.id = p.template_id
                       JOIN dialog_question_answers q ON q.question_id = t.greeting_question_id

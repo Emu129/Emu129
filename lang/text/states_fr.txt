@@ -53,3 +53,6 @@ ST[57] = {p: 0, n: "Compte à rebours - 2", d: false, s: ""};
 ST[58] = {p: 0, n: "Compte à rebours - 1", d: false, s: ""};
 ST[60] = {p: 0, n: "Dévoué", d: true, s: ""};
 ST[61] = {p: 0, n: "Bagarreur", d: true, s: ""};
+ST[95] = {p: 0, n: "Souffrance I", d: true, s: "Souffr. I"};
+ST[98] = {p: 0, n: "Prédation", d: false, s: ""};
+ST[99] = {p: 0, n: "Rassasié", d: false, s: ""};

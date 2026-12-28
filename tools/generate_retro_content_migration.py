@@ -10,7 +10,8 @@ Sources : la base monde déjà migrée (SQLite), les textes de langue du Retro c
 SQL publique de StarLoco (caractéristiques des monstres, et tout ce que le Retro tait des monstres invoqués).
 
 Usage : python3 -I generate_retro_content_migration.py <world.db> <textes du Retro> <StarLoco game.sql> <plan.json>
-        <lang/text> <out.sql>
+        <lang/text> <out.sql> [cartes.tsv]
+        cartes.tsv : id, version du fichier, clef retrouvée et cellules en clair des cartes citées par « maps ».
 """
 import json
 import re
@@ -23,9 +24,15 @@ TOKEN = re.compile(r'\s*(?:"((?:[^"\\]|\\.)*)"|(-?\d+(?:\.\d+)?)|(new Object\(\)
 GRADES = range(1, 6)
 # Effets propres au Retro, que le client 1.29 écrit élément par élément (eau, terre, air, feu, neutre).
 SPLIT_EFFECTS = {2182: (211, 210, 212, 213, 214), 2183: (216, 215, 217, 218, 219)}
+# Pièges et glyphes : leur premier paramètre est le sort que déclenche la zone.
+ZONE_EFFECTS = {400, 401, 402}
+# Marqueur interne aux sorts du Retro, sans équivalent en 1.29.
+IGNORED_SPELL_EFFECTS = {300}
 # Marqueurs sans effet en jeu : échangeable à partir d'une date.
 IGNORED_EFFECTS = {983}
 HUNTING_TYPE = 63
+# Taille des cartes ordinaires, et longueur d'une cellule dans le texte d'une carte.
+USUAL_SIZE, USUAL_CELLS, CELL_LENGTH = (15, 17), 479, 10
 # Clés d'un objet que notre client connaît, dans l'ordre de son fichier ; les autres sont propres au Retro.
 ITEM_KEYS = ('n', 't', 'd', 'ep', 'g', 'l', 'wd', 'fm', 'w', 'an', 'tw', 'e', 'c', 's', 'u', 'm', 'p')
 # Marchands de la zone Duty Free, qui vend tout ce qui se porte au-dessus du niveau 50, comme dans V133.
@@ -98,6 +105,22 @@ def entries(path, prefix):
             if found:
                 result[int(found[1])] = parse(found[2])
     return result
+
+
+def cells_of(places):
+    """Les cellules de placement d'une équipe : deux caractères par cellule."""
+    return [ALPHABET.index(first) * 64 + ALPHABET.index(second) for first, second in zip(places[::2], places[1::2])]
+
+
+def grades_of(monster):
+    """Les grades d'un monstre : cinq d'ordinaire, un seul pour certains monstres invoqués."""
+    return [grade for grade in GRADES if f'g{grade}' in monster]
+
+
+def recovered_maps(path):
+    with open(path, encoding='latin-1') as file:
+        rows = [line.rstrip('\n').split('\t') for line in file]
+    return {int(number): (version, cipher_key, cells) for number, version, cipher_key, cells in rows}
 
 
 def drops_by_monster(path):
@@ -212,11 +235,64 @@ class Importer:
         self.import_spells()
         self.import_monsters()
         self.import_dialogs()
-        for area, name in self.plan.get('sub_areas', {}).items():
-            entry = self.lang('maps').value(f'MA.sa[{area}]')
-            self.lang('maps').replace(f'MA.sa[{area}]', written({**entry, 'n': name}))
-            if self.world.execute('SELECT name FROM sub_areas WHERE id = ?', (area,)).fetchone()[0] != name:
-                self.statements.append(f'UPDATE sub_areas SET name = {quoted(name)} WHERE id = {area};')
+        self.import_sub_areas()
+        self.import_maps()
+        self.import_interactive_objects()
+        for number, state in entries(f'{self.retro}/states_fr.txt', 'ST').items():
+            if number in self.plan.get('states', []):
+                self.lang('states').add(f'ST[{number}]', written({key: state[key] for key in ('p', 'n', 'd', 's')}))
+
+    # --- Cartes et décor ---
+
+    def import_sub_areas(self):
+        areas = entries(f'{self.retro}/maps_fr.txt', 'MA.sa')
+        names = dict(self.world.execute('SELECT id, name FROM sub_areas'))
+        for number, name in self.plan.get('sub_areas', {}).items():
+            key, number = f'MA.sa[{number}]', int(number)
+            self.lang('maps').add(key, written(areas[number]))
+            self.lang('maps').replace(key, written({**self.lang('maps').value(key), 'n': name}))
+            if number not in names:
+                self.add('sub_areas', number, areas[number]['a'], name)
+            elif names[number] != name:
+                self.statements.append(f'UPDATE sub_areas SET name = {quoted(name)} WHERE id = {number};')
+
+    def import_maps(self):
+        places = entries(f'{self.retro}/maps_fr.txt', 'MA.m')
+        known = self.known('SELECT id FROM maps')
+        for number in self.plan.get('maps', []):
+            entry = places[number]
+            self.lang('maps').add(f'MA.m[{number}]', written({key: entry[key] for key in ('ep', 'sa', 'y', 'x')}))
+            if number in known:
+                continue
+            version, cipher_key, cells = self.maps[number]
+            if len(cells) != USUAL_CELLS * CELL_LENGTH:
+                raise SystemExit(f'Carte {number} : dimensions inhabituelles')
+            self.add('maps', number, entry['sa'], entry['x'], entry['y'], *USUAL_SIZE, version, cipher_key, cells)
+            if 'p1' in entry:
+                teams = [','.join(map(str, cells_of(entry[team]))) for team in ('p1', 'p2')]
+                self.add('map_fight_places', number, *teams)
+
+    def import_interactive_objects(self):
+        wanted = self.plan.get('interactive_objects', [])
+        if not wanted:
+            return
+        types = entries(f'{self.retro}/interactiveobjects_fr.txt', 'IO.d')
+        graphics = entries(f'{self.retro}/interactiveobjects_fr.txt', 'IO.g')
+        skills = entries(f'{self.retro}/skills_fr.txt', 'SK')
+        known = self.known('SELECT id FROM interactive_object_types')
+        for number in wanted:
+            looks = [look for look, kind in graphics.items() if kind == number]
+            self.lang('interactiveobjects').add(f'IO.d[{number}]', written(types[number]))
+            for look in looks:
+                self.lang('interactiveobjects').add(f'IO.g[{look}]', written(number))
+            for skill in types[number]['sk']:
+                self.lang('skills').add(f'SK[{skill}]', written(skills[skill]))
+            if number not in known:
+                self.add('interactive_object_types', number, types[number]['t'], types[number]['n'])
+                for look in looks:
+                    self.add('interactive_object_graphics', look, number)
+                for skill in types[number]['sk']:
+                    self.add('skills', skill, number, skills[skill]['j'], None, skills[skill]['d'])
 
     # --- Objets ---
 
@@ -320,6 +396,8 @@ class Importer:
             for grade in entry['grades']:
                 grade['spells'] = [(spell, level) for spell, level in grade['spells'] if spell not in ignored]
         used = {spell for entry in self.monsters.values() for grade in entry['grades'] for spell, _ in grade['spells']}
+        used |= {effect[1] for spell in used for level in self.spell_levels(self.spells[spell]).values()
+                 for effect in level[0] or [] if effect[0] in ZONE_EFFECTS}
         known = self.known('SELECT id FROM spells')
         names = dict(self.world.execute('SELECT id, name FROM spells'))
         for spell in sorted(used | set(self.plan.get('replaced_spells', []))):
@@ -403,14 +481,16 @@ class Importer:
         settings = self.plan['monsters'][number]
         public = self.starloco.get(number)
         grades = []
-        for grade in GRADES:
+        for grade in grades_of(entry):
             ours = entry[f'g{grade}']
 
             def from_starloco(field, separator='|'):
                 values = [value for value in public[field].split(separator) if value]
                 return values[min(grade, len(values)) - 1]
 
-            if 'lp' in ours:
+            if 'combat' in settings:
+                life, action, movement, initiative, spells = settings['combat']
+            elif 'lp' in ours:
                 life, action, movement, initiative = ours['lp'], ours['ap'], ours['mp'], ours['i']
                 spells = [(spell['i'], spell['l']) for spell in ours.get('s', [])]
             else:
@@ -432,7 +512,8 @@ class Importer:
             entry, settings = monster['entry'], monster['settings']
             if entry['b'] in races:
                 self.lang('monsters').add(f'MR[{entry["b"]}]', written(races[entry['b']]))
-            text = {f'g{grade}': {'r': entry[f'g{grade}']['r'], 'l': entry[f'g{grade}']['l']} for grade in reversed(GRADES)}
+            text = {f'g{grade}': {'r': entry[f'g{grade}']['r'], 'l': entry[f'g{grade}']['l']}
+                    for grade in reversed(grades_of(entry))}
             text.update({key: entry[key] for key in ('k', 'a', 'b', 'g', 'n')})
             if entry.get('d'):
                 text['d'] = True
@@ -480,6 +561,8 @@ class Importer:
     # --- Écriture ---
 
     ORDER = {
+        'sub_areas': None, 'maps': 'id, sub_area_id, x, y, width, height, version, cipher_key, cells',
+        'map_fight_places': None, 'interactive_object_types': None, 'interactive_object_graphics': None, 'skills': None,
         'item_templates': 'id, type_id, name, level, weight, price',
         'item_template_effects': None, 'item_template_conditions': None, 'weapon_templates': None,
         'two_handed_weapons': None, 'item_sets': None, 'item_set_items': None, 'item_set_bonuses': None,
@@ -520,6 +603,8 @@ def split_level(level):
         kept = []
         for effect in effects or []:
             zone = zones.pop(0)
+            if effect[0] in IGNORED_SPELL_EFFECTS:
+                continue
             values = effect[:6] + ([effect[-1]] if len(effect) > 8 else [])
             for split in SPLIT_EFFECTS.get(effect[0], (effect[0],)):
                 kept.append([split] + values[1:])
@@ -538,6 +623,8 @@ def main():
               '-- textes du Dofus Retro 1.50 et base publique de StarLoco. Estimé, faute de source : expérience et kamas des monstres, niveaux de '
               'chasseur.\n')
     importer = Importer(world, retro, starloco, plan, texts, header)
+    if plan.get('maps'):
+        importer.maps = recovered_maps(sys.argv[7])
     importer.run()
     importer.save(out)
 

@@ -4,6 +4,7 @@ import java.util.Objects;
 import java.util.OptionalInt;
 
 import fr.emu129.domain.monster.SummonedMonster;
+import fr.emu129.domain.world.MapPosition;
 
 /** Ce que déclenche un objet du décor sans menu, quand un joueur vient le toucher. */
 public sealed interface SceneryTouch {
@@ -31,6 +32,13 @@ public sealed interface SceneryTouch {
             if (emoteId <= 0) {
                 throw new IllegalArgumentException("Invalid emote: " + emoteId);
             }
+        }
+    }
+
+    /** Une bougie spectrale qu'on éteint : elle laisse une relique, une seule à la fois, et ramène à l'entrée. */
+    record RelicCandle(int relicTemplateId, MapPosition destination) implements SceneryTouch {
+        public RelicCandle {
+            Objects.requireNonNull(destination, "destination");
         }
     }
 

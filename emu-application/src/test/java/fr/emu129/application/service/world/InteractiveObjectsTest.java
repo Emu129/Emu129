@@ -103,6 +103,7 @@ class InteractiveObjectsTest {
     private static final int BIN_CELL = 130;
     private static final int KOINKOIN_CELL = 131;
     private static final int STRENGTH_CELL = 132;
+    private static final int CANDLE_CELL = 133;
     private static final int SKULL_CELL = 99;
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
@@ -120,6 +121,7 @@ class InteractiveObjectsTest {
                     10, List.of()))
             .save(new ItemTemplate(InMemoryJobCatalog.LUMBERJACK_AXE, "Hache de l'apprenti bûcheron", 19,
                     ItemSuperType.WEAPON, 1, 10, 50, List.of()))
+            .save(new ItemTemplate(13162, "Brise d'Aerdala", 24, ItemSuperType.QUEST, 1, 1, 0, List.of()))
             .save(new ItemTemplate(6661, "Canne à Koinkoin", 20, ItemSuperType.WEAPON, 1, 10, 50, List.of()))
             .save(new ItemTemplate(6659, "Faux Koinkoin", 48, ItemSuperType.RESOURCE, 1, 10, 50, List.of()));
     private final InMemoryInteractiveObjects objects = new InMemoryInteractiveObjects()
@@ -133,7 +135,8 @@ class InteractiveObjectsTest {
             .graphic(7020, 127).skill(new Skill(179, 127, Skill.BASIC_JOB_ID))
             .graphic(7352, 105).skill(new Skill(153, 105, Skill.BASIC_JOB_ID))
             .graphic(7549, 104).skill(new Skill(152, 104, Skill.BASIC_JOB_ID))
-            .graphic(7546, 102).skill(new Skill(150, 102, Skill.BASIC_JOB_ID));
+            .graphic(7546, 102).skill(new Skill(150, 102, Skill.BASIC_JOB_ID))
+            .graphic(1016, 132).skill(new Skill(190, 132, Skill.BASIC_JOB_ID));
     private final ManualFightScheduler scheduler = new ManualFightScheduler();
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence, events, characters,
             new MapPosition(MAP, 311));
@@ -165,6 +168,7 @@ class InteractiveObjectsTest {
         SceneryMaps.placeObject(cells, BIN_CELL, 7352);
         SceneryMaps.placeObject(cells, KOINKOIN_CELL, 7549);
         SceneryMaps.placeObject(cells, STRENGTH_CELL, 7546);
+        SceneryMaps.placeObject(cells, CANDLE_CELL, 1016);
         maps.saveAll(List.of(
                 new GameMap(MAP, "v", "", 15, 17, new MapCoordinates(4, -19, 440), cells.toString()),
                 new GameMap(INCARNAM, "v", "", 15, 17, new MapCoordinates(0, 0, 440), PLAIN_CELL.repeat(CELLS))));
@@ -398,7 +402,8 @@ class InteractiveObjectsTest {
         fitted.fitWith(new Gates(() -> List.of(gate), presence, maps, scheduler),
                 new MovingMaze(List::of, presence, new SplittableRandom(1)),
                 new TouchableScenery(position -> Optional.ofNullable(touches.get(position)), teleport,
-                        new SavePoints(characters, new MapPosition(INCARNAM, 210)), inventories, emotes),
+                        new SavePoints(characters, new MapPosition(INCARNAM, 210)), inventories, emotes,
+                        new Gifts(templates, inventories, new SplittableRandom(1))),
                 new TrashBins(exchanges), inventories);
         return fitted;
     }
@@ -413,6 +418,21 @@ class InteractiveObjectsTest {
         assertThat(fitted.objectsAround(other.id())).containsExactly(
                 new ObjectFrame(50, InteractiveObjectFrame.OPEN),
                 new ObjectFrame(LEVER_CELL, InteractiveObjectFrame.PULLED));
+    }
+
+    @Test
+    void aSpectralCandleLeavesOneRelicAndLeadsBack() {
+        MapPosition entrance = new MapPosition(INCARNAM, 118);
+        UseInteractiveObjectService fitted = fitted(1, Map.of(new MapPosition(MAP, CANDLE_CELL),
+                new SceneryTouch.RelicCandle(13162, entrance)));
+
+        assertThat(fitted.use(player.id(), CANDLE_CELL, 190)).isInstanceOf(Teleported.class);
+        assertThat(inventories.of(player.id()).carried(13162)).isOne();
+        assertThat(presence.find(player.id()).orElseThrow().mapId()).isEqualTo(INCARNAM);
+
+        inventories.give(other.id(), templates.findById(13162).orElseThrow(), 1, List.of());
+        assertThat(fitted.use(other.id(), CANDLE_CELL, 190)).isInstanceOf(Teleported.class);
+        assertThat(inventories.of(other.id()).carried(13162)).as("never two of them").isOne();
     }
 
     @Test

@@ -67,9 +67,9 @@ public final class Progressions {
     }
 
     /**
-     * Place le personnage à un autre niveau. En montant, il gagne les points des niveaux passés et apprend
-     * les sorts de sa classe ; en descendant, il retire tout son équipement, ses caractéristiques et ses
-     * sorts repartent de zéro (il récupère tous les points de son nouveau niveau).
+     * Place le personnage à un autre niveau. En montant, il gagne les points des niveaux passés, apprend
+     * les sorts de sa classe et retrouve toute sa vie ; en descendant, il retire tout son équipement, ses
+     * caractéristiques et ses sorts repartent de zéro (il récupère tous les points de son nouveau niveau).
      *
      * @return vide si le personnage n'existe pas
      */
@@ -89,6 +89,9 @@ public final class Progressions {
         Spellbook.Learning learning = spellbook.learnAvailable(progression, level);
         spellbooks.save(id, learning.spellbook());
         save(after);
+        if (level.value() > before.level().value()) {
+            inventories.restoreLife(id);
+        }
 
         int unequipped = 0;
         if (lowered) {

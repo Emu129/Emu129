@@ -11,6 +11,8 @@ import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.world.MapPosition;
 
@@ -43,11 +45,19 @@ final class MapReturn {
                 .forEach(other -> other.connection().notify(appeared));
     }
 
-    /** La vie du combat devient celle du personnage ; la régénération repart de la fin du combat. */
+    /**
+     * La vie du combat devient celle du personnage ; la régénération repart de la fin du combat. S'il a gagné un
+     * niveau depuis le début du combat, il garde la vie que ce niveau lui a rendue.
+     */
     void keepLife(CharacterId id, Fighter fighter) {
-        progressions.find(id).ifPresent(character -> {
+        progressions.find(id).filter(character -> !hasLevelledUp(character, fighter)).ifPresent(character -> {
             int roleplayMaxLife = inventories.sheetOf(character, inventories.of(id)).characteristics().maxLife();
             lives.setLifeLost(id, Math.max(0, roleplayMaxLife - Math.max(1, fighter.life())));
         });
+    }
+
+    private static boolean hasLevelledUp(PlayerCharacter character, Fighter fighter) {
+        return fighter.combatant() instanceof Combatant.Player player
+                && character.level().value() > player.character().level().value();
     }
 }

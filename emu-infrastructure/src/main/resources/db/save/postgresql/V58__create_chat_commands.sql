@@ -1,5 +1,5 @@
 -- Commandes du tchat réglables sans toucher au code (EMU129-264), sur le modèle de la table commands d'iCore. Relue à
--- chaque commande : un changement s'applique tout de suite. Les commandes du code (!help, !admin, !titre) passent avant.
+-- chaque commande : un changement s'applique tout de suite. Les commandes du code (!help, !admin) passent avant.
 CREATE TABLE chat_commands (
     name        VARCHAR(40)   NOT NULL PRIMARY KEY,         -- tapé après « ! », majuscules indifférentes
     description VARCHAR(200)  NOT NULL DEFAULT '',          -- montrée par !help

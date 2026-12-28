@@ -513,7 +513,6 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | --- | --- | --- |
 | `!help` (`!commandes`, `!aide`) | tous | liste des commandes du tchat permises au joueur |
 | `!admin` (`!console`) | maîtres du jeu | ouvrir la console, en secours quand la touche ² ne marche pas (Linux, Mac) |
-| `!titre [numéro\|off]` (`!title`) | tous | voir ses titres, en porter un (`!titre 8`) ou plus aucun (`!titre off`) ; seul un maître du jeu en donne |
 | `!shop` | tous | aller au Duty Free (table `chat_commands`) |
 
 - Console des maîtres du jeu (touche ², ou `!admin` dans le tchat) :

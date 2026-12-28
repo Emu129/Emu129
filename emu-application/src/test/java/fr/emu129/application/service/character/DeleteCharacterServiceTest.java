@@ -2,8 +2,11 @@ package fr.emu129.application.service.character;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.fake.InMemoryCharacterCountStore;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.port.in.character.DeleteCharacterCommand;
@@ -30,7 +33,10 @@ class DeleteCharacterServiceTest {
     private static final Account STRANGER = account(2);
 
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
-    private final DeleteCharacterService service = new DeleteCharacterService(characters, new RecordingEventPublisher());
+    private final InMemoryCharacterCountStore counts = new InMemoryCharacterCountStore();
+    private final CharacterCounts characterCounts = new CharacterCounts(4007, characters, counts);
+    private final DeleteCharacterService service =
+            new DeleteCharacterService(characters, new RecordingEventPublisher(), characterCounts);
 
     private static Account account(long id) {
         return new Account(new AccountId(id), new Username("user" + id), new PasswordHash("x"), "User",
@@ -45,9 +51,12 @@ class DeleteCharacterServiceTest {
     @Test
     void lowLevelCharacterIsDeletedWithoutAnswer() {
         PlayerCharacter character = characterAtLevel(5);
+        characterCounts.refreshAll();
+        assertThat(counts.findByAccount(OWNER.id())).isEqualTo(Map.of(4007, 1));
         assertThat(service.deleteCharacter(new DeleteCharacterCommand(OWNER, character.id(), "")))
                 .isInstanceOf(DeleteCharacterResult.Deleted.class);
         assertThat(characters.all()).isEmpty();
+        assertThat(counts.findByAccount(OWNER.id())).isEmpty();
     }
 
     @Test

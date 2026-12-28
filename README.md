@@ -636,11 +636,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `GET /api/admin/characters`, `POST /api/admin/characters/{id}/level`, `…/alignment`, `…/grade`,
   `POST /api/session/play-token`.
 - Jeu navigateur connecté avec la session du site : `POST /api/session/play-token` donne au joueur connecté sur le site
-  son nom de compte et un jeton à usage unique (`~` suivi de 24 caractères). La page `/play` le passe au client, qui
+  son nom de compte et un jeton (`~` suivi de 24 caractères). La page `/play` le passe au client, qui
   l'envoie au serveur de connexion à la place du mot de passe : le joueur arrive directement à ses personnages. Le jeton
-  ne vaut que pour ce compte, expire au bout de `emu.network.login-token-time-to-live` (5 minutes) et ne sert qu'une
-  fois ; il reste valable le temps de la reconnexion automatique qui suit « Tu viens de déconnecter un personnage
-  utilisant déjà ce compte ». Un compte banni est refusé. Le client de bureau garde le login classique.
+  ne vaut que pour ce compte, expire au bout de `emu.network.login-token-time-to-live` (5 minutes) s'il
+  n'a pas servi. Une fois en jeu, il ne sert plus qu'à s'y reconnecter (changement de personnage ou de serveur, coupure),
+  pendant 24 heures après sa dernière utilisation et même si le serveur redémarre : son empreinte est gardée dans
+  `remembered_logins`. Un changement de mot de passe ou un bannissement l'annule.
 - « Rester connecté » dans l'[Uplauncher](https://github.com/Emu129/Emu129-Uplauncher) : `POST /api/launcher/login`
   échange un jeton de jeu contre une clé, que l'Uplauncher envoie ensuite dans `Authorization: Bearer` pour obtenir un
   jeton à chaque partie (`POST /api/launcher/play-token`). La base ne garde que son empreinte, dans `remembered_logins` :
@@ -887,7 +888,7 @@ emu:
 - Le monde est commun aussi : ce qu'un maître du jeu y change par la console (PNJ, téléporteurs, groupes de monstres,
   places de combat) vaut pour tous, les autres serveurs le voyant à leur prochain lancement.
 - Les paquets de chacun vont dans `logs/packets-<id>.log`. Chaque port de jeu doit être ouvert (`-p 5556:5556`).
-- L'écran de connexion les propose tous, avec leur état et le nombre de personnages du joueur sur chacun ; un serveur qui
+- L'écran de connexion les propose tous, avec leur état et le nombre de personnages du joueur sur chacun, même éteint ; un serveur qui
   s'arrête ou revient change d'état sous ses yeux. Le site ne connaît encore que le premier de la liste.
 
 Sans Docker (`Lancer.bat`, éditeur), `emu.role` vaut `all` : tout reste dans un seul processus. Pour essayer le
@@ -936,8 +937,9 @@ famille.
 connexion (`network.login`) et le serveur de jeu (`network.game`) s'ignorent, le transport TCP ne connaît aucune règle
 de jeu, et un port ne dépend jamais d'un service.
 
-Le serveur de connexion ne connaît que les comptes. Ce qu'il demande au serveur de jeu (s'il est en
-ligne, d'y faire entrer un compte, son nombre de personnages, fermer sa partie) passe par le port `GameServerLink`. Le
+Le serveur de connexion ne connaît que les comptes et leur nombre de personnages par serveur (`character_counts`), qu'il
+peut donc annoncer même quand un serveur de jeu est éteint. Ce qu'il demande au serveur de jeu (s'il est en
+ligne, d'y faire entrer un compte, le résumé de ses personnages pour le site, fermer sa partie) passe par le port `GameServerLink`. Le
 ticket d'entrée est créé et consommé par le serveur de jeu lui-même : il ne vaut que chez lui.
 
 Les règles d'un serveur de jeu (création des personnages, taux, butin, métiers, guildes, archimonstres, zaaps) tiennent
@@ -992,7 +994,8 @@ Deux bases séparées, SQLite par défaut, PostgreSQL possible (`--spring.profil
 
 La sauvegarde contient deux familles de tables, qui ne se référencent jamais par une clé étrangère :
 
-- **communes à tous les serveurs de jeu** : `accounts`, `remembered_logins`, `login_news`, `login_banners` ;
+- **communes à tous les serveurs de jeu** : `accounts`, `remembered_logins`, `character_counts` (nombre de personnages
+  de chaque compte par serveur, écrit par les serveurs de jeu), `login_news`, `login_banners` ;
 - **propres à un serveur de jeu** : toutes les autres, y compris la banque, les amis et les ennemis. Elles ne
   connaissent d'un compte que son identifiant (`account_id`).
 

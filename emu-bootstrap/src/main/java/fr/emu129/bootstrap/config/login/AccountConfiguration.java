@@ -49,8 +49,8 @@ class AccountConfiguration {
 
     @Bean
     LoginTokenService loginTokenService(LoginTokenStore tokens, AccountRepository accounts,
-                                        DomainEventPublisher events) {
-        return new LoginTokenService(tokens, accounts, events);
+                                        DomainEventPublisher events, RememberedLoginStore logins, Clock clock) {
+        return new LoginTokenService(tokens, accounts, events, logins, clock);
     }
 
     @Bean

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.port.in.account.AuthenticationResult;
 import fr.emu129.application.port.in.account.LoginTokenUseCase;
+import fr.emu129.application.port.out.CharacterCountStore;
 import fr.emu129.application.port.out.GameServerLink;
 import fr.emu129.application.port.out.GameServers;
 import fr.emu129.application.port.out.LoginToken;
@@ -32,19 +33,20 @@ class LoginSessionTest {
     private GameServers gameServers = GameServers.only(1, gameServer);
     private final LoginConnections connections = new LoginConnections(gameServers);
     private final RecordingSink sink = new RecordingSink();
+    private final FakeLoginTokens loginTokens = new FakeLoginTokens();
     private final LoginUseCases useCases = new LoginUseCases(
             (username, password) -> username.equals("admin") && password.equals("secret")
                     ? new AuthenticationResult.Authenticated(ADMIN)
                     : new AuthenticationResult.InvalidCredentials(),
-            new FakeLoginTokens());
+            loginTokens, new FakeCharacterCounts(Map.of(1, 2, 7, 3, 99, 5)));
     private final LoginSession session = newSession(sink);
 
     private ConnectionKey key;
 
-    /** Un seul jeton valable, « ~token », pour le compte admin. */
+    /** Un seul jeton valable, « ~token », pour le compte admin ; une fois en jeu, il ne sert qu'à s'y reconnecter. */
     private static final class FakeLoginTokens implements LoginTokenUseCase {
 
-        private boolean consumed;
+        private boolean kept;
 
         @Override
         public LoginToken issueLoginToken(AccountId accountId) {
@@ -53,14 +55,45 @@ class LoginSessionTest {
 
         @Override
         public AuthenticationResult authenticateWithToken(String username, String token) {
-            return !consumed && username.equals("admin") && token.equals("~token")
+            return !kept && username.equals("admin") && token.equals("~token")
                     ? new AuthenticationResult.Authenticated(ADMIN)
                     : new AuthenticationResult.InvalidCredentials();
         }
 
         @Override
+        public AuthenticationResult authenticateGame(String username, String token) {
+            return username.equals("admin") && token.equals("~token")
+                    ? new AuthenticationResult.Authenticated(ADMIN)
+                    : new AuthenticationResult.InvalidCredentials();
+        }
+
+        @Override
+        public void keepForReconnection(AccountId accountId, String token) {
+            kept |= accountId.equals(ADMIN.id()) && token.equals("~token");
+        }
+
+        @Override
         public void consumeLoginToken(String token) {
-            consumed |= token.equals("~token");
+            throw new UnsupportedOperationException("The game keeps its token");
+        }
+    }
+
+    /** Ce que les serveurs de jeu ont enregistré pour le compte admin. */
+    private record FakeCharacterCounts(Map<Integer, Integer> counts) implements CharacterCountStore {
+
+        @Override
+        public Map<Integer, Integer> findByAccount(AccountId accountId) {
+            return accountId.equals(ADMIN.id()) ? counts : Map.of();
+        }
+
+        @Override
+        public void update(int serverId, AccountId accountId, int characters) {
+            throw new UnsupportedOperationException("Written by the game servers");
+        }
+
+        @Override
+        public void replaceAll(int serverId, Map<AccountId, Integer> characters) {
+            throw new UnsupportedOperationException("Written by the game servers");
         }
     }
 
@@ -117,13 +150,13 @@ class LoginSessionTest {
         links.put(7, stopped);
         gameServers = new GameServers(links);
         second.listenOn(5556);
-        second.withoutCharacters();
         LoginSession choosing = newSession(sink);
 
         logIn(choosing, sink);
         assertThat(sink.sent()).contains("AH22;1;110;1|1;1;110;1|7;0;110;1");
         choosing.onMessage("Ax");
-        assertThat(sink.last()).isEqualTo("AxK1000|1,2");
+        // le serveur 7 est éteint, le 99 n'est plus déclaré
+        assertThat(sink.last()).isEqualTo("AxK1000|1,2|7,3");
         choosing.onMessage("AX22");
         assertThat(sink.last()).isEqualTo("AYK127.0.0.1:5556;ticket");
         choosing.onMessage("AX7");
@@ -214,16 +247,18 @@ class LoginSessionTest {
     }
 
     @Test
-    void aLoginTokenReplacesThePasswordOnlyOnce() {
+    void aLoginTokenReplacesThePasswordAndBringsTheClientBack() {
         logInWithToken(session, sink);
         assertThat(sink.sent()).containsSubsequence("AdAdmin", "AlK0");
         assertThat(sink.isClosed()).isFalse();
+        assertThat(loginTokens.kept).isTrue();
         session.onDisconnected();
 
+        // changer de personnage : le client renvoie le même jeton
         RecordingSink again = new RecordingSink();
         logInWithToken(newSession(again), again);
-        assertThat(again.last()).isEqualTo("AlEf");
-        assertThat(again.isClosed()).isTrue();
+        assertThat(again.sent()).containsSubsequence("AdAdmin", "AlK0");
+        assertThat(again.isClosed()).isFalse();
     }
 
     @Test
@@ -232,6 +267,7 @@ class LoginSessionTest {
         RecordingSink first = new RecordingSink();
         logInWithToken(newSession(first), first);
         assertThat(first.last()).isEqualTo("AlEd");
+        assertThat(loginTokens.kept).isFalse();
 
         // le client se reconnecte de lui-même avec le même « mot de passe »
         RecordingSink second = new RecordingSink();

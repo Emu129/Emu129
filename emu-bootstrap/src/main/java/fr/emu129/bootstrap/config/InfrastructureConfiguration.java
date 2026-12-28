@@ -7,6 +7,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.emu129.infrastructure.event.InMemoryEventBus;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
+import fr.emu129.infrastructure.persistence.JdbcCharacterCountStore;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.TransactionalUnitOfWork;
 
@@ -17,6 +18,11 @@ class InfrastructureConfiguration {
     @Bean
     TransactionalUnitOfWork unitOfWork(PlatformTransactionManager transactions) {
         return new TransactionalUnitOfWork(new TransactionTemplate(transactions));
+    }
+
+    @Bean
+    JdbcCharacterCountStore characterCountStore(LoginDatabase login) {
+        return new JdbcCharacterCountStore(login.jdbc());
     }
 
     @Bean

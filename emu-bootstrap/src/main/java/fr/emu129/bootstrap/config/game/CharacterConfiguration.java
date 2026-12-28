@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Configuration;
 
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.BreedRepository;
+import fr.emu129.application.port.out.CharacterCountStore;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.ExperienceRepository;
@@ -30,6 +31,7 @@ import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.character.AdministerCharactersService;
 import fr.emu129.application.service.character.AfterlifeService;
 import fr.emu129.application.service.character.Allegiances;
+import fr.emu129.application.service.character.CharacterCounts;
 import fr.emu129.application.service.character.CreateCharacterService;
 import fr.emu129.application.service.character.DeleteCharacterService;
 import fr.emu129.application.service.character.ListCharactersService;
@@ -52,6 +54,7 @@ import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.application.service.vitality.Energies;
 import fr.emu129.application.service.vitality.Lives;
+import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.RandomSource;
 import fr.emu129.domain.character.CharacterNameGenerator;
 import fr.emu129.domain.character.Title;
@@ -78,14 +81,22 @@ class CharacterConfiguration {
     }
 
     @Bean
-    CreateCharacterService createCharacterService(CharacterRepository characters, DomainEventPublisher events,
-                                                  ServerRules rules, ExperienceRepository experience) {
-        return new CreateCharacterService(characters, events, rules.characters(), experience);
+    CharacterCounts characterCounts(EmuProperties properties, CharacterRepository characters,
+                                    CharacterCountStore counts) {
+        return new CharacterCounts(properties.login().serverId(), characters, counts);
     }
 
     @Bean
-    DeleteCharacterService deleteCharacterService(CharacterRepository characters, DomainEventPublisher events) {
-        return new DeleteCharacterService(characters, events);
+    CreateCharacterService createCharacterService(CharacterRepository characters, DomainEventPublisher events,
+                                                  ServerRules rules, ExperienceRepository experience,
+                                                  CharacterCounts counts) {
+        return new CreateCharacterService(characters, events, rules.characters(), experience, counts);
+    }
+
+    @Bean
+    DeleteCharacterService deleteCharacterService(CharacterRepository characters, DomainEventPublisher events,
+                                                  CharacterCounts counts) {
+        return new DeleteCharacterService(characters, events, counts);
     }
 
     @Bean

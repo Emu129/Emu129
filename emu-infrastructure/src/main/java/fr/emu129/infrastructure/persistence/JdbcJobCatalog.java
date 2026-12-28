@@ -52,9 +52,14 @@ public final class JdbcJobCatalog implements JobCatalog {
     }
 
     @Override
-    public OptionalInt resourceOf(int skillId) {
-        Integer resource = catalog().resources().get(skillId);
-        return resource == null ? OptionalInt.empty() : OptionalInt.of(resource);
+    public List<Integer> resourcesOf(int skillId) {
+        return catalog().resources().getOrDefault(skillId, List.of());
+    }
+
+    @Override
+    public OptionalInt protectorOf(int resourceId) {
+        Integer protector = catalog().protectors().get(resourceId);
+        return protector == null ? OptionalInt.empty() : OptionalInt.of(protector);
     }
 
     @Override
@@ -127,14 +132,23 @@ public final class JdbcJobCatalog implements JobCatalog {
         });
         Map<Integer, JobSkill> skillsById = new HashMap<>();
         skills.values().forEach(list -> list.forEach(skill -> skillsById.put(skill.skillId(), skill)));
-        Map<Integer, Integer> resources = new HashMap<>();
+        Map<Integer, List<Integer>> resources = new HashMap<>();
+        jdbc.query("SELECT skill_id, item_template_id FROM fishing_catches ORDER BY skill_id, item_template_id",
+                row -> {
+                    resources.computeIfAbsent(row.getInt("skill_id"), skill -> new ArrayList<>())
+                            .add(row.getInt("item_template_id"));
+                });
         jdbc.query("""
                 SELECT job_skills.skill_id, skills.item_template_id
                 FROM job_skills JOIN skills ON skills.id = job_skills.skill_id
                 WHERE job_skills.kind = 'HARVEST' AND skills.item_template_id IS NOT NULL""",
                 row -> {
-                    resources.put(row.getInt("skill_id"), row.getInt("item_template_id"));
+                    resources.putIfAbsent(row.getInt("skill_id"), List.of(row.getInt("item_template_id")));
                 });
+        Map<Integer, Integer> protectors = new HashMap<>();
+        jdbc.query("SELECT item_template_id, monster_id FROM resource_protectors", row -> {
+            protectors.put(row.getInt("item_template_id"), row.getInt("monster_id"));
+        });
         Map<Integer, Map<Integer, Integer>> ingredients = new HashMap<>();
         jdbc.query("SELECT item_template_id, ingredient_template_id, quantity FROM recipe_ingredients", row -> {
             ingredients.computeIfAbsent(row.getInt("item_template_id"), item -> new HashMap<>())
@@ -159,7 +173,7 @@ public final class JdbcJobCatalog implements JobCatalog {
                 (row, rowNumber) -> row.getLong("experience"));
         Set<Tool> tools = new HashSet<>(jdbc.query("SELECT job_id, item_template_id FROM job_tools",
                 (row, rowNumber) -> new Tool(row.getInt("job_id"), row.getInt("item_template_id"))));
-        return new Catalog(jobs, sorted, skillsById, resources, recipes, openToAll, loadForge(),
+        return new Catalog(jobs, sorted, skillsById, resources, protectors, recipes, openToAll, loadForge(),
                 new JobExperienceTable(floors), tools);
     }
 
@@ -194,7 +208,8 @@ public final class JdbcJobCatalog implements JobCatalog {
     }
 
     private record Catalog(Map<Integer, Job> jobs, Map<Integer, List<JobSkill>> skills,
-                           Map<Integer, JobSkill> skillsById, Map<Integer, Integer> resources,
+                           Map<Integer, JobSkill> skillsById, Map<Integer, List<Integer>> resources,
+                           Map<Integer, Integer> protectors,
                            Map<Integer, Map<Map<Integer, Integer>, Integer>> recipes, Set<Integer> openToAll,
                            Forge forge, JobExperienceTable experience, Set<Tool> tools) {
     }

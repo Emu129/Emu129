@@ -109,9 +109,14 @@ final class ConquestMapper {
     }
 
     private static List<ServerMessage> toZoneChanges(ConquestEvent.ZonesChanged changed) {
-        int alignment = changed.destroyed() ? ConquestResponse.ZoneChanged.PRISM_DESTROYED : changed.owner().id();
+        int alignment = changed.owner().id();
         List<ServerMessage> messages = new ArrayList<>();
-        messages.add(new ConquestResponse.ZoneChanged(changed.territory(), alignment, false));
+        if (changed.destroyed()) {
+            // Le client l'annonce, mais retient alors un camp qui n'existe pas : le suivant la rend neutre.
+            messages.add(new ConquestResponse.ZoneChanged(changed.territory(),
+                    ConquestResponse.ZoneChanged.PRISM_DESTROYED, false));
+        }
+        messages.add(new ConquestResponse.ZoneChanged(changed.territory(), alignment, changed.destroyed()));
         changed.dependencies().forEach(subArea ->
                 messages.add(new ConquestResponse.ZoneChanged(subArea, alignment, true)));
         return messages;

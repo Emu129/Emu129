@@ -32,15 +32,11 @@ public final class VillageGates {
     }
 
     boolean isDoorOpen(Village village) {
-        return isNeutral(village) || opened(village, Duration.ZERO, DOOR_TIME);
+        return opened(village, Duration.ZERO, DOOR_TIME);
     }
 
     boolean isPrismOpen(Village village) {
-        return isNeutral(village) || opened(village, DOOR_TIME, DOOR_TIME.plus(PRISM_TIME));
-    }
-
-    private boolean isNeutral(Village village) {
-        return dominion.ownerOf(village.subAreaId()) == Alignment.NEUTRAL;
+        return opened(village, DOOR_TIME, DOOR_TIME.plus(PRISM_TIME));
     }
 
     private boolean opened(Village village, Duration from, Duration until) {

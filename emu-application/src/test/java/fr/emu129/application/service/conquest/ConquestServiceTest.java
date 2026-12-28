@@ -136,7 +136,8 @@ class ConquestServiceTest {
             allegiances, scheduler, Optional.empty(), clock, new SplittableRandom(2));
     private final InMemoryPrismRepository repository = new InMemoryPrismRepository();
     private final Village village = new Village(VILLAGE, new MapPosition(PRISM_ROOM, 300), VILLAGE_DOOR,
-            Set.of(new MapPosition(VILLAGE_DOOR, 263)), new MapPosition(VILLAGE_SQUARE, 310));
+            Set.of(new MapPosition(VILLAGE_DOOR, 263)), new MapPosition(VILLAGE_SQUARE, 310),
+            Alignment.BONTA);
     private final Territories territories = new Territories(
             Map.of(BONTA_CITY, 7, BRAKMAR_CITY, 11, WHITE_PLAIN, 0, MIDDLE_PLAIN, 0, DARK_PLAIN, 0, VILLAGE, 20,
                     VILLAGE_HOUSES, 20, NOWHERE, 42),
@@ -268,7 +269,8 @@ class ConquestServiceTest {
         assertThat(conquest.prismsAround(id(WHITE_KNIGHT))).hasSize(1);
         assertThat(conquest.enterGame(id(PEASANT))).containsEntry(BONTA_CITY, Alignment.BONTA)
                 .containsEntry(BRAKMAR_CITY, Alignment.BRAKMAR).containsEntry(WHITE_PLAIN, Alignment.BONTA)
-                .containsEntry(VILLAGE_HOUSES, Alignment.BONTA).doesNotContainKey(MIDDLE_PLAIN);
+                .containsEntry(VILLAGE_HOUSES, Alignment.BONTA).containsEntry(MIDDLE_PLAIN, Alignment.NEUTRAL)
+                .doesNotContainKey(NOWHERE);
         assertThat(new Dominion(repository, () -> territories, clock).ownerOf(WHITE_PLAIN))
                 .as("kept by the save").isEqualTo(Alignment.BONTA);
     }
@@ -279,8 +281,13 @@ class ConquestServiceTest {
         assertRefused(PEASANT, Refusal.RANK_TOO_LOW);
         conquest.place(id(WHITE_SQUIRE));
         assertRefused(WHITE_SQUIRE, Refusal.RANK_TOO_LOW);
+        goTo(DARK_KNIGHT, DARK_MAP);
+        conquest.place(id(DARK_KNIGHT));
+        assertRefused(DARK_KNIGHT, Refusal.NOT_ENOUGH_VILLAGES);
+        goTo(DARK_KNIGHT, ISLAND);
+        goTo(WHITE_KNIGHT, MIDDLE_MAP);
         conquest.place(id(WHITE_KNIGHT));
-        assertRefused(WHITE_KNIGHT, Refusal.NOT_ENOUGH_VILLAGES);
+        assertRefused(WHITE_KNIGHT, Refusal.FORBIDDEN_ZONE);
         whitePlainTaken();
         conquest.place(id(WHITE_KNIGHT));
         assertRefused(WHITE_KNIGHT, Refusal.ALREADY_A_PRISM);
@@ -445,6 +452,20 @@ class ConquestServiceTest {
     // ------------------------------------------------------------------ villages
 
     @Test
+    void aVillageBelongsToItsFounderUntilItIsTaken() {
+        assertThat(dominion.ownerOf(VILLAGE_HOUSES)).isEqualTo(Alignment.BONTA);
+        InMemoryPrismRepository oldSave = new InMemoryPrismRepository();
+        oldSave.add(VILLAGE, Alignment.NEUTRAL, village.prism(), clock.instant());
+        assertThat(new Dominion(oldSave, () -> territories, clock).ownerOf(VILLAGE)).as("neutral in an old save")
+                .isEqualTo(Alignment.BONTA);
+        assertThat(oldSave.findAll()).singleElement().extracting(Prism::alignment).isEqualTo(Alignment.BONTA);
+
+        goTo(WHITE_KNIGHT, VILLAGE_SQUARE);
+        assertThat(conquest.grant(id(WHITE_KNIGHT), Alignment.NEUTRAL)).isFalse();
+        assertThat(dominion.ownerOf(VILLAGE)).isEqualTo(Alignment.BONTA);
+    }
+
+    @Test
     void aVillageIsClosedToEnemiesUntilItsGuardsFall() {
         whitePlainTaken();
         MapPosition door = new MapPosition(VILLAGE_DOOR, 263);
@@ -473,9 +494,6 @@ class ConquestServiceTest {
     @Test
     void aFortuneTellerSeesWhoHoldsAVillageAndWhetherItsPrismIsWithinReach() {
         FortuneTelling fortunes = new FortuneTelling(populations, dominion, gates);
-        assertThat(sights(fortunes)).as("neutral").containsExactly(Vision.Sight.PRISM_WITHIN_REACH);
-
-        whitePlainTaken();
         assertThat(sights(fortunes)).containsExactly(Vision.Sight.VILLAGE_OF_BONTA, Vision.Sight.PRISM_OUT_OF_REACH);
 
         goTo(DARK_KNIGHT, VILLAGE_DOOR);

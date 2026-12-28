@@ -162,15 +162,15 @@ class SeparateLoginServerTest extends EndToEndTest {
     /** EMU129-265 : le client 1.29 renvoie son jeton de départ pour changer de personnage ou de serveur. */
     @Test
     void thePlayerOfALoginTokenChangesCharacterAndComesBack() throws Exception {
-        createAccount("voyageur", 0);
-        String token = issueToken("voyageur");
-        try (FakeClient game = play("voyageur", token)) {
-            createCharacter(game, "Voyageur|8|0|-1|-1|-1");
+        createAccount("changeur", 0);
+        String token = issueToken("changeur");
+        try (FakeClient game = play("changeur", token)) {
+            createCharacter(game, "Changeur|8|0|-1|-1|-1");
         }
         for (int change = 0; change < 2; change++) {
-            try (FakeClient game = play("voyageur", token)) {
+            try (FakeClient game = play("changeur", token)) {
                 game.send("AL");
-                assertThat(readUntilPrefix(game, "ALK")).contains("Voyageur");
+                assertThat(readUntilPrefix(game, "ALK")).contains("Changeur");
             }
         }
     }

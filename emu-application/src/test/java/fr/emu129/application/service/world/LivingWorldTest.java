@@ -19,6 +19,7 @@ import fr.emu129.application.fake.InMemoryCharacterQuestRepository;
 import fr.emu129.application.fake.InMemoryCharacterRepository;
 import fr.emu129.application.fake.InMemoryInventoryRepository;
 import fr.emu129.application.fake.InMemoryItemTemplates;
+import fr.emu129.application.fake.InMemoryKnownZaapRepository;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
@@ -34,6 +35,7 @@ import fr.emu129.application.port.in.npc.DialogStep;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.application.port.out.GameNotification;
+import fr.emu129.application.port.out.KnownZaapRepository;
 import fr.emu129.application.service.character.AfterlifeService;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Energies;
@@ -89,6 +91,7 @@ import fr.emu129.domain.world.MapPopulator;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.domain.world.PhoenixStatue;
 import fr.emu129.domain.world.Zaap;
+import fr.emu129.domain.world.ZaapFares;
 import fr.emu129.domain.world.Zaapi;
 
 class LivingWorldTest {
@@ -123,8 +126,11 @@ class LivingWorldTest {
     private final TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport,
             new Gifts(new InMemoryItemTemplates().save(new ItemTemplate(500, "Pain d'Incarnam", 33,
                     ItemSuperType.FOOD, 1, 1, 10, List.of())), inventories, new SplittableRandom(3)), banks);
+    private final InMemoryKnownZaapRepository knownZaaps = new InMemoryKnownZaapRepository();
+    private final ZaapDiscoveries zaapDiscoveries = new ZaapDiscoveries(knownZaaps, zaaps, presence, false);
     private final UseZaapService zaap = new UseZaapService(presence, maps, zaaps, teleport,
-            new SavePoints(characters, new MapPosition(ASTRUB, 311)));
+            new SavePoints(characters, new MapPosition(ASTRUB, 311)), zaapDiscoveries, inventories,
+            new ZaapFares(10));
     private final InMemoryZaapiRepository zaapis = new InMemoryZaapiRepository();
     private final UseZaapiService zaapi = new UseZaapiService(presence, zaapis, maps, teleport, inventories);
     private final Energies energies = new Energies(characters, presence);
@@ -164,12 +170,14 @@ class LivingWorldTest {
                 Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
                 new MapPosition(ASTRUB, 100)));
         enterGame.enterGame(player, connection);
+        describeMap.onMapDescribed(zaapDiscoveries::mapEntered);
         describeMap.describeMapOf(player.id());
         connection.received().clear();
     }
 
     private static GameMap map(int id) {
-        return new GameMap(id, "v", "", 15, 17, MapCoordinates.UNKNOWN, WALKABLE.repeat(479));
+        MapCoordinates place = id == AMAKNA ? new MapCoordinates(3, 4, 0) : MapCoordinates.UNKNOWN;
+        return new GameMap(id, "v", "", 15, 17, place, WALKABLE.repeat(479));
     }
 
     @Test
@@ -314,7 +322,7 @@ class LivingWorldTest {
         assertThat(inventories.of(player.id()).carried(901)).isEqualTo(2);
         assertThat(inventories.of(player.id()).carried(500)).isEqualTo(1);
         assertThat(inventories.kamasOf(player.id())).contains(new Kamas(150));
-        assertThat(connection.received()).contains(new GameNotification.CompassPointed(MapCoordinates.UNKNOWN));
+        assertThat(connection.received()).contains(new GameNotification.CompassPointed(new MapCoordinates(3, 4, 0)));
 
         // Il a déjà l'objet : rien n'est vendu deux fois.
         trader.startDialog(player.id(), -2);
@@ -383,9 +391,28 @@ class LivingWorldTest {
     }
 
     @Test
-    void zaapListsTheZaapsOfItsSuperAreaAndTravelsForFree() {
+    void zaapsAreDiscoveredByVisitingTheirMap() {
         assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(ASTRUB, List.of(
-                new UseZaapUseCase.Destination(ASTRUB, 0), new UseZaapUseCase.Destination(AMAKNA, 0))));
+                new UseZaapUseCase.Destination(ASTRUB, 0))));
+        assertThat(zaap.travel(player.id(), AMAKNA)).as("unknown zaap").isEmpty();
+
+        teleport.teleport(player.id(), AMAKNA, OptionalInt.empty());
+        describeMap.describeMapOf(player.id());
+        describeMap.describeMapOf(player.id());
+
+        assertThat(connection.received()).filteredOn(GameNotification.ZaapDiscovered.class::isInstance).hasSize(1);
+        assertThat(knownZaaps.findKnown(player.id())).containsExactlyInAnyOrder(ASTRUB, AMAKNA);
+    }
+
+    @Test
+    void zaapListsTheKnownZaapsOfItsSuperAreaAndTravelsForKamas() {
+        knownZaaps.add(player.id(), KnownZaapRepository.EVERY_ZAAP);
+        assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(ASTRUB, List.of(
+                new UseZaapUseCase.Destination(ASTRUB, 0), new UseZaapUseCase.Destination(AMAKNA, 50))));
+
+        inventories.setKamas(player.id(), new Kamas(49));
+        assertThat(zaap.travel(player.id(), AMAKNA)).as("one kama short").isEmpty();
+        inventories.setKamas(player.id(), new Kamas(60));
 
         assertThat(zaap.travel(player.id(), EMPTY)).isEmpty();
         assertThat(zaap.travel(player.id(), DUTY_FREE)).isEmpty();
@@ -393,6 +420,7 @@ class LivingWorldTest {
             assertThat(teleported.map().id()).isEqualTo(AMAKNA);
             assertThat(teleported.cellId()).isEqualTo(300);
         });
+        assertThat(inventories.kamasOf(player.id())).contains(new Kamas(10));
 
         teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
         assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.NoZaapHere());
@@ -410,6 +438,7 @@ class LivingWorldTest {
 
     @Test
     void dutyFreeZaapOnlyLeadsToItself() {
+        knownZaaps.add(player.id(), KnownZaapRepository.EVERY_ZAAP);
         teleport.teleport(player.id(), DUTY_FREE, OptionalInt.empty());
 
         assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.Opened(ASTRUB, List.of(

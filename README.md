@@ -14,7 +14,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Dialogues des PNJ, avec les réponses qui enchaînent ou téléportent. Les enchaînements absents du client sont
   repris de la base publique StarLoco quand le serveur sait faire tout ce que la réponse demande
   (`tools/generate_dialog_migrations.py`).
-- Zaaps : tous connus et gratuits. Un zaap ne propose que ceux de sa super-zone (continent amaknien, Incarnam, Duty Free).
+- Zaaps : arriver sur la carte d'un zaap le mémorise (« Tu viens de mémoriser un nouveau zaap. ») ; la liste ne propose
+  que les zaaps connus de la super-zone (continent amaknien, Incarnam, Duty Free). Un trajet coûte 10 kamas par carte de
+  distance à vol d'oiseau, le quart à Incarnam. Les personnages créés avant cette règle les connaissent tous. Réglages :
+  `emu.zaaps.kamas-per-map` (0 : gratuit) et `emu.zaaps.known-from-start` (`ZaapDiscoveries`, `ZaapFares`).
 - Zaapis : 38 à Bonta et 37 à Brâkmar. Chacun mène à tous ceux de sa cité (hôtels de vente, ateliers, tavernes…) pour
   20 kamas, ou 10 pour un citoyen de cette cité.
 - Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la

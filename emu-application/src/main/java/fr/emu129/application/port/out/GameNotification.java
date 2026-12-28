@@ -512,6 +512,10 @@ public sealed interface GameNotification {
     record KennelOpened(int npcActorId) implements GameNotification {
     }
 
+    /** Le joueur vient de mémoriser le zaap de la carte. */
+    record ZaapDiscovered() implements GameNotification {
+    }
+
     /** Message du serveur au seul joueur, dans son tchat. */
     record Information(String text) implements GameNotification {
         public Information {

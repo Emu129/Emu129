@@ -65,6 +65,7 @@ import fr.emu129.application.port.out.TerritoryRepository;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.port.out.UnitOfWork;
+import fr.emu129.application.port.out.KnownZaapRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.port.out.ZaapiRepository;
 import fr.emu129.application.service.account.AdministerAccountsService;
@@ -184,6 +185,7 @@ import fr.emu129.application.service.world.SynchronizeClientMapsService;
 import fr.emu129.application.service.world.UseInteractiveObjectService;
 import fr.emu129.application.service.world.UseZaapService;
 import fr.emu129.application.service.world.UseZaapiService;
+import fr.emu129.application.service.world.ZaapDiscoveries;
 import fr.emu129.application.service.world.WanderMonstersService;
 import fr.emu129.domain.character.CharacterNameGenerator;
 import fr.emu129.domain.character.CharacterRules;
@@ -193,6 +195,7 @@ import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.character.StartingConditions;
 import fr.emu129.domain.guild.Guild;
 import fr.emu129.domain.world.MapPopulator;
+import fr.emu129.domain.world.ZaapFares;
 
 /** Câblage des cas d'usage : chaque service reçoit ses ports de sortie. */
 @Configuration(proxyBeanMethods = false)
@@ -844,8 +847,18 @@ class ApplicationConfiguration {
 
     @Bean
     UseZaapService useZaapService(PresenceRegistry presence, MapRepository maps, ZaapRepository zaaps,
-                                  TeleportService teleport, SavePoints savePoints) {
-        return new UseZaapService(presence, maps, zaaps, teleport, savePoints);
+                                  TeleportService teleport, SavePoints savePoints, ZaapDiscoveries discoveries,
+                                  Inventories inventories, EmuProperties properties) {
+        return new UseZaapService(presence, maps, zaaps, teleport, savePoints, discoveries, inventories,
+                new ZaapFares(properties.zaaps().kamasPerMap()));
+    }
+
+    @Bean
+    ZaapDiscoveries zaapDiscoveries(KnownZaapRepository known, ZaapRepository zaaps, PresenceRegistry presence,
+                                    DescribeMapService mapDescriptions, EmuProperties properties) {
+        ZaapDiscoveries created = new ZaapDiscoveries(known, zaaps, presence, properties.zaaps().knownFromStart());
+        mapDescriptions.onMapDescribed(created::mapEntered);
+        return created;
     }
 
     @Bean

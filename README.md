@@ -877,7 +877,8 @@ ne contrôle. Ils portent sur `emu-domain`, `emu-application`, `emu-protocol` et
 ```
 
 Le rapport est dans `target/pit-reports/index.html` de chaque module. Chaque module fixe dans son `pom.xml` la part
-minimale de mutants tués (`pitest.mutation-threshold`) : en dessous, la construction échoue. Ce seuil ne fait que monter.
+minimale de mutants tués (`pitest.mutation-threshold`) et de lignes couvertes (`pitest.coverage-threshold`) : en dessous,
+la construction échoue. Ces seuils ne font que monter.
 La CI rejoue les mutants des modules touchés par une PR (`.github/workflows/mutation.yml`) et garde le rapport en
 artefact.
 

@@ -19,11 +19,16 @@ import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
 import fr.emu129.application.fake.TestClock;
+import fr.emu129.application.port.in.game.SpeakCommand;
+import fr.emu129.application.port.in.game.SpeakResult;
 import fr.emu129.application.port.in.social.AddContactResult;
+import fr.emu129.application.port.in.social.AvailabilityUseCase;
 import fr.emu129.application.port.in.social.Contact;
 import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.service.character.Lives;
+import fr.emu129.application.service.game.ChatAudience;
 import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.SpeakService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountDraft;
@@ -88,6 +93,51 @@ class SocialTest {
     private PlayerCharacter character(Account account, String name) {
         return characters.add(new CharacterDraft(account.id(), new CharacterName(name), Breed.IOP, Gender.FEMALE,
                 new Level(12), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO, new MapPosition(MAP, 100)));
+    }
+
+    @Test
+    void anAwayPlayerIsReachedByNobodyAndAnInvisibleOneByFriendsOnly() {
+        AvailabilityService availability = new AvailabilityService(presence, accounts, contacts, maps);
+        SpeakService speak = new SpeakService(presence, new RecordingEventPublisher(),
+                new ChatAudience(presence, id -> List.of(), id -> List.of()), availability::reaches);
+        SpeakCommand whisper = SpeakCommand.whisper(alice.id(), "Bob", "Salut", "");
+
+        assertThat(availability.toggleAway(bob.id())).isTrue();
+        assertThat(speak.speak(whisper)).isEqualTo(new SpeakResult.RecipientUnreachable("Bob"));
+        assertThat(bobConnection.received()).isEmpty();
+        assertThat(availability.isAway(bob.id())).isTrue();
+        assertThat(availability.toggleAway(bob.id())).isFalse();
+        assertThat(speak.speak(whisper)).isInstanceOf(SpeakResult.Whispered.class);
+
+        ManageContactsService lists = new ManageContactsService(presence, accounts, characters, contacts,
+                availability::seenBy);
+        assertThat(availability.toggleInvisible(bob.id())).isTrue();
+        assertThat(speak.speak(whisper)).isEqualTo(new SpeakResult.RecipientUnreachable("Bob"));
+        assertThat(availability.whoIs(alice.id(), "Bob")).isEmpty();
+        lists.add(alice.id(), ContactKind.FRIEND, "Bob");
+        assertThat(lists.list(alice.id(), ContactKind.FRIEND).getFirst().online()).isEmpty();
+
+        lists.add(bob.id(), ContactKind.FRIEND, "Alice");
+        assertThat(lists.list(alice.id(), ContactKind.FRIEND).getFirst().online()).isPresent();
+        assertThat(speak.speak(whisper)).isInstanceOf(SpeakResult.Whispered.class);
+
+        // Une nouvelle connexion repart visible.
+        enterGame.enterGame(bob, new RecordingConnection());
+        assertThat(availability.toggleInvisible(bob.id())).isTrue();
+    }
+
+    @Test
+    void onlyMutualFriendsLearnWhereSomeoneIs() {
+        AvailabilityService availability = new AvailabilityService(presence, accounts, contacts, maps);
+        assertThat(availability.whoIs(alice.id(), "")).contains(new AvailabilityUseCase.Whereabouts("AliceCompte",
+                "Alice", false, OptionalInt.of(0)));
+        assertThat(availability.whoIs(alice.id(), "*bobby")).contains(new AvailabilityUseCase.Whereabouts("Bobby",
+                "Bob", false, OptionalInt.empty()));
+        assertThat(availability.whoIs(alice.id(), "Carl")).as("offline").isEmpty();
+
+        social.add(alice.id(), ContactKind.FRIEND, "Bob");
+        social.add(bob.id(), ContactKind.FRIEND, "Alice");
+        assertThat(availability.whoIs(alice.id(), "Bob").orElseThrow().areaId()).hasValue(0);
     }
 
     @Test

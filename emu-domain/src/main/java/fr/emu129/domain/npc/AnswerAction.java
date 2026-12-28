@@ -95,6 +95,22 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Le joueur commence une partie de ce jeu ; le dialogue se ferme. */
+    record PlayMinigame(Minigame game) implements AnswerAction {
+
+        public PlayMinigame {
+            Objects.requireNonNull(game, "game");
+        }
+    }
+
+    /** Le joueur fait tourner la roue de cette cagnotte ; le dialogue se ferme. */
+    record SpinWheel(Jackpot jackpot) implements AnswerAction {
+
+        public SpinWheel {
+            Objects.requireNonNull(jackpot, "jackpot");
+        }
+    }
+
     /** Le banquier ouvre le coffre du joueur ; le dialogue se ferme. */
     record OpenBank() implements AnswerAction {
     }
@@ -136,6 +152,10 @@ public sealed interface AnswerAction {
         public LearnBreedSpell {
             spellIdsByBreed = Map.copyOf(spellIdsByBreed);
         }
+    }
+
+    /** Le PNJ cherche une cible à traquer pour le joueur ; le dialogue continue avec l'effet suivant. */
+    record StartHunt() implements Gift {
     }
 
     /** Le joueur peut de nouveau répartir ses points ; le dialogue continue avec l'effet suivant. */

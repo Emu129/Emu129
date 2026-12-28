@@ -3,6 +3,7 @@ package fr.emu129.application.service.social;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 
 import fr.emu129.application.port.in.social.AddContactResult;
 import fr.emu129.application.port.in.social.Contact;
@@ -28,9 +29,17 @@ public final class ManageContactsService implements ManageContactsUseCase {
     private final AccountRepository accounts;
     private final CharacterRepository characters;
     private final ContactRepository contacts;
+    private final BiPredicate<OnlinePlayer, OnlinePlayer> seenBy;
 
     public ManageContactsService(PresenceRegistry presence, AccountRepository accounts, CharacterRepository characters,
                                  ContactRepository contacts) {
+        this(presence, accounts, characters, contacts, (viewer, target) -> true);
+    }
+
+    /** @param seenBy si le second paraît en jeu aux yeux du premier : il peut s'être rendu invisible */
+    public ManageContactsService(PresenceRegistry presence, AccountRepository accounts, CharacterRepository characters,
+                                 ContactRepository contacts, BiPredicate<OnlinePlayer, OnlinePlayer> seenBy) {
+        this.seenBy = Objects.requireNonNull(seenBy, "seenBy");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.accounts = Objects.requireNonNull(accounts, "accounts");
         this.characters = Objects.requireNonNull(characters, "characters");
@@ -99,10 +108,15 @@ public final class ManageContactsService implements ManageContactsUseCase {
         return owner.isPresent() || characterOnly ? owner : accounts.findByNickname(trimmed);
     }
 
-    private Contact describe(AccountId owner, Account contact, ContactKind kind) {
-        Optional<OnlinePlayer> online = presence.all().stream()
-                .filter(player -> player.character().accountId().equals(contact.id()))
+    private Optional<OnlinePlayer> onlineAs(AccountId account) {
+        return presence.all().stream()
+                .filter(player -> player.character().accountId().equals(account))
                 .findFirst();
+    }
+
+    private Contact describe(AccountId owner, Account contact, ContactKind kind) {
+        Optional<OnlinePlayer> online = onlineAs(contact.id())
+                .filter(target -> onlineAs(owner).filter(viewer -> seenBy.test(viewer, target)).isPresent());
         return new Contact(contact.nickname(), contacts.noteOf(owner, contact.id(), kind),
                 online.map(OnlinePlayer::character), contacts.isContact(contact.id(), owner, kind),
                 online.filter(OnlinePlayer::fighting).isPresent());

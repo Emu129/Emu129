@@ -133,6 +133,18 @@ public sealed interface GameRequest extends ClientMessage {
     record AdminCommand(String commandLine) implements GameRequest {
     }
 
+    /** BYA : se dire absent, ou de retour. */
+    record AwayToggle() implements GameRequest {
+    }
+
+    /** BYI : devenir invisible à qui n'est pas ami, ou redevenir visible. */
+    record InvisibleToggle() implements GameRequest {
+    }
+
+    /** BW nom : où est ce joueur ? Sans nom, soi-même. */
+    record WhoIsRequest(String name) implements GameRequest {
+    }
+
     /** BD : le client demande la date et l'heure du serveur, pour son horloge et le calendrier du jeu. */
     record ServerTimeRequest() implements GameRequest {
     }
@@ -613,6 +625,16 @@ public sealed interface GameRequest extends ClientMessage {
         }
     }
 
+    /** Traques. */
+    enum HuntRequest implements GameRequest {
+        /** Ghr : il cherche une cible. */
+        SEARCH,
+        /** Ghu : il ne cherche plus. */
+        CANCEL,
+        /** GhA : il accepte la cible trouvée. */
+        ACCEPT
+    }
+
     /** Conquête de territoire. */
     sealed interface ConquestRequest extends GameRequest {
 
@@ -755,6 +777,10 @@ public sealed interface GameRequest extends ClientMessage {
 
     /** SF sort : oublier ce sort chez un PNJ ; SF-1 : la fenêtre se ferme sans choix. */
     record SpellForgetting(OptionalInt spellId) implements GameRequest {
+    }
+
+    /** TV résultat[|cellule|direction] : le client a fini de jouer un scénario ; seul son résultat sert. */
+    record ScenarioEnd(int outcome) implements GameRequest {
     }
 
     /** SR case : vider une case de la barre de sorts (Dofus Retro). */

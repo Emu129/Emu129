@@ -214,6 +214,9 @@ class GameMessageParserTest {
         assertThat(parser.parse("FJ")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("SF169")).isEqualTo(new GameRequest.SpellForgetting(OptionalInt.of(169)));
         assertThat(parser.parse("SF-1")).isEqualTo(new GameRequest.SpellForgetting(OptionalInt.empty()));
+        assertThat(parser.parse("TV3|213|7")).isEqualTo(new GameRequest.ScenarioEnd(3));
+        assertThat(parser.parse("TV0")).isEqualTo(new GameRequest.ScenarioEnd(0));
+        assertThat(parser.parse("TV")).isInstanceOf(ClientMessage.Malformed.class);
         assertThat(parser.parse("SM169|5")).isEqualTo(new GameRequest.SpellMove(169, 5));
         assertThat(parser.parse("SR5")).isEqualTo(new GameRequest.SpellRemoval(5));
         for (String malformed : List.of("SM", "SM169", "SM169|x", "SR", "SRx")) {
@@ -356,6 +359,14 @@ class GameMessageParserTest {
             assertThat(parser.parse(malformed)).as(malformed).isInstanceOf(ClientMessage.Malformed.class);
         }
         assertThat(parser.parse("gIZ")).isInstanceOf(ClientMessage.Unknown.class);
+    }
+
+    @Test
+    void parsesHuntMessages() {
+        assertThat(parser.parse("Ghr")).isEqualTo(GameRequest.HuntRequest.SEARCH);
+        assertThat(parser.parse("Ghu")).isEqualTo(GameRequest.HuntRequest.CANCEL);
+        assertThat(parser.parse("GhA")).isEqualTo(GameRequest.HuntRequest.ACCEPT);
+        assertThat(parser.parse("Ghx")).isInstanceOf(ClientMessage.Malformed.class);
     }
 
     @Test

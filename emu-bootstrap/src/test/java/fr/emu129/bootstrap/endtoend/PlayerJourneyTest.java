@@ -234,7 +234,7 @@ class PlayerJourneyTest extends EndToEndTest {
             assertThat(readUntilClosed(firstComputer)).isTrue();
 
             try (FakeClient secondComputer = joinGameServer()) {
-                enterGame(secondComputer, id, "Nomade");
+                returnToGame(secondComputer, id, "Nomade");
             }
         }
     }

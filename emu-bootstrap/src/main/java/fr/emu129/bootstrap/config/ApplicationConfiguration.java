@@ -39,6 +39,8 @@ import fr.emu129.application.port.out.GearExpressionRepository;
 import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.HouseChestRepository;
 import fr.emu129.application.port.out.HouseRepository;
+import fr.emu129.application.port.out.HuntRepository;
+import fr.emu129.application.port.out.IntroductionRepository;
 import fr.emu129.application.port.out.InteractiveObjectRepository;
 import fr.emu129.application.port.out.InventoryRepository;
 import fr.emu129.application.port.out.ItemShortcutRepository;
@@ -46,6 +48,7 @@ import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.JobCatalog;
 import fr.emu129.application.port.out.LaidObjectRepository;
 import fr.emu129.application.port.out.LoginTokenStore;
+import fr.emu129.application.port.out.JackpotRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MarriageRepository;
 import fr.emu129.application.port.out.MerchantRepository;
@@ -91,6 +94,7 @@ import fr.emu129.application.service.admin.CombatCommands;
 import fr.emu129.application.service.admin.ConquestCommands;
 import fr.emu129.application.service.admin.ForgeCommands;
 import fr.emu129.application.service.admin.GuildCommands;
+import fr.emu129.application.service.admin.HuntCommands;
 import fr.emu129.application.service.admin.IdentityCommands;
 import fr.emu129.application.service.admin.JobCommands;
 import fr.emu129.application.service.admin.MapCommands;
@@ -155,6 +159,7 @@ import fr.emu129.application.service.house.GuildHouseService;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.house.HouseRest;
 import fr.emu129.application.service.house.HouseService;
+import fr.emu129.application.service.hunt.HuntService;
 import fr.emu129.application.service.item.Boosts;
 import fr.emu129.application.service.item.Consumables;
 import fr.emu129.application.service.item.EquipmentSetsService;
@@ -175,12 +180,14 @@ import fr.emu129.application.service.mount.MountService;
 import fr.emu129.application.service.mount.Paddocks;
 import fr.emu129.application.service.mount.ParkAccess;
 import fr.emu129.application.service.npc.DialogConditions;
+import fr.emu129.application.service.npc.Minigames;
 import fr.emu129.application.service.npc.Passages;
 import fr.emu129.application.service.npc.SpellForgetting;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.quest.CityLoyalty;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.ExpressService;
+import fr.emu129.application.service.social.AvailabilityService;
 import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.social.ManageContactsService;
 import fr.emu129.application.service.social.MarriageService;
@@ -366,9 +373,11 @@ class ApplicationConfiguration {
     EnterGameService enterGameService(MapRepository maps, Inventories inventories,
                                       PresenceRegistry presence, DomainEventPublisher events,
                                       CharacterRepository characters, CharacterRules rules,
-                                      Titles titles, GuildService guilds) {
+                                      Titles titles, GuildService guilds,
+                                      IntroductionRepository introductions) {
         return new EnterGameService(maps, inventories, presence, events, characters,
-                rules.startingConditions().position(), titles::shown, guilds::identityOf);
+                rules.startingConditions().position(), titles::shown, guilds::identityOf,
+                introductions);
     }
 
     @Bean
@@ -416,6 +425,20 @@ class ApplicationConfiguration {
     @Bean
     Dominion dominion(PrismRepository prisms, TerritoryRepository territories) {
         return new Dominion(prisms, territories, Clock.systemUTC());
+    }
+
+    /** Les traques : contrats, parchemins de recherche, et ce que rapporte l'agression qui les règle. */
+    @Bean
+    HuntService huntService(PresenceRegistry presence, MapRepository maps, Allegiances allegiances, HuntRepository hunts,
+                            ItemTemplateRepository templates, Inventories inventories, Gifts gifts,
+                            Progressions progressions, FightScheduler scheduler, FightService fights,
+                            Consumables consumables, TalkToNpcService dialogs) {
+        HuntService created = new HuntService(presence, maps, allegiances, hunts, templates, inventories, gifts,
+                progressions, scheduler, Clock.systemUTC(), randoms.forUser(HuntService.class));
+        fights.settleHuntsWith(created);
+        consumables.huntWith(created);
+        dialogs.huntWith(created::search);
+        return created;
     }
 
     /** La conquête de territoire, et tout ce qu'elle change : combats, récoltes, passages, gardiens et objets. */
@@ -490,8 +513,15 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    SpeakService speakService(PresenceRegistry presence, DomainEventPublisher events, ChatAudience audience) {
-        return new SpeakService(presence, events, audience);
+    SpeakService speakService(PresenceRegistry presence, DomainEventPublisher events, ChatAudience audience,
+                              AvailabilityService availability) {
+        return new SpeakService(presence, events, audience, availability::reaches);
+    }
+
+    @Bean
+    AvailabilityService availabilityService(PresenceRegistry presence, AccountRepository accounts,
+                                            ContactRepository contacts, MapRepository maps) {
+        return new AvailabilityService(presence, accounts, contacts, maps);
     }
 
     @Bean
@@ -529,6 +559,7 @@ class ApplicationConfiguration {
                                             GuildAdministration guildAdministration, Allegiances allegiances,
                                             Achievements achievements, MerchantService merchants,
                                             MerchantRepository stands, SoulArena souls, ConquestService conquest,
+                                            HuntService hunts,
                                             KnownEmotes emotes) {
         AdminConsoleService console = new AdminConsoleService(presence, maps, teleport, gifts,
                 new MapCommands(presence, maps, populations, npcs, monsters, randoms.forUser(MapCommands.class)), progressions,
@@ -545,6 +576,7 @@ class ApplicationConfiguration {
         console.register(new GuildCommands(guilds, guildAdministration, progressions));
         console.register(new AchievementCommands(achievements, progressions));
         console.register(new ConquestCommands(conquest));
+        console.register(new HuntCommands(hunts, progressions));
         console.register(souls);
         console.register(new MerchantCommands(merchants, stands, progressions));
         return console;
@@ -623,6 +655,7 @@ class ApplicationConfiguration {
                                       BankRepository banks, Jobs jobs, Quests quests, Inventories inventories,
                                       Wearers wearers, Allegiances allegiances,
                                       Spellbooks spellbooks, Progressions progressions, MarriageService marriages,
+                                      JackpotRepository jackpots,
                                       KnownEmotes emotes) {
         Passages passages = new Passages(npcs, inventories, Clock.systemUTC());
         TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks,
@@ -633,6 +666,7 @@ class ApplicationConfiguration {
         talk.marryWith(marriages);
         talk.changeLooksWith(new Disguises(presence)::change);
         talk.teachEmotesWith(emotes);
+        talk.playWith(new Minigames(presence, teleport, gifts, jackpots));
         talk.gambleWith(randoms.forUser(TalkToNpcService.class)::nextInt);
         return talk;
     }
@@ -873,8 +907,9 @@ class ApplicationConfiguration {
 
     @Bean
     ManageContactsService manageContactsService(PresenceRegistry presence, AccountRepository accounts,
-                                                CharacterRepository characters, ContactRepository contacts) {
-        return new ManageContactsService(presence, accounts, characters, contacts);
+                                                CharacterRepository characters, ContactRepository contacts,
+                                                AvailabilityService availability) {
+        return new ManageContactsService(presence, accounts, characters, contacts, availability::seenBy);
     }
 
     @Bean

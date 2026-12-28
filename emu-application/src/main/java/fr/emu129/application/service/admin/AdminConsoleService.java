@@ -269,6 +269,13 @@ public final class AdminConsoleService implements AdminConsoleUseCase {
                         + "la porte du village", conquest::prism), "PRISME");
     }
 
+    /** Ajoute les commandes des traques (HUNT). */
+    public void register(HuntCommands hunts) {
+        register(new Command("HUNT", HuntCommands.SYNTAX,
+                "Traques : INFO dit qui un personnage chasse, RESET oublie ses contrats (il peut en redemander un tout "
+                        + "de suite, sur les mêmes joueurs)", hunts::hunt), "TRAQUE");
+    }
+
     /** Ajoute les commandes des guildes (GUILD). */
     public void register(GuildCommands guilds) {
         register(new Command("GUILD", GuildCommands.SYNTAX,

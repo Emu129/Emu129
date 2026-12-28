@@ -3,7 +3,6 @@ type;70;Ingrédient de fabrication, le client ne propose pas de l'utiliser
 type;77;Se rend au gardien du chanil
 type;85;Relâche ses monstres selon ses propres âmes ; une pierre sans âme est vide
 type;86;Potion du percepteur, traitée avec les guildes
-type;87;Parchemin de traque, traité avec les traques
 type;88;Aucune source ne dit ce que voyait le client de l'artisan ; le livre des artisans donne déjà leur position
 type;93;Se pose dans un enclos
 type;97;Se rend à l'enclos
@@ -60,6 +59,7 @@ item;7125;Le client ne propose pas de l'utiliser
 item;7149;Aucun effet dans les données
 item;7367;Livre sans texte dans le client
 item;7391;Le sort à oublier n'existe pas en 1.29
+item;7400;Ne sert qu'une fois un nom inscrit : le parchemin vierge le donne
 item;7432;Les villages des Kwaks ne se conquièrent pas en 1.29
 item;7439;Rang de mercenaire donné par les maîtres du clan, jamais distribué
 item;7440;Rang de mercenaire donné par les maîtres du clan, jamais distribué
@@ -110,5 +110,7 @@ item;9903;Traité avec les guildes
 item;9964;Cadeau d'événement jamais distribué
 item;9968;Aucun effet dans les données
 item;9979;Le client ne propose pas de l'utiliser
+item;9995;Ne sert qu'une fois un nom inscrit : le parchemin vierge le donne
 item;10044;Dessin de Mylaise absent des données
+item;10085;Ne sert qu'une fois un nom inscrit : le contrat de traque le donne
 item;10659;Éclot au bout de 600 heures dans les données, sans dire en quoi ; jamais distribué

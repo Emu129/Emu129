@@ -180,6 +180,14 @@ public sealed interface InGameResponse extends ServerMessage {
         }
     }
 
+    /** TB : cinématique d'introduction, puis fenêtre de bienvenue ; pour un nouveau personnage. */
+    record Introduction() implements InGameResponse {
+        @Override
+        public String encode() {
+            return "TB";
+        }
+    }
+
     /** As : fiche complète, dans l'ordre exact attendu par le client 1.29.1. */
     record Characteristics(CharacteristicsSheet sheet) implements InGameResponse {
 
@@ -2001,21 +2009,28 @@ public sealed interface InGameResponse extends ServerMessage {
                         .append(line.dead() ? '1' : '0').append(';').append(line.honourFloor()).append(';')
                         .append(line.honour()).append(';').append(line.honourCeiling()).append(';')
                         .append(line.honourWon()).append(';').append(line.grade()).append(';')
-                        .append(line.disgrace()).append(';').append(line.disgraceWon()).append(";;0;")
+                        .append(line.disgrace()).append(';').append(line.disgraceWon()).append(';')
+                        .append(line.items()).append(';').append(line.kamasWon()).append(';')
                         .append(line.experienceFloor()).append(';').append(line.experience()).append(';')
-                        .append(line.experienceCeiling()).append(";0;").append(line.gfxId()).append(";1;")
+                        .append(line.experienceCeiling()).append(';').append(line.experienceWon()).append(';')
+                        .append(line.gfxId()).append(";1;")
                         .append(line.experienceLocked() ? '1' : '0').append(';').append(line.alignment()).append('|');
             }
             return message.toString();
         }
 
-        /** @param grade 0 pour un neutre, dont le client ne montre pas l'honneur */
+        /**
+         * @param grade 0 pour un neutre, dont le client ne montre pas l'honneur
+         * @param items objets gagnés, « modèle~quantité » séparés par des virgules
+         */
         public record Line(boolean winner, long id, String name, int level, boolean dead, int honourFloor, int honour,
                            int honourCeiling, int honourWon, int grade, int disgrace, int disgraceWon,
-                           long experienceFloor, long experience, long experienceCeiling, int gfxId,
-                           boolean experienceLocked, int alignment) {
+                           String items, long kamasWon,
+                           long experienceFloor, long experience, long experienceCeiling, long experienceWon,
+                           int gfxId, boolean experienceLocked, int alignment) {
             public Line {
                 Objects.requireNonNull(name, "name");
+                Objects.requireNonNull(items, "items");
             }
         }
     }
@@ -2109,6 +2124,18 @@ public sealed interface InGameResponse extends ServerMessage {
         @Override
         public String encode() {
             return memberId.isPresent() ? "PFK" + memberId.getAsLong() : "PFK";
+        }
+    }
+
+    /** TC scénario|version : le client joue ce scénario (« data/tutorials/scénario_version.swf »), puis répond TV. */
+    record ScenarioStarted(int scenarioId) implements InGameResponse {
+
+        /** Version des scénarios livrés avec le client 1.29.1. */
+        private static final String VERSION = "7001010000";
+
+        @Override
+        public String encode() {
+            return "TC" + scenarioId + '|' + VERSION;
         }
     }
 

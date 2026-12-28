@@ -8,6 +8,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.random.RandomGenerator;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
@@ -24,6 +25,7 @@ import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.house.Homes;
+import fr.emu129.application.service.hunt.HuntScrolls;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.domain.character.CharacterId;
@@ -63,6 +65,7 @@ public final class Consumables {
     private Consumer<CharacterId> divorces = characterId -> { };
     private BiConsumer<OnlinePlayer, List<SoulStone.Soul>> soulRelease = (player, souls) -> { };
     private ConquestItems conquest = ConquestItems.NONE;
+    private HuntScrolls hunts = HuntScrolls.NONE;
     private BiConsumer<CharacterId, Integer> looks = (characterId, gfxId) -> { };
     private Optional<KnownEmotes> emotes = Optional.empty();
 
@@ -125,6 +128,11 @@ public final class Consumables {
         this.conquest = Objects.requireNonNull(items, "items");
     }
 
+    /** @param scrolls ce que font les parchemins de recherche */
+    public void huntWith(HuntScrolls scrolls) {
+        this.hunts = Objects.requireNonNull(scrolls, "scrolls");
+    }
+
     /** Ce qu'il advient de l'objet. */
     public enum Outcome {
         /** Utilisé : il faut en retirer un exemplaire. */
@@ -153,6 +161,10 @@ public final class Consumables {
                 consume.run();
             }
             return placed ? Outcome.USED : Outcome.USELESS;
+        }
+        Optional<Outcome> searched = searchPlayer(user, player, use, consume);
+        if (searched.isPresent()) {
+            return searched.get();
         }
         List<UseAction> useful = use.actions().stream()
                 .filter(action -> verdict(user, player, character, action, cell) == Verdict.USEFUL)
@@ -184,6 +196,15 @@ public final class Consumables {
         useful.forEach(action -> apply(user, player, action, cell));
         conquered.ifPresent(destination -> bringTo(character.id(), destination));
         return reading ? Outcome.READ : Outcome.USED;
+    }
+
+    /** Ce que fait un parchemin de recherche ; vide si l'objet n'en est pas un. */
+    private Optional<Outcome> searchPlayer(OnlinePlayer user, OnlinePlayer player, ItemUse use, Runnable consume) {
+        return use.actions().stream().flatMap(action -> switch (action) {
+            case UseAction.MarkTarget scroll -> Stream.of(hunts.mark(user, player, scroll, consume));
+            case UseAction.LocateTarget scroll -> Stream.of(hunts.locate(user, scroll.name(), consume));
+            default -> Stream.<Boolean>empty();
+        }).findFirst().map(served -> served ? Outcome.USED : Outcome.USELESS);
     }
 
     private static boolean isConquestTravel(UseAction action) {
@@ -244,6 +265,8 @@ public final class Consumables {
             case UseAction.ReadDocument reading -> Verdict.USEFUL;
             case UseAction.OpenGuildEstates opening -> Verdict.USEFUL;
             case UseAction.PlacePrism prism -> Verdict.USEFUL;
+            case UseAction.MarkTarget scroll -> Verdict.USEFUL;
+            case UseAction.LocateTarget scroll -> Verdict.USEFUL;
             case UseAction.ReturnToPrism back -> conquestVerdict(player);
             case UseAction.GoToVillage village -> conquestVerdict(player);
         };
@@ -316,6 +339,8 @@ public final class Consumables {
             }
             // Déjà traités par use : ils peuvent être refusés au dernier moment.
             case UseAction.PlacePrism prism -> { }
+            case UseAction.MarkTarget scroll -> { }
+            case UseAction.LocateTarget scroll -> { }
             case UseAction.ReturnToPrism back -> { }
             case UseAction.GoToVillage village -> { }
             case UseAction.GainKamas kamas -> inventories.giveKamas(id, kamas.roll(random));

@@ -140,13 +140,18 @@ final class InGameHandler {
     private final TaxCollectorHandler taxCollectors;
     private final SpouseHandler spouses;
     private final ConquestHandler conquest;
+    private final AvailabilityHandler availability;
     private final HouseHandler houses;
     private boolean inGame;
+    /** Le personnage n'a pas encore chargé sa première carte depuis la connexion. */
+    private boolean arriving = true;
     private SessionPlayerConnection connection;
     private boolean moving;
     private GameRequest.Interaction pendingInteraction;
     /** La cellule cliquée au dernier déplacement : on y lit un panneau ou un avis en arrivant. */
     private int movementTarget = NO_CELL;
+    /** Jeu à lancer dès que le client aura chargé la carte où il se joue. */
+    private OptionalInt awaitedScenario = OptionalInt.empty();
 
     InGameHandler(MessageSink sink, GameSettings settings, GameUseCases useCases, Account account,
                   SelectedCharacter selected) {
@@ -173,6 +178,7 @@ final class InGameHandler {
         this.houses = new HouseHandler(sink, useCases.houses(), useCases.guildHouses(), character);
         this.guilds = new GuildHandler(sink, useCases.guilds(), taxCollectors, useCases.guildParks(),
                 useCases.guildHouses(), character.id());
+        this.availability = new AvailabilityHandler(sink, useCases.availability(), character.id());
     }
 
     /** Juste après ASK : tout ce que le client attend avant de demander le contexte de jeu. */
@@ -251,6 +257,9 @@ final class InGameHandler {
         switch (request) {
             case GameRequest.GameContextCreation creation -> createContext(creation.type());
             case GameRequest.MapInformation information -> describeMap();
+            case GameRequest.AwayToggle away -> availability.toggleAway();
+            case GameRequest.InvisibleToggle invisible -> availability.toggleInvisible();
+            case GameRequest.WhoIsRequest who -> availability.whoIs(who.name());
             case GameRequest.ChatMessage message -> speak(message);
             case GameRequest.ChannelSubscription subscription -> subscribe(subscription);
             case GameRequest.DiceRollRequest dice -> rollDice(dice);
@@ -450,6 +459,12 @@ final class InGameHandler {
                     useCases.talkToNpc().forgetSpell(character.id(), forgetting.spellId());
                 }
             }
+            case GameRequest.ScenarioEnd end -> {
+                if (inGame) {
+                    useCases.talkToNpc().finishScenario(character.id(), end.outcome())
+                            .ifPresent(back -> sendMapChange(back.map()));
+                }
+            }
             case GameRequest.SpellMove move -> {
                 if (inGame) {
                     useCases.progressCharacter().moveSpell(character.id(), move.spellId(), move.position());
@@ -520,6 +535,11 @@ final class InGameHandler {
             case GameRequest.ConquestRequest asked -> {
                 if (inGame) {
                     conquest.handle(asked);
+                }
+            }
+            case GameRequest.HuntRequest asked -> {
+                if (inGame) {
+                    HuntHandler.handle(asked, useCases.hunts(), character.id());
                 }
             }
             case GameRequest.HouseRequest house -> {
@@ -777,12 +797,14 @@ final class InGameHandler {
             attempt("fight", () -> useCases.fight().disconnect(character.id()));
             attempt("tax collector", () -> useCases.taxCollectors().leaveGame(character.id()));
             attempt("conquest", () -> useCases.conquest().leaveGame(character.id()));
+            attempt("hunt", () -> useCases.hunts().leaveGame(character.id()));
             attempt("house", () -> useCases.houses().leaveGame(character.id()));
             attempt("exchange", () -> useCases.exchange().leave(character.id()));
             attempt("public workshop", () -> jointCrafts.setPublic(false));
             attempt("mount park", mounts::leavePark);
             attempt("mount park sale", () -> useCases.guildParks().leaveGame(character.id()));
             attempt("dialog", () -> useCases.talkToNpc().leaveDialog(character.id()));
+            attempt("scenario", () -> useCases.talkToNpc().leaveScenario(character.id()));
             attempt("guild", () -> useCases.guilds().leaveGame(character.id()));
             attempt("party", () -> useCases.party().leave(character.id()));
             attempt("marriage", () -> useCases.marriages().leaveGame(character.id()));
@@ -837,6 +859,7 @@ final class InGameHandler {
                 useCases.manageInventory().welcomeByPets(character.id());
                 auctions.tellNotices();
                 useCases.houses().welcome(character.id());
+                useCases.hunts().enterGame(character.id());
                 useCases.guildParks().welcome(character.id());
                 useCases.merchants().collectEarnings(character.id());
             }
@@ -893,9 +916,17 @@ final class InGameHandler {
         sink.send(new InGameResponse.MapLoaded());
         sink.send(new InGameResponse.FightCount(useCases.fight().showFightsOnMap(character.id())));
         mounts.showPark();
+        awaitedScenario.ifPresent(scenarioId -> sink.send(new InGameResponse.ScenarioStarted(scenarioId)));
+        awaitedScenario = OptionalInt.empty();
         List<GroundItem> groundItems = useCases.dropItems().itemsAround(character.id());
         if (!groundItems.isEmpty()) {
             sink.send(InGameMapper.toGroundItems(groundItems));
+        }
+        if (arriving) {
+            arriving = false;
+            if (useCases.enterGame().introduce(character.id())) {
+                sink.send(new InGameResponse.Introduction());
+            }
         }
     }
 
@@ -931,9 +962,13 @@ final class InGameHandler {
                 : new SpeakCommand(character.id(), channel, message.text(), message.attachments());
         switch (useCases.speak().speak(command)) {
             case SpeakResult.Sent sent -> LOGGER.trace("{} listeners", sent.listeners());
-            case SpeakResult.Whispered whispered -> sink.send(new ChatResponse.ChatMessage(PRIVATE_ECHO,
-                    whispered.recipient().id().value(), whispered.recipient().name().value(),
-                    whispered.text().value(), whispered.attachments()));
+            case SpeakResult.Whispered whispered -> {
+                sink.send(new ChatResponse.ChatMessage(PRIVATE_ECHO,
+                        whispered.recipient().id().value(), whispered.recipient().name().value(),
+                        whispered.text().value(), whispered.attachments()));
+                availability.remindWhenAway();
+            }
+            case SpeakResult.RecipientUnreachable away -> availability.explainUnreachable(away.name());
             case SpeakResult.RecipientNotFound notFound -> sink.send(new ChatResponse.RecipientOffline(notFound.name()));
             case SpeakResult.Unavailable closed when channel == ChatChannel.ALIGNMENT -> allegiance.explainChannel();
             case SpeakResult result -> LOGGER.debug("Message of {} not sent: {}", character.name().value(), result);
@@ -990,6 +1025,15 @@ final class InGameHandler {
             case DialogStep.Teleported teleported -> {
                 sink.send(new InGameResponse.DialogClosed());
                 sendMapChange(teleported.destination().map());
+            }
+            case DialogStep.ScenarioRequested scenario -> {
+                sink.send(new InGameResponse.DialogClosed());
+                if (scenario.arrival().isPresent()) {
+                    awaitedScenario = OptionalInt.of(scenario.scenarioId());
+                    sendMapChange(scenario.arrival().get().map());
+                } else {
+                    sink.send(new InGameResponse.ScenarioStarted(scenario.scenarioId()));
+                }
             }
             case DialogStep.Refused refused -> {
                 LOGGER.debug("Dialog of {} refused: {}", character.name().value(), refused.reason());

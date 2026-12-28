@@ -35,6 +35,7 @@ import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.conquest.ZoneBonus;
 import fr.emu129.application.service.guild.GuildExperience;
+import fr.emu129.application.service.hunt.HuntSpoils;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.MountHunt;
@@ -43,6 +44,7 @@ import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.achievement.Deed;
 import fr.emu129.domain.ai.MonsterAi;
 import fr.emu129.domain.ai.core.AiStep;
+import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.MapPosition;
@@ -130,6 +132,7 @@ public final class FightService implements FightUseCase {
     private final PrismSieges prismSieges;
     private final MonsterAggressions aggressions;
     private final TeamOptions teamOptions;
+    private final Knights knights;
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
     private volatile TrialSource trialSource = (monsterId, players) -> Map.of();
     private final List<Consumer<CharacterId>> participationListeners = new CopyOnWriteArrayList<>();
@@ -182,6 +185,7 @@ public final class FightService implements FightUseCase {
         sieges = new TaxCollectorSieges(siegeTools);
         prismSieges = new PrismSieges(siegeTools, honour);
         aggressions = new MonsterAggressions(monsters, populations, allegiances);
+        knights = new Knights(maps, monsters, fighterFactory);
         teamOptions = new TeamOptions(presence);
     }
 
@@ -267,6 +271,11 @@ public final class FightService implements FightUseCase {
     /** La zone du combat change ce que gagne chaque vainqueur, selon le camp qui la tient. */
     public void enrichWith(ZoneBonus bonus) {
         spoils.enrichWith(bonus);
+    }
+
+    /** Une agression règle les contrats de traque entre les deux équipes. */
+    public void settleHuntsWith(HuntSpoils hunts) {
+        spoils.settleHuntsWith(hunts);
     }
 
     /** @param sameParty le meneur d'une équipe et celui qui veut le rejoindre sont-ils du même groupe ? */
@@ -491,10 +500,13 @@ public final class FightService implements FightUseCase {
             return;
         }
         FightPlaces places = chosen.get();
-        List<Fighter> fighters = List.of(
+        List<Integer> defenderCells = shuffled(places.defenders());
+        List<Fighter> fighters = new ArrayList<>(List.of(
                 fighterFactory.playerFighter(attacker, shuffled(places.challengers()).getFirst()),
-                fighterFactory.playerFighter(target, shuffled(places.defenders()).getFirst())
-                        .inTeam(FightTeam.DEFENDERS));
+                fighterFactory.playerFighter(target, defenderCells.getFirst()).inTeam(FightTeam.DEFENDERS)));
+        if (type == FightType.AGGRESSION && honour.alignmentOf(target.character().id()) == Alignment.NEUTRAL) {
+            knights.rescue(attacker, defenderCells.subList(1, defenderCells.size())).ifPresent(fighters::add);
+        }
         RunningFight running = open(map.get(), type, places, fighters, attacker.character().id());
         Fight fight = running.fight();
         running.honourAtStake(honourAtStake);
@@ -502,7 +514,7 @@ public final class FightService implements FightUseCase {
             for (OnlinePlayer player : List.of(attacker, target)) {
                 enlist(running, player);
             }
-            for (Fighter fighter : fighters) {
+            for (Fighter fighter : fighters.stream().filter(Fighter::isPlayer).toList()) {
                 presence.find(new CharacterId(fighter.id())).ifPresent(player -> {
                     player.connection().notify(new GameNotification.FightJoined(fighter.team(), places,
                             (int) PLACEMENT_TIME.toMillis(), type));
@@ -1341,6 +1353,7 @@ public final class FightService implements FightUseCase {
         }
         Map<Long, GameNotification.HonourResult> honours = Map.of();
         if (fight.type() == FightType.AGGRESSION) {
+            rewards = spoils.settleHunts(running, winner);
             running.extraEnergyLoss(honour.extraEnergyLoss(running, winner));
             honours = honour.share(running, winner);
         }
@@ -1348,10 +1361,11 @@ public final class FightService implements FightUseCase {
             honours = prismSieges.share(running, winner);
         }
         Map<Long, GameNotification.HonourResult> shown = honours;
+        Map<Long, FightRewards.Reward> shared = rewards;
         List<GameNotification.FightResult> results = fight.fighters().stream()
                 .filter(fighter -> !fight.isSummon(fighter.id()))
                 .map(fighter -> spoils.result(fighter, fighter.team() == winner,
-                        rewards.getOrDefault(fighter.id(), FightRewards.Reward.NONE),
+                        shared.getOrDefault(fighter.id(), FightRewards.Reward.NONE),
                         Optional.ofNullable(shown.get(fighter.id()))))
                 .toList();
         notifyPlayers(running, new GameNotification.FightEnded(

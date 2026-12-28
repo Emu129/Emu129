@@ -34,6 +34,7 @@ import fr.emu129.application.port.in.guild.GuildUseCase;
 import fr.emu129.application.port.in.guild.TaxCollectorUseCase;
 import fr.emu129.application.port.in.house.GuildHouseUseCase;
 import fr.emu129.application.port.in.house.HouseUseCase;
+import fr.emu129.application.port.in.hunt.HuntUseCase;
 import fr.emu129.application.port.in.item.DropItemsUseCase;
 import fr.emu129.application.port.in.item.ManageEquipmentSetsUseCase;
 import fr.emu129.application.port.in.item.ManageInventoryUseCase;
@@ -45,6 +46,7 @@ import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
+import fr.emu129.application.port.in.social.AvailabilityUseCase;
 import fr.emu129.application.port.in.social.MarriageUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.ReadDocumentUseCase;
@@ -91,7 +93,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            WatchFightUseCase watchFights, ReadDocumentUseCase documents, GuildUseCase guilds,
                            TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings, HouseUseCase houses,
                            MarriageUseCase marriages, GuildParkUseCase guildParks,
-                           GuildHouseUseCase guildHouses, ConquestUseCase conquest) {
+                           GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
+                           AvailabilityUseCase availability) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -143,5 +146,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(guildParks, "guildParks");
         Objects.requireNonNull(guildHouses, "guildHouses");
         Objects.requireNonNull(conquest, "conquest");
+        Objects.requireNonNull(hunts, "hunts");
+        Objects.requireNonNull(availability, "availability");
     }
 }

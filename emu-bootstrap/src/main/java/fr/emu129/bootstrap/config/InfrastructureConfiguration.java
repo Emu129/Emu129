@@ -46,12 +46,15 @@ import fr.emu129.infrastructure.persistence.JdbcGearExpressionRepository;
 import fr.emu129.infrastructure.persistence.JdbcGuildRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseChestRepository;
 import fr.emu129.infrastructure.persistence.JdbcHouseRepository;
+import fr.emu129.infrastructure.persistence.JdbcHuntRepository;
+import fr.emu129.infrastructure.persistence.JdbcIntroductionRepository;
 import fr.emu129.infrastructure.persistence.JdbcInteractiveObjectRepository;
 import fr.emu129.infrastructure.persistence.JdbcInventoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemShortcutRepository;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcJobCatalog;
 import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
+import fr.emu129.infrastructure.persistence.JdbcJackpotRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcKnownZaapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMarriageRepository;
@@ -323,6 +326,11 @@ class InfrastructureConfiguration {
     }
 
     @Bean
+    JdbcJackpotRepository jackpotRepository(JdbcClient jdbc) {
+        return new JdbcJackpotRepository(jdbc);
+    }
+
+    @Bean
     JdbcTaxCollectorRepository taxCollectorRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
         return new JdbcTaxCollectorRepository(jdbc, templates);
     }
@@ -333,8 +341,18 @@ class InfrastructureConfiguration {
     }
 
     @Bean
+    JdbcHuntRepository huntRepository(JdbcClient jdbc) {
+        return new JdbcHuntRepository(jdbc);
+    }
+
+    @Bean
     JdbcTerritoryRepository territoryRepository(WorldDatabase world) {
         return new JdbcTerritoryRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcIntroductionRepository introductionRepository(JdbcClient jdbc) {
+        return new JdbcIntroductionRepository(jdbc);
     }
 
     @Bean

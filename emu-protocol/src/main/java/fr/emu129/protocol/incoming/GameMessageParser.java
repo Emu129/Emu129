@@ -71,6 +71,12 @@ public final class GameMessageParser {
             case "Yd" -> parseDiceRoll(raw, body);
             case "BA" -> new GameRequest.AdminCommand(body);
             case "BD" -> new GameRequest.ServerTimeRequest();
+            case "BW" -> new GameRequest.WhoIsRequest(body);
+            case "BY" -> switch (body) {
+                case "A" -> new GameRequest.AwayToggle();
+                case "I" -> new GameRequest.InvisibleToggle();
+                default -> new ClientMessage.Malformed(raw, "unknown availability");
+            };
             case "Ba" -> parseWorldMapTeleport(raw, body);
             case "GA" -> parseGameAction(raw, body);
             case "DC" -> Numbers.parseInt(body)
@@ -100,6 +106,12 @@ public final class GameMessageParser {
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));
             case "Ww" -> new GameRequest.ConquestRequest.PrismListClose();
             case "Wv" -> new GameRequest.ZaapiClose();
+            case "Gh" -> switch (body) {
+                case "r" -> GameRequest.HuntRequest.SEARCH;
+                case "u" -> GameRequest.HuntRequest.CANCEL;
+                case "A" -> GameRequest.HuntRequest.ACCEPT;
+                default -> new ClientMessage.Malformed(raw, "unknown hunt request");
+            };
             case "GK" -> parseActionEnd(raw, body);
             case "Gp" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.FightPlaceChange::new)
@@ -170,6 +182,9 @@ public final class GameMessageParser {
             case "SB" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.SpellBoost::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "spell id is not a number"));
+            case "TV" -> Numbers.parseInt(body.split("\\|", 2)[0])
+                    .<ClientMessage>map(GameRequest.ScenarioEnd::new)
+                    .orElseGet(() -> new ClientMessage.Malformed(raw, "outcome is not a number"));
             case "SF" -> parseSpellForgetting(raw, body);
             case "SM" -> parseSpellMove(raw, body);
             case "SR" -> Numbers.parseInt(body)

@@ -25,6 +25,7 @@ import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.conquest.ZoneBonus;
 import fr.emu129.application.service.guild.GuildExperience;
 import fr.emu129.application.service.guild.TaxCollectorWatch;
+import fr.emu129.application.service.hunt.HuntSpoils;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.mount.MountHunt;
@@ -65,6 +66,7 @@ final class FightSpoils {
     private volatile BiPredicate<CharacterId, MonsterLoot.Drop> dropConditions = (character, drop) -> false;
     private volatile GuildExperience guildExperience = GuildExperience.NONE;
     private volatile ZoneBonus zoneBonus = ZoneBonus.NONE;
+    private volatile HuntSpoils hunts = HuntSpoils.NONE;
     private volatile MountHunt mountHunt = MountHunt.NONE;
     private volatile SoulHunt soulHunt = SoulHunt.NONE;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
@@ -108,6 +110,10 @@ final class FightSpoils {
     }
 
     /** @param bonus ce que la zone du combat ajoute à l'expérience et à la prospection de chaque vainqueur */
+    void settleHuntsWith(HuntSpoils settling) {
+        this.hunts = Objects.requireNonNull(settling, "settling");
+    }
+
     void enrichWith(ZoneBonus bonus) {
         this.zoneBonus = Objects.requireNonNull(bonus, "bonus");
     }
@@ -201,6 +207,19 @@ final class FightSpoils {
                     running.trials().map(FightChallenges::succeeded).orElse(Set.of()), wornBy(id)));
         }));
         return Map.copyOf(shown);
+    }
+
+    /** Règle les contrats de traque de cette agression : même parti, un vaincu reste vaincu. */
+    Map<Long, FightRewards.Reward> settleHunts(RunningFight running, FightTeam winner) {
+        Map<Boolean, List<CharacterId>> teams = running.fight().fighters().stream()
+                .filter(fighter -> fighter.isPlayer() && !running.fight().isSummon(fighter.id()))
+                .filter(fighter -> fighter.team() != winner || !running.departed(fighter.id()))
+                .collect(Collectors.partitioningBy(fighter -> fighter.team() == winner,
+                        Collectors.mapping(fighter -> new CharacterId(fighter.id()), Collectors.toList())));
+        Map<Long, FightRewards.Reward> rewards = new HashMap<>();
+        FightSteps.attempt("hunts", () -> hunts.settle(teams.get(true), teams.get(false))
+                .forEach((id, reward) -> rewards.put(id.value(), reward)));
+        return rewards;
     }
 
     /** Des joueurs ont gagné un défi ; celui qui a abandonné ses alliés n'en est pas. */

@@ -598,13 +598,44 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void merchantsKnownToSellSomethingHaveAStall() {
+        String stall = "SELECT item_template_id FROM npc_sales WHERE npc_template_id = ? ORDER BY position";
+        assertThat(jdbc.queryForList(stall, Integer.class, 166)).containsExactly(1468, 1463, 1460, 1459, 1473);
+        assertThat(jdbc.queryForList(stall, Integer.class, 277)).containsExactly(491);
+        assertThat(jdbc.queryForList(stall, Integer.class, 409)).containsExactly(6601);
+    }
+
+    @Test
     void someNpcsBarterTheirGoods() {
         JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
 
         assertThat(templates.findBartersOf(59)).containsExactly(new NpcBarter(920, 1, Map.of(919, 1)),
-                new NpcBarter(782, 1, Map.of(434, 10, 435, 10)));
+                new NpcBarter(782, 1, Map.of(434, 10, 435, 10)), new NpcBarter(454, 1, Map.of(307, 10)),
+                new NpcBarter(783, 1, Map.of(307, 100)), new NpcBarter(501, 1, Map.of(436, 1)));
         assertThat(templates.findBartersOf(913)).as("mount certificates").hasSize(57);
         assertThat(templates.findBartersOf(100)).isEmpty();
+    }
+
+    @Test
+    void shopsOfTheTroolFairAreStocked() {
+        String stall = "SELECT item_template_id FROM npc_sales WHERE npc_template_id = ? ORDER BY position";
+        assertThat(jdbc.queryForList(stall, Integer.class, 397)).containsExactly(6670, 6669, 6668);
+        assertThat(jdbc.queryForList(stall, Integer.class, 401)).containsExactly(6667, 6666, 992, 991, 990, 989);
+        assertThat(jdbc.queryForList(stall, Integer.class, 402)).containsExactly(6648, 6649, 6650, 6651, 6652);
+        assertThat(jdbc.queryForList(stall, Integer.class, 404)).containsExactly(6643, 6644, 6646, 6647);
+    }
+
+    @Test
+    void npcsAskForWhatTheyAnnounce() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+
+        assertThat(templates.findBartersOf(97)).containsExactly(new NpcBarter(433, 1, Map.of(394, 5)));
+        assertThat(templates.findBartersOf(51)).contains(new NpcBarter(492, 1, Map.of(287, 5)));
+        assertThat(templates.findBartersOf(129)).containsExactly(new NpcBarter(848, 1, Map.of(847, 10)));
+        assertThat(templates.findBartersOf(101)).contains(new NpcBarter(799, 1, Map.of(393, 70)));
+        assertThat(templates.findBartersOf(46)).contains(new NpcBarter(499, 1, Map.of(290, 1)));
+        assertThat(templates.findBartersOf(23)).containsExactly(new NpcBarter(420, 1, Map.of(285, 1)));
+        assertThat(templates.findBartersOf(90)).containsExactly(new NpcBarter(778, 1, Map.of(306, 80)));
     }
 
     @Test
@@ -706,7 +737,7 @@ class JdbcWorldRepositoriesTest {
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(69);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(66);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),
@@ -715,6 +746,15 @@ class JdbcWorldRepositoriesTest {
         String zoth = "SELECT item_template_id FROM monster_drops WHERE monster_id = ? ORDER BY item_template_id";
         assertThat(jdbc.queryForList(zoth, Integer.class, 1106)).isNotEmpty()
                 .isEqualTo(jdbc.queryForList(zoth, Integer.class, 1056));
+    }
+
+    @Test
+    void theKnightIsReadyToFightAtEveryLevel() {
+        assertThat(new JdbcCombatDataRepository(jdbc).findMonsterGrades(394))
+                .extracting(MonsterGradeStats::level, MonsterGradeStats::life, MonsterGradeStats::actionPoints,
+                        grade -> grade.spells().size())
+                .containsExactly(tuple(50, 300, 5, 4), tuple(80, 675, 6, 4), tuple(110, 1050, 7, 4),
+                        tuple(140, 1425, 8, 4), tuple(170, 1800, 9, 4), tuple(200, 2175, 10, 4));
     }
 
     @Test
@@ -737,6 +777,25 @@ class JdbcWorldRepositoriesTest {
         JdbcNpcRepository npcs = new JdbcNpcRepository(jdbc);
         assertThat(npcs.findAnswer(1966).orElseThrow().actions()).contains(new AnswerAction.StartFight(101, 4));
         assertThat(npcs.findAnswer(1968).orElseThrow().actions()).first().isEqualTo(new AnswerAction.LearnJob(41));
+    }
+
+    @Test
+    void questMonstersCanFight() {
+        JdbcCombatDataRepository combat = new JdbcCombatDataRepository(jdbc);
+        MonsterGradeStats krachan = combat.findMonsterGrades(399).getLast();
+        assertThat(krachan.life()).isEqualTo(7550);
+        assertThat(krachan.actionPoints()).isEqualTo(6);
+        assertThat(krachan.movementPoints()).isEqualTo(3);
+        assertThat(krachan.spells()).extracting(MonsterGradeStats.MonsterSpell::spellId).containsExactly(208, 205, 224);
+        // Dike Tarak et Puja Mustam : aucune source ne dit ce qu'ils valent.
+        assertThat(jdbc.queryForList("""
+                SELECT DISTINCT monster_id FROM monster_grades
+                WHERE action_points = 1 AND movement_points = 1 AND life = 10
+                  AND monster_id IN (370, 376, 398, 399, 400, 402, 405, 458, 469, 470, 482, 505, 506, 567, 776, 951,
+                                     953, 993, 1002, 1233, 2670)
+                ORDER BY monster_id""", Integer.class)).containsExactly(398, 405);
+        assertThat(combat.findMonsterLoot(1072).drops()).extracting(MonsterLoot.Drop::itemTemplateId)
+                .contains(8770, 8777, 8916, 8997);
     }
 
     @Test

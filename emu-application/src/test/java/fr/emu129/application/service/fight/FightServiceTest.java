@@ -984,6 +984,43 @@ class FightServiceTest {
     }
 
     @Test
+    void aKnightOfTheAttackersStrengthDefendsANeutral() {
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201), List.of(10, 11)));
+        monsters.saveMonsters(List.of(new MonsterTemplate(394, "Chevalier", 1, "-1,-1,-1",
+                List.of(50, 80, 110))));
+        allegiances.join(witness.id(), Alignment.BONTA);
+
+        assertThat(fights.aggress(witness.id(), player.id())).isTrue();
+
+        List<Fighter> shown = received(connection, GameNotification.FightersShown.class).getFirst().fighters();
+        assertThat(shown).filteredOn(fighter -> fighter.team() == FightTeam.DEFENDERS)
+                .extracting(Fighter::id, Fighter::level)
+                .containsExactlyInAnyOrder(Tuple.tuple(player.id().value(), 1), Tuple.tuple(-1L, 50));
+
+        fights.winFight(witness.id());
+        assertThat(received(witnessConnection, GameNotification.FightEnded.class).getFirst().results()).hasSize(3);
+        assertThat(fights.isFighting(player.id())).isFalse();
+    }
+
+    @Test
+    void noKnightDefendsACitizenNorANeutralInACity() {
+        maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201), List.of(10, 11)));
+        monsters.saveMonsters(List.of(new MonsterTemplate(394, "Chevalier", 1, "-1,-1,-1",
+                List.of(50, 80, 110))));
+        allegiances.join(witness.id(), Alignment.BONTA);
+        allegiances.join(player.id(), Alignment.BRAKMAR);
+        fights.aggress(witness.id(), player.id());
+        assertThat(received(connection, GameNotification.FightersShown.class).getFirst().fighters()).hasSize(2);
+        fights.winFight(witness.id());
+
+        connection.received().clear();
+        maps.moveToArea(ASTRUB, 7);
+        allegiances.change(player.id(), allegiance -> Allegiance.NEUTRAL);
+        assertThat(fights.aggress(witness.id(), player.id())).isTrue();
+        assertThat(received(connection, GameNotification.FightersShown.class).getFirst().fighters()).hasSize(2);
+    }
+
+    @Test
     void alliesJoinAnAggressionOnTheirSideOnly() {
         maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 201), List.of(10, 11)));
         allegiances.join(witness.id(), Alignment.BONTA);

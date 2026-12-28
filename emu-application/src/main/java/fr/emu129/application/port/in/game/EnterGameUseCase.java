@@ -20,6 +20,11 @@ public interface EnterGameUseCase {
         return Optional.empty();
     }
 
+    /** @return vrai une seule fois par personnage : c'est le moment de lui montrer l'introduction du jeu */
+    default boolean introduce(CharacterId characterId) {
+        return false;
+    }
+
     default EnterGameResult enterGame(PlayerCharacter character, PlayerConnection connection) {
         return enterGame(character, connection, false);
     }

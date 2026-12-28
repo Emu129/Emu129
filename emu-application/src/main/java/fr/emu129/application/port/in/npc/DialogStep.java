@@ -2,6 +2,7 @@ package fr.emu129.application.port.in.npc;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.domain.monster.SummonedMonster;
@@ -40,6 +41,18 @@ public sealed interface DialogStep {
 
         public FightRequested {
             monsters = List.copyOf(monsters);
+        }
+    }
+
+    /**
+     * Le joueur commence un jeu : le dialogue est terminé, le client doit jouer ce scénario.
+     *
+     * @param arrival carte où il se joue, que le client doit d'abord charger ; vide pour jouer sur place
+     */
+    record ScenarioRequested(int scenarioId, Optional<TeleportResult.Teleported> arrival) implements DialogStep {
+
+        public ScenarioRequested {
+            Objects.requireNonNull(arrival, "arrival");
         }
     }
 

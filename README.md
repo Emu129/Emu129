@@ -8,6 +8,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 
 - Connexion, liste des serveurs (nom, description et illustration réglables), création, suppression et
   choix des personnages.
+- Première connexion d'un personnage : cinématique d'introduction (qu'on peut passer), puis fenêtre de bienvenue.
 - Entrée en jeu, déplacements, changements de carte par les bords, les portes et les escaliers.
 - Discussion sur tous les canaux, messages privés.
 - PNJ et groupes de monstres sur les cartes ; les groupes se promènent tout seuls.
@@ -208,6 +209,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   Grizmine et l'écureuil clairvoyant, Don Rouann entre minuit et une heure, le Capitaine Igloute), du niveau 100 pour
   l'aura de puissance, ou d'objets portés, tant qu'on les porte (`gear_emotes` : flûte, Champion, Vampyre). Des objets
   portés affichent aussi leur titre, devant celui que l'on a choisi (`gear_titles`).
+- `/away` : absent, on ne reçoit plus de messages privés et leur auteur l'apprend. `/invisible` : seuls les amis voient
+  le joueur connecté et peuvent lui écrire. `/whois Nom` (ou `*Pseudo`) et `/whoami` : compte, personnage et zone, la zone
+  pour soi et ses amis réciproques seulement. Ces états durent jusqu'à la déconnexion (`AvailabilityService`).
 - Niveaux et progression : 5 points de caractéristiques et 1 point de sort par niveau, investis dans la fiche
   au prix des paliers de chaque classe (la vitalité du Sacrieur rapporte 2). Les sorts de la classe s'apprennent
   à leur niveau et se rangent dans la première case libre de la barre ; monter un sort du niveau n au niveau
@@ -347,6 +351,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Alignements : Amayiro (milice de Bonta) et Oto Mustam (milice de Brâkmar) recrutent un neutre contre dix armes de
   boisaille. Un citoyen repart au niveau d'alignement 1, sans honneur, ailes déployées. Il agresse les ennemis et les
   neutres sur les cartes qui le permettent ; pendant le placement, d'autres joueurs peuvent aider l'un ou l'autre camp.
+  Hors des terres de Bonta et de Brâkmar, un Chevalier de la force de l'agresseur (niveaux 50 à 200) défend le neutre.
   Battre un ennemi aux ailes déployées rapporte de l'honneur (plus il est fort, plus il rapporte ; rien au-delà de
   vingt niveaux d'écart) et rachète un point de déshonneur ; le vaincu perd 5 % du sien, 50 points au moins. L'honneur
   fait le grade, de 1 à 10. Agresser un neutre ou un ennemi aux ailes rangées coûte un point de déshonneur, qui ferme peu
@@ -377,6 +382,18 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du prisme cinq minutes. Ailes déployées, les
   zones de son camp donnent un bonus d'expérience, de butin et de récolte selon le grade, celles de l'ennemi un malus. Les
   prismes de son camp mènent les uns aux autres contre des kamas.
+- **Traques** : la fenêtre d'alignement (« Lancer une traque ») ou un membre de la famille Sacre (Thomas à Bonta, Emma à
+  Brâkmar) donne à un citoyen de niveau 50, ailes déployées, une cible de l'autre cité en jeu, ailes déployées, à vingt
+  niveaux au plus. La cible trouvée est réservée une minute (« accepter » dans le tchat) ; sans cible, la recherche continue. Dix
+  minutes au moins séparent deux contrats, et une cible ne revient au même chasseur qu'après un jour. Le contrat donne 25
+  ordres d'exécution, qui indiquent où est la cible (boussole et tchat). Il se règle dans une agression entre les deux,
+  quel que soit l'agresseur : le chasseur vainqueur gagne 2 pévétons, 2 000 kamas et de l'expérience selon son niveau
+  (`HuntRules`) ; la cible qui le bat, 1 pévéton et la moitié de l'expérience. Les parchemins de recherche vierges (Ebru
+  Of El, à Bonta) s'utilisent sur un joueur du camp ennemi et donnent 1, 10 ou 100 parchemins à son nom ; ceux de
+  mercenariat, vendus au même endroit, servent aux mercenaires sur tout joueur aligné. Les Sacre échangent les pévétons
+  contre des parchemins de caractéristique (2, 3, 5 ou 16 selon leur puissance), de sort (100) et contre les gemmes
+  spirituelles des gardiens de donjon, au prix et au niveau écrits dans leurs réponses. Les contrats sont dans la
+  sauvegarde (`hunts`).
 - Trocs : 51 PNJ échangent des objets contre d'autres (« Échanger » dans leur menu). Le PNJ montre ce qu'il donne dès que le
   compte exact, ou un multiple, est posé. Garde Montay prend un certificat de dragodinde contre un parchemin, et Oshimo
   rend la vie à un fantôme de familier contre une poudre d'Eniripsa. Trocs en base par
@@ -437,6 +454,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   déconnexion ou sa guérison (`dialog_answer_looks`). Grizmine joue aux chopines, à la tombola et à pierre-feuille-ciseaux
   (`dialog_answer_gambles`), Wob enseigne Cawotte contre 100 cawottes. Dernières quêtes (V99) : la faux maudite de Farle (245)
   et les recrues de Snori Nairb (441, 442, 447, 448).
+- Foire du Trool (V124) : Tofu Smash, Tir au ballon, Mémoire de Blop et course de larves se jouent dans le client (`TC` lance le
+  scénario, `TV` en rend le résultat) et rapportent des jetons, à échanger chez Hinss Hairt. La Roulette du Bouftou gagne une
+  fois sur 200 ; sa cagnotte, sauvegardée, prend 50 kamas à chaque partie perdue (`jackpots`).
 - Donjons (37) : le gardien à l'entrée ne propose d'entrer qu'à qui porte la clef du donjon, qu'il prend, ou un
   trousseau de clefs où elle reste. Une clef du trousseau sert une fois par jour ; le « Maître des clés » de Duty Free
   vend le trousseau, faute de l'épreuve du temple. Un gardien muet ailleurs parle sur les cartes où il garde une porte
@@ -528,6 +548,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `HONOUR <points> [personnage]` / `DISGRACE <points> [personnage]` | fixer l'honneur (0 à 18000, il fait le grade) ou le déshonneur (0 à 500) d'un personnage qui a un camp |
 | `PRISM INFO` / `PRISM GIVE <BONTA\|BRAKMAR\|NEUTRAL>` | à qui est la zone de conquête où l'on se trouve, ou la donner à un camp sans combat |
 | `PRISM UNPROTECT` / `PRISM GATES` | lever l'heure de protection de son prisme, ou ouvrir les portes de son village |
+| `HUNT INFO` / `HUNT RESET` `[personnage]` | qui un personnage chasse, ou oublier ses contrats : il peut en relancer un tout de suite, sur les mêmes joueurs |
 | `ALIGNLEVEL <niveau> [personnage]` / `SPECIALIZATION <numéro> [personnage]` | fixer son niveau d'alignement (0 à 100) ou sa place dans son camp (numéro du client, ex. 2 à 6 : Coeur Vaillant) |
 | `ACHIEVEMENTS [personnage]` | ses succès : nombre, points et récompenses à réclamer |
 | `ACHIEVEMENT <numéro> [personnage]` / `ACHIEVEMENT <mots du nom>` | lui donner un succès (la récompense reste à réclamer) / chercher un succès, ex. `ACHIEVEMENT niveau 100` |

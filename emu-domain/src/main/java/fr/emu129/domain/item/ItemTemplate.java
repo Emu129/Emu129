@@ -16,10 +16,11 @@ import java.util.random.RandomGenerator;
  * @param conditions conditions de caractéristiques, de classe… pour le porter ou l'utiliser
  * @param itemSet    panoplie dont l'objet fait partie
  * @param diet       comment élever ce familier ; vide pour tout autre objet
+ * @param twoHanded  arme qui se tient à deux mains, donc sans bouclier
  */
 public record ItemTemplate(int id, String name, int typeId, ItemSuperType superType, int level, int weight,
                            int price, List<ItemEffect> effects, ItemConditions conditions,
-                           Optional<ItemSet> itemSet, Optional<PetDiet> diet) {
+                           Optional<ItemSet> itemSet, Optional<PetDiet> diet, boolean twoHanded) {
 
     /** Un PNJ rachète un objet dix fois moins cher qu'il ne le vend. */
     public static final int RESALE_DIVISOR = 10;
@@ -35,6 +36,13 @@ public record ItemTemplate(int id, String name, int typeId, ItemSuperType superT
         if (id <= 0 || level < 0 || weight < 0 || price < 0) {
             throw new IllegalArgumentException("Invalid item template " + id);
         }
+    }
+
+    /** Modèle qui ne prend pas les deux mains. */
+    public ItemTemplate(int id, String name, int typeId, ItemSuperType superType, int level, int weight, int price,
+                        List<ItemEffect> effects, ItemConditions conditions, Optional<ItemSet> itemSet,
+                        Optional<PetDiet> diet) {
+        this(id, name, typeId, superType, level, weight, price, effects, conditions, itemSet, diet, false);
     }
 
     /** Modèle qui n'est pas un familier à élever. */
@@ -58,13 +66,19 @@ public record ItemTemplate(int id, String name, int typeId, ItemSuperType superT
     /** Le même modèle, membre de cette panoplie. */
     public ItemTemplate inSet(ItemSet set) {
         return new ItemTemplate(id, name, typeId, superType, level, weight, price, effects, conditions,
-                Optional.of(set), diet);
+                Optional.of(set), diet, twoHanded);
     }
 
     /** Le même modèle, familier qui s'élève ainsi. */
     public ItemTemplate raisedWith(PetDiet petDiet) {
         return new ItemTemplate(id, name, typeId, superType, level, weight, price, effects, conditions, itemSet,
-                Optional.of(petDiet));
+                Optional.of(petDiet), twoHanded);
+    }
+
+    /** Le même modèle, arme qui se tient à deux mains. */
+    public ItemTemplate heldInTwoHands() {
+        return new ItemTemplate(id, name, typeId, superType, level, weight, price, effects, conditions, itemSet, diet,
+                true);
     }
 
     /** Ce qu'un PNJ marchand rend pour des exemplaires : le dixième de leur prix, arrondi en dessous. */

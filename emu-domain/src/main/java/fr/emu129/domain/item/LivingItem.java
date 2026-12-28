@@ -65,6 +65,9 @@ public record LivingItem(int templateId, int itemType, int skin, int experience,
      */
     private static final Map<Integer, Integer> ITEM_TYPE_BY_TEMPLATE = Map.of(9233, 17, 9234, 16, 9255, 1, 9256, 9);
 
+    /** La Dofusteuse Éclatante montre d'emblée ses six apparences : elle ne mange pas et ne grandit pas. */
+    static final int RADIANT_DOFUSTEUSE = 13095;
+
     public LivingItem {
         Objects.requireNonNull(mood, "mood");
         Objects.requireNonNull(lastMeal, "lastMeal");
@@ -207,9 +210,9 @@ public record LivingItem(int templateId, int itemType, int skin, int experience,
         return new LivingItem(templateId, itemType, skin, experience, moodAt(now), lastMeal);
     }
 
-    /** Peut-il manger maintenant ? Obèse et nourri il y a moins de douze heures, il refuse. */
+    /** Peut-il manger maintenant ? Obèse et nourri il y a moins de douze heures, il refuse ; la Dofusteuse, toujours. */
     public boolean acceptsMealAt(Instant now) {
-        return !(moodAt(now) == Mood.FAT && ateRecently(now));
+        return templateId != RADIANT_DOFUSTEUSE && !(moodAt(now) == Mood.FAT && ateRecently(now));
     }
 
     private boolean ateRecently(Instant now) {

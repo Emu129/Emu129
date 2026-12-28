@@ -1232,6 +1232,7 @@ class JdbcWorldRepositoriesTest {
                        OR i.id BETWEEN 3210 AND 3355 OR i.id BETWEEN 3359 AND 3646 OR i.id BETWEEN 3653 AND 4240
                        OR i.id BETWEEN 4243 AND 4380 OR i.id BETWEEN 4383 AND 4683 OR i.id BETWEEN 4685 AND 5121
                        OR i.id BETWEEN 5123 AND 5998 OR i.id BETWEEN 6000 AND 6437)
+                  AND i.id NOT BETWEEN 13081 AND 13093 -- fragments de Dofus : Jack Kitshan les remet
                   AND i.id NOT IN (SELECT s.item_template_id FROM npc_sales s
                                    JOIN npc_placements p ON p.template_id = s.npc_template_id
                                    WHERE p.map_id BETWEEN 10114 AND 10122)""", Integer.class);

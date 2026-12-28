@@ -28,8 +28,8 @@ SPLIT_EFFECTS = {2182: (211, 210, 212, 213, 214), 2183: (216, 215, 217, 218, 219
 ZONE_EFFECTS = {400, 401, 402}
 # Marqueur interne aux sorts du Retro, sans équivalent en 1.29.
 IGNORED_SPELL_EFFECTS = {300}
-# Marqueurs sans effet en jeu : échangeable à partir d'une date.
-IGNORED_EFFECTS = {983}
+# Marqueurs sans effet en jeu : lié au compte, échangeable à partir d'une date.
+IGNORED_EFFECTS = {521, 983}
 HUNTING_TYPE = 63
 # Taille des cartes ordinaires, et longueur d'une cellule dans le texte d'une carte.
 USUAL_SIZE, USUAL_CELLS, CELL_LENGTH = (15, 17), 479, 10
@@ -167,6 +167,20 @@ def effects_of(description):
         yield effect, min(first, second or first), max(first, second)
 
 
+def objective_of(objective):
+    """Type, PNJ, objet, monstre et quantité d'un objectif de quête."""
+    kind, values = objective['t'], objective['p']
+    if kind in (0, 4):
+        return kind, None, None, None, 1
+    if kind in (1, 9):
+        return kind, values[0], None, None, 1
+    if kind in (2, 3):
+        return kind, *values[:2], None, (values + [1])[2]
+    if kind == 6:
+        return kind, None, None, *values
+    raise SystemExit(f'Objectif de type {kind} non géré')
+
+
 class LangText:
     """Un fichier de lang/text : on ne fait qu'y ajouter des lignes, ou remplacer celles qu'on nomme."""
 
@@ -213,6 +227,7 @@ class Importer:
         self.items = entries(f'{retro}/items_fr.txt', 'I.u')
         self.sets = entries(f'{retro}/itemsets_fr.txt', 'IS')
         self.recipes = entries(f'{retro}/crafts_fr.txt', 'CR')
+        self.recipes.update({int(item): recipe['ingredients'] for item, recipe in plan.get('recipes', {}).items()})
         self.known_items = self.known('SELECT id FROM item_templates')
         self.item_ids = []
 
@@ -229,12 +244,14 @@ class Importer:
         self.rows.setdefault(table, []).append(row)
 
     def run(self):
+        self.import_kinds()
         self.import_items()
         self.import_sets()
         self.import_recipes()
         self.import_spells()
         self.import_monsters()
         self.import_dialogs()
+        self.import_quests()
         self.import_sub_areas()
         self.import_maps()
         self.import_interactive_objects()
@@ -296,6 +313,18 @@ class Importer:
 
     # --- Objets ---
 
+    def import_kinds(self):
+        """Types d'objets et textes d'effets que notre client ne connaît pas encore."""
+        types = entries(f'{self.retro}/items_fr.txt', 'I.t')
+        known = self.known('SELECT id FROM item_types')
+        for number in self.plan.get('item_types', []):
+            self.lang('items').add(f'I.t[{number}]', written(types[number]))
+            if number not in known:
+                self.add('item_types', number, types[number]['t'], types[number]['n'])
+        effects = entries(f'{self.retro}/effects_fr.txt', 'E')
+        for number in self.plan.get('effects', []):
+            self.lang('effects').add(f'E[{number}]', written(effects[number]))
+
     def import_items(self):
         wanted = list(self.plan.get('items', []))
         drops = drops_by_monster(f'{self.retro}/monsterdrops_fr.txt')
@@ -316,7 +345,7 @@ class Importer:
                 found = re.match(r'ISTA\[(\d+)\] = "(.*)";', line)
                 if found:
                     described[int(found[1])] = found[2]
-        types = self.known('SELECT id FROM item_types')
+        types = self.known('SELECT id FROM item_types') | set(self.plan.get('item_types', []))
         stalls = dict(self.world.execute('SELECT npc_template_id, MAX(position) FROM npc_sales GROUP BY 1'))
         sold = self.known('SELECT npc_template_id, item_template_id FROM npc_sales')
         sales = [(MERCHANTS[self.items[item]['t']], item) for item in self.item_ids
@@ -324,6 +353,9 @@ class Importer:
         sales += [(int(merchant), item) for merchant, items in self.plan.get('sales', {}).items() for item in items]
         for item in self.item_ids:
             entry = self.items[item]
+            if entry.get('c'):
+                # « POE » demande de porter l'objet : notre client ne sait dire que « PO », le posséder.
+                entry['c'] = entry['c'].replace('POE', 'PO=')
             if entry['t'] not in types:
                 raise SystemExit(f'Type {entry["t"]} inconnu pour {item}')
             self.lang('items').add(f'I.u[{item}]', written({key: entry[key] for key in ITEM_KEYS if key in entry}))
@@ -376,7 +408,8 @@ class Importer:
                 for ingredient, quantity in self.recipes[item]:
                     self.add('recipe_ingredients', item, ingredient, quantity)
         for skill, entry in entries(f'{self.retro}/skills_fr.txt', 'SK').items():
-            for item in sorted(set(entry.get('cl') or []) & set(self.item_ids) & set(self.recipes)):
+            planned = {int(item) for item, recipe in self.plan.get('recipes', {}).items() if recipe['skill'] == skill}
+            for item in sorted((set(entry.get('cl') or []) | planned) & set(self.item_ids) & set(self.recipes)):
                 if skill not in crafting:
                     continue
                 ours = self.lang('skills').value(f'SK[{skill}]')
@@ -558,11 +591,36 @@ class Importer:
                 self.add('npc_templates', int(number), person['n'], settings['gfx'], 100, 100, settings.get('gender', 0),
                          *[None] * 10, settings['question'])
 
+    # --- Quêtes ---
+
+    def import_quests(self):
+        quests, steps, objectives = (entries(f'{self.retro}/quests_fr.txt', prefix) for prefix in ('Q.q', 'Q.s', 'Q.o'))
+        known = self.known('SELECT id FROM quests')
+        for number, wanted in self.plan.get('quests', {}).items():
+            number = int(number)
+            self.lang('quests').add(f'Q.q[{number}]', written(quests[number]['n']))
+            for rank, (step, asked) in enumerate(wanted.items()):
+                step, found = int(step), steps[int(step)]
+                self.lang('quests').add(f'Q.s[{step}]', written({key: found[key] for key in ('r', 'd', 'n')}))
+                for objective in asked:
+                    self.lang('quests').add(f'Q.o[{objective}]', written(objectives[objective]))
+                if number in known:
+                    continue
+                experience, kamas, items = found['r'][:3]
+                self.add('quest_steps', step, number, rank, found['n'], experience or 0, kamas or 0)
+                for position, (item, quantity) in enumerate(items or []):
+                    self.add('quest_step_reward_items', step, position, item, quantity)
+                for position, objective in enumerate(asked):
+                    self.add('quest_objectives', objective, step, position, *objective_of(objectives[objective]))
+            if number not in known:
+                self.add('quests', number, quests[number]['n'])
+
     # --- Écriture ---
 
     ORDER = {
         'sub_areas': None, 'maps': 'id, sub_area_id, x, y, width, height, version, cipher_key, cells',
         'map_fight_places': None, 'interactive_object_types': None, 'interactive_object_graphics': None, 'skills': None,
+        'item_types': None,
         'item_templates': 'id, type_id, name, level, weight, price',
         'item_template_effects': None, 'item_template_conditions': None, 'weapon_templates': None,
         'two_handed_weapons': None, 'item_sets': None, 'item_set_items': None, 'item_set_bonuses': None,
@@ -576,6 +634,9 @@ class Importer:
         'monster_drops': 'monster_id, item_template_id, percent, threshold, max_per_fight, availability, '
                          'drop_condition, condition_value',
         'dialog_questions': None, 'dialog_answers': None, 'npc_templates': None, 'npc_sales': None,
+        'quests': None, 'quest_steps': 'id, quest_id, position, name, experience, kamas',
+        'quest_step_reward_items': None,
+        'quest_objectives': 'id, step_id, position, type, npc_template_id, item_template_id, monster_id, quantity',
     }
 
     def save(self, out):

@@ -18,6 +18,7 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.port.out.QuestRepository;
+import fr.emu129.application.port.out.SoulVesselRepository;
 import fr.emu129.application.service.achievement.Achievements;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Progressions;
@@ -42,6 +43,7 @@ import fr.emu129.application.service.npc.SpellForgetting;
 import fr.emu129.application.service.npc.TalkToNpcService;
 import fr.emu129.application.service.quest.CityLoyalty;
 import fr.emu129.application.service.quest.Quests;
+import fr.emu129.application.service.quest.SoulVessels;
 import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.application.service.world.Disguises;
@@ -100,6 +102,16 @@ class QuestConfiguration {
         created.onDeed(loyalty::witness);
         allegiances.onChange(loyalty::changed);
         maps.onMapDescribed(created::mapEntered);
+        return created;
+    }
+
+    /** Les fragments de Dofus se chargent à chaque victoire, et se remettent à Jack Kitshan. */
+    @Bean
+    SoulVessels soulVessels(SoulVesselRepository vessels, Inventories inventories, Quests quests, FightService fights,
+                            TalkToNpcService dialogs) {
+        SoulVessels created = new SoulVessels(vessels, inventories, quests);
+        fights.onSoulsFreed(created::absorb);
+        dialogs.handOverSoulVesselsWith(created::handOver);
         return created;
     }
 

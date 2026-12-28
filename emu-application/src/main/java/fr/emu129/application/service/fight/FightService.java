@@ -37,6 +37,7 @@ import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.TeamOption;
+import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.PathStep;
 
@@ -211,6 +212,14 @@ public final class FightService implements FightUseCase {
      */
     public void onMonstersDefeated(BiConsumer<CharacterId, Map<Integer, Integer>> listener) {
         spoils.onMonstersDefeated(listener);
+    }
+
+    /**
+     * Appelle listener pour chaque joueur vainqueur d'un combat contre des monstres, avec les âmes qu'ils libèrent ;
+     * jamais pour ceux qu'une pierre d'âme a relâchés dans une arène.
+     */
+    public void onSoulsFreed(BiConsumer<CharacterId, List<SoulStone.Soul>> listener) {
+        spoils.onSoulsFreed(listener);
     }
 
     /** Un joueur n'attaque que les monstres que lui laisse ce choix. */

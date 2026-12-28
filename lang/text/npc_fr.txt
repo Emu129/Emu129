@@ -1012,3 +1012,4 @@ N.d[1284] = {n: "Chafer Maudit", a: [3]};
 N.d[1287] = {n: "Capitaine Morgane", a: [3]};
 N.d[1288] = {n: "Vasco de Kama", a: [3]};
 N.d[1289] = {n: "Quaï Gone Gin", a: [3]};
+N.d[1485] = {n: "Jack Kitshan", a: [3]};

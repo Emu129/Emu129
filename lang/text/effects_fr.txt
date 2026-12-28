@@ -331,6 +331,7 @@ E[996] = {t: true, o: "/", c: 0, p: 0, d: "Appartient à : #4"};
 E[997] = {t: true, o: "/", c: 0, p: 0, d: "Nom : #4"};
 E[998] = {t: true, o: "/", c: 0, p: 0, d: "Validité : #1j #2h #3m"};
 E[999] = {o: "+", c: 0, p: 0, d: "null"};
+E[2146] = {t: true, o: "", p: 0, c: 0, d: "Progression : #2{~3,}#3%"};
 EDMG = new Array();
 EDMG[0] = 100;
 EDMG[1] = 95;

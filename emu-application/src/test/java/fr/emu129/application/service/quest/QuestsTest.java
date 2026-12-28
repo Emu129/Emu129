@@ -76,12 +76,14 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.SoulStone;
+import fr.emu129.domain.item.SoulVessel;
 import fr.emu129.domain.job.CharacterJob;
 import fr.emu129.domain.job.JobOptions;
 import fr.emu129.domain.monster.DropCondition;
@@ -294,6 +296,60 @@ class QuestsTest {
         assertThat(characters.findById(player.id()).orElseThrow().progress().experience()).isEqualTo(250);
         assertThat(talk.startDialog(player.id(), actorOf(PIOU_NPC))).isInstanceOfSatisfying(
                 DialogStep.Question.class, question -> assertThat(question.questionId()).isEqualTo(3711));
+    }
+
+    /** Le fragment d'Aerafal, porté avec le Dofus Emeraude, se charge en combat puis se remet à Jack Kitshan. */
+    @Test
+    void aFullDofusFragmentIsHandedOverAndRevived() {
+        SoulVessel aerafal = new SoulVessel(13081, 60, Set.of(737), Set.of(TOFU), List.of(3998, 3990));
+        SoulVessels vessels = new SoulVessels(id -> id == 13081 ? Optional.of(aerafal) : Optional.empty(), inventories,
+                quests);
+        questData.save(new Quest(557, List.of(new QuestStep(1251, List.of(freeObjective(3998)),
+                new QuestReward(0, 0, List.of(new QuestReward.Item(FEATHER, 1)), List.of())))));
+        questData.save(new Quest(556, List.of(new QuestStep(1250, List.of(freeObjective(3990), freeObjective(3991)),
+                QuestReward.NONE))));
+        quests.start(player.id(), 557);
+        quests.start(player.id(), 556);
+        inventories.give(player.id(), wearable(13081), 1, List.of(new ItemEffect(SoulVessel.PROGRESS_EFFECT, 0, 0)));
+        inventories.give(player.id(), wearable(737), 1, List.of());
+        wear(13081, EquipmentSlot.DOFUS_1);
+        List<SoulStone.Soul> souls = List.of(new SoulStone.Soul(TOFU, 20), new SoulStone.Soul(TOFU, 25));
+
+        vessels.absorb(player.id(), souls);
+        assertThat(chargeOf(13081)).as("without its Dofus").isZero();
+        wear(737, EquipmentSlot.DOFUS_2);
+        vessels.absorb(player.id(), souls);
+        assertThat(chargeOf(13081)).isEqualTo(45);
+        vessels.handOver(player.id());
+        assertThat(carried(FEATHER)).as("not full yet").isZero();
+
+        vessels.absorb(player.id(), souls);
+        vessels.handOver(player.id());
+
+        assertThat(inventories.of(player.id()).items()).extracting(item -> item.template().id())
+                .containsExactlyInAnyOrder(737, FEATHER);
+        assertThat(quests.find(player.id(), 557).orElseThrow().finished()).isTrue();
+        assertThat(quests.find(player.id(), 556).orElseThrow().completedObjectives()).containsExactly(3990);
+    }
+
+    private static QuestObjective freeObjective(int id) {
+        return new QuestObjective(id, ObjectiveType.FREE_TEXT, 0, 0, 0, 1);
+    }
+
+    private static ItemTemplate wearable(int id) {
+        return new ItemTemplate(id, "Dofus " + id, 23, ItemSuperType.DOFUS, 1, 1, 1, List.of());
+    }
+
+    private void wear(int templateId, EquipmentSlot slot) {
+        Inventory inventory = inventories.of(player.id());
+        Item item = inventory.items().stream().filter(found -> found.template().id() == templateId).findFirst()
+                .orElseThrow();
+        inventories.apply(player.id(), inventory, List.of(new InventoryChange.Moved(item.id(), Optional.of(slot))));
+    }
+
+    private int chargeOf(int templateId) {
+        return inventories.of(player.id()).items().stream().filter(item -> item.template().id() == templateId)
+                .findFirst().orElseThrow().effects().getFirst().min();
     }
 
     @Test

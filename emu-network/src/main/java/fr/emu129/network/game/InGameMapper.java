@@ -55,6 +55,7 @@ import fr.emu129.domain.item.Keyring;
 import fr.emu129.domain.item.LivingItem;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.item.SoulStone;
+import fr.emu129.domain.item.SoulVessel;
 import fr.emu129.domain.item.SpellModifierEffect;
 import fr.emu129.domain.job.JobProgress;
 import fr.emu129.domain.job.JobSkill;
@@ -371,6 +372,9 @@ final class InGameMapper {
                         (date.getMonthValue() - 1) * 100 + date.getDayOfMonth(),
                         date.getHour() * 100 + date.getMinute());
             }
+            // « Progression : 12,5% » : la partie entière en deuxième paramètre, le dixième en troisième
+            case SoulVessel.PROGRESS_EFFECT -> ItemView.Effect.raw(effect.effectId(), 0,
+                    SoulVessel.perMille(effect) / 10, SoulVessel.perMille(effect) % 10);
             // « Résistance : reste / maximum » d'une arme éthérée ou d'un objet d'élevage
             case BreedingItem.DURABILITY_EFFECT ->
                     ItemView.Effect.raw(effect.effectId(), 0, effect.min(), effect.max());

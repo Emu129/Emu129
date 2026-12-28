@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -361,6 +362,17 @@ class FightServiceTest {
         assertThat(inventories.of(player.id()).souls()).isEqualTo(Map.of(LARVA.id(), 2));
         assertThat(received(connection, FightNotification.FightEnded.class).getFirst().results().getFirst().reward()
                 .items()).containsKey(FULL_STONE);
+    }
+
+    @Test
+    void everyWinnerIsToldWhichSoulsHeFreed() {
+        Map<CharacterId, List<SoulStone.Soul>> freed = new HashMap<>();
+        fights.onSoulsFreed(freed::put);
+        captureSoulsWith(new ItemEffect(SoulStone.CAPTURE_EFFECT, 0, 1));
+
+        assertThat(freed).containsOnlyKeys(player.id());
+        assertThat(freed.get(player.id())).extracting(SoulStone.Soul::monsterId).containsExactly(LARVA.id(), LARVA.id());
+        assertThat(freed.get(player.id())).allSatisfy(soul -> assertThat(soul.level()).isPositive());
     }
 
     @Test

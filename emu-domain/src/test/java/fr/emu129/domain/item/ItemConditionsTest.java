@@ -191,7 +191,7 @@ class ItemConditionsTest {
     private static ConditionSubject citizen(CivilStatus status) {
         Stats none = Stats.of(Map.of());
         return new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(), Set.of(),
-                Set.of(), Set.of(), Map.of(), AllegianceView.of(Allegiance.NEUTRAL), status);
+                Set.of(), Set.of(), Map.of(), Set.of(), AllegianceView.of(Allegiance.NEUTRAL), status);
     }
 
     @Test

@@ -509,6 +509,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   spectrale ; l'éteindre donne la relique de la branche. Chez le Fantôme de Péki Garou, chaque maître dont on n'a pas donné
   la relique se bat à ses côtés : quinze salles, une par choix de reliques. Composition des groupes et caractéristiques des
   monstres sont estimées.
+- Réunification des six Dofus (V144 et V145) : Jack Kitshan, en [26,-47], confie un fragment à qui possède le Dofus
+  correspondant. Porté avec lui, le fragment absorbe l'âme des monstres vaincus de ses espèces, chacun pour son niveau
+  (tables `soul_vessels*`) ; plein, il se remet à Jack. Les six fragments et le Bouclier des âmes donnent la recette de la
+  Dofusteuse Éclatante. Estimé : l'apparence de Jack, sa cellule et la liste exacte des espèces.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
   Pour en ajouter une dans le code : `ChatCommandService.register`, en disant qui peut l'utiliser.

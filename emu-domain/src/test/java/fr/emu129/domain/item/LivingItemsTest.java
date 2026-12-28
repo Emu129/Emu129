@@ -167,6 +167,16 @@ class LivingItemsTest {
     }
 
     @Test
+    void theRadiantDofusteuseShowsItsSixLooksAndNeverEats() {
+        LivingItem dofusteuse = new LivingItem(LivingItem.RADIANT_DOFUSTEUSE, 17, 1, 60, LivingItem.Mood.SATISFIED,
+                Optional.empty());
+
+        assertThat(dofusteuse.withSkin(6)).isPresent();
+        assertThat(dofusteuse.withSkin(7)).isEmpty();
+        assertThat(dofusteuse.acceptsMealAt(NOW)).isFalse();
+    }
+
+    @Test
     void moodFollowsTheLastMeal() {
         LivingItem fat = state(0, LivingItem.Mood.FAT, NOW);
 

@@ -33,6 +33,7 @@ import fr.emu129.domain.item.PetDiet;
 import fr.emu129.domain.item.PetFood;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.npc.NpcBarter;
+import fr.emu129.domain.world.Appearance;
 
 /**
  * Modèles d'objets de la base monde, avec leur panoplie, gardés en mémoire une fois lus : ils ne changent pas en
@@ -180,6 +181,10 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 case "FORGET_SPELL" -> new UseAction.ForgetSpellLevel(first);
                 case "FORGET_JOB" -> new UseAction.ForgetJob(first);
                 case "CHANGE_LOOK" -> new UseAction.ChangeLook(first);
+                case "CAMOUFLAGE" -> new UseAction.Camouflage(first,
+                        second == 0 ? Appearance.End.STEP : Appearance.End.FIGHT);
+                case "REVEAL_CAMOUFLAGED" -> new UseAction.RevealCamouflaged();
+                case "STAND_GUARD" -> new UseAction.StandGuard(first);
                 case "RETURN_HOME" -> new UseAction.ReturnHome();
                 case "OPEN_GUILD_HOUSES" -> new UseAction.OpenGuildEstates(GuildEstate.HOUSES);
                 case "OPEN_GUILD_PARKS" -> new UseAction.OpenGuildEstates(GuildEstate.MOUNT_PARKS);

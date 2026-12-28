@@ -1,0 +1,48 @@
+package fr.emu129.domain.world;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+/** Ce qui rend son dessin à un personnage transformé, camouflé ou caché. */
+class AppearanceTest {
+
+    private static final int BARREL = 9902;
+
+    @Test
+    void aGameMasterMorphOutlivesStepsAndFights() {
+        Appearance morphed = Appearance.NORMAL.scaledTo(150).morphedInto(BARREL);
+
+        assertThat(morphed.afterStep()).isEqualTo(morphed);
+        assertThat(morphed.afterFight()).isEqualTo(morphed);
+        assertThat(morphed.camouflaged()).isFalse();
+    }
+
+    @Test
+    void aPotionMorphEndsWithTheFirstFightButKeepsTheSize() {
+        Appearance morphed = Appearance.NORMAL.scaledTo(150).morphedInto(BARREL, Appearance.End.FIGHT);
+
+        assertThat(morphed.afterStep()).isEqualTo(morphed);
+        assertThat(morphed.camouflaged()).isFalse();
+        assertThat(morphed.afterFight()).isEqualTo(Appearance.NORMAL.scaledTo(150));
+    }
+
+    @Test
+    void anObjectThatWalksIsFoundOut() {
+        Appearance barrel = Appearance.NORMAL.morphedInto(BARREL, Appearance.End.STEP);
+
+        assertThat(barrel.camouflaged()).isTrue();
+        assertThat(barrel.hidden()).isFalse();
+        assertThat(barrel.afterStep()).isEqualTo(Appearance.NORMAL);
+        assertThat(barrel.afterFight()).isEqualTo(Appearance.NORMAL);
+    }
+
+    @Test
+    void theFullCamouflageHidesEvenAWalker() {
+        Appearance hidden = Appearance.NORMAL.morphedInto(Appearance.HIDDEN_GFX, Appearance.End.FIGHT);
+
+        assertThat(hidden.hidden()).isTrue();
+        assertThat(hidden.camouflaged()).isTrue();
+        assertThat(hidden.afterStep()).isEqualTo(hidden);
+    }
+}

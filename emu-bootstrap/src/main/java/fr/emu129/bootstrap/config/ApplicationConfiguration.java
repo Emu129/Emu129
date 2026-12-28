@@ -619,7 +619,9 @@ class ApplicationConfiguration {
                 randoms.forUser(FightService.class), mounts::shareFightExperience);
         service.captureMountsWith(mounts::capture);
         service.captureSoulsWith(souls);
-        moves.limitWith(service.aggressions()::stopNearMonsters);
+        moves.limitWith((player, layout, path) -> service.sentries().stopNearSentries(player, layout,
+                service.aggressions().stopNearMonsters(player, layout, path)));
+        moves.onStep(new Disguises(presence)::step);
         service.recognizePartiesWith((leader, newcomer) -> parties.partyOf(leader).contains(newcomer));
         return service;
     }
@@ -800,11 +802,13 @@ class ApplicationConfiguration {
                             Gifts gifts, SavePoints savePoints, HouseRepository houses,
                             OwnedHouseRepository ownedHouses, TeleportService teleport, MapRepository maps,
                             SoulArena souls, MountService mounts, MarriageService marriages, AfterlifeService afterlife,
-                            KnownEmotes emotes) {
+                            KnownEmotes emotes, FightService fights) {
         Consumables created = new Consumables(presence, lives, energies, progressions, spellbooks, jobs, inventories, gifts,
                 savePoints, new Homes(houses, ownedHouses), teleport, maps, randoms.forUser(Consumables.class));
         created.releaseSoulsWith(souls::release);
         created.changeLooksWith(new Disguises(presence)::change);
+        created.camouflageWith(new Disguises(presence));
+        created.standGuardWith(fights.sentries());
         created.teachEmotesWith(emotes);
         created.callMountsWith(mounts::toggleRide);
         created.divorceWith(marriages::isMarried, marriages::divorce);

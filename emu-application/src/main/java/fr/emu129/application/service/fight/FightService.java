@@ -131,6 +131,7 @@ public final class FightService implements FightUseCase {
     private final TaxCollectorSieges sieges;
     private final PrismSieges prismSieges;
     private final MonsterAggressions aggressions;
+    private final Sentries sentries;
     private final TeamOptions teamOptions;
     private final Knights knights;
     private final List<Consumer<CharacterId>> defeatListeners = new CopyOnWriteArrayList<>();
@@ -185,6 +186,7 @@ public final class FightService implements FightUseCase {
         sieges = new TaxCollectorSieges(siegeTools);
         prismSieges = new PrismSieges(siegeTools, honour);
         aggressions = new MonsterAggressions(monsters, populations, allegiances);
+        sentries = new Sentries(presence, maps, allegiances);
         knights = new Knights(maps, monsters, fighterFactory);
         teamOptions = new TeamOptions(presence);
     }
@@ -197,6 +199,11 @@ public final class FightService implements FightUseCase {
     /** Les monstres qui attaquent d'eux-mêmes. */
     public MonsterAggressions aggressions() {
         return aggressions;
+    }
+
+    /** Les joueurs qui attaquent d'eux-mêmes les ennemis qui s'approchent. */
+    public Sentries sentries() {
+        return sentries;
     }
 
     /** Les attaques de percepteurs. */
@@ -308,6 +315,10 @@ public final class FightService implements FightUseCase {
             return false;
         }
         MapLayout layout = MapLayout.of(map.get());
+        if (sentries.sentryOf(player, layout, player.cellId())
+                .filter(sentry -> aggress(sentry, characterId)).isPresent()) {
+            return true;
+        }
         Optional<MonsterGroup> target = populations.ifPopulated(player.mapId()).stream()
                 .flatMap(population -> population.monsterGroups().stream())
                 .filter(group -> group.cellId() == player.cellId()
@@ -391,7 +402,8 @@ public final class FightService implements FightUseCase {
         onMap.ifPresent(found -> running.starBonus(populations.starBonus(found)));
         synchronized (running) {
             fightsByCharacter.put(player.character().id(), running);
-            presence.place(player.inFight(true));
+            sentries.relieve(player.character().id());
+            presence.place(player.enteringFight());
             GameNotification playerGone = new GameNotification.PlayerDisappeared(player.character().id());
             presence.playersOn(map.id()).forEach(other -> {
                 other.connection().notify(playerGone);
@@ -549,7 +561,8 @@ public final class FightService implements FightUseCase {
     /** Ce joueur entre dans le combat : sa carte ne le voit plus. */
     void enlist(RunningFight running, OnlinePlayer player) {
         fightsByCharacter.put(player.character().id(), running);
-        presence.place(player.inFight(true));
+        sentries.relieve(player.character().id());
+        presence.place(player.enteringFight());
         GameNotification gone = new GameNotification.PlayerDisappeared(player.character().id());
         presence.playersOn(player.mapId()).forEach(other -> other.connection().notify(gone));
     }
@@ -636,6 +649,7 @@ public final class FightService implements FightUseCase {
 
     @Override
     public void disconnect(CharacterId characterId) {
+        sentries.relieve(characterId);
         cancelChallengesOf(characterId);
         spectators.leave(characterId);
         sieges.withdraw(characterId);

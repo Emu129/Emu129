@@ -14,6 +14,8 @@ import java.util.SplittableRandom;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.fight.FightGrid;
+import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.fake.FixedExperience;
 import fr.emu129.application.fake.FixedBreeds;
 import fr.emu129.application.fake.InMemoryItemTemplates;
@@ -1150,6 +1152,43 @@ class FightServiceTest {
         MovementPath leaving = MovementPath.validate(layout, 400, List.of(away)).orElseThrow();
         assertThat(newFights().aggressions().stopNearMonsters(presence.find(witness.id()).orElseThrow(), layout,
                 leaving)).isEqualTo(leaving);
+    }
+
+    @Test
+    void aPlayerOnGuardStopsAndAttacksTheEnemyWhoComesTooClose() {
+        allegiances.join(player.id(), Alignment.BONTA);
+        MapLayout layout = MapLayout.of(MAP);
+        OnlinePlayer walker = presence.find(witness.id()).orElseThrow();
+        FightGrid grid = new FightGrid(layout);
+        int distance = grid.distance(walker.cellId(), presence.find(player.id()).orElseThrow().cellId());
+        fights.sentries().post(player.id(), distance);
+        assertThat(fights.engageMonsters(witness.id())).as("a neutral player may pass").isFalse();
+
+        allegiances.join(witness.id(), Alignment.BRAKMAR);
+        assertThat(fights.engageMonsters(witness.id())).isTrue();
+
+        assertThat(received(witnessConnection, GameNotification.PlayerAggressed.class).getFirst().attackerId())
+                .isEqualTo(player.id().value());
+        assertThat(fights.sentries().distanceOf(player.id())).as("his rage ends with the fight").isZero();
+    }
+
+    @Test
+    void aWalkStopsWhereAPlayerOnGuardReaches() {
+        allegiances.join(player.id(), Alignment.BONTA);
+        allegiances.join(witness.id(), Alignment.BRAKMAR);
+        presence.place(presence.find(player.id()).orElseThrow().standingAt(new MapPosition(ASTRUB, 445),
+                Orientation.SOUTH_WEST));
+        MapLayout layout = MapLayout.of(MAP);
+        MovementPath path = MovementPath.validate(layout, 400,
+                List.of(new PathStep(Orientation.SOUTH_EAST, 430))).orElseThrow();
+        OnlinePlayer walker = presence.find(witness.id()).orElseThrow();
+        assertThat(fights.sentries().stopNearSentries(walker, layout, path)).as("nobody on guard").isEqualTo(path);
+
+        fights.sentries().post(player.id(), 2);
+
+        assertThat(fights.sentries().stopNearSentries(walker, layout, path).destination()).isEqualTo(415);
+        fights.disconnect(player.id());
+        assertThat(fights.sentries().stopNearSentries(walker, layout, path)).isEqualTo(path);
     }
 
     /** Les monstres agressifs d'une carte ne sont lus qu'une fois. */

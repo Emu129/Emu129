@@ -27,6 +27,7 @@ import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.npc.Vision;
 import fr.emu129.domain.world.Orientation;
 
 /** Personnages non joueurs et dialogues de la base monde. */
@@ -221,6 +222,14 @@ public final class JdbcNpcRepository implements NpcRepository {
                     default -> throw new IllegalStateException("Unknown dialog service " + row.getString("service"));
                 },
                 id));
+        List<Vision> visions = jdbc.query("""
+                SELECT sight, subject_id, question_id FROM dialog_answer_visions
+                WHERE answer_id = ? ORDER BY position""",
+                (row, rowNumber) -> new Vision(Vision.Sight.valueOf(row.getString("sight")),
+                        row.getInt("subject_id"), row.getInt("question_id")), id);
+        if (!visions.isEmpty()) {
+            actions.add(new AnswerAction.Foretell(visions));
+        }
         actions.addAll(jdbc.query("""
                 SELECT effect, next_question_id, map_id, cell_id
                 FROM dialog_answer_effects WHERE answer_id = ? ORDER BY position""",

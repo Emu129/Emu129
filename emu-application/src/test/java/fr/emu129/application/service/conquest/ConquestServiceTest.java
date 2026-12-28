@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -71,6 +72,7 @@ import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.npc.Vision;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPopulator;
@@ -124,9 +126,10 @@ class ConquestServiceTest {
     private final Progressions progressions = new Progressions(characters, presence, new FixedExperience(),
             new Spellbooks(spellbooks, new FixedBreeds()), inventories);
     private final Allegiances allegiances = new Allegiances(characters, presence, progressions, clock);
-    private final FightService fights = new FightService(presence, maps, new MapPopulations(
-            new InMemoryNpcRepository(), monsters, new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)),
-            clock), new InMemoryCombatData(), monsters, inventories, spellbooks, lives, progressions,
+    private final MapPopulations populations = new MapPopulations(new InMemoryNpcRepository(), monsters,
+            new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1)), clock);
+    private final FightService fights = new FightService(presence, maps, populations, new InMemoryCombatData(),
+            monsters, inventories, spellbooks, lives, progressions,
             new Gifts(new InMemoryItemTemplates(), inventories, new SplittableRandom(3)),
             new Defeats(new Energies(characters, presence), new SavePoints(characters, new MapPosition(SAVE_POINT, 311)),
                     characters, presence, Optional.empty()),
@@ -142,8 +145,9 @@ class ConquestServiceTest {
             List.of(village), Map.of(WHITE_GUARD, DARK_GUARD));
     private final Dominion dominion = new Dominion(repository, () -> territories, clock);
     private final Set<CharacterId> exchanging = new HashSet<>();
-    private final ConquestService conquest = new ConquestService(presence, maps, dominion,
-            new VillageGates(dominion, clock), allegiances, fights.prismSieges(), inventories,
+    private final VillageGates gates = new VillageGates(dominion, clock);
+    private final ConquestService conquest = new ConquestService(presence, maps, dominion, gates, allegiances,
+            fights.prismSieges(), inventories,
             new TeleportService(presence, maps, characters, new RecordingEventPublisher()), scheduler, clock,
             exchanging::contains);
     private final List<PlayerCharacter> players = new ArrayList<>();
@@ -464,6 +468,26 @@ class ConquestServiceTest {
         assertThat(conquest.mayPass(id(DARK_KNIGHT), entry, room)).isTrue();
         clock.advance(VillageGates.PRISM_TIME);
         assertThat(conquest.mayPass(id(DARK_KNIGHT), entry, room)).isFalse();
+    }
+
+    @Test
+    void aFortuneTellerSeesWhoHoldsAVillageAndWhetherItsPrismIsWithinReach() {
+        FortuneTelling fortunes = new FortuneTelling(populations, dominion, gates);
+        assertThat(sights(fortunes)).as("neutral").containsExactly(Vision.Sight.PRISM_WITHIN_REACH);
+
+        whitePlainTaken();
+        assertThat(sights(fortunes)).containsExactly(Vision.Sight.VILLAGE_OF_BONTA, Vision.Sight.PRISM_OUT_OF_REACH);
+
+        goTo(DARK_KNIGHT, VILLAGE_DOOR);
+        conquest.monstersDefeated(id(DARK_KNIGHT), Set.of(WHITE_GUARD));
+        clock.advance(VillageGates.DOOR_TIME);
+        assertThat(sights(fortunes)).containsExactly(Vision.Sight.VILLAGE_OF_BONTA, Vision.Sight.PRISM_WITHIN_REACH);
+    }
+
+    private static List<Vision.Sight> sights(FortuneTelling fortunes) {
+        return Stream.of(Vision.Sight.VILLAGE_OF_BONTA, Vision.Sight.VILLAGE_OF_BRAKMAR,
+                        Vision.Sight.PRISM_WITHIN_REACH, Vision.Sight.PRISM_OUT_OF_REACH)
+                .filter(sight -> fortunes.sees(new Vision(sight, VILLAGE, 0))).toList();
     }
 
     @Test

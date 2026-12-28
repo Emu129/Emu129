@@ -258,6 +258,21 @@ class FightServiceTest {
     }
 
     @Test
+    void theGroupHeJoinsIsAttackedRatherThanItsNeighbour() {
+        int cell = presence.find(player.id()).orElseThrow().cellId();
+        populations.takeGroup(ASTRUB, group.actorId());
+        MonsterGroup neighbour = populations.addMonsterGroup(MAP, cell + 15, Orientation.SOUTH_WEST,
+                List.of(new MonsterGroup.Member(LARVA, 2)), false);
+        populations.addMonsterGroup(MAP, cell, Orientation.SOUTH_WEST,
+                List.of(new MonsterGroup.Member(LARVA, 2)), false);
+
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+
+        assertThat(populations.of(MAP).monsterGroups()).extracting(MonsterGroup::actorId)
+                .containsExactly(neighbour.actorId());
+    }
+
+    @Test
     void storedPlacesAreUsedAndThePlayerMovesAmongHisOwn() {
         maps.placeFights(ASTRUB, new FightPlaces(List.of(200, 230), List.of(10, 11)));
         fights.engageMonsters(player.id());

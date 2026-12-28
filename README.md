@@ -461,6 +461,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   et les recrues de Snori Nairb (441, 442, 447, 448).
 - Astuces : le client montre seul la plupart de ses bulles d'aide ; le serveur déclenche les autres (`TT`, `Tip`) après une
   défaite, une mort, un sort ou un métier appris, une position sauvegardée, un percepteur posé.
+- Retour des groupes fixes (V126) : `fixed_monster_groups.return_seconds` donne le délai propre au Dark Vlad, au Meulou, au
+  Chouque… ; vide, 30 secondes. Yova Etna le prédit, avec l'état des villages de conquête (`dialog_answer_visions`).
 - Foire du Trool (V124) : Tofu Smash, Tir au ballon, Mémoire de Blop et course de larves se jouent dans le client (`TC` lance le
   scénario, `TV` en rend le résultat) et rapportent des jetons, à échanger chez Hinss Hairt. La Roulette du Bouftou gagne une
   fois sur 200 ; sa cagnotte, sauvegardée, prend 50 kamas à chaque partie perdue (`jackpots`).

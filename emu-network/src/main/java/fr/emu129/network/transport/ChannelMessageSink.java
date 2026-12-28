@@ -1,5 +1,6 @@
 package fr.emu129.network.transport;
 
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 
 import fr.emu129.protocol.outgoing.ServerMessage;
@@ -11,14 +12,30 @@ final class ChannelMessageSink implements MessageSink {
 
     private final Channel channel;
     private final String serverName;
-    private final String remoteAddress;
+    /** Lue aussi par les autres joueurs, dans leurs propres fils. */
+    private volatile String remoteAddress;
 
     ChannelMessageSink(Channel channel, String serverName) {
         this.channel = channel;
         this.serverName = serverName;
         this.remoteAddress = channel.remoteAddress() instanceof InetSocketAddress address
-                ? address.getAddress().getHostAddress() + ":" + address.getPort()
+                ? describe(address.getAddress(), address)
                 : String.valueOf(channel.remoteAddress());
+    }
+
+    boolean comesFrom(TrustedRelays relays) {
+        return channel.remoteAddress() instanceof InetSocketAddress address && relays.contains(address.getAddress());
+    }
+
+    /** Le joueur derrière le relais ; le port reste celui du relais, qui distingue deux connexions d'un même foyer. */
+    void relayedFor(InetAddress player) {
+        if (channel.remoteAddress() instanceof InetSocketAddress relay) {
+            remoteAddress = describe(player, relay);
+        }
+    }
+
+    private static String describe(InetAddress host, InetSocketAddress connection) {
+        return host.getHostAddress() + ":" + connection.getPort();
     }
 
     @Override

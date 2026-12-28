@@ -85,6 +85,7 @@ import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.application.port.out.QuestNotification;
 import fr.emu129.domain.account.Account;
+import fr.emu129.domain.account.AccountConnection;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
@@ -191,6 +192,10 @@ class GameSessionTest {
     private static final GameMap NEXT_MAP = new GameMap(7412, "0711291819", "", 15, 17, MapCoordinates.UNKNOWN, "");
 
     private final RecordingSink sink = new RecordingSink();
+    private final List<String> recordedAddresses = new ArrayList<>();
+    private Optional<AccountConnection> previousConnection = Optional.empty();
+    private int restedEnergy;
+    private int restedLife;
     private CreateCharacterResult creation = new CreateCharacterResult.AccountFull();
     private DeleteCharacterResult deletion = new DeleteCharacterResult.NotFound();
     private final List<Long> deletedIds = new ArrayList<>();
@@ -265,7 +270,8 @@ class GameSessionTest {
                     return deletion;
                 },
                 (accountId, characterId) -> selectable.map(character -> new SelectedCharacter(character, inventory,
-                        Characteristics.of(character, inventory.equipmentStats()), SPELLS)),
+                        Characteristics.of(character, inventory.equipmentStats()), SPELLS,
+                        List.of(), OptionalInt.empty(), restedEnergy, restedLife)),
                 () -> new CharacterName("Random"),
                 arrival(mapExists),
                 characterId -> new MapContents(List.of(new MapActor(CRA, Orientation.DEFAULT)), new MapPopulation(
@@ -1011,7 +1017,11 @@ class GameSessionTest {
                         return changes;
                     }
                 }, houses, marriages, guildParks, guildHouses, new NoConquest(), new NoHunts(),
-                new FakeAvailability()),
+                new FakeAvailability(),
+                (accountId, address) -> {
+                    recordedAddresses.add(accountId.value() + " " + address);
+                    return previousConnection;
+                }),
                 connections);
     }
 
@@ -1472,6 +1482,36 @@ class GameSessionTest {
     }
 
     @Test
+    void theWelcomeShowsThePreviousConnectionAndWhatCameBackOffline() {
+        previousConnection = Optional.of(
+                new AccountConnection(Instant.parse("2026-12-08T09:05:59Z"), "***.***.***.7"));
+        restedEnergy = 12;
+        restedLife = 95;
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+
+        session.onMessage("AS9");
+
+        assertThat(sink.sent()).containsSubsequence("Im189", "Im0152;2026~12~08~09~05~***.***.***.7",
+                "Im0153;***.***.***.214", "Im092;12", "Im01;95", "ILS2000");
+        assertThat(recordedAddresses).containsExactly("1 ***.***.***.214");
+    }
+
+    @Test
+    void theFirstConnectionOfAnAccountHasNothingBeforeIt() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+
+        session.onMessage("AS9");
+
+        assertThat(sink.sent()).contains("Im0153;***.***.***.214")
+                .noneMatch(message -> message.startsWith("Im0152") || message.startsWith("Im092")
+                        || message.startsWith("Im01;"));
+    }
+
+    @Test
     void entersTheGameLikeTheOriginalServer() {
         GameSession session = session(Optional.of(CRA), true);
         session.onConnected();
@@ -1482,7 +1522,7 @@ class GameSessionTest {
         session.onMessage("AS9");
         assertThat(sink.sent()).containsSubsequence("ASK|9|Archer|1|9|0|90|-1|-1|-1|", "Rx0", "ZS0",
                 "cC+*#%!pi$:?^e", "SL161~1~b;169~1~c;164~1~d;", "Au0", "eL1|0", "AR6bk", "Ow0|1000", "FO+",
-                "Im189", "Im0153;test", "cs<font color='#00ff00'>Bienvenue !</font>", "ILS2000");
+                "Im189", "Im0153;***.***.***.214", "cs<font color='#00ff00'>Bienvenue !</font>", "ILS2000");
 
         session.onMessage("GC1");
         assertThat(sink.sent()).containsSubsequence("GCK|1|Archer", "GDM|7411|0711291819|6b6579", "fC0");

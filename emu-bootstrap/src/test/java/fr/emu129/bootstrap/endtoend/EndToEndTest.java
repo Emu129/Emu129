@@ -280,7 +280,7 @@ abstract class EndToEndTest {
         game.send("AS" + id);
         assertThat(game.read()).startsWith("ASK|" + id + "|" + name + "|");
         // Les canaux @ et ¤ ne s'ouvrent qu'aux maîtres du jeu.
-        assertThat(readUntil(game, "ILS2000")).contains("Rx0", "ZS0", "eL1|0", "Im189")
+        assertThat(readUntil(game, "ILS2000")).contains("Rx0", "ZS0", "eL1|0", "Im189", "Im0153;***.***.***.1")
                 .containsAnyOf("cC+*#%!pi$:?^e@¤", "cC+*#%!pi$:?^e");
 
         game.send("GC1");

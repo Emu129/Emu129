@@ -7,6 +7,7 @@ import java.util.Optional;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import fr.emu129.application.port.out.AccountConnectionStore;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CharacterCountStore;
@@ -27,6 +28,7 @@ import fr.emu129.application.port.out.RestPlaceRepository;
 import fr.emu129.application.port.out.SpellbookRepository;
 import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
+import fr.emu129.application.service.account.RecordConnectionService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
 import fr.emu129.application.service.character.AdministerCharactersService;
 import fr.emu129.application.service.character.AfterlifeService;
@@ -67,6 +69,11 @@ class CharacterConfiguration {
 
     CharacterConfiguration(RandomSource randoms) {
         this.randoms = randoms;
+    }
+
+    @Bean
+    RecordConnectionService recordConnectionService(AccountConnectionStore connections, Clock clock) {
+        return new RecordConnectionService(connections, clock);
     }
 
     @Bean

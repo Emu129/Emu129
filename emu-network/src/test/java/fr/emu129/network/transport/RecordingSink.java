@@ -29,7 +29,7 @@ public final class RecordingSink implements MessageSink {
 
     @Override
     public String remoteAddress() {
-        return "test";
+        return "192.0.2.214:52344";
     }
 
     public List<String> sent() {

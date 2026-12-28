@@ -52,7 +52,8 @@ public final class TcpServer {
                                         TimeUnit.SECONDS))
                                 .addLast("frames", new FrameDecoder(settings.maxFrameLength()))
                                 .addLast("encoder", ENCODER)
-                                .addLast("session", new SessionChannelHandler(settings.name(), sessionFactory));
+                                .addLast("session", new SessionChannelHandler(settings.name(),
+                                        settings.trustedRelays(), sessionFactory));
                     }
                 });
         serverChannel = bootstrap.bind(settings.bindAddress(), settings.port()).syncUninterruptibly().channel();

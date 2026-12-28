@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import fr.emu129.application.port.in.account.RecordConnectionUseCase;
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
 import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
@@ -108,7 +109,8 @@ class GameNetworkConfiguration {
                           GuildUseCase guilds, TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings,
                           HouseUseCase houses, MarriageUseCase marriages, GuildParkUseCase guildParks,
                           GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
-                          AvailabilityUseCase availability, Clock clock) {
+                          AvailabilityUseCase availability, RecordConnectionUseCase recordConnection,
+                          Clock clock) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor(),
                 clock.withZone(ZoneId.systemDefault()));
@@ -119,7 +121,7 @@ class GameNetworkConfiguration {
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
                 jointCrafts, jointForges, achievements, mountBags, watchFights, documents, guilds,
                 taxCollectors, showWings, houses, marriages, guildParks, guildHouses, conquest, hunts,
-                availability);
+                availability, recordConnection);
         return new GameServer(new TcpServer(properties.network().listener("game", properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, gameConnections)));
     }

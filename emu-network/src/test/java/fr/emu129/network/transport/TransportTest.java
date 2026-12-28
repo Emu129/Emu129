@@ -113,7 +113,7 @@ class TransportTest {
         RecordingSession session = new RecordingSession();
         List<MessageSink> sinks = new ArrayList<>();
         EmbeddedChannel channel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH),
-                new SessionChannelHandler("game", sink -> {
+                new SessionChannelHandler("game", TrustedRelays.NONE, sink -> {
                     sinks.add(sink);
                     return session;
                 }));
@@ -129,7 +129,7 @@ class TransportTest {
     void aMessageThatMakesTheSessionFailDoesNotCloseTheConnection() {
         RecordingSession session = new RecordingSession();
         EmbeddedChannel channel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH),
-                new SessionChannelHandler("game", sink -> session));
+                new SessionChannelHandler("game", TrustedRelays.NONE, sink -> session));
 
         write(channel, "boom\u0000AV\u0000");
 
@@ -140,7 +140,7 @@ class TransportTest {
     @Test
     void anIdleConnectionOrAnOversizedMessageClosesTheConnection() {
         RecordingSession idle = new RecordingSession();
-        EmbeddedChannel idleChannel = new EmbeddedChannel(new SessionChannelHandler("game", sink -> idle));
+        EmbeddedChannel idleChannel = new EmbeddedChannel(new SessionChannelHandler("game", TrustedRelays.NONE, sink -> idle));
         idleChannel.pipeline().fireUserEventTriggered("other event");
         assertThat(idleChannel.isOpen()).isTrue();
         idleChannel.pipeline().fireUserEventTriggered(IdleStateEvent.READER_IDLE_STATE_EVENT);
@@ -149,7 +149,7 @@ class TransportTest {
 
         RecordingSession flooded = new RecordingSession();
         EmbeddedChannel floodedChannel = new EmbeddedChannel(new FrameDecoder(MAX_LENGTH),
-                new SessionChannelHandler("game", sink -> flooded));
+                new SessionChannelHandler("game", TrustedRelays.NONE, sink -> flooded));
         write(floodedChannel, "a".repeat(MAX_LENGTH + 1));
         assertThat(floodedChannel.isOpen()).isFalse();
         assertThat(flooded.events).containsExactly("connected", "disconnected");

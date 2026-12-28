@@ -2,6 +2,7 @@ package fr.emu129.network.game;
 
 import java.util.Objects;
 
+import fr.emu129.application.port.in.account.RecordConnectionUseCase;
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
 import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
@@ -94,7 +95,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings, HouseUseCase houses,
                            MarriageUseCase marriages, GuildParkUseCase guildParks,
                            GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
-                           AvailabilityUseCase availability) {
+                           AvailabilityUseCase availability, RecordConnectionUseCase recordConnection) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -148,5 +149,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(conquest, "conquest");
         Objects.requireNonNull(hunts, "hunts");
         Objects.requireNonNull(availability, "availability");
+        Objects.requireNonNull(recordConnection, "recordConnection");
     }
 }

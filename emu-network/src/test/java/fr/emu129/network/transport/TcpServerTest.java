@@ -9,6 +9,7 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -44,6 +45,69 @@ class TcpServerTest {
                     events.add("disconnected");
                 }
             });
+
+    private final BlockingQueue<MessageSink> sinks = new LinkedBlockingQueue<>();
+
+    /** Un serveur qui note ce que chaque connexion lui envoie, et sous quelle adresse. */
+    private TcpServer serverTrusting(TrustedRelays relays) {
+        return new TcpServer(new TcpServerSettings("relayed", "127.0.0.1", 0, 1024, Duration.ofSeconds(30), relays),
+                sink -> new ConnectionSession() {
+                    @Override
+                    public void onConnected() {
+                        sinks.add(sink);
+                    }
+
+                    @Override
+                    public void onMessage(String rawMessage) {
+                        events.add(rawMessage);
+                    }
+                });
+    }
+
+    /** L'adresse que le serveur retient pour une connexion qui envoie ces lignes, et les messages reçus. */
+    private String addressAfter(TrustedRelays relays, String lines, String... expected) throws Exception {
+        TcpServer relayed = serverTrusting(relays);
+        relayed.start();
+        try (Socket client = new Socket("127.0.0.1", relayed.boundPort())) {
+            client.getOutputStream().write(lines.getBytes(StandardCharsets.UTF_8));
+            for (String message : expected) {
+                assertThat(nextEvent()).isEqualTo(message);
+            }
+            String address = sinks.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS).remoteAddress();
+            assertThat(address).endsWith(":" + client.getLocalPort());
+            return address.substring(0, address.lastIndexOf(':'));
+        } finally {
+            relayed.stop();
+        }
+    }
+
+    @Test
+    void aTrustedRelayAnnouncesTheAddressOfThePlayer() throws Exception {
+        TrustedRelays relays = TrustedRelays.of(List.of("127.0.0.0/8"));
+
+        assertThat(addressAfter(relays, "PROXY TCP4 192.0.2.214 0.0.0.0 0 450\r\nAV\n\0", "AV"))
+                .isEqualTo("192.0.2.214");
+        assertThat(addressAfter(relays, "PROXY TCP6 2001:db8::7a :: 0 450\r\nAV\n\0", "AV"))
+                .isEqualTo("2001:db8:0:0:0:0:0:7a");
+        assertThat(addressAfter(relays, "AV\n\0", "AV")).isEqualTo("127.0.0.1");
+    }
+
+    @Test
+    void anUnreadableAnnouncementLeavesTheAddressOfTheRelay() throws Exception {
+        TrustedRelays relays = TrustedRelays.of(List.of("127.0.0.1"));
+
+        assertThat(addressAfter(relays, "PROXY UNKNOWN\r\nAV\n\0", "AV")).isEqualTo("127.0.0.1");
+        assertThat(addressAfter(relays, "PROXY TCP4 localhost\r\nAV\n\0", "AV")).isEqualTo("127.0.0.1");
+    }
+
+    @Test
+    void aPlayerCannotChooseTheirAddress() throws Exception {
+        String announcement = "PROXY TCP4 192.0.2.214 0.0.0.0 0 450\r\n";
+
+        assertThat(addressAfter(TrustedRelays.NONE, announcement + "AV\n\0", "AV")).isEqualTo("127.0.0.1");
+        assertThat(addressAfter(TrustedRelays.of(List.of("127.0.0.1")), "AV\n\0" + announcement, "AV",
+                announcement.trim())).as("only the first line, sent by the relay itself, counts").isEqualTo("127.0.0.1");
+    }
 
     private static ServerMessage text(String value) {
         return new ChatResponse.InfoMessage(value, "");

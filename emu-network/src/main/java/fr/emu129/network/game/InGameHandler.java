@@ -1,6 +1,7 @@
 package fr.emu129.network.game;
 
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -45,7 +46,10 @@ final class InGameHandler {
     static final String RESTED_MESSAGE_ID = "092";
     static final int LIFE_REGENERATION_MILLIS = 2000;
     static final String WELCOME_MESSAGE_ID = "189";
+    static final String PREVIOUS_CONNECTION_MESSAGE_ID = "0152";
     static final String CURRENT_ADDRESS_MESSAGE_ID = "0153";
+    /** Année, mois, jour, heure et minutes : le client place chacun dans sa phrase. */
+    private static final DateTimeFormatter CONNECTION_DATE = DateTimeFormatter.ofPattern("yyyy~MM~dd~HH~mm");
     /** Une seule action à la fois hors combat : son numéro est toujours 0, comme sur le serveur officiel. */
     static final int MOVEMENT_ACTION_ID = 0;
     private static final int ROLE_PLAY_CONTEXT = 1;
@@ -132,14 +136,28 @@ final class InGameHandler {
         sink.send(new SocialResponse.FriendConnectionAlerts(
                 useCases.manageContacts().wantsFriendAlerts(account.id())));
         sink.send(new ChatResponse.InfoMessage(WELCOME_MESSAGE_ID, ""));
-        sink.send(new ChatResponse.InfoMessage(CURRENT_ADDRESS_MESSAGE_ID, hostOf(sink.remoteAddress())));
+        showConnections();
         if (!settings.welcomeMessage().isBlank()) {
             sink.send(new ChatResponse.ServerNotice(settings.welcomeMessage(), settings.welcomeColor()));
         }
         if (selected.restedEnergy() > 0) {
             sink.send(new ChatResponse.InfoMessage(RESTED_MESSAGE_ID, String.valueOf(selected.restedEnergy())));
         }
+        if (selected.restedLife() > 0) {
+            sink.send(new ChatResponse.InfoMessage(CharacterNotificationTranslator.LIFE_RESTORED,
+                    String.valueOf(selected.restedLife())));
+        }
         sink.send(new CharacterResponse.LifeRegeneration(LIFE_REGENERATION_MILLIS));
+    }
+
+    /** La connexion précédente du compte, puis celle-ci : le joueur voit si quelqu'un d'autre est passé. */
+    private void showConnections() {
+        String address = MaskedAddress.of(sink.remoteAddress());
+        useCases.recordConnection().recordConnection(account.id(), address).ifPresent(previous ->
+                sink.send(new ChatResponse.InfoMessage(PREVIOUS_CONNECTION_MESSAGE_ID,
+                        CONNECTION_DATE.format(previous.at().atZone(settings.clock().getZone()))
+                                + '~' + previous.maskedAddress())));
+        sink.send(new ChatResponse.InfoMessage(CURRENT_ADDRESS_MESSAGE_ID, address));
     }
 
     /** Ce que le client efface quand il reçoit ASK (LocalPlayer.clean) : il faut le lui renvoyer après. */
@@ -452,11 +470,5 @@ final class InGameHandler {
         sink.send(new MapResponse.ServerDate(now.toLocalDate()));
         sink.send(new MapResponse.ServerTime(now.toInstant().toEpochMilli()
                 + now.getOffset().getTotalSeconds() * 1000L));
-    }
-
-    /** « 127.0.0.1:52344 » devient « 127.0.0.1 ». */
-    private static String hostOf(String remoteAddress) {
-        int separator = remoteAddress.lastIndexOf(':');
-        return separator > 0 ? remoteAddress.substring(0, separator) : remoteAddress;
     }
 }

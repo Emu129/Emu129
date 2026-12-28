@@ -17,11 +17,15 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
 
     private final String serverName;
     private final Function<MessageSink, ConnectionSession> sessionFactory;
-    private MessageSink sink;
+    private final TrustedRelays trustedRelays;
+    private ChannelMessageSink sink;
+    private boolean firstMessage = true;
     private ConnectionSession session;
 
-    SessionChannelHandler(String serverName, Function<MessageSink, ConnectionSession> sessionFactory) {
+    SessionChannelHandler(String serverName, TrustedRelays trustedRelays,
+                          Function<MessageSink, ConnectionSession> sessionFactory) {
         this.serverName = serverName;
+        this.trustedRelays = trustedRelays;
         this.sessionFactory = sessionFactory;
     }
 
@@ -34,12 +38,28 @@ final class SessionChannelHandler extends SimpleChannelInboundHandler<String> {
 
     @Override
     protected void channelRead0(ChannelHandlerContext context, String message) {
+        boolean mayAnnounce = firstMessage;
+        firstMessage = false;
+        if (mayAnnounce && RelayAnnouncement.matches(message)) {
+            readAnnouncement(message);
+            return;
+        }
         PacketLog.received(serverName, sink.remoteAddress(), message);
         try {
             session.onMessage(message);
         } catch (RuntimeException failure) {
             LOGGER.error("[{}] {} failed to handle '{}'", serverName, sink.remoteAddress(),
                     PacketSecrets.maskReceived(message), failure);
+        }
+    }
+
+    /** Ignorée si elle ne vient pas d'un de nos relais ; la connexion continue, sous sa propre adresse. */
+    private void readAnnouncement(String announcement) {
+        if (sink.comesFrom(trustedRelays)) {
+            RelayAnnouncement.playerAddress(announcement).ifPresent(sink::relayedFor);
+        } else {
+            LOGGER.warn("[{}] {} announced a player address but is not a trusted relay, ignored", serverName,
+                    sink.remoteAddress());
         }
     }
 

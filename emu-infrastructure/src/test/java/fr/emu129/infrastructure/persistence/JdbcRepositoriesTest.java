@@ -17,6 +17,7 @@ import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.domain.account.Account;
+import fr.emu129.domain.account.AccountConnection;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
@@ -66,6 +67,7 @@ class JdbcRepositoriesTest {
     private JdbcSpellbookRepository spellbooks;
     private JdbcRememberedLoginStore rememberedLogins;
     private JdbcCharacterCountStore characterCounts;
+    private JdbcAccountConnectionStore accountConnections;
     private JdbcGuildRepository guilds;
     private JdbcKnownZaapRepository knownZaaps;
 
@@ -84,6 +86,7 @@ class JdbcRepositoriesTest {
         spellbooks = new JdbcSpellbookRepository(jdbc);
         rememberedLogins = new JdbcRememberedLoginStore(jdbc);
         characterCounts = new JdbcCharacterCountStore(jdbc);
+        accountConnections = new JdbcAccountConnectionStore(jdbc);
         guilds = new JdbcGuildRepository(jdbc);
         knownZaaps = new JdbcKnownZaapRepository(jdbc);
     }
@@ -97,6 +100,21 @@ class JdbcRepositoriesTest {
         return new CharacterDraft(owner.id(), new CharacterName(name), Breed.SADIDA, Gender.FEMALE, new Level(12),
                 new Progress(1234, 55, 11),
                 new Colors(Color.of(0x123456), Color.DEFAULT, Color.of(0)), new Kamas(99), new MapPosition(7411, 311));
+    }
+
+    @Test
+    void remembersOnlyTheLastConnectionOfEachAccount() {
+        AccountId account = anAccount().id();
+        AccountConnection first = new AccountConnection(Instant.ofEpochMilli(1_000), "***.***.***.1");
+        AccountConnection second = new AccountConnection(Instant.ofEpochMilli(2_000), "***.***.***.2");
+        assertThat(accountConnections.findLast(account)).isEmpty();
+
+        accountConnections.saveLast(account, first);
+        assertThat(accountConnections.findLast(account)).contains(first);
+        accountConnections.saveLast(account, second);
+
+        assertThat(accountConnections.findLast(account)).contains(second);
+        assertThat(accountConnections.findLast(new AccountId(account.value() + 1))).isEmpty();
     }
 
     @Test

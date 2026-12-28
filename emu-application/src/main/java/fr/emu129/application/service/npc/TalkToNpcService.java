@@ -25,6 +25,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Allegiances;
+import fr.emu129.application.service.event.GiftMissions;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.job.Jobs;
@@ -93,6 +94,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private volatile Optional<MarriageService> marriages = Optional.empty();
     private volatile Optional<Minigames> minigames = Optional.empty();
     private volatile Optional<Prisons> prisons = Optional.empty();
+    private volatile Optional<GiftMissions> giftMissions = Optional.empty();
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
 
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
@@ -218,6 +220,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         this.prisons = Optional.of(known);
     }
 
+    /** @param missions les missions de Félix Nowel, qui décident de ce qu'il dit à chacun */
+    public void assignGiftMissionsWith(GiftMissions missions) {
+        this.giftMissions = Optional.of(missions);
+    }
+
     @Override
     public DialogStep startDialog(CharacterId characterId, int npcActorId) {
         conversations.remove(characterId);
@@ -233,6 +240,10 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         int mapId = player.get().mapId();
         OptionalInt greeting = prisons.map(known -> known.greetingFor(player.get(), templateId))
                 .orElse(OptionalInt.empty());
+        if (greeting.isEmpty()) {
+            greeting = giftMissions.map(known -> known.greetingFor(player.get(), templateId))
+                    .orElse(OptionalInt.empty());
+        }
         if (greeting.isEmpty()) {
             greeting = quests.map(known -> known.greetingFor(characterId, templateId, mapId))
                     .orElse(OptionalInt.empty());
@@ -424,6 +435,9 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             case AnswerAction.GiveItem item -> gifts.giveItem(characterId, item.templateId(), item.quantity(), false);
             case AnswerAction.WearItem worn -> outfits.accept(characterId, worn.templateId());
             case AnswerAction.GiveOneOf draw -> give(characterId, draw.lots().get(dice.applyAsInt(draw.lots().size())));
+            case AnswerAction.AssignGiftMission mission ->
+                    giftMissions.ifPresent(known -> known.assign(characterId));
+            case AnswerAction.ReturnCrate crate -> giftMissions.ifPresent(known -> known.returnCrate(characterId));
             case AnswerAction.GiveKamas kamas -> gifts.giveKamas(characterId, kamas.amount());
             case AnswerAction.GiveExperience experience ->
                     quests.ifPresent(known -> known.giveExperience(characterId, experience.amount()));
@@ -503,6 +517,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 .filter(answerId -> !takesNoCurrency || !asksForCurrency(answerId))
                 .filter(answerId -> !lacksFollower(characterId, answerId))
                 .filter(answerId -> suitsMarriage(characterId, answerId))
+                .filter(answerId -> suitsMission(characterId, answerId))
                 .filter(answerId -> concerns(player, question.get().conditionsOf(answerId)))
                 .toList();
         Conversation conversation = new Conversation(npcActorId, question.get(), replies, offered);
@@ -553,6 +568,18 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 .allMatch(action -> switch (action) {
                     case AnswerAction.Marry marry -> !isMarried(characterId);
                     case AnswerAction.Divorce divorce -> isMarried(characterId);
+                    default -> true;
+                });
+    }
+
+    /** Félix ne change d'avis qu'au bout de deux heures, et ne reprend que la caisse qu'on lui rapporte. */
+    private boolean suitsMission(CharacterId characterId, int answerId) {
+        return npcs.findAnswer(answerId).stream().flatMap(answer -> answer.actions().stream())
+                .allMatch(action -> switch (action) {
+                    case AnswerAction.AssignGiftMission mission ->
+                            giftMissions.map(known -> known.mayAssign(characterId)).orElse(false);
+                    case AnswerAction.ReturnCrate crate ->
+                            giftMissions.map(known -> known.bringsCrate(characterId)).orElse(false);
                     default -> true;
                 });
     }

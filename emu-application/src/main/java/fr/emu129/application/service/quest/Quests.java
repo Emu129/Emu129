@@ -118,6 +118,11 @@ public final class Quests implements QuestJournalUseCase {
         return progress.load(characterId).stream().filter(found -> found.questId() == questId).findFirst();
     }
 
+    /** Toutes les quêtes qu'il a commencées, terminées comprises. */
+    public List<QuestProgress> progressOf(CharacterId characterId) {
+        return progress.load(characterId);
+    }
+
     /** Où il en est ; vide aussi quand il peut recommencer la quête, comme s'il ne l'avait jamais faite. */
     private Optional<QuestProgress> standing(CharacterId characterId, int questId) {
         return find(characterId, questId)

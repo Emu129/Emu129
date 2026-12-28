@@ -44,9 +44,10 @@ abstract class QuestPlaythroughTest extends EndToEndTest {
      */
     protected String greet(TestPlayer player, int map, int npc) throws Exception {
         player.client().send("DV");
-        int cell = world.queryForObject("SELECT MIN(cell_id) FROM npc_placements "
-                + "WHERE map_id = ? AND template_id = ?",
-                Integer.class, map, npc);
+        int cell = world.queryForObject("""
+                SELECT MIN(cell_id) FROM (SELECT cell_id, map_id, template_id FROM npc_placements
+                    UNION SELECT cell_id, map_id, template_id FROM event_npcs) AS placed
+                WHERE map_id = ? AND template_id = ?""", Integer.class, map, npc);
         String actorId = actorOf(npc, goTo(player, map, cell));
         player.client().send("DC" + actorId);
         String reply;

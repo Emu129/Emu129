@@ -81,7 +81,7 @@ public final class Inventory {
     /** Le dernier prisonnier pris : un seul marche derrière son geôlier. */
     private OptionalInt follower() {
         return items.stream()
-                .map(item -> Followers.spriteOf(item.template().id()))
+                .map(Followers::spriteOf)
                 .filter(OptionalInt::isPresent)
                 .reduce((earlier, later) -> later)
                 .orElse(OptionalInt.empty());

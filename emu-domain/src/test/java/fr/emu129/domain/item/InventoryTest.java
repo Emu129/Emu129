@@ -48,6 +48,15 @@ class InventoryTest {
     private static final List<ItemEffect> VITALITY = List.of(ItemEffect.fixed(125, 10));
 
     @Test
+    void aTofuFollowsWhoeverWearsThePheroCape() {
+        ItemTemplate cape = new ItemTemplate(10846, "Phéro-Cape", 17, ItemSuperType.CAPE, 61, 10, 9_700, List.of());
+
+        assertThat(new Inventory(List.of(item(1, cape, 1, EquipmentSlot.CAPE, List.of()))).accessories().follower())
+                .hasValue(1558);
+        assertThat(new Inventory(List.of(item(1, cape, 1, null, List.of()))).accessories().follower()).isEmpty();
+    }
+
+    @Test
     void markingAFavoriteOnlyChangesTheMark() {
         List<ItemEffect> marked = List.of(ItemEffect.fixed(125, 10), ItemEffect.fixed(Item.FAVORITE_EFFECT, 1));
         Inventory inventory = new Inventory(List.of(item(1, HAT, 1, EquipmentSlot.HAT, VITALITY),

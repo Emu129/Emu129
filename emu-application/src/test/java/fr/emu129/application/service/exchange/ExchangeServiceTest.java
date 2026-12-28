@@ -504,6 +504,20 @@ class ExchangeServiceTest {
     }
 
     @Test
+    void theDearestBarterThatIsPaidWins() {
+        templates.barter(101, new NpcBarter(HAT.id(), 1, Map.of(BREAD.id(), 1)),
+                new NpcBarter(NOT_SOLD.id(), 1, Map.of(BREAD.id(), 10)));
+        Item bread = give(buyer, BREAD, 10, List.of());
+        exchange.openBarter(buyer.id(), mute);
+
+        exchange.offerItem(buyer.id(), bread.id().value(), 10);
+        exchange.toggleReady(buyer.id());
+
+        assertThat(itemsOf(buyer)).extracting(item -> item.template().id(), Item::quantity)
+                .containsExactly(tuple(NOT_SOLD.id(), 1));
+    }
+
+    @Test
     void aBarterIsOffWhenTheGoodsAreGone() {
         templates.barter(101, new NpcBarter(HAT.id(), 1, Map.of(BREAD.id(), 10)));
         Item bread = give(buyer, BREAD, 10, List.of());

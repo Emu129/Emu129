@@ -599,9 +599,32 @@ class JdbcWorldRepositoriesTest {
         JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
 
         assertThat(templates.findBartersOf(59)).containsExactly(new NpcBarter(920, 1, Map.of(919, 1)),
-                new NpcBarter(782, 1, Map.of(434, 10, 435, 10)));
+                new NpcBarter(782, 1, Map.of(434, 10, 435, 10)), new NpcBarter(454, 1, Map.of(307, 10)),
+                new NpcBarter(783, 1, Map.of(307, 100)), new NpcBarter(501, 1, Map.of(436, 1)));
         assertThat(templates.findBartersOf(913)).as("mount certificates").hasSize(57);
         assertThat(templates.findBartersOf(100)).isEmpty();
+    }
+
+    @Test
+    void shopsOfTheTroolFairAreStocked() {
+        String stall = "SELECT item_template_id FROM npc_sales WHERE npc_template_id = ? ORDER BY position";
+        assertThat(jdbc.queryForList(stall, Integer.class, 397)).containsExactly(6670, 6669, 6668);
+        assertThat(jdbc.queryForList(stall, Integer.class, 401)).containsExactly(6667, 6666, 992, 991, 990, 989);
+        assertThat(jdbc.queryForList(stall, Integer.class, 402)).containsExactly(6648, 6649, 6650, 6651, 6652);
+        assertThat(jdbc.queryForList(stall, Integer.class, 404)).containsExactly(6643, 6644, 6646, 6647);
+    }
+
+    @Test
+    void npcsAskForWhatTheyAnnounce() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+
+        assertThat(templates.findBartersOf(97)).containsExactly(new NpcBarter(433, 1, Map.of(394, 5)));
+        assertThat(templates.findBartersOf(51)).contains(new NpcBarter(492, 1, Map.of(287, 5)));
+        assertThat(templates.findBartersOf(129)).containsExactly(new NpcBarter(848, 1, Map.of(847, 10)));
+        assertThat(templates.findBartersOf(101)).contains(new NpcBarter(799, 1, Map.of(393, 70)));
+        assertThat(templates.findBartersOf(46)).contains(new NpcBarter(499, 1, Map.of(290, 1)));
+        assertThat(templates.findBartersOf(23)).containsExactly(new NpcBarter(420, 1, Map.of(285, 1)));
+        assertThat(templates.findBartersOf(90)).containsExactly(new NpcBarter(778, 1, Map.of(306, 80)));
     }
 
     @Test

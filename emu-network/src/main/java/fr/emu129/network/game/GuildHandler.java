@@ -160,7 +160,7 @@ final class GuildHandler {
                     GuildResponse.DismissalFailed.Reason.NOT_ALLOWED);
             case NOT_A_MEMBER -> new GuildResponse.DismissalFailed(
                     GuildResponse.DismissalFailed.Reason.NOT_A_MEMBER);
-            case LEADER_STAYS -> new ChatResponse.ServerNotice(LEADER_STAYS_NOTICE, InGameHandler.COMMAND_COLOR);
+            case LEADER_STAYS -> new ChatResponse.ServerNotice(LEADER_STAYS_NOTICE, ChatHandler.COMMAND_COLOR);
         });
     }
 }

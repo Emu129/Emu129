@@ -47,7 +47,7 @@ final class FightWatchingHandler {
         sink.send(new MapResponse.ActionRefused());
         sink.send(result == WatchResult.ELSEWHERE
                 ? new ChatResponse.ServerNotice("Ce combat se déroule sur une autre carte : rejoins-la pour le regarder.",
-                        InGameHandler.COMMAND_COLOR)
+                        ChatHandler.COMMAND_COLOR)
                 : new ChatResponse.InfoMessage(CANNOT_WATCH, ""));
     }
 

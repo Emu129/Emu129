@@ -15,15 +15,16 @@ import fr.emu129.domain.job.JobProgress;
  * métiers et le métier qu'il exerce (celui de l'outil qu'il porte).
  *
  * @param restedEnergy énergie regagnée depuis sa déconnexion
+ * @param restedLife   points de vie regagnés depuis sa déconnexion
  */
 public record SelectedCharacter(PlayerCharacter character, Inventory inventory, Characteristics characteristics,
                                 Spellbook spellbook, List<JobProgress> jobs, OptionalInt currentJob,
-                                int restedEnergy) {
+                                int restedEnergy, int restedLife) {
 
     /** Sans outil de métier en main. */
     public SelectedCharacter(PlayerCharacter character, Inventory inventory, Characteristics characteristics,
                              Spellbook spellbook, List<JobProgress> jobs) {
-        this(character, inventory, characteristics, spellbook, jobs, OptionalInt.empty(), 0);
+        this(character, inventory, characteristics, spellbook, jobs, OptionalInt.empty(), 0, 0);
     }
 
     /** Sans métier. */

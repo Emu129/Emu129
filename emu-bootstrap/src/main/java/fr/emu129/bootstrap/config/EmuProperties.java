@@ -18,6 +18,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
 import fr.emu129.network.transport.TcpServerSettings;
+import fr.emu129.network.transport.TrustedRelays;
 
 /**
  * Tous les réglages de l'émulateur (préfixe {@code emu}), validés au démarrage.
@@ -64,6 +65,8 @@ public record EmuProperties(
      * @param loginTokenTimeToLive durée de validité du jeton qui connecte le jeu navigateur avec la session du site
      *                             (le client charge le jeu avant de l'envoyer)
      * @param linkSecret mot de passe entre le serveur de connexion et un serveur de jeu d'un autre processus
+     * @param trustedRelays adresses ou réseaux (10.0.1.0/24) des clients web : eux seuls peuvent annoncer l'adresse du
+     *                      joueur pour qui ils se connectent
      */
     public record Network(
             @NotBlank @DefaultValue("127.0.0.1") String bindAddress,
@@ -72,10 +75,12 @@ public record EmuProperties(
             @NotNull @DefaultValue("30m") Duration idleTimeout,
             @NotNull @DefaultValue("1m") Duration ticketTimeToLive,
             @NotNull @DefaultValue("5m") Duration loginTokenTimeToLive,
-            @NotNull @DefaultValue("") String linkSecret) {
+            @NotNull @DefaultValue("") String linkSecret,
+            @NotNull @DefaultValue List<String> trustedRelays) {
 
         public TcpServerSettings listener(String name, int port) {
-            return new TcpServerSettings(name, bindAddress, port, maxFrameLength, idleTimeout);
+            return new TcpServerSettings(name, bindAddress, port, maxFrameLength, idleTimeout,
+                    TrustedRelays.of(trustedRelays));
         }
     }
 

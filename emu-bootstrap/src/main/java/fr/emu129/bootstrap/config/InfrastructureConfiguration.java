@@ -6,6 +6,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import fr.emu129.infrastructure.event.InMemoryEventBus;
+import fr.emu129.infrastructure.persistence.JdbcAccountConnectionStore;
 import fr.emu129.infrastructure.persistence.JdbcAccountRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterCountStore;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
@@ -23,6 +24,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcCharacterCountStore characterCountStore(LoginDatabase login) {
         return new JdbcCharacterCountStore(login.jdbc());
+    }
+
+    @Bean
+    JdbcAccountConnectionStore accountConnectionStore(LoginDatabase login) {
+        return new JdbcAccountConnectionStore(login.jdbc());
     }
 
     @Bean

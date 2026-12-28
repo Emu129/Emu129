@@ -858,6 +858,9 @@ exemple.
   port de connexion, le site et les ports de jeu se publient ; **jamais le 5600**.
 - Le client navigateur doit savoir où est le jeu : `EMU_GAME_PORT=game:5555`
   (voir [Emu129-client-ruffle](https://github.com/Emu129/Emu129-client-ruffle)).
+- Le client navigateur se connecte à la place des joueurs et annonce leur vraie adresse, montrée à l'entrée en jeu. Le
+  serveur ne le croit que s'il est dans `EMU_NETWORK_TRUSTEDRELAYS` (réseaux ou adresses, séparés par des virgules) ;
+  l'image y met `10.0.1.0/24`, le réseau `dokploy-network`. Ne jamais y mettre un réseau d'où arrivent des joueurs.
 - Retour arrière : arrête les conteneurs de jeu, puis enlève `EMU_ROLE` et `EMU_LOGIN_GAMEADDRESSES` de celui de la
   connexion. Les données ne changent pas de place.
 

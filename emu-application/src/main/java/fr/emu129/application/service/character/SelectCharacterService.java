@@ -89,7 +89,8 @@ public final class SelectCharacterService implements SelectCharacterUseCase {
                             spellbooks.shown(character.id(), spellbooks.of(character)),
                             jobs.map(known -> known.bookOf(character.id())).orElse(List.of()),
                             jobs.map(known -> known.currentJob(character.id())).orElse(OptionalInt.empty()),
-                            character.energy().points() - saved.energy().points());
+                            character.energy().points() - saved.energy().points(),
+                            saved.lifeLost() - character.lifeLost());
                 });
     }
 

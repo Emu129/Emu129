@@ -221,6 +221,16 @@ class LifeAndCombatDataTest {
                 .isEqualTo(MAX_LIFE - 20);
     }
 
+    @Test
+    void theLifeRegainedWhileAwayIsCounted() {
+        console("LIFE 20");
+        leaveGame.leaveGame(admin.id());
+        clock.advance(Duration.ofSeconds(20));
+
+        assertThat(select().selectCharacter(new AccountId(1), admin.id()).orElseThrow().restedLife()).isEqualTo(10);
+        assertThat(select().selectCharacter(new AccountId(1), admin.id()).orElseThrow().restedLife()).isZero();
+    }
+
     private SelectCharacterService select() {
         return selectWithRest(false);
     }

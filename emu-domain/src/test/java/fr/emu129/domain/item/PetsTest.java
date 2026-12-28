@@ -72,6 +72,18 @@ class PetsTest {
         inventory = new Inventory(items);
     }
 
+    @Test
+    void anEnhancedPetExceedsItsMaximumByATenth() {
+        inventory = with(BOULOUTE, List.of(ItemEffect.fixed(VITALITY, 150)));
+        assertThat(Pets.enhance(inventory, BWAK.id())).as("la potion d'une autre espèce").isEmpty();
+
+        apply(new Pets.Outcome(Pets.enhance(inventory, BOULOUTE.id()), List.of()));
+        assertThat(Pets.canBeEnhanced(inventory, BOULOUTE.id())).as("une seule dose").isFalse();
+        apply(Pets.devour(inventory, Map.of(101, 5_000)));
+
+        assertThat(Pets.worn(inventory).orElseThrow().effects()).contains(ItemEffect.fixed(VITALITY, 165));
+    }
+
     private List<Pets.Reaction> feed(int foodId, Instant when) {
         Pets.Outcome outcome = Pets.feed(inventory, new ItemId(foodId), when, PetsTest::find).orElseThrow();
         apply(outcome);

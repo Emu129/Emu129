@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.SplittableRandom;
 
@@ -51,6 +52,7 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.PetDiet;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcBarter;
@@ -103,9 +105,11 @@ class ExchangeServiceTest {
         npcs.saveTemplates(List.of(
                 new NpcTemplate(100, "Marchand", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1),
                 new NpcTemplate(1076, "Doro le Blak", 51, 100, 100, 1, -1, -1, -1, "0,0,0,0", -1, 0, -1),
+                new NpcTemplate(297, "Oshimo", 9005, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1),
                 new NpcTemplate(101, "Garde", 9048, 100, 100, 0, -1, -1, -1, "0,0,0,0", -1, 0, -1)));
         npcs.saveSpawns(List.of(new NpcSpawn(100, new MapPosition(ASTRUB, 200), Orientation.SOUTH_WEST),
                 new NpcSpawn(1076, new MapPosition(ASTRUB, 204), Orientation.SOUTH_WEST),
+                new NpcSpawn(297, new MapPosition(ASTRUB, 203), Orientation.SOUTH_WEST),
                 new NpcSpawn(101, new MapPosition(ASTRUB, 202), Orientation.SOUTH_WEST)));
         buyer = character("Acheteur", 5_000);
         friend = character("Ami", 300);
@@ -545,6 +549,45 @@ class ExchangeServiceTest {
         assertThat(buyerConnection.received()).contains(new GameNotification.PetResurrectionOpened(healer),
                 new GameNotification.ExchangeClosed(true));
         assertThat(exchange.openPetResurrection(buyer.id(), healer)).isTrue();
+    }
+
+    @Test
+    void theKennelKeepsAPetAgainstACertificate() {
+        ItemTemplate certificateTemplate = new ItemTemplate(2098, "Certificat", 77, ItemSuperType.OTHER, 1, 1, 1,
+                List.of());
+        ItemTemplate pet = new ItemTemplate(2077, "Bwak de Terre", 18, ItemSuperType.PET, 1, 1, 1, List.of())
+                .raisedWith(new PetDiet(80, Optional.empty(), OptionalInt.empty(), OptionalInt.of(2098), List.of()));
+        templates.save(pet, certificateTemplate);
+        Item bwak = give(buyer, pet, 1, List.of(ItemEffect.fixed(118, 42)));
+        long before = inventories.kamasOf(buyer.id()).orElseThrow().amount();
+        int keeper = populations.of(maps.findById(ASTRUB).orElseThrow()).npcs().stream()
+                .filter(npc -> npc.template().id() == 297).findFirst().orElseThrow().actorId();
+
+        assertThat(exchange.openKennel(buyer.id(), merchant)).isFalse();
+        assertThat(exchange.openKennel(buyer.id(), keeper)).isTrue();
+        exchange.offerItem(buyer.id(), bwak.id().value(), 1);
+        exchange.offerKamas(buyer.id(), 79);
+        exchange.toggleReady(buyer.id());
+        assertThat(itemsOf(buyer)).as("il manque un kama").contains(bwak);
+        exchange.offerKamas(buyer.id(), 90);
+        exchange.toggleReady(buyer.id());
+
+        assertThat(itemsOf(buyer)).extracting(item -> item.template().id()).containsExactly(2098);
+        assertThat(inventories.kamasOf(buyer.id()).orElseThrow().amount()).isEqualTo(before - 80);
+        Item certificate = itemsOf(buyer).getFirst();
+        assertThat(exchange.openKennel(buyer.id(), keeper)).isTrue();
+        exchange.offerKamas(buyer.id(), 1);
+        exchange.offerItem(buyer.id(), certificate.id().value(), 1);
+        exchange.withdrawItem(buyer.id(), certificate.id().value(), 1);
+        exchange.toggleReady(buyer.id());
+        assertThat(itemsOf(buyer)).as("certificat repris").contains(certificate);
+        exchange.offerItem(buyer.id(), certificate.id().value(), 1);
+        exchange.toggleReady(buyer.id());
+
+        assertThat(itemsOf(buyer)).singleElement().satisfies(back -> {
+            assertThat(back.template()).isEqualTo(pet);
+            assertThat(back.effects()).containsExactly(ItemEffect.fixed(118, 42));
+        });
     }
 
     @Test

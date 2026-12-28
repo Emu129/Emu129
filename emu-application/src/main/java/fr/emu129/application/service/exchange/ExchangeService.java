@@ -1,5 +1,6 @@
 package fr.emu129.application.service.exchange;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,6 +41,7 @@ import fr.emu129.domain.item.ItemDraft;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemId;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.Kennel;
 import fr.emu129.domain.item.Pets;
 import fr.emu129.domain.job.Crushing;
 import fr.emu129.domain.job.Forgemagic;
@@ -71,6 +73,7 @@ public final class ExchangeService implements ExchangeUseCase {
     private final UnitOfWork unitOfWork;
     private final FightScheduler scheduler;
     private final Map<CharacterId, Activity> activities = new HashMap<>();
+    private Clock clock = Clock.systemUTC();
 
     public ExchangeService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
                            ItemTemplateRepository templates, Inventories inventories, BankRepository banks,
@@ -99,6 +102,11 @@ public final class ExchangeService implements ExchangeUseCase {
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.banks = Objects.requireNonNull(banks, "banks");
         this.random = Objects.requireNonNull(random, "random");
+    }
+
+    /** @param timekeeper donne l'heure qu'il est au gardien du chanil */
+    public void keepTimeWith(Clock timekeeper) {
+        this.clock = Objects.requireNonNull(timekeeper, "timekeeper");
     }
 
     // ------------------------------------------------------------------ étals des PNJ
@@ -484,6 +492,87 @@ public final class ExchangeService implements ExchangeUseCase {
         notify(characterId, new GameNotification.ExchangeClosed(true));
     }
 
+    // ------------------------------------------------------------------ chanil
+
+    @Override
+    public synchronized boolean openKennel(CharacterId characterId, int npcActorId) {
+        Optional<OnlinePlayer> player = presence.find(characterId).filter(found -> !found.fighting());
+        if (player.isEmpty() || activities.containsKey(characterId)
+                || !Kennel.isKeptBy(templateNear(player.get(), npcActorId))) {
+            return false;
+        }
+        activities.put(characterId, new KennelDesk(npcActorId));
+        notify(characterId, new GameNotification.KennelOpened(npcActorId));
+        return true;
+    }
+
+    /** Pose un familier ou un certificat, un seul : le gardien dit combien il demande. */
+    private void bringToKennel(CharacterId characterId, KennelDesk desk, long itemId) {
+        Optional<Item> item = inventories.findToHandOver(characterId, inventories.of(characterId), itemId);
+        if (item.isEmpty() || !desk.bring(item.get(), clock.instant(), templates::findById)) {
+            return;
+        }
+        notify(characterId, new GameNotification.TradeItemChanged(true, item.get(), 1));
+        notify(characterId, new GameNotification.Information("Le gardien du chanil demande "
+                + desk.offer().orElseThrow().price() + " kamas."));
+        reviewKennel(characterId, desk);
+    }
+
+    private void takeBackFromKennel(CharacterId characterId, KennelDesk desk, long itemId) {
+        desk.brought().filter(item -> item.id().value() == itemId).ifPresent(item -> {
+            if (desk.agreed()) {
+                showKeeperSide(characterId, desk, false);
+            }
+            desk.takeBack();
+            notify(characterId, new GameNotification.TradeItemChanged(true, item, 0));
+        });
+    }
+
+    private void payKennel(CharacterId characterId, KennelDesk desk, long amount) {
+        long owned = inventories.kamasOf(characterId).map(Kamas::amount).orElse(0L);
+        long paid = Math.clamp(amount, 0, owned);
+        desk.pay(paid);
+        notify(characterId, new GameNotification.TradeKamasChanged(true, paid));
+        reviewKennel(characterId, desk);
+    }
+
+    /** Le gardien pose ce qu'il rend quand la somme y est, et le reprend quand elle n'y est plus. */
+    private void reviewKennel(CharacterId characterId, KennelDesk desk) {
+        if (desk.isPaid() != desk.agreed()) {
+            showKeeperSide(characterId, desk, desk.isPaid());
+        }
+    }
+
+    private void showKeeperSide(CharacterId characterId, KennelDesk desk, boolean agreed) {
+        Item given = desk.offer().orElseThrow().given().withId(desk.brought().orElseThrow().id());
+        desk.agree(agreed);
+        notify(characterId, new GameNotification.TradeItemChanged(false, given, agreed ? 1 : 0));
+        notify(characterId, new GameNotification.BarterReadinessChanged(desk.npcActorId(), agreed));
+    }
+
+    /** Le familier contre son certificat, ou l'inverse ; le gardien ne prend que ce qu'il a demandé. */
+    private void concludeKennel(CharacterId characterId, KennelDesk desk) {
+        if (!desk.agreed()) {
+            return;
+        }
+        activities.remove(characterId);
+        Inventory inventory = inventories.of(characterId);
+        Kennel.Offer offer = desk.offer().orElseThrow();
+        Kamas owned = inventories.kamasOf(characterId).orElse(Kamas.ZERO);
+        Optional<List<InventoryChange>> removal = inventory.remove(desk.brought().orElseThrow().id(), 1);
+        if (removal.isEmpty() || owned.amount() < offer.price()) {
+            notify(characterId, new GameNotification.ExchangeClosed(false));
+            return;
+        }
+        List<InventoryChange> changes = new ArrayList<>(removal.get());
+        changes.add(new InventoryChange.Created(offer.given()));
+        atomically(List.of(characterId), () -> {
+            inventories.setKamas(characterId, new Kamas(owned.amount() - offer.price()));
+            inventories.apply(characterId, inventory, changes);
+        });
+        notify(characterId, new GameNotification.ExchangeClosed(true));
+    }
+
     // ------------------------------------------------------------------ ateliers
 
     @Override
@@ -735,6 +824,12 @@ public final class ExchangeService implements ExchangeUseCase {
                             table.offer().adding(item.id(), quantity, item.quantity())));
             return;
         }
+        if (activities.get(characterId) instanceof KennelDesk desk) {
+            if (quantity > 0) {
+                bringToKennel(characterId, desk, itemId);
+            }
+            return;
+        }
         openTradeOf(characterId).ifPresent(trade -> {
             ItemId id = new ItemId(itemId);
             Optional<Item> item = inventories.findToHandOver(characterId, inventories.of(characterId), itemId);
@@ -775,6 +870,12 @@ public final class ExchangeService implements ExchangeUseCase {
             }
             return;
         }
+        if (activities.get(characterId) instanceof KennelDesk desk) {
+            if (quantity > 0) {
+                takeBackFromKennel(characterId, desk, itemId);
+            }
+            return;
+        }
         openTradeOf(characterId).ifPresent(trade -> {
             ItemId id = new ItemId(itemId);
             TradeOffer offer = trade.offerOf(characterId);
@@ -792,6 +893,10 @@ public final class ExchangeService implements ExchangeUseCase {
     public synchronized void offerKamas(CharacterId characterId, long amount) {
         if (activities.get(characterId) instanceof Storing storing) {
             atomically(List.of(characterId), () -> moveStoredKamas(characterId, storing, amount));
+            return;
+        }
+        if (activities.get(characterId) instanceof KennelDesk desk) {
+            payKennel(characterId, desk, amount);
             return;
         }
         openTradeOf(characterId).ifPresent(trade -> {
@@ -823,6 +928,10 @@ public final class ExchangeService implements ExchangeUseCase {
         }
         if (activities.get(characterId) instanceof Bartering table) {
             barter(characterId, table);
+            return;
+        }
+        if (activities.get(characterId) instanceof KennelDesk desk) {
+            concludeKennel(characterId, desk);
             return;
         }
         openTradeOf(characterId).ifPresent(trade -> {
@@ -954,7 +1063,8 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Ce qu'un joueur est en train de faire. */
-    sealed interface Activity permits Shopping, Trade, Storing, Workshop, PetResurrection, Bartering, AuctionVisit,
+    sealed interface Activity permits Shopping, Trade, Storing, Workshop, PetResurrection, Bartering, KennelDesk,
+            AuctionVisit,
             ShopKeeping, MerchantVisit, JointCraft, CrafterBook, MountLoading, TaxCollection {
 
         /** L'autre joueur, dont l'activité se ferme avec celle-ci. */

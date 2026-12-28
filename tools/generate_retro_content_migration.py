@@ -196,7 +196,7 @@ class LangText:
     def __init__(self, directory, name):
         self.path = f'{directory}/{name}_fr.txt'
         with open(self.path, encoding='utf-8') as file:
-            self.lines = file.read().splitlines()
+            self.lines = file.read().rstrip('\n').split('\n')
 
     def find(self, key):
         return next((index for index, line in enumerate(self.lines) if line.startswith(key + ' = ')), None)
@@ -556,7 +556,9 @@ class Importer:
                 values = [value for value in public[field].split(separator) if value]
                 return values[min(grade, len(values)) - 1]
 
-            if 'combat' in settings:
+            if 'like' in settings:
+                life, action, movement, initiative, spells = self.combat_of(settings['like'], grade)
+            elif 'combat' in settings:
                 life, action, movement, initiative, spells = settings['combat']
             elif 'lp' in ours:
                 life, action, movement, initiative = ours['lp'], ours['ap'], ours['mp'], ours['i']
@@ -565,13 +567,25 @@ class Importer:
                 life, initiative = int(from_starloco('life')), int(from_starloco('initiative'))
                 action, movement = map(int, from_starloco('points').split(';'))
                 spells = [tuple(map(int, spell.split('@'))) for spell in from_starloco('spells').split(';')]
-            stats = settings.get('stats')
+            stats = self.stats_of(settings['stats_like']) if 'stats_like' in settings else settings.get('stats')
             strength, wisdom, intelligence, chance, agility = (stats[grade - 1] if stats else
                                                                map(int, from_starloco('stats').split(',')))
             grades.append({'level': ours['l'], 'resistances': ours['r'], 'spells': spells, 'values': (
                 life, action, max(0, movement), initiative, settings.get('experience', [0] * 5)[grade - 1],
                 strength, wisdom, intelligence, chance, agility)})
         return {'entry': entry, 'settings': settings, 'grades': grades}
+
+    def combat_of(self, model, grade):
+        """Vie, points et sorts d'un monstre que la base connaît déjà, pour celui qui lui ressemble en tout."""
+        found = self.world.execute('SELECT life, action_points, movement_points, initiative FROM monster_grades '
+                                   'WHERE monster_id = ? AND grade = ?', (model, grade)).fetchone()
+        spells = self.world.execute('SELECT spell_id, spell_level FROM monster_grade_spells '
+                                    'WHERE monster_id = ? AND grade = ? ORDER BY position', (model, grade)).fetchall()
+        return *found, spells
+
+    def stats_of(self, model):
+        return self.world.execute('SELECT strength, wisdom, intelligence, chance, agility FROM monster_grades '
+                                  'WHERE monster_id = ? ORDER BY grade', (model,)).fetchall()
 
     def import_monsters(self):
         known = self.known('SELECT id FROM monsters')

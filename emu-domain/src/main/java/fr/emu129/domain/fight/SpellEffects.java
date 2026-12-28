@@ -89,6 +89,7 @@ final class SpellEffects {
             case EffectKind.BackToStart _ -> displacements.backToStart();
             case EffectKind.PushTowardTarget _ -> displacements.pushTowardTarget(caster, targetCell);
             case EffectKind.Teleport _ -> displacements.teleport(caster, targetCell);
+            case EffectKind.Advance _ -> displacements.advance(caster, targetCell, scene.roll(effect));
             // Colère de Iop : le bonus va à celui qui lance le sort, pas à ceux qu'il frappe
             case EffectKind.BoostSpell _ -> lasting.addBuff(caster, new Buff(caster.id(), spellId, effect,
                     lasting.turns(caster, effect), new Buff.Effect.SpellBoost(effect.param1(), effect.param3())));
@@ -198,8 +199,8 @@ final class SpellEffects {
             }
             case EffectKind.SelfDamage _, EffectKind.Summon _, EffectKind.Trap _, EffectKind.Glyph _,
                  EffectKind.Double _, EffectKind.Throw _, EffectKind.Resurrect _, EffectKind.BackToStart _,
-                 EffectKind.PushTowardTarget _, EffectKind.Teleport _, EffectKind.BoostSpell _,
-                 EffectKind.NoEffect _ -> {
+                 EffectKind.PushTowardTarget _, EffectKind.Teleport _, EffectKind.Advance _,
+                 EffectKind.BoostSpell _, EffectKind.NoEffect _ -> {
                 // une seule fois, avant la boucle des cibles : voir appliedOnce
             }
         }

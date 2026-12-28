@@ -4,8 +4,8 @@ import java.util.Map;
 import java.util.OptionalInt;
 
 /**
- * Hors-la-loi capturés : le prisonnier est un objet du sac, et marche derrière son geôlier. Chacun a le dessin du
- * monstre vaincu. La Phéro-Cape, elle, attire un tofu tant qu'elle est portée.
+ * Hors-la-loi capturés et archimonstres évadés d'Otomaï : le prisonnier est un objet du sac, et marche derrière son
+ * geôlier. Chacun a le dessin du monstre vaincu. La Phéro-Cape, elle, attire un tofu tant qu'elle est portée.
  */
 public final class Followers {
 
@@ -21,7 +21,16 @@ public final class Followers {
             Map.entry(7351, 1248), // Rok Gnorok
             Map.entry(7352, 1153), // Musha l'Oni
             Map.entry(7353, 1076), // Marzwel le Gobelin
-            Map.entry(7354, 1264)); // Zatoïshwan
+            Map.entry(7354, 1264), // Zatoïshwan
+            Map.entry(13348, 1733), // Ganos
+            Map.entry(13662, 1362), // Wara l'Amer
+            Map.entry(13663, 1293), // Fanjo le Pilote
+            Map.entry(13664, 1153), // Onihylis le Destructeur
+            Map.entry(13665, 1445), // Piradain le Pingre
+            Map.entry(13666, 1026), // Dragsta le Détendu
+            Map.entry(13667, 1409), // Serpistule le Purulent
+            Map.entry(13668, 1481), // Rauligo le Sale
+            Map.entry(13669, 1190)); // Chafmarcel le Fêtard
 
     /** « Quelqu'un vous suit ! » : qui suit celui qui porte cet objet. */
     private static final Map<Integer, Integer> SPRITE_WHEN_WORN = Map.of(10846, 1558); // Phéro-Cape : Tofu

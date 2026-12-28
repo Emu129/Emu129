@@ -77,6 +77,10 @@ public sealed interface EffectKind {
     record Pull() implements EffectKind {
     }
 
+    /** Le lanceur fonce vers la case visée, de param1 cases au plus (Fracas de Groin). */
+    record Advance() implements EffectKind {
+    }
+
     /** Le lanceur saute sur la case visée, si elle est libre. */
     record Teleport() implements EffectKind {
     }
@@ -263,6 +267,7 @@ public sealed interface EffectKind {
             case 141 -> new Kill();
             case 5 -> new Push();
             case 6 -> new Pull();
+            case 2127 -> new Advance();
             case 4 -> new Teleport();
             case 8 -> new Swap();
             case 181 -> new Summon(true);

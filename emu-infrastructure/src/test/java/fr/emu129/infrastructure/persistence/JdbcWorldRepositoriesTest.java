@@ -362,7 +362,8 @@ class JdbcWorldRepositoriesTest {
     void booksPostersAndSignsHaveTheirDocument() {
         JdbcDocumentRepository documents = new JdbcDocumentRepository(jdbc);
 
-        assertThat(documents.findOnMap(7460)).as("the posts of the prison of Astrub").hasSize(13)
+        assertThat(documents.findOnMap(7460)).as("the posts of the prison of Astrub").hasSize(14)
+                .containsEntry(330, new ReadableDocument(148, "2509111438", OptionalInt.of(1186)))
                 .containsEntry(119, new ReadableDocument(61, "0802081743", OptionalInt.of(29)))
                 .containsEntry(234, new ReadableDocument(71, "0706251229", OptionalInt.empty()));
         assertThat(documents.findOnMap(7411)).hasSize(1);
@@ -849,12 +850,12 @@ class JdbcWorldRepositoriesTest {
     @Test
     void mostMonstersMetInTheWorldLeaveSomething() {
         // Restent sans butin : fantômes, gardes, cibles d'entraînement, protecteurs, les sept cœurs de village,
-        // la suite d'Ilyzaelle, Chafer Lamicel, Dardondakal…
+        // la suite d'Ilyzaelle, Chafer Lamicel, Dardondakal, le Coffre au trésor des Forgerons…
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(77);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(78);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),

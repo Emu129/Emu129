@@ -115,6 +115,25 @@ class MovementEffectsTest {
     }
 
     @Test
+    void aChargeBringsTheCasterUpToItsTarget() {
+        spell(1, 2127, 5);
+        Fight fight = started(PLAYER_CELL + 4 * WIDTH);
+
+        assertThat(cast(fight, 1, PLAYER_CELL + 4 * WIDTH).events())
+                .containsExactly(new SpellCasting.Event.Slid(PLAYER, PLAYER_CELL + 3 * WIDTH));
+    }
+
+    @Test
+    void aChargeStopsAfterItsNumberOfCells() {
+        spell(1, 2127, 2);
+        Fight fight = started(PLAYER_CELL + 5 * WIDTH);
+
+        cast(fight, 1, PLAYER_CELL + 5 * WIDTH);
+
+        assertThat(cellOf(fight, PLAYER)).isEqualTo(PLAYER_CELL + 2 * WIDTH);
+    }
+
+    @Test
     void theCasterTeleportsToAFreeCellOrSwapsPlacesWithItsTarget() {
         spell(1, 4, 0);
         spell(2, 8, 0);

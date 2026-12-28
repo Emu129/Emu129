@@ -1020,3 +1020,7 @@ N.d[1554] = {n: "Gardien Mitov Paffe", a: [3]};
 N.d[1555] = {n: "Bouftou", a: [3]};
 N.d[1556] = {n: "Dardondakal", a: [3]};
 N.d[1557] = {n: "Kebenil", a: [3]};
+N.d[1278] = {n: "Coffre en rubis", a: [3]};
+N.d[1279] = {n: "Coffre en saphir", a: [3]};
+N.d[1280] = {n: "Coffre en emeraude", a: [3]};
+N.d[1281] = {n: "Coffre en ambre", a: [3]};

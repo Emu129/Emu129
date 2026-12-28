@@ -522,6 +522,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   l'île. S'arrêter devant la statue (`shrines`, `shrine_gifts`) accorde un don tiré au hasard : deux heures, un seul à la
   fois, sans effet entre joueurs. Le zaap de Sufokia est ouvert. Estimés : le niveau demandé (50), la place et l'allure des
   PNJ, les monstres qui attaquent Kebenil, la force de Dardondakal et d'Hyrkul, et la corde à sauter vendue à la foire.
+- Petits ajouts du Retro (V150 et V151) : l'avis de recherche de Ganos, sur la milice d'Astrub redessinée, se joue comme les
+  autres. Huit archimonstres évadés errent sur Otomaï et y reviennent six heures après leur défaite ; chacun suit son
+  vainqueur jusqu'à Otomaï, qui le reprend contre des kamas et de l'expérience. Au donjon des Forgerons, le Coffre au trésor
+  ne donne plus rien : sa défaite mène à une salle où l'on ouvre un coffre parmi quatre. Estimés : cartes, récompenses et
+  contenu des coffres. Pas repris : les groupes d'archimonstres de l'assistant d'Otomaï, que rien ne décrit.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
   Pour en ajouter une dans le code : `ChatCommandService.register`, en disant qui peut l'utiliser.

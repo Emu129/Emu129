@@ -13,6 +13,8 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 
 import fr.emu129.bootstrap.config.ServerRole;
 
@@ -70,10 +72,9 @@ public final class ServerLauncher {
         // Par l'environnement : la ligne de commande d'un processus se lit de partout.
         Map<String, String> secret = Map.of("EMU_NETWORK_LINKSECRET", newSecret());
         List<GameProcess> games = gameProcesses(Files.readAllLines(plan));
-        // La connexion ne connaît encore qu'un serveur de jeu : le premier déclaré.
         keepAlive(new ServerProcess("login", java.server(ServerRole.LOGIN, List.of(
-                "--emu.login.game-link-port=" + games.getFirst().linkPort(),
-                "--emu.login.game-web-port=" + games.getFirst().webPort()), secret)));
+                "--emu.login.game-link-ports=" + ports(games, GameProcess::linkPort),
+                "--emu.login.game-web-ports=" + ports(games, GameProcess::webPort)), secret)));
         games.forEach(game -> keepAlive(new ServerProcess(game.name(),
                 java.server(ServerRole.GAME, game.settings(), game.environment(secret)))));
         stopped.await();
@@ -84,6 +85,10 @@ public final class ServerLauncher {
     private static List<GameProcess> gameProcesses(List<String> serverIds) {
         List<String> ids = serverIds.isEmpty() ? List.of("") : serverIds;
         return ids.stream().map(id -> new GameProcess(id, freeLocalPort(), freeLocalPort())).toList();
+    }
+
+    private static String ports(List<GameProcess> games, ToIntFunction<GameProcess> port) {
+        return games.stream().mapToInt(port).mapToObj(String::valueOf).collect(Collectors.joining(","));
     }
 
     private void keepAlive(ServerProcess server) {

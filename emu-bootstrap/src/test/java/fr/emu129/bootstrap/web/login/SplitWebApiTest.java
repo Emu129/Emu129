@@ -101,8 +101,8 @@ class SplitWebApiTest {
                 "--emu.login.port=0",
                 "--emu.game.port=0",
                 "--emu.network.link-secret=" + SECRET,
-                "--emu.login.game-link-port=" + linkPort,
-                "--emu.login.game-web-port=" + gameWebPort,
+                "--emu.login.game-link-ports=" + linkPort,
+                "--emu.login.game-web-ports=" + gameWebPort,
                 "--emu.login.database.url=" + database("game.db"),
                 "--spring.datasource.url=" + database("login.db") + "?foreign_keys=true",
                 "--emu.world.database.url=" + database("world.db"));

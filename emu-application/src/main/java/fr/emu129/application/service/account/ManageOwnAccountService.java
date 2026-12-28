@@ -7,7 +7,7 @@ import fr.emu129.application.port.in.account.AccountOverview;
 import fr.emu129.application.port.in.account.AccountUpdateResult;
 import fr.emu129.application.port.in.account.ManageOwnAccountUseCase;
 import fr.emu129.application.port.out.AccountRepository;
-import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.application.port.out.GameServers;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.RememberedLoginStore;
 import fr.emu129.domain.account.Account;
@@ -17,14 +17,14 @@ import fr.emu129.domain.account.SecretChallenge;
 public final class ManageOwnAccountService implements ManageOwnAccountUseCase {
 
     private final AccountRepository accounts;
-    private final GameServerLink gameServer;
+    private final GameServers gameServers;
     private final PasswordHasher passwordHasher;
     private final RememberedLoginStore rememberedLogins;
 
-    public ManageOwnAccountService(AccountRepository accounts, GameServerLink gameServer,
+    public ManageOwnAccountService(AccountRepository accounts, GameServers gameServers,
                                    PasswordHasher passwordHasher, RememberedLoginStore rememberedLogins) {
         this.accounts = Objects.requireNonNull(accounts, "accounts");
-        this.gameServer = Objects.requireNonNull(gameServer, "gameServer");
+        this.gameServers = Objects.requireNonNull(gameServers, "gameServers");
         this.passwordHasher = Objects.requireNonNull(passwordHasher, "passwordHasher");
         this.rememberedLogins = Objects.requireNonNull(rememberedLogins, "rememberedLogins");
     }
@@ -32,7 +32,7 @@ public final class ManageOwnAccountService implements ManageOwnAccountUseCase {
     @Override
     public Optional<AccountOverview> overview(AccountId accountId) {
         return accounts.findById(accountId).map(account -> new AccountOverview(account,
-                gameServer.characters(accountId)));
+                gameServers.characters(accountId)));
     }
 
     @Override

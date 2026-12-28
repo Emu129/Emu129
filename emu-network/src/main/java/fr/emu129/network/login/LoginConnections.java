@@ -3,22 +3,23 @@ package fr.emu129.network.login;
 import java.util.Objects;
 
 import fr.emu129.application.port.out.AccountDisconnector;
-import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.application.port.out.GameServers;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.network.account.ConnectionRegistry;
 import fr.emu129.network.transport.MessageSink;
+import fr.emu129.protocol.outgoing.ServerMessage;
 
 /**
  * Vu du serveur de connexion : un compte ne joue que d'un endroit à la fois. Il ferme lui-même ses propres
- * connexions, et demande au serveur de jeu de fermer la sienne.
+ * connexions, et demande aux serveurs de jeu de fermer les leurs.
  */
 public final class LoginConnections implements AccountDisconnector {
 
     private final ConnectionRegistry logins = new ConnectionRegistry("login");
-    private final GameServerLink gameServer;
+    private final GameServers gameServers;
 
-    public LoginConnections(GameServerLink gameServer) {
-        this.gameServer = Objects.requireNonNull(gameServer, "gameServer");
+    public LoginConnections(GameServers gameServers) {
+        this.gameServers = Objects.requireNonNull(gameServers, "gameServers");
     }
 
     /**
@@ -26,7 +27,7 @@ public final class LoginConnections implements AccountDisconnector {
      * Renvoie {@code true} si au moins une connexion a été fermée.
      */
     boolean disconnectOthers(AccountId accountId, MessageSink newcomer) {
-        boolean closedGame = gameServer.online() && gameServer.disconnect(accountId);
+        boolean closedGame = gameServers.disconnectWhereOnline(accountId);
         boolean closedLogin = logins.disconnectOther(accountId, newcomer);
         return closedGame || closedLogin;
     }
@@ -34,12 +35,17 @@ public final class LoginConnections implements AccountDisconnector {
     /** Ferme toutes les connexions du compte, par exemple quand il vient d'être banni depuis le site. */
     @Override
     public void disconnect(AccountId accountId) {
-        gameServer.disconnect(accountId);
+        gameServers.disconnect(accountId);
         logins.disconnect(accountId);
     }
 
     void opened(AccountId accountId, MessageSink sink) {
         logins.opened(accountId, sink);
+    }
+
+    /** Envoie ce message à tous ceux qui choisissent leur serveur. */
+    void broadcast(ServerMessage message) {
+        logins.broadcast(message);
     }
 
     void closed(AccountId accountId, MessageSink sink) {

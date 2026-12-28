@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.network.transport.MessageSink;
+import fr.emu129.protocol.outgoing.ServerMessage;
 
 /**
  * La connexion ouverte de chaque compte à un serveur (connexion ou jeu). Chaque serveur a son propre registre.
@@ -37,6 +38,11 @@ public final class ConnectionRegistry {
                     accountId.value(), serverName, sink.remoteAddress(), previous.remoteAddress());
             previous.close();
         }
+    }
+
+    /** Envoie ce message à tous les comptes connectés. */
+    public void broadcast(ServerMessage message) {
+        connections.values().forEach(sink -> sink.send(message));
     }
 
     /** Oublie cette connexion, si c'est bien encore celle du compte. */

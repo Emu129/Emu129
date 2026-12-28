@@ -16,6 +16,8 @@ final class FakeGameServerLink implements GameServerLink {
 
     private final Set<AccountId> playing = new HashSet<>();
     private boolean online = true;
+    private boolean empty;
+    private int port = 5555;
 
     void enter(AccountId accountId) {
         playing.add(accountId);
@@ -29,6 +31,14 @@ final class FakeGameServerLink implements GameServerLink {
         online = false;
     }
 
+    void listenOn(int newPort) {
+        port = newPort;
+    }
+
+    void withoutCharacters() {
+        empty = true;
+    }
+
     @Override
     public boolean online() {
         return online;
@@ -36,12 +46,12 @@ final class FakeGameServerLink implements GameServerLink {
 
     @Override
     public Optional<GameAdmission> admit(AccountId accountId) {
-        return online ? Optional.of(new GameAdmission(5555, new GameTicket("ticket"))) : Optional.empty();
+        return online ? Optional.of(new GameAdmission(port, new GameTicket("ticket"))) : Optional.empty();
     }
 
     @Override
     public List<CharacterSummary> characters(AccountId accountId) {
-        return List.of(new CharacterSummary("Iop", 8, 12), new CharacterSummary("Cra-Cra", 9, 1));
+        return empty || !online ? List.of() : List.of(new CharacterSummary("Iop", 8, 12), new CharacterSummary("Cra-Cra", 9, 1));
     }
 
     @Override

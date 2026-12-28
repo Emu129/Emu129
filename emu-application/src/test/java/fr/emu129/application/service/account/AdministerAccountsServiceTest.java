@@ -19,6 +19,7 @@ import fr.emu129.application.port.in.account.AccountUpdateResult;
 import fr.emu129.application.port.in.account.CreateAccountResult;
 import fr.emu129.application.port.in.account.NewAccountCommand;
 import fr.emu129.application.port.out.CharacterSummary;
+import fr.emu129.application.port.out.GameServers;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.Username;
@@ -32,7 +33,7 @@ class AdministerAccountsServiceTest {
     private final PlainPasswordHasher hasher = new PlainPasswordHasher();
     private final List<AccountId> disconnected = new ArrayList<>();
     private final AdministerAccountsService service =
-            new AdministerAccountsService(accounts, gameServer, hasher, disconnected::add, rememberedLogins);
+            new AdministerAccountsService(accounts, GameServers.only(1, gameServer), hasher, disconnected::add, rememberedLogins);
 
     private Account admin;
 

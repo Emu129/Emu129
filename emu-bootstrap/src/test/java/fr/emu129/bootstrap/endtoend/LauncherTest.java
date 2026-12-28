@@ -125,27 +125,27 @@ class LauncherTest {
                 EndToEndTest.onPostgresql()
                         ? "--emu.servers[1].save.schema=" + OTHER_SCHEMA
                         : "--emu.servers[1].save.url=jdbc:sqlite:./data/other.db");
-        waitForGameServer(ONLINE);
-        joinGame().close();
-        waitForPort(otherPort);
-
-        assertThat(server("game-4007")).isNotEqualTo(server("game-22"));
-        stop();
-        assertThat(output()).contains("[game-4007] ", "[game-22] ").doesNotContain("restarting", "SQLITE_BUSY");
-        assertThat(directory.resolve("logs/packets-22.log")).isNotEmptyFile();
-    }
-
-    private void waitForPort(int port) throws Exception {
-        long deadline = System.nanoTime() + PATIENCE.toNanos();
-        while (System.nanoTime() < deadline) {
-            try (FakeClient game = new FakeClient(port)) {
-                assertThat(game.read()).isEqualTo("HG");
-                return;
-            } catch (IOException notYet) {
-                Thread.sleep(500);
+        waitForGameServer("AH4007;1;110;1|22;1;110;1");
+        for (String server : List.of("4007", "22")) {
+            try (FakeClient game = joinGame(server, server.equals("22") ? otherPort : gamePort)) {
+                game.send("AV");
+                game.send("AL");
+                assertThat(EndToEndTest.readUntilPrefix(game, "ALK")).doesNotContain(CHARACTER);
+                EndToEndTest.createCharacter(game, CHARACTER + "|8|0|-1|-1|-1");
             }
         }
-        fail("Nobody on port " + port + "\n" + output());
+        try (FakeClient login = logIn()) {
+            login.send("Ax");
+            assertThat(EndToEndTest.readUntilPrefix(login, "AxK")).endsWith("|4007,1|22,1");
+
+            // Devant la liste, le joueur voit le serveur s'arrêter puis revenir.
+            server("game-22").destroyForcibly();
+            assertThat(EndToEndTest.readUntilPrefix(login, "AH")).isEqualTo("AH4007;1;110;1|22;0;110;1");
+        }
+        waitForGameServer("AH4007;1;110;1|22;1;110;1");
+        stop();
+        assertThat(output()).contains("[game-4007] ", "[game-22] ").doesNotContain("SQLITE_BUSY");
+        assertThat(directory.resolve("logs/packets-22.log")).isNotEmptyFile();
     }
 
     @Test
@@ -234,14 +234,18 @@ class LauncherTest {
     }
 
     private FakeClient joinGame() throws Exception {
+        return joinGame("4007", gamePort);
+    }
+
+    private FakeClient joinGame(String server, int port) throws Exception {
         String ticket;
         try (FakeClient login = logIn()) {
-            login.send("AX4007");
+            login.send("AX" + server);
             String address = EndToEndTest.readUntilPrefix(login, "AXK");
-            assertThat(AddressCipher.decryptPort(address.substring(11, 14))).isEqualTo(gamePort);
+            assertThat(AddressCipher.decryptPort(address.substring(11, 14))).isEqualTo(port);
             ticket = address.substring(14);
         }
-        FakeClient game = new FakeClient(gamePort);
+        FakeClient game = new FakeClient(port);
         assertThat(game.read()).isEqualTo("HG");
         game.send("AT" + ticket);
         assertThat(game.read()).isEqualTo("ATK0");

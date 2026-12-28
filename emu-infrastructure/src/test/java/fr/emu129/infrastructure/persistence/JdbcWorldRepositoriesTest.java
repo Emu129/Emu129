@@ -616,6 +616,19 @@ class JdbcWorldRepositoriesTest {
         assertThat(jdbc.queryForList(stall, Integer.class, 409)).containsExactly(6601);
     }
 
+    /** Valeurs déduites de ce que disent ces PNJ et de ce que vendent leurs semblables. */
+    @Test
+    void tavernKeepersServeDrinksAndAuctioneersGreetTheirCustomers() {
+        String stall = "SELECT item_template_id FROM npc_sales WHERE npc_template_id = ? ORDER BY position";
+        assertThat(jdbc.queryForList(stall, Integer.class, 711)).containsExactly(311, 7517);
+        assertThat(jdbc.queryForList(stall, Integer.class, 295)).containsExactly(2044, 2089, 2351);
+        assertThat(jdbc.queryForList(stall, Integer.class, 292)).endsWith(2087);
+        assertThat(jdbc.queryForList("SELECT name FROM npc_templates WHERE greeting_question_id IS NULL "
+                + "AND (name LIKE 'Vendeur%de Bonta' OR name LIKE 'Vendeur%de Brâkmar')", String.class)).isEmpty();
+        assertThat(new JdbcNpcRepository(jdbc).findTemplates(Set.of(692)).get(692).greetingQuestionId())
+                .as("banker of Pandala").isEqualTo(318);
+    }
+
     @Test
     void someNpcsBarterTheirGoods() {
         JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);

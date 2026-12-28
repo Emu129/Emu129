@@ -26,6 +26,7 @@ import fr.emu129.application.fake.InMemoryPrismRepository;
 import fr.emu129.application.fake.InMemoryPrisonerRepository;
 import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.InMemoryVillageOwnerRepository;
 import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
@@ -60,6 +61,7 @@ import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
+import fr.emu129.domain.conquest.VillageHeart;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
@@ -121,12 +123,14 @@ class PrisonsTest {
             clock), new InMemoryCombatData(), monsters, inventories, spellbooks, lives, progressions, gifts,
             new Defeats(energies, savePoints, characters, presence, Optional.empty()),
             allegiances, new ManualFightScheduler(), Optional.empty(), clock, new SplittableRandom(2));
-    private final Village village = new Village(VILLAGE, new MapPosition(VILLAGE_SQUARE, 300), VILLAGE_SQUARE, Set.of(),
+    private final Village village = new Village(VILLAGE,
+            new VillageHeart(new MapPosition(VILLAGE_SQUARE, 300), 283, 284), VILLAGE_SQUARE, Set.of(),
             new MapPosition(VILLAGE_SQUARE, 310), Alignment.BRAKMAR);
     private final Territories territories = new Territories(Map.of(BONTA_CITY, 7, COUNTRYSIDE, 0, VILLAGE, 20),
             Map.of(COUNTRYSIDE, Set.of(VILLAGE), VILLAGE, Set.of(COUNTRYSIDE)), List.of(village), Map.of());
     private final InMemoryPrismRepository prisms = new InMemoryPrismRepository();
-    private final Dominion dominion = new Dominion(prisms, () -> territories, clock);
+    private final InMemoryVillageOwnerRepository villageOwners = new InMemoryVillageOwnerRepository();
+    private final Dominion dominion = new Dominion(prisms, villageOwners, () -> territories, clock);
     private final InMemoryPrisonerRepository prisoners = new InMemoryPrisonerRepository();
     private final PenalCode code = new PenalCode(List.of(new Prison(Alignment.BONTA, CELL, GUARD, HOPELESS)),
             Map.of(1, new Sentence(Duration.ofMinutes(2), FIRST_GRADE)));
@@ -244,7 +248,7 @@ class PrisonsTest {
 
     @Test
     void aVillageOfTheEnemyLeadsToHisPrison() {
-        prisms.add(VILLAGE, Alignment.BONTA, village.prism(), clock.instant());
+        villageOwners.save(VILLAGE, Alignment.BONTA);
         gather(VILLAGE_SQUARE);
         loseAgainst(GUARDIAN, INTRUDER);
         assertThat(positionOf(INTRUDER)).isEqualTo(CELL);

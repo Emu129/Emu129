@@ -82,6 +82,7 @@ import fr.emu129.infrastructure.persistence.JdbcTaxCollectorRepository;
 import fr.emu129.infrastructure.persistence.JdbcTeleporterRepository;
 import fr.emu129.infrastructure.persistence.JdbcTerritoryRepository;
 import fr.emu129.infrastructure.persistence.JdbcTitleRepository;
+import fr.emu129.infrastructure.persistence.JdbcVillageOwnerRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapRepository;
 import fr.emu129.infrastructure.persistence.JdbcZaapiRepository;
 import fr.emu129.infrastructure.persistence.TransactionalUnitOfWork;
@@ -347,6 +348,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcPrismRepository prismRepository(JdbcClient jdbc) {
         return new JdbcPrismRepository(jdbc);
+    }
+
+    @Bean
+    JdbcVillageOwnerRepository villageOwnerRepository(JdbcClient jdbc) {
+        return new JdbcVillageOwnerRepository(jdbc);
     }
 
     @Bean

@@ -27,8 +27,8 @@ public final class FortuneTelling {
             case MONSTER_ABSENT -> awaited(vision.subjectId());
             case VILLAGE_OF_BONTA -> dominion.ownerOf(vision.subjectId()) == Alignment.BONTA;
             case VILLAGE_OF_BRAKMAR -> dominion.ownerOf(vision.subjectId()) == Alignment.BRAKMAR;
-            case PRISM_WITHIN_REACH -> village(vision, gates::isPrismOpen);
-            case PRISM_OUT_OF_REACH -> village(vision, found -> !gates.isPrismOpen(found));
+            case PRISM_WITHIN_REACH -> village(vision, gates::isHeartOpen);
+            case PRISM_OUT_OF_REACH -> village(vision, found -> !gates.isHeartOpen(found));
         };
     }
 

@@ -1,7 +1,6 @@
 package fr.emu129.application.service.conquest;
 
 import java.time.Clock;
-import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Map;
@@ -12,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import fr.emu129.application.port.out.PrismRepository;
 import fr.emu129.application.port.out.TerritoryRepository;
+import fr.emu129.application.port.out.VillageOwnerRepository;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.MapPosition;
 import fr.emu129.domain.conquest.Prism;
@@ -20,20 +20,25 @@ import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
 
 /**
- * Qui tient quelle zone : les prismes posés, gardés en mémoire et dans la sauvegarde. Chaque village a toujours le sien,
- * au service d'une des deux cités.
+ * Qui tient quelle zone, gardé en mémoire et dans la sauvegarde : une zone est au camp de son prisme, et un village, qui
+ * n'en a pas, à la cité qui l'a pris le dernier.
  */
 public final class Dominion {
 
     private final PrismRepository repository;
+    private final VillageOwnerRepository villageRepository;
     private final TerritoryRepository territoryRepository;
     private final Clock clock;
     /** Prismes par zone. */
     private final Map<Integer, Prism> prisms = new ConcurrentHashMap<>();
+    /** Cité qui a pris chaque village ; les autres sont encore à leur fondateur. */
+    private final Map<Integer, Alignment> villageOwners = new ConcurrentHashMap<>();
     private volatile Territories territories;
 
-    public Dominion(PrismRepository repository, TerritoryRepository territoryRepository, Clock clock) {
+    public Dominion(PrismRepository repository, VillageOwnerRepository villageRepository,
+                    TerritoryRepository territoryRepository, Clock clock) {
         this.repository = Objects.requireNonNull(repository, "repository");
+        this.villageRepository = Objects.requireNonNull(villageRepository, "villageRepository");
         this.territoryRepository = Objects.requireNonNull(territoryRepository, "territoryRepository");
         this.clock = Objects.requireNonNull(clock, "clock");
     }
@@ -43,19 +48,14 @@ public final class Dominion {
         return loaded != null ? loaded : load();
     }
 
-    /** Les prismes de la sauvegarde ; celui d'une zone qui ne se conquiert plus est ignoré. */
+    /** Les prismes de la sauvegarde ; celui d'une zone où l'on n'en pose plus est ignoré. */
     private synchronized Territories load() {
         if (territories == null) {
             Territories loaded = territoryRepository.load();
-            repository.findAll().stream().filter(prism -> loaded.all().contains(prism.subAreaId()))
+            repository.findAll().stream().filter(prism -> loaded.all().contains(prism.subAreaId())
+                            && loaded.village(prism.subAreaId()).isEmpty())
                     .forEach(prism -> prisms.put(prism.subAreaId(), prism));
-            for (Village village : loaded.villages()) {
-                Prism prism = prisms.computeIfAbsent(village.subAreaId(), id -> repository.add(id, village.founder(),
-                        village.prism(), Instant.EPOCH));
-                if (!prism.alignment().isCity()) {
-                    update(prism.takenBy(village.founder(), Instant.EPOCH));
-                }
-            }
+            villageOwners.putAll(villageRepository.findAll());
             territories = loaded;
         }
         return territories;
@@ -76,15 +76,22 @@ public final class Dominion {
         return Optional.ofNullable(prisms.get(territory));
     }
 
-    /** Le prisme dont dépend cette sous-zone : le sien, ou celui de son village. */
-    Optional<Prism> prismOver(int subAreaId) {
-        return territories().territoryOf(subAreaId).flatMap(this::prismOf);
-    }
-
     /** Le camp de cette sous-zone ; neutre si elle n'est à personne. */
     Alignment ownerOf(int subAreaId) {
-        return territories().cityOf(subAreaId)
-                .orElseGet(() -> prismOver(subAreaId).map(Prism::alignment).orElse(Alignment.NEUTRAL));
+        return territories().cityOf(subAreaId).or(() -> territories().territoryOf(subAreaId).flatMap(this::holderOf))
+                .orElse(Alignment.NEUTRAL);
+    }
+
+    private Optional<Alignment> holderOf(int territory) {
+        return territories().village(territory)
+                .map(village -> villageOwners.getOrDefault(territory, village.founder()))
+                .or(() -> prismOf(territory).map(Prism::alignment));
+    }
+
+    /** Le village est désormais à cette cité. */
+    void capture(Village village, Alignment city) {
+        villageRepository.save(village.subAreaId(), city);
+        villageOwners.put(village.subAreaId(), city);
     }
 
     /** Cette sous-zone est une place forte de cette cité : la cité elle-même, ou un village qu'elle tient. */
@@ -107,7 +114,7 @@ public final class Dominion {
     }
 
     long zonesOf(Alignment side) {
-        return prisms().stream().filter(prism -> prism.alignment() == side).count();
+        return territories().all().stream().filter(territory -> ownerOf(territory) == side).count();
     }
 
     long villagesOf(Alignment side) {

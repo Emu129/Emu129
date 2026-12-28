@@ -15,6 +15,7 @@ import fr.emu129.application.port.out.PrismRepository;
 import fr.emu129.application.port.out.PrisonRepository;
 import fr.emu129.application.port.out.PrisonerRepository;
 import fr.emu129.application.port.out.TerritoryRepository;
+import fr.emu129.application.port.out.VillageOwnerRepository;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Energies;
 import fr.emu129.application.service.character.Progressions;
@@ -55,8 +56,9 @@ class ConquestConfiguration {
     }
 
     @Bean
-    Dominion dominion(PrismRepository prisms, TerritoryRepository territories, Clock clock) {
-        return new Dominion(prisms, territories, clock);
+    Dominion dominion(PrismRepository prisms, VillageOwnerRepository villages, TerritoryRepository territories,
+                      Clock clock) {
+        return new Dominion(prisms, villages, territories, clock);
     }
 
     /** Les traques : contrats, parchemins de recherche, et ce que rapporte l'agression qui les règle. */
@@ -87,6 +89,7 @@ class ConquestConfiguration {
                 teleport, scheduler, clock, exchanges::isExchanging);
         fights.prismSieges().reportTo(created);
         fights.onMonstersDefeated((winner, defeated) -> created.monstersDefeated(winner, defeated.keySet()));
+        fights.shieldMonstersWith(created::mayAttack);
         fights.onBackOnMap(created::fightEnded);
         fights.enrichWith(created);
         interactiveObjects.enrichWith(created);

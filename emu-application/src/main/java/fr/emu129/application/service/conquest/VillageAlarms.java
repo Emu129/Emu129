@@ -45,7 +45,7 @@ final class VillageAlarms {
         tellAttackers(village, attackers, VillageNews.ALLIES_ATTACKING);
     }
 
-    /** La salle de son prisme est ouverte. */
+    /** La salle de son cœur est ouverte. */
     void heartOpened(Village village, Alignment attackers) {
         tell(village, dominion.ownerOf(village.subAreaId()), VillageNews.HEART_EXPOSED);
         tellAttackers(village, attackers, VillageNews.HEART_WITHIN_REACH);

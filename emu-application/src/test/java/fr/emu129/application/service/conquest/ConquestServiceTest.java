@@ -3,7 +3,6 @@ package fr.emu129.application.service.conquest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -28,6 +27,7 @@ import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryPrismRepository;
 import fr.emu129.application.fake.InMemorySpellbookRepository;
 import fr.emu129.application.fake.InMemoryTeleporters;
+import fr.emu129.application.fake.InMemoryVillageOwnerRepository;
 import fr.emu129.application.fake.ManualFightScheduler;
 import fr.emu129.application.fake.RecordingConnection;
 import fr.emu129.application.fake.RecordingEventPublisher;
@@ -70,7 +70,9 @@ import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
+import fr.emu129.domain.conquest.VillageHeart;
 import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.monster.FixedMonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.Vision;
 import fr.emu129.domain.world.GameMap;
@@ -95,13 +97,16 @@ class ConquestServiceTest {
     private static final int MIDDLE_MAP = 7411;
     private static final int DARK_MAP = 7412;
     private static final int VILLAGE_DOOR = 7420;
-    private static final int PRISM_ROOM = 7421;
+    private static final int HEART_ROOM = 7421;
     private static final int VILLAGE_SQUARE = 7422;
     private static final int ISLAND = 7499;
     private static final int SAVE_POINT = 7400;
 
     private static final int WHITE_GUARD = 504;
     private static final int DARK_GUARD = 507;
+    private static final int WHITE_HEART = 283;
+    private static final int DARK_HEART = 284;
+    private static final int HEART_CELL = 300;
     private static final long PURSE = 1_000;
 
     private static final int WHITE_KNIGHT = 0;
@@ -135,7 +140,9 @@ class ConquestServiceTest {
                     characters, presence, Optional.empty()),
             allegiances, scheduler, Optional.empty(), clock, new SplittableRandom(2));
     private final InMemoryPrismRepository repository = new InMemoryPrismRepository();
-    private final Village village = new Village(VILLAGE, new MapPosition(PRISM_ROOM, 300), VILLAGE_DOOR,
+    private final InMemoryVillageOwnerRepository villageOwners = new InMemoryVillageOwnerRepository();
+    private final Village village = new Village(VILLAGE,
+            new VillageHeart(new MapPosition(HEART_ROOM, HEART_CELL), WHITE_HEART, DARK_HEART), VILLAGE_DOOR,
             Set.of(new MapPosition(VILLAGE_DOOR, 263)), new MapPosition(VILLAGE_SQUARE, 310),
             Alignment.BONTA);
     private final Territories territories = new Territories(
@@ -144,7 +151,7 @@ class ConquestServiceTest {
             Map.of(WHITE_PLAIN, Set.of(BONTA_CITY, MIDDLE_PLAIN), MIDDLE_PLAIN, Set.of(WHITE_PLAIN, DARK_PLAIN),
                     DARK_PLAIN, Set.of(MIDDLE_PLAIN, BRAKMAR_CITY), VILLAGE, Set.of(DARK_PLAIN)),
             List.of(village), Map.of(WHITE_GUARD, DARK_GUARD));
-    private final Dominion dominion = new Dominion(repository, () -> territories, clock);
+    private final Dominion dominion = new Dominion(repository, villageOwners, () -> territories, clock);
     private final Set<CharacterId> exchanging = new HashSet<>();
     private final VillageGates gates = new VillageGates(dominion, clock);
     private final ConquestService conquest = new ConquestService(presence, maps, dominion, gates, allegiances,
@@ -156,15 +163,23 @@ class ConquestServiceTest {
 
     ConquestServiceTest() {
         maps.saveAll(List.of(map(SAVE_POINT, BONTA_CITY), map(WHITE_MAP, WHITE_PLAIN), map(MIDDLE_MAP, MIDDLE_PLAIN),
-                map(DARK_MAP, DARK_PLAIN), map(VILLAGE_DOOR, VILLAGE), map(PRISM_ROOM, VILLAGE),
+                map(DARK_MAP, DARK_PLAIN), map(VILLAGE_DOOR, VILLAGE), map(HEART_ROOM, VILLAGE),
                 map(VILLAGE_SQUARE, VILLAGE_HOUSES), map(ISLAND, NOWHERE)));
-        for (int mapId : List.of(WHITE_MAP, MIDDLE_MAP, DARK_MAP, PRISM_ROOM)) {
+        for (int mapId : List.of(WHITE_MAP, MIDDLE_MAP, DARK_MAP, HEART_ROOM)) {
             maps.placeFights(mapId, new FightPlaces(List.of(200, 201, 202), List.of(250, 251, 252)));
         }
         for (int prism : List.of(1097, 1111, 1112)) {
             monsters.saveMonsters(List.of(new MonsterTemplate(prism, "Prisme", 8102, "-1,-1,-1", List.of(1, 2, 3, 4, 5))));
         }
+        for (int heart : List.of(WHITE_HEART, DARK_HEART)) {
+            monsters.saveMonsters(List.of(new MonsterTemplate(heart, "Coeur", 1200, "-1,-1,-1", List.of(1))));
+        }
+        monsters.saveFixedGroups(List.of(new FixedMonsterGroup(village.heart().position(),
+                List.of(new FixedMonsterGroup.Member(WHITE_HEART, 1, 1)), true)));
         fights.prismSieges().reportTo(conquest);
+        fights.onMonstersDefeated((winner, defeated) -> conquest.monstersDefeated(winner, defeated.keySet()));
+        fights.shieldMonstersWith(conquest::mayAttack);
+        populations.replaceMonstersWith(conquest::guardOn);
         for (String name : List.of("Preux", "Page", "Sombre", "Acolyte", "Paysan")) {
             players.add(characters.add(new CharacterDraft(new AccountId(players.size() + 1), new CharacterName(name),
                     Breed.IOP, Gender.MALE, new Level(20), new Progress(0, 0, 0), Colors.DEFAULT, new Kamas(PURSE),
@@ -271,7 +286,7 @@ class ConquestServiceTest {
                 .containsEntry(BRAKMAR_CITY, Alignment.BRAKMAR).containsEntry(WHITE_PLAIN, Alignment.BONTA)
                 .containsEntry(VILLAGE_HOUSES, Alignment.BONTA).containsEntry(MIDDLE_PLAIN, Alignment.NEUTRAL)
                 .doesNotContainKey(NOWHERE);
-        assertThat(new Dominion(repository, () -> territories, clock).ownerOf(WHITE_PLAIN))
+        assertThat(new Dominion(repository, villageOwners, () -> territories, clock).ownerOf(WHITE_PLAIN))
                 .as("kept by the save").isEqualTo(Alignment.BONTA);
     }
 
@@ -371,8 +386,8 @@ class ConquestServiceTest {
         Prism prism = whitePlainThreatened();
         conquest.watchPrism(id(WHITE_KNIGHT));
         assertThat(events(WHITE_KNIGHT, ConquestEvent.DefenceShown.class)).last()
-                .satisfies(shown -> assertThat(shown.state()).as("the prism of the village")
-                        .isEqualTo(DefenceState.PEACEFUL));
+                .satisfies(shown -> assertThat(shown.state()).as("a village has no prism")
+                        .isEqualTo(DefenceState.NO_PRISM));
         conquest.attack(id(DARK_KNIGHT), prism.id().actorId());
         maps.saveAll(List.of(map(7450, WHITE_PLAIN)));
         goTo(WHITE_KNIGHT, 7450);
@@ -455,10 +470,10 @@ class ConquestServiceTest {
     void aVillageBelongsToItsFounderUntilItIsTaken() {
         assertThat(dominion.ownerOf(VILLAGE_HOUSES)).isEqualTo(Alignment.BONTA);
         InMemoryPrismRepository oldSave = new InMemoryPrismRepository();
-        oldSave.add(VILLAGE, Alignment.NEUTRAL, village.prism(), clock.instant());
-        assertThat(new Dominion(oldSave, () -> territories, clock).ownerOf(VILLAGE)).as("neutral in an old save")
-                .isEqualTo(Alignment.BONTA);
-        assertThat(oldSave.findAll()).singleElement().extracting(Prism::alignment).isEqualTo(Alignment.BONTA);
+        oldSave.add(VILLAGE, Alignment.BRAKMAR, village.heart().position(), clock.instant());
+        Dominion fromOldSave = new Dominion(oldSave, villageOwners, () -> territories, clock);
+        assertThat(fromOldSave.ownerOf(VILLAGE)).as("a village has no prism").isEqualTo(Alignment.BONTA);
+        assertThat(fromOldSave.prismOf(VILLAGE)).isEmpty();
 
         goTo(WHITE_KNIGHT, VILLAGE_SQUARE);
         assertThat(conquest.grant(id(WHITE_KNIGHT), Alignment.NEUTRAL)).isFalse();
@@ -471,7 +486,7 @@ class ConquestServiceTest {
         MapPosition door = new MapPosition(VILLAGE_DOOR, 263);
         MapPosition beyond = new MapPosition(VILLAGE_DOOR, 353);
         MapPosition entry = new MapPosition(VILLAGE_DOOR, 338);
-        MapPosition room = new MapPosition(PRISM_ROOM, 400);
+        MapPosition room = new MapPosition(HEART_ROOM, 400);
         assertThat(conquest.mayPass(id(WHITE_KNIGHT), door, beyond)).isTrue();
         assertThat(conquest.mayPass(id(DARK_KNIGHT), door, beyond)).isFalse();
         assertThat(conquest.mayPass(id(DARK_KNIGHT), entry, room)).isFalse();
@@ -487,7 +502,7 @@ class ConquestServiceTest {
         clock.advance(VillageGates.DOOR_TIME);
         assertThat(conquest.mayPass(id(DARK_KNIGHT), door, beyond)).isFalse();
         assertThat(conquest.mayPass(id(DARK_KNIGHT), entry, room)).isTrue();
-        clock.advance(VillageGates.PRISM_TIME);
+        clock.advance(VillageGates.HEART_TIME);
         assertThat(conquest.mayPass(id(DARK_KNIGHT), entry, room)).isFalse();
     }
 
@@ -508,26 +523,61 @@ class ConquestServiceTest {
                 .filter(sight -> fortunes.sees(new Vision(sight, VILLAGE, 0))).toList();
     }
 
-    @Test
-    void aVillageChangesSideWithItsPrismAndItsGuards() {
-        whitePlainTaken();
-        List<Village> taken = new ArrayList<>();
-        conquest.onVillageTaken(taken::add);
-        assertThat(conquest.guardOn(VILLAGE_DOOR, DARK_GUARD)).isEqualTo(WHITE_GUARD);
-        goTo(DARK_KNIGHT, PRISM_ROOM);
-        Prism prism = dominion.prismOf(VILLAGE).orElseThrow();
+    /** Attaque le cœur du village depuis la case d'à côté. */
+    private boolean attackHeart(int index) {
+        goTo(index, HEART_ROOM);
+        presence.place(presence.find(id(index)).orElseThrow().standingAt(new MapPosition(HEART_ROOM, HEART_CELL),
+                Orientation.SOUTH_EAST));
+        populations.of(maps.findById(HEART_ROOM).orElseThrow());
+        return fights.engageMonsters(id(index));
+    }
 
-        assertThat(conquest.attack(id(DARK_KNIGHT), prism.id().actorId())).as("no protection, no neighbour").isTrue();
-        scheduler.runNext();
+    private List<Integer> monstersInTheHeartRoom() {
+        return populations.of(maps.findById(HEART_ROOM).orElseThrow()).monsterGroups().stream()
+                .flatMap(group -> group.members().stream()).map(member -> member.monster().id()).toList();
+    }
+
+    @Test
+    void aVillageChangesSideWithItsHeartAndItsGuards() {
+        whitePlainTaken();
+        VillageGuards guards = new VillageGuards(populations, maps, presence, dominion);
+        conquest.onVillageTaken(guards::relieve);
+        assertThat(conquest.guardOn(VILLAGE_DOOR, DARK_GUARD)).isEqualTo(WHITE_GUARD);
+        assertThat(conquest.prismsAround(id(WHITE_KNIGHT))).hasSize(1);
+        assertThat(attackHeart(WHITE_SQUIRE)).as("the heart of his own side").isFalse();
+        assertThat(attackHeart(PEASANT)).as("no side").isFalse();
+        assertThat(conquest.prismsAround(id(PEASANT))).as("no prism in a village").isEmpty();
+
+        assertThat(attackHeart(DARK_KNIGHT)).isTrue();
         fights.winFight(id(DARK_KNIGHT));
 
         assertThat(dominion.ownerOf(VILLAGE_HOUSES)).isEqualTo(Alignment.BRAKMAR);
-        assertThat(taken).containsExactly(village);
+        assertThat(villageOwners.findAll()).containsExactly(Map.entry(VILLAGE, Alignment.BRAKMAR));
+        assertThat(dominion.prismOf(VILLAGE)).isEmpty();
+        assertThat(monstersInTheHeartRoom()).containsExactly(DARK_HEART);
+        clock.advance(Duration.ofHours(1));
+        scheduler.runNext();
+        assertThat(monstersInTheHeartRoom()).as("the defeated heart does not return").containsExactly(DARK_HEART);
+        assertThat(attackHeart(DARK_SQUIRE)).as("it now beats for his side").isFalse();
         assertThat(conquest.guardOn(VILLAGE_DOOR, WHITE_GUARD)).isEqualTo(DARK_GUARD);
         assertThat(conquest.guardOn(VILLAGE_DOOR, 31)).isEqualTo(31);
         assertThat(conquest.arrivalIn(id(DARK_KNIGHT), VILLAGE)).contains(village.arrival());
         assertThat(conquest.arrivalIn(id(WHITE_KNIGHT), VILLAGE)).isEmpty();
         assertRefused(WHITE_KNIGHT, Refusal.HOSTILE_DESTINATION);
+    }
+
+    @Test
+    void anUntakenHeartReturnsAndOnlyAnEnemyWinsTheVillage() {
+        goTo(WHITE_SQUIRE, HEART_ROOM);
+        conquest.monstersDefeated(id(WHITE_SQUIRE), Set.of(WHITE_HEART));
+        goTo(PEASANT, HEART_ROOM);
+        conquest.monstersDefeated(id(PEASANT), Set.of(WHITE_HEART));
+        goTo(DARK_SQUIRE, HEART_ROOM);
+        conquest.monstersDefeated(id(DARK_SQUIRE), Set.of(DARK_HEART));
+        assertThat(dominion.ownerOf(VILLAGE)).isEqualTo(Alignment.BONTA);
+        assertThat(villageOwners.findAll()).isEmpty();
+        conquest.monstersDefeated(id(DARK_SQUIRE), Set.of(WHITE_HEART));
+        assertThat(dominion.ownerOf(VILLAGE)).isEqualTo(Alignment.BRAKMAR);
     }
 
     @Test
@@ -543,7 +593,7 @@ class ConquestServiceTest {
         scheduler.runNext();
         assertNews(WHITE_SQUIRE, ConquestEvent.VillageNews.HEART_EXPOSED);
         assertNews(DARK_SQUIRE, ConquestEvent.VillageNews.HEART_WITHIN_REACH);
-        clock.advance(VillageGates.PRISM_TIME);
+        clock.advance(VillageGates.HEART_TIME);
         scheduler.runNext();
         assertNews(WHITE_SQUIRE, ConquestEvent.VillageNews.HEART_CLOSED);
         assertThat(events(DARK_SQUIRE, ConquestEvent.VillageStruggle.class)).hasSize(2);
@@ -559,20 +609,19 @@ class ConquestServiceTest {
     void theDefeatedAreThrownOutOfTheVillage() {
         whitePlainTaken();
         fights.onBackOnMap(conquest::fightEnded);
-        goTo(DARK_KNIGHT, PRISM_ROOM);
-        conquest.attack(id(DARK_KNIGHT), dominion.prismOf(VILLAGE).orElseThrow().id().actorId());
+        goTo(DARK_KNIGHT, HEART_ROOM);
+        assertThat(attackHeart(DARK_KNIGHT)).isTrue();
         goTo(WHITE_KNIGHT, VILLAGE_SQUARE);
         goTo(WHITE_SQUIRE, VILLAGE_SQUARE);
         goTo(PEASANT, VILLAGE_SQUARE);
         presence.place(presence.find(id(WHITE_SQUIRE)).orElseThrow().inFight(true));
-        scheduler.runNext();
         fights.winFight(id(DARK_KNIGHT));
 
         assertThat(mapOf(WHITE_KNIGHT)).as("put outside").isEqualTo(VILLAGE_DOOR);
         assertThat(events(WHITE_KNIGHT, ConquestEvent.ExpelledFromVillage.class))
                 .containsExactly(new ConquestEvent.ExpelledFromVillage(false));
         assertThat(mapOf(PEASANT)).as("no side").isEqualTo(VILLAGE_SQUARE);
-        assertThat(mapOf(DARK_KNIGHT)).as("the conqueror").isEqualTo(PRISM_ROOM);
+        assertThat(mapOf(DARK_KNIGHT)).as("the conqueror").isEqualTo(HEART_ROOM);
 
         assertThat(mapOf(WHITE_SQUIRE)).as("his fight goes on").isEqualTo(VILLAGE_SQUARE);
         presence.place(presence.find(id(WHITE_SQUIRE)).orElseThrow().inFight(false));
@@ -635,13 +684,17 @@ class ConquestServiceTest {
     void prismsOfOneSideLeadToEachOther() {
         Prism here = whitePlainTaken();
         int actor = here.id().actorId();
+        assertThat(conquest.openTravel(id(WHITE_KNIGHT), actor).orElseThrow().costs()).as("no way to a village").isEmpty();
+        goTo(WHITE_KNIGHT, DARK_MAP);
+        assertThat(conquest.grant(id(WHITE_KNIGHT), Alignment.BONTA)).isTrue();
+        goTo(WHITE_KNIGHT, WHITE_MAP);
         ConquestUseCase.PrismMenu menu = conquest.openTravel(id(WHITE_KNIGHT), actor).orElseThrow();
-        assertThat(menu.costs()).containsExactly(Map.entry(PRISM_ROOM, 11 * ConquestService.COST_PER_MAP));
+        assertThat(menu.costs()).containsExactly(Map.entry(DARK_MAP, 2 * ConquestService.COST_PER_MAP));
 
-        assertThat(conquest.travel(id(WHITE_KNIGHT), DARK_MAP)).isEmpty();
-        assertThat(conquest.travel(id(WHITE_KNIGHT), PRISM_ROOM)).isPresent();
-        assertThat(inventories.kamasOf(id(WHITE_KNIGHT)).orElseThrow().amount()).isEqualTo(PURSE - 110);
-        assertThat(conquest.nearestPrismOf(id(WHITE_KNIGHT))).contains(village.prism());
+        assertThat(conquest.travel(id(WHITE_KNIGHT), HEART_ROOM)).isEmpty();
+        assertThat(conquest.travel(id(WHITE_KNIGHT), DARK_MAP)).isPresent();
+        assertThat(inventories.kamasOf(id(WHITE_KNIGHT)).orElseThrow().amount()).isEqualTo(PURSE - 20);
+        assertThat(conquest.nearestPrismOf(id(WHITE_KNIGHT))).map(MapPosition::mapId).contains(DARK_MAP);
 
         goTo(DARK_KNIGHT, WHITE_MAP);
         assertThat(conquest.openTravel(id(DARK_KNIGHT), actor)).isEmpty();
@@ -669,6 +722,6 @@ class ConquestServiceTest {
         goTo(WHITE_KNIGHT, VILLAGE_SQUARE);
         assertThat(conquest.openGates(id(WHITE_KNIGHT))).isTrue();
         assertThat(conquest.openGates(id(WHITE_KNIGHT))).as("already open").isFalse();
-        assertThat(dominion.prismOf(VILLAGE).orElseThrow().placedAt()).isAfter(Instant.EPOCH);
+        assertThat(conquest.liftProtection(id(WHITE_KNIGHT))).as("a village has no prism").isFalse();
     }
 }

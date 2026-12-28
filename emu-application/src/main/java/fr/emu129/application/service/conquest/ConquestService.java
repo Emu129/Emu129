@@ -305,7 +305,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
                     prism.map(found -> found.position().mapId()).orElse(0),
                     side.isCity() && isExposed(territory, owner, side)));
             village.ifPresent(found -> villages.add(new WorldSheet.VillageSheet(
-                    territories.areaOf(territory), owner, gates.isDoorOpen(found), gates.isPrismOpen(found))));
+                    territories.areaOf(territory), owner, gates.isDoorOpen(found), gates.isHeartOpen(found))));
         }
         return new WorldSheet(side.isCity() ? (int) dominion.zonesOf(side) : 0,
                 side.isCity() ? (int) capacityOf(side) : 0, side.isCity() ? (int) dominion.villagesOf(side) : 0,
@@ -365,9 +365,6 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         if (Sanction.PRISM.appliesTo(attacker)) {
             return Optional.of(Refusal.DISGRACED);
         }
-        if (dominion.territories().village(prism.subAreaId()).isPresent()) {
-            return Optional.empty();
-        }
         if (prism.isProtectedAt(clock.instant())) {
             return Optional.of(Refusal.PROTECTED_PRISM);
         }
@@ -392,7 +389,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
     private Optional<Prism> ownPrismAround(CharacterId characterId) {
         Alignment side = allegiances.of(characterId).alignment();
         return presence.find(characterId)
-                .flatMap(player -> dominion.prismOver(coordinatesOf(player.mapId()).subAreaId()))
+                .flatMap(player -> dominion.prismOf(coordinatesOf(player.mapId()).subAreaId()))
                 .filter(prism -> side.isCity() && prism.alignment() == side);
     }
 
@@ -568,12 +565,34 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
 
     // ------------------------------------------------------------------ les villages
 
-    /** Des monstres sont vaincus sur cette carte : s'ils gardaient la porte d'un village, elle s'ouvre. */
+    /**
+     * Des monstres sont vaincus sur cette carte. S'ils gardaient la porte d'un village, elle s'ouvre ; si c'était son
+     * cœur, le village passe à la cité du vainqueur.
+     */
     public void monstersDefeated(CharacterId winner, Set<Integer> species) {
-        presence.find(winner).map(OnlinePlayer::mapId).flatMap(mapId -> dominion.territories().villages().stream()
-                        .filter(village -> village.doorMapId() == mapId).findFirst())
+        int mapId = presence.find(winner).map(OnlinePlayer::mapId).orElse(-1);
+        Alignment side = allegiances.of(winner).alignment();
+        dominion.territories().villages().stream().filter(village -> village.doorMapId() == mapId)
                 .filter(village -> species.stream().anyMatch(dominion.territories()::isGuard))
-                .ifPresent(village -> openGates(village, allegiances.of(winner).alignment()));
+                .findFirst().ifPresent(village -> openGates(village, side));
+        dominion.territories().villages().stream().filter(village -> village.heart().mapId() == mapId)
+                .filter(village -> species.contains(heartOf(village)) && isEnemyOf(village, side))
+                .findFirst().ifPresent(village -> capture(village, side));
+    }
+
+    /** Seule l'autre cité peut attaquer le cœur d'un village. */
+    public boolean mayAttack(CharacterId characterId, int monsterId) {
+        return dominion.territories().villages().stream()
+                .filter(village -> heartOf(village) == monsterId)
+                .allMatch(village -> isEnemyOf(village, allegiances.of(characterId).alignment()));
+    }
+
+    private int heartOf(Village village) {
+        return village.heart().monsterOf(dominion.ownerOf(village.subAreaId()));
+    }
+
+    private boolean isEnemyOf(Village village, Alignment side) {
+        return side.isCity() && side != dominion.ownerOf(village.subAreaId());
     }
 
     private boolean openGates(Village village, Alignment attackers) {
@@ -583,13 +602,13 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         alarms.doorOpened(village, attackers);
         refreshWorld();
         scheduler.schedule(VillageGates.DOOR_TIME, () -> {
-            if (gates.isUnderAttack(village) && gates.isPrismOpen(village)) {
+            if (gates.isUnderAttack(village) && gates.isHeartOpen(village)) {
                 alarms.heartOpened(village, attackers);
             }
             refreshWorld();
         });
-        scheduler.schedule(VillageGates.DOOR_TIME.plus(VillageGates.PRISM_TIME), () -> {
-            if (gates.isUnderAttack(village) && !gates.isDoorOpen(village) && !gates.isPrismOpen(village)) {
+        scheduler.schedule(VillageGates.DOOR_TIME.plus(VillageGates.HEART_TIME), () -> {
+            if (gates.isUnderAttack(village) && !gates.isDoorOpen(village) && !gates.isHeartOpen(village)) {
                 gates.close(village);
                 alarms.heartClosed(village);
             }
@@ -605,7 +624,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         return obstacle.isEmpty();
     }
 
-    /** Le gardien de village qui se tient sur cette carte à la place de celui-ci : il est du camp du village. */
+    /** Le gardien, ou le cœur, de village qui se tient sur cette carte à la place de celui-ci : il est du camp du village. */
     public int guardOn(int mapId, int monsterId) {
         if (!dominion.territories().isGuard(monsterId)) {
             return monsterId;
@@ -623,10 +642,9 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
     /** La zone d'un joueur, et ce qui s'y trouve ; vide si elle ne se conquiert pas. */
     public Optional<ZoneState> stateOf(CharacterId characterId) {
         return zoneOf(characterId).map(zone -> {
-            boolean village = dominion.territories().village(zone).isPresent();
             Optional<Prism> prism = dominion.prismOf(zone);
-            return new ZoneState(zone, village, dominion.ownerOf(zone), prism, !village
-                    && prism.filter(found -> found.isProtectedAt(clock.instant())).isPresent());
+            return new ZoneState(zone, dominion.territories().village(zone).isPresent(), dominion.ownerOf(zone), prism,
+                    prism.filter(found -> found.isProtectedAt(clock.instant())).isPresent());
         });
     }
 
@@ -637,7 +655,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
 
     /**
      * Donne la zone de ce joueur à un camp, sans combat : son prisme apparaît là où se tient le joueur. Neutre, la zone
-     * n'est plus à personne ; un village, lui, est toujours à une cité.
+     * n'est plus à personne. Un village n'a pas de prisme, et il est toujours à une cité.
      *
      * @return faux si elle ne se conquiert pas, si son prisme est attaqué, ou pour un village neutre
      */
@@ -653,8 +671,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
             if (!side.isCity()) {
                 return false;
             }
-            capture(village.get(), current.orElseThrow(), side);
-            show(dominion.prismOf(zone.get()).orElseThrow());
+            capture(village.get(), side);
             return true;
         }
         current.ifPresent(prism -> {
@@ -692,9 +709,7 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
 
     @Override
     public int honourOf(PrismId id, FightTeam winner) {
-        boolean village = dominion.find(id)
-                .filter(prism -> dominion.territories().village(prism.subAreaId()).isPresent()).isPresent();
-        return winner == FightTeam.CHALLENGERS || village ? VICTORY_HONOUR : DEFENCE_HONOUR;
+        return winner == FightTeam.CHALLENGERS ? VICTORY_HONOUR : DEFENCE_HONOUR;
     }
 
     @Override
@@ -743,13 +758,13 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
 
     @Override
     public void battleEnded(PrismId id, boolean survived) {
-        Alignment conqueror = assailants.remove(id);
+        boolean attacked = assailants.remove(id) != null;
         Optional<Prism> found = dominion.find(id);
         if (found.isEmpty()) {
             return;
         }
         Prism prism = found.get();
-        if (survived || conqueror == null) {
+        if (survived || !attacked) {
             Prism stronger = prism.gainingHonour(PRISM_HONOUR);
             dominion.update(stronger);
             alert(id, Fate.SURVIVED);
@@ -760,18 +775,12 @@ public final class ConquestService implements ConquestUseCase, PrismWatch, Conqu
         }
         alert(id, Fate.DIED);
         defences.dismiss(id);
-        Optional<Village> village = dominion.territories().village(prism.subAreaId());
-        if (village.isPresent()) {
-            capture(village.get(), prism, conqueror);
-            show(dominion.prismOf(prism.subAreaId()).orElseThrow());
-        } else {
-            dominion.remove(prism);
-            announceOwner(prism.subAreaId(), Alignment.NEUTRAL, true);
-        }
+        dominion.remove(prism);
+        announceOwner(prism.subAreaId(), Alignment.NEUTRAL, true);
     }
 
-    private void capture(Village village, Prism prism, Alignment side) {
-        dominion.update(prism.takenBy(side, clock.instant()));
+    private void capture(Village village, Alignment side) {
+        dominion.capture(village, side);
         gates.close(village);
         announceOwner(village.subAreaId(), side, false);
         villageListener.accept(village);

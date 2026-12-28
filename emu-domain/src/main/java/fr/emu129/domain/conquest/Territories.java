@@ -1,6 +1,7 @@
 package fr.emu129.domain.conquest;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,6 +26,7 @@ public final class Territories {
     private final Map<Integer, Integer> areas;
     private final Map<Integer, Set<Integer>> neighbours;
     private final Map<Integer, Village> villages;
+    /** Gardiens et cœurs de village de Bonta, et leur double de Brâkmar. */
     private final Map<Integer, Integer> guards;
 
     /**
@@ -38,7 +40,9 @@ public final class Territories {
         this.neighbours = Map.copyOf(neighbours);
         this.villages = villages.stream().collect(Collectors.toUnmodifiableMap(
                 Village::subAreaId, village -> village));
-        this.guards = Map.copyOf(guards);
+        Map<Integer, Integer> doubles = new HashMap<>(guards);
+        villages.forEach(village -> doubles.put(village.heart().bontaMonsterId(), village.heart().brakmarMonsterId()));
+        this.guards = Map.copyOf(doubles);
     }
 
     /** Toutes les zones à conquérir, villages compris, dans un ordre stable. */
@@ -93,6 +97,7 @@ public final class Territories {
                 || territoryOf(subArea).isPresent()).sorted().toList();
     }
 
+    /** Un gardien de village, ou son cœur. */
     public boolean isGuard(int monsterId) {
         return guards.containsKey(monsterId) || guards.containsValue(monsterId);
     }

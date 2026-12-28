@@ -385,7 +385,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   village qu'il possède. Un prisme est protégé une heure, puis l'autre camp peut l'attaquer depuis une zone voisine ; son
   camp a 45 secondes pour venir le défendre par la fenêtre Conquête, sept combattants et des réservistes qui prennent la place
   des absents. Vaincu, il disparaît et la zone redevient neutre ; un village, lui, passe au vainqueur avec ses gardiens. Vaincre
-  un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du prisme cinq minutes. Ailes déployées, les
+  un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du prisme cinq minutes ; les deux camps en sont
+  prévenus, et ceux de la cité vaincue qui sont encore au village finissent devant sa porte (`VillageAlarms`). Ailes déployées, les
   zones de son camp donnent un bonus d'expérience, de butin et de récolte selon le grade, celles de l'ennemi un malus. Les
   prismes de son camp mènent les uns aux autres contre des kamas.
 - **Potions des ordres** (V128) : camouflage total (jusqu'au premier combat) ou immobile (jusqu'au premier pas), allure de

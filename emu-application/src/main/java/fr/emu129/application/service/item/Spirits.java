@@ -60,6 +60,11 @@ final class Spirits {
         };
     }
 
+    /** On ne ressuscite pas un fantôme de la cité ennemie. */
+    boolean isEnemyRevival(OnlinePlayer user, OnlinePlayer target, UseAction action) {
+        return action instanceof UseAction.Revive && isGhost(target) && areEnemies(user, target);
+    }
+
     void apply(OnlinePlayer player, UseAction.SpiritAction action) {
         CharacterId id = player.character().id();
         switch (action) {

@@ -24,6 +24,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.SharedCraftPositions;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Kamas;
@@ -57,6 +58,7 @@ public final class JointCraftService implements JointCraftUseCase {
     private final FightScheduler scheduler;
     private final JointCraftRoom room;
     /** Artisans en mode public ; ils en sortent en quittant le jeu. */
+    private SharedCraftPositions positions = new SharedCraftPositions();
     private final Set<CharacterId> publicCrafters = ConcurrentHashMap.newKeySet();
     /** Artisans dont les clients de la carte affichent les services : il faudra les leur retirer. */
     private final Set<CharacterId> offering = ConcurrentHashMap.newKeySet();
@@ -74,6 +76,12 @@ public final class JointCraftService implements JointCraftUseCase {
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.room = new JointCraftRoom(exchanges, presence, inventories);
         inventories.onWeaponChanged(this::refresh);
+    }
+
+    /** @param shared les artisans dont une rune de métier donne la position hors de leur atelier */
+    public void sharePositionsWith(SharedCraftPositions shared) {
+        this.positions = Objects.requireNonNull(shared, "shared");
+        shared.onShared(this::refresh);
     }
 
     // ------------------------------------------------------------------ se faire connaître
@@ -122,6 +130,7 @@ public final class JointCraftService implements JointCraftUseCase {
         if (player.isEmpty()) {
             publicCrafters.remove(characterId);
             offering.remove(characterId);
+            positions.forget(characterId);
             return;
         }
         List<Integer> skills = skillsWithinReach(player.get());
@@ -178,7 +187,8 @@ public final class JointCraftService implements JointCraftUseCase {
         CharacterId crafterId = crafter.character().id();
         boolean inWorkshop = !skills.isEmpty() && jobs.currentJob(crafterId).equals(OptionalInt.of(jobId));
         return craftJobsOf(crafterId).filter(job -> job.jobId() == jobId).findFirst().map(job ->
-                new JointCraftEvent.CrafterListed(crafter.toActor(), job, crafter.mapId(), inWorkshop));
+                new JointCraftEvent.CrafterListed(crafter.toActor(), job, inWorkshop || positions.isShared(crafterId, jobId)
+                        ? OptionalInt.of(crafter.mapId()) : OptionalInt.empty(), inWorkshop));
     }
 
     /** Ses métiers qui ont un atelier ; ceux qui ne font que récolter ne vont pas dans la liste. */

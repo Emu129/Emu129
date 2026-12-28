@@ -8,7 +8,6 @@ import java.util.function.BiConsumer;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.out.MapRepository;
-import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.world.MapPopulation;
@@ -38,7 +37,9 @@ public final class DescribeMapService implements DescribeMapUseCase {
                 listeners.forEach(listener -> listener.accept(characterId, player.mapId())));
         return presence.find(characterId)
                 .map(player -> new MapContents(
-                        presence.playersOn(player.mapId()).stream().map(OnlinePlayer::toActor).toList(),
+                        presence.playersOn(player.mapId()).stream().map(actor ->
+                                actor.character().id().equals(characterId) ? actor.seenByHimself() : actor.toActor())
+                                .toList(),
                         maps.findById(player.mapId()).map(populations::of).orElse(MapPopulation.EMPTY)))
                 .orElse(MapContents.NOTHING);
     }

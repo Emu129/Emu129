@@ -180,8 +180,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   ingrédients, dans les cases de l'artisan. Le client reçoit l'objet et paie en objets ou en kamas, dans tous les cas
   ou seulement en cas de réussite. Le client choisit
   combien d'objets il commande, chacun avec son paiement ; l'artisan signe en cochant une case, avec une de ses runes.
-  Le livre posé dans chaque atelier liste les artisans en mode public, avec leur niveau,
-  leur position et leurs conditions (payant, gratuit en cas d'échec, sans ressources, nombre minimal d'ingrédients).
+  Le livre posé dans chaque atelier liste les artisans en mode public, avec leur niveau et leurs conditions (payant,
+  gratuit en cas d'échec, sans ressources, nombre minimal d'ingrédients). Leur position n'y est que s'ils sont dans un atelier,
+  ou s'ils ont activé la rune de leur métier (V129), qui la donne partout jusqu'à la déconnexion.
 - Forgemagie à deux : le client confie un sac d'objets et de runes au forgemage, fixe son paiement et valide. L'artisan
   pose alors un objet et des runes de ce sac sur l'établi, les fusionne une fois ou à la suite, et peut signer avec ses
   runes. Tout reste au client, qui peut rouvrir son sac à tout moment ; le paiement est dû une seule fois, à la première
@@ -382,6 +383,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du prisme cinq minutes. Ailes déployées, les
   zones de son camp donnent un bonus d'expérience, de butin et de récolte selon le grade, celles de l'ennemi un malus. Les
   prismes de son camp mènent les uns aux autres contre des kamas.
+- **Potions des ordres** (V128) : camouflage total (jusqu'au premier combat) ou immobile (jusqu'au premier pas), allure de
+  poubelle, tonneau, tombe, rocher, tabouret, souche ou plante, remouflage qui révèle toute la carte. Les potions d'agression
+  font attaquer d'office l'ennemi qui passe à 2 à 6 cases selon leur rang (portée déduite, dans `item_use_actions`). Toutes
+  les transformations, sauf `MORPH`, cessent au premier combat. Les dessins 9900 à 9907 sont dans notre client.
 - **Traques** : la fenêtre d'alignement (« Lancer une traque ») ou un membre de la famille Sacre (Thomas à Bonta, Emma à
   Brâkmar) donne à un citoyen de niveau 50, ailes déployées, une cible de l'autre cité en jeu, ailes déployées, à vingt
   niveaux au plus. La cible trouvée est réservée une minute (« accepter » dans le tchat) ; sans cible, la recherche continue. Dix

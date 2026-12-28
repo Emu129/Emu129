@@ -501,7 +501,7 @@ class Importer:
             strength, wisdom, intelligence, chance, agility = (stats[grade - 1] if stats else
                                                                map(int, from_starloco('stats').split(',')))
             grades.append({'level': ours['l'], 'resistances': ours['r'], 'spells': spells, 'values': (
-                life, action, movement, initiative, settings.get('experience', [0] * 5)[grade - 1],
+                life, action, max(0, movement), initiative, settings.get('experience', [0] * 5)[grade - 1],
                 strength, wisdom, intelligence, chance, agility)})
         return {'entry': entry, 'settings': settings, 'grades': grades}
 

@@ -38,7 +38,7 @@ class ChristmasJourneyTest extends QuestPlaythroughTest {
                 player.client().send("DV");
                 assertThat(carried(player, ORDER)).isOne();
                 int quest = database("test.db").queryForObject("SELECT quest_id FROM character_quests "
-                        + "WHERE character_id = ? AND finished = 0", Integer.class, player.id());
+                        + "WHERE character_id = ? AND finished = FALSE", Integer.class, player.id());
                 int thief = world.queryForObject("SELECT o.monster_id FROM quest_objectives o JOIN quest_steps s "
                         + "ON s.id = o.step_id WHERE s.quest_id = ? AND o.monster_id IS NOT NULL", Integer.class, quest);
 

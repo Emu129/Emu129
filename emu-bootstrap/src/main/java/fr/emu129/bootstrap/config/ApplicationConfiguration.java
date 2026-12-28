@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.stream.Collectors;
 
 import org.springframework.context.annotation.Bean;
@@ -671,8 +672,9 @@ class ApplicationConfiguration {
     }
 
     @Bean
-    Wearers wearers(CharacterQuestRepository quests, Jobs jobs, MarriageRepository marriages) {
-        return new Wearers(quests, Optional.of(jobs), Optional.of(marriages));
+    Wearers wearers(CharacterQuestRepository quests, Jobs jobs, MarriageRepository marriages, MapRepository maps) {
+        return new Wearers(quests, Optional.of(jobs), Optional.of(marriages), mapId -> maps.findById(mapId)
+                .map(map -> OptionalInt.of(map.coordinates().subAreaId())).orElse(OptionalInt.empty()));
     }
 
     @Bean

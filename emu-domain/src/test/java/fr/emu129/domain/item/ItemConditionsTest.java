@@ -175,6 +175,17 @@ class ItemConditionsTest {
         assertThat(ItemConditions.parse("(PX=3)|(PX=4)").isMetBy(marriedStaff)).isTrue();
     }
 
+    @Test
+    void someItemsWorkInAFewPlacesOnly() {
+        CivilStatus lost = CivilStatus.NONE;
+        CivilStatus inTheForest = new CivilStatus(Map.of(), OptionalInt.empty(), false, false, OptionalInt.of(22));
+        ItemConditions acorn = ItemConditions.parse("Sc=2&(PB=4|PB=22|PB=33)");
+
+        assertThat(acorn.unknownCriteria()).isEmpty();
+        assertThat(acorn.isMetBy(citizen(inTheForest))).isTrue();
+        assertThat(acorn.isMetBy(citizen(lost))).isFalse();
+    }
+
     private static ConditionSubject citizen(CivilStatus status) {
         Stats none = Stats.of(Map.of());
         return new ConditionSubject(60, CRA, 1, 0, "Silaisie", none, none, Set.of(), Set.of(), Set.of(),

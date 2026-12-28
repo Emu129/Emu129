@@ -1,22 +1,31 @@
 package fr.emu129.domain.item;
 
 import java.util.Map;
+import java.util.Objects;
 import java.util.OptionalInt;
 
 /**
- * Ce qu'un personnage est dans la vie du monde, que regardent certaines conditions d'objets.
+ * Ce qu'un personnage est, et où il est, dans la vie du monde, que regardent certaines conditions d'objets.
  *
  * @param jobLevels    niveau de chacun de ses métiers (PJ)
  * @param currentJobId métier dont il porte l'outil (Pj)
  * @param married      marié à un autre personnage (PR)
  * @param staff        maître du jeu (PX)
+ * @param subAreaId    sous-zone où il se trouve (PB)
  */
-public record CivilStatus(Map<Integer, Integer> jobLevels, OptionalInt currentJobId, boolean married, boolean staff) {
+public record CivilStatus(Map<Integer, Integer> jobLevels, OptionalInt currentJobId, boolean married, boolean staff,
+                          OptionalInt subAreaId) {
 
     /** Un joueur sans métier ni conjoint. */
     public static final CivilStatus NONE = new CivilStatus(Map.of(), OptionalInt.empty(), false, false);
 
+    /** On ne sait pas où il est. */
+    public CivilStatus(Map<Integer, Integer> jobLevels, OptionalInt currentJobId, boolean married, boolean staff) {
+        this(jobLevels, currentJobId, married, staff, OptionalInt.empty());
+    }
+
     public CivilStatus {
+        Objects.requireNonNull(subAreaId, "subAreaId");
         jobLevels = Map.copyOf(jobLevels);
         if (currentJobId.isPresent() && !jobLevels.containsKey(currentJobId.getAsInt())) {
             throw new IllegalArgumentException("The current job is not learned: " + currentJobId.getAsInt());

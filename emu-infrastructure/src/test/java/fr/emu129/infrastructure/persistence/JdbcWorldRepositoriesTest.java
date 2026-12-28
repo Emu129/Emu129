@@ -274,7 +274,25 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findSet(-1)).isEmpty();
         assertThat(templates.findSetsContaining(2411)).extracting(ItemSet::id).containsExactly(1);
         assertThat(templates.findSetsContaining(-1)).isEmpty();
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_sets", Integer.class)).isEqualTo(140);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_sets", Integer.class)).isEqualTo(151);
+    }
+
+    @Test
+    void everyItemOfTheClientIsInTheWorld() {
+        JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);
+
+        assertThat(templates.findById(10622)).hasValueSatisfying(sword -> {
+            assertThat(sword.name()).isEqualTo("Epée de Grüt");
+            assertThat(sword.superType()).isEqualTo(ItemSuperType.WEAPON);
+            assertThat(sword.effects()).isNotEmpty();
+        });
+        assertThat(jdbc.queryForList("""
+                SELECT s.name FROM item_sets s WHERE NOT EXISTS (SELECT 1 FROM item_set_items i WHERE i.set_id = s.id)
+                """, String.class)).isEmpty();
+        assertThat(jdbc.queryForList("""
+                SELECT i.name FROM recipe_ingredients r JOIN item_templates i ON i.id = r.item_template_id
+                WHERE NOT EXISTS (SELECT 1 FROM item_templates g WHERE g.id = r.ingredient_template_id)
+                """, String.class)).isEmpty();
     }
 
     @Test
@@ -775,7 +793,7 @@ class JdbcWorldRepositoriesTest {
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(66);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(65);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),

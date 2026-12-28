@@ -44,7 +44,8 @@ abstract class QuestPlaythroughTest extends EndToEndTest {
      */
     protected String greet(TestPlayer player, int map, int npc) throws Exception {
         player.client().send("DV");
-        int cell = world.queryForObject("SELECT cell_id FROM npc_placements WHERE map_id = ? AND template_id = ?",
+        int cell = world.queryForObject("SELECT MIN(cell_id) FROM npc_placements "
+                + "WHERE map_id = ? AND template_id = ?",
                 Integer.class, map, npc);
         String actorId = actorOf(npc, goTo(player, map, cell));
         player.client().send("DC" + actorId);
@@ -131,7 +132,8 @@ abstract class QuestPlaythroughTest extends EndToEndTest {
 
     /** Donne au joueur tout ce que les PNJ de cette quête demandent, sauf ces objets que la quête procure elle-même. */
     protected void supply(TestPlayer player, int quest, Integer... givenByTheQuest) throws Exception {
-        List<Map<String, Object>> items = world.queryForList("SELECT o.item_template_id AS item, o.quantity AS quantity "
+        List<Map<String, Object>> items = world.queryForList("SELECT o.item_template_id AS item, "
+                + "MAX(o.quantity) AS quantity "
                 + "FROM quest_objectives o JOIN quest_steps s ON s.id = o.step_id "
                 + "WHERE s.quest_id = ? AND o.type IN (2, 3) GROUP BY o.item_template_id", quest);
         for (Map<String, Object> item : items) {

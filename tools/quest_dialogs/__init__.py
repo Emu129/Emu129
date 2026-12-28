@@ -78,7 +78,7 @@ ALTER TABLE dialog_answer_costs ADD COLUMN own_currency INTEGER NOT NULL DEFAULT
 """),
     'souls': (('souls',), "Capture d'âmes, quêtes d'Otomaï et retour au temple (EMU129-195)", """\
 -- 0 : son âme ne se laisse pas capturer.
-ALTER TABLE monsters ADD COLUMN capturable BOOLEAN NOT NULL DEFAULT 1;
+ALTER TABLE monsters ADD COLUMN capturable BOOLEAN NOT NULL DEFAULT TRUE;
 -- Réponses par lesquelles on donne à un PNJ les pierres d'âme que ses quêtes demandent.
 CREATE TABLE dialog_answer_soul_deliveries (
     answer_id       INTEGER NOT NULL PRIMARY KEY REFERENCES dialog_answers (id),

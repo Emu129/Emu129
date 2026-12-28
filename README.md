@@ -851,6 +851,11 @@ afficher dessins, noms et textes ; les noms et textes sont recopiés dans la bas
 ./mvnw -pl emu-bootstrap -am package   # produit emu-bootstrap/target/emu129.jar
 ```
 
+Les tests de bout en bout se jouent aussi sur PostgreSQL (la CI le fait) : créer deux bases vides `emu129` et
+`emu129_world`, puis lancer `./mvnw verify -Dgroups=e2e` avec `EMU_TEST_POSTGRESQL_URL=jdbc:postgresql://localhost:5432`
+et `SPRING_PROFILES_ACTIVE=postgres`. Une migration doit passer sur les deux : une colonne `BOOLEAN` reçoit `TRUE` ou
+`FALSE`, jamais 1 ou 0.
+
 Tests de bout en bout seuls (serveur assemblé, faux client 1.29) : `./mvnw verify -Dgroups=e2e` ; sans eux :
 `./mvnw verify -DexcludedGroups=e2e`. La CI lance les deux à chaque PR, dans deux jobs (`verify` et `e2e`).
 

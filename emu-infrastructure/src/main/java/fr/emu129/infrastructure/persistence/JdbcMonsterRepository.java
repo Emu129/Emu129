@@ -73,7 +73,7 @@ public final class JdbcMonsterRepository implements MonsterRepository {
 
     @Override
     public Set<Integer> findUncapturable(Collection<Integer> ids) {
-        return ids.isEmpty() ? Set.of() : Set.copyOf(jdbc.queryForList("SELECT id FROM monsters WHERE capturable = 0 "
+        return ids.isEmpty() ? Set.of() : Set.copyOf(jdbc.queryForList("SELECT id FROM monsters WHERE capturable = FALSE "
                 + "AND id IN (" + SqlLists.placeholders(ids) + ")", Integer.class, ids.toArray()));
     }
 

@@ -31,6 +31,10 @@ final class FakeGameServerLink implements GameServerLink {
         online = false;
     }
 
+    void goOnline() {
+        online = true;
+    }
+
     void listenOn(int newPort) {
         port = newPort;
     }

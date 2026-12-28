@@ -131,7 +131,7 @@ public final class LoginSession implements ConnectionSession {
         LOGGER.info("Account {} logged in from {}", account.username().value(), sink.remoteAddress());
         sink.send(new LoginResponse.Nickname(account.nickname()));
         sink.send(new LoginResponse.Community(COMMUNITY_FRENCH));
-        sink.send(ServerListing.of(gameServers));
+        connections.showServers(ServerListing.of(gameServers), sink);
         sink.send(new LoginResponse.AdminRights(account.isGameMaster()));
         sink.send(new LoginResponse.SecretQuestion(account.secretChallenge().question()));
     }

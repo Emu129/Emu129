@@ -40,6 +40,8 @@ final class SessionPlayerConnection implements PlayerConnection {
     private static final String AUCTION_SOLD_MESSAGE_ID = "065";
     /** « Tu as obtenu %1 × %2 » (quantité~modèle). */
     static final String ITEMS_RECEIVED = "021";
+    /** « Votre arme vient de se dématérialiser entre votre mains. » */
+    static final String WEAPON_VANISHED = "160";
     /** « Tu as gagné %1 kamas ». */
     static final String KAMAS_RECEIVED = "045";
     /** « Tu as perdu %1 '%2'. » */
@@ -285,6 +287,8 @@ final class SessionPlayerConnection implements PlayerConnection {
                     sink.send(new InGameResponse.BarterOpened(opened.npcActorId()));
             case GameNotification.BarterReadinessChanged changed ->
                     sink.send(new InGameResponse.TradeReadinessChanged(changed.npcActorId(), changed.ready()));
+            case GameNotification.WeaponVanished vanished ->
+                    sink.send(new ChatResponse.InfoMessage(WEAPON_VANISHED, ""));
             case GameNotification.KennelOpened opened ->
                     sink.send(new InGameResponse.PetTableOpened(opened.npcActorId()));
             case GameNotification.PetResurrectionOpened opened ->

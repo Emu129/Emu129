@@ -35,6 +35,8 @@ public final class InMemoryJobCatalog implements JobCatalog {
     /** Reforger une dague (forgemage de dagues), et son outil. */
     public static final int REFORGE_DAGGER = 1;
     public static final int DAGGER_TYPE = 5;
+    /** Réparer une dague. */
+    public static final int REPAIR_DAGGER = 142;
     public static final int SMITHMAGUS_HAMMER = 1520;
     /** Rune Fo (+1 force, poids 1) et potion d'étincelle (dégâts feu, niveau 1). */
     public static final ForgeRune FO = new ForgeRune(1519, 118, 1, 1);
@@ -58,6 +60,7 @@ public final class InMemoryJobCatalog implements JobCatalog {
                 new JobSkill(CUT_ASH, LUMBERJACK, JobSkill.Kind.HARVEST, 1, 1, 2, true, 10),
                 new JobSkill(CUT_CHESTNUT, LUMBERJACK, JobSkill.Kind.HARVEST, 10, 1, 2, true, 15),
                 JobSkill.craft(SAW, LUMBERJACK))));
+        skills.put(DAGGER_SMITH, new ArrayList<>(List.of(JobSkill.craft(REPAIR_DAGGER, DAGGER_SMITH))));
         skills.put(DAGGER_SMITHMAGUS, new ArrayList<>(List.of(JobSkill.craft(REFORGE_DAGGER, DAGGER_SMITHMAGUS))));
     }
 
@@ -136,6 +139,7 @@ public final class InMemoryJobCatalog implements JobCatalog {
     @Override
     public boolean isTool(int jobId, int itemTemplateId) {
         return jobId == LUMBERJACK && itemTemplateId == LUMBERJACK_AXE
+                || jobId == DAGGER_SMITH && itemTemplateId == SMITHMAGUS_HAMMER
                 || jobId == DAGGER_SMITHMAGUS && itemTemplateId == SMITHMAGUS_HAMMER;
     }
 }

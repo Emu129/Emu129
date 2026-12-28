@@ -27,7 +27,7 @@ public final class Energies {
         return find(id).map(PlayerCharacter::energy).orElse(Energy.FULL);
     }
 
-    Optional<PlayerCharacter> find(CharacterId id) {
+    public Optional<PlayerCharacter> find(CharacterId id) {
         return presence.find(id).map(OnlinePlayer::character).or(() -> characters.findById(id));
     }
 

@@ -84,6 +84,13 @@ public final class Dominion {
                 .orElseGet(() -> prismOver(subAreaId).map(Prism::alignment).orElse(Alignment.NEUTRAL));
     }
 
+    /** Cette sous-zone est une place forte de cette cité : la cité elle-même, ou un village qu'elle tient. */
+    public boolean isStrongholdOf(Alignment city, int subAreaId) {
+        Territories known = territories();
+        boolean village = known.territoryOf(subAreaId).flatMap(known::village).isPresent();
+        return (village || known.cityOf(subAreaId).isPresent()) && ownerOf(subAreaId) == city;
+    }
+
     /** Toutes les sous-zones qui ont un camp. */
     Map<Integer, Alignment> owners() {
         Map<Integer, Alignment> owners = new TreeMap<>();

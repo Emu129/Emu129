@@ -28,6 +28,8 @@ import fr.emu129.domain.conquest.Prism;
 import fr.emu129.domain.conquest.Territories;
 import fr.emu129.domain.conquest.Village;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.prison.PenalCode;
+import fr.emu129.domain.prison.Prison;
 import fr.emu129.domain.world.MapLayout;
 
 /** Les territoires du monde livré, et les prismes d'une vraie sauvegarde SQLite. */
@@ -64,6 +66,25 @@ class JdbcConquestRepositoriesTest {
         assertThat(territories.all()).hasSize(VILLAGES * Territories.PER_VILLAGE);
     }
 
+    private static JdbcMapRepository maps() {
+        return new JdbcMapRepository(world, new TransactionTemplate(
+                new DataSourceTransactionManager(world.getDataSource())));
+    }
+
+    @Test
+    void eachCityHasItsPrisonAndOnlyTheHighestGradesAreHopeless() {
+        PenalCode code = new JdbcPrisonRepository(world).load();
+        assertThat(code.prisons()).extracting(Prison::city)
+                .containsExactlyInAnyOrder(Alignment.BONTA, Alignment.BRAKMAR);
+        assertThat(code.sentences().keySet()).containsExactlyInAnyOrder(1, 2, 3, 4, 5, 6, 7, 8);
+        code.prisons().forEach(prison -> {
+            assertThat(MapLayout.of(maps().findById(prison.cell().mapId()).orElseThrow())
+                    .isWalkable(prison.cell().cellId())).as("cell of " + prison.city()).isTrue();
+            assertThat(world.queryForObject("SELECT COUNT(*) FROM npc_placements WHERE map_id = ? AND template_id = ?",
+                    Integer.class, prison.cell().mapId(), prison.guardNpcId())).as("guard").isEqualTo(1);
+        });
+    }
+
     /** On ne pose un prisme qu'à côté d'une zone de son camp : de proche en proche, tout doit pouvoir se prendre. */
     @ParameterizedTest
     @ValueSource(ints = {BONTA_AREA, BRAKMAR_AREA})
@@ -85,8 +106,7 @@ class JdbcConquestRepositoriesTest {
 
     @Test
     void villagesAreWhereOneCanStand() {
-        JdbcMapRepository maps = new JdbcMapRepository(world, new TransactionTemplate(
-                new DataSourceTransactionManager(world.getDataSource())));
+        JdbcMapRepository maps = maps();
         for (Village village : territories.villages()) {
             for (MapPosition place : List.of(village.prism(), village.arrival())) {
                 assertThat(MapLayout.of(maps.findById(place.mapId()).orElseThrow()).isWalkable(place.cellId()))

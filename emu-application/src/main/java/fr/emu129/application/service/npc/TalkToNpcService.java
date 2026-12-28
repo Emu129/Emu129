@@ -29,6 +29,7 @@ import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.prison.Prisons;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.social.MarriageService;
@@ -86,6 +87,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private volatile Optional<SpellForgetting> forgetting = Optional.empty();
     private volatile Optional<MarriageService> marriages = Optional.empty();
     private volatile Optional<Minigames> minigames = Optional.empty();
+    private volatile Optional<Prisons> prisons = Optional.empty();
     private final Map<CharacterId, Conversation> conversations = new ConcurrentHashMap<>();
 
     public TalkToNpcService(PresenceRegistry presence, MapRepository maps, MapPopulations populations,
@@ -196,6 +198,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         this.hour = Objects.requireNonNull(currentHour, "currentHour");
     }
 
+    /** @param known les prisons, dont les gardiens parlent autrement à ceux qu'ils retiennent */
+    public void guardPrisonsWith(Prisons known) {
+        this.prisons = Optional.of(known);
+    }
+
     @Override
     public DialogStep startDialog(CharacterId characterId, int npcActorId) {
         conversations.remove(characterId);
@@ -209,8 +216,12 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         }
         int templateId = npc.get().template().id();
         int mapId = player.get().mapId();
-        OptionalInt greeting = quests.map(known -> known.greetingFor(characterId, templateId, mapId))
+        OptionalInt greeting = prisons.map(known -> known.greetingFor(player.get(), templateId))
                 .orElse(OptionalInt.empty());
+        if (greeting.isEmpty()) {
+            greeting = quests.map(known -> known.greetingFor(characterId, templateId, mapId))
+                    .orElse(OptionalInt.empty());
+        }
         if (greeting.isEmpty()) {
             greeting = npcs.findGreetingOn(mapId, templateId);
         }
@@ -264,6 +275,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             return new DialogStep.Ended();
         }
         List<AnswerAction> actions = actionsOf(answer.get(), player.get(), conversation.npcActorId());
+        if (actions.contains(new AnswerAction.LeavePrison(true))
+                && !prisons.map(known -> known.canPayBail(characterId)).orElse(false)) {
+            conversations.remove(characterId);
+            return new DialogStep.Ended();
+        }
         Optional<AnswerAction.Pay> unpaid = actions.stream()
                 .filter(AnswerAction.Pay.class::isInstance).map(AnswerAction.Pay.class::cast)
                 .filter(cost -> !passages.map(known -> known.canPay(characterId, cost)).orElse(false))
@@ -291,6 +307,10 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                 case AnswerAction.Teleport destination -> {
                     conversations.remove(characterId);
                     return teleport(characterId, destination.destination());
+                }
+                case AnswerAction.LeavePrison release -> {
+                    conversations.remove(characterId);
+                    return leavePrison(characterId, release.bail());
                 }
                 case AnswerAction.OpenBank bank -> {
                     conversations.remove(characterId);
@@ -368,6 +388,12 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
             }
         }
         return teleport(characterId, passage.destination());
+    }
+
+    private DialogStep leavePrison(CharacterId characterId, boolean bail) {
+        return prisons.filter(known -> known.tryRelease(characterId, bail))
+                .map(known -> teleport(characterId, known.releasePositionOf(characterId)))
+                .orElseGet(DialogStep.Ended::new);
     }
 
     private DialogStep teleport(CharacterId characterId, MapPosition destination) {

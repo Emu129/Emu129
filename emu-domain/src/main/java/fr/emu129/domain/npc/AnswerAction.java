@@ -195,6 +195,14 @@ public sealed interface AnswerAction {
     record Divorce() implements Gift {
     }
 
+    /**
+     * Le prisonnier demande sa sortie au gardien, qui le renvoie à son point de sauvegarde ; le dialogue se ferme.
+     *
+     * @param bail il paie sa caution, sans attendre la fin de sa peine
+     */
+    record LeavePrison(boolean bail) implements AnswerAction {
+    }
+
     /** Le joueur rejoint ce camp, ou redevient neutre ; le dialogue continue avec l'effet suivant. */
     record JoinAlignment(Alignment alignment) implements Gift {
         public JoinAlignment {

@@ -49,9 +49,9 @@ public final class Inventory {
         return items.stream().filter(item -> item.slot().equals(Optional.of(slot))).findFirst();
     }
 
-    /** Bonus apportés par tout ce qui est porté, panoplies comprises. */
+    /** Bonus apportés par tout ce qui est porté, panoplies comprises, et malus des malédictions subies. */
     public Stats equipmentStats() {
-        return statsOf(items.stream().filter(Item::isEquipped).toList());
+        return statsOf(items.stream().filter(item -> item.isEquipped() || item.isCurse()).toList());
     }
 
     /** Bonus de sort des objets de classe portés (effets 281 à 292), par effet et par sort. */
@@ -294,9 +294,10 @@ public final class Inventory {
         return changes;
     }
 
-    /** Les effets posés par un PNJ prennent fin dès le premier combat (la clairvoyance de l'écureuil). */
+    /** Les effets posés par un PNJ, bons ou mauvais, prennent fin dès le premier combat (la clairvoyance, la fatigue). */
     public List<InventoryChange> dropBlessings() {
-        return items.stream().filter(item -> item.template().superType() == ItemSuperType.ROLEPLAY_BUFF)
+        return items.stream()
+                .filter(item -> item.template().superType() == ItemSuperType.ROLEPLAY_BUFF || item.isCurse())
                 .<InventoryChange>map(item -> new InventoryChange.Deleted(item.id())).toList();
     }
 

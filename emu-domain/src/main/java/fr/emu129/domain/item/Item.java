@@ -100,9 +100,14 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
         return effects.stream().anyMatch(effect -> effect.effectId() == FAVORITE_EFFECT);
     }
 
-    /** Dans le sac, et libre d'en sortir : ni porté, ni favori. */
+    /** Malédiction (la fatigue devant un boss) : elle pèse sur son porteur depuis le sac, qui ne peut s'en défaire. */
+    public boolean isCurse() {
+        return template.superType() == ItemSuperType.CURSE;
+    }
+
+    /** Dans le sac, et libre d'en sortir : ni porté, ni favori, ni malédiction. */
     public boolean canLeaveBag() {
-        return !isEquipped() && !isFavorite();
+        return !isEquipped() && !isFavorite() && !isCurse();
     }
 
     /** Les effets de l'objet une fois marqué favori, ou une fois la marque retirée. */

@@ -7,6 +7,8 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.character.Stat;
+
 /** Friandises, bénédictions de PNJ et comptes du sac. */
 class InventoryBoostTest {
 
@@ -14,6 +16,8 @@ class InventoryBoostTest {
             List.of());
     private static final ItemTemplate BLESSING = new ItemTemplate(9000, "Clairvoyance", 90,
             ItemSuperType.ROLEPLAY_BUFF, 1, 0, 0, List.of());
+    private static final ItemTemplate WEARINESS = new ItemTemplate(11552, "Fatigue", 30, ItemSuperType.CURSE, 1, 0, 0,
+            List.of());
     private static final ItemTemplate WHEAT = new ItemTemplate(289, "Blé", 34, ItemSuperType.RESOURCE, 1, 2, 1,
             List.of());
     private static final ItemTemplate SWORD = new ItemTemplate(200, "Épée", 6, ItemSuperType.WEAPON, 1, 10, 1000,
@@ -75,6 +79,17 @@ class InventoryBoostTest {
                 item(3, CANDY, 1, EquipmentSlot.BOOST, fights(3))));
 
         assertThat(inventory.dropBlessings()).containsExactly(new InventoryChange.Deleted(new ItemId(2)));
+    }
+
+    @Test
+    void aCurseWeighsFromTheBagUntilTheNextFight() {
+        Item weariness = item(1, WEARINESS, 2, null, ItemEffect.fixed(157, 200), fights(1));
+        Inventory inventory = new Inventory(List.of(weariness, item(2, SWORD, 1, EquipmentSlot.WEAPON, STRENGTH),
+                item(3, SWORD, 1, null, STRENGTH)));
+
+        assertThat(inventory.equipmentStats().get(Stat.STRENGTH)).isEqualTo(20 - 200);
+        assertThat(weariness.canLeaveBag()).isFalse();
+        assertThat(inventory.dropBlessings()).containsExactly(new InventoryChange.Deleted(new ItemId(1)));
     }
 
     @Test

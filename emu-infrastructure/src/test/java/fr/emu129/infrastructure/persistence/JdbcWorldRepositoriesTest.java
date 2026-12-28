@@ -275,7 +275,7 @@ class JdbcWorldRepositoriesTest {
         assertThat(templates.findSet(-1)).isEmpty();
         assertThat(templates.findSetsContaining(2411)).extracting(ItemSet::id).containsExactly(1);
         assertThat(templates.findSetsContaining(-1)).isEmpty();
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_sets", Integer.class)).isEqualTo(151);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_sets", Integer.class)).isEqualTo(153);
     }
 
     @Test
@@ -844,12 +844,13 @@ class JdbcWorldRepositoriesTest {
 
     @Test
     void mostMonstersMetInTheWorldLeaveSomething() {
-        // Restent sans butin : fantômes, gardes, cibles d'entraînement, protecteurs, les sept cœurs de village…
+        // Restent sans butin : fantômes, gardes, cibles d'entraînement, protecteurs, les sept cœurs de village,
+        // la suite d'Ilyzaelle et Chafer Lamicel…
         assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM monsters
                 WHERE id NOT IN (SELECT monster_id FROM monster_drops WHERE availability = 'PERMANENT')
                 AND (id IN (SELECT monster_id FROM map_monster_candidates)
-                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(72);
+                     OR id IN (SELECT monster_id FROM fixed_monster_group_members))""", Integer.class)).isEqualTo(76);
         // Larve Bleue : sa peau pour tous, sa chair pour les chasseurs.
         assertThat(new JdbcCombatDataRepository(jdbc).findMonsterLoot(31).drops())
                 .contains(new MonsterLoot.Drop(362, 30, 100, 1),

@@ -69,8 +69,8 @@ class AuctionJourneyTest extends EndToEndTest {
 
             assertThat(save.queryForObject("SELECT SUM(quantity) FROM character_items WHERE character_id = ? "
                     + "AND template_id = ?", Integer.class, buyer.id(), BREAD)).isEqualTo(20);
-            assertThat(save.queryForObject("SELECT a.bank_kamas FROM accounts a JOIN characters c "
-                    + "ON c.account_id = a.id WHERE c.id = ?", Long.class, sellerId)).isEqualTo(3000);
+            assertThat(save.queryForObject("SELECT b.kamas FROM bank_kamas b JOIN characters c "
+                    + "ON c.account_id = b.account_id WHERE c.id = ?", Long.class, sellerId)).isEqualTo(3000);
             assertThat(save.queryForObject("SELECT COUNT(*) FROM auction_listings", Integer.class)).isZero();
 
             try (FakeClient back = joinGameServer("boulanger")) {

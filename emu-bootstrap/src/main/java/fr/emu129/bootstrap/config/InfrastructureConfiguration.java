@@ -13,6 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.function.SingletonSupplier;
 
 import fr.emu129.application.port.out.LoginScreenRepository;
+import fr.emu129.bootstrap.config.LoginDatabaseConfiguration.LoginDatabase;
 import fr.emu129.bootstrap.config.WorldDatabaseConfiguration.WorldDatabase;
 import fr.emu129.infrastructure.client.RssLoginNewsFeed;
 import fr.emu129.infrastructure.client.SwfClientMapLibrary;
@@ -108,13 +109,13 @@ class InfrastructureConfiguration {
     }
 
     @Bean
-    JdbcAccountRepository accountRepository(JdbcClient jdbc) {
-        return new JdbcAccountRepository(jdbc);
+    JdbcAccountRepository accountRepository(LoginDatabase login) {
+        return new JdbcAccountRepository(login.jdbc());
     }
 
     @Bean
-    JdbcRememberedLoginStore rememberedLoginStore(JdbcClient jdbc) {
-        return new JdbcRememberedLoginStore(jdbc);
+    JdbcRememberedLoginStore rememberedLoginStore(LoginDatabase login) {
+        return new JdbcRememberedLoginStore(login.jdbc());
     }
 
     @Bean
@@ -184,8 +185,8 @@ class InfrastructureConfiguration {
 
     // Les news viennent du flux du site quand emu.server.news-feed est réglé, sinon de la table login_news.
     @Bean
-    LoginScreenRepository loginScreenRepository(JdbcClient jdbc, EmuProperties properties, Clock clock) {
-        JdbcLoginScreenRepository database = new JdbcLoginScreenRepository(jdbc);
+    LoginScreenRepository loginScreenRepository(LoginDatabase login, EmuProperties properties, Clock clock) {
+        JdbcLoginScreenRepository database = new JdbcLoginScreenRepository(login.jdbc());
         String feed = properties.server().newsFeed();
         return feed.isBlank() ? database : RssLoginNewsFeed.fromUrl(database, URI.create(feed), clock);
     }

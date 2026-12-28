@@ -872,13 +872,25 @@ injectée partout où le câblage a besoin de l'heure.
 Deux bases séparées, SQLite par défaut, PostgreSQL possible (`--spring.profiles.active=postgres`) :
 
 - **Sauvegarde** (`db/save/sqlite` et `db/save/postgresql`) : comptes, personnages et leurs objets. Les deux versions ne
-  diffèrent que par les clés auto-incrémentées.
+  diffèrent que par les clés auto-incrémentées et par la façon de modifier une contrainte.
 - **Monde** (`db/world`, le même SQL pour les deux) : le contenu fixe du jeu. `V1` crée les tables, les
   migrations suivantes les remplissent. Pour ajouter ou corriger du contenu (un PNJ, un dialogue, une
   carte), on écrit une nouvelle migration.
 
+La sauvegarde contient deux familles de tables, qui ne se référencent jamais par une clé étrangère :
+
+- **communes à tous les serveurs de jeu** : `accounts`, `remembered_logins`, `login_news`, `login_banners` ;
+- **propres à un serveur de jeu** : toutes les autres, y compris la banque, les amis et les ennemis. Elles ne
+  connaissent d'un compte que son identifiant (`account_id`).
+
+La première sauvegarde sert aussi de base des comptes. Un autre serveur de jeu garde ses personnages dans sa propre
+sauvegarde (`spring.datasource`) et lit les comptes dans la première (`emu.login.database.url`, `username`,
+`password`) ; ses tables de comptes restent alors vides. Un compte ne se supprime pas, il se bannit : effacer sa ligne à la
+main laisserait ses personnages dans chaque sauvegarde.
+
 Règles du schéma : noms en anglais, une valeur par colonne (une liste devient une table avec une colonne
-`position`), `NULL` plutôt que des valeurs magiques, clés étrangères et `CHECK` partout où c'est possible.
+`position`), `NULL` plutôt que des valeurs magiques, clés étrangères et `CHECK` partout où c'est possible,
+sauf vers `accounts`.
 Les identifiants de cartes, PNJ, monstres et dialogues sont ceux du client 1.29.1, qui s'en sert pour
 afficher dessins, noms et textes ; les noms et textes sont recopiés dans la base pour s'y retrouver.
 

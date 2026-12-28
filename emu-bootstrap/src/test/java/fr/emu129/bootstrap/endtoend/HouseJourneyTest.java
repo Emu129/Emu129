@@ -81,8 +81,9 @@ class HouseJourneyTest extends EndToEndTest {
         }
 
         // Tout ce que le vendeur avait est à la banque, et il apprend la vente en revenant.
-        assertThat(save.queryForObject("SELECT bank_kamas FROM accounts WHERE username = 'proprio'", Long.class))
-                .isEqualTo(5000);
+        assertThat(save.queryForObject("""
+                SELECT b.kamas FROM bank_kamas b JOIN accounts a ON a.id = b.account_id
+                WHERE a.username = 'proprio'""", Long.class)).isEqualTo(5000);
         assertThat(save.queryForObject("""
                 SELECT SUM(i.quantity) FROM bank_items i JOIN accounts a ON a.id = i.account_id
                 WHERE a.username = 'proprio' AND i.template_id = ?""", Integer.class, BREAD)).isEqualTo(3);

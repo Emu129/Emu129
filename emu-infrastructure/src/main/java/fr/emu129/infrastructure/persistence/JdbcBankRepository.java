@@ -25,7 +25,7 @@ public final class JdbcBankRepository implements BankRepository {
 
     @Override
     public Bank load(AccountId owner) {
-        long kamas = jdbc.sql("SELECT bank_kamas FROM accounts WHERE id = ?")
+        long kamas = jdbc.sql("SELECT kamas FROM bank_kamas WHERE account_id = ?")
                 .param(owner.value())
                 .query(Long.class)
                 .optional()
@@ -50,6 +50,10 @@ public final class JdbcBankRepository implements BankRepository {
 
     @Override
     public void updateKamas(AccountId owner, Kamas kamas) {
-        jdbc.sql("UPDATE accounts SET bank_kamas = ? WHERE id = ?").params(kamas.amount(), owner.value()).update();
+        jdbc.sql("""
+                        INSERT INTO bank_kamas (account_id, kamas) VALUES (?, ?)
+                        ON CONFLICT (account_id) DO UPDATE SET kamas = excluded.kamas""")
+                .params(owner.value(), kamas.amount())
+                .update();
     }
 }

@@ -104,11 +104,11 @@ class SeparateLoginServerTest extends EndToEndTest {
 
     @Test
     void aTicketLeadsFromOneApplicationToTheOther() throws Exception {
-        createAccount("voyageur", 0);
-        try (FakeClient game = play("voyageur")) {
-            createCharacter(game, "Voyageur|8|0|-1|-1|-1");
+        createAccount("itinerant", 0);
+        try (FakeClient game = play("itinerant")) {
+            createCharacter(game, "Itinerant|8|0|-1|-1|-1");
         }
-        try (FakeClient login = connect("voyageur")) {
+        try (FakeClient login = connect("itinerant")) {
             login.send("Ax");
             assertThat(readUntilPrefix(login, "AxK")).endsWith("|4007,1");
         }

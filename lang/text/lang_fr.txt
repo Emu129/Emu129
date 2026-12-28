@@ -1868,6 +1868,7 @@ OPTION_CONFIRM_DROPITEM = "Popup de confirmation lorsqu'on pose un objet au sol"
 OPTION_CREATURESMODE = "Limite de passage en mode créatures";
 OPTION_DEFAULTQUALITY = "Qualité Flash";
 OPTION_DISPLAYSTYLE = "Taille d'écran";
+OPTION_ELECTRON_LIMIT_WIDESCREEN_WIDTH = "Limiter la largeur du chat sur un grand écran";
 OPTION_ENABLE_ANTILAG = "Activer les optimisations en arrière-plan";
 OPTION_GRID = "Afficher la grille";
 OPTION_GUILDMESSAGESOUND = "Jouer un son lors des messages de guilde";

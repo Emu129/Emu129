@@ -310,6 +310,9 @@ public final class FightChallenges {
                 }
             }
         }
+        if (byCharacter && finishesDirectly(fight, kinds, events)) {
+            fail(ChallengeType.CLEAN_HANDS, updates);
+        }
         Set<Long> touchedEnemies = new LinkedHashSet<>();
         Set<Long> hurtEnemies = new LinkedHashSet<>();
         for (Event event : events) {
@@ -337,9 +340,6 @@ public final class FightChallenges {
         }
         if (hurtEnemies.isEmpty()) {
             return;
-        }
-        if (byCharacter) {
-            fail(ChallengeType.CLEAN_HANDS, updates);
         }
         for (EffectKind effect : kinds) {
             elementOf(effect).ifPresent(used -> {
@@ -372,6 +372,29 @@ public final class FightChallenges {
                 fail(ChallengeType.EACH_HIS_OWN_MONSTER, updates);
             }
         }
+    }
+
+    /**
+     * Mains propres : ce sort ou ce coup d'arme achève un monstre du groupe par des dégâts directs. Blesser sans
+     * achever est permis, et achever en poussant contre un obstacle aussi : ces dégâts-là n'ont pas d'élément.
+     */
+    private static boolean finishesDirectly(Fight fight, List<EffectKind> kinds, List<Event> events) {
+        boolean pushes = kinds.stream().anyMatch(effect -> effect instanceof EffectKind.Push
+                || effect instanceof EffectKind.PushTowardTarget);
+        Set<Long> pushedLast = new HashSet<>();
+        for (Event event : events) {
+            if (event instanceof Event.LifeChanged changed && changed.delta() < 0) {
+                if (pushes && changed.element().isEmpty()) {
+                    pushedLast.add(changed.fighterId());
+                } else {
+                    pushedLast.remove(changed.fighterId());
+                }
+            } else if (event instanceof Event.Died died && !pushedLast.contains(died.fighterId())
+                    && fight.fighter(died.fighterId()).map(dead -> isEnemy(fight, dead)).orElse(false)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

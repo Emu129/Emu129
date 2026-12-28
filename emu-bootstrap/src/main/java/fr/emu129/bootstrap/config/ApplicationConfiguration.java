@@ -176,6 +176,7 @@ import fr.emu129.application.service.item.WeaponWear;
 import fr.emu129.application.service.item.Wearers;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.ResourceProtectors;
+import fr.emu129.application.service.job.SharedCraftPositions;
 import fr.emu129.application.service.job.Workshops;
 import fr.emu129.application.service.mount.GuildParkService;
 import fr.emu129.application.service.mount.MountService;
@@ -805,13 +806,14 @@ class ApplicationConfiguration {
                             Gifts gifts, SavePoints savePoints, HouseRepository houses,
                             OwnedHouseRepository ownedHouses, TeleportService teleport, MapRepository maps,
                             SoulArena souls, MountService mounts, MarriageService marriages, AfterlifeService afterlife,
-                            KnownEmotes emotes, FightService fights) {
+                            KnownEmotes emotes, FightService fights, SharedCraftPositions craftPositions) {
         Consumables created = new Consumables(presence, lives, energies, progressions, spellbooks, jobs, inventories, gifts,
                 savePoints, new Homes(houses, ownedHouses), teleport, maps, randoms.forUser(Consumables.class));
         created.releaseSoulsWith(souls::release);
         created.changeLooksWith(new Disguises(presence)::change);
         created.camouflageWith(new Disguises(presence));
         created.standGuardWith(fights.sentries());
+        created.shareCraftPositionsWith(craftPositions);
         created.teachEmotesWith(emotes);
         created.callMountsWith(mounts::toggleRide);
         created.divorceWith(marriages::isMarried, marriages::divorce);
@@ -900,8 +902,18 @@ class ApplicationConfiguration {
     @Bean
     JointCraftService jointCraftService(ExchangeService exchanges, PresenceRegistry presence, Inventories inventories,
                                         Jobs jobs, Workshops workshops, MapRepository maps,
-                                        InteractiveObjectRepository objects, FightScheduler scheduler) {
-        return new JointCraftService(exchanges, presence, inventories, jobs, workshops, maps, objects, scheduler);
+                                        InteractiveObjectRepository objects, FightScheduler scheduler,
+                                        SharedCraftPositions craftPositions) {
+        JointCraftService created = new JointCraftService(exchanges, presence, inventories, jobs, workshops, maps, objects,
+                scheduler);
+        created.sharePositionsWith(craftPositions);
+        return created;
+    }
+
+    /** Partagées entre les runes de métier et la liste des artisans. */
+    @Bean
+    SharedCraftPositions sharedCraftPositions() {
+        return new SharedCraftPositions();
     }
 
     @Bean

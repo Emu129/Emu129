@@ -28,6 +28,7 @@ import fr.emu129.application.service.fight.Sentries;
 import fr.emu129.application.service.house.Homes;
 import fr.emu129.application.service.hunt.HuntScrolls;
 import fr.emu129.application.service.job.Jobs;
+import fr.emu129.application.service.job.SharedCraftPositions;
 import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.world.Disguises;
 import fr.emu129.domain.character.CharacterId;
@@ -72,6 +73,7 @@ public final class Consumables {
     private Optional<KnownEmotes> emotes = Optional.empty();
     private Optional<Disguises> disguises = Optional.empty();
     private Optional<Sentries> sentries = Optional.empty();
+    private Optional<SharedCraftPositions> craftPositions = Optional.empty();
 
     public Consumables(PresenceRegistry presence, Lives lives, Energies energies, Progressions progressions,
                        Spellbooks spellbooks, Jobs jobs, Inventories inventories, Gifts gifts,
@@ -111,6 +113,11 @@ public final class Consumables {
     /** @param posted les joueurs qui attaquent d'eux-mêmes l'ennemi qui s'approche */
     public void standGuardWith(Sentries posted) {
         this.sentries = Optional.of(posted);
+    }
+
+    /** @param shared les artisans dont une rune donne la position */
+    public void shareCraftPositionsWith(SharedCraftPositions shared) {
+        this.craftPositions = Optional.of(shared);
     }
 
     /** @param known les attitudes, que des parchemins apprennent */
@@ -265,6 +272,9 @@ public final class Consumables {
                     && !disguises.get().camouflagedOn(player.mapId()).isEmpty());
             case UseAction.StandGuard guard -> usefulIf(sentries.isPresent()
                     && sentries.get().distanceOf(character.id()) < guard.distance());
+            case UseAction.ShareCraftPosition rune -> usefulIf(craftPositions.isPresent()
+                    && jobs.of(character.id()).find(rune.jobId()).isPresent()
+                    && !craftPositions.get().isShared(character.id(), rune.jobId()));
             case UseAction.LaunchFirework firework -> cell.isPresent() && cell.getAsInt() >= 0 ? Verdict.USEFUL
                     : Verdict.USELESS;
             case UseAction.Ranged ranged -> ranged.max() > 0 ? Verdict.USEFUL : Verdict.USELESS;
@@ -386,6 +396,8 @@ public final class Consumables {
             case UseAction.Camouflage camouflage -> disguises.ifPresent(worn -> worn.camouflage(id, camouflage));
             case UseAction.RevealCamouflaged reveal -> disguises.ifPresent(worn -> worn.revealAllOn(player.mapId()));
             case UseAction.StandGuard guard -> sentries.ifPresent(posted -> posted.post(id, guard.distance()));
+            case UseAction.ShareCraftPosition rune ->
+                    craftPositions.ifPresent(shared -> shared.share(id, rune.jobId()));
             case UseAction.ReleaseSouls released -> soulRelease.accept(player, released.souls());
             case UseAction.Disguise disguise -> looks.accept(id, lookOf(player.character(), disguise));
             case UseAction.GainJobExperience gain -> jobs.giveExperience(id, gain.jobId(), gain.points());

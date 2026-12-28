@@ -3,6 +3,7 @@ package fr.emu129.application.port.out;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -34,13 +35,15 @@ public sealed interface JointCraftEvent {
     /**
      * Un artisan de la liste ouverte.
      *
+     * @param mapId      sa carte ; vide s'il ne donne pas sa position, hors d'un atelier et sans rune de métier
      * @param inWorkshop vrai s'il a son outil en main, à quelques pas d'un atelier du métier
      */
-    record CrafterListed(MapActor crafter, CharacterJob job, int mapId, boolean inWorkshop)
+    record CrafterListed(MapActor crafter, CharacterJob job, OptionalInt mapId, boolean inWorkshop)
             implements JointCraftEvent {
         public CrafterListed {
             Objects.requireNonNull(crafter, "crafter");
             Objects.requireNonNull(job, "job");
+            Objects.requireNonNull(mapId, "mapId");
         }
     }
 

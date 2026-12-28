@@ -185,6 +185,7 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                         second == 0 ? Appearance.End.STEP : Appearance.End.FIGHT);
                 case "REVEAL_CAMOUFLAGED" -> new UseAction.RevealCamouflaged();
                 case "STAND_GUARD" -> new UseAction.StandGuard(first);
+                case "SHARE_CRAFT_POSITION" -> new UseAction.ShareCraftPosition(first);
                 case "RETURN_HOME" -> new UseAction.ReturnHome();
                 case "OPEN_GUILD_HOUSES" -> new UseAction.OpenGuildEstates(GuildEstate.HOUSES);
                 case "OPEN_GUILD_PARKS" -> new UseAction.OpenGuildEstates(GuildEstate.MOUNT_PARKS);

@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.slf4j.Logger;
@@ -21,6 +22,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSet;
@@ -153,6 +155,9 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
 
     @Override
     public List<UseAction> findUseActions(int templateId) {
+        Map<Integer, Integer> surprises = new HashMap<>();
+        jdbc.query("SELECT gift_template_id, weight FROM item_surprises WHERE template_id = ?",
+                row -> { surprises.put(row.getInt("gift_template_id"), row.getInt("weight")); }, templateId);
         List<UseAction> actions = jdbc.query("SELECT action, first_value, second_value FROM item_use_actions "
                         + "WHERE template_id = ? ORDER BY position",
                 (row, rowNumber) -> useAction(templateId, row.getString("action"), row.getInt("first_value"),
@@ -161,7 +166,8 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
         List<UseAction> reading = jdbc.query("SELECT d.id, d.version, d.quest_id FROM item_documents i "
                         + "JOIN documents d ON d.id = i.document_id WHERE i.item_template_id = ?",
                 (row, rowNumber) -> new UseAction.ReadDocument(JdbcDocumentRepository.document(row)), templateId);
-        return Stream.concat(actions.stream(), reading.stream()).toList();
+        Stream<UseAction> surprise = surprises.isEmpty() ? Stream.empty() : Stream.of(new UseAction.GiveOneOf(surprises));
+        return Stream.of(actions.stream(), reading.stream(), surprise).flatMap(Function.identity()).toList();
     }
 
     /** Action lue ; une action inconnue ou invalide est ignorée. */
@@ -175,6 +181,19 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                 case "CHANGE_LOOK" -> new UseAction.ChangeLook(first);
                 case "RETURN_HOME" -> new UseAction.ReturnHome();
                 case "GIVE_ITEM" -> new UseAction.GiveItem(first, second);
+                case "GAIN_JOB_EXPERIENCE" -> new UseAction.GainJobExperience(first, second);
+                case "ENHANCE_PET" -> new UseAction.EnhancePet(first);
+                case "LEARN_JOB" -> new UseAction.LearnJob(first);
+                case "DISGUISE" -> new UseAction.Disguise(Breed.fromId(first)
+                        .orElseThrow(() -> new IllegalArgumentException("unknown breed " + first)));
+                case "HATCH_MONSTER" -> new UseAction.HatchMonster(first, second);
+                case "CALL_MOUNT" -> new UseAction.CallMount();
+                case "DIVORCE" -> new UseAction.Divorce();
+                case "REVIVE" -> new UseAction.Revive(first);
+                case "REVIVE_ALLIES" -> new UseAction.ReviveAllies(first);
+                case "HEAL_ALLIES" -> new UseAction.HealAllies(first);
+                case "FREE_SOUL" -> new UseAction.FreeSoul();
+                case "FREE_SOULS" -> new UseAction.FreeSouls();
                 case "FIREWORK" -> new UseAction.LaunchFirework(first, second);
                 default -> throw new IllegalArgumentException("unknown action " + action);
             });
@@ -210,15 +229,18 @@ public final class JdbcItemTemplateRepository implements ItemTemplateRepository 
                         id -> new ArrayList<>()).add(new PetFood(row.getInt("effect_id"),
                         PetFood.Kind.valueOf(row.getString("kind")), row.getInt("food_id"), row.getInt("quantity"))));
         Map<Integer, PetDiet> diets = new HashMap<>();
-        jdbc.query("SELECT template_id, power, min_meal_hours, max_meal_hours, ghost_template_id FROM pets",
+        jdbc.query("SELECT template_id, power, min_meal_hours, max_meal_hours, ghost_template_id, "
+                        + "certificate_template_id FROM pets",
                 (RowCallbackHandler) row -> {
                     int id = row.getInt("template_id");
                     int maxHours = row.getInt("max_meal_hours");
                     int ghost = row.getInt("ghost_template_id");
+                    int certificate = row.getInt("certificate_template_id");
                     diets.put(id, new PetDiet(row.getInt("power"),
                             maxHours == 0 ? Optional.empty() : Optional.of(new PetDiet.MealTimes(
                                     Duration.ofHours(row.getInt("min_meal_hours")), Duration.ofHours(maxHours))),
                             ghost == 0 ? OptionalInt.empty() : OptionalInt.of(ghost),
+                            certificate == 0 ? OptionalInt.empty() : OptionalInt.of(certificate),
                             foods.getOrDefault(id, List.of())));
                 });
         return Map.copyOf(diets);

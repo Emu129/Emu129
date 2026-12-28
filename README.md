@@ -60,8 +60,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   moins, repas perdu) ; oublié, il maigrit, puis perd un point de vie à chaque retour en jeu. Les dévoreurs d'âmes
   grandissent avec les monstres vaincus en les portant. Une défaite (hors défi) coûte un point de vie, que la poudre
   d'Eniripsa rend ; à zéro, le familier devient un fantôme. Doro le Blak (temple Xélor) et Oshima le ressuscitent
-  contre une poudre de résurrection : il garde ses bonus et revient avec un point de vie. Pas encore : potions
-  d'amélioration (Eupéoh), chanil.
+  contre une poudre de résurrection : il garde ses bonus et revient avec un point de vie. Une potion Eupéoh fait
+  dépasser d'un dixième ses maximums au familier porté dont elle porte le nom (une seule dose). Le chanil d'Oshimo garde
+  un familier contre un certificat : 10 kamas par heure depuis son dernier repas plus un forfait (sa puissance) pour le
+  déposer, 10 kamas par heure de garde plus un pour le reprendre, tel qu'il était et sans avoir eu faim (`Kennel`).
 - PNJ marchands : acheter à leur étal (objets neufs, effets tirés au hasard), leur revendre n'importe quel
   objet du sac pour le dixième de son prix.
 - Zone Duty Free du serveur de test d'Ankama (neuf cartes en 0,0, dans leur propre super-zone, la 2, avec sa propre carte du monde ; son zaap ne mène qu'à lui-même) : des vendeurs qui
@@ -190,7 +192,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Consommables : pains, bières, potions de soin, poissons et viandes rendent de la vie (on mange le pain et on
   boit la bière, attitudes 17 et 18 vues par toute la carte) ; parchemins de caractéristique (points de base
   définitifs, comptés à part dans la fiche : « Additionnel »), d'expérience, de points de sorts et de sorts ;
-  bourses de kamas ; cadeaux ; potion de rappel (point de sauvegarde), potions de cité et Potion de Foyer (sa maison) ; fées d'artifice lancées sur la cellule visée. Un objet qui ne
+  bourses de kamas ; cadeaux ; potion de rappel (point de sauvegarde), potions de cité et Potion de Foyer (sa maison) ; fées d'artifice lancées sur la cellule visée ;
+  parchemins de métier ; cadeaux surprises au contenu tiré au sort ; déguisements ; œufs de Bwak ; objets de dons (Sang de
+  Phénix, soin et résurrection des alliés de la carte). Ceux qui ne font rien ont leur raison dans
+  `usable-items-without-effect.csv`, vérifié par un test. Un objet qui ne
   servirait à rien reste dans le sac : pain à vie pleine, sort déjà connu, potion de rappel sur la carte de
   sauvegarde, potion d'énergie quand elle est pleine. Là où le client interdit la téléportation
   (capacités de la carte, donjons…), rappel et potions de cité sont refusés (« Cette action n'est pas autorisée

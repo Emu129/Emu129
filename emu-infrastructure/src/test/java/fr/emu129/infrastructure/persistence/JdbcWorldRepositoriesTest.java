@@ -1341,9 +1341,10 @@ class JdbcWorldRepositoriesTest {
         assertThat(bouloute.mealTimes()).isEmpty();
         assertThat(bouloute.foods()).contains(new PetFood(125, PetFood.Kind.MONSTER, 101, 50));
         assertThat(templates.findById(2411).orElseThrow().diet()).isEmpty();
+        assertThat(bwak.certificateTemplateId()).hasValue(2098);
 
         List<Integer> pets = jdbc.queryForList("SELECT template_id FROM pets", Integer.class);
-        assertThat(pets).hasSize(54).allSatisfy(id -> {
+        assertThat(pets).hasSize(58).allSatisfy(id -> {
             ItemTemplate pet = templates.findById(id).orElseThrow();
             pet.diet().orElseThrow().ghostTemplateId().ifPresent(ghost -> {
                 assertThat(templates.findById(ghost)).isPresent();

@@ -1174,6 +1174,57 @@ class FightServiceTest {
     }
 
     @Test
+    void theLeaderClosesHisTeamAndOpensItAgain() {
+        int fightId = startWithTwoPlaces();
+
+        fights.toggleTeamOption(player.id(), TeamOption.CLOSED);
+
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
+                .isEqualTo(FightUseCase.Joining.TEAM_CLOSED);
+        assertThat(received(connection, GameNotification.TeamOptionChanged.class))
+                .containsExactly(new GameNotification.TeamOptionChanged(TeamOption.CLOSED, true));
+        GameNotification.FlagOptionChanged closed = new GameNotification.FlagOptionChanged(player.id().value(),
+                TeamOption.CLOSED, true);
+        assertThat(received(witnessConnection, GameNotification.FlagOptionChanged.class)).containsExactly(closed);
+        fights.showFightsOnMap(witness.id());
+        assertThat(received(witnessConnection, GameNotification.FlagOptionChanged.class)).as("shown to who arrives")
+                .containsExactly(closed, closed);
+
+        fights.toggleTeamOption(player.id(), TeamOption.CLOSED);
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
+                .isEqualTo(FightUseCase.Joining.JOINED);
+        fights.toggleTeamOption(witness.id(), TeamOption.HELP_WANTED);
+        assertThat(received(connection, GameNotification.TeamOptionChanged.class)).as("only the leader decides")
+                .hasSize(2);
+    }
+
+    @Test
+    void aTeamKeptForAPartyOnlyTakesItsMembers() {
+        int fightId = startWithTwoPlaces();
+        fights.toggleTeamOption(player.id(), TeamOption.PARTY_ONLY);
+
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
+                .isEqualTo(FightUseCase.Joining.TEAM_CLOSED);
+        fights.recognizePartiesWith((leader, newcomer) -> leader.equals(player.id())
+                && newcomer.equals(witness.id()));
+        assertThat(fights.joinFight(witness.id(), fightId, player.id().value()))
+                .isEqualTo(FightUseCase.Joining.JOINED);
+    }
+
+    @Test
+    void aFighterPointsACellToHisTeam() {
+        int fightId = startWithTwoPlaces();
+        fights.joinFight(witness.id(), fightId, player.id().value());
+
+        fights.showCell(player.id(), 250);
+        fights.showCell(player.id(), 100_000);
+
+        GameNotification.CellPointed pointed = new GameNotification.CellPointed(player.id().value(), 250);
+        assertThat(received(connection, GameNotification.CellPointed.class)).containsExactly(pointed);
+        assertThat(received(witnessConnection, GameNotification.CellPointed.class)).containsExactly(pointed);
+    }
+
+    @Test
     void leavingThePlacementLeavesTheOthersFighting() {
         int fightId = startWithTwoPlaces();
         fights.joinFight(witness.id(), fightId, player.id().value());

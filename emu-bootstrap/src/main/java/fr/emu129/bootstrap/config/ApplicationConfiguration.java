@@ -29,6 +29,7 @@ import fr.emu129.application.port.out.EncyclopediaTexts;
 import fr.emu129.application.port.out.EquipmentSetRepository;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.FightScheduler;
+import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.GameTicketStore;
 import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.HouseChestRepository;
@@ -630,11 +631,15 @@ class ApplicationConfiguration {
                             Progressions progressions, Spellbooks spellbooks, Jobs jobs, Inventories inventories,
                             Gifts gifts, SavePoints savePoints, HouseRepository houses,
                             OwnedHouseRepository ownedHouses, TeleportService teleport, MapRepository maps,
-                            SoulArena souls) {
+                            SoulArena souls, MountService mounts, MarriageService marriages, AfterlifeService afterlife) {
         Consumables created = new Consumables(presence, lives, energies, progressions, spellbooks, jobs, inventories, gifts,
                 savePoints, new Homes(houses, ownedHouses), teleport, maps, randoms.forUser(Consumables.class));
         created.releaseSoulsWith(souls::release);
         created.changeLooksWith(new Disguises(presence)::change);
+        created.callMountsWith(mounts::toggleRide);
+        created.divorceWith(marriages::isMarried, marriages::divorce);
+        created.freeSoulsWith(id -> afterlife.releaseSoul(id).ifPresent(map -> presence.find(id).ifPresent(
+                soul -> soul.connection().notify(new GameNotification.TeleportedAway(id, map)))));
         return created;
     }
 

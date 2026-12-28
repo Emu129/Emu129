@@ -296,6 +296,8 @@ class HuntServiceTest {
         huntStarted();
         fight(PREY, HUNTER, PREY);
 
+        assertThat(received(PREY, GameNotification.HunterSurvived.class)).containsExactly(
+                new GameNotification.HunterSurvived(players.get(HUNTER).name().value()));
         assertThat(count(PREY, HuntService.PEVETON_TEMPLATE)).isEqualTo(1);
         assertThat(count(HUNTER, HuntService.PEVETON_TEMPLATE)).isZero();
         assertThat(inventories.kamasOf(id(PREY))).contains(new Kamas(0));

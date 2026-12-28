@@ -55,7 +55,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Objets au sol : un objet du sac se pose sur une cellule libre à côté du personnage, à la vue de toute la carte, et va au
   premier qui s'y arrête, s'il a assez de pods. Il disparaît au bout de 10 minutes (3 heures dans une maison) ou au
   redémarrage du serveur. Un objet favori, lié ou de quête ne se pose pas.
-- Panoplies (140 du client) : à partir de deux objets portés d'une même panoplie, son bonus s'ajoute à la fiche
+- Tous les objets, panoplies et recettes du client 1.29.1 sont dans la base ; ceux que l'ancien relevé n'avait pas viennent
+  des textes du client et de la base publique de StarLoco (`tools/generate_missing_items_migration.py`, V133).
+- Panoplies (151 du client) : à partir de deux objets portés d'une même panoplie, son bonus s'ajoute à la fiche
   selon le nombre d'objets portés, et le client l'affiche dans l'inventaire (paquet `OS`). Le bonus compte pour les
   conditions des autres objets. Un objet de panoplie ne se porte qu'une fois (pas deux anneaux identiques). Les
   bonus viennent de la base d'iCore (le client 1.29.1 ne les a pas) ; les réductions de dommages (effets 183 et
@@ -383,7 +385,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   village qu'il possède. Un prisme est protégé une heure, puis l'autre camp peut l'attaquer depuis une zone voisine ; son
   camp a 45 secondes pour venir le défendre par la fenêtre Conquête, sept combattants et des réservistes qui prennent la place
   des absents. Vaincu, il disparaît et la zone redevient neutre ; un village, lui, passe au vainqueur avec ses gardiens. Vaincre
-  un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du prisme cinq minutes. Ailes déployées, les
+  un groupe de gardiens ouvre la porte du village dix minutes, puis la salle du prisme cinq minutes ; les deux camps en sont
+  prévenus, et ceux de la cité vaincue qui sont encore au village finissent devant sa porte (`VillageAlarms`). Ailes déployées, les
   zones de son camp donnent un bonus d'expérience, de butin et de récolte selon le grade, celles de l'ennemi un malus. Les
   prismes de son camp mènent les uns aux autres contre des kamas.
 - **Potions des ordres** (V128) : camouflage total (jusqu'au premier combat) ou immobile (jusqu'au premier pas), allure de

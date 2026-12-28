@@ -20,6 +20,9 @@ import fr.emu129.protocol.outgoing.ServerMessage;
 final class ConquestMapper {
 
     /** Textes d'erreur du client : « 1 » suivi de leur numéro. */
+    private static final String CONQUEST_PREFIX = "2";
+    private static final String EXPELLED_MESSAGE_ID = "0186";
+    private static final String EXPELLED_AFTER_FIGHT_MESSAGE_ID = "0187";
     private static final String ERROR_PREFIX = "1";
     /** INFOS_155 : aucun honneur à gagner cette fois. */
     private static final String NO_HONOUR_MESSAGE_ID = "0155";
@@ -66,6 +69,10 @@ final class ConquestMapper {
         return switch (event) {
             case ConquestEvent.Refused refused -> List.of(new ChatResponse.InfoMessage(
                     ERROR_PREFIX + refused.reason().textId(), ""));
+            case ConquestEvent.VillageStruggle struggle -> List.of(new ChatResponse.InfoMessage(
+                    CONQUEST_PREFIX + textOf(struggle.news()), String.valueOf(struggle.areaId())));
+            case ConquestEvent.ExpelledFromVillage expelled -> List.of(new ChatResponse.InfoMessage(
+                    expelled.afterFight() ? EXPELLED_AFTER_FIGHT_MESSAGE_ID : EXPELLED_MESSAGE_ID, ""));
             case ConquestEvent.NoHonourThisTime none -> List.of(
                     new ChatResponse.InfoMessage(NO_HONOUR_MESSAGE_ID, ""));
             case ConquestEvent.ZonesChanged changed -> toZoneChanges(changed);
@@ -90,6 +97,17 @@ final class ConquestMapper {
     }
 
     /** Une seule annonce dans le tchat, pour la zone elle-même : celles qui en dépendent changent en silence. */
+    /** Textes du client sur l'attaque d'un village : PVP_86 à 90. */
+    private static int textOf(ConquestEvent.VillageNews news) {
+        return switch (news) {
+            case UNDER_ATTACK -> 86;
+            case HEART_EXPOSED -> 87;
+            case HEART_CLOSED -> 88;
+            case ALLIES_ATTACKING -> 89;
+            case HEART_WITHIN_REACH -> 90;
+        };
+    }
+
     private static List<ServerMessage> toZoneChanges(ConquestEvent.ZonesChanged changed) {
         int alignment = changed.destroyed() ? ConquestResponse.ZoneChanged.PRISM_DESTROYED : changed.owner().id();
         List<ServerMessage> messages = new ArrayList<>();

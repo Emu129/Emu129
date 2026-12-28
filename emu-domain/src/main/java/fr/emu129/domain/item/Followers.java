@@ -5,7 +5,7 @@ import java.util.OptionalInt;
 
 /**
  * Hors-la-loi capturés : le prisonnier est un objet du sac, et marche derrière son geôlier. Chacun a le dessin du
- * monstre vaincu.
+ * monstre vaincu. La Phéro-Cape, elle, attire un tofu tant qu'elle est portée.
  */
 public final class Followers {
 
@@ -23,6 +23,9 @@ public final class Followers {
             Map.entry(7353, 1076), // Marzwel le Gobelin
             Map.entry(7354, 1264)); // Zatoïshwan
 
+    /** « Quelqu'un vous suit ! » : qui suit celui qui porte cet objet. */
+    private static final Map<Integer, Integer> SPRITE_WHEN_WORN = Map.of(10846, 1558); // Phéro-Cape : Tofu
+
     private Followers() {
     }
 
@@ -31,8 +34,9 @@ public final class Followers {
     }
 
     /** Dessin du personnage que cet objet fait marcher derrière son porteur ; vide pour un objet ordinaire. */
-    public static OptionalInt spriteOf(int templateId) {
-        Integer sprite = SPRITE_OF_TEMPLATE.get(templateId);
+    public static OptionalInt spriteOf(Item item) {
+        int templateId = item.template().id();
+        Integer sprite = item.isEquipped() ? SPRITE_WHEN_WORN.get(templateId) : SPRITE_OF_TEMPLATE.get(templateId);
         return sprite == null ? OptionalInt.empty() : OptionalInt.of(sprite);
     }
 }

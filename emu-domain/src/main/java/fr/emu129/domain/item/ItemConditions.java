@@ -32,7 +32,8 @@ import fr.emu129.domain.alignment.Specialization;
  *       d'une quête en cours, {@code Qf} quête terminée, {@code SK} sort connu, {@code SC=153,3} porte trois
  *       âmes de ce monstre (une seule sans deuxième nombre) ;</li>
  *   <li>{@code PJ} métier appris ({@code PJ=43}, ou {@code PJ>2,20} au-dessus du niveau 20), {@code Pj} métier dont
- *       il porte l'outil, {@code PR} marié (1) ou non (0), {@code PX} réservé aux maîtres du jeu ;</li>
+ *       il porte l'outil, {@code PR} marié (1) ou non (0), {@code PX} réservé aux maîtres du jeu,
+ *       {@code PB} sous-zone où il se trouve ;</li>
  *   <li>{@code BI} : objet qu'on ne peut jamais porter.</li>
  * </ul>
  * Les autres critères du client ({@link #NOT_APPLICABLE}) n'ont pas de sens ici et sont toujours remplis.
@@ -42,15 +43,15 @@ public final class ItemConditions {
     public static final ItemConditions NONE = new ItemConditions("", Optional.empty());
 
     /**
-     * Critères des données toujours remplis : {@code PZ} abonnement (tout le monde l'est), {@code SI} numéro du
-     * serveur d'un événement étranger, {@code MK} nombre de monstres des potions « vers un monstre », {@code PM}
-     * décor du parchemin de camouflage, {@code PW} pods des fiches de recrutement (objets qui ne se portent ni ne
-     * s'utilisent).
+     * Critères des données toujours remplis : {@code PZ} abonnement (tout le monde l'est), {@code SI} et {@code Sc}
+     * numéros du serveur ou de la communauté d'un événement étranger, {@code MK} nombre de monstres des potions « vers
+     * un monstre », {@code PM} décor du parchemin de camouflage, {@code PW} pods des fiches de recrutement (objets qui
+     * ne se portent ni ne s'utilisent).
      */
-    public static final Set<String> NOT_APPLICABLE = Set.of("PZ", "SI", "MK", "PM", "PW");
+    public static final Set<String> NOT_APPLICABLE = Set.of("PZ", "SI", "Sc", "MK", "PM", "PW");
     private static final Set<String> CHECKED = Set.of("BI", "PL", "PG", "PS", "PK", "PN", "PO", "Qa", "Qo", "Qf", "SK",
-            "SC", "Ps", "Pa", "PP", "Pg", "AG", "AD", "AM", "AO", "AR", "PJ", "Pj", "PR", "PX", "CS", "Cs", "CI", "Ci",
-            "CA", "Ca", "CW", "Cw", "CC", "Cc", "CV", "Cv", "CM", "CP");
+            "SC", "Ps", "Pa", "PP", "Pg", "AG", "AD", "AM", "AO", "AR", "PJ", "Pj", "PR", "PX", "PB", "CS", "Cs", "CI",
+            "Ci", "CA", "Ca", "CW", "Cw", "CC", "Cc", "CV", "Cv", "CM", "CP");
 
     private final String expression;
     private final Optional<Node> root;
@@ -158,6 +159,7 @@ public final class ItemConditions {
             return switch (name) {
                 case "BI" -> false;
                 case "PL" -> compare(subject.level());
+                case "PB" -> compare(subject.civilStatus().subAreaId().orElse(-1));
                 case "PG" -> compare(subject.breedId());
                 case "PS" -> compare(subject.genderId());
                 case "PK" -> compare(subject.kamas());

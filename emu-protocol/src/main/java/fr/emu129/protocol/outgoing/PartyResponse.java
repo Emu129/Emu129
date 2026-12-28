@@ -128,7 +128,8 @@ public sealed interface PartyResponse extends ServerMessage {
 
     /**
      * Un membre du groupe : id;nom;apparence;couleur1;couleur2;couleur3;objets portés;vie,vie max;niveau;initiative;
-     * prospection;alignement.
+     * prospection;alignement. Le client lit ici les couleurs en décimal (Number), pas en hexadécimal comme dans GM :
+     * « ff0000 » y donne un personnage tout noir.
      */
     record PartyMemberView(long id, String name, int gfxId, int primaryColor, int secondaryColor, int tertiaryColor,
                            ItemView.Accessories accessories, int life, int maxLife, int level, int initiative,
@@ -138,9 +139,9 @@ public sealed interface PartyResponse extends ServerMessage {
 
         public String encode() {
             return String.valueOf(id) + ';' + name + ';' + gfxId
-                    + ';' + CharacterSummary.color(primaryColor)
-                    + ';' + CharacterSummary.color(secondaryColor)
-                    + ';' + CharacterSummary.color(tertiaryColor)
+                    + ';' + primaryColor
+                    + ';' + secondaryColor
+                    + ';' + tertiaryColor
                     + ';' + accessories.encode()
                     + ';' + life + ',' + maxLife
                     + ';' + level + ';' + initiative + ';' + prospection + ';' + NEUTRAL;

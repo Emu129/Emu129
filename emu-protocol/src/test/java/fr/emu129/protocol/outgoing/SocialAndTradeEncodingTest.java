@@ -77,9 +77,9 @@ class SocialAndTradeEncodingTest {
         PartyResponse.PartyMemberView bou = new PartyResponse.PartyMemberView(8, "Bou", 80, -1, -1, -1,
                 new ItemView.Accessories(44, 2411, -1, -1, -1), 55, 55, 1, 0, 100);
 
-        assertThat(alma.encode()).isEqualTo("7;Alma;81;ff0000;-1;ff;,,,,;40,55;12;100;110;0");
+        assertThat(alma.encode()).isEqualTo("7;Alma;81;16711680;-1;255;,,,,;40,55;12;100;110;0");
         assertThat(new PartyResponse.PartyMembersAdded(List.of(alma, bou)).encode())
-                .isEqualTo("PM+7;Alma;81;ff0000;-1;ff;,,,,;40,55;12;100;110;0|8;Bou;80;-1;-1;-1;2c,96b,,,;55,55;1;0;100;0");
+                .isEqualTo("PM+7;Alma;81;16711680;-1;255;,,,,;40,55;12;100;110;0|8;Bou;80;-1;-1;-1;2c,96b,,,;55,55;1;0;100;0");
         assertThat(new PartyResponse.PartyMembersAdded(List.of()).encode()).isEqualTo("PM+");
     }
 

@@ -112,6 +112,9 @@ class MonsterAiTest {
     /** Rate toujours ses jets : nextInt(100) rend 99. */
     private static final RandomGenerator UNLUCKY = () -> ((long) (1_999_999_999 << 1)) << 32;
 
+    /** Réussit toujours ses jets : nextInt(100) rend 0. */
+    private static final RandomGenerator LUCKY = () -> 0L;
+
     @Test
     void aMonsterWalksToThePlayerThenHitsUntilItHasNoActionPointsLeft() {
         Fight fight = fight(fighter(-1, FightTeam.DEFENDERS, 200 + 3 * WIDTH, 10, 10, 3, Map.of(777, BITE)),
@@ -224,13 +227,64 @@ class MonsterAiTest {
     }
 
     @Test
-    void tofusRunAwayOnceHurt() {
-        Fight fight = fight(monster(-1, TOFU, cell(10, 4), 3, 10, 3, Map.of(777, BITE)), target(cell(10, 2)));
-        AiTurn turn = new AiTurn(fight, GRID, -1, new SplittableRandom(1));
+    void aTofuWalksUpHitsThenRunsAwayWithItsRemainingMovementPoints() {
+        Fight fight = fight(monster(-1, TOFU, cell(10, 8), 10, 10, 12, Map.of(777, BITE)), target(cell(10, 2)));
 
-        BehaviorProfile profile = new DefaultBehaviorProfiles().profileOf(turn.self());
+        MonsterAi.Turn turn = new MonsterAi().playTurn(fight, GRID, -1, LUCKY);
 
-        assertThat(profile.choose(turn)).isEqualTo(BehaviorKind.COWARD);
+        assertThat(turn.behavior()).isEqualTo(BehaviorKind.HIT_AND_RUN);
+        assertThat(turn.steps()).hasSize(4);
+        assertThat(turn.steps().getFirst()).isInstanceOfSatisfying(AiStep.Move.class,
+                move -> assertThat(move.cost()).isEqualTo(5));
+        assertThat(spellsCast(turn.steps())).containsExactly(777, 777);
+        assertThat(turn.steps().getLast()).isInstanceOf(AiStep.Move.class);
+        assertThat(GRID.distance(cellOf(fight, -1), cell(10, 2))).isEqualTo(8);
+    }
+
+    @Test
+    void aTofuDoesNotComeBackOnceItHasRunAway() {
+        // Un seul coup par tour : il lui reste des PA pour frapper, mais il ne doit pas revenir au contact
+        SpellLevel peck = new SpellLevel(787, 1, 0, 3, new SpellLevel.CastRange(1, 1, false, false, true, false), 0, 0,
+                false, new SpellLevel.CastLimits(1, 0, 0), BITE.effects(), List.of(), Set.of(), Set.of());
+        Fight fight = fight(monster(-1, TOFU, cell(10, 3), 10, 10, 12, Map.of(787, peck)), target(cell(10, 2)));
+
+        List<AiStep> steps = new MonsterAi().play(fight, GRID, -1, LUCKY);
+
+        assertThat(steps).hasSize(2);
+        assertThat(GRID.distance(cellOf(fight, -1), cell(10, 2))).isGreaterThan(8);
+    }
+
+    @Test
+    void aTackledTofuStaysInContactAfterItsHit() {
+        Fight fight = fight(monster(-1, TOFU, cell(10, 3), 10, 10, 12, Map.of(777, BITE)), target(cell(10, 2)));
+
+        List<AiStep> steps = new MonsterAi().play(fight, GRID, -1, UNLUCKY);
+
+        assertThat(spellsCast(steps)).containsExactly(777, 777);
+        assertThat(steps.getLast()).isInstanceOf(AiStep.Tackled.class);
+        assertThat(cellOf(fight, -1)).isEqualTo(cell(10, 3));
+    }
+
+    @Test
+    void aHealthyTofuTooFarToHitComesCloser() {
+        Fight fight = fight(monster(-1, TOFU, cell(10, 9), 10, 10, 3, Map.of(777, BITE)), target(cell(10, 2)));
+
+        new MonsterAi().play(fight, GRID, -1, LUCKY);
+
+        assertThat(GRID.distance(cellOf(fight, -1), cell(10, 2))).isEqualTo(4);
+    }
+
+    @Test
+    void aHurtTofuKeepsAwayUnlessItCanHit() {
+        Fight far = fight(monster(-1, TOFU, cell(10, 7), 3, 10, 3, Map.of(777, BITE)), target(cell(10, 2)));
+        MonsterAi.Turn away = new MonsterAi().playTurn(far, GRID, -1, LUCKY);
+        assertThat(away.behavior()).isEqualTo(BehaviorKind.COWARD);
+        assertThat(GRID.distance(cellOf(far, -1), cell(10, 2))).isEqualTo(8);
+
+        Fight near = fight(monster(-1, TOFU, cell(10, 4), 3, 10, 3, Map.of(777, BITE)), target(cell(10, 2)));
+        MonsterAi.Turn hit = new MonsterAi().playTurn(near, GRID, -1, LUCKY);
+        assertThat(hit.behavior()).isEqualTo(BehaviorKind.HIT_AND_RUN);
+        assertThat(lifeOf(near, TARGET)).isEqualTo(40);
     }
 
     private static SpellLevel spell(int id, int actionPoints, int min, int max, boolean freeCell, AreaOfEffect area,

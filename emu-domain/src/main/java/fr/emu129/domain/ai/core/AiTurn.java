@@ -132,6 +132,11 @@ public final class AiTurn {
         return steps.stream().anyMatch(step -> step instanceof AiStep.Cast cast && cast.spellId() == spell.spellId());
     }
 
+    /** Il a déjà frappé (ou essayé de frapper) quelqu'un depuis le début du tour. */
+    public boolean hasAttacked() {
+        return spells(SpellRole.ATTACK).stream().anyMatch(this::alreadyCast);
+    }
+
     /** Ce combattant porte encore un effet de ce sort. */
     public boolean carries(Fighter fighter, SpellLevel spell) {
         return fight.buffs(fighter.id()).stream().anyMatch(buff -> buff.spellId() == spell.spellId());

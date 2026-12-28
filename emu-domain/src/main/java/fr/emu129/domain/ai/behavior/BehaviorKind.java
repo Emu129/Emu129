@@ -10,6 +10,8 @@ public enum BehaviorKind {
     SUPPORT,
     /** Invoque et renforce, en restant loin des ennemis. */
     SUMMONER,
+    /** Frappe puis fuit, comme un tofu : approche au plus court, frappe, et repart loin avec les PM qui restent. */
+    HIT_AND_RUN,
     /** Fuyard : frappe s'il le peut de là où il est, puis s'éloigne le plus possible. */
     COWARD,
     /** Passeur : passe son tour sans rien faire. */

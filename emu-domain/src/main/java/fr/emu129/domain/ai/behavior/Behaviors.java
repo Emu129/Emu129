@@ -11,6 +11,7 @@ import fr.emu129.domain.ai.action.HealAction;
 import fr.emu129.domain.ai.action.HinderAction;
 import fr.emu129.domain.ai.action.KeepDistanceAction;
 import fr.emu129.domain.ai.action.SummonAction;
+import fr.emu129.domain.ai.core.AiTurn;
 
 /** Les comportements tout faits, combinaisons d'actions. */
 public final class Behaviors {
@@ -33,6 +34,11 @@ public final class Behaviors {
                     new HinderAction(), new AttackAction(), ApproachAction.toAttackPosition()));
             case SUMMONER -> new Behavior(kind, List.of(new SummonAction(), new BoostAction(),
                     new KeepDistanceAction()));
+            case HIT_AND_RUN -> new Behavior(kind, List.of(new HealAction(HEAL_BELOW_PERCENT), new SummonAction(),
+                    new BoostAction(), new HinderAction(), new AttackAction(),
+                    new CloseInAction().unless(AiTurn::hasAttacked),
+                    ApproachAction.toAttackPosition().unless(AiTurn::hasAttacked),
+                    new FleeAction().when(turn -> turn.hasAttacked() || turn.inContact())));
             case COWARD -> new Behavior(kind, List.of(new HealAction(HEAL_BELOW_PERCENT), new AttackAction(),
                     new FleeAction()));
             case PASSIVE -> new Behavior(kind, List.of());

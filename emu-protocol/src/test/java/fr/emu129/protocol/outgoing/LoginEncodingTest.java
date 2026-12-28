@@ -46,11 +46,14 @@ class LoginEncodingTest {
 
     @Test
     void aServerIsListedWithItsCharactersOnlyWhenTheAccountHasSome() {
-        assertThat(new LoginResponse.ServerCharacterCounts(31_536_000_000L, 1, 3).encode())
+        assertThat(new LoginResponse.ServerCharacterCounts(31_536_000_000L,
+                List.of(new LoginResponse.CharacterCount(1, 3))).encode())
                 .isEqualTo("AxK31536000000|1,3");
-        assertThat(new LoginResponse.ServerCharacterCounts(31_536_000_000L, 1, 1).encode())
+        assertThat(new LoginResponse.ServerCharacterCounts(31_536_000_000L,
+                List.of(new LoginResponse.CharacterCount(1, 1))).encode())
                 .isEqualTo("AxK31536000000|1,1");
-        assertThat(new LoginResponse.ServerCharacterCounts(31_536_000_000L, 1, 0).encode())
+        assertThat(new LoginResponse.ServerCharacterCounts(31_536_000_000L,
+                List.of(new LoginResponse.CharacterCount(1, 0))).encode())
                 .isEqualTo("AxK31536000000");
     }
 

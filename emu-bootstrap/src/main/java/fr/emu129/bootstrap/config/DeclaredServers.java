@@ -35,7 +35,8 @@ record DeclaredServers(List<DeclaredServer> servers, SaveLocation main) {
         for (int index = 0; index < servers.size(); index++) {
             binder.bind(PROPERTY + "[" + index + "].rules", Bindable.of(DeclaredServer.Rules.class), strict());
         }
-        DeclaredServers declared = new DeclaredServers(List.copyOf(servers), SaveLocation.main(environment));
+        DeclaredServers declared = new DeclaredServers(
+                servers.stream().map(server -> server.announcedLike(environment)).toList(), SaveLocation.main(environment));
         declared.check(environment.getProperty("emu.login.port", Integer.class, 0));
         return declared;
     }

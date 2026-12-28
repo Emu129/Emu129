@@ -2,8 +2,13 @@ package fr.emu129.network.login;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.application.port.out.GameServers;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.network.transport.RecordingSink;
 
@@ -14,7 +19,8 @@ class LoginConnectionsTest {
     private static final AccountId OTHER_ACCOUNT = new AccountId(2);
 
     private final FakeGameServerLink gameServer = new FakeGameServerLink();
-    private final LoginConnections connections = new LoginConnections(gameServer);
+    private final LoginConnections connections = new LoginConnections(
+            GameServers.only(1, gameServer));
     private final RecordingSink login = new RecordingSink();
     private final RecordingSink newcomer = new RecordingSink();
 
@@ -38,6 +44,21 @@ class LoginConnectionsTest {
 
         gameServer.enter(ACCOUNT);
         assertThat(connections.disconnectOthers(ACCOUNT, newcomer)).isTrue();
+    }
+
+    @Test
+    void theGameIsClosedOnWhicheverServerItIs() {
+        FakeGameServerLink other = new FakeGameServerLink();
+        Map<Integer, GameServerLink> links = new LinkedHashMap<>();
+        links.put(1, gameServer);
+        links.put(2, other);
+        LoginConnections both = new LoginConnections(new GameServers(links));
+        gameServer.enter(ACCOUNT);
+        other.enter(ACCOUNT);
+
+        assertThat(both.disconnectOthers(ACCOUNT, newcomer)).isTrue();
+        assertThat(gameServer.isPlaying(ACCOUNT)).isFalse();
+        assertThat(other.isPlaying(ACCOUNT)).isFalse();
     }
 
     @Test

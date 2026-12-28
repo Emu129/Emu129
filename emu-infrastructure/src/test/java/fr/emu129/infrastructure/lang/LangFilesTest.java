@@ -55,7 +55,7 @@ class LangFilesTest {
 
     @Test
     void servesTheFilesTheServerWritesItself() {
-        LangFiles written = new LangFiles(directory, SERVER, Map.of("stats", () -> "ST = 1;\n"));
+        LangFiles written = new LangFiles(directory, List.of(SERVER), Map.of("stats", () -> "ST = 1;\n"));
 
         Matcher entry = ENTRY.matcher(written.versions("fr").orElseThrow());
         int version = 0;
@@ -124,6 +124,18 @@ class LangFilesTest {
                 new SetVariable("LOGIN_ACCOUNT", new StringValue("Compte Le \"Bouftou\" \\o/")),
                 new SetVariable("LINK", new StringValue("https://example.org/account/")));
         assertThat(version(lang, "extra")).isNotEqualTo(version);
+    }
+
+    @Test
+    void everyServerHasItsEntryAndTheFirstNamesTheTexts() throws IOException {
+        Files.writeString(text.resolve("extra_fr.txt"), "LOGIN_ACCOUNT = \"Compte ${server.name}\";\n");
+        LangFiles both = new LangFiles(directory, List.of(SERVER, new ServerIdentity(22, "Rapide", "",
+                "https://example.org")), Map.of());
+
+        assertThat(SwfScriptReader.read(both.swf("servers", "fr", version(both, "servers")).orElseThrow()))
+                .filteredOn(SetMember.class::isInstance).hasSize(3);
+        assertThat(SwfScriptReader.read(both.swf("extra", "fr", version(both, "extra")).orElseThrow()))
+                .contains(new SetVariable("LOGIN_ACCOUNT", new StringValue("Compte Mon serveur")));
     }
 
     @Test

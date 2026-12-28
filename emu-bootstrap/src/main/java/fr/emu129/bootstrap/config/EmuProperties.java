@@ -72,9 +72,10 @@ public record EmuProperties(
     }
 
     /**
-     * @param gameLinkPort port local du serveur de jeu d'un autre processus ; 0 : le jeu est dans ce processus
-     * @param gameWebPort  port HTTP local de ce même serveur de jeu, où partent ses pages du site
-     * @param database     base des comptes, quand elle n'est pas la sauvegarde de ce serveur de jeu
+     * @param gameLinkPorts ports locaux des serveurs de jeu des autres processus, dans l'ordre où ils sont annoncés ;
+     *                      aucun : le jeu est dans ce processus
+     * @param gameWebPorts  ports HTTP locaux de ces mêmes serveurs de jeu, où partent leurs pages du site
+     * @param database      base des comptes, quand elle n'est pas la sauvegarde de ce serveur de jeu
      */
     public record Login(
             @Min(0) @Max(65535) @DefaultValue("450") int port,
@@ -82,8 +83,8 @@ public record EmuProperties(
             @Min(1) @DefaultValue("4007") int serverId,
             @Min(0) @DefaultValue("31536000000") long subscriptionMillis,
             @DefaultValue("true") boolean encryptedAddress,
-            @Min(0) @Max(65535) @DefaultValue("0") int gameLinkPort,
-            @Min(0) @Max(65535) @DefaultValue("0") int gameWebPort,
+            @NotNull @DefaultValue List<@Min(1) @Max(65535) Integer> gameLinkPorts,
+            @NotNull @DefaultValue List<@Min(1) @Max(65535) Integer> gameWebPorts,
             @Valid @DefaultValue LoginDatabase database) {
     }
 

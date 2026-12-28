@@ -134,8 +134,10 @@ class ServerMessageEncodingTest {
         assertThat(new LoginResponse.ServerList(List.of(new ServerStatus(1, ServerStatus.State.ONLINE, 110, true)))
                 .encode()).isEqualTo("AH1;1;110;1");
         assertThat(new LoginResponse.SecretQuestion("Quelle couleur ?").encode()).isEqualTo("AQQuelle+couleur+?");
-        assertThat(new LoginResponse.ServerCharacterCounts(31536000000L, 1, 0).encode()).isEqualTo("AxK31536000000");
-        assertThat(new LoginResponse.ServerCharacterCounts(31536000000L, 1, 2).encode()).isEqualTo("AxK31536000000|1,2");
+        assertThat(new LoginResponse.ServerCharacterCounts(31536000000L,
+                List.of(new LoginResponse.CharacterCount(1, 0))).encode()).isEqualTo("AxK31536000000");
+        assertThat(new LoginResponse.ServerCharacterCounts(31536000000L,
+                List.of(new LoginResponse.CharacterCount(1, 2))).encode()).isEqualTo("AxK31536000000|1,2");
         assertThat(new LoginResponse.EncryptedGameServerAddress("127.0.0.1", 5555, "tic").encode())
                 .isEqualTo("AXK7?000001bwZtic");
         assertThat(new LoginResponse.PlainGameServerAddress("127.0.0.1", 5555, "tic").encode())

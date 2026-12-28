@@ -11,7 +11,7 @@ import fr.emu129.application.port.in.account.CreateAccountResult;
 import fr.emu129.application.port.in.account.NewAccountCommand;
 import fr.emu129.application.port.out.AccountDisconnector;
 import fr.emu129.application.port.out.AccountRepository;
-import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.application.port.out.GameServers;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.application.port.out.RememberedLoginStore;
 import fr.emu129.domain.account.Account;
@@ -26,16 +26,16 @@ public final class AdministerAccountsService implements AdministerAccountsUseCas
     public static final int MAX_GAME_MASTER_LEVEL = 10;
 
     private final AccountRepository accounts;
-    private final GameServerLink gameServer;
+    private final GameServers gameServers;
     private final PasswordHasher passwordHasher;
     private final AccountDisconnector disconnector;
     private final RememberedLoginStore rememberedLogins;
 
-    public AdministerAccountsService(AccountRepository accounts, GameServerLink gameServer,
+    public AdministerAccountsService(AccountRepository accounts, GameServers gameServers,
                                      PasswordHasher passwordHasher, AccountDisconnector disconnector,
                                      RememberedLoginStore rememberedLogins) {
         this.accounts = Objects.requireNonNull(accounts, "accounts");
-        this.gameServer = Objects.requireNonNull(gameServer, "gameServer");
+        this.gameServers = Objects.requireNonNull(gameServers, "gameServers");
         this.passwordHasher = Objects.requireNonNull(passwordHasher, "passwordHasher");
         this.disconnector = Objects.requireNonNull(disconnector, "disconnector");
         this.rememberedLogins = Objects.requireNonNull(rememberedLogins, "rememberedLogins");
@@ -44,7 +44,7 @@ public final class AdministerAccountsService implements AdministerAccountsUseCas
     @Override
     public List<AccountSummary> list() {
         return accounts.findAll().stream()
-                .map(account -> new AccountSummary(account, gameServer.characters(account.id()).size()))
+                .map(account -> new AccountSummary(account, gameServers.characters(account.id()).size()))
                 .toList();
     }
 

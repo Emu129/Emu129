@@ -2,6 +2,8 @@ package fr.emu129.network.login;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -9,6 +11,8 @@ import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.port.in.account.AuthenticationResult;
 import fr.emu129.application.port.in.account.LoginTokenUseCase;
+import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.application.port.out.GameServers;
 import fr.emu129.application.port.out.LoginToken;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
@@ -25,7 +29,8 @@ class LoginSessionTest {
             "Admin", new SecretChallenge("Who ?", "me"), 0, false);
 
     private final FakeGameServerLink gameServer = new FakeGameServerLink();
-    private final LoginConnections connections = new LoginConnections(gameServer);
+    private GameServers gameServers = GameServers.only(1, gameServer);
+    private final LoginConnections connections = new LoginConnections(gameServers);
     private final RecordingSink sink = new RecordingSink();
     private final LoginUseCases useCases = new LoginUseCases(
             (username, password) -> username.equals("admin") && password.equals("secret")
@@ -68,8 +73,8 @@ class LoginSessionTest {
     }
 
     private LoginSession newSession(RecordingSink target) {
-        return new LoginSession(target, new LoginSettings("1.29.1", 1, 1000, "127.0.0.1", false), useCases,
-                gameServer, new SplittableRandom(1), connections);
+        return new LoginSession(target, new LoginSettings("1.29.1", 1000, "127.0.0.1", false), useCases,
+                gameServers, new SplittableRandom(1), connections);
     }
 
     private static void logIn(LoginSession login, RecordingSink target) {
@@ -99,6 +104,33 @@ class LoginSessionTest {
         session.onMessage("AX1");
         assertThat(sink.last()).isEqualTo("AYK127.0.0.1:5555;ticket");
         assertThat(sink.isClosed()).isFalse();
+    }
+
+    @Test
+    void everyGameServerIsProposedWithItsOwnCharactersAndTicket() {
+        FakeGameServerLink second = new FakeGameServerLink();
+        FakeGameServerLink stopped = new FakeGameServerLink();
+        stopped.goOffline();
+        Map<Integer, GameServerLink> links = new LinkedHashMap<>();
+        links.put(22, second);
+        links.put(1, gameServer);
+        links.put(7, stopped);
+        gameServers = new GameServers(links);
+        second.listenOn(5556);
+        second.withoutCharacters();
+        LoginSession choosing = newSession(sink);
+
+        logIn(choosing, sink);
+        assertThat(sink.sent()).contains("AH22;1;110;1|1;1;110;1|7;0;110;1");
+        choosing.onMessage("Ax");
+        assertThat(sink.last()).isEqualTo("AxK1000|1,2");
+        choosing.onMessage("AX22");
+        assertThat(sink.last()).isEqualTo("AYK127.0.0.1:5556;ticket");
+        choosing.onMessage("AX7");
+        assertThat(sink.last()).isEqualTo("AXEd");
+        int sent = sink.sent().size();
+        choosing.onMessage("AX3");
+        assertThat(sink.sent()).as("unknown server").hasSize(sent);
     }
 
     @Test

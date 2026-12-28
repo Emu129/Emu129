@@ -3,6 +3,7 @@ package fr.emu129.bootstrap.config;
 import java.util.Map;
 
 import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.core.env.Environment;
 
 /**
  * Un serveur de jeu de la liste {@code emu.servers}. Ce qu'il ne dit pas vient des réglages généraux.
@@ -20,6 +21,17 @@ record DeclaredServer(
         Integer port,
         @DefaultValue Save save,
         @DefaultValue Map<String, String> rules) {
+
+    /** Ce qu'il n'annonce pas lui-même vient des réglages généraux. */
+    DeclaredServer announcedLike(Environment general) {
+        return new DeclaredServer(id, firstSet(name, general.getProperty("emu.server.name", "")),
+                firstSet(description, general.getProperty("emu.server.description", "")),
+                firstSet(image, general.getProperty("emu.server.image", "")), port, save, rules);
+    }
+
+    private static String firstSet(String own, String general) {
+        return own.isEmpty() ? general : own;
+    }
 
     /**
      * @param url    adresse JDBC d'une base à part

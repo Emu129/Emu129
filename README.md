@@ -854,7 +854,8 @@ emu:
 - Le monde est commun aussi : ce qu'un maître du jeu y change par la console (PNJ, téléporteurs, groupes de monstres,
   places de combat) vaut pour tous, les autres serveurs le voyant à leur prochain lancement.
 - Les paquets de chacun vont dans `logs/packets-<id>.log`. Chaque port de jeu doit être ouvert (`-p 5556:5556`).
-- L'écran de connexion et le site ne connaissent encore que le premier serveur de la liste.
+- L'écran de connexion les propose tous, avec leur état et le nombre de personnages du joueur sur chacun ; un serveur qui
+  s'arrête ou revient change d'état sous ses yeux. Le site ne connaît encore que le premier de la liste.
 
 Sans Docker (`Lancer.bat`, éditeur), `emu.role` vaut `all` : tout reste dans un seul processus. Pour essayer le
 lanceur : `java -jar emu129.jar launch`.
@@ -906,12 +907,12 @@ reçoivent.
 
 Par défaut les deux serveurs tournent dans le même processus et `LocalGameServerLink` répond en mémoire. Entre deux
 processus de la même machine, le serveur de jeu ouvre `GameLinkEndpoint` sur un port local (`emu.game.link-port`) et le
-serveur de connexion l'interroge par `RemoteGameServerLink` (`emu.login.game-link-port`), avec le même
+serveur de connexion l'interroge par `RemoteGameServerLink` (`emu.login.game-link-ports`), avec le même
 `emu.network.link-secret`. Un serveur de jeu qui ne répond pas apparaît hors ligne, sans bloquer la connexion.
 
 L'API du site suit le même partage : `web.login` (sessions, comptes, Uplauncher, écran de connexion, fichiers lang) et
 `web.game` (personnages, guildes, encyclopédie). Le site ne parle qu'au processus de connexion, aux mêmes adresses :
-`GameApiRouter` transmet les pages du jeu au port HTTP du serveur de jeu (`emu.login.game-web-port`) en annonçant le
+`GameApiRouter` transmet les pages du jeu au port HTTP du serveur de jeu (`emu.login.game-web-ports`) en annonçant le
 compte connecté, dont le serveur de jeu vérifie lui-même le niveau. `/api/servers/{id}/…` nomme un serveur de jeu ; sans
 ce préfixe, c'est le premier.
 

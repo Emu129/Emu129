@@ -99,8 +99,11 @@ public final class RemoteGameServerLink implements GameServerLink, AutoCloseable
             }
             return Optional.of(response.body());
         } catch (IOException unreachable) {
+            if (silentUntil.equals(Instant.MIN)) {
+                // Une fois par panne : la liste des serveurs l'interroge toutes les quelques secondes.
+                LOGGER.warn("Game server at {} is unreachable: {}", address, unreachable.toString());
+            }
             silentUntil = clock.instant().plus(PAUSE);
-            LOGGER.warn("Game server at {} is unreachable: {}", address, unreachable.toString());
             return Optional.empty();
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();

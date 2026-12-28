@@ -66,7 +66,7 @@ class SeparateLoginServerTest extends EndToEndTest {
                 "--emu.login.port=0",
                 "--emu.game.port=0",
                 "--emu.game.link-port=" + ownLinkPort,
-                "--emu.login.game-link-port=" + link.boundPort(),
+                "--emu.login.game-link-ports=" + link.boundPort(),
                 "--emu.network.link-secret=" + SECRET,
                 "--emu.login.database.url=" + settings.getProperty("spring.datasource.url"),
                 "--emu.world.database.url=" + settings.getProperty("emu.world.database.url")));

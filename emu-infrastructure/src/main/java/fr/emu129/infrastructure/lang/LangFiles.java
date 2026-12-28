@@ -30,6 +30,7 @@ import fr.emu129.infrastructure.lang.script.Expression.Property;
 import fr.emu129.infrastructure.lang.script.Expression.StringValue;
 import fr.emu129.infrastructure.lang.script.Expression.Variable;
 import fr.emu129.infrastructure.lang.script.ScriptWriter;
+import fr.emu129.infrastructure.lang.script.Statement;
 import fr.emu129.infrastructure.lang.script.Statement.SetMember;
 
 /**
@@ -38,7 +39,7 @@ import fr.emu129.infrastructure.lang.script.Statement.SetMember;
  *
  * <p>Le client garde chaque fichier en cache selon le numéro annoncé par versions_&lt;langue&gt;.txt : ce numéro
  * est donc calculé à partir du texte, pour qu'une modification soit toujours rechargée. Le fichier « servers »
- * reçoit en plus l'entrée de notre serveur. Dans tous les textes, ${server.name} et ${server.website} sont
+ * reçoit en plus l'entrée de chacun de nos serveurs. Dans tous les textes, ${server.name} et ${server.website} sont
  * remplacés par le nom et l'adresse du site de notre serveur.
  *
  * <p>D'autres fichiers n'ont pas de source dans lang/text : le serveur écrit leur texte depuis la base monde, pour que
@@ -60,23 +61,27 @@ public final class LangFiles {
     private static final String OPENING_DATE = "1262300400000";
 
     private final Path directory;
-    private final ServerIdentity server;
+    private final List<ServerIdentity> servers;
     private final Map<String, Supplier<String>> generated;
     private final Map<String, Compiled> compiled = new ConcurrentHashMap<>();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
     /** @param directory dossier qui contient lang/versions_fr.txt et lang/text/ */
     public LangFiles(Path directory, ServerIdentity server) {
-        this(directory, server, Map.of());
+        this(directory, List.of(server), Map.of());
     }
 
     /**
      * @param directory dossier qui contient lang/versions_fr.txt et lang/text/
+     * @param servers   serveurs de jeu proposés au joueur ; le premier donne son nom aux textes du client
      * @param generated texte des fichiers que le serveur écrit lui-même, par nom, le même dans toutes les langues
      */
-    public LangFiles(Path directory, ServerIdentity server, Map<String, Supplier<String>> generated) {
+    public LangFiles(Path directory, List<ServerIdentity> servers, Map<String, Supplier<String>> generated) {
         this.directory = Objects.requireNonNull(directory, "directory");
-        this.server = Objects.requireNonNull(server, "server");
+        if (servers.isEmpty()) {
+            throw new IllegalArgumentException("At least one server is required");
+        }
+        this.servers = List.copyOf(servers);
         this.generated = Map.copyOf(generated);
     }
 
@@ -120,20 +125,21 @@ public final class LangFiles {
         }
     }
 
-    /** Le texte compilé : la source, avec le nom et le site du serveur, plus son entrée pour le fichier « servers ». */
+    /** Le texte compilé : la source, avec le nom et le site du serveur, plus les entrées du fichier « servers ». */
     private String source(String language, String name) {
         Supplier<String> written = generated.get(name);
         if (written != null) {
             return written.get();
         }
         String text = new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8)
-                .replace(NAME_PLACEHOLDER, escape(server.name()))
-                .replace(WEBSITE_PLACEHOLDER, escape(server.website()));
+                .replace(NAME_PLACEHOLDER, escape(servers.getFirst().name()))
+                .replace(WEBSITE_PLACEHOLDER, escape(servers.getFirst().website()));
         if (!name.equals(SERVERS)) {
             return text;
         }
         return text + (text.isEmpty() || text.endsWith("\n") ? "" : "\n")
-                + ScriptWriter.write(List.of(serverEntry(language)));
+                + ScriptWriter.write(servers.stream()
+                .<Statement>map(server -> serverEntry(language, server)).toList());
     }
 
     /** Le texte tel qu'il s'écrit entre les guillemets d'une chaîne de la source. */
@@ -142,7 +148,7 @@ public final class LangFiles {
     }
 
     /** SR[id] = {rlng: [], date, c, t, p, l, n, d}, comme les entrées d'Ankama. */
-    private SetMember serverEntry(String language) {
+    private static SetMember serverEntry(String language, ServerIdentity server) {
         return new SetMember(new Variable("SR"), new IntegerValue(server.id()), new ObjectLiteral(List.of(
                 property("rlng", new ArrayLiteral(List.of())),
                 property("date", new StringValue(OPENING_DATE)),

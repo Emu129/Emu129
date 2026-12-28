@@ -7,7 +7,7 @@ import org.springframework.context.annotation.Configuration;
 
 import fr.emu129.application.port.out.AccountDisconnector;
 import fr.emu129.application.port.out.AccountRepository;
-import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.application.port.out.GameServers;
 import fr.emu129.application.port.out.DomainEventPublisher;
 import fr.emu129.application.port.out.LoginTokenStore;
 import fr.emu129.application.port.out.PasswordHasher;
@@ -35,16 +35,16 @@ class AccountConfiguration {
     }
 
     @Bean
-    ManageOwnAccountService manageOwnAccountService(AccountRepository accounts, GameServerLink gameServer,
+    ManageOwnAccountService manageOwnAccountService(AccountRepository accounts, GameServers gameServers,
                                                     PasswordHasher hasher, RememberedLoginStore rememberedLogins) {
-        return new ManageOwnAccountService(accounts, gameServer, hasher, rememberedLogins);
+        return new ManageOwnAccountService(accounts, gameServers, hasher, rememberedLogins);
     }
 
     @Bean
-    AdministerAccountsService administerAccountsService(AccountRepository accounts, GameServerLink gameServer,
+    AdministerAccountsService administerAccountsService(AccountRepository accounts, GameServers gameServers,
                                                         PasswordHasher hasher, AccountDisconnector disconnector,
                                                         RememberedLoginStore rememberedLogins) {
-        return new AdministerAccountsService(accounts, gameServer, hasher, disconnector, rememberedLogins);
+        return new AdministerAccountsService(accounts, gameServers, hasher, disconnector, rememberedLogins);
     }
 
     @Bean

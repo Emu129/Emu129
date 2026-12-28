@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.util.function.SingletonSupplier;
 
 import fr.emu129.application.port.out.LoginScreenRepository;
+import fr.emu129.bootstrap.config.AnnouncedServers;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.LoginDatabase;
 import fr.emu129.bootstrap.config.WorldDatabase;
@@ -53,10 +54,11 @@ class LoginInfrastructureConfiguration {
     }
 
     @Bean
-    LangFiles langFiles(EmuProperties properties, JdbcItemTemplateRepository templates, WorldDatabase world) {
+    LangFiles langFiles(EmuProperties properties, AnnouncedServers announced, JdbcItemTemplateRepository templates,
+                        WorldDatabase world) {
         return new LangFiles(Path.of(properties.lang().directory()).toAbsolutePath().normalize(),
-                new ServerIdentity(properties.login().serverId(), properties.server().name(),
-                        properties.server().description(), properties.server().website()),
+                announced.servers().stream().map(server -> new ServerIdentity(server.id(), server.name(),
+                        server.description(), properties.server().website())).toList(),
                 Map.of(ItemStatisticsText.FILE, SingletonSupplier.of(
                         () -> ItemStatisticsText.write(templates.findAll())),
                         JdbcBestiaryText.FILE, SingletonSupplier.of(

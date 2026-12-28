@@ -29,7 +29,7 @@ public class DeclaredServerSettings implements EnvironmentPostProcessor {
         }
         Map<String, Object> settings = switch (Binder.get(environment).bind(ServerRole.PROPERTY, ServerRole.class)
                 .orElse(ServerRole.ALL)) {
-            // Il garde la base principale, celle des comptes. La liste des serveurs n'en montre encore qu'un.
+            // Il garde la base principale, celle des comptes. Les textes du client portent le nom du premier serveur.
             case LOGIN -> identity(declared.servers().getFirst());
             case MIGRATION -> Map.of();
             case GAME, ALL -> declared.choose(environment.getProperty(DeclaredServers.CHOICE, Integer.class))

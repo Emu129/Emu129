@@ -2,6 +2,7 @@ package fr.emu129.network.login;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 import org.slf4j.Logger;
@@ -10,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import fr.emu129.application.port.in.account.AuthenticationResult;
 import fr.emu129.application.port.out.GameAdmission;
 import fr.emu129.application.port.out.GameServerLink;
+import fr.emu129.application.port.out.GameServers;
 import fr.emu129.application.port.out.LoginToken;
 import fr.emu129.domain.account.Account;
 import fr.emu129.network.transport.ConnectionSession;
@@ -21,7 +23,6 @@ import fr.emu129.protocol.incoming.ClientMessage;
 import fr.emu129.protocol.incoming.LoginMessageParser;
 import fr.emu129.protocol.incoming.LoginRequest;
 import fr.emu129.protocol.outgoing.LoginResponse;
-import fr.emu129.protocol.outgoing.ServerStatus;
 
 /**
  * Une connexion au serveur de connexion. Les trois premiers messages sont positionnels
@@ -32,14 +33,13 @@ public final class LoginSession implements ConnectionSession {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(LoginSession.class);
     private static final int COMMUNITY_FRENCH = 0;
-    private static final int SERVER_COMPLETION = 110;
 
     private enum State { AWAITING_VERSION, AWAITING_USERNAME, AWAITING_PASSWORD, AUTHENTICATED }
 
     private final MessageSink sink;
     private final LoginSettings settings;
     private final LoginUseCases useCases;
-    private final GameServerLink gameServer;
+    private final GameServers gameServers;
     private final RandomGenerator random;
     private final LoginConnections connections;
     private final LoginMessageParser parser = new LoginMessageParser();
@@ -50,11 +50,11 @@ public final class LoginSession implements ConnectionSession {
     private Account account;
 
     public LoginSession(MessageSink sink, LoginSettings settings, LoginUseCases useCases,
-                        GameServerLink gameServer, RandomGenerator random, LoginConnections connections) {
+                        GameServers gameServers, RandomGenerator random, LoginConnections connections) {
         this.sink = Objects.requireNonNull(sink, "sink");
         this.settings = Objects.requireNonNull(settings, "settings");
         this.useCases = Objects.requireNonNull(useCases, "useCases");
-        this.gameServer = Objects.requireNonNull(gameServer, "gameServer");
+        this.gameServers = Objects.requireNonNull(gameServers, "gameServers");
         this.random = Objects.requireNonNull(random, "random");
         this.connections = Objects.requireNonNull(connections, "connections");
     }
@@ -131,8 +131,7 @@ public final class LoginSession implements ConnectionSession {
         LOGGER.info("Account {} logged in from {}", account.username().value(), sink.remoteAddress());
         sink.send(new LoginResponse.Nickname(account.nickname()));
         sink.send(new LoginResponse.Community(COMMUNITY_FRENCH));
-        sink.send(new LoginResponse.ServerList(List.of(
-                new ServerStatus(settings.serverId(), stateOf(gameServer), SERVER_COMPLETION, true))));
+        sink.send(ServerListing.of(gameServers));
         sink.send(new LoginResponse.AdminRights(account.isGameMaster()));
         sink.send(new LoginResponse.SecretQuestion(account.secretChallenge().question()));
     }
@@ -148,8 +147,7 @@ public final class LoginSession implements ConnectionSession {
         switch (message) {
             case LoginRequest.QueueStatus queue -> sink.send(new LoginResponse.QueuePosition(1, 1, 0, true, 1));
             case LoginRequest.ServerCharacterCounts counts -> sink.send(new LoginResponse.ServerCharacterCounts(
-                    settings.subscriptionMillis(), settings.serverId(),
-                    gameServer.characters(account.id()).size()));
+                    settings.subscriptionMillis(), characterCounts()));
             case LoginRequest.ServerSelection selection -> selectServer(selection.serverId());
             case ClientMessage.Malformed malformed ->
                     LOGGER.warn("Malformed login message '{}': {}", PacketSecrets.maskReceived(malformed.raw()),
@@ -159,12 +157,18 @@ public final class LoginSession implements ConnectionSession {
     }
 
     private void selectServer(int serverId) {
-        if (serverId != settings.serverId()) {
+        Optional<GameServerLink> chosen = gameServers.find(serverId);
+        if (chosen.isEmpty()) {
             LOGGER.warn("Unknown server {} requested", serverId);
             return;
         }
-        sink.send(gameServer.admit(account.id()).map(this::addressOf)
+        sink.send(chosen.get().admit(account.id()).map(this::addressOf)
                 .orElseGet(LoginResponse.GameServerDown::new));
+    }
+
+    private List<LoginResponse.CharacterCount> characterCounts() {
+        return gameServers.byId().entrySet().stream().map(server -> new LoginResponse.CharacterCount(
+                server.getKey(), server.getValue().characters(account.id()).size())).toList();
     }
 
     private LoginResponse addressOf(GameAdmission admission) {
@@ -173,9 +177,5 @@ public final class LoginSession implements ConnectionSession {
         return settings.encryptedAddress()
                 ? new LoginResponse.EncryptedGameServerAddress(settings.publicAddress(), port, ticket)
                 : new LoginResponse.PlainGameServerAddress(settings.publicAddress(), port, ticket);
-    }
-
-    private static ServerStatus.State stateOf(GameServerLink gameServer) {
-        return gameServer.online() ? ServerStatus.State.ONLINE : ServerStatus.State.OFFLINE;
     }
 }

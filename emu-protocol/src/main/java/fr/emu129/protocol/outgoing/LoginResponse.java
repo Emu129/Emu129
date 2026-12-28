@@ -105,11 +105,20 @@ public sealed interface LoginResponse extends ServerMessage {
     }
 
     /** AxK : durée d'abonnement puis, par serveur, le nombre de personnages. */
-    record ServerCharacterCounts(long subscriptionMillis, int serverId, int characterCount) implements LoginResponse {
+    record ServerCharacterCounts(long subscriptionMillis, List<CharacterCount> servers) implements LoginResponse {
+        public ServerCharacterCounts {
+            servers = List.copyOf(servers);
+        }
+
         @Override
         public String encode() {
-            return "AxK" + subscriptionMillis + (characterCount > 0 ? "|" + serverId + "," + characterCount : "");
+            return "AxK" + subscriptionMillis + servers.stream().filter(server -> server.characters() > 0)
+                    .map(server -> "|" + server.serverId() + "," + server.characters()).collect(Collectors.joining());
         }
+    }
+
+    /** Nombre de personnages du compte sur un serveur. */
+    record CharacterCount(int serverId, int characters) {
     }
 
     /** AXK : adresse chiffrée du serveur de jeu puis ticket. */

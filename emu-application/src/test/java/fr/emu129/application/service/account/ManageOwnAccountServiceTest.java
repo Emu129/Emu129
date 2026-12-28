@@ -14,6 +14,7 @@ import fr.emu129.application.fake.PlainPasswordHasher;
 import fr.emu129.application.port.in.account.AccountOverview;
 import fr.emu129.application.port.in.account.AccountUpdateResult;
 import fr.emu129.application.port.out.CharacterSummary;
+import fr.emu129.application.port.out.GameServers;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.SecretChallenge;
@@ -27,7 +28,7 @@ class ManageOwnAccountServiceTest {
     private final InMemoryRememberedLoginStore rememberedLogins = new InMemoryRememberedLoginStore();
     private final PlainPasswordHasher hasher = new PlainPasswordHasher();
     private final ManageOwnAccountService service =
-            new ManageOwnAccountService(accounts, gameServer, hasher, rememberedLogins);
+            new ManageOwnAccountService(accounts, GameServers.only(1, gameServer), hasher, rememberedLogins);
 
     private Account player;
 

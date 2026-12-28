@@ -20,3 +20,10 @@ INSERT INTO fixed_monster_groups (id, map_id, cell_id, motionless)
 INSERT INTO fixed_monster_group_members (group_id, position, monster_id, min_grade, max_grade)
     SELECT g.id, 0, v.bonta_heart_id, 1, 1
     FROM conquest_villages v JOIN fixed_monster_groups g ON g.map_id = v.heart_map_id AND g.cell_id = v.heart_cell_id;
+
+-- Un cœur ne bouge ni n'attaque : il n'a aucun PA. Comme deux d'entre eux l'avaient déjà, aucun n'a de caractéristiques
+-- (c'était la valeur passe-partout de l'ancien dump) ni de sorts.
+UPDATE monster_grades SET strength = 0, intelligence = 0, chance = 0, initiative = 0
+WHERE monster_id IN (SELECT bonta_heart_id FROM conquest_villages UNION SELECT brakmar_heart_id FROM conquest_villages);
+DELETE FROM monster_grade_spells
+WHERE monster_id IN (SELECT bonta_heart_id FROM conquest_villages UNION SELECT brakmar_heart_id FROM conquest_villages);

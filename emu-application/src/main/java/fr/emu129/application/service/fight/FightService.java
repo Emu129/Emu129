@@ -1406,8 +1406,9 @@ public final class FightService implements FightUseCase {
             if (winner.filter(team -> team == FightTeam.CHALLENGERS).isEmpty()) {
                 showGroup(running.map(), populations.returnGroup(running.map(), group));
             } else {
-                scheduler.schedule(RESPAWN_TIME, () -> populations.respawn(running.map(), group)
-                        .ifPresent(respawned -> showGroup(running.map(), respawned)));
+                scheduler.schedule(populations.returnDelayOf(running.map(), group, RESPAWN_TIME),
+                        () -> populations.respawn(running.map(), group)
+                                .ifPresent(respawned -> showGroup(running.map(), respawned)));
             }
         });
     }

@@ -56,6 +56,7 @@ import fr.emu129.infrastructure.persistence.JdbcJackpotRepository;
 import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcKnownZaapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMarriageRepository;
+import fr.emu129.infrastructure.persistence.JdbcMazeRepository;
 import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
 import fr.emu129.infrastructure.persistence.JdbcLaidObjectRepository;
@@ -241,6 +242,11 @@ class InfrastructureConfiguration {
     @Bean
     JdbcZaapiRepository zaapiRepository(WorldDatabase world) {
         return new JdbcZaapiRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcMazeRepository mazeRepository(WorldDatabase world) {
+        return new JdbcMazeRepository(world.jdbc());
     }
 
     @Bean

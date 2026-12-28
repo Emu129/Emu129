@@ -164,8 +164,9 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     /**
      * Ce qui fait fonctionner les leviers, les objets à toucher, les poubelles et la pêche aux koinkoins.
      */
-    public void fitWith(Gates gates, TouchableScenery touchable, TrashBins bins, Inventories inventories) {
-        this.fittings = Optional.of(new Fittings(gates, touchable, bins, inventories));
+    public void fitWith(Gates gates, MovingMaze maze, TouchableScenery touchable, TrashBins bins,
+                        Inventories inventories) {
+        this.fittings = Optional.of(new Fittings(gates, maze, touchable, bins, inventories));
     }
 
     @Override
@@ -227,8 +228,9 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
 
     @Override
     public List<Passage> passagesAround(CharacterId characterId) {
-        return presence.find(characterId).flatMap(player -> fittings.map(known ->
-                known.gates().passagesOn(player.mapId()))).orElse(List.of());
+        return presence.find(characterId).flatMap(player -> fittings.map(known -> Stream.concat(
+                known.gates().passagesOn(player.mapId()).stream(),
+                known.maze().passagesOn(player.mapId()).stream()).toList())).orElse(List.of());
     }
 
     private static InteractionResult pull(Gates gates, MapPosition lever) {
@@ -292,7 +294,9 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
                 .flatMap(player -> Stream.concat(
                         frames.getOrDefault(player.mapId(), Map.of()).entrySet().stream()
                                 .map(entry -> new ObjectFrame(entry.getKey(), entry.getValue())),
-                        fittings.stream().flatMap(known -> known.gates().framesOn(player.mapId()).stream())))
+                        fittings.stream().flatMap(known -> Stream.concat(
+                                known.gates().framesOn(player.mapId()).stream(),
+                                known.maze().framesOn(player.mapId()).stream()))))
                 .sorted(Comparator.comparingInt(ObjectFrame::cellId))
                 .toList();
     }
@@ -461,6 +465,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
         players.forEach(player -> player.connection().notify(notification));
     }
 
-    private record Fittings(Gates gates, TouchableScenery touchable, TrashBins bins, Inventories inventories) {
+    private record Fittings(Gates gates, MovingMaze maze, TouchableScenery touchable, TrashBins bins,
+                            Inventories inventories) {
     }
 }

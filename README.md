@@ -830,6 +830,10 @@ fois le personnage choisi → `GameMessageParser` (typage) → cas d'usage → r
 Ce qui arrive aux autres joueurs (apparition, départ, message) passe par le port
 `PlayerConnection` : les cas d'usage notifient, l'adaptateur réseau traduit en paquets.
 
+`ArchitectureTest` garde aussi les frontières qui préparent la suite : rien ne dépend d'un plugin, le serveur de
+connexion (`network.login`) et le serveur de jeu (`network.game`) s'ignorent, le transport TCP ne connaît aucune règle
+de jeu, et un port ne dépend jamais d'un service.
+
 ## Conventions
 
 - Code entièrement en anglais, commentaires en français.
@@ -876,6 +880,27 @@ et `SPRING_PROFILES_ACTIVE=postgres`. Une migration doit passer sur les deux : u
 
 Tests de bout en bout seuls (serveur assemblé, faux client 1.29) : `./mvnw verify -Dgroups=e2e` ; sans eux :
 `./mvnw verify -DexcludedGroups=e2e`. La CI lance les deux à chaque PR, dans deux jobs (`verify` et `e2e`).
+
+### Couverture et tests de mutation
+
+Chaque module produit son rapport de couverture JaCoCo à `./mvnw verify`, dans `target/site/jacoco/index.html`.
+
+Les tests de mutation (pitest) mesurent ce que les tests vérifient vraiment : pitest modifie le code compilé (une
+condition inversée, un retour vidé, un appel retiré) et relance les tests ; un mutant qui survit est une ligne que rien
+ne contrôle. Ils portent sur `emu-domain`, `emu-application`, `emu-protocol` et `emu-network`, derrière le profil
+`mutation` :
+
+```
+./mvnw install -DskipTests                       # une fois, pour que les modules se trouvent entre eux
+./mvnw -Pmutation verify -pl emu-domain          # un module (quelques minutes)
+./mvnw -Pmutation verify -DexcludedGroups=e2e    # les quatre (long)
+```
+
+Le rapport est dans `target/pit-reports/index.html` de chaque module. Chaque module fixe dans son `pom.xml` la part
+minimale de mutants tués (`pitest.mutation-threshold`) et de lignes couvertes (`pitest.coverage-threshold`) : en dessous,
+la construction échoue. Ces seuils ne font que monter.
+La CI rejoue les mutants des modules touchés par une PR (`.github/workflows/mutation.yml`) et garde le rapport en
+artefact.
 
 ### Ajouter un scénario de bout en bout
 

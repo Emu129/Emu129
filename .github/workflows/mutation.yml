@@ -1,0 +1,74 @@
+# Tests de mutation (pitest) : chaque module doit tuer au moins la part de mutants fixée dans son pom.xml.
+# Sur une pull request, seuls les modules touchés sont rejoués ; « Run workflow » les rejoue tous.
+name: Mutation tests
+
+on:
+  pull_request:
+    paths:
+      - 'emu-domain/**'
+      - 'emu-application/**'
+      - 'emu-protocol/**'
+      - 'emu-network/**'
+      - 'pom.xml'
+      - '.github/workflows/mutation.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: Mutation (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [emu-domain, emu-application, emu-protocol, emu-network]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Un module dont rien n'a changé garde son score : inutile de le rejouer.
+      - name: Detect changes
+        id: changes
+        env:
+          MODULE: ${{ matrix.module }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -z "$BASE_REF" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "origin/$BASE_REF...HEAD" \
+              | grep -qE "^($MODULE/|pom\.xml$|\.github/workflows/mutation\.yml$)"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No change in $MODULE: mutation tests skipped."
+          fi
+
+      - uses: actions/setup-java@v6
+        if: steps.changes.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Install the modules
+        if: steps.changes.outputs.run == 'true'
+        run: ./mvnw -B -q install -DskipTests -Dcheckstyle.skip -Djacoco.skip
+
+      - name: Mutation tests
+        if: steps.changes.outputs.run == 'true'
+        run: ./mvnw -B -Pmutation verify -pl ${{ matrix.module }} -Dcheckstyle.skip -Dpitest.threads=4
+
+      - name: Upload the report
+        if: always() && steps.changes.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pit-report-${{ matrix.module }}
+          path: ${{ matrix.module }}/target/pit-reports
+          if-no-files-found: ignore
+          retention-days: 7

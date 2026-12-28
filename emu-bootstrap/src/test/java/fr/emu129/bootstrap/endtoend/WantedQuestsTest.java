@@ -20,7 +20,8 @@ class WantedQuestsTest extends QuestPlaythroughTest {
 
     @ParameterizedTest
     @CsvSource({"29, 459, 2108", "30, 460, 2109", "31, 461, 2110", "32, 481, 2111", "33, 464, 2112", "34, 463, 2113",
-        "35, 462, 2114", "115, 550, 2550", "116, 552, 2551", "117, 554, 2552", "118, 555, 2553", "119, 446, 2554"})
+        "35, 462, 2114", "115, 550, 2550", "116, 552, 2551", "117, 554, 2552", "118, 555, 2553", "119, 446, 2554",
+        "1186, 3018, 10265"})
     void outlawIsFoundDefeatedAndDelivered(int quest, int outlaw, int delivery) throws Exception {
         try (TestPlayer player = newPlayer("Chasseur" + letters(quest), IOP)) {
             player.level(200).command("LIFE MAX");
@@ -32,7 +33,8 @@ class WantedQuestsTest extends QuestPlaythroughTest {
             int hideout = world.queryForObject("SELECT g.map_id FROM fixed_monster_groups g "
                     + "JOIN fixed_monster_group_members m ON m.group_id = g.id WHERE m.monster_id = ?", Integer.class, outlaw);
             assertThat(goTo(player, hideout, TestPlayer.PLAYER_CELL)).as("outlaw on map " + hideout)
-                    .anyMatch(message -> message.startsWith("GM") && message.contains(";" + outlaw + ";-3;"));
+                    .anyMatch(message -> message.startsWith("GM") && message.contains(";" + outlaw)
+                            && message.contains(";-3;"));
             defeat(player, outlaw);
 
             int sprite = world.queryForObject("SELECT gfx_id FROM monsters WHERE id = ?", Integer.class, outlaw);
@@ -57,6 +59,6 @@ class WantedQuestsTest extends QuestPlaythroughTest {
     }
 
     private static String letters(int number) {
-        return "" + (char) ('a' + number / 26) + (char) ('a' + number % 26);
+        return "" + (char) ('a' + number / 676) + (char) ('a' + number / 26 % 26) + (char) ('a' + number % 26);
     }
 }

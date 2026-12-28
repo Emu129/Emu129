@@ -2,6 +2,7 @@ package fr.emu129.application.service.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -10,8 +11,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.fake.InMemoryAccountRepository;
+import fr.emu129.application.fake.InMemoryRememberedLoginStore;
 import fr.emu129.application.fake.PlainPasswordHasher;
 import fr.emu129.application.fake.RecordingEventPublisher;
+import fr.emu129.application.fake.TestClock;
 import fr.emu129.application.port.in.account.AuthenticationResult;
 import fr.emu129.application.port.in.account.NewAccountCommand;
 import fr.emu129.application.port.out.LoginToken;
@@ -25,7 +28,13 @@ class LoginTokenServiceTest {
 
     private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
     private final MapTokenStore tokens = new MapTokenStore();
-    private final LoginTokenService service = new LoginTokenService(tokens, accounts, new RecordingEventPublisher());
+    private final InMemoryRememberedLoginStore reconnections = new InMemoryRememberedLoginStore();
+    private final TestClock clock = new TestClock();
+    private final LoginTokenService service = serviceWith(tokens);
+
+    private LoginTokenService serviceWith(LoginTokenStore store) {
+        return new LoginTokenService(store, accounts, new RecordingEventPublisher(), reconnections, clock);
+    }
 
     @BeforeEach
     void provisionAccount() {
@@ -54,6 +63,46 @@ class LoginTokenServiceTest {
                 .isInstanceOf(AuthenticationResult.InvalidCredentials.class);
         assertThat(service.authenticateWithToken("admin", "secret"))
                 .isInstanceOf(AuthenticationResult.InvalidCredentials.class);
+    }
+
+    @Test
+    void theGameComesBackWithItsTokenEvenAfterARestart() {
+        String token = service.issueLoginToken(ADMIN).value();
+        assertThat(service.authenticateGame("admin", token)).isInstanceOf(AuthenticationResult.Authenticated.class);
+        service.keepForReconnection(ADMIN, token);
+
+        assertThat(service.authenticateWithToken("admin", token))
+                .isInstanceOf(AuthenticationResult.InvalidCredentials.class);
+        LoginTokenService restarted = serviceWith(new MapTokenStore());
+        assertThat(restarted.authenticateGame("admin", token))
+                .isInstanceOf(AuthenticationResult.Authenticated.class);
+        assertThat(restarted.authenticateGame("other", token))
+                .isInstanceOf(AuthenticationResult.InvalidCredentials.class);
+        assertThat(restarted.authenticateGame("admin", "~unknown"))
+                .isInstanceOf(AuthenticationResult.InvalidCredentials.class);
+    }
+
+    @Test
+    void eachReconnectionKeepsTheTokenForAnotherDay() {
+        String token = service.issueLoginToken(ADMIN).value();
+        service.keepForReconnection(ADMIN, token);
+        clock.advance(LoginTokenService.RECONNECTION_TIMEOUT.minusSeconds(1));
+        service.keepForReconnection(ADMIN, token);
+        clock.advance(LoginTokenService.RECONNECTION_TIMEOUT.minusSeconds(1));
+        assertThat(service.authenticateGame("admin", token)).isInstanceOf(AuthenticationResult.Authenticated.class);
+
+        clock.advance(Duration.ofSeconds(1));
+        assertThat(service.authenticateGame("admin", token))
+                .isInstanceOf(AuthenticationResult.InvalidCredentials.class);
+        service.keepForReconnection(ADMIN, service.issueLoginToken(ADMIN).value());
+        reconnections.removeAll(ADMIN);
+        assertThat(reconnections.isEmpty()).isTrue();
+    }
+
+    @Test
+    void aPasswordIsNeverKept() {
+        service.keepForReconnection(ADMIN, "secret");
+        assertThat(reconnections.isEmpty()).isTrue();
     }
 
     @Test

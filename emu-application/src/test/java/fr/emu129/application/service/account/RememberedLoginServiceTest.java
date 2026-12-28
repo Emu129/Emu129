@@ -28,9 +28,9 @@ class RememberedLoginServiceTest {
 
     private final InMemoryAccountRepository accounts = new InMemoryAccountRepository();
     private final InMemoryRememberedLoginStore logins = new InMemoryRememberedLoginStore();
-    private final LoginTokenService loginTokens =
-            new LoginTokenService(new MapTokenStore(), accounts, new RecordingEventPublisher());
     private final TestClock clock = new TestClock();
+    private final LoginTokenService loginTokens =
+            new LoginTokenService(new MapTokenStore(), accounts, new RecordingEventPublisher(), logins, clock);
     private final RememberedLoginService service =
             new RememberedLoginService(loginTokens, logins, accounts, clock);
 
@@ -52,6 +52,17 @@ class RememberedLoginServiceTest {
         PlayAccess second = service.play(key).orElseThrow();
         assertThat(first.token()).isNotEqualTo(second.token());
         assertThat(loginTokens.authenticateWithToken(second.username().value(), second.token().value()))
+                .isInstanceOf(AuthenticationResult.Authenticated.class);
+    }
+
+    @Test
+    void aTokenKeptByTheGameNeitherGivesAKeyNorServesAsOne() {
+        String token = loginTokens.issueLoginToken(ADMIN).value();
+        loginTokens.keepForReconnection(ADMIN, token);
+        assertThat(service.remember("Admin", token)).isEmpty();
+        assertThat(service.play(token)).isEmpty();
+        assertThat(service.play("game-" + token)).isEmpty();
+        assertThat(loginTokens.authenticateGame("Admin", token))
                 .isInstanceOf(AuthenticationResult.Authenticated.class);
     }
 

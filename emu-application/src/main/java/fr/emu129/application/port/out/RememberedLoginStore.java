@@ -5,7 +5,10 @@ import java.util.Optional;
 
 import fr.emu129.domain.account.AccountId;
 
-/** Connexions gardées par les Uplaunchers, retrouvées par l'empreinte de leur clé. */
+/**
+ * Connexions gardées par les Uplaunchers et par les jeux ouverts, retrouvées par l'empreinte de leur clé ou de leur
+ * jeton.
+ */
 public interface RememberedLoginStore {
 
     void add(AccountId accountId, String keyHash, Instant expiresAt);

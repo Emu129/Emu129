@@ -97,7 +97,7 @@ public final class LoginSession implements ConnectionSession {
         }
         boolean withToken = LoginToken.looksLike(password);
         AuthenticationResult result = withToken
-                ? useCases.loginTokens().authenticateWithToken(username, password)
+                ? useCases.loginTokens().authenticateGame(username, password)
                 : new AuthenticationResult.InvalidCredentials();
         if (result instanceof AuthenticationResult.InvalidCredentials) {
             // pas un jeton valable : peut-être un vrai mot de passe qui commence comme un jeton
@@ -114,7 +114,7 @@ public final class LoginSession implements ConnectionSession {
                     return;
                 }
                 if (withToken) {
-                    useCases.loginTokens().consumeLoginToken(password);
+                    useCases.loginTokens().keepForReconnection(authenticated.account().id(), password);
                 }
                 welcome(authenticated.account());
             }

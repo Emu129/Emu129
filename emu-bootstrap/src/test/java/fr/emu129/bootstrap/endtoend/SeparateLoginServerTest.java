@@ -17,6 +17,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
 
+import fr.emu129.application.port.in.account.LoginTokenUseCase;
 import fr.emu129.application.port.out.AccountDisconnector;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.bootstrap.Emu129Application;
@@ -158,8 +159,54 @@ class SeparateLoginServerTest extends EndToEndTest {
         }
     }
 
+    /** EMU129-265 : le client 1.29 renvoie son jeton de départ pour changer de personnage ou de serveur. */
+    @Test
+    void thePlayerOfALoginTokenChangesCharacterAndComesBack() throws Exception {
+        createAccount("voyageur", 0);
+        String token = issueToken("voyageur");
+        try (FakeClient game = play("voyageur", token)) {
+            createCharacter(game, "Voyageur|8|0|-1|-1|-1");
+        }
+        for (int change = 0; change < 2; change++) {
+            try (FakeClient game = play("voyageur", token)) {
+                game.send("AL");
+                assertThat(readUntilPrefix(game, "ALK")).contains("Voyageur");
+            }
+        }
+    }
+
+    /** « Voulez-vous tenter de vous reconnecter ? » alors que le jeu est encore arrêté, puis une fois revenu. */
+    @Test
+    void thePlayerOfALoginTokenComesBackAfterTheGameServerStopped() throws Exception {
+        createAccount("rescape", 0);
+        String token = issueToken("rescape");
+        try (FakeClient game = play("rescape", token)) {
+            servers.stop();
+            assertThat(game.isClosedByServer()).isTrue();
+            try (FakeClient login = connect("rescape", token)) {
+                assertThat(readUntilPrefix(login, "AH")).isEqualTo("AH4007;0;110;1");
+                login.send("AX4007");
+                assertThat(readUntilPrefix(login, "AX")).isEqualTo("AXEd");
+            }
+        } finally {
+            servers.start();
+        }
+        assertThat(gameServer.online()).isTrue();
+        play("rescape", token).close();
+    }
+
+    private static String issueToken(String username) {
+        AccountId account = loginApplication.getBean(AccountRepository.class)
+                .findByUsername(new Username(username)).orElseThrow().id();
+        return loginApplication.getBean(LoginTokenUseCase.class).issueLoginToken(account).value();
+    }
+
     private FakeClient play(String username) throws Exception {
-        return enter(chooseServer(username));
+        return play(username, username);
+    }
+
+    private FakeClient play(String username, String password) throws Exception {
+        return enter(chooseServer(username, password));
     }
 
     private FakeClient enter(String ticket) throws Exception {
@@ -174,7 +221,11 @@ class SeparateLoginServerTest extends EndToEndTest {
 
     /** Passe par la connexion de la seconde application ; renvoie le ticket pour le jeu de la première. */
     private String chooseServer(String username) throws Exception {
-        try (FakeClient login = connect(username)) {
+        return chooseServer(username, username);
+    }
+
+    private String chooseServer(String username, String password) throws Exception {
+        try (FakeClient login = connect(username, password)) {
             login.send("AX4007");
             String address = readUntilPrefix(login, "AXK");
             assertThat(AddressCipher.decryptPort(address.substring(11, 14))).isEqualTo(servers.gamePort());
@@ -183,12 +234,16 @@ class SeparateLoginServerTest extends EndToEndTest {
     }
 
     private FakeClient connect(String username) throws Exception {
+        return connect(username, username);
+    }
+
+    private FakeClient connect(String username, String password) throws Exception {
         FakeClient login = new FakeClient(loginPort());
-        String answer = sendCredentials(login, username);
+        String answer = sendCredentials(login, username, password);
         if (answer.equals("AlEd")) {
             // La connexion précédente du même test n'était pas encore fermée côté serveur.
             login.close();
-            return connect(username);
+            return connect(username, password);
         }
         assertThat(answer).startsWith("Ad");
         return login;

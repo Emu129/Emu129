@@ -32,19 +32,20 @@ class LoginSessionTest {
     private GameServers gameServers = GameServers.only(1, gameServer);
     private final LoginConnections connections = new LoginConnections(gameServers);
     private final RecordingSink sink = new RecordingSink();
+    private final FakeLoginTokens loginTokens = new FakeLoginTokens();
     private final LoginUseCases useCases = new LoginUseCases(
             (username, password) -> username.equals("admin") && password.equals("secret")
                     ? new AuthenticationResult.Authenticated(ADMIN)
                     : new AuthenticationResult.InvalidCredentials(),
-            new FakeLoginTokens());
+            loginTokens);
     private final LoginSession session = newSession(sink);
 
     private ConnectionKey key;
 
-    /** Un seul jeton valable, « ~token », pour le compte admin. */
+    /** Un seul jeton valable, « ~token », pour le compte admin ; une fois en jeu, il ne sert qu'à s'y reconnecter. */
     private static final class FakeLoginTokens implements LoginTokenUseCase {
 
-        private boolean consumed;
+        private boolean kept;
 
         @Override
         public LoginToken issueLoginToken(AccountId accountId) {
@@ -53,14 +54,26 @@ class LoginSessionTest {
 
         @Override
         public AuthenticationResult authenticateWithToken(String username, String token) {
-            return !consumed && username.equals("admin") && token.equals("~token")
+            return !kept && username.equals("admin") && token.equals("~token")
                     ? new AuthenticationResult.Authenticated(ADMIN)
                     : new AuthenticationResult.InvalidCredentials();
         }
 
         @Override
+        public AuthenticationResult authenticateGame(String username, String token) {
+            return username.equals("admin") && token.equals("~token")
+                    ? new AuthenticationResult.Authenticated(ADMIN)
+                    : new AuthenticationResult.InvalidCredentials();
+        }
+
+        @Override
+        public void keepForReconnection(AccountId accountId, String token) {
+            kept |= accountId.equals(ADMIN.id()) && token.equals("~token");
+        }
+
+        @Override
         public void consumeLoginToken(String token) {
-            consumed |= token.equals("~token");
+            throw new UnsupportedOperationException("The game keeps its token");
         }
     }
 
@@ -214,16 +227,18 @@ class LoginSessionTest {
     }
 
     @Test
-    void aLoginTokenReplacesThePasswordOnlyOnce() {
+    void aLoginTokenReplacesThePasswordAndBringsTheClientBack() {
         logInWithToken(session, sink);
         assertThat(sink.sent()).containsSubsequence("AdAdmin", "AlK0");
         assertThat(sink.isClosed()).isFalse();
+        assertThat(loginTokens.kept).isTrue();
         session.onDisconnected();
 
+        // changer de personnage : le client renvoie le même jeton
         RecordingSink again = new RecordingSink();
         logInWithToken(newSession(again), again);
-        assertThat(again.last()).isEqualTo("AlEf");
-        assertThat(again.isClosed()).isTrue();
+        assertThat(again.sent()).containsSubsequence("AdAdmin", "AlK0");
+        assertThat(again.isClosed()).isFalse();
     }
 
     @Test
@@ -232,6 +247,7 @@ class LoginSessionTest {
         RecordingSink first = new RecordingSink();
         logInWithToken(newSession(first), first);
         assertThat(first.last()).isEqualTo("AlEd");
+        assertThat(loginTokens.kept).isFalse();
 
         // le client se reconnecte de lui-même avec le même « mot de passe »
         RecordingSink second = new RecordingSink();

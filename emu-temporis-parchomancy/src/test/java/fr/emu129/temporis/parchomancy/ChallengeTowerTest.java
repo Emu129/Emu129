@@ -43,7 +43,7 @@ class ChallengeTowerTest {
 
     private final RecordedWorld world = new RecordedWorld();
     private static final Set<Integer> GAME_DOFUS = Set.of(737, 694);
-    private static final int LAST_FLOOR = 10;
+    private static final int LAST_FLOOR = 20;
     private static final int RECYCLER = 20507;
     private static final int PARCHOTON = 20504;
     private static final int MERCHANT_GREETING = 205081;
@@ -127,7 +127,7 @@ class ChallengeTowerTest {
         }
         assertThat(world.quests).doesNotContainKey(20531 + LAST_FLOOR);
         assertThat(tower.texts("dialog")).contains("D.q[205501] = \"Cet étage est à toi. Celle de l'étage 2 ")
-                .contains("D.q[205510] = \"Cet étage est à toi. Garde tes forces");
+                .contains("D.q[205520] = \"Cet étage est à toi. Garde tes forces");
     }
 
     @Test
@@ -168,12 +168,13 @@ class ChallengeTowerTest {
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(2).allSatisfy((boss, grades) -> {
+        assertThat(TowerBosses.read()).hasSize(5).allSatisfy((boss, grades) -> {
             assertThat(grades).singleElement().satisfies(grade -> assertThat(grade.spells()).isNotEmpty());
             assertThat(actions(AnswerAction.StartFight.class).flatMap(fight -> fight.monsters().stream()))
                     .anyMatch(champion -> champion.monsterId() == boss.id() && champion.grade() == 1);
         });
-        assertThat(TowerBosses.texts()).contains("n: \"Bouftoutou\"").contains("n: \"Bull Angry\"");
+        assertThat(TowerBosses.texts()).contains("n: \"Bouftoutou\"").contains("n: \"Bull Angry\"")
+                .contains("n: \"Intimimicro\"").contains("n: \"Intimimicrok\"");
     }
 
     @Test

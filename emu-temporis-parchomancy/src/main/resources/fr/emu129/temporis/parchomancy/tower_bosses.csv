@@ -1,5 +1,9 @@
 # Les chefs des étages. Leurs noms viennent des guides de la saison ; leurs sorts sont ceux de monstres du jeu, sort:niveau.
 # characteristic : leur force, leur intelligence, leur chance et leur agilité. gfx : dessin d'un monstre du jeu. Le reste est inventé.
+# Le Trooll coulé est entièrement inventé.
 id;name;gfx;level;life;ap;mp;characteristic;experience;spells
 20450;Bouftoutou;1574;25;320;6;4;80;4000;202:1,251:1
 20451;Bull Angry;1075;40;750;7;3;120;12000;222:5,256:5
+20452;Intimimicro;1083;60;700;8;4;160;20000;243:3,339:3
+20453;Intimimicrok;1083;60;800;8;4;160;20000;243:5,339:5
+20454;Trooll coulé;1131;68;2200;9;3;200;35000;206:3,307:3

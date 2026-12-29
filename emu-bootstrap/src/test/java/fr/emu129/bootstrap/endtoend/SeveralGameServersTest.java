@@ -289,8 +289,10 @@ class SeveralGameServersTest {
 
             player.client().send("BAITEM 20513", "BAITEM 20514", "BD");
             player.readThrough("BD");
+            // Un monstre de l'étage en laisse parfois une
+            int horns = carriedOn(heroic, player, 20514);
             read(player, 20514);
-            assertThat(carriedOn(heroic, player, 20514)).as("a horn nobody hears is kept").isEqualTo(1);
+            assertThat(carriedOn(heroic, player, 20514)).as("a horn nobody hears is kept").isEqualTo(horns);
         }
         try (FakeClient back = join(heroic, climber)) {
             back.send("AL");

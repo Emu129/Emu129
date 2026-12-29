@@ -38,6 +38,13 @@ public final class GameServers {
         return links.values().stream().flatMap(link -> link.characters(accountId).stream()).toList();
     }
 
+    /** Personnages du compte sur chaque serveur ; aucun sur celui qui ne répond pas. */
+    public Map<Integer, List<CharacterSummary>> charactersByServer(AccountId accountId) {
+        Map<Integer, List<CharacterSummary>> characters = new LinkedHashMap<>();
+        links.forEach((id, link) -> characters.put(id, link.characters(accountId)));
+        return characters;
+    }
+
     /** Ferme la partie du compte sur chaque serveur, même sur ceux qui semblent hors ligne. */
     public void disconnect(AccountId accountId) {
         Objects.requireNonNull(accountId, "accountId");

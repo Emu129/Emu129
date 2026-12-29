@@ -32,7 +32,7 @@ public final class ManageOwnAccountService implements ManageOwnAccountUseCase {
     @Override
     public Optional<AccountOverview> overview(AccountId accountId) {
         return accounts.findById(accountId).map(account -> new AccountOverview(account,
-                gameServers.characters(accountId)));
+                gameServers.charactersByServer(accountId)));
     }
 
     @Override

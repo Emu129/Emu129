@@ -112,7 +112,7 @@ class SplitWebApiTest {
         long character = character("Voyageuse");
         site("POST", "/api/session", ADMIN);
 
-        assertThat(site("GET", "/api/account", null).body()).contains("\"name\":\"Voyageuse\"");
+        assertThat(site("GET", "/api/account", null).body()).contains("\"server\":4007,\"name\":\"Voyageuse\"");
         assertThat(site("GET", "/api/admin/accounts", null).body()).contains("\"characterCount\":");
 
         assertThat(site("POST", "/api/admin/characters/" + character + "/level", "{\"level\":60}").statusCode())
@@ -168,6 +168,13 @@ class SplitWebApiTest {
         assertThat(unknown.statusCode()).isEqualTo(404);
         assertThat(unknown.body()).isEqualTo("{\"error\":\"unknown_server\"}");
         assertThat(site("GET", "/api/servers/4007/account", null).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void anyoneReadsTheListOfServers() throws Exception {
+        HttpResponse<String> servers = site("GET", "/api/servers", null);
+        assertThat(servers.statusCode()).isEqualTo(200);
+        assertThat(servers.body()).startsWith("[{\"id\":4007,\"name\":").endsWith("\"type\":\"classic\"}]");
     }
 
     @Test

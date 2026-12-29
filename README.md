@@ -932,7 +932,7 @@ emu:
   places de combat) vaut pour tous, les autres serveurs le voyant à leur prochain lancement.
 - Les paquets de chacun vont dans `logs/packets-<id>.log`. Chaque port de jeu doit être ouvert (`-p 5556:5556`).
 - L'écran de connexion les propose tous, avec leur état et le nombre de personnages du joueur sur chacun, même éteint ; un serveur qui
-  s'arrête ou revient change d'état sous ses yeux. Le site ne connaît encore que le premier de la liste.
+  s'arrête ou revient change d'état sous ses yeux.
 
 #### Ouvrir un serveur de plus, un conteneur par serveur
 

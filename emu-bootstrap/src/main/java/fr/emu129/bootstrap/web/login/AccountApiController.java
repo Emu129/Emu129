@@ -59,7 +59,8 @@ class AccountApiController {
         }
     }
 
-    record CharacterView(String name, int breed, int level) {
+    /** @param server serveur de jeu où il vit */
+    record CharacterView(int server, String name, int breed, int level) {
     }
 
     record AccountView(Me account, String secretQuestion, List<CharacterView> characters) {
@@ -139,9 +140,10 @@ class AccountApiController {
                 .<ResponseEntity<Object>>map(overview -> ResponseEntity.ok(new AccountView(
                         Me.of(overview.account()),
                         overview.account().secretChallenge().question(),
-                        overview.characters().stream()
-                                .map(character -> new CharacterView(character.name(), character.breedId(),
-                                        character.level()))
+                        overview.characters().entrySet().stream()
+                                .flatMap(server -> server.getValue().stream()
+                                        .map(character -> new CharacterView(server.getKey(), character.name(),
+                                                character.breedId(), character.level())))
                                 .toList())))
                 .orElseGet(ApiErrors::unauthorized);
     }

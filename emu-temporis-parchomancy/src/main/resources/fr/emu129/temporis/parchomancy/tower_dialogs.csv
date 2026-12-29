@@ -1,6 +1,7 @@
 # Dialogues de la tour, tous inventés. Une ligne par question, puis une par réponse : a, son numéro, ses actions.
 # condition : à qui la réponse est proposée ; pour une question, « condition>question » : celle posée à sa place.
-# actions, dans l'ordre : quest:id, item:id, ask:question, teleport:carte:cellule, reset, end.
+# actions, dans l'ordre : quest:id, item:id, ask:question, teleport:carte:cellule, reset, identify:rareté
+# (prend une page de cette rareté, donne un de ses parchemins), end.
 kind;id;condition;content;text
 q;205001;Qa=20501|Qf=20501>205002;205101,205102;Ah, un nouveau visage ! Je m'appelle Lazarus. Une tour s'est rouverte dans les plaines de Cania, et des pages de magie perdue se sont répandues partout. J'ai besoin de bras. Tu viens ?
 q;205002;;205103,205102;Le hall de la Tour des défis t'est ouvert. Je t'y renvoie ?
@@ -9,7 +10,8 @@ q;205012;;205113,205102;Commence par faire connaissance. Mord étudie les pages 
 q;205013;;205112,205113,205102;Tu sais l'essentiel : les parchemins n'ont plus de secret pour toi. Montre la clé du premier étage au Maître des Clés. Celles des autres étages sont cachées dans le Monde des Douze.
 q;205021;;205121,205102;Kirdor garder porte. Tour être dessous, pas dessus. Toi vouloir entrer ?
 q;205031;;{floors},205102;Une clé, un étage. Je garde la clé, et l'étage te reste ouvert pour toujours. Alors, où vas-tu ?
-q;205041;;205102;Des pages perdues, des sorts oubliés... Quand mon atelier sera prêt, apporte-moi celles que tu trouves sur les monstres.
+q;205041;;205141,205142,205143,205144,205102;Des pages perdues, des sorts oubliés... Les monstres en ont plein les poches ! Apporte-les-moi : je te dirai quel sort elles cachent.
+q;205042;;205141,205142,205143,205144,205102;Voilà, elle est lisible : regarde dans ton sac. Si tu connais déjà ce sort, lis-le quand même, il progressera. Une autre ?
 q;205051;;205151,205102;Je peux effacer ce que tu as investi dans tes caractéristiques et te rendre tes points. Attention, les points gagnés avec des parchemins de caractéristique disparaissent aussi. C'est gratuit, mais définitif.
 q;205061;;205161,205162,205163,205164,205102;Les portails sont stables aujourd'hui. Quelle destination ?
 a;205101;;quest:20501,item:20506,teleport:10937:325;Je te suis !
@@ -19,6 +21,10 @@ a;205111;;quest:20501,item:20506,ask:205012;Je t'écoute.
 a;205112;PO!20531&Qa!20531&Qf!20531;item:20531,ask:205013;J'ai perdu la clé du premier étage.
 a;205113;PO!20506;item:20506,end;J'ai perdu ma Clé de Sydre.
 a;205121;;teleport:10937:325;Oui, laisse-moi entrer.
+a;205141;PO=20500;identify:common,ask:205042;Identifie cette page commune.
+a;205142;PO=20501;identify:rare,ask:205042;Identifie cette page rare.
+a;205143;PO=20502;identify:epic,ask:205042;Identifie cette page épique.
+a;205144;PO=20503;identify:legendary,ask:205042;Identifie cette page légendaire.
 a;205151;;reset,end;Efface tout, je veux repartir de zéro.
 a;205161;;teleport:10298:314;Incarnam
 a;205162;;teleport:7411:311;Astrub

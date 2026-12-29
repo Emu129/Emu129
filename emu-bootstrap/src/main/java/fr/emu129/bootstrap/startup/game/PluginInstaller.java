@@ -25,6 +25,9 @@ import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterLoot;
+import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
@@ -64,7 +67,7 @@ class PluginInstaller implements SmartInitializingSingleton {
         this.console = console;
         this.packets = packetsOf(extensionPackets);
         this.spells = spellsOf(extensionSpells);
-        this.monsters = extensionMonsters::add;
+        this.monsters = monstersOf(extensionMonsters);
         this.world = worldOf(extensionWorld);
     }
 
@@ -106,6 +109,20 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void replaceSpellsOf(Breed breed, List<Spell> replaced) {
                 extensionSpells.replaceSpellsOf(breed, replaced);
+            }
+        };
+    }
+
+    private static PluginMonsters monstersOf(ExtensionMonsters extensionMonsters) {
+        return new PluginMonsters() {
+            @Override
+            public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
+                extensionMonsters.add(monster, grades);
+            }
+
+            @Override
+            public void addDropToAll(MonsterLoot.Drop drop) {
+                extensionMonsters.addDropToAll(drop);
             }
         };
     }

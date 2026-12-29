@@ -454,7 +454,6 @@ public final class Consumables {
         }
     }
 
-    /** Passer du niveau n - 1 au niveau n avait coûté n - 1 points de sorts : ils sont rendus. */
     /** @return 0 si ce sort est inconnu */
     private static int levelOf(Spellbook spellbook, int spellId) {
         return spellbook.find(spellId).map(SpellSlot::level).orElse(0);
@@ -470,6 +469,7 @@ public final class Consumables {
                 : new ChatNotification.Information("Ce parchemin fait passer ton sort au niveau " + level + "."));
     }
 
+    /** Passer du niveau n - 1 au niveau n avait coûté n - 1 points de sorts : ils sont rendus. */
     private void forgetSpellLevel(CharacterId id, int spellId) {
         Spellbook before = spellbooks.load(id);
         before.forgetLevel(spellId).ifPresent(after -> progressions.find(id).ifPresent(character -> {

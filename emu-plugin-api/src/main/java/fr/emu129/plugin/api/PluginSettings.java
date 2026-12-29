@@ -20,6 +20,10 @@ public record PluginSettings(Map<String, String> values) {
         return text(key).map(String::trim).map(Integer::parseInt).orElse(defaultValue);
     }
 
+    public double decimal(String key, double defaultValue) {
+        return text(key).map(String::trim).map(Double::parseDouble).orElse(defaultValue);
+    }
+
     public long longInteger(String key, long defaultValue) {
         return text(key).map(String::trim).map(Long::parseLong).orElse(defaultValue);
     }

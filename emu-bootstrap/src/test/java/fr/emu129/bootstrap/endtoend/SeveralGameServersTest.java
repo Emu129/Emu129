@@ -261,6 +261,17 @@ class SeveralGameServersTest {
             assertThat(carriedOn(heroic, player, spellScroll)).isEqualTo(1);
             assertThat(carriedOn(heroic, player, floorKey)).isEqualTo(1);
 
+            player.client().send("BAITEM 20500", "BD");
+            player.readThrough("BD");
+            talk(player, arrival, 20504, 205041);
+            player.client().send("DR205041|205141");
+            QuestPlaythroughTest.assertAsked(player, 205042, "Mord");
+            leave(player, 205042, 205102);
+            assertThat(carriedOn(heroic, player, 20500)).as("Mord keeps the page").isZero();
+            assertThat(heroic.getBean(JdbcClient.class).sql("SELECT SUM(quantity) FROM character_items "
+                    + "WHERE character_id = ? AND template_id BETWEEN 20600 AND 20633")
+                    .params(Long.valueOf(player.id())).query(Integer.class).single()).as("and gives a scroll").isEqualTo(2);
+
             talk(player, arrival, 20503, 205031);
             List<String> floor = follow(player, 205031, 205201);
             assertThat(carriedOn(heroic, player, floorKey)).as("the key master keeps the key").isZero();

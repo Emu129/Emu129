@@ -813,8 +813,8 @@ d'actions que l'original (seul `guilds` change : son `VERSION` interne, 91, ne c
 
 ## Lancer avec Docker
 
-Chaque commit sur `main` publie une image prête à l'emploi sur `ghcr.io/emu129/emu129`, taguée `latest` et
-`sha-<commit>`. Le package doit rester **privé** : `lang/` et les migrations du monde contiennent des données
+Chaque commit sur `main` publie une image prête à l'emploi sur `ghcr.io/emu129/emu129`, taguée `sha-<commit>` ; celle de
+la dernière version en ligne est taguée `latest` et `v<version>`. Le package doit rester **privé** : `lang/` et les migrations du monde contiennent des données
 d'Ankama.
 
 1. Une fois, connecte Docker à ghcr.io avec un jeton GitHub (*classic*, droit `read:packages`) :
@@ -968,9 +968,9 @@ Construire l'image soi-même : `docker build -t emu129 .`
 
 ### Déploiement automatique (Dokploy)
 
-Après chaque push sur `main`, une fois l'image `latest` publiée, la CI appelle le webhook de déploiement Dokploy :
-le serveur hébergé se met à jour tout seul. L'URL du webhook est dans le secret `DOKPLOY_DEPLOY_URL` du dépôt
-(Settings, Secrets and variables, Actions) ; sans lui, la CI publie l'image sans déployer. Le client navigateur
+Un push sur `main` ne met rien en ligne. C'est la publication d'une version (ci-dessous) qui appelle le webhook de
+déploiement Dokploy. Son URL est dans le secret `DOKPLOY_DEPLOY_URL` du dépôt (Settings, Secrets and variables, Actions) ;
+sans lui, la publication échoue. Le client navigateur
 ([Emu129-client-ruffle](https://github.com/Emu129/Emu129-client-ruffle)) fait de même avec son propre secret.
 Avec un conteneur pour le jeu, son webhook va dans un second secret, `DOKPLOY_GAME_DEPLOY_URL` : les deux se mettent à
 jour ensemble. Les webhooks des autres serveurs de jeu vont dans `DOKPLOY_EXTRA_GAME_DEPLOY_URLS`, un par ligne : sans lui,
@@ -978,6 +978,34 @@ la connexion attendrait à la prochaine mise à jour des bases l'arrêt d'un ser
 
 Pour qu'un de ces serveurs reste fermé, l'arrêter dans Dokploy (Stop) et couper son interrupteur Autodeploy : la CI le
 laisse alors tel quel. Pour le rouvrir, remettre Autodeploy et cliquer sur Deploy.
+
+### Publier une version
+
+Le serveur et le client partagent un numéro, `1.x.y` : x pour des nouveautés (celles d'un même jour ensemble), y pour des
+correctifs. Chaque dépôt garde en plus son numéro de build, celui de l'exécution de sa CI. L'Uplauncher et le site ont leur
+propre rythme.
+
+```
+tools/publish.sh 1.2.0 notes.md
+```
+
+1. Le client est construit avec ce numéro (Emu129-client-ruffle, Actions, Build) et mis en ligne, une dizaine de minutes.
+2. L'image du serveur, déjà construite et essayée à la fusion, prend les tags `v1.2.0` et `latest`, puis est déployée
+   (Actions, Publish).
+3. La Release `v1.2.0` de ce dépôt porte les nouveautés et les numéros de build.
+
+**Correctif urgent**, sans embarquer ce qui attend sur `main` : partir du tag de la version en ligne dans une branche
+`hotfix/1.2.1`, y lancer Build & publish Docker image (« Run workflow »), puis donner ce commit à `tools/publish.sh`. Pour
+le client, donner de même un commit d'Emu129-client. Reporter ensuite le correctif sur `main`.
+
+**Retour arrière**, sans rien reconstruire :
+
+- serveur : Actions, Publish, avec le numéro d'une version déjà publiée ;
+- client : dans Emu129-client-ruffle, Actions, Rollback, avec le même numéro.
+
+Les bases ne reviennent pas en arrière : les migrations de la version retirée restent, et l'ancien serveur les ignore. Une
+migration qui supprime ou renomme une colonne encore lue par la version en ligne interdit donc ce retour : la couper en
+deux versions.
 
 ## Architecture
 

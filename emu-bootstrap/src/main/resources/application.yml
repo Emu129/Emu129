@@ -107,6 +107,7 @@ spring:
   flyway:
     locations: classpath:db/save/{vendor}
     out-of-order: true              # deux chantiers parallèles peuvent livrer leurs migrations dans le désordre
+    ignore-migration-patterns: "*:future,*:missing"  # retour arrière : la base garde les migrations de la version retirée
 
 server:
   address: 127.0.0.1

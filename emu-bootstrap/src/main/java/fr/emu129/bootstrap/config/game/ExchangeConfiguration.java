@@ -23,8 +23,13 @@ import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.exchange.MerchantService;
 import fr.emu129.application.service.exchange.MountBagService;
 import fr.emu129.application.service.game.MapPopulations;
+import fr.emu129.application.service.game.TeleportService;
+import fr.emu129.application.service.inventory.Consumables;
+import fr.emu129.application.service.inventory.PartyRallies;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Workshops;
+import fr.emu129.application.service.social.PartyService;
+import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.bootstrap.config.RandomSource;
 
 /** Les échanges : entre joueurs, banque, hôtels de vente et marchands. */
@@ -46,6 +51,16 @@ class ExchangeConfiguration {
                 randoms.forUser(ExchangeService.class), Optional.of(workshops), unitOfWork, scheduler);
         created.keepTimeWith(clock);
         return created;
+    }
+
+    /** Les objets qui appellent le groupe : ils ont besoin de savoir qui est occupé à un échange. */
+    @Bean
+    PartyRallies partyRallies(PresenceRegistry presence, MapRepository maps, TeleportService teleport, PartyService parties,
+                              ExchangeService exchanges, Dungeons dungeons, Consumables consumables, Clock clock) {
+        PartyRallies rallies = new PartyRallies(presence, maps, teleport, parties::partyOf, exchanges::isExchanging,
+                dungeons::contains, clock);
+        consumables.rallyPartiesWith(rallies);
+        return rallies;
     }
 
     @Bean

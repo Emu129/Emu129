@@ -22,6 +22,8 @@ import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.plugin.api.PluginMonsters;
+import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonTable;
 
@@ -41,11 +43,14 @@ final class ChallengeTower {
     private static final int KEY_MASTER = 20503;
     private static final int MORD = 20504;
     private static final int INTRODUCTION_EXPERIENCE = 100;
+    /** Tout ce que vend le Marchand de Dofus. */
+    private static final String EVERY_TRADE = "{trades}";
     private static final String EVERY_FLOOR = "{floors}";
 
     private final List<TowerFloor> floors;
     private final SeasonItems items;
     private final LostPages pages = new LostPages(SpellScrolls.read());
+    private final ParchotonTrades trades = new ParchotonTrades(SpellScrolls.read());
     private final List<Map<String, String>> npcs = SeasonTable.read(ChallengeTower.class, "tower_npcs.csv");
     private final List<Map<String, String>> dialogs = SeasonTable.read(ChallengeTower.class, "tower_dialogs.csv");
 
@@ -58,8 +63,14 @@ final class ChallengeTower {
         return new ChallengeTower(TowerFloor.readOpen());
     }
 
-    void install(PluginWorld world) {
+    /** Les objets de la saison que les monstres laissent, en plus des pages. */
+    void drop(PluginMonsters monsters, PluginSettings settings) {
+        items.drop(monsters, settings);
+    }
+
+    void install(PluginWorld world, PluginSettings settings) {
         items.install(world);
+        trades.install(world, settings);
         npcs.forEach(row -> {
             if (!row.get("gfx").isEmpty()) {
                 world.addNpc(new NpcTemplate(number(row, "id"), row.get("name"), number(row, "gfx"), 100, 100, 0,
@@ -89,6 +100,8 @@ final class ChallengeTower {
         for (String answer : row.get("content").split(",")) {
             if (answer.equals(EVERY_FLOOR)) {
                 floors.forEach(floor -> offered.putAll(floor.offers()));
+            } else if (answer.equals(EVERY_TRADE)) {
+                offered.putAll(trades.offers());
             } else {
                 offered.put(Integer.parseInt(answer), ItemConditions.parse(dialogs.stream()
                         .filter(other -> other.get("kind").equals("a") && other.get("id").equals(answer))
@@ -137,11 +150,12 @@ final class ChallengeTower {
         return switch (file) {
             case "items" -> items.texts();
             case "npc" -> npcs.stream().filter(row -> !row.get("gfx").isEmpty())
-                    .map(row -> "N.d[%s] = {n: \"%s\", a: [3]};%n".formatted(row.get("id"), row.get("name")))
+                    .map(row -> "N.d[%s] = {n: \"%s\", a: [%s]};%n".formatted(row.get("id"), row.get("name"),
+                            row.get("actions")))
                     .collect(Collectors.joining()) + each(TowerFloor::npcTexts);
             case "dialog" -> dialogs.stream()
                     .map(row -> "D.%s[%s] = \"%s\";%n".formatted(row.get("kind"), row.get("id"), row.get("text")))
-                    .collect(Collectors.joining()) + each(TowerFloor::dialogTexts);
+                    .collect(Collectors.joining()) + trades.dialogTexts() + each(TowerFloor::dialogTexts);
             case "quests" -> """
                     Q.q[%d] = "La Tour des défis";
                     Q.s[%d] = {r: [%d, null, [[%d, 1]], null, null, null], d: "%s", n: "Les gardiens du savoir"};

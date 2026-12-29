@@ -567,8 +567,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | --- | --- | --- |
 | `!help` (`!commandes`, `!aide`) | tous | liste des commandes du tchat permises au joueur |
 | `!admin` (`!console`) | maîtres du jeu | ouvrir la console, en secours quand la touche ² ne marche pas (Linux, Mac) |
+| `!mp <personnage> <message>` | maîtres du jeu | écrire en rouge à un joueur en jeu, même absent ou invisible ; il voit « [Modération] Nom : message » |
 | `!shop` | tous | aller au Duty Free (table `chat_commands`) |
 
+- Canal privé des admins : `/q <message>`, en rose, lu par les seuls maîtres du jeu connectés.
 - Console des maîtres du jeu (touche ², ou `!admin` dans le tchat) :
 
 | Commande | Effet |
@@ -610,7 +612,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `NPCDEL [cellule]` | retirer le PNJ sur ta cellule ou juste à côté, ou celui de la cellule donnée |
 | `WHO` | les joueurs en jeu, avec leur niveau et leur carte |
 | `GONAME <personnage>` / `NAMEGO <personnage>` | rejoindre un joueur en jeu sur sa carte / le faire venir sur la tienne |
-| `ANNOUNCE <message>` | message affiché à tous les joueurs en jeu |
+| `ANNOUNCE <message>` | message affiché en rouge à tous les joueurs en jeu |
 | `MORPH <apparence> [personnage]` / `DEMORPH [personnage]` | prendre le dessin d'un monstre ou d'un PNJ par son numéro de gfx, ex. `MORPH 1563` (Larve Bleue), puis retrouver le sien ; vu par toute la carte, jusqu'à la déconnexion |
 | `SIZE <10 à 500> [personnage]` | taille du personnage en pourcentage (100 : normale), jusqu'à la déconnexion |
 | `CAPITAL <points> [personnage]` / `SPELLPOINT <points> [personnage]` | donner des points de caractéristiques / de sorts ; un nombre négatif en retire (sans descendre sous zéro) |
@@ -660,6 +662,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   titres du client Dofus Retro 1.50.2 (`tf` : texte au féminin, lu par le client Retro). Titres du staff ajoutés :
   900 « Admin » (rouge), 901 « Dev » (vert), 902 « Testeur » (bleu) ; ils étaient en 55 à 57, numéros que le Retro
   utilise (la migration `V14` de la sauvegarde les a déplacés).
+- Abonnement VIP (EMU129-345) : un maître du jeu est VIP sans limite de temps, un autre compte jusqu'à la date de la table
+  `account_vip` (`expires_at`, en millisecondes) de la base des comptes. Rien ne la remplit encore : la boutique du site montre
+  les offres sans les vendre. Le serveur annonce le temps restant par `Av<millisecondes>` (`-1` sans limite, `0` sans
+  abonnement) juste avant `AxK` et `ALK`. La durée de ces deux messages (`emu.login.subscription-millis`) reste la même pour
+  tous : à 0, le client fermerait des classes et des serveurs aux joueurs. Un VIP a le canal VIP (`&`, commande `/v`) et le
+  titre 903 « VIP » (bleu clair), qu'il choisit dans la fenêtre Titres et perd avec son abonnement.
 - Fenêtre Titres du client Retro : `nT` demande ses titres, le serveur répond
   `nT<porté>|<titre>:<titre>*<paramètre>,…` (0 : aucun porté) ; `nt<titre>` en porte un (`nt0` : aucun), puis le
   serveur renvoie la liste. La fenêtre elle-même est côté client (EMU129-43).
@@ -845,6 +853,7 @@ tout fichier modifié. Il n'y a donc rien à générer ni à committer en plus.
   Un nouveau fichier `lang/text/<nom>_fr.txt` est annoncé après les autres.
 - Sur un serveur Temporis, le client Retro lit une seconde banque, `/dofus/temporis/lang/` : les mêmes textes, complétés
   par les saisons activées (fichiers `lang/<nom>_fr.txt` du module de la saison).
+  Le nôtre ne lit que les lignes ajoutées, servies en un seul fichier (`swf/season_fr.swf`), par-dessus les textes du jeu.
 - `${server.name}` et `${server.website}` y sont remplacés par le nom et le site du serveur (`emu.server`).
 - `tools/RetroLangToText.java` télécharge les lang de Dofus Retro et les convertit dans ce format, dans un dossier
   hors du dépôt, pour en reprendre les textes voulus (la commande est en tête du fichier).
@@ -1021,6 +1030,10 @@ emu:
           settings:
             parchomancy:
               page-drop-common: 4     # pages perdues, en % par monstre ; de même -rare, -epic et -legendary
+              cookie-drop: 100        # Sablé Yé, en % par monstre, à qui n'en a pas sur lui
+              horn-drop: 1            # Corne de ralliement, en % par monstre
+              recycle-common: 1       # Parchotons rendus par parchemin ; de même -rare, -epic et -legendary
+              price-emerald: 300      # prix chez le Marchand de Dofus ; les autres réglages sont dans parchotons.csv
         characters:
           spell-points-per-level: 0   # les sorts viennent des parchemins
         fights:

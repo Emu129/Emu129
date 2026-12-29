@@ -33,6 +33,9 @@ public record ItemEffect(int effectId, int min, int max, String text) {
     /** Effet caché : l'expérience d'une arme qui transforme son porteur. */
     public static final int INCARNATION_EXPERIENCE = 9_994;
 
+    /** Lié au personnage : l'objet ne change jamais de main. Le client 1.29 n'a pas cet effet, le texte est le nôtre. */
+    public static final int BOUND = 3_040;
+
     public ItemEffect {
         if (effectId <= 0 || min > max) {
             throw new IllegalArgumentException("Invalid effect " + effectId + ": " + min + ".." + max);

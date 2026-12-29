@@ -1,13 +1,21 @@
 package fr.emu129.temporis.parchomancy;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.monster.DropCondition;
+import fr.emu129.domain.monster.MonsterLoot;
+import fr.emu129.plugin.api.PluginMonsters;
+import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonTable;
 
@@ -16,6 +24,9 @@ final class SeasonItems {
 
     private static final int KEY_TYPE = 84;
     private static final int KEY_GFX = 226;
+    private static final int RALLY_DISTANCE = 50;
+    /** En secondes. */
+    private static final int RALLY_DELAY = 300;
 
     private final List<Look> looks;
 
@@ -30,18 +41,40 @@ final class SeasonItems {
             Map<String, String> item = known.get(row.get("item"));
             return new Look(Integer.parseInt(row.get("item")), item.get("name"), Integer.parseInt(row.get("type")),
                     Integer.parseInt(row.get("gfx")), row.get("description"),
-                    item.get("kind").equals("teleport") ? List.of(new UseAction.Teleport(
-                            ChallengeTower.HALL.mapId(), ChallengeTower.HALL.cellId(), true)) : List.of());
+                    effects(row.get("effects")), uses(item.get("kind")), Drop.parse(row.get("drop")));
         });
         Stream<Look> keys = floors.stream().map(floor -> new Look(floor.id(), "Clé de l'étage " + floor.number(), KEY_TYPE,
                 KEY_GFX, "Le Maître des Clés de la Tour des défis l'échange contre l'accès à l'étage « "
-                + floor.name() + " ».", List.of()));
+                + floor.name() + " ».", List.of(), List.of(), Optional.empty()));
         return new SeasonItems(Stream.concat(written, keys).toList());
+    }
+
+    private static List<ItemEffect> effects(String written) {
+        return pairs(written).map(pair -> ItemEffect.fixed(Integer.parseInt(pair[0]), Integer.parseInt(pair[1]))).toList();
+    }
+
+    private static List<UseAction> uses(String kind) {
+        return switch (kind) {
+            case "teleport" -> List.of(new UseAction.Teleport(ChallengeTower.HALL.mapId(), ChallengeTower.HALL.cellId(),
+                    true));
+            case "rally" -> List.of(new UseAction.RallyParty(RALLY_DISTANCE, RALLY_DELAY));
+            default -> List.of();
+        };
+    }
+
+    private static Stream<String[]> pairs(String written) {
+        return Arrays.stream(written.split(",")).filter(pair -> !pair.isEmpty()).map(pair -> pair.split(":"));
+    }
+
+    /** Ceux que tous les monstres peuvent laisser, au taux du serveur. */
+    void drop(PluginMonsters monsters, PluginSettings settings) {
+        looks.forEach(look -> look.drop().ifPresent(drop -> monsters.addDropToAll(new MonsterLoot.Drop(look.id(),
+                settings.decimal(drop.setting() + "-drop", drop.percent()), 0, 0, drop.condition(), Set.of()))));
     }
 
     void install(PluginWorld world) {
         looks.forEach(look -> world.addItem(new ItemTemplate(look.id(), look.name(), look.type(),
-                look.uses().isEmpty() ? ItemSuperType.RESOURCE : ItemSuperType.CONSUMABLE, 1, 1, 0, List.of()),
+                look.usable() ? ItemSuperType.CONSUMABLE : ItemSuperType.RESOURCE, 1, 1, 0, look.effects()),
                 look.uses()));
     }
 
@@ -50,9 +83,23 @@ final class SeasonItems {
         return looks.stream().map(look -> ("I.u[%d] = {n: \"%s\", t: %d, d: \"%s\", ep: 0, g: %d, l: 1, wd: true, "
                 + "fm: true, w: 1%s, p: 0};%n")
                 .formatted(look.id(), look.name(), look.type(), look.description(), look.gfx(),
-                        look.uses().isEmpty() ? "" : ", u: true")).collect(Collectors.joining());
+                        look.usable() ? ", u: true" : "")).collect(Collectors.joining());
     }
 
-    private record Look(int id, String name, int type, int gfx, String description, List<UseAction> uses) {
+    private record Look(int id, String name, int type, int gfx, String description, List<ItemEffect> effects,
+                        List<UseAction> uses, Optional<Drop> drop) {
+
+        /** Une friandise n'a que des effets : le jeu sait déjà la manger. */
+        private boolean usable() {
+            return !uses.isEmpty() || !effects.isEmpty();
+        }
+    }
+
+    private record Drop(String setting, double percent, DropCondition condition) {
+
+        private static Optional<Drop> parse(String written) {
+            return pairs(written).findFirst().map(pair -> new Drop(pair[0], Double.parseDouble(pair[1]),
+                    pair.length > 2 ? new DropCondition.FirstCopy() : new DropCondition.None()));
+        }
     }
 }

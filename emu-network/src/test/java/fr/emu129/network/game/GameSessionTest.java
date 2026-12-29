@@ -91,6 +91,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.account.VipMembership;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.bank.Bank;
@@ -195,6 +196,8 @@ class GameSessionTest {
     private final RecordingSink sink = new RecordingSink();
     private final List<String> recordedAddresses = new ArrayList<>();
     private Optional<AccountConnection> previousConnection = Optional.empty();
+    private SpeakResult speech = new SpeakResult.Sent(1);
+    private VipMembership vipMembership = VipMembership.NONE;
     private int restedEnergy;
     private int restedLife;
     private CreateCharacterResult creation = new CreateCharacterResult.AccountFull();
@@ -285,7 +288,7 @@ class GameSessionTest {
                 left::add,
                 command -> {
                     spoken.add(command);
-                    return new SpeakResult.Sent(1);
+                    return speech;
                 },
                 (roller, channel, count, faces) -> new RollDiceResult.Refused(RollDiceResult.Reason.TOO_SOON, 2),
                 new MoveUseCase() {
@@ -1024,6 +1027,7 @@ class GameSessionTest {
                     recordedAddresses.add(accountId.value() + " " + address);
                     return previousConnection;
                 },
+                accountId -> vipMembership,
                 (senderId, packet) -> {
                     extensionPackets.add(senderId.value() + " " + packet);
                     return packet.startsWith("YT");
@@ -1483,7 +1487,7 @@ class GameSessionTest {
         session.onMessage("AS9");
         session.onMessage("AS-1");
         session.onMessage("ASnope");
-        assertThat(sink.sent()).containsExactly("HG", "ATK0", "ALK1000|0", "APKRandom", "AAEf", "ADE", "ASE", "ASE");
+        assertThat(sink.sent()).containsExactly("HG", "ATK0", "Av0", "ALK1000|0", "APKRandom", "AAEf", "ADE", "ASE", "ASE");
         assertThat(sink.isClosed()).isFalse();
     }
 
@@ -1515,6 +1519,41 @@ class GameSessionTest {
         assertThat(sink.sent()).contains("Im0153;***.***.***.214")
                 .noneMatch(message -> message.startsWith("Im0152") || message.startsWith("Im092")
                         || message.startsWith("Im01;"));
+    }
+
+    @Test
+    void aVipHasTheVipChannel() {
+        vipMembership = VipMembership.UNLIMITED;
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AL");
+        assertThat(sink.sent()).endsWith("Av-1", "ALK1000|0");
+        session.onMessage("AS9");
+        assertThat(sink.sent()).contains("cC+*#%!pi$:?^e&");
+
+        session.onMessage("GC1");
+        session.onMessage("GI");
+        session.onMessage("BM&|Salut les VIP|");
+        assertThat(spoken).containsExactly(new SpeakCommand(CRA.id(), ChatChannel.VIP, "Salut les VIP", ""));
+        connection.notify(new ChatNotification.ChatMessageReceived(ChatChannel.VIP, CRA, new ChatText("Salut"), ""));
+        assertThat(sink.last()).isEqualTo("cMK&|9|Archer|Salut|");
+        session.onMessage("cC-&");
+        connection.notify(new ChatNotification.ChatMessageReceived(ChatChannel.VIP, CRA, new ChatText("Salut"), ""));
+        assertThat(sink.last()).isEqualTo("cC-&");
+    }
+
+    @Test
+    void theVipChannelTellsAPlayerWhyItIsClosed() {
+        spoken.clear();
+        speech = new SpeakResult.Unavailable("closed");
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("GC1");
+        session.onMessage("BM&|Salut|");
+        assertThat(sink.last()).contains("réservé aux joueurs VIP");
     }
 
     @Test

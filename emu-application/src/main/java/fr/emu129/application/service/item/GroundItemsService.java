@@ -159,7 +159,7 @@ public final class GroundItemsService implements DropItemsUseCase {
 
     /** Un objet lié à son propriétaire ou un objet de quête ne se pose pas. */
     private static boolean canLieOnGround(Item item) {
-        return item.template().superType() != ItemSuperType.QUEST && item.effects().stream()
+        return item.template().superType() != ItemSuperType.QUEST && !item.isBound() && item.effects().stream()
                 .noneMatch(effect -> effect.effectId() == LivingItem.NOT_EXCHANGEABLE_EFFECT);
     }
 

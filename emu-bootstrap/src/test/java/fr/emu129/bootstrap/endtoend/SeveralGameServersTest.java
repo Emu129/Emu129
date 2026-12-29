@@ -288,6 +288,13 @@ class SeveralGameServersTest {
             player.client().send("OU" + itemOn(heroic, player, 20506) + '|');
             assertThat(readUntilPrefix(player.client(), "GDM")).startsWith("GDM|" + hall + '|');
             assertThat(carriedOn(heroic, player, 20506)).as("the key can be used again").isEqualTo(1);
+
+            player.client().send("BAITEM 20513", "BAITEM 20514", "BD");
+            player.readThrough("BD");
+            // Un monstre de l'étage en laisse parfois une
+            int horns = carriedOn(heroic, player, 20514);
+            read(player, 20514);
+            assertThat(carriedOn(heroic, player, 20514)).as("a horn nobody hears is kept").isEqualTo(horns);
         }
         try (FakeClient back = join(heroic, climber)) {
             back.send("AL");
@@ -357,16 +364,102 @@ class SeveralGameServersTest {
         }
     }
 
+    /** EMU129-340 : la clé cachée de l'étage 2, une énigme ratée puis résolue, une offrande incomplète puis entière. */
+    @Test
+    void aClimberFindsKeysAnswersRiddlesAndBringsWhatTheMasterWants() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        try (TestPlayer player = play(heroic, account("enigmes"), "Enigmes")) {
+            talk(player, goTo(player, 1907, 255), 20702, 206002);
+            leave(player, 206002, 205102);
+
+            player.client().send("BAITEM 20531", "BAITEM 20533", "BAITEM 20534", "BAITEM 384 10", "BAITEM 301 10", "BD");
+            player.readThrough("BD");
+            talk(player, goTo(player, 10937, 325), 20503, 205031);
+            talk(player, follow(player, 205031, 205201), 20601, 205401);
+            fightFrom(player, 205401, 205601, true);
+            talk(player, goTo(player, 1907, 255), 20702, 206202);
+            leave(player, 206202, 206302);
+            assertThat(carriedOn(heroic, player, 20532)).as("the key of the second floor").isEqualTo(1);
+
+            talk(player, goTo(player, 10937, 325), 20503, 205031);
+            talk(player, follow(player, 205031, 205204), 20604, 205404);
+            answer(player, 205404, 205604, 207400);
+            List<String> hall = follow(player, 207400, 207401);
+            assertThat(isFinished(player, 20534)).as("a wrong answer").isFalse();
+            talk(player, hall, 20503, 205031);
+            talk(player, follow(player, 205031, 205304), 20604, 205404);
+            answer(player, 205404, 205604, 207400);
+            answer(player, 207400, 207402, 207410);
+            answer(player, 207410, 207411, 207420);
+            answer(player, 207420, 207422, 205504);
+            assertThat(isFinished(player, 20534)).as("three right answers").isTrue();
+
+            talk(player, follow(player, 205504, 205165), 20503, 205031);
+            List<String> bedroom = follow(player, 205031, 205203);
+            talk(player, bedroom, 20603, 205403);
+            answer(player, 205403, 205603, 206103);
+            follow(player, 206103, 205165);
+            assertThat(carriedOn(heroic, player, 384)).as("nothing is taken").isEqualTo(10);
+            player.client().send("BAITEM 303 5", "BD");
+            player.readThrough("BD");
+            talk(player, goTo(player, 10937, 325), 20503, 205031);
+            talk(player, follow(player, 205031, 205303), 20603, 205403);
+            answer(player, 205403, 205603, 205503);
+            assertThat(isFinished(player, 20533)).as("the bed is made").isTrue();
+            assertThat(carriedOn(heroic, player, 384)).isZero();
+        }
+    }
+
+    private static void answer(TestPlayer player, int question, int answer, int next) throws Exception {
+        player.client().send("DR" + question + '|' + answer);
+        QuestPlaythroughTest.assertAsked(player, next, "answer " + answer);
+    }
+
+    /** EMU129-303 : le Parcheminier annonce ce qu'il donne, et le Marchand de Dofus dit ses prix. */
+    @Test
+    void spareScrollsBecomeParchotonsThenGoods() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        try (TestPlayer player = play(heroic, account("recycleur"), "Recycleur")) {
+            List<String> arrival = goTo(player, 10937, 325);
+            player.command("ITEM 20600 6");
+            String recycler = QuestPlaythroughTest.actorOf(20507, arrival);
+            player.client().send("ER2|" + recycler);
+            assertThat(readUntilPrefix(player.client(), "ECK")).isEqualTo("ECK2|" + recycler);
+            player.client().send("EMO+" + itemOn(heroic, player, 20600) + "|6");
+            assertThat(readUntilPrefix(player.client(), "EmKO+")).startsWith("EmKO+20504|6|20504");
+            player.client().send("EK");
+            assertThat(readUntilPrefix(player.client(), "EV")).isEqualTo("EVa");
+            assertThat(carriedOn(heroic, player, 20600)).isZero();
+
+            talk(player, arrival, 20508, 205081);
+            player.client().send("DR205081|205700");
+            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205750;5|");
+            player.client().send("DR205750|205800");
+            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205082");
+            assertThat(carriedOn(heroic, player, 20500)).isEqualTo(1);
+            assertThat(carriedOn(heroic, player, 20504)).isEqualTo(1);
+            player.client().send("DR205082|205700", "DR205750|205800");
+            readUntilPrefix(player.client(), "DQ");
+            assertThat(readUntilPrefix(player.client(), "DQ")).as("not enough").startsWith("DQ205083");
+            assertThat(carriedOn(heroic, player, 20500)).isEqualTo(1);
+        }
+    }
+
     /** EMU129-301 : personne n'est dans un mur, et chaque passage de la tour se franchit. */
     @Test
     void everyPlaceOfTheTowerCanBeReached() {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
-        List<Integer> maps = new ArrayList<>(List.of(10937, 10938, 10941, 6887, 3615));
+        int bakerBehindHisCounter = 561;
+        List<Integer> maps = new ArrayList<>(List.of(10937, 10938, 10941, 6887, 3615, 12093, 10939, 6892, 9197, 11994, 6880,
+                12240, 10963, 12255, 1907, 7340, 589, 7470, 7558, 10171, 1304, 7832, 7510));
         heroic.getBean(ClassStatueRepository.class).findAll().values().forEach(statue -> maps.add(statue.incarnam().mapId()));
         for (int map : maps) {
             MapLayout layout = layoutOf(map);
-            assertThat(heroic.getBean(NpcRepository.class).findSpawnsOn(map)).as("NPCs of " + map).isNotEmpty()
+            assertThat(heroic.getBean(NpcRepository.class).findSpawnsOn(map)).as("NPCs of " + map)
+                    .filteredOn(spawn -> spawn.templateId() != bakerBehindHisCounter).isNotEmpty()
                     .allSatisfy(spawn -> assertThat(layout.isWalkable(spawn.position().cellId())).as(spawn.toString())
                             .isTrue());
         }
@@ -499,6 +592,8 @@ class SeveralGameServersTest {
             assertThat(bankText(login, "/dofus/temporis/lang", "spells")).contains("Carquois magique");
             assertThat(bankText(login, "/dofus/lang", "spells")).doesNotContain("Carquois magique");
             assertThat(langText(login, "/dofus/lang")).contains("CLASS_SPELLS = ").doesNotContain("TEMPORIS_2_NAME");
+            assertThat(swfText(login, "/dofus/temporis/lang/swf/season_fr.swf")).as("what our client reads on top")
+                    .contains("S = new Object();", "Carquois magique", "TEMPORIS_2_NAME = ").doesNotContain("CLASS_SPELLS");
         }
     }
 
@@ -509,8 +604,11 @@ class SeveralGameServersTest {
     private static String bankText(ConfigurableApplicationContext login, String bank, String file) throws Exception {
         Matcher version = Pattern.compile("[=|]" + file + ",fr,(\\d+)").matcher(page(login, bank + "/versions_fr.txt"));
         assertThat(version.find()).as(bank).isTrue();
-        URI address = URI.create("http://127.0.0.1:" + webPort(login) + bank + "/swf/" + file + "_fr_" + version.group(1)
-                + ".swf");
+        return swfText(login, bank + "/swf/" + file + "_fr_" + version.group(1) + ".swf");
+    }
+
+    private static String swfText(ConfigurableApplicationContext login, String path) throws Exception {
+        URI address = URI.create("http://127.0.0.1:" + webPort(login) + path);
         return LangSource.toText(HttpClient.newHttpClient().send(HttpRequest.newBuilder(address).build(),
                 HttpResponse.BodyHandlers.ofByteArray()).body());
     }

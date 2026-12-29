@@ -35,7 +35,7 @@ public final class ParchomancyPlugin implements GamePlugin {
         }
         return switch (file) {
             case "spells" -> written + ClassSpells.read().texts() + SpellScrolls.read().texts(file);
-            case "monsters" -> written + SeasonSummons.read().texts();
+            case "monsters" -> written + SeasonSummons.read().texts() + TowerBosses.texts();
             default -> written + ChallengeTower.read().texts(file) + SpellScrolls.read().texts(file);
         };
     }
@@ -50,7 +50,10 @@ public final class ParchomancyPlugin implements GamePlugin {
         scrolls.install(context);
         new LostPages(scrolls).install(context.monsters(), context.settings());
         SeasonSummons.read().monsters().forEach(context.monsters()::add);
-        ChallengeTower.read().install(context.world());
+        TowerBosses.read().forEach(context.monsters()::add);
+        ChallengeTower tower = ChallengeTower.read();
+        tower.install(context.world(), context.settings());
+        tower.drop(context.monsters(), context.settings());
 
         context.spells().limitFightsToBar(SpellDecks.CELLS);
         SpellDecks decks = new SpellDecks(channel, context.spells(), context.storage(), spells, scrolls);

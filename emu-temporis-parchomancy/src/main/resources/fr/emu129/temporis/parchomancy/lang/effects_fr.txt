@@ -32,3 +32,4 @@ E[3031] = {o: "", c: -1, p: 60, d: "Carte : Coeur"};
 E[3032] = {o: "", c: -1, p: 60, d: "Carte : Pique"};
 E[3033] = {o: "", c: -1, p: 60, d: "Carte : Carreau"};
 E[3034] = {o: "", c: -1, p: 60, d: "Carte : Trèfle"};
+E[3040] = {o: "", c: 0, p: 0, d: "Lié au personnage"};

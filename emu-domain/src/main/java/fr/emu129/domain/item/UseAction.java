@@ -238,6 +238,20 @@ public sealed interface UseAction {
     record CallMount() implements UseAction {
     }
 
+    /**
+     * Fait venir sur sa carte les membres de son groupe.
+     *
+     * @param distance ceux qui sont à ce nombre de cartes, ou plus, restent où ils sont
+     * @param delay    secondes à attendre entre deux appels du même joueur
+     */
+    record RallyParty(int distance, int delay) implements UseAction {
+        public RallyParty {
+            if (distance <= 0 || delay < 0) {
+                throw new IllegalArgumentException("Invalid rally: " + distance + " maps, " + delay + " s");
+            }
+        }
+    }
+
     /** Donne à la monture équipée le gène Caméléon : elle prend les couleurs de son cavalier. */
     record MakeMountChameleon() implements UseAction {
     }

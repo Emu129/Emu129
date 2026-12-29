@@ -107,9 +107,14 @@ public record Item(ItemId id, ItemTemplate template, int quantity, Optional<Equi
         return template.superType() == ItemSuperType.CURSE;
     }
 
-    /** Dans le sac, et libre d'en sortir : ni porté, ni favori, ni malédiction, ni chargé d'âmes. */
+    /** Dans le sac, et libre d'en sortir : ni porté, ni favori, ni malédiction, ni chargé d'âmes, ni lié. */
     public boolean canLeaveBag() {
-        return !isEquipped() && !isFavorite() && !isCurse() && !SoulVessel.isVessel(this);
+        return !isEquipped() && !isFavorite() && !isCurse() && !isBound() && !SoulVessel.isVessel(this);
+    }
+
+    /** Lié au personnage : il peut l'utiliser ou le détruire, pas le donner. */
+    public boolean isBound() {
+        return effects().stream().anyMatch(effect -> effect.effectId() == ItemEffect.BOUND);
     }
 
     /** Les effets de l'objet une fois marqué favori, ou une fois la marque retirée. */

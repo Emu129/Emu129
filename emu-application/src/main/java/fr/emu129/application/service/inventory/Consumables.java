@@ -84,6 +84,7 @@ public final class Consumables {
     private Optional<Disguises> disguises = Optional.empty();
     private Optional<Sentries> sentries = Optional.empty();
     private Optional<SharedCraftPositions> craftPositions = Optional.empty();
+    private Optional<PartyRallies> rallies = Optional.empty();
 
     public Consumables(PresenceRegistry presence, Lives lives, Energies energies, Progressions progressions,
                        Spellbooks spellbooks, Jobs jobs, Inventories inventories, Gifts gifts,
@@ -128,6 +129,11 @@ public final class Consumables {
     /** @param shared les artisans dont une rune donne la position */
     public void shareCraftPositionsWith(SharedCraftPositions shared) {
         this.craftPositions = Optional.of(shared);
+    }
+
+    /** @param calls ce que fait la corne qui appelle le groupe */
+    public void rallyPartiesWith(PartyRallies calls) {
+        this.rallies = Optional.of(calls);
     }
 
     /** @param known les attitudes, que des parchemins apprennent */
@@ -206,6 +212,10 @@ public final class Consumables {
         if (searched.isPresent()) {
             return searched.get();
         }
+        Optional<Outcome> rallied = rallyParty(user, use, consume);
+        if (rallied.isPresent()) {
+            return rallied.get();
+        }
         List<UseAction> useful = use.actions().stream()
                 .filter(action -> verdict(user, player, character, action, cell) == Verdict.USEFUL)
                 .toList();
@@ -250,6 +260,27 @@ public final class Consumables {
             case UseAction.LocateTarget scroll -> Stream.of(hunts.locate(user, scroll.name(), consume));
             default -> Stream.<Boolean>empty();
         }).findFirst().map(served -> served ? Outcome.USED : Outcome.USELESS);
+    }
+
+    /** L'appel au groupe ; vide si l'objet n'est pas une corne. */
+    private Optional<Outcome> rallyParty(OnlinePlayer user, ItemUse use, Runnable consume) {
+        return use.actions().stream().filter(UseAction.RallyParty.class::isInstance).findFirst()
+                .map(UseAction.RallyParty.class::cast).map(call -> {
+                    if (rallies.isEmpty()) {
+                        return Outcome.USELESS;
+                    }
+                    if (!rallies.get().isOpen(user.mapId())) {
+                        user.connection().notify(new MapNotification.ForbiddenOnMap());
+                        return Outcome.FORBIDDEN_ON_MAP;
+                    }
+                    List<OnlinePlayer> answering = rallies.get().answering(user, call);
+                    if (answering.isEmpty()) {
+                        return Outcome.USELESS;
+                    }
+                    consume.run();
+                    rallies.get().bring(user, answering);
+                    return Outcome.USED;
+                });
     }
 
     private static boolean isConquestTravel(UseAction action) {
@@ -319,6 +350,7 @@ public final class Consumables {
             case UseAction.PlacePrism prism -> Verdict.USEFUL;
             case UseAction.MarkTarget scroll -> Verdict.USEFUL;
             case UseAction.LocateTarget scroll -> Verdict.USEFUL;
+            case UseAction.RallyParty call -> Verdict.USEFUL;
             case UseAction.ReturnToPrism back -> conquestVerdict(player);
             case UseAction.GoToVillage village -> conquestVerdict(player);
         };
@@ -398,6 +430,7 @@ public final class Consumables {
             case UseAction.PlacePrism prism -> { }
             case UseAction.MarkTarget scroll -> { }
             case UseAction.LocateTarget scroll -> { }
+            case UseAction.RallyParty call -> { }
             case UseAction.ReturnToPrism back -> { }
             case UseAction.GoToVillage village -> { }
             case UseAction.GainKamas kamas -> inventories.giveKamas(id, kamas.roll(random));

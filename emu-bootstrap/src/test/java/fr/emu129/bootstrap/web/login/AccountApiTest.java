@@ -92,6 +92,9 @@ class AccountApiTest {
                 assertThat(cookie).contains("HttpOnly").contains("SameSite=Strict").contains("Path=/;"));
 
         assertThat(send(admin, "GET", "/api/session/game-master", null).statusCode()).isEqualTo(204);
+        // chaque visite fait repartir le cookie pour trente jours
+        assertThat(send(admin, "GET", "/api/session", null).headers().firstValue("Set-Cookie")).hasValueSatisfying(
+                cookie -> assertThat(cookie).startsWith("emu129_session=").contains("Max-Age=2592000"));
 
         HttpResponse<String> created = send(admin, "POST", "/api/admin/accounts",
                 "{\"username\":\"Nouveau\",\"password\":\"motdepasse\",\"nickname\":\"Nouveau\",\"gameMasterLevel\":0}");

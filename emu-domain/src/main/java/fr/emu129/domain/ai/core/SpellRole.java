@@ -12,7 +12,7 @@ public enum SpellRole {
 
     /** Fait perdre de la vie tout de suite. */
     ATTACK,
-    /** Rend de la vie, sans en faire perdre. */
+    /** Rend de la vie, sans en faire perdre ni tuer sa cible. */
     HEAL,
     /** Invoque une créature. */
     SUMMON,
@@ -30,7 +30,8 @@ public enum SpellRole {
                 && kind(effect).filter(EffectKind::hurts).isPresent())) {
             return ATTACK;
         }
-        if (spell.effects().stream().anyMatch(effect -> kind(effect)
+        boolean kills = spell.effects().stream().anyMatch(SpellRole::kills);
+        if (!kills && spell.effects().stream().anyMatch(effect -> kind(effect)
                 .filter(kind -> kind instanceof EffectKind.Heal
                         || kind instanceof EffectKind.FixedHeal).isPresent())) {
             return HEAL;
@@ -45,6 +46,11 @@ public enum SpellRole {
 
     public boolean matches(SpellLevel spell) {
         return of(spell) == this;
+    }
+
+    /** Cet effet tue sur le coup. */
+    public static boolean kills(SpellEffect effect) {
+        return kind(effect).filter(EffectKind.Kill.class::isInstance).isPresent();
     }
 
     private static Optional<EffectKind> kind(SpellEffect effect) {

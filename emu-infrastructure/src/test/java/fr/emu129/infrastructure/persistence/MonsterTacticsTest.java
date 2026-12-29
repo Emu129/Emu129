@@ -58,6 +58,8 @@ class MonsterTacticsTest {
     private static final int ROUNDS = 5;
     private static final long PLAYER = 7;
     private static final int TOFU = 43;
+    private static final int GLOUTOBLOP = 1181;
+    private static final int CHERRY_ROYAL_BLOP = 1185;
     private static final FightGrid GRID = new FightGrid(MapLayout.of(
             new GameMap(1, "v", "", WIDTH, 17, MapCoordinates.UNKNOWN, "HhGaeaaaaa".repeat(479))));
 
@@ -100,6 +102,7 @@ class MonsterTacticsTest {
         assertThat(behaviors).containsKeys(Arrays.stream(BehaviorKind.values())
                 .filter(kind -> kind != BehaviorKind.COWARD).toArray(BehaviorKind[]::new));
         assertTofuHitsThenRunsAway(monsters.get(TOFU), combat, ai);
+        assertGloutoblopDevoursItsBoss(monsters, combat, ai);
         assertThat(casts).containsKeys(SpellRole.ATTACK, SpellRole.SUMMON, SpellRole.BOOST, SpellRole.HINDER,
                 SpellRole.MOVE);
     }
@@ -120,6 +123,25 @@ class MonsterTacticsTest {
         assertThat(turn.steps()).hasAtLeastOneElementOfType(AiStep.Cast.class);
         assertThat(turn.steps().getLast()).isInstanceOf(AiStep.Move.class);
         assertThat(GRID.distance(fight.fighter(-1).orElseThrow().cellId(), player.cellId())).isGreaterThan(6);
+    }
+
+    private static void assertGloutoblopDevoursItsBoss(Map<Integer, MonsterTemplate> monsters,
+                                                       JdbcCombatDataRepository combat, MonsterAi ai) {
+        MonsterTemplate glouto = monsters.get(GLOUTOBLOP);
+        MonsterTemplate boss = monsters.get(CHERRY_ROYAL_BLOP);
+        Fight fight = new Fight(1, 1, new MonsterGroup(-1, 1, Orientation.SOUTH_EAST,
+                List.of(new MonsterGroup.Member(glouto, 1))), new FightPlaces(List.of(1), List.of(2)),
+                List.of(player(), monster(-1, glouto, combat.findMonsterGrades(GLOUTOBLOP).getLast(), combat,
+                        GRID.cellAt(12, 2).orElseThrow()), monster(-2, boss,
+                        combat.findMonsterGrades(CHERRY_ROYAL_BLOP).getLast(), combat,
+                        GRID.cellAt(12, 4).orElseThrow())));
+        fight.start();
+        while (fight.beginNextTurn().orElseThrow().id() != -1) {
+            // Au tour du Gloutoblop
+        }
+        ai.playTurn(fight, GRID, -1, () -> Long.MAX_VALUE / 2);
+
+        assertThat(fight.fighter(-2).orElseThrow().alive()).as("the boss is devoured").isFalse();
     }
 
     private static Fighter player() {

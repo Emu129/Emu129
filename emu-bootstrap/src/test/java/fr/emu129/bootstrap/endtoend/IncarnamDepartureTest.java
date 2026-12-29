@@ -21,7 +21,7 @@ class IncarnamDepartureTest extends QuestPlaythroughTest {
     private static final int STAY = 3380;
 
     @ParameterizedTest
-    @CsvSource({"Partante, 8, 7427", "Archere, 9, 7378", "Brasseuse, 12, 8035"})
+    @CsvSource({"Partantiop, 8, 7427", "Partantcra, 9, 7378", "Partantpanda, 12, 8035"})
     void ganymedeSendsThePlayerToTheStatueOfItsClass(String name, int breed, int statueMap) throws Exception {
         try (TestPlayer player = newPlayer(name, breed)) {
             int before = neighbourOf(layoutOf(LAKESIDE), WAY_TO_THE_EDGE);

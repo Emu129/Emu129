@@ -270,7 +270,7 @@ class ChallengeTowerTest {
     void everyScrollIsWorthParchotonsByItsRarity() {
         List<NpcBarter> barters = world.barters.get(RECYCLER);
 
-        assertThat(barters).hasSize(34).contains(new NpcBarter(PARCHOTON, 1, Map.of(20600, 1)))
+        assertThat(barters).hasSize(55).contains(new NpcBarter(PARCHOTON, 1, Map.of(20600, 1)))
                 .allSatisfy(barter -> assertThat(barter.itemTemplateId()).isEqualTo(PARCHOTON));
         assertThat(barters).filteredOn(barter -> barter.quantity() == 30).hasSize(5);
         assertThat(barters).extracting(NpcBarter::cost).doesNotHaveDuplicates();
@@ -282,7 +282,7 @@ class ChallengeTowerTest {
         tower.install(cheap, new PluginSettings(Map.of("recycle-common", "0", "recycle-legendary", "50",
                 "price-emerald", "12")));
 
-        assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(34)
+        assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(55)
                 .noneMatch(barter -> barter.quantity() == 1).anyMatch(barter -> barter.quantity() == 50);
         assertThat(cheap.questions.values()).filteredOn(question -> question.values().contains("12")).singleElement()
                 .satisfies(question -> assertThat(cheap.answers.get(question.answers().getFirst()).actions())

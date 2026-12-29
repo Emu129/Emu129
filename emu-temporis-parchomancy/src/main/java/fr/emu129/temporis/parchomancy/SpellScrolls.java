@@ -21,7 +21,7 @@ import fr.emu129.temporis.common.SeasonTable;
  */
 final class SpellScrolls {
 
-    /** Le parchemin d'un sort porte le numéro du sort plus celui-ci : 20600 à 20633. */
+    /** Le parchemin d'un sort porte le numéro du sort plus celui-ci : 20600 à 20657. */
     static final int SCROLL_OFFSET = 400;
     /** Le type « Parchemin de sort » du jeu. */
     private static final int SCROLL_TYPE = 75;
@@ -36,6 +36,8 @@ final class SpellScrolls {
     private static final int FROM_ELSEWHERE = 3;
     private static final String LEGENDARY = "legendary";
     private static final String PAGE = "page";
+    /** Les pages le donnent aussi, mais la collection avoue ne pas savoir d'où il vient. */
+    private static final String UNKNOWN = "unknown";
 
     private final SpellSheets sheets = new SpellSheets();
     private final List<Scroll> scrolls;
@@ -80,7 +82,7 @@ final class SpellScrolls {
 
     /** Les parchemins de cette rareté qui viennent des pages ; ceux des événements n'y sont pas. */
     List<Integer> hiddenInPages(String rarity) {
-        return scrolls.stream().filter(scroll -> scroll.rarity().equals(rarity) && scroll.origin().equals(PAGE))
+        return scrolls.stream().filter(scroll -> scroll.rarity().equals(rarity) && scroll.fromPages())
                 .map(Scroll::itemId).toList();
     }
 
@@ -111,6 +113,10 @@ final class SpellScrolls {
         private Map<String, Object> traits() {
             return Map.of("c", CATEGORIES.get(rarity), "t", TYPES.get(element), "o",
                     origin.equals(PAGE) ? FROM_MONSTERS : FROM_ELSEWHERE);
+        }
+
+        private boolean fromPages() {
+            return origin.equals(PAGE) || origin.equals(UNKNOWN);
         }
 
         private int itemId() {

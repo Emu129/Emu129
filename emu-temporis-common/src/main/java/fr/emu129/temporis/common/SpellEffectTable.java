@@ -14,13 +14,14 @@ import fr.emu129.domain.spell.SpellEffect;
  * Les effets des sorts d'une saison, lus dans un fichier dont chaque ligne est un effet :
  * {@code spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targets}. Une valeur est donnée pour tous
  * les rangs, ou une par rang ({@code 7/13/20}). Sans valeurs de coup critique, celui-ci ne change que les dommages ; un
- * effet marqué {@code -} n'y a pas lieu.
+ * effet marqué {@code -} n'y a pas lieu. {@code -} dans {@code min} : l'effet n'a lieu que sur un coup critique.
  */
 public final class SpellEffectTable {
 
     private static final String RANKS = "/";
     private static final String CRITICAL_MIN = "critical_min";
-    private static final String NOT_ON_CRITICAL = "-";
+    private static final String MIN = "min";
+    private static final String NOT_HERE = "-";
     /** Sans valeurs données, un coup critique fait un cinquième de dommages en plus, comme la plupart des sorts du jeu. */
     private static final int CRITICAL_BONUS_DIVISOR = 5;
     private static final Map<String, EffectTargets> TARGETS = Map.ofEntries(
@@ -64,17 +65,23 @@ public final class SpellEffectTable {
 
     /** Ce que fait ce sort à ce rang (1 pour le premier), dans l'ordre du fichier. */
     public List<SpellEffect> effects(int spellId, int rank) {
-        return rows.getOrDefault(spellId, List.of()).stream().map(row -> effect(row, rank)).toList();
+        return rows.getOrDefault(spellId, List.of()).stream().filter(SpellEffectTable::always)
+                .map(row -> effect(row, rank)).toList();
     }
 
     /** Ce que fait un coup critique ; vide si le sort n'en fait pas. */
     public List<SpellEffect> criticalEffects(int spellId, int rank) {
         List<Map<String, String>> effects = rows.getOrDefault(spellId, List.of());
-        if (effects.stream().noneMatch(row -> !row.get(CRITICAL_MIN).isEmpty() || hurts(effect(row, rank)))) {
+        if (effects.stream().noneMatch(row -> !row.get(CRITICAL_MIN).isEmpty()
+                || always(row) && hurts(effect(row, rank)))) {
             return List.of();
         }
-        return effects.stream().filter(row -> !row.get(CRITICAL_MIN).equals(NOT_ON_CRITICAL))
+        return effects.stream().filter(row -> !row.get(CRITICAL_MIN).equals(NOT_HERE))
                 .map(row -> criticalEffect(row, rank)).toList();
+    }
+
+    private static boolean always(Map<String, String> row) {
+        return !row.get(MIN).equals(NOT_HERE);
     }
 
     private static SpellEffect criticalEffect(Map<String, String> row, int rank) {
@@ -99,7 +106,7 @@ public final class SpellEffectTable {
     }
 
     private static SpellEffect effect(Map<String, String> row, int rank) {
-        return effect(row, rank, "min", "max");
+        return effect(row, rank, MIN, "max");
     }
 
     private static SpellEffect effect(Map<String, String> row, int rank, String min, String max) {

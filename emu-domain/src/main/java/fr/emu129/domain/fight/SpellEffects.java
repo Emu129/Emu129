@@ -203,7 +203,7 @@ final class SpellEffects {
                  EffectKind.MultiplyDamage _, EffectKind.WeaponMastery _, EffectKind.DodgeHits _, EffectKind.MarkPrey _,
                  EffectKind.CheaperWeapon _, EffectKind.Untackleable _, EffectKind.EveryTurnSpell _,
                  EffectKind.StrongFists _, EffectKind.ChargeSpell _, EffectKind.Rage _,
-                 EffectKind.HealingGift _, EffectKind.Shelter _, EffectKind.ReturnAtTurnEnd _,
+                 EffectKind.HealingGift _, EffectKind.HealingBurn _, EffectKind.Shelter _, EffectKind.ReturnAtTurnEnd _,
                  EffectKind.DrawCards _, EffectKind.FinalDamage _, EffectKind.DamagePerSummon _,
                  EffectKind.DamagePerWound _,
                  EffectKind.ReflectSpells _, EffectKind.Erosion _, EffectKind.ActionPointPoison _,
@@ -276,7 +276,7 @@ final class SpellEffects {
         }
     }
 
-    /** Un soin, et le bonus de dommages qu'il apporte si celui qui le donne en a le don. */
+    /** Un soin, le bonus de dommages qu'il apporte si celui qui le donne en a le don, et ce qu'il coûte à qui brûle. */
     private void heal(Fighter caster, Fighter target, int amount) {
         if (life.heal(target, amount) <= 0) {
             return;
@@ -288,6 +288,12 @@ final class SpellEffects {
                         AreaOfEffect.SINGLE_CELL);
                 lasting.addBuff(gifted, new Buff(caster.id(), buff.spellId(), bonus, lasting.turns(gifted, bonus),
                         new Buff.Effect.Modifier(Statistic.DAMAGE, gift.damage())));
+            }
+        }
+        for (Buff buff : fight.buffs(target.id())) {
+            Optional<Fighter> burning = fight.fighter(target.id()).filter(Fighter::alive);
+            if (burning.isPresent() && buff.effect() instanceof Buff.Effect.HealingBurn burn) {
+                blows.hurt(fight.fighter(buff.casterId()).orElse(caster), burning.get(), burn.element(), burn.damage(), false);
             }
         }
     }

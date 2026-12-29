@@ -65,6 +65,7 @@ final class LastingSpellEffects {
             case EffectKind.ChargeSpell _ -> new Buff.Effect.SpellCharge(roll);
             case EffectKind.Rage _ -> new Buff.Effect.Rage(roll);
             case EffectKind.HealingGift gift -> new Buff.Effect.HealingGift(roll, gift.toHealed());
+            case EffectKind.HealingBurn burn -> new Buff.Effect.HealingBurn(roll, burn.element());
             case EffectKind.Shelter _ -> new Buff.Effect.Shelter();
             case EffectKind.DrawCards _ -> new Buff.Effect.CardDraw(roll);
             case EffectKind.FinalDamage _ -> new Buff.Effect.FinalDamage(roll);

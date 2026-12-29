@@ -76,6 +76,10 @@ public sealed interface EffectKind {
     record HealingGift(boolean toHealed) implements EffectKind {
     }
 
+    /** Chaque soin que reçoit le porteur lui fait param1 dommages de cet élément, comme un sort de celui qui l'a posé. */
+    record HealingBurn(Element element) implements EffectKind {
+    }
+
     /** Les prochains dommages que reçoit la cible ne lui font rien, une fois. */
     record Shelter() implements EffectKind {
     }
@@ -468,6 +472,7 @@ public sealed interface EffectKind {
             case 3027 -> new StealCharacteristics();
             case 3028 -> new FixedDamage(Element.NEUTRAL);
             case 3029 -> new Shuffle();
+            case 3030 -> new HealingBurn(Element.FIRE);
             case 750 -> new CaptureSouls();
             case 751 -> new Tame();
             case 666, 333, 201, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->

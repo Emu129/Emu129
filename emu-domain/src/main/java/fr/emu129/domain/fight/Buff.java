@@ -161,6 +161,10 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record HealingGift(int damage, boolean toHealed) implements Effect {
         }
 
+        /** Chaque soin que reçoit le porteur lui fait {@code damage} dommages, comme un sort de celui qui l'a posé. */
+        record HealingBurn(int damage, Element element) implements Effect {
+        }
+
         /** Les prochains dommages que reçoit le porteur ne lui font rien, puis l'effet s'en va. */
         record Shelter() implements Effect {
         }

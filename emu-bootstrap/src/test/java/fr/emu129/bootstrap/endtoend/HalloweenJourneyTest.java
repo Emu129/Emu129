@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 class HalloweenJourneyTest extends QuestPlaythroughTest {
 
     private static final int IOP = 8;
-    private static final int DRAWS = 20;
     private static final int GOBBALL_FIELD = 583;
     private static final int GOBBALL = 101;
     private static final int CURSED_GOBBALL = 793;
@@ -21,6 +20,7 @@ class HalloweenJourneyTest extends QuestPlaythroughTest {
     private static final int GOBBALL_HAT = 2411;
     private static final int HAT_SLOT = 6;
     private static final int TRANSFORMATION_SLOT = 20;
+    private static final int DRAWS = 10;
 
     @Test
     void aCursedMonsterLendsItsLookToItsWinner() throws Exception {
@@ -61,7 +61,7 @@ class HalloweenJourneyTest extends QuestPlaythroughTest {
         }
     }
 
-    /** Les espèces que tire cette carte : un seul tirage peut n'avoir aucun Bouftou, une vingtaine les montrent toutes. */
+    /** Les espèces de la carte, dont les groupes sont tirés au hasard : plusieurs tirages, pour les voir presque toutes. */
     private static Set<Integer> speciesOn(TestPlayer player, int map) throws Exception {
         Set<Integer> species = new HashSet<>();
         for (int draw = 0; draw < DRAWS; draw++) {

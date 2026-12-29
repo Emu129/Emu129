@@ -146,6 +146,36 @@ class FightChallengesTest {
     }
 
     @Test
+    void twoChallengesThatContradictEachOtherAreNeverDrawnTogether() {
+        assertThat(ChallengeType.PETULANT.compatibleWith(ChallengeType.THRIFTY)).isFalse();
+        assertThat(ChallengeType.THRIFTY.compatibleWith(ChallengeType.PETULANT)).isFalse();
+        assertThat(ChallengeType.TWO_FOR_ONE.compatibleWith(ChallengeType.SHARING)).isFalse();
+        assertThat(ChallengeType.EACH_HIS_OWN_MONSTER.compatibleWith(ChallengeType.TWO_FOR_ONE)).isFalse();
+        assertThat(ChallengeType.ZOMBIE.compatibleWith(ChallengeType.STATUE)).as("same family").isFalse();
+        assertThat(ChallengeType.UNTOUCHABLE.compatibleWith(ChallengeType.PETULANT)).as("no family").isTrue();
+        assertThat(ChallengeType.ZOMBIE.compatibleWith(ChallengeType.CRUEL)).isTrue();
+        for (int seed = 0; seed < 300; seed++) {
+            Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+            assertThat(FightChallenges.draw(fight, 2, new SplittableRandom(seed)).challenges())
+                    .extracting(Challenge::type).hasSize(2)
+                    .isNotEqualTo(List.of(ChallengeType.THRIFTY, ChallengeType.PETULANT));
+        }
+    }
+
+    @Test
+    void eachOfTwoChallengesSucceedsOrFailsOnItsOwn() {
+        Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260));
+        FightChallenges challenges = track(fight, ChallengeType.STATUE, ChallengeType.PETULANT);
+        challenges.turnStarted(fight, PLAYER);
+
+        assertThat(challenges.turnEnded(fight, GRID, PLAYER))
+                .containsExactly(new ChallengeUpdate.Failed(ChallengeType.PETULANT));
+        assertThat(challenges.fightEnded(fight, FightTeam.CHALLENGERS))
+                .containsExactly(new ChallengeUpdate.Succeeded(ChallengeType.STATUE));
+        assertThat(challenges.bonus()).isEqualTo(ChallengeType.STATUE.bonus(1));
+    }
+
+    @Test
     void theBonusGrowsWithTheSizeOfTheGroup() {
         Fight fight = started(player(PLAYER, Gender.MALE, 10, 200), monster(-1, 2, 260), monster(-2, 4, 262));
 

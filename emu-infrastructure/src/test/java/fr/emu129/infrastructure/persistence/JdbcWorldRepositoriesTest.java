@@ -615,6 +615,30 @@ class JdbcWorldRepositoriesTest {
     }
 
     @Test
+    void everyFightRoomOfADungeonIsADungeonMap() {
+        JdbcDungeonRepository dungeons = new JdbcDungeonRepository(jdbc);
+        for (Dungeon dungeon : dungeons.findAll()) {
+            Set<Integer> seen = new HashSet<>();
+            Deque<Integer> ahead = new ArrayDeque<>(List.of(dungeon.firstRoom().mapId()));
+            while (!ahead.isEmpty()) {
+                int room = ahead.pop();
+                if (!seen.add(room)) {
+                    continue;
+                }
+                dungeons.findRoom(room).ifPresent(found -> {
+                    assertThat(dungeons.isInDungeon(room)).as("%s, room %d", dungeon.name(), room).isTrue();
+                    found.nextRooms().forEach(next -> ahead.add(next.mapId()));
+                });
+            }
+            assertThat(dungeons.isInDungeon(dungeon.firstRoom().mapId())).as(dungeon.name()).isTrue();
+        }
+        // Belvédère d'Ilyzaelle, Sanctuaires de Qu'Tan et de Pandala, antres de Skeunk et du Koulosse, labyrinthe.
+        assertThat(List.of(11976, 11967, 12281, 8966, 8954, 9553)).allMatch(dungeons::isInDungeon);
+        // Astrub, l'entrée du donjon des Bouftous, Dark Vlad, une mine.
+        assertThat(List.of(ASTRUB_START, 1856, 325, 1687)).noneMatch(dungeons::isInDungeon);
+    }
+
+    @Test
     void rareMonstersTakeTheirTimeToComeBack() {
         JdbcMonsterRepository monsters = new JdbcMonsterRepository(jdbc, transaction);
 

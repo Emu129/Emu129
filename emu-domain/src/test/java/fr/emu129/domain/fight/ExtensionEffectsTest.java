@@ -131,6 +131,17 @@ class ExtensionEffectsTest {
     }
 
     @Test
+    void theElementsLeftDoNotHitADeadTarget() {
+        spell(1, effect(EVERY_ELEMENT, 60, 0));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+
+        assertThat(((SpellCasting.Outcome.Cast) cast(fight, 1, MONSTER_CELL)).events()).containsExactly(
+                new SpellCasting.Event.LifeChanged(MONSTER, -60, Optional.of(Element.NEUTRAL)),
+                new SpellCasting.Event.LifeChanged(MONSTER, -40, Optional.of(Element.EARTH)),
+                new SpellCasting.Event.Died(MONSTER));
+    }
+
+    @Test
     void theCasterStepsBackFromHisTarget() {
         spell(1, effect(STEP_BACK, 2, 0));
         Fight fight = started(FighterStats.NONE, Resistances.NONE);

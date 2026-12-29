@@ -141,7 +141,7 @@ final class SpellEffects {
                     Math.max(0, caster.maxLife() - caster.life()) * roll / PERCENT, damage.element());
             case EffectKind.EveryElementDamage _ -> {
                 for (Element element : Element.values()) {
-                    lose(fight.fighter(target.id()).orElse(target), roll, element);
+                    fight.fighter(target.id()).filter(Fighter::alive).ifPresent(hit -> lose(hit, roll, element));
                 }
             }
             case EffectKind.PunishmentDamage _ -> lose(target,

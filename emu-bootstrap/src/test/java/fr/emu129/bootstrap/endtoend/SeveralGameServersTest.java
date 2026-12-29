@@ -453,8 +453,9 @@ class SeveralGameServersTest {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
         int bakerBehindHisCounter = 561;
-        List<Integer> maps = new ArrayList<>(List.of(10937, 10938, 10941, 6887, 3615, 12093, 10939, 6892, 9197, 11994, 6880,
-                12240, 10963, 12255, 1907, 7340, 589, 7470, 7558, 10171, 1304, 7832, 7510));
+        List<Integer> maps = new ArrayList<>(List.of(10937, 10938, 10941, 6887, 3615, 12093, 10939, 6892, 9197, 11994,
+                6880, 12240, 10963, 12255, 1907, 7340, 589, 7470, 7558, 10171, 1304, 7832, 7510, 12209, 10962, 12242,
+                12230, 12251, 11877, 10984, 11992, 6909, 8298, 295, 7405, 3617, 5155, 174, 181, 7568, 2686, 1857, 314));
         heroic.getBean(ClassStatueRepository.class).findAll().values().forEach(statue -> maps.add(statue.incarnam().mapId()));
         for (int map : maps) {
             MapLayout layout = layoutOf(map);

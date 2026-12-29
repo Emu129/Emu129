@@ -2,6 +2,7 @@ package fr.emu129.plugin.api;
 
 import java.util.List;
 
+import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.UseRule;
@@ -11,11 +12,13 @@ import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.MapPosition;
 
 /**
- * Ce qu'un plugin ajoute au monde de ce serveur : des objets, des PNJ et leurs dialogues, des quêtes et des sorties de
- * carte. Le plugin en donne aussi les textes. Un numéro déjà pris par un autre plugin est refusé par une
+ * Ce qu'un plugin ajoute au monde de ce serveur : des objets, des PNJ et leurs dialogues, des quêtes, des cartes et des
+ * sorties de carte. Le plugin en donne aussi les textes. Un numéro déjà pris par un autre plugin est refusé par une
  * {@link IllegalArgumentException}.
  */
 public interface PluginWorld {
@@ -42,4 +45,10 @@ public interface PluginWorld {
 
     /** Ouvre une sortie de carte, à la place de celle que le jeu aurait sur la même cellule. */
     void addExit(Teleporter exit);
+
+    /** N'ouvre la sortie de cette cellule qu'à ceux que {@code guard} laisse passer. */
+    void guardExit(MapPosition location, ExitGuard guard);
+
+    /** Ajoute une carte, ou redessine celle du jeu qui porte ce numéro. */
+    void addMap(AddedMap map);
 }

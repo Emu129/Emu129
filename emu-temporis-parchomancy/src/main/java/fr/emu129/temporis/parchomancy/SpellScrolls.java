@@ -132,21 +132,18 @@ final class SpellScrolls {
             return "Page de Parchomancie : " + spell.name();
         }
 
-        /** Illisible avant d'avoir le niveau du sort et fini la première quête de Lazarus. */
+        /** Illisible avant d'avoir le niveau du sort. */
         private ItemTemplate item() {
             return new ItemTemplate(itemId(), itemName(), SCROLL_TYPE, ItemSuperType.CONSUMABLE, level, 1, 0,
                     List.of(new ItemEffect(TEACHES, 0, 0, spell.name())), ItemConditions.parse(conditions()));
         }
 
         private String conditions() {
-            String quest = "Qf=" + ChallengeTower.INTRODUCTION;
-            return level > 1 ? "PL>" + (level - 1) + "&" + quest : quest;
+            return level > 1 ? "PL>" + (level - 1) : "";
         }
 
         private UseRule rule() {
-            return new UseRule(Set.of(), "Pour apprendre « " + spell.name() + " », il faut "
-                    + (level > 1 ? "être niveau " + level + " et " : "")
-                    + "avoir terminé la quête « La Tour des défis » de Lazarus.",
+            return new UseRule(Set.of(), "Pour apprendre « " + spell.name() + " », il faut être niveau " + level + ".",
                     "Tu connais déjà « " + spell.name() + " » à son plus haut rang. Le Parcheminier de la Tour des "
                     + "défis reprend cette page contre des Parchotons.");
         }

@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
@@ -43,8 +44,12 @@ import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.quest.QuestObjective;
 import fr.emu129.domain.quest.QuestReward;
+import fr.emu129.domain.quest.QuestStep;
+import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
@@ -55,7 +60,7 @@ import fr.emu129.temporis.common.SeasonProgress;
 class ChallengeTowerTest {
 
     private static final int BANKER = 100;
-    private static final int KEY_MASTER_QUESTION = 205031;
+    private static final int KIRDOR_QUESTION = 205021;
 
     private final RecordedWorld world = new RecordedWorld();
     private static final Set<Integer> GAME_DOFUS = Set.of(737, 694, Parchouette.ITEM);
@@ -66,17 +71,19 @@ class ChallengeTowerTest {
     private static final int PARCHOTON = 20504;
     private static final int MERCHANT_GREETING = 205081;
 
+    private static final PluginPlayers NOBODY = player(Set.of(), Set.of(), 0);
+
     private final ChallengeTower tower = ChallengeTower.read();
 
     @BeforeEach
     void open() {
-        tower.install(world, PluginSettings.EMPTY);
+        tower.install(world, PluginSettings.EMPTY, NOBODY);
     }
 
     @Test
     void aPageIsReadInTheTowerOnly() {
         assertThat(world.rules).containsOnlyKeys(20500, 20501, 20502, 20503).allSatisfy((page, rule) -> {
-            assertThat(rule.allows(ChallengeTower.HALL.mapId())).isTrue();
+            assertThat(rule.allows(ChallengeTower.ENTRANCE.mapId())).isTrue();
             assertThat(rule.allows(7411)).isFalse();
             assertThat(rule.refusal()).contains("Tour des défis");
         });
@@ -107,22 +114,7 @@ class ChallengeTowerTest {
 
     @Test
     void aFloorIsKnownByItsKeyThenFinishedByItsQuest() {
-        PluginPlayers players = new PluginPlayers() {
-            @Override
-            public Set<Integer> startedQuests(CharacterId character) {
-                return Set.of(ChallengeTower.INTRODUCTION, 20531, 20532, 20533);
-            }
-
-            @Override
-            public Set<Integer> finishedQuests(CharacterId character) {
-                return Set.of(ChallengeTower.INTRODUCTION, 20531, 20533);
-            }
-
-            @Override
-            public int carried(CharacterId character, int itemTemplateId) {
-                return itemTemplateId == 20534 ? 1 : 0;
-            }
-        };
+        PluginPlayers players = player(Set.of(LazarusQuest.ID, 20531, 20532, 20533), Set.of(20531, 20533), 20534);
 
         TowerProgress progress = tower.progress(players, new CharacterId(1));
 
@@ -136,7 +128,7 @@ class ChallengeTowerTest {
     void theSeasonWindowKnowsEveryFloor() {
         assertThat(tower.texts("lang").lines()).hasSize(LAST_FLOOR).allSatisfy(line ->
                 assertThat(line).matches("TR2_FLOOR_\\d+ = \"[^|\"]+\\|\\d+\\|\\d+\\|[^|\"]+\";"))
-                .contains("TR2_FLOOR_2 = \"Sons of Lycanthropy|159|1107|Celle de l'étage 2 a suivi des marins assoiffés "
+                .contains("TR2_FLOOR_2 = \"Sons of Lycanthropy|1001|9090|Celle de l'étage 2 a suivi des marins assoiffés "
                         + "jusqu'à la taverne de Sufokia.\";");
     }
 
@@ -152,15 +144,77 @@ class ChallengeTowerTest {
     }
 
     @Test
-    void theFirstKeyComesFromLazarusAndOpensTheFirstFloorOnce() {
-        int key = 20531;
-        assertThat(rewardsOf(world.quests.get(ChallengeTower.INTRODUCTION)))
-                .containsExactly(new QuestReward.Item(key, 1));
+    void lazarusWaitsForTheEndOfTheDungeonThenGivesTheFirstKey() {
+        Quest quest = world.quests.get(LazarusQuest.ID);
 
-        NpcQuestion master = world.questions.get(KEY_MASTER_QUESTION);
-        assertThat(master.answers()).startsWith(205201, 205301);
-        assertThat(master.conditionsOf(205201).expression()).isEqualTo("PO=20531&Qa!20531&Qf!20531");
-        assertThat(master.conditionsOf(205301).expression()).isEqualTo("Qa=20531");
+        assertThat(quest.steps()).hasSize(3);
+        assertThat(quest.steps().getFirst().objectives()).extracting(QuestObjective::type)
+                .containsExactly(ObjectiveType.DISCOVER_MAP, ObjectiveType.RETURN_TO_NPC);
+        assertThat(quest.steps().getFirst().reward().items()).containsExactly(new QuestReward.Item(20506, 1));
+        assertThat(quest.steps().get(1).reward().items()).containsExactly(new QuestReward.Item(20531, 1));
+        assertThat(quest.steps().getLast().objectives()).singleElement()
+                .satisfies(last -> assertThat(last.monsterId()).isEqualTo(20457));
+    }
+
+    @Test
+    void theStairsToAFloorOpenWithItsKey() {
+        assertThat(world.guards).hasSize(2 * LAST_FLOOR);
+        ExitGuard first = world.guards.get(TowerRoom.HALL.waysDown().getFirst());
+        assertThat(first.refusal(new CharacterId(1))).hasValueSatisfying(reason -> assertThat(reason).contains("Kirdor"));
+
+        RecordedWorld opened = new RecordedWorld();
+        tower.install(opened, PluginSettings.EMPTY, player(Set.of(20531), Set.of(), 0));
+        assertThat(opened.guards.get(TowerRoom.HALL.waysDown().getFirst()).refusal(new CharacterId(1))).isEmpty();
+        assertThat(opened.guards.get(TowerRoom.ofFloor(1).waysDown().getFirst()).refusal(new CharacterId(1))).isPresent();
+    }
+
+    @Test
+    void everyRoomHasItsMapAndItsStairsAreWithinReach() {
+        assertThat(world.maps.keySet()).hasSize(LAST_FLOOR + 4).contains(3573, 20500, 20501, 20542, 20550, 20551);
+        world.exits.forEach(exit -> List.of(exit.location(), exit.destination()).forEach(this::assertReachable));
+        world.spawns.stream().map(NpcSpawn::position).forEach(place -> {
+            if (place.mapId() >= 20500) {
+                assertThat(world.maps).containsKey(place.mapId());
+            }
+        });
+    }
+
+    /** Une cellule où l'on marche : le troisième caractère de sa description dit comment. */
+    private void assertReachable(MapPosition place) {
+        AddedMap map = world.maps.get(place.mapId());
+        assertThat(map).as("map " + place.mapId()).isNotNull();
+        int movement = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
+                .indexOf(map.place().map().cellData().charAt(place.cellId() * 10 + 2)) >> 3;
+        assertThat(movement).as("movement at " + place).isEqualTo(4);
+    }
+
+    private static PluginPlayers player(Set<Integer> started, Set<Integer> finished, int carriedItem) {
+        return new PluginPlayers() {
+            @Override
+            public Set<Integer> startedQuests(CharacterId character) {
+                return started;
+            }
+
+            @Override
+            public Set<Integer> finishedQuests(CharacterId character) {
+                return finished;
+            }
+
+            @Override
+            public int carried(CharacterId character, int itemTemplateId) {
+                return itemTemplateId == carriedItem ? 1 : 0;
+            }
+        };
+    }
+
+    @Test
+    void theFirstKeyOpensTheFirstFloorOnce() {
+        int key = 20531;
+
+        NpcQuestion kirdor = world.questions.get(KIRDOR_QUESTION);
+        assertThat(kirdor.answers()).startsWith(205201, 205301);
+        assertThat(kirdor.conditionsOf(205201).expression()).isEqualTo("PO=20531&Qa!20531&Qf!20531");
+        assertThat(kirdor.conditionsOf(205301).expression()).isEqualTo("Qa=20531");
         assertThat(world.answers.get(205201).actions().getFirst()).isInstanceOfSatisfying(AnswerAction.Pay.class,
                 price -> assertThat(price.items()).singleElement().satisfies(item -> {
                     assertThat(item.templateId()).isEqualTo(key);
@@ -173,7 +227,7 @@ class ChallengeTowerTest {
         AnswerAction.StartFight fight = (AnswerAction.StartFight) world.answers.get(205601).actions().getFirst();
         assertThat(world.quests.get(20531).firstStep().objectives()).singleElement().satisfies(objective -> {
             assertThat(objective.monsterId()).isEqualTo(fight.monsters().getFirst().monsterId());
-            assertThat(objective.quantity()).isEqualTo(fight.monsters().size()).isEqualTo(3);
+            assertThat(objective.quantity()).isEqualTo(fight.monsters().size()).isEqualTo(4);
         });
     }
 
@@ -193,8 +247,8 @@ class ChallengeTowerTest {
             }
         }
         assertThat(world.quests).doesNotContainKey(20531 + LAST_FLOOR);
-        assertThat(tower.texts("dialog")).contains("D.q[205501] = \"Cet étage est à toi. Celle de l'étage 2 ")
-                .contains("D.q[205542] = \"Cet étage est à toi. Garde tes forces");
+        assertThat(tower.texts("dialog")).contains("Celle de l'étage 2 ")
+                .contains("mais je vous ai à l'oeil.");
     }
 
     @Test
@@ -213,7 +267,7 @@ class ChallengeTowerTest {
 
     @Test
     void onlyTheRightAnswersCrossTheHoles() {
-        AnswerAction hall = new AnswerAction.Teleport(ChallengeTower.HALL);
+        AnswerAction hall = new AnswerAction.Teleport(ChallengeTower.ENTRANCE);
         assertThat(world.answers.get(205604).actions()).containsExactly(new AnswerAction.AskQuestion(207400));
         assertThat(world.answers.get(207401).actions()).containsExactly(hall);
         assertThat(world.answers.get(207402).actions()).containsExactly(new AnswerAction.AskQuestion(207410));
@@ -299,8 +353,8 @@ class ChallengeTowerTest {
 
     @Test
     void theKeyOfSydreIsKeptAndLeadsToTheHall() {
-        assertThat(world.uses.get(20506)).containsExactly(new UseAction.Teleport(ChallengeTower.HALL.mapId(),
-                ChallengeTower.HALL.cellId(), true));
+        assertThat(world.uses.get(20506)).containsExactly(new UseAction.Teleport(ChallengeTower.ENTRANCE.mapId(),
+                ChallengeTower.ENTRANCE.cellId(), true));
         assertThat(tower.texts("items")).contains("I.u[20506] = {n: \"Clé de Sydre\"").contains("u: true");
         assertThat(world.uses.get(20531)).isEmpty();
     }
@@ -319,7 +373,7 @@ class ChallengeTowerTest {
     void theServerChoosesWhatAParchotonIsWorth() {
         RecordedWorld cheap = new RecordedWorld();
         tower.install(cheap, new PluginSettings(Map.of("recycle-common", "0", "recycle-legendary", "50",
-                "price-emerald", "12")));
+                "price-emerald", "12")), NOBODY);
 
         assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(55)
                 .noneMatch(barter -> barter.quantity() == 1).anyMatch(barter -> barter.quantity() == 50);
@@ -332,11 +386,11 @@ class ChallengeTowerTest {
     void theDofusWaitForTheirFloor() {
         NpcQuestion greeting = world.questions.get(MERCHANT_GREETING);
 
-        assertThat(greeting.answers()).hasSize(8);
+        assertThat(greeting.answers()).hasSize(7);
         assertThat(greeting.conditions().values()).contains(ItemConditions.parse("Qf=20550"),
                 ItemConditions.parse("Qf=20560"));
         assertThat(world.questions.values()).flatExtracting(NpcQuestion::values)
-                .containsExactlyInAnyOrder("5", "15", "40", "20", "300", "400", "500", "15", "15", "15", "15", "15", "40");
+                .containsExactlyInAnyOrder("5", "15", "40", "300", "400", "500", "15", "15", "15", "15", "15", "40");
     }
 
     @Test
@@ -389,9 +443,10 @@ class ChallengeTowerTest {
     }
 
     @Test
-    void everyFloorGivesATempoton() {
+    void everyFloorGivesTempotonsAndParchotons() {
         assertThat(world.quests.values()).filteredOn(quest -> quest.id() > 20530).hasSize(LAST_FLOOR)
-                .allSatisfy(quest -> assertThat(rewardsOf(quest)).contains(new QuestReward.Item(20505, 1)));
+                .allSatisfy(quest -> assertThat(rewardsOf(quest)).extracting(QuestReward.Item::templateId)
+                        .contains(20505, 20504));
     }
 
     @Test
@@ -400,10 +455,10 @@ class ChallengeTowerTest {
         assertNamed("dialog", "D.q", world.questions.keySet());
         assertNamed("dialog", "D.a", world.answers.keySet());
         assertNamed("quests", "Q.q", world.quests.keySet());
-        assertNamed("quests", "Q.s", Set.copyOf(world.quests.values().stream().map(quest -> quest.firstStep().id())
+        assertNamed("quests", "Q.s", Set.copyOf(steps().map(QuestStep::id)
                 .toList()));
-        assertNamed("quests", "Q.o", Set.copyOf(world.quests.values().stream()
-                .flatMap(quest -> quest.firstStep().objectives().stream()).map(objective -> objective.id()).toList()));
+        assertNamed("quests", "Q.o", Set.copyOf(steps()
+                .flatMap(step -> step.objectives().stream()).map(objective -> objective.id()).toList()));
         assertNamed("items", "I.u", Set.copyOf(world.items.keySet().stream()
                 .filter(item -> !REDEFINED.contains(item)).toList()));
         assertThat(tower.texts("spells")).isEmpty();
@@ -419,6 +474,10 @@ class ChallengeTowerTest {
         assertThat(named).as(table).containsExactlyInAnyOrderElementsOf(expected)
                 .allSatisfy(id -> assertThat(id.equals(Parchouette.ITEM) ? "" : classic)
                         .doesNotContain("\n" + table + "[" + id + "] ="));
+    }
+
+    private Stream<QuestStep> steps() {
+        return world.quests.values().stream().flatMap(quest -> quest.steps().stream());
     }
 
     private static List<QuestReward.Item> rewardsOf(Quest quest) {
@@ -443,6 +502,8 @@ class ChallengeTowerTest {
         private final Map<Integer, NpcAnswer> answers = new HashMap<>();
         private final Map<Integer, Quest> quests = new HashMap<>();
         private final List<Teleporter> exits = new ArrayList<>();
+        private final Map<MapPosition, ExitGuard> guards = new HashMap<>();
+        private final Map<Integer, AddedMap> maps = new HashMap<>();
 
         @Override
         public void addItem(ItemTemplate item, List<UseAction> useActions) {
@@ -488,6 +549,16 @@ class ChallengeTowerTest {
         @Override
         public void addExit(Teleporter exit) {
             exits.add(exit);
+        }
+
+        @Override
+        public void guardExit(MapPosition location, ExitGuard guard) {
+            assertThat(guards.put(location, guard)).isNull();
+        }
+
+        @Override
+        public void addMap(AddedMap map) {
+            assertThat(maps.put(map.id(), map)).isNull();
         }
     }
 }

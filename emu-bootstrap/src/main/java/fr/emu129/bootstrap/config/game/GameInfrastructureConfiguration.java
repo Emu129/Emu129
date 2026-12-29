@@ -12,6 +12,7 @@ import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
@@ -190,8 +191,8 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcMapRepository mapRepository(WorldDatabase world) {
-        return new JdbcMapRepository(world.jdbc(), world.transaction());
+    MapRepository mapRepository(WorldDatabase world, ExtensionWorld extensions) {
+        return extensions.over(new JdbcMapRepository(world.jdbc(), world.transaction()));
     }
 
     @Bean

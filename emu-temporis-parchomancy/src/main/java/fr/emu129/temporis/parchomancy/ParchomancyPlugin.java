@@ -57,7 +57,7 @@ public final class ParchomancyPlugin implements GamePlugin {
         TowerBosses.read().forEach(context.monsters()::add);
         TowerBosses.drop(context.monsters(), context.settings());
         ChallengeTower tower = ChallengeTower.read();
-        tower.install(context.world(), context.settings());
+        tower.install(context.world(), context.settings(), context.players());
         tower.drop(context.monsters(), context.settings());
 
         context.spells().limitFightsToBar(SpellDecks.CELLS);

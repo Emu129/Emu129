@@ -215,7 +215,7 @@ class SpellScrollsTest {
         assertThat(SpellScrolls.read().texts("items").lines()).hasSize(55)
                 .anyMatch(line -> line.startsWith("I.u[20600] = {n: \"Page de Parchomancie : Lancer de pièce\"")
                         && line.contains("jusqu'au rang 3") && line.contains("g: 20600, l: 3,")
-                        && line.contains("c: \"PL>2&Qf=20501\""))
+                        && line.contains("c: \"PL>2\""))
                 .anyMatch(line -> line.startsWith("I.u[20627] = ") && line.contains("Un seul exemplaire suffit"));
         assertThat(SpellScrolls.read().texts("maps")).isEmpty();
     }

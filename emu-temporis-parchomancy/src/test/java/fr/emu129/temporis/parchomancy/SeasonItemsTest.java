@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
@@ -26,7 +27,9 @@ import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
@@ -37,7 +40,7 @@ class SeasonItemsTest {
     private static final int COOKIE = 20513;
     private static final int HORN = 20514;
 
-    private final SeasonItems items = SeasonItems.read(TowerFloor.readOpen());
+    private final SeasonItems items = SeasonItems.read(TowerFloor.readAll());
     private final Map<Integer, ItemTemplate> templates = new HashMap<>();
     private final Map<Integer, ItemUse> uses = new HashMap<>();
 
@@ -143,6 +146,16 @@ class SeasonItemsTest {
 
         @Override
         public void addExit(Teleporter exit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void guardExit(MapPosition location, ExitGuard guard) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void addMap(AddedMap map) {
             throw new UnsupportedOperationException();
         }
     }

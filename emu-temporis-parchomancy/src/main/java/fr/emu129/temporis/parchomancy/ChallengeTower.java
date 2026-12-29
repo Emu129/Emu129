@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Function;
@@ -17,12 +18,6 @@ import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
-import fr.emu129.domain.npc.NpcTemplate;
-import fr.emu129.domain.quest.ObjectiveType;
-import fr.emu129.domain.quest.Quest;
-import fr.emu129.domain.quest.QuestObjective;
-import fr.emu129.domain.quest.QuestReward;
-import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
@@ -39,23 +34,17 @@ import fr.emu129.temporis.common.SeasonTable;
 final class ChallengeTower {
 
     /** Où arrive celui qui entre dans la tour. */
-    static final MapPosition HALL = new MapPosition(10937, 325);
+    static final MapPosition ENTRANCE = new MapPosition(TowerRoom.HALL.mapId(), 389);
 
-    /** Le hall et les salles qui y mènent : les pages s'y lisent. */
-    static final Set<Integer> ROOMS = Set.of(HALL.mapId(), 10938, 10941);
+    /** Le hall et les salles du dessus : les pages s'y lisent. */
+    static final Set<Integer> ROOMS = Set.of(TowerRoom.HALL.mapId(), TowerRoom.STUDY.mapId(), TowerRoom.PORTALS.mapId());
 
-    /** La quête de Lazarus : qui l'a terminée sait se servir des parchemins. */
-    static final int INTRODUCTION = 20501;
-    private static final int INTRODUCTION_STEP = 205001;
-    private static final int LAZARUS = 20501;
-    private static final int KEY_MASTER = 20503;
-    private static final int MORD = 20504;
-    private static final int INTRODUCTION_EXPERIENCE = 100;
-    /** Tout ce que vend le Marchand de Dofus. */
+    /** Tout ce que vend Cléo Melette. */
     private static final String EVERY_TRADE = "{trades}";
     /** Toutes les pâtées d'Ellie Nyage. */
     private static final String EVERY_FOOD = "{foods}";
     private static final String EVERY_FLOOR = "{floors}";
+    private static final String LOCKED = "Cet étage est fermé : il faut d'abord remettre sa clé à Kirdor, dans le hall.";
 
     private final List<TowerFloor> floors;
     private final SeasonItems items;
@@ -70,7 +59,7 @@ final class ChallengeTower {
     }
 
     static ChallengeTower read() {
-        return new ChallengeTower(TowerFloor.readOpen());
+        return new ChallengeTower(TowerFloor.readAll());
     }
 
     /** Les objets de la saison que les monstres laissent, en plus des pages. */
@@ -78,16 +67,15 @@ final class ChallengeTower {
         items.drop(monsters, settings);
     }
 
-    void install(PluginWorld world, PluginSettings settings) {
+    void install(PluginWorld world, PluginSettings settings, PluginPlayers players) {
+        TowerMaps.install(world);
         items.install(world);
         pages.explain(world);
         Parchouette.install(world);
         trades.install(world, settings);
         npcs.forEach(row -> {
             if (!row.get("gfx").isEmpty()) {
-                world.addNpc(new NpcTemplate(number(row, "id"), row.get("name"), number(row, "gfx"), 100, 100, 0,
-                        NpcTemplate.DEFAULT_COLOR, NpcTemplate.DEFAULT_COLOR, NpcTemplate.DEFAULT_COLOR, "",
-                        NpcTemplate.NO_EXTRA_CLIP, 0, number(row, "question")));
+                world.addNpc(TowerInhabitant.of(row));
             }
             world.placeNpc(new NpcSpawn(number(row, "id"), new MapPosition(number(row, "map"), number(row, "cell")),
                     Orientation.fromId(number(row, "orientation")).orElseThrow()));
@@ -103,8 +91,16 @@ final class ChallengeTower {
         SeasonTable.read(ChallengeTower.class, "tower_exits.csv").forEach(row -> world.addExit(new Teleporter(
                 new MapPosition(number(row, "map"), number(row, "cell")),
                 new MapPosition(number(row, "to_map"), number(row, "to_cell")))));
-        world.addQuest(introduction());
-        floors.forEach(floor -> floor.install(world));
+        world.addQuest(LazarusQuest.quest(floors));
+        TowerRoom.join(world, TowerRoom.PORTALS, TowerRoom.STUDY);
+        TowerRoom.join(world, TowerRoom.STUDY, TowerRoom.HALL);
+        floors.forEach(floor -> {
+            TowerRoom above = floor.number() == 1 ? TowerRoom.HALL : TowerRoom.ofFloor(floor.number() - 1);
+            TowerRoom.join(world, above, floor.room());
+            above.waysDown().forEach(step -> world.guardExit(step, player ->
+                    players.startedQuests(player).contains(floor.id()) ? Optional.empty() : Optional.of(LOCKED)));
+            floor.install(world);
+        });
     }
 
     private NpcQuestion question(Map<String, String> row) {
@@ -147,22 +143,10 @@ final class ChallengeTower {
             case "ask" -> new AnswerAction.AskQuestion(Integer.parseInt(parts[1]));
             case "teleport" -> new AnswerAction.Teleport(
                     new MapPosition(Integer.parseInt(parts[1]), Integer.parseInt(parts[2])));
-            case "incarnam" -> new AnswerAction.GoToClassStatue(AnswerAction.GoToClassStatue.Place.INCARNAM);
             case "reset" -> new AnswerAction.Reset(AnswerAction.Reset.Kind.CHARACTERISTICS);
             case "end" -> new AnswerAction.EndDialog();
             default -> throw new IllegalArgumentException("Unknown dialog action: " + text);
         };
-    }
-
-    private Quest introduction() {
-        return new Quest(INTRODUCTION, List.of(new QuestStep(INTRODUCTION_STEP, List.of(
-                QuestObjective.talkTo(INTRODUCTION_STEP, MORD), QuestObjective.talkTo(INTRODUCTION_STEP + 1, KEY_MASTER),
-                new QuestObjective(INTRODUCTION_STEP + 2, ObjectiveType.RETURN_TO_NPC, LAZARUS, 0, 0, 1)),
-                new QuestReward(INTRODUCTION_EXPERIENCE, 0, List.of(new QuestReward.Item(firstKey(), 1)), List.of()))));
-    }
-
-    private int firstKey() {
-        return floors.getFirst().id();
     }
 
     TowerProgress progress(PluginPlayers players, CharacterId player) {
@@ -181,16 +165,7 @@ final class ChallengeTower {
             case "dialog" -> dialogs.stream()
                     .map(row -> "D.%s[%s] = \"%s\";%n".formatted(row.get("kind"), row.get("id"), row.get("text")))
                     .collect(Collectors.joining()) + trades.dialogTexts() + each(TowerFloor::dialogTexts);
-            case "quests" -> """
-                    Q.q[%d] = "La Tour des défis";
-                    Q.s[%d] = {r: [%d, null, [[%d, 1]], null, null, null], d: "%s", n: "Les gardiens du savoir"};
-                    Q.o[%d] = {p: [%d], t: 1};
-                    Q.o[%d] = {p: [%d], t: 1};
-                    Q.o[%d] = {p: [%d], t: 9};
-                    """.formatted(INTRODUCTION, INTRODUCTION_STEP, INTRODUCTION_EXPERIENCE, firstKey(),
-                    "Lazarus veut que tu rencontres ceux qui font vivre la tour.", INTRODUCTION_STEP, MORD,
-                    INTRODUCTION_STEP + 1, KEY_MASTER, INTRODUCTION_STEP + 2, LAZARUS) + Parchouette.questTexts()
-                    + each(TowerFloor::questTexts);
+            case "quests" -> LazarusQuest.texts(floors) + Parchouette.questTexts() + each(TowerFloor::questTexts);
             default -> "";
         };
     }

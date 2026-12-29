@@ -37,4 +37,9 @@ public final class InMemoryDungeonRepository implements DungeonRepository {
     public Optional<DungeonRoom> findRoom(int mapId) {
         return Optional.ofNullable(rooms.get(mapId));
     }
+
+    @Override
+    public boolean isInDungeon(int mapId) {
+        return rooms.containsKey(mapId);
+    }
 }

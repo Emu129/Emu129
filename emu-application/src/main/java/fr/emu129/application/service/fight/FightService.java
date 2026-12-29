@@ -130,7 +130,7 @@ public final class FightService implements FightUseCase {
                 aggressions, fights, openings, flags, spectators, duels);
         reinforcements = new Reinforcements(presence, fights, openings, fighterFactory, teamOptions, honour);
 
-        referee = new ChallengeReferee(fights, random);
+        referee = new ChallengeReferee(fights, dungeons, random);
         losses = new FightLosses(defeats);
         MapReturn mapReturn = new MapReturn(presence, progressions, inventories, lives);
         ending = new FightEnding(presence, populations, dungeons, fights, flags, spectators,

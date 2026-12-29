@@ -106,6 +106,25 @@ public enum ChallengeType {
         return family;
     }
 
+    /**
+     * Les deux challenges peuvent être réussis dans le même combat : ni la même famille, ni deux règles qui se
+     * contredisent.
+     */
+    public boolean compatibleWith(ChallengeType other) {
+        return (family == Family.NONE || family != other.family)
+                && !contradicts(this, other) && !contradicts(other, this);
+    }
+
+    private static boolean contradicts(ChallengeType one, ChallengeType other) {
+        return switch (one) {
+            // Finir ses PA à chaque tour demande de relancer les mêmes sorts.
+            case PETULANT -> other == THRIFTY;
+            // Achever les monstres deux par deux n'en laisse pas toujours un à chaque allié.
+            case TWO_FOR_ONE -> other == SHARING || other == EACH_HIS_OWN_MONSTER;
+            default -> false;
+        };
+    }
+
     /** Le sort à lancer dès qu'il est disponible, pour les challenges qui en demandent un. */
     public OptionalInt requiredSpell() {
         return requiredSpell;

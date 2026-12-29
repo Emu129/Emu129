@@ -2,7 +2,6 @@ package fr.emu129.domain.fight.challenge;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -83,8 +82,8 @@ public final class FightChallenges {
     }
 
     /**
-     * Tire les challenges d'un combat qui commence : parmi ceux qui ont un sens pour ces équipes, jamais deux
-     * d'une même famille.
+     * Tire les challenges d'un combat qui commence : parmi ceux qui ont un sens pour ces équipes, et compatibles
+     * entre eux.
      *
      * @param count nombre de challenges voulus (1, 2 en donjon) ; moins si trop peu conviennent
      */
@@ -105,10 +104,9 @@ public final class FightChallenges {
             }
         }
         List<ChallengeType> chosen = new ArrayList<>();
-        Set<ChallengeType.Family> families = EnumSet.noneOf(ChallengeType.Family.class);
         while (chosen.size() < count && !candidates.isEmpty()) {
             ChallengeType type = candidates.remove(random.nextInt(candidates.size()));
-            if (type.family() == ChallengeType.Family.NONE || families.add(type.family())) {
+            if (chosen.stream().allMatch(type::compatibleWith)) {
                 chosen.add(type);
             }
         }

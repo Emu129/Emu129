@@ -96,6 +96,7 @@ public final class Pets {
 
     /**
      * Donne un exemplaire d'un objet du sac au familier porté : une ressource qu'il aime, ou de la poudre d'Eniripsa.
+     * Celui qui n'a jamais faim mange toute la pile, tant qu'elle lui profite.
      *
      * @return vide s'il n'en veut pas : la ressource reste dans le sac
      */
@@ -108,6 +109,7 @@ public final class Pets {
         }
         State state = new State(pet.get());
         ItemTemplate given = food.get().template();
+        int eaten = 1;
         if (given.id() == HEALING_POWDER) {
             if (!state.mortal() || state.life >= state.maxLife()) {
                 return Optional.empty();
@@ -116,14 +118,48 @@ public final class Pets {
             state.reactions.add(Reaction.ENJOYED);
         } else {
             Optional<PetFood> meal = state.diet.mealOf(given);
-            if (meal.isEmpty() || state.diet.mealTimes().isEmpty()) {
+            if (meal.isEmpty()) {
                 return Optional.empty();
             }
-            state.eat(given.id(), meal.get(), now);
+            if (state.diet.mealTimes().isEmpty()) {
+                eaten = state.feast(meal.get(), food.get().quantity());
+                if (eaten == 0) {
+                    return Optional.empty();
+                }
+            } else {
+                state.eat(given.id(), meal.get(), now);
+            }
         }
-        List<InventoryChange> changes = new ArrayList<>(inventory.remove(foodId, 1).orElseThrow());
+        List<InventoryChange> changes = new ArrayList<>(inventory.remove(foodId, eaten).orElseThrow());
         changes.addAll(state.changes(templates));
         return Optional.of(new Outcome(changes, state.reactions));
+    }
+
+    /**
+     * Ce familier rend les ressources qui l'ont fait grandir, et perd les bonus qu'elles lui ont donnés. Seul celui qui
+     * n'a jamais faim s'en souvient : chacune lui a donné un cran.
+     *
+     * @return vide s'il n'a rien à rendre
+     */
+    public static List<InventoryChange> giveBack(Inventory inventory, Item pet, LivingItems.TemplateLookup templates) {
+        Optional<PetDiet> diet = pet.template().diet().filter(known -> known.mealTimes().isEmpty());
+        if (diet.isEmpty()) {
+            return List.of();
+        }
+        List<ItemEffect> effects = new ArrayList<>(pet.effects());
+        List<InventoryChange> changes = new ArrayList<>();
+        for (PetFood food : diet.get().foods()) {
+            Optional<ItemTemplate> given = food.kind() == PetFood.Kind.ITEM ? templates.find(food.foodId()) : Optional.empty();
+            int meals = value(effects, food.effectId()).orElse(0) / PetDiet.gainOf(food.effectId());
+            if (given.isPresent() && meals > 0) {
+                effects.removeIf(effect -> effect.effectId() == food.effectId());
+                changes.addAll(inventory.add(given.get(), meals, given.get().effects()));
+            }
+        }
+        if (!changes.isEmpty()) {
+            changes.addFirst(new InventoryChange.EffectsChanged(pet.id(), effects));
+        }
+        return changes;
     }
 
     /** Le familier porté est de cette espèce, et n'a pas encore reçu sa dose d'Eupéoh. */
@@ -319,17 +355,32 @@ public final class Pets {
             strengthen(food.effectId(), after / food.quantity() - before / food.quantity());
         }
 
-        /** Monte un bonus de quelques crans, sans dépasser son maximum ni la puissance du familier. */
-        private void strengthen(int effectId, int steps) {
+        /** Il n'a jamais faim : chaque ressource lui donne un cran, et il laisse celles qui ne lui apporteraient rien. */
+        private int feast(PetFood food, int offered) {
+            int gain = PetDiet.gainOf(food.effectId());
+            int eaten = Math.min(offered, room(food.effectId()) / gain);
+            if (eaten > 0) {
+                strengthen(food.effectId(), eaten);
+                reactions.add(Reaction.ENJOYED);
+            }
+            return eaten;
+        }
+
+        /** Ce que ce bonus peut encore gagner, sans dépasser son maximum ni la puissance du familier. */
+        private int room(int effectId) {
             int room = raised(diet.power()) - effects.stream().filter(effect -> diet.raises(effect.effectId()))
                     .mapToInt(effect -> effect.min() * PetDiet.weightOf(effect.effectId())).sum();
             int current = value(effects, effectId).orElse(0);
             int highest = item.template().effects().stream().filter(effect -> effect.effectId() == effectId)
                     .mapToInt(effect -> raised(effect.max())).findFirst().orElse(Integer.MAX_VALUE);
-            int gained = Math.min(steps * PetDiet.gainOf(effectId),
-                    Math.min(highest - current, room / PetDiet.weightOf(effectId)));
+            return Math.max(0, Math.min(highest - current, room / PetDiet.weightOf(effectId)));
+        }
+
+        /** Monte un bonus de quelques crans, autant qu'il le peut encore. */
+        private void strengthen(int effectId, int steps) {
+            int gained = Math.min(steps * PetDiet.gainOf(effectId), room(effectId));
             if (gained > 0) {
-                set(ItemEffect.fixed(effectId, current + gained));
+                set(ItemEffect.fixed(effectId, value(effects, effectId).orElse(0) + gained));
             }
         }
 

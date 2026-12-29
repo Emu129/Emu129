@@ -1039,6 +1039,7 @@ emu:
               horn-drop: 1            # Corne de ralliement, en % par monstre
               recycle-common: 1       # Parchotons rendus par parchemin ; de même -rare, -epic et -legendary
               price-emerald: 300      # prix chez le Marchand de Dofus ; les autres réglages sont dans parchotons.csv
+              price-food-wisdom: 40   # prix de dix pâtées ; de même -strength, -intelligence, -chance, -agility et -vitality
         characters:
           spell-points-per-level: 0   # les sorts viennent des parchemins
         fights:

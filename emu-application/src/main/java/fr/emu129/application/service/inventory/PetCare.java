@@ -1,6 +1,7 @@
 package fr.emu129.application.service.inventory;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -11,6 +12,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.Inventory;
+import fr.emu129.domain.item.InventoryChange;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.Pets;
 
@@ -34,6 +36,15 @@ public final class PetCare {
         Optional<Pets.Outcome> outcome = Pets.feed(inventory, food.id(), clock.instant(), templates::findById);
         outcome.ifPresent(fed -> apply(owner, inventory, fed));
         return outcome.isPresent();
+    }
+
+    /** Ce familier rend ce qu'il a mangé ; faux s'il n'a rien à rendre. */
+    boolean giveBack(CharacterId owner, Inventory inventory, Item pet) {
+        List<InventoryChange> changes = Pets.giveBack(inventory, pet, templates::findById);
+        if (!changes.isEmpty()) {
+            inventories.apply(owner, inventory, changes);
+        }
+        return !changes.isEmpty();
     }
 
     /** Le joueur arrive en jeu : son familier l'accueille, ou lui reproche de l'avoir oublié. */

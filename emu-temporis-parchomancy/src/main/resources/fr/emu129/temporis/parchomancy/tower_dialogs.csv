@@ -1,7 +1,8 @@
 # Dialogues de la tour, tous inventés. Une ligne par question, puis une par réponse : a, son numéro, ses actions.
 # condition : à qui la réponse est proposée ; pour une question, « condition>question » : celle posée à sa place.
-# actions, dans l'ordre : quest:id, item:id, ask:question, teleport:carte:cellule, incarnam (statue de sa classe), reset, identify:rareté
-# (prend une page de cette rareté, donne un de ses parchemins), end.
+# actions, dans l'ordre : quest:id, item:id, ask:question, teleport:carte:cellule, incarnam (statue de sa classe), reset,
+# identify:rareté (prend une page de cette rareté, donne un de ses parchemins), adopt (offre la première Parchouette),
+# pay:item:quantité:question (posée à qui n'en a pas assez), end.
 kind;id;condition;content;text
 q;205001;Qa=20501|Qf=20501>205002;205101,205102;Ah, un nouveau visage ! Je m'appelle Lazarus. Une tour s'est rouverte dans les plaines de Cania, et des pages de magie perdue se sont répandues partout. J'ai besoin de bras. Tu viens ?
 q;205002;;205103,205102;Le hall de la Tour des défis t'est ouvert. Je t'y renvoie ?
@@ -21,6 +22,18 @@ q;205082;;{trades},205102;Affaire conclue ! Autre chose ?
 q;205083;;{trades},205102;Il te manque des Parchotons. Va voir le Parcheminier, ou monte dans la tour.
 a;205171;;ask:205072;Comment ça marche ?
 a;205172;;ask:205081;Je préfère voir autre chose.
+q;205091;Qf=20502>205092;205191,205193,205102;Chut, tu vas la réveiller ! Je m'appelle Ellie Nyage, et j'élève des Parchouettes. Elles adorent les aventuriers, va savoir pourquoi. Celle-ci te regarde depuis tout à l'heure. Tu l'adoptes ?
+q;205092;;205192,205193,205195,205102;Alors, comment va ta Parchouette ? Elle n'a jamais faim, mais elle ne dit jamais non. Mes pâtées la rendent plus forte.
+q;205093;;205192,205102;Donne-lui mes pâtées en les posant sur elle, une fois qu'elle t'accompagne : chacune lui apporte un point, et la sagesse compte triple. Tu t'es trompé ? Clic droit, Utiliser : elle te rend tout ce qu'elle a mangé.
+q;205094;;{foods},205102;Fraise, citron, myrtille, menthe, pomme ou mûre ? Je les vends par dix, contre des Parchotons.
+q;205095;;{foods},205102;Elle va se régaler ! Une autre ?
+q;205096;;{foods},205102;Il te manque des Parchotons. Le Parcheminier en donne contre tes parchemins en trop.
+q;205097;;205192,205102;Il me faut dix Tempotons. Chaque étage de la tour en rapporte un.
+a;205191;;adopt,ask:205092;Je l'adopte !
+a;205192;;ask:205094;Montre-moi tes pâtées.
+a;205193;;ask:205093;Comment la faire grandir ?
+a;205194;;ask:205094;Je préfère voir autre chose.
+a;205195;;pay:20505:10:205097,item:13068,ask:205092;J'en voudrais une autre, contre dix Tempotons.
 a;205101;;quest:20501,item:20506,teleport:10937:325;Je te suis !
 a;205102;;end;Au revoir.
 a;205103;;teleport:10937:325;Oui, renvoie-moi à la tour.

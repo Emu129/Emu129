@@ -161,9 +161,10 @@ public final class ExtensionWorld {
             return added == null ? world.findUseActions(templateId) : added;
         }
 
+        /** Un objet que le module redéfinit est ce qu'il en dit, même si le jeu n'en avait que l'apparence. */
         @Override
         public boolean isCosmetic(int templateId) {
-            return world.isCosmetic(templateId);
+            return !items.containsKey(templateId) && world.isCosmetic(templateId);
         }
 
         @Override

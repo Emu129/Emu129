@@ -4,12 +4,14 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
@@ -45,6 +47,8 @@ final class ChallengeTower {
     private static final int INTRODUCTION_EXPERIENCE = 100;
     /** Tout ce que vend le Marchand de Dofus. */
     private static final String EVERY_TRADE = "{trades}";
+    /** Toutes les pâtées d'Ellie Nyage. */
+    private static final String EVERY_FOOD = "{foods}";
     private static final String EVERY_FLOOR = "{floors}";
 
     private final List<TowerFloor> floors;
@@ -70,6 +74,7 @@ final class ChallengeTower {
 
     void install(PluginWorld world, PluginSettings settings) {
         items.install(world);
+        Parchouette.install(world);
         trades.install(world, settings);
         npcs.forEach(row -> {
             if (!row.get("gfx").isEmpty()) {
@@ -101,7 +106,9 @@ final class ChallengeTower {
             if (answer.equals(EVERY_FLOOR)) {
                 floors.forEach(floor -> offered.putAll(floor.offers()));
             } else if (answer.equals(EVERY_TRADE)) {
-                offered.putAll(trades.offers());
+                offered.putAll(trades.offers(ParchotonTrades.Seller.DOFUS));
+            } else if (answer.equals(EVERY_FOOD)) {
+                offered.putAll(trades.offers(ParchotonTrades.Seller.FOOD));
             } else {
                 offered.put(Integer.parseInt(answer), ItemConditions.parse(dialogs.stream()
                         .filter(other -> other.get("kind").equals("a") && other.get("id").equals(answer))
@@ -117,13 +124,19 @@ final class ChallengeTower {
 
     private Stream<AnswerAction> actions(String text) {
         String[] parts = text.split(":");
-        return parts[0].equals("identify") ? pages.identify(parts[1]).stream() : Stream.of(action(text, parts));
+        return switch (parts[0]) {
+            case "identify" -> pages.identify(parts[1]).stream();
+            case "adopt" -> Parchouette.adopt().stream();
+            default -> Stream.of(action(text, parts));
+        };
     }
 
     private static AnswerAction action(String text, String[] parts) {
         return switch (parts[0]) {
             case "quest" -> new AnswerAction.StartQuest(Integer.parseInt(parts[1]));
             case "item" -> new AnswerAction.GiveItem(Integer.parseInt(parts[1]), 1);
+            case "pay" -> new AnswerAction.Pay(0, List.of(new DialogPassage.RequiredItem(Integer.parseInt(parts[1]),
+                    Integer.parseInt(parts[2]), true)), OptionalInt.empty(), OptionalInt.of(Integer.parseInt(parts[3])));
             case "ask" -> new AnswerAction.AskQuestion(Integer.parseInt(parts[1]));
             case "teleport" -> new AnswerAction.Teleport(
                     new MapPosition(Integer.parseInt(parts[1]), Integer.parseInt(parts[2])));
@@ -164,7 +177,8 @@ final class ChallengeTower {
                     Q.o[%d] = {p: [%d], t: 9};
                     """.formatted(INTRODUCTION, INTRODUCTION_STEP, INTRODUCTION_EXPERIENCE, firstKey(),
                     "Lazarus veut que tu rencontres ceux qui font vivre la tour.", INTRODUCTION_STEP, MORD,
-                    INTRODUCTION_STEP + 1, KEY_MASTER, INTRODUCTION_STEP + 2, LAZARUS) + each(TowerFloor::questTexts);
+                    INTRODUCTION_STEP + 1, KEY_MASTER, INTRODUCTION_STEP + 2, LAZARUS) + Parchouette.questTexts()
+                    + each(TowerFloor::questTexts);
             default -> "";
         };
     }

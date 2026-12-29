@@ -351,6 +351,7 @@ public final class Consumables {
             case UseAction.MarkTarget scroll -> Verdict.USEFUL;
             case UseAction.LocateTarget scroll -> Verdict.USEFUL;
             case UseAction.RallyParty call -> Verdict.USEFUL;
+            case UseAction.GiveBackMeals back -> Verdict.USELESS;
             case UseAction.ReturnToPrism back -> conquestVerdict(player);
             case UseAction.GoToVillage village -> conquestVerdict(player);
         };
@@ -431,6 +432,7 @@ public final class Consumables {
             case UseAction.MarkTarget scroll -> { }
             case UseAction.LocateTarget scroll -> { }
             case UseAction.RallyParty call -> { }
+            case UseAction.GiveBackMeals back -> { }
             case UseAction.ReturnToPrism back -> { }
             case UseAction.GoToVillage village -> { }
             case UseAction.GainKamas kamas -> inventories.giveKamas(id, kamas.roll(random));

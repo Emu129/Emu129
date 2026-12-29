@@ -1,14 +1,21 @@
 # Ce que valent les parchemins et ce que les Parchotons achètent. Les Dofus et leurs prix sont retrouvés, le reste est inventé.
-# recycle : parchemins de cette rareté, contre ce nombre de Parchotons chacun. buy : cet objet, contre ce nombre de
+# dofus et food : vendu par le Marchand de Dofus et par Ellie Nyage, par lots de « quantity ».
+# recycle : parchemins de cette rareté, contre ce nombre de Parchotons chacun. dofus, food : cet objet, contre ce nombre de
 # Parchotons, une fois l'étage « floor » vaincu. setting : le réglage du serveur qui change ce nombre.
-kind;subject;parchotons;floor;setting;name
-recycle;common;1;;recycle-common;
-recycle;rare;3;;recycle-rare;
-recycle;epic;8;;recycle-epic;
-recycle;legendary;30;;recycle-legendary;
-buy;20500;5;;price-page-common;une page commune
-buy;20501;15;;price-page-rare;une page rare
-buy;20502;40;;price-page-epic;une page épique
-buy;20514;20;;price-horn;une Corne de ralliement
-buy;737;300;20;price-emerald;un Dofus Émeraude
-buy;694;400;30;price-crimson;un Dofus Pourpre
+kind;subject;parchotons;floor;setting;quantity;name
+recycle;common;1;;recycle-common;;
+recycle;rare;3;;recycle-rare;;
+recycle;epic;8;;recycle-epic;;
+recycle;legendary;30;;recycle-legendary;;
+dofus;20500;5;;price-page-common;1;une page commune
+dofus;20501;15;;price-page-rare;1;une page rare
+dofus;20502;40;;price-page-epic;1;une page épique
+dofus;20514;20;;price-horn;1;une Corne de ralliement
+dofus;737;300;20;price-emerald;1;un Dofus Émeraude
+dofus;694;400;30;price-crimson;1;un Dofus Pourpre
+food;20515;15;;price-food-strength;10;dix pâtées à la fraise
+food;20516;15;;price-food-intelligence;10;dix pâtées au citron
+food;20517;15;;price-food-chance;10;dix pâtées à la myrtille
+food;20518;15;;price-food-agility;10;dix pâtées à la menthe
+food;20519;15;;price-food-vitality;10;dix pâtées à la pomme
+food;20520;40;;price-food-wisdom;10;dix pâtées à la mûre

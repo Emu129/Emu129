@@ -69,6 +69,18 @@ class LangFilesTest {
     }
 
     @Test
+    void anotherBankCompletesTheTextsWithoutChangingTheFirstOne() {
+        int before = version("extra");
+        LangFiles bank = lang.completedWith((file, language) -> file.equals("extra") ? "EY = \"" + language + "\";\n" : "");
+        int completed = version(bank, "extra");
+
+        assertThat(LangSource.toText(bank.swf("extra", "fr", completed).orElseThrow()))
+                .isEqualTo("EX = 1;\nEY = \"fr\";\n");
+        assertThat(version(bank, "guilds")).isEqualTo(version("guilds"));
+        assertThat(version("extra")).isEqualTo(before).isNotEqualTo(completed);
+    }
+
+    @Test
     void versionFollowsTheTextSoThatTheClientReloadsAModifiedFile() throws IOException {
         int before = version("guilds");
         assertThat(before).isGreaterThanOrEqualTo(10_000);

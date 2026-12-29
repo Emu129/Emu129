@@ -1,0 +1,39 @@
+# Sorts à apprendre. Rangs 1, 2, 3 : niveaux 4, 5, 6 du sort classique, sauf valeurs données dans effects.
+# Un sort légendaire n'a qu'un rang : niveau 6 du sort classique, ou valeur unique dans effects (devblog officiel).
+# origin : page (butin), event (campagne Twitch), animation (donné par l'équipe d'animation).
+# rarity_from / effects_from : found (retrouvé), classic (sort classique du jeu), invented (inventé).
+id;name;rarity;rarity_from;level;element;classic_spell;effects;effects_from;origin
+20200;Lancer de pièce;common;invented;3;fire;51;;classic;page
+20201;Mot Interdit;common;invented;3;water;125;damage:8-13/10-15/13-18;found;page
+20202;Attaque naturelle;common;invented;3;air;3;;classic;page
+20203;Poing boueux;common;invented;3;earth;687;;classic;page
+20204;Ronce;common;invented;9;air;183;damage:8-13/10-16/12-19;found;page
+20205;Aiguille;common;invented;9;earth;83;;classic;page
+20206;Tir puissant;common;invented;10;none;166;;classic;page
+20207;Mot de prévention;common;invented;10;none;127;;classic;page
+20208;Sablier de Xélor;common;invented;13;water;100;;classic;page
+20209;Éclair;common;invented;13;air;690;;classic;page
+20210;Dissolution;common;invented;13;earth;439;;classic;page
+20211;Boufball de feu;common;invented;13;fire;179;damage:8-12/12-16/16-20;invented;page
+20212;Mot Stimulant;rare;invented;20;none;126;;classic;page
+20213;Tir éloigné;rare;invented;20;none;172;;classic;page
+20214;Immunité;epic;invented;20;none;20;;classic;page
+20215;Frappe du Craqueleur;rare;invented;45;earth;36;;classic;page
+20216;Flasque Explosive;rare;invented;60;fire;702;;classic;page
+20217;Ronce Agressive;rare;invented;60;water;194;;classic;page
+20218;Vokator;rare;invented;60;none;;area_damage_bonus:15-19/23-27/31-35:4;found;page
+20219;Souffle du Dragon;rare;invented;70;fire;9;;classic;page
+20220;Glyphe Noyé;epic;invented;70;water;10;;classic;page
+20221;Tempête de puissance;epic;invented;80;air;156;;classic;page
+20222;Attaque Mortelle;epic;invented;90;fire;76;;classic;page
+20223;Pandatak;epic;invented;90;water;703;;classic;page
+20224;Horloge;epic;invented;90;air;95;;classic;page
+20225;Épée Céleste;epic;invented;90;earth;157;;classic;page
+20226;Colère de Iop;legendary;found;100;fire;159;;classic;page
+20227;Tsunami;legendary;found;100;water;;damage:32-50;found;page
+20228;Contagion;legendary;found;100;air;;poison:8-11:3;found;page
+20229;Sismic;legendary;found;100;earth;;damage:22-42;found;page
+20230;Festin des héros;legendary;found;100;none;;all_characteristics:100:4;found;page
+20231;Aventus Locomotor;rare;invented;30;none;;movement_points:1/2/3:2;invented;event
+20232;Tumulte de Shariva;epic;invented;50;none;;damage:random_element:12-20/18-28/25-38;invented;animation
+20233;Grand Chambardement;epic;invented;50;none;;shuffle_positions@circle2/circle3/circle4;invented;animation

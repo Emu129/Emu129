@@ -838,6 +838,8 @@ tout fichier modifié. Il n'y a donc rien à générer ni à committer en plus.
   vides sont permis.
 - `lang/versions_fr.txt` (celui d'Ankama) ne sert plus qu'à l'ordre des fichiers ; ses numéros sont ignorés.
   Un nouveau fichier `lang/text/<nom>_fr.txt` est annoncé après les autres.
+- Sur un serveur Temporis, le client Retro lit une seconde banque, `/dofus/temporis/lang/` : les mêmes textes, complétés
+  par les saisons activées (fichiers `lang/<nom>_fr.txt` du module de la saison).
 - `${server.name}` et `${server.website}` y sont remplacés par le nom et le site du serveur (`emu.server`).
 - `tools/RetroLangToText.java` télécharge les lang de Dofus Retro et les convertit dans ce format, dans un dossier
   hors du dépôt, pour en reprendre les textes voulus (la commande est en tête du fichier).

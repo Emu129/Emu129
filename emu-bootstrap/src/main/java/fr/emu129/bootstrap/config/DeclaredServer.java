@@ -1,8 +1,13 @@
 package fr.emu129.bootstrap.config;
 
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.core.env.Environment;
 
 import fr.emu129.infrastructure.lang.ServerType;
@@ -31,6 +36,14 @@ record DeclaredServer(
         return new DeclaredServer(id, firstSet(name, general.getProperty("emu.server.name", "")),
                 firstSet(description, general.getProperty("emu.server.description", "")),
                 firstSet(image, general.getProperty("emu.server.image", "")), type, port, save, rules);
+    }
+
+    /** Les plugins de ses règles : la liste {@code plugins.enabled}. */
+    Set<String> plugins() {
+        Map<String, String> named = rules.entrySet().stream()
+                .collect(Collectors.toMap(rule -> DeclaredServerSettings.indexed(rule.getKey()), Map.Entry::getValue));
+        return new Binder(new MapConfigurationPropertySource(named))
+                .bind("plugins.enabled", Bindable.setOf(String.class)).orElse(Set.of());
     }
 
     private static String firstSet(String own, String general) {

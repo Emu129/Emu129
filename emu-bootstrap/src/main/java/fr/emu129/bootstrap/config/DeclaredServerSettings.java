@@ -63,7 +63,7 @@ public class DeclaredServerSettings implements EnvironmentPostProcessor {
     }
 
     /** Spring lit {@code plugins.enabled[0]} comme {@code plugins.enabled.0}, dont il ne referait pas une liste. */
-    private static String indexed(String name) {
+    static String indexed(String name) {
         return LIST_INDEX.matcher(name).replaceAll("[$1]");
     }
 

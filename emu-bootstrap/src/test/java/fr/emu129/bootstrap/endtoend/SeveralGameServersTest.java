@@ -16,6 +16,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ServiceLoader;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -38,6 +40,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.infrastructure.lang.LangSource;
 import fr.emu129.plugin.api.GamePlugin;
 
 /** Deux serveurs de jeu déclarés : mêmes comptes et même monde, mais chacun ses joueurs et ses règles. */
@@ -108,6 +111,7 @@ class SeveralGameServersTest {
                 "--emu.servers[1].id=2",
                 "--emu.servers[1].name=Rapide",
                 "--emu.servers[1].port=0",
+                "--emu.servers[1].type=temporis",
                 "--emu.servers[1].rules.fights.experience-rate=3",
                 "--emu.servers[1].rules.drops.all-items=true",
                 "--emu.servers[1].rules.characters.start-level=60",
@@ -255,6 +259,30 @@ class SeveralGameServersTest {
                 assertThat(page(login, "/api/servers/2/ladder/" + ladder)).as(ladder).contains("\"total\":");
             }
         }
+    }
+
+    /** EMU129-294 : les textes de la saison sont dans la banque Temporis, jamais dans celle des autres serveurs. */
+    @Test
+    void onlyTheTemporisBankHasTheTextsOfTheSeason() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+
+        try (ConfigurableApplicationContext login = start("login", "--emu.login.port=0", "--emu.lang.directory=..",
+                "--emu.login.game-addresses=127.0.0.1:" + classicLinkPort + ":" + webPort(classic)
+                        + ",127.0.0.1:" + heroicLinkPort + ":" + webPort(heroic))) {
+            assertThat(langText(login, "/dofus/temporis/lang")).contains("TEMPORIS_2_NAME = \"Parchomancie\";",
+                    "C.TEMPORIS_CURRENT_VERSION = ").contains("CLASS_SPELLS = ");
+            assertThat(langText(login, "/dofus/lang")).contains("CLASS_SPELLS = ").doesNotContain("TEMPORIS_2_NAME");
+        }
+    }
+
+    private static String langText(ConfigurableApplicationContext login, String bank) throws Exception {
+        Matcher version = Pattern.compile("[=|]lang,fr,(\\d+)").matcher(page(login, bank + "/versions_fr.txt"));
+        assertThat(version.find()).as(bank).isTrue();
+        URI address = URI.create("http://127.0.0.1:" + webPort(login) + bank + "/swf/lang_fr_" + version.group(1)
+                + ".swf");
+        return LangSource.toText(HttpClient.newHttpClient().send(HttpRequest.newBuilder(address).build(),
+                HttpResponse.BodyHandlers.ofByteArray()).body());
     }
 
     private static int webPort(ConfigurableApplicationContext server) {

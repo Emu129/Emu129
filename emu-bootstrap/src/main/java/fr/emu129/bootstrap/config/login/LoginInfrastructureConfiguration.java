@@ -3,7 +3,12 @@ package fr.emu129.bootstrap.config.login;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
+import java.util.ServiceLoader;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,10 +18,12 @@ import fr.emu129.application.port.out.LoginScreenRepository;
 import fr.emu129.bootstrap.config.AnnouncedServers;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.LoginDatabase;
+import fr.emu129.bootstrap.config.TemporisLang;
 import fr.emu129.bootstrap.config.WorldDatabase;
 import fr.emu129.infrastructure.client.RssLoginNewsFeed;
 import fr.emu129.infrastructure.lang.LangFiles;
 import fr.emu129.infrastructure.lang.ServerIdentity;
+import fr.emu129.infrastructure.lang.ServerType;
 import fr.emu129.infrastructure.persistence.JdbcBestiaryText;
 import fr.emu129.infrastructure.persistence.JdbcItemTemplateRepository;
 import fr.emu129.infrastructure.persistence.JdbcLoginScreenRepository;
@@ -25,6 +32,7 @@ import fr.emu129.infrastructure.persistence.JdbcWebSessionStore;
 import fr.emu129.infrastructure.security.BcryptPasswordHasher;
 import fr.emu129.infrastructure.ticket.InMemoryLoginTokenStore;
 import fr.emu129.network.game.ItemStatisticsText;
+import fr.emu129.plugin.api.GamePlugin;
 
 /** Adaptateurs de sortie du serveur de connexion et du site. */
 @Configuration(proxyBeanMethods = false)
@@ -69,5 +77,16 @@ class LoginInfrastructureConfiguration {
                         () -> ItemStatisticsText.write(templates.findAll())),
                         JdbcBestiaryText.FILE, SingletonSupplier.of(
                                 new JdbcBestiaryText(world.jdbc())::write)));
+    }
+
+    // Une banque pour tous les serveurs Temporis : le client n'en connaît qu'une. Chaque saison a ses identifiants.
+    @Bean
+    TemporisLang temporisLang(LangFiles lang, AnnouncedServers announced) {
+        Set<String> enabled = announced.servers().stream().filter(server -> server.type() == ServerType.TEMPORIS)
+                .flatMap(server -> server.plugins().stream()).collect(Collectors.toSet());
+        List<GamePlugin> seasons = ServiceLoader.load(GamePlugin.class).stream().map(ServiceLoader.Provider::get)
+                .filter(plugin -> enabled.contains(plugin.id())).sorted(Comparator.comparing(GamePlugin::id)).toList();
+        return new TemporisLang(lang.completedWith((file, language) -> seasons.stream()
+                .map(season -> season.texts(file, language)).collect(Collectors.joining())));
     }
 }

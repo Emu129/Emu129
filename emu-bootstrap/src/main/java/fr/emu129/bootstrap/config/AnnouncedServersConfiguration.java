@@ -1,6 +1,7 @@
 package fr.emu129.bootstrap.config;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,9 +17,10 @@ class AnnouncedServersConfiguration {
         if (properties.role() != ServerRole.LOGIN || declared.servers().isEmpty()) {
             EmuProperties.Server server = properties.server();
             return new AnnouncedServers(List.of(new AnnouncedServer(properties.login().serverId(), server.name(),
-                    server.description(), ServerType.CLASSIC, server.image())));
+                    server.description(), ServerType.CLASSIC, server.image(),
+                    Set.copyOf(properties.plugins().enabled()))));
         }
         return new AnnouncedServers(declared.servers().stream().map(server -> new AnnouncedServer(server.id(),
-                server.name(), server.description(), server.type(), server.image())).toList());
+                server.name(), server.description(), server.type(), server.image(), server.plugins())).toList());
     }
 }

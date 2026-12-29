@@ -534,6 +534,13 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   reparaît dix minutes après sa défaite (`event_wanderers`). Un masque posé sur une coiffe attire parfois un cadeau et s'use en
   trente combats (`event_masks`). Les dates se règlent (`emu.events.halloween`). Estimés : les dates, le contenu des
   cadeaux, la chance d'en trouver, la force des monstres et celle du Jack'O Lent et Terne.
+- Nowel (V154 et V155) : du 1er décembre au 6 janvier, Hector emmène du port de Madrestam à l'île de Nowel (il en ramène toute
+  l'année), et Félix et Zezette s'installent au village d'Amakna (`event_npcs`). Félix désigne au hasard un gardien de donjon qui
+  a volé une caisse (`gift_missions`, dès le niveau 20) ; la caisse est plus grosse si l'on porte le chapeau ou la cape du Papa
+  Nowel, et vaut un cadeau à sa taille. On change d'ordre de mission après deux heures, on en redemande un vingt-quatre heures
+  après une réussite. Zezette échange trois cadeaux contre un plus gros. Le Minotoboule se promène au village. Les dates se règlent
+  (`emu.events.christmas`). Estimés : les dates, le niveau de chaque mission, le contenu des cadeaux, la force et l'expérience
+  du Minotoboule. Pas repris : les boucliers trophées des gardiens de l'île, liés aux succès.
 - Commandes du tchat, préfixées par `!` (le client garde pour lui celles en `/` et n'envoie pas celles qu'il ne
   connaît pas). Une commande inconnue, ou réservée aux maîtres du jeu, reste un message ordinaire pour les autres.
   Pour en ajouter une dans le code : `ChatCommandService.register`, en disant qui peut l'utiliser.

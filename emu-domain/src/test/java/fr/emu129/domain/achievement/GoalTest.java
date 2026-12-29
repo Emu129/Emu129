@@ -32,6 +32,7 @@ class GoalTest {
                 Arguments.of(new Goal.CastrateMounts(TARGET)),
                 Arguments.of(new Goal.MateMounts(TARGET)),
                 Arguments.of(new Goal.BreedMounts(TARGET)),
+                Arguments.of(new Goal.FinishQuests(Set.of(495, 496), TARGET)),
                 Arguments.of(new Goal.OutOfReach(99, TARGET)));
     }
 
@@ -126,5 +127,14 @@ class GoalTest {
         assertThat(new Goal.CaptureMount(3).after(0, new Deed.MountCaptured(3))).isEqualTo(1);
         assertThat(new Goal.CaptureMount(3).after(0, new Deed.MountCaptured(4))).isZero();
         assertThat(new Goal.CaptureMount(3).after(0, new Deed.MountBorn(3))).isZero();
+    }
+
+    @Test
+    void onlyTheQuestsOfThePoolCount() {
+        Goal goal = new Goal.FinishQuests(Set.of(495, 496), TARGET);
+
+        assertThat(goal.after(2, new Deed.QuestFinished(495))).isEqualTo(3);
+        assertThat(goal.after(2, new Deed.QuestFinished(183))).isEqualTo(2);
+        assertThat(goal.after(2, new Deed.LevelReached(200))).isEqualTo(2);
     }
 }

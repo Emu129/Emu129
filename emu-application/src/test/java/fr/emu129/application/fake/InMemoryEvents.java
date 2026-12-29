@@ -6,9 +6,11 @@ import java.util.List;
 import java.util.Map;
 
 import fr.emu129.application.port.out.EventRepository;
+import fr.emu129.domain.calendar.GiftMission;
 import fr.emu129.domain.calendar.LuckyMask;
 import fr.emu129.domain.calendar.MonsterReplacement;
 import fr.emu129.domain.calendar.WorldEvent;
+import fr.emu129.domain.npc.NpcSpawn;
 
 /** Le contenu des événements, en mémoire. */
 public final class InMemoryEvents implements EventRepository {
@@ -16,7 +18,29 @@ public final class InMemoryEvents implements EventRepository {
     private final Map<WorldEvent, List<MonsterReplacement>> replacements = new HashMap<>();
     private final Map<Integer, Integer> curses = new HashMap<>();
     private final List<LuckyMask> masks = new ArrayList<>();
+    private final Map<WorldEvent, List<NpcSpawn>> npcs = new HashMap<>();
+    private final List<GiftMission> missions = new ArrayList<>();
     private final Map<WorldEvent, Map<Integer, List<Integer>>> wanderers = new HashMap<>();
+
+    public InMemoryEvents welcome(WorldEvent event, NpcSpawn spawn) {
+        npcs.computeIfAbsent(event, key -> new ArrayList<>()).add(spawn);
+        return this;
+    }
+
+    public InMemoryEvents assign(GiftMission mission) {
+        missions.add(mission);
+        return this;
+    }
+
+    @Override
+    public List<NpcSpawn> findNpcs(WorldEvent event) {
+        return npcs.getOrDefault(event, List.of());
+    }
+
+    @Override
+    public List<GiftMission> findGiftMissions() {
+        return missions;
+    }
 
     public InMemoryEvents replace(WorldEvent event, MonsterReplacement... added) {
         replacements.computeIfAbsent(event, key -> new ArrayList<>()).addAll(List.of(added));

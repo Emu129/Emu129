@@ -12,7 +12,9 @@ import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.event.EventMonsters;
+import fr.emu129.application.service.event.EventNpcs;
 import fr.emu129.application.service.event.EventWanderers;
+import fr.emu129.application.service.event.GiftMissions;
 import fr.emu129.application.service.event.LuckyMasks;
 import fr.emu129.application.service.event.MonsterCurses;
 import fr.emu129.application.service.event.WorldEvents;
@@ -20,6 +22,8 @@ import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.application.service.npc.TalkToNpcService;
+import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.config.RandomSource;
 
@@ -49,10 +53,31 @@ class EventConfiguration {
         return created;
     }
 
-    /** Placés après les monstres de l'événement, qui renouvellent les cartes où ils vont se tenir. */
+    @Bean
+    EventNpcs eventNpcs(WorldEvents events, EventRepository repository, MapPopulations populations, MapRepository maps,
+                        PresenceRegistry presence) {
+        EventNpcs created = new EventNpcs(events, repository, populations, maps, presence);
+        populations.welcomeNpcsWith(created::on);
+        events.onChange(created::changed);
+        return created;
+    }
+
+    @Bean
+    GiftMissions giftMissions(WorldEvents events, EventRepository repository, Quests quests, Inventories inventories,
+                              Gifts gifts, ItemTemplateRepository templates, PresenceRegistry presence, Clock clock,
+                              FightService fights, TalkToNpcService dialogs) {
+        GiftMissions created = new GiftMissions(events, repository, quests, inventories, gifts, templates, presence,
+                clock, randoms.forUser(GiftMissions.class));
+        fights.onMonstersDefeated(created::defeated);
+        dialogs.assignGiftMissionsWith(created);
+        return created;
+    }
+
+    /** Placés après les autres habitants de l'événement, qui renouvellent les cartes où ils vont se tenir. */
     @Bean
     EventWanderers eventWanderers(WorldEvents events, EventRepository repository, EventMonsters residents,
-                                  MapPopulations populations, MapRepository maps, PresenceRegistry presence,
+                                  EventNpcs visitors, MapPopulations populations, MapRepository maps,
+                                  PresenceRegistry presence,
                                   FightScheduler scheduler, FightService fights) {
         EventWanderers created = new EventWanderers(events, repository, populations, maps, presence, scheduler,
                 randoms.forUser(EventWanderers.class));

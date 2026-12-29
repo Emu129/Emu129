@@ -5,8 +5,8 @@ import java.util.List;
 import fr.emu129.domain.guild.GuildEmblem;
 
 /**
- * Les classements du serveur, ouverts à tous. Les maîtres du jeu et les comptes bannis n'y sont pas, et rien n'y dit à
- * quel compte est un personnage.
+ * Les classements du serveur, ouverts à tous. Les comptes bannis n'y sont pas, ni les maîtres du jeu quand le serveur les
+ * masque, et rien n'y dit à quel compte est un personnage.
  */
 public interface BrowseLadderUseCase {
 

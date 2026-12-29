@@ -32,7 +32,7 @@ import fr.emu129.domain.guild.GuildId;
 
 /**
  * Ce que le site montre des joueurs, relu de temps en temps : les pages publiques ne coûtent rien au jeu. Les
- * personnages des maîtres du jeu et des comptes bannis n'y sont nulle part.
+ * personnages des comptes bannis n'y sont nulle part, ni ceux des maîtres du jeu quand le serveur les masque.
  */
 public final class Community {
 
@@ -43,13 +43,15 @@ public final class Community {
     private final CommunitySource source;
     private final AccountRepository accounts;
     private final Clock clock;
+    private final boolean showGameMasters;
     private View view;
     private Instant expiry = Instant.MIN;
 
-    public Community(CommunitySource source, AccountRepository accounts, Clock clock) {
+    public Community(CommunitySource source, AccountRepository accounts, Clock clock, boolean showGameMasters) {
         this.source = Objects.requireNonNull(source, "source");
         this.accounts = Objects.requireNonNull(accounts, "accounts");
         this.clock = Objects.requireNonNull(clock, "clock");
+        this.showGameMasters = showGameMasters;
     }
 
     synchronized View view() {
@@ -57,7 +59,7 @@ public final class Community {
         if (!now.isBefore(expiry)) {
             // Un compte inconnu de la base des comptes n'est pas montré : on ne sait pas de qui il s'agit.
             Set<AccountId> shown = accounts.findAll().stream()
-                    .filter(account -> !account.isGameMaster() && !account.banned())
+                    .filter(account -> !account.banned() && (showGameMasters || !account.isGameMaster()))
                     .map(Account::id).collect(Collectors.toSet());
             view = new View(source.load(), shown);
             expiry = now.plus(FRESHNESS);

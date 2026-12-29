@@ -690,15 +690,17 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `GET /api/admin/characters`, `POST /api/admin/characters/{id}/level`, `…/alignment`, `…/grade`,
   `POST /api/session/play-token`.
 - Classements sur le site : `GET /api/ladder/characters?breed=&page=`, `…/guilds`, `…/jobs`, `…/jobs/{id}` et
-  `…/achievements`, sans connexion. Ils sont relus dans la sauvegarde toutes les cinq minutes, sans les personnages des
-  maîtres du jeu ni des comptes bannis, et ne disent jamais à quel compte est un personnage. Un serveur de jeu en
-  particulier : `/api/servers/{id}/ladder/…`.
+  `…/achievements`, sans connexion. Ils sont relus dans la sauvegarde toutes les cinq minutes, sans les personnages
+  des comptes bannis, et ne disent jamais à quel compte est un personnage. Un serveur de jeu en
+  particulier : `/api/servers/{id}/ladder/…`. `emu.community.show-game-masters: false` (variable
+  `EMU_COMMUNITY_SHOWGAMEMASTERS`, vrai par défaut) retire les maîtres du jeu des classements, des pages de personnage
+  et des pages de guilde.
 - État d'un serveur : `GET /api/servers/{id}/status` donne le nombre de joueurs en jeu, sans les maîtres du jeu ; un
   serveur de jeu arrêté répond 503.
 - Page d'un personnage : `GET /api/characters/{nom}` (classe, guilde, équipement porté, métiers, succès). Son joueur la
   masque depuis « Mon compte » (`GET /api/account/characters`, `PUT /api/account/characters/{nom}` avec
-  `{"hidden":true}`) : elle répond alors 404, comme celle d'un maître du jeu.
-- Page d'une guilde : `GET /api/guilds/{id}` (blason, niveau, expérience, membres et leur rang, sans les maîtres du jeu).
+  `{"hidden":true}`) : elle répond alors 404.
+- Page d'une guilde : `GET /api/guilds/{id}` (blason, niveau, expérience, membres et leur rang).
   Ses textes, ses droits et ses percepteurs restent internes.
 - Jeu navigateur connecté avec la session du site : `POST /api/session/play-token` donne au joueur connecté sur le site
   son nom de compte et un jeton (`~` suivi de 24 caractères). La page `/play` le passe au client, qui

@@ -178,7 +178,7 @@ class SplitWebApiTest {
     }
 
     @Test
-    void theLadderShowsPlayersButNeitherGameMastersNorAccounts() throws Exception {
+    void theLadderShowsPlayersAndGameMastersButNoAccount() throws Exception {
         AccountId owner = accounts.add(new AccountDraft(new Username("comptecache"), passwordHasher.hash("secret"),
                 "Pseudocache", new SecretChallenge("", ""), 0)).id();
         character("Maitresse");
@@ -186,8 +186,8 @@ class SplitWebApiTest {
         community.forget();
 
         String characterLadder = site("GET", "/api/ladder/characters", null).body();
-        assertThat(characterLadder).contains("\"character\":{\"name\":\"Championne\"")
-                .doesNotContain("Maitresse", "omptecache", "seudocache", "ccount");
+        assertThat(characterLadder).contains("\"character\":{\"name\":\"Championne\"",
+                "\"character\":{\"name\":\"Maitresse\"").doesNotContain("omptecache", "seudocache", "ccount");
         assertThat(site("GET", "/api/servers/4007/ladder/characters?breed=8", null).body()).isEqualTo(characterLadder);
         for (String page : List.of("guilds", "jobs", "jobs/24", "achievements")) {
             HttpResponse<String> ladder = site("GET", "/api/ladder/" + page, null);
@@ -210,7 +210,7 @@ class SplitWebApiTest {
         assertThat(profile.statusCode()).isEqualTo(200);
         assertThat(profile.body()).contains("\"name\":\"Dame-Montreuse\"", "\"equipment\":[]")
                 .doesNotContain("ccount", "seudo", "amas", "map", "nline");
-        assertThat(site("GET", "/api/characters/Regisseuse", null).statusCode()).as("maître du jeu").isEqualTo(404);
+        assertThat(site("GET", "/api/characters/Regisseuse", null).statusCode()).as("maître du jeu").isEqualTo(200);
         String own = "/api/servers/4007/account/characters";
         assertThat(site("GET", own, null).statusCode()).isEqualTo(401);
         assertThat(site("PUT", own + "/Dame-Montreuse", "{\"hidden\":true}").statusCode()).isEqualTo(401);
@@ -260,8 +260,9 @@ class SplitWebApiTest {
         String path = "/api/servers/4007/guilds/" + guild.id().value();
         HttpResponse<String> sheet = site("GET", path, null);
         assertThat(sheet.statusCode()).isEqualTo(200);
-        assertThat(sheet.body()).contains("\"name\":\"Les Discrets\"", "\"rank\":1,\"character\":{\"name\":\"Meneuse\"")
-                .doesNotContain("Rendez-vous", "omptemeneur", "seudomeneur", "Surveillante", "ccount", "ight", "note",
+        assertThat(sheet.body()).contains("\"name\":\"Les Discrets\"", "\"rank\":1,\"character\":{\"name\":\"Meneuse\"",
+                        "Surveillante")
+                .doesNotContain("Rendez-vous", "omptemeneur", "seudomeneur", "ccount", "ight", "note",
                         "ollector");
 
         guilds.removeMember(leader);

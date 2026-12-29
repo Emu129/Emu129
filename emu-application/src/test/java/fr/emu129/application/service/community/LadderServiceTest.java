@@ -48,10 +48,11 @@ class LadderServiceTest {
     private final List<JobRow> jobs = new ArrayList<>();
     private final List<AchievementRow> achievements = new ArrayList<>();
     private final List<MemberRow> members = new ArrayList<>();
-    private final Community community = new Community(new FakeCommunitySource(() -> new Snapshot(characters, jobs, achievements,
+    private final FakeCommunitySource source = new FakeCommunitySource(() -> new Snapshot(characters, jobs, achievements,
             List.of(new GuildRow(new GuildId(1), "Les Petits", EMBLEM, 10),
                     new GuildRow(new GuildId(2), "Les Grands", EMBLEM, FixedExperience.floorOf(3)),
-                    new GuildRow(new GuildId(3), "Les Maîtres", EMBLEM, 1_000_000)), members, List.of())), accounts, clock);
+                    new GuildRow(new GuildId(3), "Les Maîtres", EMBLEM, 1_000_000)), members, List.of()));
+    private final Community community = new Community(source, accounts, clock, false);
     private final LadderService ladder = new LadderService(community, new FixedExperience(), new InMemoryJobCatalog(),
             () -> List.of(achievement(1, 10), achievement(2, 25)));
 
@@ -85,7 +86,7 @@ class LadderServiceTest {
     }
 
     @Test
-    void neverShowsGameMastersNorBannedOrUnknownAccounts() {
+    void hidesGameMastersWhenAskedAndAlwaysBannedOrBannedOrUnknownAccounts() {
         for (CharacterRow row : List.copyOf(characters)) {
             jobs.add(new JobRow(row.id(), InMemoryJobCatalog.MINER, 50, row.experience()));
             achievements.add(new AchievementRow(row.id(), 1, Instant.EPOCH));
@@ -101,6 +102,17 @@ class LadderServiceTest {
                 .doesNotContain("Maitre", "Tricheur", "Orphelin", "Les Maîtres", "player");
         assertThat(ladder.guilds(1).results()).singleElement()
                 .satisfies(guild -> assertThat(guild.members()).isEqualTo(1));
+    }
+
+    @Test
+    void ranksGameMastersWhenTheServerShowsThem() {
+        members.add(new MemberRow(new CharacterId(4), new GuildId(3), 1));
+        LadderService everyone = new LadderService(new Community(source, accounts, clock, true), new FixedExperience(),
+                new InMemoryJobCatalog(), List::of);
+
+        assertThat(everyone.characters(0, 1).results()).extracting(entry -> entry.character().name())
+                .containsExactly("Maitre", "Grand", "Moyen", "Petit");
+        assertThat(everyone.guilds(1).results()).extracting(guild -> guild.name()).containsExactly("Les Maîtres");
     }
 
     @Test

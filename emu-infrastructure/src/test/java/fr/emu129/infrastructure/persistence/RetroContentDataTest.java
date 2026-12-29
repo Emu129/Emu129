@@ -388,4 +388,39 @@ class RetroContentDataTest {
                     mask.giftTemplateId())).isPositive();
         });
     }
+
+    /** Une salle de donjon sans monstre doit avoir une raison : la lister ici, ou lui donner des monstres. */
+    @Test
+    void onlyKnownDungeonMapsHaveNoMonster() {
+        List<Integer> entrancesExitsAndCharacters = List.of(2084, 6823, 6840, 8309, 8349, 8502, 8712, 8715, 8717, 8719,
+                8978, 9120, 9123, 9126, 9522, 9579, 9604, 9717, 9767, 9785, 9786, 9877, 9881, 9989, 10110, 10112, 10150,
+                10151, 10165, 10199, 10213, 10231, 10235, 10352, 10359, 10364, 10813, 11069, 11886, 11952, 11962, 11969,
+                11970, 12279, 12280);
+        List<Integer> doorsCorridorsAndRelics = List.of(6692, 6720, 6812, 6813, 6900, 6901, 6902, 6904, 7518, 7530, 7531,
+                7532, 7533, 7534, 7535, 7536, 7537, 7538, 7539, 8289, 9124, 9526, 9558, 9588, 9753, 9754, 9756, 9876,
+                10124, 10126, 10127, 10154, 11934, 11935, 12283, 12286, 12289, 12292);
+        List<Integer> dragonPigMaze = List.of(9373, 9374, 9375, 9377, 9380, 9382, 9388, 9391, 9393, 9394, 9395, 9396,
+                9397, 9398);
+        Set<Integer> expected = new HashSet<>(entrancesExitsAndCharacters);
+        expected.addAll(doorsCorridorsAndRelics);
+        expected.addAll(dragonPigMaze);
+
+        assertThat(jdbc.queryForList("""
+                SELECT map_id FROM dungeon_maps
+                WHERE map_id NOT IN (SELECT map_id FROM fixed_monster_groups)
+                    AND map_id NOT IN (SELECT c.map_id FROM map_monster_candidates c
+                        JOIN map_monster_spawns s ON s.map_id = c.map_id WHERE s.group_count > 0)""", Integer.class))
+                .containsExactlyInAnyOrderElementsOf(expected);
+    }
+
+    @Test
+    void theFirefouxDungeonHasSixRoomsOfEightMonstersBeforeItsBoss() {
+        List<Integer> rooms = jdbc.queryForList(
+                "SELECT map_id FROM dungeon_guide_rooms WHERE dungeon_id = 14 ORDER BY position", Integer.class);
+
+        assertThat(rooms).containsExactly(8279, 8338, 8340, 8342, 8345, 8344, 8347, 8357);
+        assertThat(rooms.subList(1, 7)).allSatisfy(map -> assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM fixed_monster_group_members m JOIN fixed_monster_groups g ON g.id = m.group_id
+                WHERE g.map_id = ?""", Integer.class, map)).isEqualTo(8));
+    }
 }

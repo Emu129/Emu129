@@ -57,9 +57,7 @@ public final class ChatAudience {
                     : Optional.empty();
             case GUILD -> speaker.guild().map(guild -> presence.all().stream()
                     .filter(player -> player.guild().filter(guild::equals).isPresent()).toList());
-            case VIP -> vipsAmong.apply(List.of(speaker)).isEmpty()
-                    ? Optional.empty()
-                    : Optional.of(vipsAmong.apply(presence.all().stream().toList()));
+            case VIP -> Optional.of(vipsAmong.apply(presence.all())).filter(vips -> vips.contains(speaker));
             case PRIVATE -> Optional.empty();
         };
     }

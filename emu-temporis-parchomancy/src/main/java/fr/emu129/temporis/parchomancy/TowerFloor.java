@@ -39,6 +39,7 @@ record TowerFloor(int number, String name, MapPosition arrival, MapPosition guar
 
     /** Réponse « remonter au hall », dans tower_dialogs.csv. */
     private static final int BACK_TO_THE_HALL = 205165;
+    private static final String GIVEN_KEY = "Lazarus donne cette clé à qui a rencontré les habitants de la tour.";
     private static final int KEYS = 20530;
     private static final int GUARDIANS = 20600;
     private static final int OPEN = 205200;
@@ -121,6 +122,19 @@ record TowerFloor(int number, String name, MapPosition arrival, MapPosition guar
 
     private int firstObjective() {
         return step() * OBJECTIVES_PER_FLOOR;
+    }
+
+    boolean isFight() {
+        return trial instanceof FloorTrial.Fight;
+    }
+
+    /**
+     * Ce que la fenêtre de la saison montre de l'étage : son nom, le monstre qui l'illustre (0 : son gardien), le dessin
+     * de ce gardien, et où trouver la clé.
+     */
+    String windowTexts() {
+        return "TR2_FLOOR_%d = \"%s|%d|%d|%s\";%n".formatted(number, name, trial.champion().orElse(0), gfx,
+                key.map(HiddenKey::clue).orElse(GIVEN_KEY));
     }
 
     String npcTexts() {

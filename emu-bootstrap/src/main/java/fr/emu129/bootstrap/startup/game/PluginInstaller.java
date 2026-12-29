@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
+import fr.emu129.application.port.out.CharacterQuestRepository;
 import fr.emu129.application.port.out.ModuleDataRepository;
 import fr.emu129.application.service.admin.ConsoleCommand;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
@@ -22,6 +23,7 @@ import fr.emu129.application.service.game.ExtensionMonsters;
 import fr.emu129.application.service.game.ExtensionPackets;
 import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.game.ExtensionWorld;
+import fr.emu129.application.service.item.Inventories;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
@@ -37,6 +39,7 @@ import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.quest.QuestProgress;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.plugin.api.EventSubscriptions;
@@ -45,6 +48,7 @@ import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
+import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
 import fr.emu129.plugin.api.PluginStorage;
@@ -63,12 +67,13 @@ class PluginInstaller implements SmartInitializingSingleton {
     private final PluginSpells spells;
     private final PluginMonsters monsters;
     private final PluginWorld world;
+    private final PluginPlayers players;
     private final ModuleDataRepository moduleData;
 
     PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions, ConsoleCommandRegistry console,
                     ExtensionPackets extensionPackets, ExtensionSpells extensionSpells,
                     ExtensionMonsters extensionMonsters, ExtensionWorld extensionWorld, SpellBars spellBars,
-                    ModuleDataRepository moduleData) {
+                    CharacterQuestRepository quests, Inventories inventories, ModuleDataRepository moduleData) {
         this.properties = properties;
         this.subscriptions = subscriptions;
         this.console = console;
@@ -76,6 +81,7 @@ class PluginInstaller implements SmartInitializingSingleton {
         this.spells = spellsOf(extensionSpells, spellBars);
         this.monsters = monstersOf(extensionMonsters);
         this.world = worldOf(extensionWorld);
+        this.players = playersOf(quests, inventories);
         this.moduleData = moduleData;
     }
 
@@ -199,6 +205,26 @@ class PluginInstaller implements SmartInitializingSingleton {
         };
     }
 
+    private static PluginPlayers playersOf(CharacterQuestRepository quests, Inventories inventories) {
+        return new PluginPlayers() {
+            @Override
+            public Set<Integer> startedQuests(CharacterId character) {
+                return quests.load(character).stream().map(QuestProgress::questId).collect(Collectors.toUnmodifiableSet());
+            }
+
+            @Override
+            public Set<Integer> finishedQuests(CharacterId character) {
+                return quests.load(character).stream().filter(QuestProgress::finished).map(QuestProgress::questId)
+                        .collect(Collectors.toUnmodifiableSet());
+            }
+
+            @Override
+            public int carried(CharacterId character, int itemTemplateId) {
+                return inventories.of(character).carried(itemTemplateId);
+            }
+        };
+    }
+
     private PluginStorage storageOf(String module) {
         return new PluginStorage() {
             @Override
@@ -251,6 +277,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public PluginWorld world() {
                 return world;
+            }
+
+            @Override
+            public PluginPlayers players() {
+                return players;
             }
 
             @Override

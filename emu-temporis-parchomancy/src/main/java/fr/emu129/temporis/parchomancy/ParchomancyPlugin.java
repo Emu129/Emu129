@@ -1,11 +1,13 @@
 package fr.emu129.temporis.parchomancy;
 
 import java.util.Map;
+import java.util.stream.Stream;
 
 import fr.emu129.domain.character.PlayerEnteredGame;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.temporis.common.SeasonChannel;
+import fr.emu129.temporis.common.SeasonProgress;
 import fr.emu129.temporis.common.SeasonTexts;
 
 /**
@@ -16,6 +18,8 @@ public final class ParchomancyPlugin implements GamePlugin {
 
     /** Numéro de la saison dans le client. */
     private static final int EPISODE = 2;
+    /** L'état de chaque étage, que la fenêtre de la saison demande. Dofus Retro ignore ce mot. */
+    private static final String TOWER = "twr";
 
     @Override
     public String id() {
@@ -59,6 +63,15 @@ public final class ParchomancyPlugin implements GamePlugin {
         context.spells().limitFightsToBar(SpellDecks.CELLS);
         SpellDecks decks = new SpellDecks(channel, context.spells(), context.storage(), spells, scrolls);
         context.events().subscribe(PlayerEnteredGame.class, event -> decks.show(event.character().id()));
-        channel.receive(decks::received);
+        SeasonProgress progress = SeasonProgress.open(channel, context.events(), "TEMPORIS_2_NAME",
+                player -> Stream.concat(Stream.of(scrolls.progress(context.spells().spellbookOf(player))),
+                        tower.progress(context.players(), player).gauges().stream()).toList());
+        channel.receive((character, request) -> {
+            if (request.equals(TOWER)) {
+                channel.send(character.id(), TOWER + tower.progress(context.players(), character.id()).encode());
+            } else if (!progress.received(character.id(), request)) {
+                decks.received(character, request);
+            }
+        });
     }
 }

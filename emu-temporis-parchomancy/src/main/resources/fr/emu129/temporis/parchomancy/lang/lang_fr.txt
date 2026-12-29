@@ -32,3 +32,21 @@ TR2_SPELL_TYPE_3 = "Sorts de feu";
 TR2_SPELL_TYPE_4 = "Sorts de terre";
 TR2_SPELL_TYPE_6 = "Sorts de plusieurs éléments";
 TR2_SPELL_TYPE_7 = "Sorts de soutien";
+// La fenêtre de la saison de notre client (EMU129-308) : ses onglets, puis ce que chacun montre
+TEMPORIS_PROGRESS = "Temporis";
+TEMPORIS_2_TITLE = "Temporis 2 : 'Parchomancie - La Tour des défis'";
+TEMPORIS_TAB_GENERAL = "Général";
+TEMPORIS_TAB_TOWER = "Tour des défis";
+TEMPORIS_TAB_RULES = "Règles";
+TEMPORIS_FOLLOWUP = "Suivi de la progression";
+TEMPORIS_REWARDS = "Les récompenses";
+TEMPORIS_GLOBAL_PROGRESS = "Progression générale";
+// Une tenue par personnage montré : son dessin, puis sa coiffe, sa cape et son bouclier
+TEMPORIS_2_OUTFITS = "121:12958,12959,12960|10:12753,12754,12755|91:12859,12860,12861";
+TR2_PROGRESS_SPELLS = "Sorts appris";
+TR2_PROGRESS_KEYS = "Clés trouvées";
+TR2_PROGRESS_FIGHTS = "Combats de la tour gagnés";
+TR2_PROGRESS_FLOORS = "Étages finis";
+TR2_FLOOR_UNKNOWN = "Étage à découvrir";
+TR2_FLOOR_UNKNOWN_HELP = "Finis l'étage d'avant pour savoir où chercher sa clé.";
+TEMPORIS_2_RULES = "Des aventuriers ont confié leurs secrets à Mord, puis la tour s'est refermée sur eux. À toi de la gravir pour savoir ce qu'ils y ont laissé.\n\n- L'expérience gagnée en combat est multipliée par 3\n- Les chances de butin sont multipliées par 3\n- Le concasseur rend 3 fois plus de runes\n- Les sorts ne viennent plus des niveaux, mais des parchemins\n\nTous les monstres peuvent laisser une page perdue, de commune à légendaire. Mord l'identifie dans le hall de la tour et en fait un parchemin de sort. Un sort déjà connu s'améliore avec un nouveau parchemin du même sort.\n\nCompose tes sorts équipés dans la collection : eux seuls servent en combat.\n\n<u>Chaque étage fini rapporte un Tempoton et des Parchotons. Le Parcheminier en donne aussi contre tes parchemins en trop.</u>";

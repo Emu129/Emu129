@@ -335,6 +335,11 @@ class SeveralGameServersTest {
             player.client().send("YT2|sqm0|20200|14");
             assertThat(readUntilPrefix(player.client(), "SL")).contains("20200~1~o");
             assertThat(readUntilPrefix(player.client(), "YT2|sqm")).isEqualTo("YT2|sqm0|20200,14,0");
+            player.client().send("BAITEM 20531", "YT2|spg");
+            assertThat(readUntilPrefix(player.client(), "YT2|spg")).isEqualTo("YT2|spgTEMPORIS_2_NAME~TR2_PROGRESS_SPELLS;"
+                    + "2;34~TR2_PROGRESS_KEYS;1;42~TR2_PROGRESS_FIGHTS;0;29~TR2_PROGRESS_FLOORS;0;42");
+            player.client().send("YT2|twr");
+            assertThat(readUntilPrefix(player.client(), "YT2|twr")).isEqualTo("YT2|twr1" + "0".repeat(41));
             player.client().send("YT2|sqe1|Glace");
             assertThat(readUntilPrefix(player.client(), "YT2|sqe")).isEqualTo("YT2|sqeK1|Glace");
             player.client().send("YT2|sql1");

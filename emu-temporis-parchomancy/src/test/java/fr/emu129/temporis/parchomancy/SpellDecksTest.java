@@ -30,6 +30,7 @@ import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
+import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
 import fr.emu129.plugin.api.PluginStorage;
@@ -196,6 +197,11 @@ class SpellDecksTest {
         @Override
         public PluginSpells spells() {
             return this;
+        }
+
+        @Override
+        public PluginPlayers players() {
+            throw new AssertionError("Nobody asks about the players");
         }
 
         @Override

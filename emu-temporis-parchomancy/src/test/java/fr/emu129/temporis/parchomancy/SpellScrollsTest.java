@@ -21,6 +21,8 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.EffectKind;
 import fr.emu129.domain.fight.Element;
@@ -42,6 +44,7 @@ import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.temporis.common.SeasonProgress;
 
 /** Les sorts des parchemins : leurs rangs, leurs textes, et ce qu'ils font dans un vrai combat. */
 class SpellScrollsTest {
@@ -170,6 +173,14 @@ class SpellScrollsTest {
         assertThat(cast(JUMBLE, 1).events()).containsExactlyInAnyOrder(
                 new SpellCasting.Event.Teleported(PLAYER, PLAYER_CELL + WIDTH),
                 new SpellCasting.Event.Teleported(MONSTER, PLAYER_CELL));
+    }
+
+    @Test
+    void theProgressCountsTheScrollSpellsOnly() {
+        Spellbook spellbook = new Spellbook(List.of(new SpellSlot(20200, 2, 5), new SpellSlot(20233, 1, 0),
+                new SpellSlot(20301, 1, 1)));
+        assertThat(SpellScrolls.read().progress(spellbook))
+                .isEqualTo(new SeasonProgress.Gauge("TR2_PROGRESS_SPELLS", 2, 34));
     }
 
     @Test

@@ -9,6 +9,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
@@ -25,6 +26,7 @@ import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.Orientation;
 import fr.emu129.plugin.api.PluginMonsters;
+import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonTable;
@@ -158,10 +160,15 @@ final class ChallengeTower {
         return floors.getFirst().id();
     }
 
+    TowerProgress progress(PluginPlayers players, CharacterId player) {
+        return TowerProgress.of(floors, players, player);
+    }
+
     /** Les textes de la tour, au format de ceux du jeu ; vide si ce fichier n'en a pas. */
     String texts(String file) {
         return switch (file) {
             case "items" -> items.texts();
+            case "lang" -> each(TowerFloor::windowTexts);
             case "npc" -> npcs.stream().filter(row -> !row.get("gfx").isEmpty())
                     .map(row -> "N.d[%s] = {n: \"%s\", a: [%s]};%n".formatted(row.get("id"), row.get("name"),
                             row.get("actions")))

@@ -1,9 +1,11 @@
-package fr.emu129.domain.world;
+package fr.emu129.domain.fight;
 
 import java.util.Objects;
 import java.util.Optional;
 
-import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.world.MapCapabilities;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapPlace;
 
 /**
  * Une carte qu'un module ajoute au jeu, ou redessine s'il reprend le numéro d'une carte existante. Le client en a le

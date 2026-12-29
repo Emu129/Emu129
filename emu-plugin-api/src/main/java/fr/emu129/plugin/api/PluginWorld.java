@@ -2,6 +2,7 @@ package fr.emu129.plugin.api;
 
 import java.util.List;
 
+import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.UseRule;
@@ -13,7 +14,6 @@ import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.Teleporter;
-import fr.emu129.domain.world.AddedMap;
 import fr.emu129.domain.world.MapPosition;
 
 /**

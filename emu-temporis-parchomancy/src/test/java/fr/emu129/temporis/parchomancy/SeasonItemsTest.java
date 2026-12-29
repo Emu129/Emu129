@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
@@ -28,7 +29,6 @@ import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.Teleporter;
-import fr.emu129.domain.world.AddedMap;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginSettings;

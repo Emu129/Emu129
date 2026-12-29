@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
@@ -48,7 +49,6 @@ import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.Teleporter;
-import fr.emu129.domain.world.AddedMap;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPlayers;

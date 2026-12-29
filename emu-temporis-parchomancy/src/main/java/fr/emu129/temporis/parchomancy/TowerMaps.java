@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.fight.FightPlaces;
-import fr.emu129.domain.world.AddedMap;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCapabilities;
 import fr.emu129.domain.world.MapCoordinates;

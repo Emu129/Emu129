@@ -123,6 +123,8 @@ final class Departures {
             if (fight.state() == Fight.State.ACTIVE) {
                 spoils.announceDefeat(fight);
             }
+            // Il a perdu, même s'il fuit pendant le placement : il tombe, et revient donc avec un seul point de vie.
+            fight.kill(characterId.value());
             ending.close(running, Optional.empty());
         });
     }

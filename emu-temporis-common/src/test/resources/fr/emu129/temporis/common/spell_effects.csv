@@ -4,3 +4,5 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 2;138;50;;;;;3;;;allies
 4;115;10/14;;12/16;;;3;;C1/C2;allies
 4;111;1;;-;;;0;;;caster
+5;4;3;;;;;0;;;anyone
+5;138;-;;50;;;1;;;caster

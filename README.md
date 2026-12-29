@@ -570,7 +570,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `/wa <personnage> <message>` (envoyé par le client sous la forme `!mp`) | maîtres du jeu | écrire en rouge à un joueur en jeu, même absent ou invisible ; il voit « [Modération] Nom : message » |
 | `!shop` | tous | aller au Duty Free (table `chat_commands`) |
 
-- Canal privé des admins : `/q <message>`, en rose, lu par les seuls maîtres du jeu connectés.
+- Canal privé des admins : `/q <message>`, en rose, lu par les seuls maîtres du jeu connectés. La case rose du tchat l'affiche ou le masque.
 - Console des maîtres du jeu (touche ², ou `!admin` dans le tchat) :
 
 | Commande | Effet |
@@ -1044,6 +1044,7 @@ emu:
               cookie-drop: 100        # Sablé Yé, en % par monstre, à qui n'en a pas sur lui
               horn-drop: 1            # Corne de ralliement, en % par monstre
               recycle-common: 1       # Parchotons rendus par parchemin ; de même -rare, -epic et -legendary
+              tower-dofus-drop: 100   # Dofus des boss de la tour, en %, à chaque vainqueur qui n'en a pas sur lui
               price-emerald: 300      # prix chez le Marchand de Dofus ; les autres réglages sont dans parchotons.csv
               price-food-wisdom: 40   # prix de dix pâtées ; de même -strength, -intelligence, -chance, -agility et -vitality
         characters:
@@ -1208,6 +1209,9 @@ Un effet peut aussi attendre une condition (`EffectTargets`) : tour pair ou impa
 
 `PluginContext.monsters` ajoute des monstres que ces sorts invoquent. Aucune carte ne les fait apparaître. Un sort passif
 d'un monstre agit dès qu'il entre en combat. `addDropToAll` ajoute un objet au butin de tous les monstres.
+
+`PluginContext.players` dit quelles quêtes un personnage a commencées ou terminées et combien d'objets il a sur lui. Avec
+`SeasonProgress` (`emu-temporis-common`), une saison en fait des jauges, que notre client montre derrière son bouton sablier.
 
 `PluginContext.storage` retient des valeurs pour chaque personnage (`module_data`) : elles sont propres au plugin et partent
 avec le personnage. `PluginSpells.limitFightsToBar` réserve le combat aux sorts des premières cases de la barre, et

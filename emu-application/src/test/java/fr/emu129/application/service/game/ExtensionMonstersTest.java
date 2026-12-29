@@ -55,9 +55,11 @@ class ExtensionMonstersTest {
         MonsterLoot.Drop own = new MonsterLoot.Drop(300, 10, 100, 0);
         MonsterLoot.Drop page = new MonsterLoot.Drop(20500, 4, 0, 0);
         worldCombat.save(new MonsterLoot(31, 5, 9, List.of(own)));
+        MonsterLoot.Drop dofus = new MonsterLoot.Drop(20508, 100, 0, 0);
         extensions.addDropToAll(page);
+        extensions.addDrop(31, dofus);
 
-        assertThat(combatData.findMonsterLoot(31)).isEqualTo(new MonsterLoot(31, 5, 9, List.of(own, page)));
+        assertThat(combatData.findMonsterLoot(31)).isEqualTo(new MonsterLoot(31, 5, 9, List.of(own, dofus, page)));
         assertThat(combatData.findMonsterLoot(TOTEM).drops()).containsExactly(page);
     }
 

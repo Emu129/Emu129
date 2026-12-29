@@ -33,6 +33,11 @@ class LostPagesTest {
             }
 
             @Override
+            public void addDrop(int monsterId, MonsterLoot.Drop drop) {
+                throw new AssertionError("unexpected drop of " + monsterId);
+            }
+
+            @Override
             public void addDropToAll(MonsterLoot.Drop drop) {
                 drops.add(drop);
             }
@@ -59,12 +64,12 @@ class LostPagesTest {
             assertThat(price.consumed()).isTrue();
         });
         assertThat(((AnswerAction.GiveOneOf) identified.getLast()).lots())
-                .extracting(AnswerAction.GiveItem::templateId).hasSize(12).contains(20600, 20611).doesNotContain(20612);
+                .extracting(AnswerAction.GiveItem::templateId).hasSize(26).contains(20600, 20611, 20643).doesNotContain(20612);
     }
 
     @Test
     void everyScrollOfThePagesComesFromOneRarity() {
-        assertThat(List.of("common", "rare", "epic", "legendary")).flatExtracting(scrolls::hiddenInPages).hasSize(31)
+        assertThat(List.of("common", "rare", "epic", "legendary")).flatExtracting(scrolls::hiddenInPages).hasSize(52)
                 .doesNotHaveDuplicates().doesNotContain(20631, 20632, 20633);
         assertThatIllegalArgumentException().isThrownBy(() -> pages.identify("mythic")).withMessageContaining("mythic");
     }

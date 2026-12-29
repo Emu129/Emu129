@@ -1,121 +1,145 @@
 # Animation d'un sort de la saison, reprise d'un sort du jeu proche (colonne like), et sa description, de notre main.
 # Un sort passif n'a pas d'animation.
-spell;like;sprite;sprite_infos;description
-20300;;-1;0,0,0;Passif : la portée de tous les sorts du Crâ augmente dès le début du combat.
-20301;171;912;51,2,1;Occasionne des dommages fixes dans chaque élément à tous ceux qui se trouvent sur l'anneau.
-20302;170;901;31,2,1;Marque une proie : chaque coup qu'elle reçoit fait plus de dommages. Une seule proie à la fois. Donne 1 PA au lanceur.
-20303;172;904;10,1,1;Le lanceur ne peut plus bouger, mais gagne de la portée et des dommages jusqu'à la fin de son tour.
-20304;169;903;21,2,1;Occasionne des dommages dans le meilleur élément du lanceur, qui recule d'une case.
-20350;;-1;0,0,0;Passif : frapper avec une arme coûte 1 PA de moins.
-20351;143;804;21,2,1;Augmente les dommages que subit la cible.
-20352;153;803;11,1,1;Augmente les dommages de toutes les armes. Ne se cumule pas avec une maîtrise.
-20353;147;801;10,1,1;Le lanceur prend la place d'un allié et renvoie une partie des dommages qu'il subit.
-20354;145;806;21,2,1;Occasionne des dommages dans le meilleur élément autour du lanceur, une case sur deux.
-20400;;-1;0,0,0;Passif : personne ne peut tacler le Sram, qui a 1 PM de plus.
-20401;61;405;21,0,1;Occasionne des dommages dans le meilleur élément et vole des kamas à la cible.
-20402;67;403;21,2,1;Augmente les chances de coup critique de la cible.
-20403;73;409;0,1,1;Pose un piège qui occasionne des dommages en croix et attire ses victimes vers son centre.
-20404;65;407;0,1,1;Augmente les dommages des pièges que pose la cible.
-20405;73;409;0,1,1;Occasionne des dommages dans le meilleur élément et attire vers le centre du piège.
-20340;;-1;0,0,0;Passif : à la fin de son tour, le Féca blesse tous les ennemis à deux cases ou moins.
-20341;6;110;10,1,1;Augmente la vitalité de la cible et ses résistances à tous les éléments.
-20342;5;101;10,1,1;Échange les places du lanceur et d'un allié. Le lanceur encaisse les coups que reçoivent les alliés de la zone.
-20343;3;103;30,1,1;Occasionne des dommages dans le meilleur élément. Protège (sans cité), soigne (Bonta) ou vole de la vie (Brâkmar).
-20344;1;108;10,1,1;Occasionne des dommages dans le meilleur élément sur une ligne de front et la repousse d'une case.
-20345;1;108;10,1,1;Occasionne des dommages dans le meilleur élément aux ennemis autour du Féca.
-20330;;-1;0,0,0;Passif : chaque coup donné au contact augmente les dommages jusqu'à la fin du tour.
-20331;43;310;30,1,1;Occasionne des dommages dans le meilleur élément, au prix d'un peu de vie, sauf en coup critique.
-20332;43;310;30,1,1;Le lanceur fonce sur la case visée et blesse ceux qui se trouvent juste derrière.
-20333;49;309;51,1,1;Occasionne des dommages tout autour du lanceur. Plus personne ne peut bouger, lui compris, pendant un tour.
-20334;50;303;11,1,1;Retire un PM à la cible, sans esquive possible.
-20360;;-1;0,0,0;Passif : au début de son tour, l'Osamodas donne un bonus au hasard à ses alliés.
-20361;23;202;11,1,1;Occasionne des dommages en croix et réduit les résistances fixes des ennemis pour tout le combat.
-20362;25;1005;11,1,1;Donne un PM à un allié et le soigne au début de ses prochains tours.
-20363;30;211;51,0,1;Attire vers la case visée tous ceux qui se trouvent en croix autour d'elle.
-20364;26;213;10,1,1;Retire tous les envoûtements de la cible.
-20365;27;205;51,1,1;Donne un bonus au hasard : PA, PM, portée, dommages, soins, coups critiques ou une caractéristique.
-20370;;-1;0,0,0;Passif : les coups de poing du Pandawa font six fois plus de dommages.
-20371;699;1213;10,1,1;Augmente beaucoup les dommages du lanceur, qui perd un PM.
-20372;687;1208;11,1,1;Téléporte sur la case visée et occasionne des dommages en croix autour d'elle.
-20373;690;1201;11,2,1;Lancé sur soi, charge le sort. Lancé devant soi, occasionne des dommages sur toute une ligne.
-20374;687;1208;11,1,1;Occasionne des dommages au contact et immobilise l'ennemi pendant un tour.
-20320;;-1;0,0,0;Passif : soigner donne des dommages à la cible (Bonta) ou au soigneur (Brâkmar). Sans cité, des résistances.
-20321;135;709;51,1,1;Fait pousser une fleur qui éclate à la fin du tour : elle blesse les ennemis, soigne les alliés et les renforce.
-20322;132;705;10,1,1;Annule les prochains dommages que reçoit la cible, une seule fois.
-20323;130;703;11,1,1;Fait avancer la cible de deux cases vers le lanceur.
-20324;121;702;11,1,1;Occasionne des dommages à un ennemi dans le meilleur élément, ou soigne un allié.
-20325;139;710;51,1,1;Blesse les ennemis de la zone, soigne les alliés et augmente leurs dommages.
-20410;;-1;0,0,0;Passif : aux tours pairs, le Xélor fait plus de dommages. Aux tours impairs, ses sorts de classe volent 2 PA.
-20411;96;507;11,1,1;Occasionne des dommages à un ennemi et lui retire des PM, ou donne des PM à un allié.
-20412;88;505;51,1,1;Téléporte sur la case visée, et ramène au point de départ à la fin du tour.
-20413;98;507;11,1,1;Occasionne des dommages en croix dans le meilleur élément. Vole des PA ou blesse davantage selon le tour.
-20414;99;515;51,1,1;Envoie tous ceux de la zone de l'autre côté de son centre.
-20415;88;505;51,1,1;Augmente les dommages finaux du Xélor.
-20310;;-1;0,0,0;Passif : chaque sort lancé fait tirer une carte à l'Ecaflip, jusqu'à quatre en main.
-20311;101;602;10,1,1;Joue la main et rend 1 PA. Paire : portée, deux paires : coups critiques, brelan : dommages, carré : dommages finaux.
-20312;104;605;10,1,1;Augmente tous les dommages du lanceur, une fois calculés.
-20313;102;601;31,1,1;Occasionne des dommages dans le meilleur élément.
-20314;109;611;31,1,1;Occasionne des dommages dans le meilleur élément à la cible et à ceux qui la touchent.
-20380;;-1;0,0,0;Passif : plus le Sacrieur est blessé, plus il souffre, et plus il fait de dommages.
-20381;434;1052;51,1,1;Occasionne des dommages à la cible et autour d'elle. La Souffrance les augmente.
-20382;436;1053;31,6,1;Vole de la vie à un ennemi, ou donne à un allié une part de celle du Sacrieur.
-20383;435;1050;51,1,1;Appelle un démon pour quelques tours. Plus le Sacrieur souffre, plus le démon est puissant.
-20384;447;1054;11,1,1;Occasionne des dommages et vole des caractéristiques à la cible. La Souffrance augmente le vol.
-20390;;-1;0,0,0;Passif : chaque totem du Sadida encore debout augmente ses dommages.
-20391;198;1009;51,1,1;Pose un totem d'un élément au hasard : il empoisonne les ennemis proches et renforce les alliés.
-20392;196;1011;10,1,1;Change le Sadida en Meulou : plus de dommages, mais des résistances plus faibles pour longtemps.
-20393;183;1001;11,1,1;Occasionne de lourds dommages au contact. Il faut être changé en Meulou.
-20394;194;1010;51,1,1;Bondit sur la case visée et blesse ceux qui l'entourent en croix. Il faut être changé en Meulou.
-20416;;-1;0,0,0;Passif : empoisonne à la terre les ennemis proches et donne de la force aux alliés.
-20417;;-1;0,0,0;Passif : empoisonne au feu les ennemis proches et donne de l'intelligence aux alliés.
-20418;;-1;0,0,0;Passif : empoisonne à l'eau les ennemis proches et donne de la chance aux alliés.
-20419;;-1;0,0,0;Passif : empoisonne à l'air les ennemis proches et donne de l'agilité aux alliés.
-20424;198;1009;51,1,1;Empoisonne à la terre les ennemis proches et donne de la force aux alliés.
-20425;198;1009;51,1,1;Empoisonne au feu les ennemis proches et donne de l'intelligence aux alliés.
-20426;198;1009;51,1,1;Empoisonne à l'eau les ennemis proches et donne de la chance aux alliés.
-20427;198;1009;51,1,1;Empoisonne à l'air les ennemis proches et donne de l'agilité aux alliés.
-20430;;-1;0,0,0;Passif : le démon perd un tiers de sa vie à chaque tour.
-20431;433;1051;10,1,1;Donne un PA de plus au démon jusqu'à la fin du combat.
-20432;435;1050;51,1,1;Occasionne de très lourds dommages au contact, et le démon en meurt.
-20433;436;1053;31,6,1;Occasionne des dommages à distance dans le meilleur élément.
-20434;447;1054;11,1,1;La cible fait plus souvent des échecs critiques.
-20435;447;1054;11,1,1;Occasionne des dommages dans le meilleur élément.
-20436;447;1054;11,1,1;Empoisonne la cible pendant trois tours.
-20437;438;1055;51,1,0;Téléporte le démon près de sa proie.
-20438;434;1052;51,1,1;Occasionne des dommages à la cible et à ceux qui la touchent.
-20439;434;1052;51,1,1;Le démon perd un tiers de sa vie.
-20200;51;306;21,1,1;Jette une pièce de loin : dommages Feu.
-20201;125;704;11,6,1;Un mot qu'il ne faut pas prononcer : dommages Eau.
-20202;3;103;30,1,1;Un souffle de la nature : dommages Air.
-20203;687;1208;11,1,1;Un coup de poing plein de boue : dommages Terre, au contact.
-20204;183;1001;11,1,1;Des épines portées par le vent : dommages Air.
-20205;83;510;20,1,1;Une aiguille d'horloge : dommages Terre, et peut retirer 1 PA.
-20206;166;904;10,1,1;Augmente les dommages, en pour cent, de la cible.
-20207;127;706;11,1,1;Réduit les dommages que subit la cible.
-20208;100;509;51,1,1;Dommages Eau, et retire des PA à la cible.
-20209;690;1201;11,2,1;Un éclair en ligne droite : dommages Air, et repousse d'une case.
-20210;439;0;10,1,1;Vole de la vie, dans l'élément Terre, à tous ceux qui sont au contact du lanceur.
-20211;179;910;31,2,1;Une balle de bouftou enflammée : dommages Feu autour de l'impact.
-20212;126;705;11,1,1;Donne des PA aux alliés autour du lanceur, qui y laisse un peu de vie.
-20213;172;904;10,1,1;Augmente la portée des alliés autour du lanceur.
-20214;20;105;11,1,1;La cible ne subit presque plus de dommages pendant un tour.
-20215;36;212;51,1,1;Frappe le sol : dommages Terre autour de l'impact.
-20216;702;1202;30,7,1;Une flasque qui éclate : dommages Feu autour de l'impact.
-20217;194;1010;51,1,1;Des ronces imprévisibles : dommages Eau.
-20218;145;806;21,2,1;Augmente les dommages des alliés autour du lanceur.
-20219;9;111;11,1,1;Un souffle brûlant, en ligne droite : dommages Feu.
-20220;10;0;0,1,1;Pose un glyphe : dommages Eau à ceux qui y commencent leur tour.
-20221;156;811;11,2,1;Une tempête lancée de loin : dommages Air.
-20222;76;412;51,2,1;Une attaque brutale, plus encore en coup critique : dommages Feu.
-20223;703;1214;51,1,1;Dommages Eau à tous ceux qui sont alignés devant le lanceur.
-20224;95;512;51,1,1;Dommages Air, et vole des PA à la cible.
-20225;157;808;11,1,1;Une épée tombe du ciel : dommages Terre autour de l'impact.
-20226;159;809;21,2,1;Dommages Feu. Relancé dans les tours qui suivent, il frappe bien plus fort.
-20227;161;902;31,2,1;Une vague immense : dommages Eau.
-20228;196;1011;10,1,1;Un mal qui dure : dommages Air au début des tours de la cible.
-20229;182;1100;11,1,1;Fait trembler le sol autour du lanceur : dommages Terre.
-20230;137;0;10,7,1;Un repas de héros : augmente toutes les caractéristiques des alliés autour du lanceur.
-20231;167;902;31,2,1;Donne des PM à la cible.
-20232;101;602;10,1,1;Dommages dans un élément tiré au hasard.
-20233;438;1055;51,1,0;Mélange au hasard les places de ceux qui sont dans la zone.
-20250;;-1;0,0,0;Ce que fait le glyphe noyé : dommages Eau.
+# icon : le sort du jeu qui prête son icône, quand ce n'est pas celui de like.
+spell;like;sprite;sprite_infos;icon;description
+20300;;-1;0,0,0;180;Passif : la portée de tous les sorts du Crâ augmente dès le début du combat.
+20301;171;912;51,2,1;;Occasionne des dommages fixes dans chaque élément à tous ceux qui se trouvent sur l'anneau.
+20302;170;901;31,2,1;;Marque une proie : chaque coup qu'elle reçoit fait plus de dommages. Une seule proie à la fois. Donne 1 PA au lanceur.
+20303;172;904;10,1,1;;Le lanceur ne peut plus bouger, mais gagne de la portée et des dommages jusqu'à la fin de son tour.
+20304;169;903;21,2,1;;Occasionne des dommages dans le meilleur élément du lanceur, qui recule d'une case.
+20350;;-1;0,0,0;391;Passif : frapper avec une arme coûte 1 PA de moins.
+20351;143;804;21,2,1;;Augmente les dommages que subit la cible.
+20352;153;803;11,1,1;;Augmente les dommages de toutes les armes. Ne se cumule pas avec une maîtrise.
+20353;147;801;10,1,1;;Le lanceur prend la place d'un allié et renvoie une partie des dommages qu'il subit.
+20354;145;806;21,2,1;;Occasionne des dommages dans le meilleur élément autour du lanceur, une case sur deux.
+20400;;-1;0,0,0;444;Passif : personne ne peut tacler le Sram, qui a 1 PM de plus.
+20401;61;405;21,0,1;;Occasionne des dommages dans le meilleur élément et vole des kamas à la cible.
+20402;67;403;21,2,1;;Augmente les chances de coup critique de la cible.
+20403;73;409;0,1,1;;Pose un piège qui occasionne des dommages en croix et attire ses victimes vers son centre.
+20404;65;407;0,1,1;;Augmente les dommages des pièges que pose la cible.
+20405;73;409;0,1,1;;Occasionne des dommages dans le meilleur élément et attire vers le centre du piège.
+20340;;-1;0,0,0;7;Passif : à la fin de son tour, le Féca blesse tous les ennemis à deux cases ou moins.
+20341;6;110;10,1,1;;Augmente la vitalité de la cible et ses résistances à tous les éléments.
+20342;5;101;10,1,1;;Échange les places du lanceur et d'un allié. Le lanceur encaisse les coups que reçoivent les alliés de la zone.
+20343;3;103;30,1,1;;Occasionne des dommages dans le meilleur élément. Protège (sans cité), soigne (Bonta) ou vole de la vie (Brâkmar).
+20344;1;108;10,1,1;;Occasionne des dommages dans le meilleur élément sur une ligne de front et la repousse d'une case.
+20345;1;108;10,1,1;;Occasionne des dommages dans le meilleur élément aux ennemis autour du Féca.
+20330;;-1;0,0,0;44;Passif : chaque coup donné au contact augmente les dommages jusqu'à la fin du tour.
+20331;43;310;30,1,1;;Occasionne des dommages dans le meilleur élément, au prix d'un peu de vie, sauf en coup critique.
+20332;43;310;30,1,1;436;Le lanceur fonce sur la case visée et blesse ceux qui se trouvent juste derrière.
+20333;49;309;51,1,1;;Occasionne des dommages tout autour du lanceur. Plus personne ne peut bouger, lui compris, pendant un tour.
+20334;50;303;11,1,1;;Retire un PM à la cible, sans esquive possible.
+20360;;-1;0,0,0;27;Passif : au début de son tour, l'Osamodas donne un bonus au hasard à ses alliés.
+20361;23;202;11,1,1;;Occasionne des dommages en croix et réduit les résistances fixes des ennemis pour tout le combat.
+20362;25;1005;11,1,1;;Donne un PM à un allié et le soigne au début de ses prochains tours.
+20363;30;211;51,0,1;;Attire vers la case visée tous ceux qui se trouvent en croix autour d'elle.
+20364;26;213;10,1,1;;Retire tous les envoûtements de la cible.
+20365;27;205;51,1,1;;Donne un bonus au hasard : PA, PM, portée, dommages, soins, coups critiques ou une caractéristique.
+20370;;-1;0,0,0;693;Passif : les coups de poing du Pandawa font six fois plus de dommages.
+20371;699;1213;10,1,1;;Augmente beaucoup les dommages du lanceur, qui perd un PM.
+20372;687;1208;11,1,1;;Téléporte sur la case visée et occasionne des dommages en croix autour d'elle.
+20373;690;1201;11,2,1;704;Lancé sur soi, charge le sort. Lancé devant soi, occasionne des dommages sur toute une ligne.
+20374;687;1208;11,1,1;692;Occasionne des dommages au contact et immobilise l'ennemi pendant un tour.
+20320;;-1;0,0,0;128;Passif : soigner donne des dommages à la cible (Bonta) ou au soigneur (Brâkmar). Sans cité, des résistances.
+20321;135;709;51,1,1;;Fait pousser une fleur qui éclate à la fin du tour : elle blesse les ennemis, soigne les alliés et les renforce.
+20322;132;705;10,1,1;;Annule les prochains dommages que reçoit la cible, une seule fois.
+20323;130;703;11,1,1;;Fait avancer la cible de deux cases vers le lanceur.
+20324;121;702;11,1,1;;Occasionne des dommages à un ennemi dans le meilleur élément, ou soigne un allié.
+20325;139;710;51,1,1;;Blesse les ennemis de la zone, soigne les alliés et augmente leurs dommages.
+20410;;-1;0,0,0;97;Passif : aux tours pairs, le Xélor fait plus de dommages. Aux tours impairs, ses sorts de classe volent 2 PA.
+20411;96;507;11,1,1;;Occasionne des dommages à un ennemi et lui retire des PM, ou donne des PM à un allié.
+20412;88;505;51,1,1;;Téléporte sur la case visée, et ramène au point de départ à la fin du tour.
+20413;98;507;11,1,1;;Occasionne des dommages en croix dans le meilleur élément. Vole des PA ou blesse davantage selon le tour.
+20414;99;515;51,1,1;;Envoie tous ceux de la zone de l'autre côté de son centre.
+20415;88;505;51,1,1;;Augmente les dommages finaux du Xélor.
+20310;;-1;0,0,0;103;Passif : chaque sort lancé fait tirer une carte à l'Ecaflip, jusqu'à quatre en main.
+20311;101;602;10,1,1;;Joue la main et rend 1 PA. Paire : portée, deux paires : coups critiques, brelan : dommages, carré : dommages finaux.
+20312;104;605;10,1,1;;Augmente tous les dommages du lanceur, une fois calculés.
+20313;102;601;31,1,1;;Occasionne des dommages dans le meilleur élément.
+20314;109;611;31,1,1;;Occasionne des dommages dans le meilleur élément à la cible et à ceux qui la touchent.
+20380;;-1;0,0,0;450;Passif : plus le Sacrieur est blessé, plus il souffre, et plus il fait de dommages.
+20381;434;1052;51,1,1;;Occasionne des dommages à la cible et autour d'elle. La Souffrance les augmente.
+20382;436;1053;31,6,1;;Vole de la vie à un ennemi, ou donne à un allié une part de celle du Sacrieur.
+20383;435;1050;51,1,1;;Appelle un démon pour quelques tours. Plus le Sacrieur souffre, plus le démon est puissant.
+20384;447;1054;11,1,1;;Occasionne des dommages et vole des caractéristiques à la cible. La Souffrance augmente le vol.
+20390;;-1;0,0,0;197;Passif : chaque totem du Sadida encore debout augmente ses dommages.
+20391;198;1009;51,1,1;;Pose un totem d'un élément au hasard : il empoisonne les ennemis proches et renforce les alliés.
+20392;196;1011;10,1,1;;Change le Sadida en Meulou : plus de dommages, mais des résistances plus faibles pour longtemps.
+20393;183;1001;11,1,1;;Occasionne de lourds dommages au contact. Il faut être changé en Meulou.
+20394;194;1010;51,1,1;;Bondit sur la case visée et blesse ceux qui l'entourent en croix. Il faut être changé en Meulou.
+20416;;-1;0,0,0;697;Passif : empoisonne à la terre les ennemis proches et donne de la force aux alliés.
+20417;;-1;0,0,0;688;Passif : empoisonne au feu les ennemis proches et donne de l'intelligence aux alliés.
+20418;;-1;0,0,0;691;Passif : empoisonne à l'eau les ennemis proches et donne de la chance aux alliés.
+20419;;-1;0,0,0;694;Passif : empoisonne à l'air les ennemis proches et donne de l'agilité aux alliés.
+20424;198;1009;51,1,1;;Empoisonne à la terre les ennemis proches et donne de la force aux alliés.
+20425;198;1009;51,1,1;;Empoisonne au feu les ennemis proches et donne de l'intelligence aux alliés.
+20426;198;1009;51,1,1;;Empoisonne à l'eau les ennemis proches et donne de la chance aux alliés.
+20427;198;1009;51,1,1;;Empoisonne à l'air les ennemis proches et donne de l'agilité aux alliés.
+20430;;-1;0,0,0;441;Passif : le démon perd un tiers de sa vie à chaque tour.
+20431;433;1051;10,1,1;;Donne un PA de plus au démon jusqu'à la fin du combat.
+20432;435;1050;51,1,1;;Occasionne de très lourds dommages au contact, et le démon en meurt.
+20433;436;1053;31,6,1;;Occasionne des dommages à distance dans le meilleur élément.
+20434;447;1054;11,1,1;;La cible fait plus souvent des échecs critiques.
+20435;447;1054;11,1,1;;Occasionne des dommages dans le meilleur élément.
+20436;447;1054;11,1,1;;Empoisonne la cible pendant trois tours.
+20437;438;1055;51,1,0;;Téléporte le démon près de sa proie.
+20438;434;1052;51,1,1;;Occasionne des dommages à la cible et à ceux qui la touchent.
+20439;434;1052;51,1,1;;Le démon perd un tiers de sa vie.
+20200;51;306;21,1,1;;Jette une pièce de loin : dommages Feu.
+20201;125;704;11,6,1;;Un mot qu'il ne faut pas prononcer : dommages Eau.
+20202;3;103;30,1,1;;Un souffle de la nature : dommages Air.
+20203;687;1208;11,1,1;;Un coup de poing plein de boue : dommages Terre, au contact.
+20204;183;1001;11,1,1;;Des épines portées par le vent : dommages Air.
+20205;83;510;20,1,1;;Une aiguille d'horloge : dommages Terre, et peut retirer 1 PA.
+20206;166;904;10,1,1;;Augmente les dommages, en pour cent, de la cible.
+20207;127;706;11,1,1;;Réduit les dommages que subit la cible.
+20208;100;509;51,1,1;;Dommages Eau autour de l'impact, et retire des PA à la cible.
+20209;690;1201;11,2,1;;Un éclair en ligne droite : dommages Air à tous les ennemis alignés devant le lanceur.
+20210;439;0;10,1,1;;Vole de la vie, dans l'élément Terre, à tous ceux qui sont au contact du lanceur.
+20211;179;910;31,2,1;;Une balle de bouftou enflammée : dommages Feu autour de l'impact.
+20212;126;705;11,1,1;;Donne des PA aux alliés autour du lanceur, qui y laisse un peu de vie.
+20213;172;904;10,1,1;;Augmente la portée des alliés autour du lanceur.
+20214;20;105;11,1,1;;La cible ne subit presque plus de dommages pendant un tour.
+20215;36;212;51,1,1;;Frappe le sol : dommages Terre autour de l'impact.
+20216;702;1202;30,7,1;;Une flasque qui éclate : dommages Feu autour de l'impact.
+20217;194;1010;51,1,1;;Des ronces imprévisibles : dommages Eau.
+20218;145;806;21,2,1;448;Augmente les dommages des alliés autour du lanceur.
+20219;9;111;11,1,1;;Un souffle brûlant : dommages Feu aux ennemis, soins aux alliés, et ceux qui sont près de l'impact reculent.
+20220;10;0;0,1,1;;Pose un glyphe : dommages Eau à ceux qui y commencent leur tour.
+20221;156;811;11,2,1;;Une tempête lancée de loin : dommages Air.
+20222;76;412;51,2,1;;Une attaque brutale, plus encore en coup critique : dommages Feu.
+20223;703;1214;51,1,1;;Dommages Eau à tous ceux qui sont alignés devant le lanceur.
+20224;95;512;51,1,1;;Dommages Air, et vole des PA à la cible.
+20225;157;808;11,1,1;;Une épée tombe du ciel : dommages Terre autour de l'impact.
+20226;159;809;21,2,1;;Dommages Feu. Relancé dans les tours qui suivent, il frappe bien plus fort.
+20227;161;902;31,2,1;18;Une vague immense : dommages Eau.
+20228;196;1011;10,1,1;66;Un mal qui dure : dommages Air au début des tours de la cible.
+20229;182;1100;11,1,1;181;Fait trembler le sol sur une large zone : dommages Terre à tous ceux qui s'y trouvent.
+20230;137;0;10,7,1;129;Un repas de héros : augmente toutes les caractéristiques des alliés autour du lanceur.
+20231;167;902;31,2,1;;Donne des PM à la cible.
+20232;101;602;10,1,1;106;Dommages dans un élément tiré au hasard.
+20233;438;1055;51,1,0;;Mélange au hasard les places de ceux qui sont dans la zone.
+20234;80;407;0,1,1;;Pose un piège : dommages Feu dans une large zone.
+20235;6;110;10,1,1;;Augmente la résistance Terre de la cible.
+20236;1;108;10,1,1;;Augmente la résistance Feu de la cible.
+20237;18;104;10,1,1;;Augmente la résistance Eau de la cible.
+20238;14;109;10,1,1;;Augmente la résistance Air de la cible.
+20239;146;814;41,0,1;153;Le lanceur sacrifie un peu de sa vie pour frapper plus fort.
+20240;128;707;11,1,1;;Un cri qui fait reculer la cible.
+20241;192;1001;11,1,1;;Soigne la cible, mais lui retire presque tous ses PM.
+20242;155;801;10,1,1;;Augmente la vitalité du lanceur.
+20243;393;4800;10,1,1;;Augmente les dommages des marteaux du lanceur.
+20244;391;4800;10,1,1;;Augmente les dommages des épées du lanceur.
+20245;105;807;51,1,1;;Un petit bond sur une case voisine.
+20246;74;1100;10,1,1;;Téléporte le lanceur. Un coup critique augmente aussi ses dommages.
+20247;49;309;51,1,1;;Dommages Air. Un coup critique retire les effets qui agissent sur la cible.
+20248;65;407;0,1,1;;Pose un piège : dommages Eau et perte de PM pour ceux qui sont dans la zone.
+20249;131;702;11,1,1;;Dommages Eau en ligne, et attire les cibles vers le lanceur.
+20253;50;303;11,1,1;;Retire des PM à la cible.
+20254;7;802;11,1,1;;Augmente toutes les résistances de la cible, en pour cent.
+20255;413;0;10,2,1;;Prépare une pierre d'âme à retenir les monstres vaincus.
+20256;179;910;31,2,1;184;Dommages Feu autour de l'impact. La cible visée prend feu : chaque soin qu'elle reçoit la brûle.
+20257;58;313;51,2,1;;Un grand coup de pelle : dommages Terre.
+20250;;-1;0,0,0;10;Ce que fait le glyphe noyé : dommages Eau.
+20251;;-1;0,0,0;80;Ce que fait le mur de feu : dommages Feu.
+20252;;-1;0,0,0;65;Ce que fait le mur Scus : dommages Eau, et retire des PM.

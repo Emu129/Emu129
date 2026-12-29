@@ -5,12 +5,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.plugin.api.PluginContext;
+import fr.emu129.temporis.common.SeasonProgress;
 import fr.emu129.temporis.common.SeasonTable;
 
 /**
@@ -19,15 +21,23 @@ import fr.emu129.temporis.common.SeasonTable;
  */
 final class SpellScrolls {
 
-    /** Le parchemin d'un sort porte le numéro du sort plus celui-ci : 20600 à 20633. */
+    /** Le parchemin d'un sort porte le numéro du sort plus celui-ci : 20600 à 20657. */
     static final int SCROLL_OFFSET = 400;
     /** Le type « Parchemin de sort » du jeu. */
     private static final int SCROLL_TYPE = 75;
     /** Le dessin de chaque rareté : quatre parchemins du client que le jeu n'utilise pas. */
     private static final Map<String, Integer> DRAWINGS = Map.of("common", 26, "rare", 27, "epic", 28,
             "legendary", 29);
+    private static final Map<String, Integer> CATEGORIES = Map.of("common", 11, "rare", 12, "epic", 13,
+            "legendary", 14);
+    private static final Map<String, Integer> TYPES = Map.of("water", 1, "air", 2, "fire", 3, "earth", 4, "neutral", 5,
+            "multi", 6, "boost", 7);
+    private static final int FROM_MONSTERS = 1;
+    private static final int FROM_ELSEWHERE = 3;
     private static final String LEGENDARY = "legendary";
     private static final String PAGE = "page";
+    /** Les pages le donnent aussi, mais la collection avoue ne pas savoir d'où il vient. */
+    private static final String UNKNOWN = "unknown";
 
     private final SpellSheets sheets = new SpellSheets();
     private final List<Scroll> scrolls;
@@ -40,7 +50,8 @@ final class SpellScrolls {
                 sheets.spell(row, Collections.nCopies(
                         row.get("rarity").equals(LEGENDARY) ? highestLegendaryRank : highestRank,
                         Integer.parseInt(row.get("level")))),
-                Integer.parseInt(row.get("level")), row.get("rarity"), row.get("origin"))).toList();
+                Integer.parseInt(row.get("level")), row.get("rarity"), row.get("element"), row.get("origin")))
+                .toList();
     }
 
     static SpellScrolls read() {
@@ -63,9 +74,15 @@ final class SpellScrolls {
         return scrolls.stream().map(Scroll::spell).toList();
     }
 
+    /** La collection du joueur. */
+    SeasonProgress.Gauge progress(Spellbook spellbook) {
+        return new SeasonProgress.Gauge("TR2_PROGRESS_SPELLS",
+                (int) spells().stream().filter(spell -> spellbook.find(spell.id()).isPresent()).count(), scrolls.size());
+    }
+
     /** Les parchemins de cette rareté qui viennent des pages ; ceux des événements n'y sont pas. */
     List<Integer> hiddenInPages(String rarity) {
-        return scrolls.stream().filter(scroll -> scroll.rarity().equals(rarity) && scroll.origin().equals(PAGE))
+        return scrolls.stream().filter(scroll -> scroll.rarity().equals(rarity) && scroll.fromPages())
                 .map(Scroll::itemId).toList();
     }
 
@@ -83,13 +100,24 @@ final class SpellScrolls {
     /** Les textes des sorts ou des parchemins, au format de ceux du jeu ; vide pour un autre fichier. */
     String texts(String file) {
         return switch (file) {
-            case "spells" -> scrolls.stream().map(scroll -> sheets.text(scroll.spell())).collect(Collectors.joining());
+            case "spells" -> scrolls.stream().map(scroll -> sheets.text(scroll.spell(), scroll.traits()))
+                    .collect(Collectors.joining());
             case "items" -> scrolls.stream().map(Scroll::text).collect(Collectors.joining());
             default -> "";
         };
     }
 
-    private record Scroll(Spell spell, int level, String rarity, String origin) {
+    private record Scroll(Spell spell, int level, String rarity, String element, String origin) {
+
+        /** Sa rareté, son élément et son origine, avec les numéros de la fenêtre de collection du client. */
+        private Map<String, Object> traits() {
+            return Map.of("c", CATEGORIES.get(rarity), "t", TYPES.get(element), "o",
+                    origin.equals(PAGE) ? FROM_MONSTERS : FROM_ELSEWHERE);
+        }
+
+        private boolean fromPages() {
+            return origin.equals(PAGE) || origin.equals(UNKNOWN);
+        }
 
         private int itemId() {
             return spell.id() + SCROLL_OFFSET;

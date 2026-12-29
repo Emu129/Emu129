@@ -20,11 +20,19 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.PetDiet;
+import fr.emu129.domain.item.StatEffect;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.monster.DropCondition;
+import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterLoot;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
@@ -36,8 +44,11 @@ import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.plugin.api.PluginMonsters;
+import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
+import fr.emu129.temporis.common.SeasonProgress;
 
 /** La tour se tient : tout ce qu'elle cite existe, et le client sait le nommer. */
 class ChallengeTowerTest {
@@ -47,6 +58,8 @@ class ChallengeTowerTest {
 
     private final RecordedWorld world = new RecordedWorld();
     private static final Set<Integer> GAME_DOFUS = Set.of(737, 694, Parchouette.ITEM);
+    /** Ceux dont la saison change les effets, et dont le jeu garde le nom. */
+    private static final Set<Integer> REDEFINED = Set.of(Parchouette.ITEM, 7043, 7112, 8574);
     private static final int LAST_FLOOR = 42;
     private static final int RECYCLER = 20507;
     private static final int PARCHOTON = 20504;
@@ -75,6 +88,41 @@ class ChallengeTowerTest {
                 .forEach(gift -> assertThat(world.items).containsKey(gift.templateId()));
         assertThat(world.quests.values()).allSatisfy(quest -> assertThat(rewardsOf(quest)).isNotEmpty()
                 .allSatisfy(item -> assertThat(world.items).containsKey(item.templateId())));
+    }
+
+    @Test
+    void aFloorIsKnownByItsKeyThenFinishedByItsQuest() {
+        PluginPlayers players = new PluginPlayers() {
+            @Override
+            public Set<Integer> startedQuests(CharacterId character) {
+                return Set.of(ChallengeTower.INTRODUCTION, 20531, 20532, 20533);
+            }
+
+            @Override
+            public Set<Integer> finishedQuests(CharacterId character) {
+                return Set.of(ChallengeTower.INTRODUCTION, 20531, 20533);
+            }
+
+            @Override
+            public int carried(CharacterId character, int itemTemplateId) {
+                return itemTemplateId == 20534 ? 1 : 0;
+            }
+        };
+
+        TowerProgress progress = tower.progress(players, new CharacterId(1));
+
+        assertThat(progress.encode()).isEqualTo("2121" + "0".repeat(LAST_FLOOR - 4));
+        assertThat(progress.gauges()).containsExactly(new SeasonProgress.Gauge("TR2_PROGRESS_KEYS", 4, LAST_FLOOR),
+                new SeasonProgress.Gauge("TR2_PROGRESS_FIGHTS", 1, 29),
+                new SeasonProgress.Gauge("TR2_PROGRESS_FLOORS", 2, LAST_FLOOR));
+    }
+
+    @Test
+    void theSeasonWindowKnowsEveryFloor() {
+        assertThat(tower.texts("lang").lines()).hasSize(LAST_FLOOR).allSatisfy(line ->
+                assertThat(line).matches("TR2_FLOOR_\\d+ = \"[^|\"]+\\|\\d+\\|\\d+\\|[^|\"]+\";"))
+                .contains("TR2_FLOOR_2 = \"Sons of Lycanthropy|159|1107|Celle de l'étage 2 a suivi des marins assoiffés "
+                        + "jusqu'à la taverne de Sufokia.\";");
     }
 
     @Test
@@ -192,13 +240,36 @@ class ChallengeTowerTest {
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(8).allSatisfy((boss, grades) -> {
+        assertThat(TowerBosses.read()).hasSize(25).allSatisfy((boss, grades) -> {
             assertThat(grades).singleElement().satisfies(grade -> assertThat(grade.spells()).isNotEmpty());
             assertThat(actions(AnswerAction.StartFight.class).flatMap(fight -> fight.monsters().stream()))
                     .anyMatch(champion -> champion.monsterId() == boss.id() && champion.grade() == 1);
         });
         assertThat(TowerBosses.texts()).contains("n: \"Bouftoutou\"").contains("n: \"Bull Angry\"")
                 .contains("n: \"Intimimicro\"").contains("n: \"Intimimicrok\"");
+    }
+
+    @Test
+    void theOfficialMonstersKeepTheirResistancesAndColors() {
+        Map<String, Resistances> resistances = new HashMap<>();
+        TowerBosses.read().forEach((boss, grades) -> resistances.put(boss.name(), grades.getFirst().resistances()));
+
+        assertThat(resistances).containsEntry("Parchomancien Ignis", new Resistances(20, 20, 90, -10, 20, 245, 225))
+                .containsEntry("Jiva la Sage", new Resistances(23, 23, 23, 33, 23, 150, 150))
+                .containsEntry("Bouftoutou", Resistances.NONE);
+        assertThat(TowerBosses.read().keySet()).filteredOn(boss -> boss.name().startsWith("Parchomancien"))
+                .extracting(MonsterTemplate::colors).hasSize(4).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void eachSeasonHasTheThreeGuardiansOfItsMonths() {
+        Map<Integer, Integer> levels = new HashMap<>();
+        TowerBosses.read().keySet().forEach(boss -> levels.put(boss.id(), boss.levels().getFirst()));
+
+        Map.of(24, 130, 29, 150, 33, 170, 38, 180).forEach((floor, level) -> assertThat(
+                actions(AnswerAction.StartFight.class).map(fight -> fight.monsters().stream()
+                        .map(champion -> levels.getOrDefault(champion.monsterId(), 0)).toList()))
+                .as("floor " + floor).contains(List.of(level, level, level)));
     }
 
     @Test
@@ -223,7 +294,7 @@ class ChallengeTowerTest {
     void everyScrollIsWorthParchotonsByItsRarity() {
         List<NpcBarter> barters = world.barters.get(RECYCLER);
 
-        assertThat(barters).hasSize(34).contains(new NpcBarter(PARCHOTON, 1, Map.of(20600, 1)))
+        assertThat(barters).hasSize(55).contains(new NpcBarter(PARCHOTON, 1, Map.of(20600, 1)))
                 .allSatisfy(barter -> assertThat(barter.itemTemplateId()).isEqualTo(PARCHOTON));
         assertThat(barters).filteredOn(barter -> barter.quantity() == 30).hasSize(5);
         assertThat(barters).extracting(NpcBarter::cost).doesNotHaveDuplicates();
@@ -235,7 +306,7 @@ class ChallengeTowerTest {
         tower.install(cheap, new PluginSettings(Map.of("recycle-common", "0", "recycle-legendary", "50",
                 "price-emerald", "12")));
 
-        assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(34)
+        assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(55)
                 .noneMatch(barter -> barter.quantity() == 1).anyMatch(barter -> barter.quantity() == 50);
         assertThat(cheap.questions.values()).filteredOn(question -> question.values().contains("12")).singleElement()
                 .satisfies(question -> assertThat(cheap.answers.get(question.answers().getFirst()).actions())
@@ -246,11 +317,43 @@ class ChallengeTowerTest {
     void theDofusWaitForTheirFloor() {
         NpcQuestion greeting = world.questions.get(MERCHANT_GREETING);
 
-        assertThat(greeting.answers()).hasSize(7);
+        assertThat(greeting.answers()).hasSize(8);
         assertThat(greeting.conditions().values()).contains(ItemConditions.parse("Qf=20550"),
                 ItemConditions.parse("Qf=20560"));
         assertThat(world.questions.values()).flatExtracting(NpcQuestion::values)
-                .containsExactlyInAnyOrder("5", "15", "40", "20", "300", "400", "15", "15", "15", "15", "15", "40");
+                .containsExactlyInAnyOrder("5", "15", "40", "20", "300", "400", "500", "15", "15", "15", "15", "15", "40");
+    }
+
+    @Test
+    void eachBossKeepsItsDofus() {
+        Map<Integer, List<MonsterLoot.Drop>> drops = new HashMap<>();
+        TowerBosses.drop(new PluginMonsters() {
+            @Override
+            public void add(MonsterTemplate monster, List<MonsterGradeStats> grades) {
+                throw new AssertionError("unexpected " + monster);
+            }
+
+            @Override
+            public void addDrop(int monsterId, MonsterLoot.Drop drop) {
+                drops.computeIfAbsent(monsterId, id -> new ArrayList<>()).add(drop);
+            }
+
+            @Override
+            public void addDropToAll(MonsterLoot.Drop drop) {
+                throw new AssertionError("unexpected " + drop);
+            }
+        }, new PluginSettings(Map.of("tower-dofus-drop", "40")));
+
+        assertThat(drops.get(20451)).extracting(MonsterLoot.Drop::itemTemplateId).containsExactly(20508, 20510);
+        assertThat(drops.values()).flatExtracting(found -> found).hasSize(8).allSatisfy(drop -> {
+            assertThat(drop.percent()).isEqualTo(40);
+            assertThat(drop.condition()).isEqualTo(new DropCondition.FirstCopy());
+            ItemTemplate dofus = world.items.get(drop.itemTemplateId());
+            assertThat(dofus.superType()).isEqualTo(ItemSuperType.DOFUS);
+            assertThat(dofus.effects()).isNotEmpty().allSatisfy(effect ->
+                    assertThat(StatEffect.fromEffectId(effect.effectId())).isPresent());
+        });
+        assertThat(world.items.get(7043).effects()).hasSize(10).contains(new ItemEffect(214, 1, 10, ""));
     }
 
     @Test
@@ -287,7 +390,7 @@ class ChallengeTowerTest {
         assertNamed("quests", "Q.o", Set.copyOf(world.quests.values().stream()
                 .flatMap(quest -> quest.firstStep().objectives().stream()).map(objective -> objective.id()).toList()));
         assertNamed("items", "I.u", Set.copyOf(world.items.keySet().stream()
-                .filter(item -> item != Parchouette.ITEM).toList()));
+                .filter(item -> !REDEFINED.contains(item)).toList()));
         assertThat(tower.texts("spells")).isEmpty();
     }
 

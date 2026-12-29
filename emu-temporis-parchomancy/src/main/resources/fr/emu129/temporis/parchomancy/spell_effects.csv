@@ -1,7 +1,8 @@
 # Ce que font les sorts. Une valeur par rang, « 7/13/20 », ou une seule pour tous. Voir class_spells.csv pour les sources.
 # effect : numéro d'effet du client, ou l'un des nôtres (3000 et plus, voir EffectKind et lang/effects_fr.txt).
 # max : pour un jet, sa plus grande valeur. critical_min et critical_max : les valeurs d'un coup critique ; vides, il ne
-# change que les dommages, d'un cinquième ; « - » : l'effet n'a pas lieu. param3 : le troisième paramètre du client.
+# change que les dommages, d'un cinquième ; « - » : l'effet n'a pas lieu. « - » dans min : il n'a lieu que sur un
+# coup critique. param3 : le troisième paramètre du client.
 # duration : en tours, -1 jusqu'à la fin du combat.
 # chance : en %, vide pour toujours ; dans un sort, un seul des effets qui ont une chance part.
 # area : forme et taille, une par rang ou une pour tous, vide pour la case visée ; D est un damier.
@@ -205,18 +206,17 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20201;96;8/10/13;13/15/18;;;;0;;;anyone
 20202;98;5/7/9;9/11/13;11/13/15;;;0;;;anyone
 20203;97;9/10/16;14/15/21;11/12/19;16/17/24;;0;;;anyone
-20204;98;8/10/12;13/16/19;;;;0;;;anyone
+20204;98;9/10/12;13/16/19;16/20/23;;;0;;;anyone
 20205;97;7/8/12;11/12/22;12/13/25;;;0;;;anyone
 20205;666;0;;;;;0;90;;anyone
 20205;120;1;;;;;0;10;;anyone
 20206;138;140/150/250;;160/170/290;;;2;;;anyone
 20207;105;20/23/30;;26/30/38;;;2;;;anyone
-20208;96;2/3/6;9/10/13;5/6/11;12/13/18;;0;;;anyone
+20208;96;2/3/6;9/10/13;5/6/11;12/13/18;;0;;X1;anyone
 20208;101;1/1/2;1/2/2;;;;1;;;anyone
 20208;666;0;;;;;0;90;;anyone
 20208;120;1;;;;;0;10;;anyone
-20209;98;11/11/13;18/20/22;13/13/15;20/22/24;;0;;;anyone
-20209;5;1;;;;;0;;;anyone
+20209;98;9/11/13;14/18/22;11/13/15;18/22/26;;0;;L2/L2/L3;enemies
 20210;92;14/16/22;18/20/26;16/18/27;20/22/31;;0;;X1;others
 20211;99;8/12/16;12/16/20;;;;0;;C2/C2/C3;anyone
 20212;111;1/1/2;2;2;2/2/3;;4/5/5;;X3/X4/X5;anyone
@@ -227,7 +227,9 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20216;99;9/11/16;23/25/30;16/21/26;30/35/40;;0;;C2;anyone
 20217;96;6;45/50/65;51/56/65;;;0;;;anyone
 20218;112;15/23/31;19/27/35;;;;4;;C2;allies
-20219;99;5/7/11;16/18/22;18/20/25;;;0;;;anyone
+20219;99;7/9/11;14/18/22;9/11/13;18/22/26;;0;;C1/C2/C3;enemies
+20219;108;7/9/11;12/16/20;9/11/13;16/20/24;;0;;C1/C2/C3;allies
+20219;5;1/2/3;;;;;0;;C1;enemies
 20220;401;20250;1/2/3;;;4;2;;C2/C3/C3;anyone
 20221;98;31/36/36;35/40/40;36/41/41;40/45/45;;0;;;anyone
 20222;99;36/41/41;55/60/60;101/131/131;120/150/150;;0;;;anyone
@@ -241,7 +243,8 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20226;293;20226;;;;250;4;;;anyone
 20227;96;32;50;;;;0;;;anyone
 20228;98;8;11;;;;3;;;anyone
-20229;97;22;42;;;;0;;C3;others
+20229;97;30;50;37;62;;0;;C4;anyone
+20229;127;-;;1;2;;1;;C4;anyone
 20230;118;100;;;;;4;;C3;allies
 20230;119;100;;;;;4;;C3;allies
 20230;123;100;;;;;4;;C3;allies
@@ -252,4 +255,40 @@ spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targe
 20232;98;12/18/25;20/28/38;;;;0;25;;anyone
 20232;99;12/18/25;20/28/38;;;;0;25;;anyone
 20233;3029;1;;;;;0;;C2/C3/C4;anyone
+20234;400;20251;1/2/3;;;2;0;;C2;anyone
+20235;210;10/20/30;;15/25/35;;;2;;;anyone
+20236;213;10/20/30;;;;;2;;;anyone
+20237;211;10/20/30;;15/25/35;;;2;;;anyone
+20238;212;10/20/30;;15/25/35;;;2;;;anyone
+20239;138;30/45/60;;;;;3;;;caster
+20239;3011;10;;;;;0;;;caster
+20240;5;1;;;;;0;;;anyone
+20241;169;4;;4/4/5;;;2;;;anyone
+20241;108;57/59/63;61/63/67;62/64/68;;;0;;;anyone
+20242;125;121/151/251;150/180/300;175/200/350;;;20;;;caster
+20243;165;7;25/30/35;7;30/35/40;;4;;;caster
+20244;165;6;25/30/35;6;30/35/40;;4;;;caster
+20245;4;1;;;;;0;;;anyone
+20246;4;4/5/6;;;;;0;;;anyone
+20246;138;-;;50/75/100;;;1;;;caster
+20247;132;-;;0;;;0;;;anyone
+20247;98;9/10/16;13/14/20;9/10/20;13/14/20;;0;;;anyone
+20248;400;20252;1/2/3;;;3;0;;C2;anyone
+20249;96;13/16/21;20/30/42;19/24/29;26/38/50;;0;;L3/L4/L5;enemies
+20249;6;1/2/3;;3;;;0;;L3/L4/L5;anyone
+20253;127;1/2/3;2/2/3;2/3/4;3/3/4;;1;;;anyone
+20254;212;30/38/45;;35/45/55;;;4;;;anyone
+20254;211;30/38/45;;35/45/55;;;4;;;anyone
+20254;213;30/38/45;;35/45/55;;;4;;;anyone
+20254;210;30/38/45;;35/45/55;;;4;;;anyone
+20254;214;30/38/45;;35/45/55;;;4;;;anyone
+20255;950;0;;;;2;3/4/5;;;caster
+20255;750;10/15/25;;;;;3/4/5;;;caster
+20256;99;9/11/13;12/15/18;11/13/15;15/18/21;;0;;C1;anyone
+20256;3030;5/6/7;;-;;;1;;;anyone
+20256;3030;-;;5/6/7;;;2;;;anyone
+20257;97;35/37/45;40/42/50;42/44/53;47/49/58;;0;;;anyone
 20250;96;25/27/27;33/35/35;33/36/36;41/44/44;;0;;;anyone
+20251;99;11/13/16;16/20/25;;;;0;;C3;anyone
+20252;96;13/15/23;16/18/26;;;;0;;C2;anyone
+20252;127;1/1/2;1/2/2;;;;1;;C2;anyone

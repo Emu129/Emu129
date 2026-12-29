@@ -28,6 +28,7 @@ import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
+import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
 import fr.emu129.plugin.api.PluginStorage;
@@ -68,6 +69,22 @@ class SeasonChannelTest {
 
         channel.send(PLAYER.id(), "sqr1|4");
         assertThat(server.sent).containsExactly("7 YT2|sqr1|4");
+    }
+
+    @Test
+    void theProgressIsShownWhenEnteringTheGameAndOnRequest() {
+        List<SeasonProgress.Gauge> gauges = new ArrayList<>(List.of(new SeasonProgress.Gauge("FLOORS", 3, 42)));
+        SeasonProgress progress = SeasonProgress.open(SeasonChannel.open(server, 2, Map.of()), server, "SEASON",
+                player -> gauges);
+        server.publish(new PlayerEnteredGame(PLAYER));
+        assertThat(server.sent).contains("7 YT2|spgSEASON~FLOORS;3;42");
+
+        server.sent.clear();
+        gauges.add(new SeasonProgress.Gauge("TOKENS", 5, 0));
+        assertThat(progress.received(PLAYER.id(), "sql1")).isFalse();
+        assertThat(server.sent).isEmpty();
+        assertThat(progress.received(PLAYER.id(), "spg")).isTrue();
+        assertThat(server.sent).containsExactly("7 YT2|spgSEASON~FLOORS;3;42~TOKENS;5;0");
     }
 
     /** Le serveur vu d'un plugin : retient ce qu'il envoie et ce qu'il écoute. */
@@ -128,6 +145,11 @@ class SeasonChannelTest {
         @Override
         public PluginWorld world() {
             throw new AssertionError("The channel has no world");
+        }
+
+        @Override
+        public PluginPlayers players() {
+            throw new AssertionError("Nobody asks about the players");
         }
 
         @Override

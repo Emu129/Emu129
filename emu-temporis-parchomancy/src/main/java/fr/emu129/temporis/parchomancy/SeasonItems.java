@@ -22,7 +22,10 @@ import fr.emu129.temporis.common.SeasonTable;
 /** Les objets de la saison déjà en jeu : ceux qui ont un dessin dans item_looks.csv, et les clés des étages ouverts. */
 final class SeasonItems {
 
+    /** Ce que rapporte chaque étage fini. */
+    static final int TEMPOTON = 20505;
     private static final int KEY_TYPE = 84;
+    private static final int DOFUS_TYPE = 23;
     private static final int KEY_GFX = 226;
     private static final int RALLY_DISTANCE = 50;
     /** En secondes. */
@@ -50,7 +53,11 @@ final class SeasonItems {
     }
 
     private static List<ItemEffect> effects(String written) {
-        return pairs(written).map(pair -> ItemEffect.fixed(Integer.parseInt(pair[0]), Integer.parseInt(pair[1]))).toList();
+        return pairs(written).map(pair -> {
+            String[] range = pair[1].split("-");
+            return new ItemEffect(Integer.parseInt(pair[0]), Integer.parseInt(range[0]),
+                    Integer.parseInt(range[range.length - 1]), "");
+        }).toList();
     }
 
     private static List<UseAction> uses(String kind) {
@@ -74,13 +81,14 @@ final class SeasonItems {
 
     void install(PluginWorld world) {
         looks.forEach(look -> world.addItem(new ItemTemplate(look.id(), look.name(), look.type(),
-                look.usable() ? ItemSuperType.CONSUMABLE : ItemSuperType.RESOURCE, 1, 1, 0, look.effects()),
+                look.superType(), 1, 1, 0, look.effects()),
                 look.uses()));
     }
 
     /** Leurs textes, au format de ceux du jeu. */
     String texts() {
-        return looks.stream().map(look -> ("I.u[%d] = {n: \"%s\", t: %d, d: \"%s\", ep: 0, g: %d, l: 1, wd: true, "
+        return looks.stream().filter(look -> !look.description().isEmpty())
+                .map(look -> ("I.u[%d] = {n: \"%s\", t: %d, d: \"%s\", ep: 0, g: %d, l: 1, wd: true, "
                 + "fm: true, w: 1%s, p: 0};%n")
                 .formatted(look.id(), look.name(), look.type(), look.description(), look.gfx(),
                         look.usable() ? ", u: true" : "")).collect(Collectors.joining());
@@ -91,7 +99,11 @@ final class SeasonItems {
 
         /** Une friandise n'a que des effets : le jeu sait déjà la manger. */
         private boolean usable() {
-            return !uses.isEmpty() || !effects.isEmpty();
+            return type != DOFUS_TYPE && (!uses.isEmpty() || !effects.isEmpty());
+        }
+
+        private ItemSuperType superType() {
+            return type == DOFUS_TYPE ? ItemSuperType.DOFUS : usable() ? ItemSuperType.CONSUMABLE : ItemSuperType.RESOURCE;
         }
     }
 

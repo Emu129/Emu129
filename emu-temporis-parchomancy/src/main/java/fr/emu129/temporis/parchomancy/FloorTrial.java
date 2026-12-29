@@ -38,6 +38,11 @@ sealed interface FloorTrial {
     /** Les textes des dialogues que l'épreuve ajoute, au format de ceux du jeu. */
     String dialogTexts(int floor);
 
+    /** Le monstre qui représente l'épreuve, si elle en a un. */
+    default OptionalInt champion() {
+        return OptionalInt.empty();
+    }
+
     /** Les textes de ses objectifs, au format de ceux du jeu. */
     default String objectiveTexts(int firstObjective) {
         return "Q.o[%d] = {p: [\"%s\"], t: %d};%n".formatted(firstObjective, task(), ObjectiveType.FREE_TEXT.code());
@@ -82,6 +87,11 @@ sealed interface FloorTrial {
 
     /** Vaincre tous ces monstres dans un même combat. */
     record Fight(List<SummonedMonster> monsters) implements FloorTrial {
+
+        @Override
+        public OptionalInt champion() {
+            return OptionalInt.of(monsters.getFirst().monsterId());
+        }
 
         @Override
         public List<QuestObjective> objectives(int firstObjective) {
@@ -163,6 +173,11 @@ sealed interface FloorTrial {
      * @param fight le combat qui attend après la dernière ; vide si répondre suffit
      */
     record Riddles(List<Riddle> riddles, Optional<Fight> fight) implements FloorTrial {
+
+        @Override
+        public OptionalInt champion() {
+            return fight.map(Fight::champion).orElseGet(OptionalInt::empty);
+        }
 
         /** Cent numéros par étage, dix par question : la question, puis ses réponses. */
         private static final int FIRST = 207000;

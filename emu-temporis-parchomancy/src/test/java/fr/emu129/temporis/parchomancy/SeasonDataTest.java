@@ -51,6 +51,8 @@ class SeasonDataTest {
                 .containsExactlyInAnyOrderElementsOf(ready);
         assertThat(ready).containsAll(Stream.of("class_spells.csv", "learnable_spells.csv")
                 .flatMap(file -> read(file).stream()).map(row -> row.get("id")).toList());
+        assertThat(read("spell_looks.csv")).as("each one has an icon")
+                .allMatch(row -> !row.get("like").isEmpty() || !row.get("icon").isEmpty());
     }
 
     @Test

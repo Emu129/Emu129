@@ -1,5 +1,6 @@
 package fr.emu129.temporis.parchomancy;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -46,7 +47,19 @@ final class SpellSheets {
 
     /** Le texte de ce sort, au format de ceux du jeu. */
     String text(Spell spell) {
-        return SpellText.of(spell, looks.get(spell.id()).get("description"));
+        return text(spell, Map.of());
+    }
+
+    /**
+     * « i » : le sort du jeu dont notre client prend l'icône.
+     *
+     * @param traits où la fenêtre de collection du client range ce sort
+     */
+    String text(Spell spell, Map<String, Object> traits) {
+        Map<String, String> look = looks.get(spell.id());
+        Map<String, Object> all = new HashMap<>(traits);
+        all.put("i", look.get(look.get("icon").isEmpty() ? "like" : "icon"));
+        return SpellText.of(spell, look.get("description"), all);
     }
 
     private static boolean passive(Map<String, String> row) {

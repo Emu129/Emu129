@@ -14,12 +14,12 @@ import fr.emu129.application.service.chat.ChatCommandService.ChatCommand;
 import fr.emu129.domain.chat.ChatText;
 
 /**
- * « !mp » : un maître du jeu écrit en rouge à un joueur. À la différence de /w, le message parvient aussi à un joueur
- * absent ou invisible.
+ * « /wa » : un maître du jeu écrit en rouge à un joueur. Le client l'envoie au serveur sous la forme « !mp ». À la
+ * différence de /w, le message parvient aussi à un joueur absent ou invisible.
  */
 public final class ModeratorMessages {
 
-    private static final String USAGE = "!mp <personnage> <message>";
+    private static final String USAGE = "/wa <personnage> <message>";
     /** Le tchat affiche du HTML : sans cela, les chevrons disparaîtraient. */
     private static final String ESCAPED_USAGE = USAGE.replace("<", "&lt;").replace(">", "&gt;");
 

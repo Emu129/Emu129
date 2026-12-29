@@ -111,10 +111,10 @@ class AdminJourneyTest extends EndToEndTest {
 
     @Test
     void aKickedPlayerComesBackButNotABannedOne() throws Exception {
-        try (TestPlayer master = newPlayer("Gardien", IOP)) {
+        try (TestPlayer master = newPlayer("Surveillant", IOP)) {
             FakeClient player = newPlayer("Turbulent", IOP).client();
             master.command("KICK Turbulent Insultes");
-            assertThat(readUntilPrefix(player, "M0")).isEqualTo("M018|Gardien;\nInsultes");
+            assertThat(readUntilPrefix(player, "M0")).isEqualTo("M018|Surveillant;\nInsultes");
             assertThat(player.isClosedByServer()).isTrue();
 
             FakeClient back = joinGameServer("turbulent");
@@ -131,7 +131,7 @@ class AdminJourneyTest extends EndToEndTest {
 
     @Test
     void aPrisonerIsStillThereAfterReconnecting() throws Exception {
-        try (TestPlayer master = newPlayer("Geolier", IOP)) {
+        try (TestPlayer master = newPlayer("Cerbere", IOP)) {
             FakeClient player;
             String id;
             TestPlayer prisoner = newPlayer("Captif", IOP);

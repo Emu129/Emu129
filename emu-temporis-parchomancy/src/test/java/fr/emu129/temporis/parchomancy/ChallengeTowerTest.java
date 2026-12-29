@@ -2,6 +2,7 @@ package fr.emu129.temporis.parchomancy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -44,6 +45,7 @@ import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestObjective;
@@ -72,7 +74,7 @@ class ChallengeTowerTest {
     private static final int LAST_FLOOR = 42;
     private static final int RECYCLER = 20507;
     private static final int PARCHOTON = 20504;
-    private static final int MERCHANT_GREETING = 205081;
+    private static final int MERCHANT = 20508;
 
     private static final List<String> NEWS = new ArrayList<>();
     private static final PluginPlayers NOBODY = player(Set.of(), 0);
@@ -438,22 +440,19 @@ class ChallengeTowerTest {
 
         assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(55)
                 .noneMatch(barter -> barter.quantity() == 1).anyMatch(barter -> barter.quantity() == 50);
-        assertThat(cheap.questions.values()).extracting(Supplier::get)
-                .filteredOn(question -> question.values().contains("12")).singleElement()
-                .satisfies(question -> assertThat(cheap.answers.get(question.answers().getFirst()).actions())
-                        .contains(new AnswerAction.GiveItem(737, 1)));
+        assertThat(cheap.tokenSales.get(MERCHANT)).contains(new NpcTokenSale(20521, PARCHOTON, 12));
     }
 
+    /** Ce que les vidéos montrent aux étals de Cléo Melette et d'Olli Van Deurh. */
     @Test
-    void theDofusWaitForTheirFloor() {
-        NpcQuestion greeting = world.questions.get(MERCHANT_GREETING).get();
-
-        assertThat(greeting.answers()).hasSize(7);
-        assertThat(greeting.conditions().values()).contains(ItemConditions.parse("Qf=20550"),
-                ItemConditions.parse("Qf=20560"));
-        assertThat(world.questions.values()).extracting(Supplier::get).filteredOn(question -> question.id() / 100 != 2054
-                        && question.id() / 100 != 2067).flatExtracting(NpcQuestion::values)
-                .containsExactlyInAnyOrder("5", "15", "40", "300", "400", "500", "15", "15", "15", "15", "15", "40");
+    void theMerchantsSellForParchotons() {
+        assertThat(world.tokenSales.get(MERCHANT)).extracting(NpcTokenSale::itemTemplateId, NpcTokenSale::price)
+                .containsExactly(tuple(20521, 300), tuple(20522, 400), tuple(20523, 400), tuple(20524, 800))
+                .allSatisfy(sale -> assertThat(world.items.get((Integer) sale.toList().getFirst()).effects())
+                        .as("bound").contains(new ItemEffect(3040, 0, 0, "")));
+        assertThat(world.tokenSales.get(20510)).extracting(NpcTokenSale::price).hasSize(12).containsOnly(4, 8);
+        assertThat(world.tokenSales.keySet()).allSatisfy(npc -> assertThat(tower.texts("npc"))
+                .containsPattern("N\\.d\\[" + npc + "] = \\{n: \"[^\"]+\", a: \\[1, 3]}"));
     }
 
     @Test
@@ -482,7 +481,7 @@ class ChallengeTowerTest {
         }, new PluginSettings(Map.of("tower-dofus-drop", "40")));
 
         assertThat(drops.get(20451)).extracting(MonsterLoot.Drop::itemTemplateId).containsExactly(20508, 20510);
-        assertThat(drops.values()).flatExtracting(found -> found).hasSize(8).allSatisfy(drop -> {
+        assertThat(drops.values()).flatExtracting(found -> found).hasSize(9).allSatisfy(drop -> {
             assertThat(drop.percent()).isEqualTo(40);
             assertThat(drop.condition()).isEqualTo(new DropCondition.FirstCopy());
             ItemTemplate dofus = world.items.get(drop.itemTemplateId());
@@ -501,8 +500,7 @@ class ChallengeTowerTest {
         assertThat(diet.mealTimes()).as("never hungry").isEmpty();
         assertThat(diet.foods()).hasSize(6).allSatisfy(food -> {
             assertThat(world.items).containsKey(food.foodId());
-            assertThat(world.answers.values()).anyMatch(answer -> answer.actions()
-                    .contains(new AnswerAction.GiveItem(food.foodId(), 10)));
+            assertThat(world.tokenSales.get(20509)).anyMatch(sale -> sale.itemTemplateId() == food.foodId());
         });
         assertThat(rewardsOf(world.quests.get(Parchouette.QUEST)))
                 .containsExactly(new QuestReward.Item(Parchouette.ITEM, 1));
@@ -597,6 +595,7 @@ class ChallengeTowerTest {
         private final Map<Integer, NpcTemplate> npcs = new HashMap<>();
         private final List<NpcSpawn> spawns = new ArrayList<>();
         private final Map<Integer, List<NpcBarter>> barters = new HashMap<>();
+        private final Map<Integer, List<NpcTokenSale>> tokenSales = new HashMap<>();
         private final Map<Integer, Supplier<NpcQuestion>> questions = new HashMap<>();
         private final Map<Integer, NpcAnswer> answers = new HashMap<>();
         private final Map<Integer, Quest> quests = new HashMap<>();
@@ -628,6 +627,11 @@ class ChallengeTowerTest {
         @Override
         public void addBarters(int npcTemplateId, List<NpcBarter> added) {
             assertThat(barters.put(npcTemplateId, added)).isNull();
+        }
+
+        @Override
+        public void addTokenSales(int npcTemplateId, List<NpcTokenSale> sales) {
+            assertThat(tokenSales.put(npcTemplateId, sales)).isNull();
         }
 
         @Override

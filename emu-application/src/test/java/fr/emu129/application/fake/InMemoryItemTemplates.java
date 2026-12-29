@@ -15,11 +15,13 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.npc.NpcBarter;
+import fr.emu129.domain.npc.NpcTokenSale;
 
 public final class InMemoryItemTemplates implements ItemTemplateRepository {
 
     private final Map<Integer, ItemTemplate> templates = new TreeMap<>();
     private final Map<Integer, List<ItemTemplate>> sales = new HashMap<>();
+    private final Map<Integer, List<NpcTokenSale>> tokenSales = new HashMap<>();
     private final Map<Integer, List<NpcBarter>> barters = new HashMap<>();
     private final Map<Integer, ItemSet> sets = new TreeMap<>();
     private final Map<Integer, List<UseAction>> useActions = new HashMap<>();
@@ -112,6 +114,17 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     @Override
     public List<ItemTemplate> findSoldBy(int npcTemplateId) {
         return List.copyOf(sales.getOrDefault(npcTemplateId, List.of()));
+    }
+
+    /** Pour préparer un test : ce PNJ vend aussi cela contre des jetons. */
+    public InMemoryItemTemplates sellForTokens(int npcTemplateId, NpcTokenSale... offered) {
+        tokenSales.put(npcTemplateId, List.of(offered));
+        return this;
+    }
+
+    @Override
+    public List<NpcTokenSale> findTokenSalesOf(int npcTemplateId) {
+        return tokenSales.getOrDefault(npcTemplateId, List.of());
     }
 
     /** Pour préparer un test : ce PNJ propose ces trocs. */

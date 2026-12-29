@@ -60,6 +60,7 @@ import fr.emu129.domain.npc.Npc;
 import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
@@ -77,6 +78,8 @@ class ExchangeServiceTest {
             1000, List.of(new ItemEffect(125, 10, 20)));
     private static final ItemTemplate NOT_SOLD = new ItemTemplate(8244, "Coiffe du Tofu", 16, ItemSuperType.HAT, 1,
             5, 800, List.of());
+    private static final ItemTemplate TROPHY = new ItemTemplate(20521, "Trophée", 23, ItemSuperType.DOFUS, 1, 1, 0,
+            List.of());
 
     private final InMemoryMapRepository maps = new InMemoryMapRepository();
     private final InMemoryPresence presence = new InMemoryPresence();
@@ -90,7 +93,7 @@ class ExchangeServiceTest {
     private final Inventories inventories = new Inventories(inventoryRepository, characters, presence,
             new FixedExperience(), lives);
     private final InMemoryItemTemplates templates = new InMemoryItemTemplates().sell(100, BREAD, HAT)
-            .save(NOT_SOLD);
+            .save(NOT_SOLD).save(TROPHY);
     private final EnterGameService enterGame = new EnterGameService(maps, inventories, presence,
             new RecordingEventPublisher(), characters, new MapPosition(ASTRUB, 311));
     private final InMemoryBankRepository banks = new InMemoryBankRepository();
@@ -149,7 +152,8 @@ class ExchangeServiceTest {
     @Test
     void theMerchantShowsWhatHeSells() {
         assertThat(exchange.openShop(buyer.id(), merchant))
-                .isEqualTo(new ShopOpening.Opened(merchant, List.of(BREAD, HAT)));
+                .isEqualTo(new ShopOpening.Opened(merchant, List.of(ShopOpening.Offer.inKamas(BREAD),
+                        ShopOpening.Offer.inKamas(HAT))));
         assertThat(exchange.openShop(friend.id(), mute)).isInstanceOf(ShopOpening.Refused.class);
         assertThat(exchange.openShop(friend.id(), -99)).isInstanceOf(ShopOpening.Refused.class);
     }
@@ -169,6 +173,23 @@ class ExchangeServiceTest {
         assertThat(buyerConnection.received()).hasAtLeastOneElementOfType(ItemNotification.ItemAdded.class)
                 .hasAtLeastOneElementOfType(CharacterNotification.CharacteristicsChanged.class)
                 .doesNotHaveAnyElementsOfTypes(ItemNotification.ItemsReceived.class);
+    }
+
+    @Test
+    void aMerchantCanAskForTokens() {
+        ItemTemplate token = NOT_SOLD;
+        templates.sellForTokens(100, new NpcTokenSale(TROPHY.id(), token.id(), 4));
+        give(buyer, token, 9, List.of());
+
+        assertThat(exchange.openShop(buyer.id(), merchant)).isEqualTo(new ShopOpening.Opened(merchant,
+                List.of(ShopOpening.Offer.inKamas(BREAD), ShopOpening.Offer.inKamas(HAT),
+                        new ShopOpening.Offer(TROPHY, 4, OptionalInt.of(token.id())))));
+        assertThat(exchange.buy(buyer.id(), TROPHY.id(), 3)).as("nine tokens are not twelve").isFalse();
+        assertThat(exchange.buy(buyer.id(), TROPHY.id(), 2)).isTrue();
+
+        assertThat(kamasOf(buyer)).as("kamas are not asked for").isEqualTo(5_000);
+        assertThat(itemsOf(buyer)).extracting(item -> item.template().id(), Item::quantity)
+                .containsExactlyInAnyOrder(tuple(token.id(), 1), tuple(TROPHY.id(), 2));
     }
 
     @Test

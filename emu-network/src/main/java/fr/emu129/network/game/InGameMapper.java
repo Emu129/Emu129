@@ -14,6 +14,7 @@ import java.util.OptionalLong;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
+import fr.emu129.application.port.in.exchange.ShopOpening;
 import fr.emu129.application.port.in.game.MapContents;
 import fr.emu129.application.port.in.social.MarriageUseCase;
 import fr.emu129.application.port.out.FightFlagNotification;
@@ -48,7 +49,6 @@ import fr.emu129.domain.item.GroundItem;
 import fr.emu129.domain.item.HuntMark;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemEffect;
-import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.Kennel;
 import fr.emu129.domain.item.Keyring;
@@ -417,9 +417,9 @@ final class InGameMapper {
         return effects.stream().filter(effect -> !effect.isHidden()).map(InGameMapper::toEffect).toList();
     }
 
-    static ExchangeResponse.ShopItems.ShopItem toShopItem(ItemTemplate template) {
-        return new ExchangeResponse.ShopItems.ShopItem(template.id(), template.effects().stream()
-                .map(InGameMapper::toEffect).toList());
+    static ExchangeResponse.ShopItems.ShopItem toShopItem(ShopOpening.Offer offer) {
+        return new ExchangeResponse.ShopItems.ShopItem(offer.item().id(), offer.item().effects().stream()
+                .map(InGameMapper::toEffect).toList(), offer.token(), offer.price());
     }
 
     /** Position du client : celle de l'emplacement, -1 pour le sac. */

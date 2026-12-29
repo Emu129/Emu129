@@ -32,22 +32,17 @@ video;a;205165;;teleport:20500:389;Retourner à l'entrée.
 ;q;205051;;205151,205102;Je peux effacer ce que tu as investi dans tes caractéristiques et te rendre tes points. Attention, les points gagnés avec des parchemins de caractéristique disparaissent aussi. C'est gratuit, mais définitif.
 ;q;205071;;205171,205102;Trop de parchemins du même sort ? Je les recycle. Contre eux, je donne des Parchotons, et Cléo Melette, dans la salle de Mord, en raffole.
 ;q;205072;;205102;Choisis « Échanger » et pose devant moi les parchemins d'un même sort. Tu verras combien de Parchotons j'en donne avant d'accepter : un parchemin recyclé est perdu.
-;q;205081;;{trades},205102;Je n'accepte que les Parchotons ! Regarde donc ce que j'ai. Mes plus belles pièces attendent ceux qui montent haut dans la tour.
-;q;205082;;{trades},205102;Affaire conclue ! Autre chose ?
-;q;205083;;{trades},205102;Il te manque des Parchotons. Va voir le Parcheminier, ou monte dans la tour.
+;q;205081;;205102;Tous les animaux dont j'avais la garde se sont perdus dans la tour... Il ne me reste que ces œufs, les plus purs que j'aie jamais vus. Choisis « Acheter/Vendre » pour les voir. Je n'accepte que les Parchotons !
+;q;205061;;205102;Force, sagesse, chance... Avec mes parchemins, plus besoin de réfléchir pour devenir quelqu'un ! Choisis « Acheter/Vendre » pour voir mon étal. Je n'accepte que les Parchotons.
 ;a;205171;;ask:205072;Comment ça marche ?
-;a;205172;;ask:205081;Je préfère voir autre chose.
 ;q;205091;Qf=20502>205092;205191,205193,205102;Chut, tu vas la réveiller ! Je m'appelle Ellie Nyage, et j'élève des Parchouettes. Elles adorent les aventuriers, va savoir pourquoi. Celle-ci te regarde depuis tout à l'heure. Tu l'adoptes ?
 ;q;205092;;205192,205193,205195,205102;Alors, comment va ta Parchouette ? Elle n'a jamais faim, mais elle ne dit jamais non. Mes pâtées la rendent plus forte.
 ;q;205093;;205192,205102;Donne-lui mes pâtées en les posant sur elle, une fois qu'elle t'accompagne : chacune lui apporte un point, et la sagesse compte triple. Tu t'es trompé ? Clic droit, Utiliser : elle te rend tout ce qu'elle a mangé.
-;q;205094;;{foods},205102;Fraise, citron, myrtille, menthe, pomme ou mûre ? Je les vends par dix, contre des Parchotons.
-;q;205095;;{foods},205102;Elle va se régaler ! Une autre ?
-;q;205096;;{foods},205102;Il te manque des Parchotons. Le Parcheminier en donne contre tes parchemins en trop.
+;q;205094;;205193,205102;Fraise, citron, myrtille, menthe, pomme ou mûre ? Choisis « Acheter/Vendre » : je les vends contre des Parchotons. Le Parcheminier en donne contre tes parchemins en trop.
 ;q;205097;;205192,205102;Il me faut dix Tempotons. Chaque étage de la tour en rapporte un.
 ;a;205191;;adopt,ask:205092;Je l'adopte !
 ;a;205192;;ask:205094;Montre-moi tes pâtées.
 ;a;205193;;ask:205093;Comment la faire grandir ?
-;a;205194;;ask:205094;Je préfère voir autre chose.
 ;a;205195;;pay:20505:10:205097,item:13068,ask:205092;J'en voudrais une autre, contre dix Tempotons.
 ;a;205102;;end;Au revoir.
 ;a;205141;PO=20500;identify:common,ask:205042;Identifie cette page commune.

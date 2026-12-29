@@ -45,6 +45,7 @@ import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestProgress;
 import fr.emu129.domain.scene.ExitGuard;
@@ -205,6 +206,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void addBarters(int npcTemplateId, List<NpcBarter> barters) {
                 extensionWorld.addBarters(npcTemplateId, barters);
+            }
+
+            @Override
+            public void addTokenSales(int npcTemplateId, List<NpcTokenSale> sales) {
+                extensionWorld.addTokenSales(npcTemplateId, sales);
             }
 
             @Override

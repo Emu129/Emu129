@@ -9,10 +9,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
@@ -128,12 +130,19 @@ public final class ExchangeService implements ExchangeUseCase {
         if (npc.isEmpty()) {
             return new ShopOpening.Refused("no NPC " + npcActorId + " on map " + player.get().mapId());
         }
-        List<ItemTemplate> offered = templates.findSoldBy(npc.get().template().id());
+        List<ShopOpening.Offer> offered = offeredBy(npc.get().template().id());
         if (offered.isEmpty()) {
             return new ShopOpening.Refused("NPC " + npc.get().template().id() + " sells nothing");
         }
         activities.put(characterId, new Shopping(offered));
         return new ShopOpening.Opened(npcActorId, offered);
+    }
+
+    private List<ShopOpening.Offer> offeredBy(int npcTemplateId) {
+        return Stream.concat(templates.findSoldBy(npcTemplateId).stream().map(ShopOpening.Offer::inKamas),
+                templates.findTokenSalesOf(npcTemplateId).stream().flatMap(sale -> templates.findById(sale.itemTemplateId())
+                        .map(item -> new ShopOpening.Offer(item, sale.price(), OptionalInt.of(sale.tokenTemplateId())))
+                        .stream())).toList();
     }
 
     /** Le PNJ que le joueur a devant lui, sur sa carte. */
@@ -150,22 +159,28 @@ public final class ExchangeService implements ExchangeUseCase {
         if (!(activities.get(characterId) instanceof Shopping shopping) || quantity <= 0 || quantity > MAX_QUANTITY) {
             return false;
         }
-        Optional<ItemTemplate> template = shopping.offered().stream()
-                .filter(offered -> offered.id() == templateId)
+        Optional<ShopOpening.Offer> offer = shopping.offered().stream()
+                .filter(offered -> offered.item().id() == templateId)
                 .findFirst();
         Optional<Kamas> kamas = inventories.kamasOf(characterId);
-        if (template.isEmpty() || kamas.isEmpty()) {
+        if (offer.isEmpty() || kamas.isEmpty()) {
             return false;
         }
-        long cost = (long) template.get().price() * quantity;
-        if (kamas.get().amount() < cost) {
+        long cost = (long) offer.get().price() * quantity;
+        OptionalInt token = offer.get().token();
+        long owned = token.isPresent() ? inventories.of(characterId).carried(token.getAsInt()) : kamas.get().amount();
+        if (owned < cost) {
             return false;
         }
         atomically(List.of(characterId), () -> {
-            inventories.setKamas(characterId, kamas.get().minus(cost));
+            if (token.isPresent()) {
+                inventories.take(characterId, token.getAsInt(), (int) cost);
+            } else {
+                inventories.setKamas(characterId, kamas.get().minus(cost));
+            }
             Inventory inventory = inventories.of(characterId);
-            inventories.apply(characterId, inventory,
-                    inventory.add(template.get(), quantity, template.get().roll(random)));
+            ItemTemplate bought = offer.get().item();
+            inventories.apply(characterId, inventory, inventory.add(bought, quantity, bought.roll(random)));
         });
         return true;
     }
@@ -1116,7 +1131,7 @@ public final class ExchangeService implements ExchangeUseCase {
     }
 
     /** Étal d'un PNJ ouvert. */
-    private record Shopping(List<ItemTemplate> offered) implements Activity {
+    private record Shopping(List<ShopOpening.Offer> offered) implements Activity {
     }
 
     /** Échange proposé, puis ouvert une fois accepté ; partagé par les deux joueurs. */

@@ -45,6 +45,7 @@ final class ChallengeTower {
 
     private final List<TowerFloor> floors;
     private final SeasonItems items;
+    private final LostPages pages = new LostPages(SpellScrolls.read());
     private final List<Map<String, String>> npcs = SeasonTable.read(ChallengeTower.class, "tower_npcs.csv");
     private final List<Map<String, String>> dialogs = SeasonTable.read(ChallengeTower.class, "tower_dialogs.csv");
 
@@ -73,7 +74,7 @@ final class ChallengeTower {
                 world.addQuestion(question(row));
             } else {
                 world.addAnswer(new NpcAnswer(number(row, "id"),
-                        Arrays.stream(row.get("content").split(",")).map(ChallengeTower::action).toList()));
+                        Arrays.stream(row.get("content").split(",")).flatMap(this::actions).toList()));
             }
         });
         SeasonTable.read(ChallengeTower.class, "tower_exits.csv").forEach(row -> world.addExit(new Teleporter(
@@ -101,8 +102,12 @@ final class ChallengeTower {
         return new NpcQuestion(number(row, "id"), List.of(), List.copyOf(offered.keySet()), offered, redirects);
     }
 
-    private static AnswerAction action(String text) {
+    private Stream<AnswerAction> actions(String text) {
         String[] parts = text.split(":");
+        return parts[0].equals("identify") ? pages.identify(parts[1]).stream() : Stream.of(action(text, parts));
+    }
+
+    private static AnswerAction action(String text, String[] parts) {
         return switch (parts[0]) {
             case "quest" -> new AnswerAction.StartQuest(Integer.parseInt(parts[1]));
             case "item" -> new AnswerAction.GiveItem(Integer.parseInt(parts[1]), 1);

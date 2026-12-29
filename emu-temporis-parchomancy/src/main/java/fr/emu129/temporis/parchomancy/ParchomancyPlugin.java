@@ -45,7 +45,9 @@ public final class ParchomancyPlugin implements GamePlugin {
         ClassSpells spells = ClassSpells.read();
         spells.byBreed().forEach(context.spells()::replaceSpellsOf);
         spells.triggered().forEach(context.spells()::add);
-        SpellScrolls.read().install(context);
+        SpellScrolls scrolls = SpellScrolls.read();
+        scrolls.install(context);
+        new LostPages(scrolls).install(context.monsters(), context.settings());
         SeasonSummons.read().monsters().forEach(context.monsters()::add);
         ChallengeTower.read().install(context.world());
     }

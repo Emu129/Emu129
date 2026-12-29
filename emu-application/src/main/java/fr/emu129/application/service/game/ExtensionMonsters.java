@@ -8,6 +8,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.MonsterRepository;
@@ -21,11 +23,15 @@ import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.spell.Spell;
 
-/** Les monstres des modules de gameplay : ceux que leurs sorts invoquent. Aucune carte ne les fait apparaître. */
+/**
+ * Les monstres des modules de gameplay : ceux que leurs sorts invoquent. Aucune carte ne les fait apparaître. Un module peut
+ * aussi ajouter du butin à tous les monstres.
+ */
 public final class ExtensionMonsters {
 
     private final Map<Integer, MonsterTemplate> added = new ConcurrentHashMap<>();
     private final Map<Integer, List<MonsterGradeStats>> grades = new ConcurrentHashMap<>();
+    private final List<MonsterLoot.Drop> drops = new CopyOnWriteArrayList<>();
 
     /** @throws IllegalArgumentException si un autre module a déjà pris ce numéro */
     public void add(MonsterTemplate monster, List<MonsterGradeStats> itsGrades) {
@@ -35,14 +41,19 @@ public final class ExtensionMonsters {
         grades.put(monster.id(), List.copyOf(itsGrades));
     }
 
+    /** Tous les monstres peuvent laisser cet objet, en plus de leur butin. */
+    public void addDropToAll(MonsterLoot.Drop drop) {
+        drops.add(Objects.requireNonNull(drop, "drop"));
+    }
+
     /** Les monstres de cette base, avec ceux des modules. */
     public MonsterRepository over(MonsterRepository world) {
         return new ExtendedMonsters(Objects.requireNonNull(world, "world"), added);
     }
 
-    /** Les données de combat de cette base, avec les grades des monstres des modules. */
+    /** Les données de combat de cette base, avec les grades des monstres des modules et le butin qu'ils ajoutent. */
     public CombatDataRepository over(CombatDataRepository world) {
-        return new ExtendedCombatData(Objects.requireNonNull(world, "world"), grades);
+        return new ExtendedCombatData(Objects.requireNonNull(world, "world"), grades, drops);
     }
 
     private record ExtendedMonsters(MonsterRepository world, Map<Integer, MonsterTemplate> added)
@@ -91,8 +102,8 @@ public final class ExtensionMonsters {
         }
     }
 
-    private record ExtendedCombatData(CombatDataRepository world, Map<Integer, List<MonsterGradeStats>> grades)
-            implements CombatDataRepository {
+    private record ExtendedCombatData(CombatDataRepository world, Map<Integer, List<MonsterGradeStats>> grades,
+                                      List<MonsterLoot.Drop> drops) implements CombatDataRepository {
 
         @Override
         public Optional<Spell> findSpell(int spellId) {
@@ -107,7 +118,9 @@ public final class ExtensionMonsters {
 
         @Override
         public MonsterLoot findMonsterLoot(int monsterId) {
-            return world.findMonsterLoot(monsterId);
+            MonsterLoot loot = world.findMonsterLoot(monsterId);
+            return new MonsterLoot(monsterId, loot.minKamas(), loot.maxKamas(),
+                    Stream.concat(loot.drops().stream(), drops.stream()).toList());
         }
 
         @Override

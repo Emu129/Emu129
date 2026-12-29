@@ -1013,6 +1013,9 @@ emu:
       rules:
         plugins:
           enabled: [parchomancy]
+          settings:
+            parchomancy:
+              page-drop-common: 4     # pages perdues, en % par monstre ; de même -rare, -epic et -legendary
         characters:
           spell-points-per-level: 0   # les sorts viennent des parchemins
         fights:
@@ -1174,7 +1177,7 @@ L'objet qui apprend un sort (`UseAction.LearnSpell`) peut aussi le monter, un ni
 Un effet peut aussi attendre une condition (`EffectTargets`) : tour pair ou impair, camp, cartes ou blessures du lanceur.
 
 `PluginContext.monsters` ajoute des monstres que ces sorts invoquent. Aucune carte ne les fait apparaître. Un sort passif
-d'un monstre agit dès qu'il entre en combat.
+d'un monstre agit dès qu'il entre en combat. `addDropToAll` ajoute un objet au butin de tous les monstres.
 
 ## Base de données
 

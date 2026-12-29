@@ -85,6 +85,9 @@ class SeasonDataTest {
     void everyRarityHasItsPage() {
         assertThat(read("spell_pages.csv")).extracting(row -> row.get("rarity"))
                 .containsExactly("common", "rare", "epic", "legendary");
+        assertThat(read("spell_pages.csv")).extracting(row -> row.get("item") + ' ' + row.get("name"))
+                .isEqualTo(read("season_items.csv").stream().filter(row -> row.get("kind").equals("page"))
+                        .map(row -> row.get("id") + ' ' + row.get("name")).toList());
         assertThat(read("spell_pages.csv")).allSatisfy(row ->
                 assertThat(Double.parseDouble(row.get("drop_percent"))).isBetween(0.01, 100.0));
     }

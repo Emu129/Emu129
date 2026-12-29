@@ -27,6 +27,7 @@ final class SpellScrolls {
     private static final Map<String, Integer> DRAWINGS = Map.of("common", 26, "rare", 27, "epic", 28,
             "legendary", 29);
     private static final String LEGENDARY = "legendary";
+    private static final String PAGE = "page";
 
     private final SpellSheets sheets = new SpellSheets();
     private final List<Scroll> scrolls;
@@ -39,7 +40,7 @@ final class SpellScrolls {
                 sheets.spell(row, Collections.nCopies(
                         row.get("rarity").equals(LEGENDARY) ? highestLegendaryRank : highestRank,
                         Integer.parseInt(row.get("level")))),
-                Integer.parseInt(row.get("level")), DRAWINGS.get(row.get("rarity")))).toList();
+                Integer.parseInt(row.get("level")), row.get("rarity"), row.get("origin"))).toList();
     }
 
     static SpellScrolls read() {
@@ -62,6 +63,12 @@ final class SpellScrolls {
         return scrolls.stream().map(Scroll::spell).toList();
     }
 
+    /** Les parchemins de cette rareté qui viennent des pages ; ceux des événements n'y sont pas. */
+    List<Integer> hiddenInPages(String rarity) {
+        return scrolls.stream().filter(scroll -> scroll.rarity().equals(rarity) && scroll.origin().equals(PAGE))
+                .map(Scroll::itemId).toList();
+    }
+
     void install(PluginContext context) {
         spells().forEach(context.spells()::add);
         scrolls.forEach(scroll -> context.world().addItem(scroll.item(),
@@ -77,7 +84,7 @@ final class SpellScrolls {
         };
     }
 
-    private record Scroll(Spell spell, int level, int drawing) {
+    private record Scroll(Spell spell, int level, String rarity, String origin) {
 
         private int itemId() {
             return spell.id() + SCROLL_OFFSET;
@@ -98,7 +105,7 @@ final class SpellScrolls {
                     : "Chaque doublon monte le sort d'un rang, jusqu'au rang " + spell.maxLevel() + ".";
             return ("I.u[%d] = {n: \"%s\", t: %d, d: \"(Double-clic pour apprendre le sort) %s Il se lit après la première "
                     + "quête de Lazarus, à la Tour des défis.\", ep: 0, g: %d, l: %d, wd: true, fm: true, w: 1, u: true, "
-                    + "p: 0};%n").formatted(itemId(), itemName(), SCROLL_TYPE, copies, drawing, level);
+                    + "p: 0};%n").formatted(itemId(), itemName(), SCROLL_TYPE, copies, DRAWINGS.get(rarity), level);
         }
     }
 }

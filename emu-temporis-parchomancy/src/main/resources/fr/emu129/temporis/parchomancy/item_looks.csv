@@ -1,5 +1,9 @@
 # Objets de la saison déjà en jeu : leur type et leur dessin (ceux du jeu) et leur description, qui est inventée.
 item;type;gfx;description
+20500;75;22;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort commun.
+20501;75;23;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort rare.
+20502;75;24;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort épique.
+20503;75;25;Une page de magie perdue, arrachée à un monstre. Mord, à la Tour des défis, peut y lire un sort légendaire.
 20504;15;737;Un jeton de parchemin pressé. Il s'échange à la Tour des défis.
 20505;15;268;Une pièce qui récompense les vainqueurs de la Tour des défis.
 20506;12;144;Double-clique pour rejoindre le hall de la Tour des défis. Cette clé ne s'use pas.

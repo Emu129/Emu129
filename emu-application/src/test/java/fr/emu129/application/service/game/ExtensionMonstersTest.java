@@ -12,6 +12,7 @@ import fr.emu129.application.fake.InMemoryMonsterRepository;
 import fr.emu129.application.port.out.CombatDataRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 
@@ -47,6 +48,17 @@ class ExtensionMonstersTest {
         assertThatIllegalArgumentException().isThrownBy(() -> extensions.add(totem, List.of()))
                 .withMessageContaining("20420");
         assertThat(combatData.findMonsterGrades(TOTEM)).containsExactly(grade);
+    }
+
+    @Test
+    void aModuleAddsADropToEveryMonster() {
+        MonsterLoot.Drop own = new MonsterLoot.Drop(300, 10, 100, 0);
+        MonsterLoot.Drop page = new MonsterLoot.Drop(20500, 4, 0, 0);
+        worldCombat.save(new MonsterLoot(31, 5, 9, List.of(own)));
+        extensions.addDropToAll(page);
+
+        assertThat(combatData.findMonsterLoot(31)).isEqualTo(new MonsterLoot(31, 5, 9, List.of(own, page)));
+        assertThat(combatData.findMonsterLoot(TOTEM).drops()).containsExactly(page);
     }
 
     @Test

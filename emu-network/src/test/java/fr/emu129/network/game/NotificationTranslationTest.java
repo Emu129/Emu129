@@ -121,6 +121,10 @@ class NotificationTranslationTest {
                 sends(new ChatNotification.ModeratorMessage("Gardien", new ChatText("Stop ; reviens~ici|vite &lt;3 &gt;")),
                         info("116", "[Modération] <b><a href='asfunction:onHref,ShowPlayerPopupMenu,Gardien'>Gardien"
                                 + "</a></b>~Stop , reviens-ici/vite ‹3 ›")),
+                sends(new ChatNotification.Kicked("Gardien", ""),
+                        new ChatResponse.ClosingMessage(18, List.of("Gardien", ""))),
+                sends(new ChatNotification.Kicked("Gardien", "Insultes"),
+                        new ChatResponse.ClosingMessage(18, List.of("Gardien", "\nInsultes"))),
                 sends(new ExchangeNotification.BarterOpened(-3), new ExchangeResponse.BarterOpened(-3)),
                 sends(new ExchangeNotification.BarterReadinessChanged(-3, true),
                         new ExchangeResponse.TradeReadinessChanged(-3, true)),

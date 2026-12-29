@@ -576,6 +576,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | Commande | Effet |
 | --- | --- |
 | `HELP` | liste des commandes |
+| `FOR <personnage> <commande>` | n'importe quelle commande qui finit par `[personnage]`, le personnage d'abord : `FOR Bob KAMAS 500` fait `KAMAS 500 Bob`. Le panel s'en sert quand il te laisse finir de taper une commande |
 | `WHERE` | carte, coordonnées, zone et cellule où tu te trouves |
 | `TP <carte> [cellule]` | aller sur une carte par son numéro |
 | `TPPOS <x> <y> [zone]` | aller à des coordonnées ; la zone départage, ex. `TPPOS 0 0 incarnam` |
@@ -613,6 +614,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `WHO` | les joueurs en jeu, avec leur niveau et leur carte |
 | `GONAME <personnage>` / `NAMEGO <personnage>` | rejoindre un joueur en jeu sur sa carte / le faire venir sur la tienne |
 | `ANNOUNCE <message>` | message affiché en rouge à tous les joueurs en jeu |
+| `KICK <personnage> [motif]` | déconnecter un joueur en jeu ; son client affiche ton nom et le motif, et il peut revenir aussitôt |
+| `BAN <personnage> [motif]` / `UNBAN <personnage>` | bannir le compte d'un personnage, en jeu ou non (il est déconnecté et ne peut plus se connecter, au jeu comme au site), ou lever le bannissement |
+| `JAIL <personnage>` / `UNJAIL <personnage>` | l'enfermer, en jeu ou non, dans une cellule de la prison (carte 666), dont il ne sort ni à pied, ni par potion, ni en se reconnectant ; puis le renvoyer à son point de sauvegarde. Refusé en combat et pour un mort |
+| `REBOOT <secondes>` / `REBOOT CANCEL` | redémarrer le serveur de jeu après un compte à rebours (0 : tout de suite, 86400 au plus), annoncé à tous : « Pour des raisons de maintenance, le serveur redémarrera dans 5 minutes. », puis à 1 h, 30, 15, 10, 5, 2 et 1 min, 30 et 10 s et les 5 dernières secondes. Un nouveau `REBOOT` remplace le précédent. Le serveur s'arrête proprement, tout est sauvegardé, et le lanceur de l'image Docker le relance ; sans lui (`run/Lancer.bat`), il faut le relancer à la main. Avec plusieurs serveurs de jeu, seul celui où tu es redémarre |
 | `MORPH <apparence> [personnage]` / `DEMORPH [personnage]` | prendre le dessin d'un monstre ou d'un PNJ par son numéro de gfx, ex. `MORPH 1563` (Larve Bleue), puis retrouver le sien ; vu par toute la carte, jusqu'à la déconnexion |
 | `SIZE <10 à 500> [personnage]` | taille du personnage en pourcentage (100 : normale), jusqu'à la déconnexion |
 | `CAPITAL <points> [personnage]` / `SPELLPOINT <points> [personnage]` | donner des points de caractéristiques / de sorts ; un nombre négatif en retire (sans descendre sous zéro) |

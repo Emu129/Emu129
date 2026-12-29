@@ -6,7 +6,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-/** Les commandes de la console sur les guildes, les camps, les succès et les quêtes, vues par le client du joueur. */
+/** Les commandes de la console sur les guildes, les camps, les succès, les quêtes et les sanctions, vues par le joueur. */
 class AdminJourneyTest extends EndToEndTest {
 
     private static final int IOP = 8;
@@ -96,6 +96,58 @@ class AdminJourneyTest extends EndToEndTest {
     void onlyAStandingMerchantIsClosed() throws Exception {
         try (TestPlayer player = newPlayer("Flaneur", IOP)) {
             assertThat(refused(player, "UNMERCHANT Flaneur")).anyMatch(line -> line.contains("mode marchand"));
+        }
+    }
+
+    /** Le panel du client met le joueur visé avant la commande que le maître du jeu finit de taper. */
+    @Test
+    void aCommandIsAimedAtAPlayer() throws Exception {
+        try (TestPlayer master = newPlayer("Viseur", IOP); TestPlayer target = newPlayer("Visee", IOP)) {
+            master.command("FOR visee KAMAS 500");
+            assertThat(readUntilPrefix(target.client(), "As")).contains("|1000500|");
+            assertThat(refused(master, "FOR Personne KAMAS 500")).isNotEmpty();
+        }
+    }
+
+    @Test
+    void aKickedPlayerComesBackButNotABannedOne() throws Exception {
+        try (TestPlayer master = newPlayer("Surveillant", IOP)) {
+            FakeClient player = newPlayer("Turbulent", IOP).client();
+            master.command("KICK Turbulent Insultes");
+            assertThat(readUntilPrefix(player, "M0")).isEqualTo("M018|Surveillant;\nInsultes");
+            assertThat(player.isClosedByServer()).isTrue();
+
+            FakeClient back = joinGameServer("turbulent");
+            master.command("BAN Turbulent");
+            assertThat(back.isClosedByServer()).isTrue();
+            try (FakeClient login = new FakeClient(servers.loginPort())) {
+                assertThat(sendCredentials(login, "turbulent")).isEqualTo("AlEb");
+            }
+
+            master.command("UNBAN Turbulent");
+            joinGameServer("turbulent").close();
+        }
+    }
+
+    @Test
+    void aPrisonerIsStillThereAfterReconnecting() throws Exception {
+        try (TestPlayer master = newPlayer("Cerbere", IOP)) {
+            FakeClient player;
+            String id;
+            TestPlayer prisoner = newPlayer("Captif", IOP);
+            id = prisoner.id();
+            master.command("JAIL Captif");
+            assertThat(readUntilPrefix(prisoner.client(), "GDM")).startsWith("GDM|666|");
+            prisoner.client().close();
+
+            player = joinGameServer("captif");
+            player.send("AS" + id);
+            readUntilPrefix(player, "ASK");
+            player.send("GC1");
+            assertThat(readUntilPrefix(player, "GDM")).startsWith("GDM|666|");
+            master.command("UNJAIL Captif");
+            assertThat(readUntilPrefix(player, "GDM")).startsWith("GDM|7411|");
+            player.close();
         }
     }
 }

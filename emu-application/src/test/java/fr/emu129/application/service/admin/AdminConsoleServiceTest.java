@@ -378,7 +378,7 @@ class AdminConsoleServiceTest {
     @Test
     void namesCommandsOnceAndResolvesAliases() {
         List<String> help = console.execute(admin.id(), "").lines().stream().map(ConsoleLine::text).toList();
-        assertThat(help).extracting(line -> line.split(" ")[0]).startsWith("HELP", "WHERE", "TELEPORT")
+        assertThat(help).extracting(line -> line.split(" ")[0]).startsWith("HELP", "FOR", "WHERE", "TELEPORT")
                 .contains("DUNGEON").doesNotContain("TP").doesNotHaveDuplicates();
         assertThat(console.execute(admin.id(), "?").lines()).extracting(ConsoleLine::text).isEqualTo(help);
     }

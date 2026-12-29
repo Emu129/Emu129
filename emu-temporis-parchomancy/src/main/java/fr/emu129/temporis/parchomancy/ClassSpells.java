@@ -89,17 +89,31 @@ final class ClassSpells {
 
     private SpellLevel level(Map<String, String> row, int rank) {
         int id = number(row, "id");
-        int maxRange = number(row, "max_range");
+        int maxRange = number(row, "max_range", rank);
         List<SpellEffect> normal = effects.effects(id, rank);
         List<SpellEffect> critical = effects.criticalEffects(id, rank);
         String cell = row.getOrDefault("cell", "");
         boolean placed = normal.stream().anyMatch(effect -> PLACED_EFFECTS.contains(effect.effectId()));
+        int criticalRate = number(row, "critical_rate");
         return new SpellLevel(id, rank, rankLevels.get(rank - 1), number(row, "ap"),
-                new SpellLevel.CastRange(number(row, "min_range"), maxRange, maxRange > 1, cell.contains("line"),
-                        maxRange > 0 && !placed, placed || cell.contains("free")),
-                critical.isEmpty() ? 0 : CRITICAL_HIT_RATE, passive(row) ? 0 : CRITICAL_FAILURE_RATE, false,
-                new SpellLevel.CastLimits(number(row, "per_turn"), 0, number(row, "cooldown")),
+                new SpellLevel.CastRange(number(row, "min_range", rank), maxRange, says(row, "boostable", maxRange > 1),
+                        cell.contains("line"), says(row, "sight", maxRange > 0 && !placed),
+                        placed || cell.contains("free")),
+                critical.isEmpty() ? 0 : criticalRate == 0 ? CRITICAL_HIT_RATE : criticalRate,
+                passive(row) ? 0 : CRITICAL_FAILURE_RATE, false,
+                new SpellLevel.CastLimits(number(row, "per_turn", rank), number(row, "per_target", rank),
+                        number(row, "cooldown", rank)),
                 normal, critical, requiredStates(row), passive(row) ? Set.of() : FORBIDDEN_STATES);
+    }
+
+    /** @return ce que dit cette colonne, ou {@code otherwise} si elle est vide ou absente */
+    private static boolean says(Map<String, String> row, String column, boolean otherwise) {
+        String value = row.getOrDefault(column, "");
+        return value.isEmpty() ? otherwise : value.equals("yes");
+    }
+
+    private static int number(Map<String, String> row, String column, int rank) {
+        return SpellEffectTable.atRank(row.getOrDefault(column, ""), rank);
     }
 
     private static Set<Integer> requiredStates(Map<String, String> row) {

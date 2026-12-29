@@ -119,7 +119,8 @@ public final class FightGrid {
     /**
      * Cellules touchées par une zone posée sur {@code target}, lancée depuis {@code caster} : seules les
      * cellules praticables de la carte comptent. Formes du client : P point, C cercle, X croix, L ligne
-     * (dans l'axe du lancer, à partir de la cible), T ligne perpendiculaire, O anneau ; une forme inconnue
+     * (dans l'axe du lancer, à partir de la cible), T ligne perpendiculaire, O anneau, D damier
+     * (une case sur deux, à partir du bord) ; une forme inconnue
      * ne touche que la cible.
      */
     public List<Integer> area(AreaOfEffect area, int caster, int target) {
@@ -130,6 +131,11 @@ public final class FightGrid {
         switch (area.shape()) {
             case 'C' -> ring(offsets, 0, size);
             case 'O' -> ring(offsets, size, size);
+            case 'D' -> {
+                for (int d = size % 2; d <= size; d += 2) {
+                    ring(offsets, d, d);
+                }
+            }
             case 'X' -> {
                 offsets.add(new int[] {0, 0});
                 for (int d = 1; d <= size; d++) {

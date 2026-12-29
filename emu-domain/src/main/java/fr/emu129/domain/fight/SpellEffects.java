@@ -15,7 +15,7 @@ import fr.emu129.domain.spell.SpellLevel;
 final class SpellEffects {
 
     private static final int PERCENT = 100;
-    private static final int DAMAGE_PERCENT_GAINED = 138;
+    private static final int DAMAGE_GAINED = 112;
 
     private final EffectScene scene;
     private final Fight fight;
@@ -163,6 +163,7 @@ final class SpellEffects {
             case EffectKind.FixedSteal _ -> life.heal(caster, life.loseLife(target, roll));
             case EffectKind.MissingLifeDamage damage -> lose(target,
                     Math.max(0, caster.maxLife() - caster.life()) * roll / PERCENT, damage.element());
+            case EffectKind.FixedDamage damage -> lose(target, roll, damage.element());
             case EffectKind.EveryElementDamage _ -> {
                 for (Element element : Element.values()) {
                     fight.fighter(target.id()).filter(Fighter::alive).ifPresent(hit -> lose(hit, roll, element));
@@ -279,10 +280,10 @@ final class SpellEffects {
         for (Buff buff : fight.buffs(caster.id())) {
             if (buff.effect() instanceof Buff.Effect.HealingGift gift) {
                 Fighter gifted = gift.toHealed() ? target : caster;
-                SpellEffect bonus = new SpellEffect(DAMAGE_PERCENT_GAINED, gift.percent(), 0, 0, 1, 0, "",
+                SpellEffect bonus = new SpellEffect(DAMAGE_GAINED, gift.damage(), 0, 0, 1, 0, "",
                         AreaOfEffect.SINGLE_CELL);
                 lasting.addBuff(gifted, new Buff(caster.id(), buff.spellId(), bonus, lasting.turns(gifted, bonus),
-                        new Buff.Effect.Modifier(Statistic.DAMAGE_PERCENT, gift.percent())));
+                        new Buff.Effect.Modifier(Statistic.DAMAGE, gift.damage())));
             }
         }
     }

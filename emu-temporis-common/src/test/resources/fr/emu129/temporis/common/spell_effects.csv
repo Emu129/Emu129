@@ -1,4 +1,6 @@
-spell;effect;min;max;param3;duration;chance;area;targets
-1;97;10/20;14/27;;0;;;enemies
-1;117;2;;;-1;;C2;caster
-2;138;50;;;3;;;allies
+spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targets
+1;97;10/20;14/27;;;;0;;;enemies
+1;117;2;;;;;-1;;C2;caster
+2;138;50;;;;;3;;;allies
+4;115;10/14;;12/16;;;3;;C1/C2;allies
+4;111;1;;-;;;0;;;caster

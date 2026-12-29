@@ -20,6 +20,10 @@ public sealed interface EffectKind {
     record EveryElementDamage() implements EffectKind {
     }
 
+    /** Dégâts fixes dans l'élément où le lanceur est le plus fort : seules les résistances de la cible les réduisent. */
+    record FixedDamage(Element element) implements EffectKind {
+    }
+
     /** Le lanceur recule de param1 cases, dos à la case visée. */
     record StepBack() implements EffectKind {
     }
@@ -68,7 +72,7 @@ public sealed interface EffectKind {
     record DelayedSpell() implements EffectKind {
     }
 
-    /** Chaque soin que donne le porteur ajoute param1 % de dommages, à qui il soigne ou à lui-même. */
+    /** Chaque soin que donne le porteur ajoute param1 dommages, à qui il soigne ou à lui-même. */
     record HealingGift(boolean toHealed) implements EffectKind {
     }
 
@@ -331,7 +335,7 @@ public sealed interface EffectKind {
         return this instanceof Damage || this instanceof LifeSteal || this instanceof FixedSteal
                 || this instanceof CasterLifeDamage || this instanceof MissingLifeDamage
                 || this instanceof PunishmentDamage || this instanceof BestElementDamage
-                || this instanceof EveryElementDamage || this instanceof LeechDamage;
+                || this instanceof EveryElementDamage || this instanceof LeechDamage || this instanceof FixedDamage;
     }
 
     /** Ce que fait cet effet quand il vient d'un lanceur qui a ces caractéristiques. */
@@ -339,6 +343,7 @@ public sealed interface EffectKind {
         return switch (this) {
             case BestElementDamage _ -> new Damage(Element.bestOf(caster));
             case LeechDamage _ -> new LeechDamage(Element.bestOf(caster));
+            case FixedDamage _ -> new FixedDamage(Element.bestOf(caster));
             default -> this;
         };
     }
@@ -457,6 +462,7 @@ public sealed interface EffectKind {
             case 3025 -> new DamagePerSummon();
             case 3026 -> new DamagePerWound();
             case 3027 -> new StealCharacteristics();
+            case 3028 -> new FixedDamage(Element.NEUTRAL);
             case 750 -> new CaptureSouls();
             case 751 -> new Tame();
             case 666, 333, 201, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->

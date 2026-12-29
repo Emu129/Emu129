@@ -1,66 +1,69 @@
-# Sorts de classe : slot 0 est le passif. Rangs aux niveaux 1, 50 et 100.
-# Noms et rôles : devblog officiel du 30/03/2023. PA et portée maximale : guides, sauf ceux cités dans la colonne invented.
-# Inventés : portée minimale, relance, lancers par tour et valeurs d'effects, sauf celles citées dans found_values.
-# cell : free pour une case libre, line pour une ligne droite, free_line pour les deux. state : l'état qu'il faut pour lancer le sort.
-# « best » : l'élément où le lanceur a le plus de caractéristique.
-id;breed;slot;name;ap;min_range;max_range;cooldown;per_turn;cell;state;effects;invented;found_values
-20300;9;0;Carquois magique;;;;;;;;;;
-20301;9;1;Cordon de flèches;3;1;4;0;2;;;;;
-20302;9;2;Ennemi juré;2;1;5;0;1;;;;;
-20303;9;3;Sentinelle;3;0;0;5;1;;;;range;
-20304;9;4;Tir de retraite;3;1;4;0;2;;;;;step_back
-20310;6;0;Pioche;;;;;;;;;;draw_card
-20311;6;1;Main d'Ecaflip;1;0;0;0;1;;;;range;
-20312;6;2;Atout;3;0;4;3;1;;;;range;
-20313;6;3;Coup de poker;4;1;4;0;2;;;;;
-20314;6;4;Quinte Flash;3;1;3;0;2;;;;;
-20320;7;0;Crise de foi;;;;;;;;;;
-20321;7;1;Quoafleur;3;1;3;3;1;free;;;;
-20322;7;2;Intervention divine;3;0;2;5;1;;;;;prevent_next_damage_line
-20323;7;3;Injonction;3;1;4;1;1;;;;;step_forward
-20324;7;4;Jugement;3;0;4;0;2;;;;;
-20330;3;0;Berzecoeur;;;;;;;;;;flat_damage_per_melee_hit
-20331;3;1;Frénésie;3;1;1;0;3;;;;ap,range;self_damage_life_percent
-20332;3;2;Charge;3;2;4;2;1;free_line;;;ap,range;
-20333;3;3;Tourbilol;4;0;0;3;1;;;;range;movement_points
-20334;3;4;Intimidation;3;1;2;0;1;;;;;unavoidable_movement_points
-20340;1;0;Aura du croisé;;;;;;;;;;
-20341;1;1;Bouclier de la foi;4;0;4;4;1;;;;;
-20342;1;2;Sens du devoir;3;0;3;5;1;;;;;take_damage_for_allies
-20343;1;3;Châtiment divin;3;1;3;0;2;;;;;
-20344;1;4;Bravade;4;1;3;1;1;;;;;
-20350;8;0;Supériorité martiale;;;;;;;;;;weapon_cost
-20351;8;1;Évaluer la menace;3;1;4;3;1;;;;;
-20352;8;2;Art de la guerre;3;0;0;4;1;;;;range;
-20353;8;3;Couverture;3;1;4;4;1;;;;ap;
-20354;8;4;Fendoir;4;1;1;0;1;;;;;
-20360;2;0;Inspiration;;;;;;;;;;
-20361;2;1;Fou rire de Shato;5;1;3;2;1;;;;;infinite
-20362;2;2;Djetunsou;2;0;4;3;1;;;;ap,range;movement_points
-20363;2;3;Irrésistible;4;0;3;3;1;;;;;pull_to_center
-20364;2;4;Mioute;4;1;4;5;1;;;;;dispel
-20370;12;0;Moulin à pieds volants;;;;;;;;;;punch_damage_percent
-20371;12;1;Piccolo;4;0;0;5;1;;;;range;
-20372;12;2;Boa Kai;3;1;3;0;1;free;;;;
-20373;12;3;Hamekameha;5;0;1;1;1;;;;range;spell_damage
-20374;12;4;Poings de Tchi;3;1;1;3;1;;;;;immobilized
-20380;11;0;Voracité;;;;;;;;;;
-20381;11;1;Bain de sang;3;1;1;0;2;;;;range;
-20382;11;2;Ponction;3;1;4;0;2;;;;;sacrifice_life_percent
-20383;11;3;Pacte interdit;4;1;3;4;1;free;;;;
-20384;11;4;Toucher vampirique;3;1;4;2;1;;;;;
-20390;10;0;Maelström;;;;;;;;;;
-20391;10;1;Volontés de Sadida;3;1;4;4;1;free;;;;
-20392;10;2;Meulouthropie;3;0;0;6;1;;;;range;flat_damage,weakened_after
-20393;10;3;Griffe bestiale;4;1;1;0;2;;90;;;requires_state
-20394;10;4;Croissant de lune;3;1;3;2;1;free;90;;;requires_state
-20400;4;0;Esquive instinctive;;;;;;;;;;cannot_be_tackled,movement_points
-20401;4;1;Vol à la tire;3;1;2;0;2;;;;;steal_kamas
-20402;4;2;Embuscade;3;0;4;4;1;;;;;
-20403;4;3;Faux-filet;3;1;4;1;1;;;;;
-20404;4;4;Chausse-trappe;3;0;3;4;1;;;;;trap_damage_percent
-20410;5;0;Pendule;;;;;;;;;;
-20411;5;1;Chronosphère;4;1;4;1;1;;;;;
-20412;5;2;Saut dans le temps;3;1;4;2;1;free;;;;return_at_turn_end
-20413;5;3;Engrenages;4;1;4;0;2;;;;;
-20414;5;4;Uchronie;3;1;3;2;1;;;;;symmetry_from_center
+# Sorts de classe : slot 0 est le passif. Rangs aux niveaux 1, 50 et 100. « 3/4/5 » : une valeur par rang.
+# Source : sujet officiel « Parchomancia : Détail des sorts » (forum Dofus, 11/04/2023) et les messages de Logan des 12 et
+# 13/04/2023. Il donne toutes les classes au rang 1, et une partie des rangs 2 et 3.
+# ranks : official si les rangs 2 et 3 y sont aussi, deduced s'ils sont déduits de la progression des autres sorts, vide
+# s'ils sont pareils au rang 1 ou inventés. invented : ce que le sujet ne dit pas. Les portées minimales n'y sont pas non
+# plus, sauf 20301, 20332, 20361, 20373, 20381 et 20412.
+# per_turn et per_target : 0 ou vide pour sans limite. critical_rate : 1 chance sur 50 si c'est vide.
+# cell : free pour une case libre, line pour une ligne droite, free_line pour les deux. state : l'état qu'il faut.
+id;breed;slot;name;ap;min_range;max_range;cooldown;per_turn;per_target;critical_rate;sight;boostable;cell;state;ranks;invented
+20300;9;0;Carquois magique;;;;;;;;;;;;deduced;
+20301;9;1;Cordon de flèches;4;3/2/1;4/5/6;0;0;;;yes;yes;;;deduced;
+20302;9;2;Ennemi juré;2;1;5;0;0;;;no;no;;;deduced;prey_percent
+20303;9;3;Sentinelle;3;0;0;2;1;;90;no;no;;;deduced;
+20304;9;4;Tir de retraite;3;1;4;0;0;;;yes;yes;;;deduced;
+20310;6;0;Pioche;;;;;;;;;;;;;
+20311;6;1;Main d'Ecaflip;1;0;0;0;0;;;no;no;;;deduced;
+20312;6;2;Atout;3;0;0;0;1;;;no;no;;;official;duration
+20313;6;3;Coup de poker;4;1;4;0;2;;;yes;yes;;;official;
+20314;6;4;Quinte Flash;4;1;4;0;2;;;yes;yes;;;official;
+20320;7;0;Crise de foi;;;;;;;;;;;;official;
+20321;7;1;Quoafleur;4;1;3;0;1;;;yes;yes;free;;official;ally_damage_percent
+20322;7;2;Intervention divine;3;0;2;0;1;;;yes;no;;;;duration
+20323;7;3;Injonction;3;1;4;0;0;;;yes;yes;;;;
+20324;7;4;Jugement;3;0;4;0;0;2;;yes;yes;;;official;
+20330;3;0;Berzecoeur;;;;;;;;;;;;;rank_1,rank_2
+20331;3;1;Frénésie;3;1;1;0;1;;;yes;no;;;deduced;
+20332;3;2;Charge;3;1;3/4/5;0;1;;;yes;no;free_line;;deduced;
+20333;3;3;Tourbilol;4;0;0;0;1;;;no;no;;;deduced;
+20334;3;4;Intimidation;3;1;2;0;2;;;yes;no;;;;
+20340;1;0;Aura du croisé;;;;;;;;;;;;deduced;
+20341;1;1;Bouclier de la foi;4;0;4;2;1;;;yes;yes;;;deduced;duration
+20342;1;2;Sens du devoir;3;0;3;6;0;;;yes;yes;;;;duration
+20343;1;3;Châtiment divin;3;1;3;0;0;;;yes;yes;;;deduced;
+20344;1;4;Bravade;4;1;3;0;3;;;yes;yes;;;deduced;
+20350;8;0;Supériorité martiale;;;;;;;;;;;;;
+20351;8;1;Évaluer la menace;3;1;4;0;1;;;yes;yes;;;deduced;duration
+20352;8;2;Art de la guerre;3;0;0;7;0;;;no;no;;;deduced;duration
+20353;8;3;Couverture;4;1;4;2;0;;;no;yes;;;deduced;duration
+20354;8;4;Fendoir;4;0;0;0;0;;;no;no;;;deduced;
+20360;2;0;Inspiration;;;;;;;;;;;;;rank_1,rank_2
+20361;2;1;Fou rire de Shato;5;1;3/4/5;0;0;;;yes;yes;;;deduced;duration
+20362;2;2;Djetunsou;3;0;4;0;0;;;no;yes;;;official;duration
+20363;2;3;Irrésistible;4;0;3;0;2;;;yes;yes;;;;
+20364;2;4;Mioute;4;1;4;2;0;;;no;yes;;;;
+20370;12;0;Moulin à pieds volants;;;;;;;;;;;;;
+20371;12;1;Piccolo;4;0;0;4;1;;;no;no;;;deduced;duration,movement_points
+20372;12;2;Boa Kai;3;1;3;0;2;;;yes;no;free;;deduced;
+20373;12;3;Hamekameha;5;0;1;2;0;;;yes;no;;;official;charge_percent
+20374;12;4;Poings de Tchi;4;1;1;0;1;;;yes;no;;;official;
+20380;11;0;Voracité;;;;;;;;;;;;;every_value
+20381;11;1;Bain de sang;3;0;0;0;2/2/3;;;yes;no;;;deduced;
+20382;11;2;Ponction;3;1;4;0;2;;;yes;yes;;;deduced;ap
+20383;11;3;Pacte interdit;4;1;3;0;1;;;yes;no;free;;;
+20384;11;4;Toucher vampirique;3;1;4;0;2;;;yes;no;;;official;duration
+20390;10;0;Maelström;;;;;;;;;;;;official;
+20391;10;1;Volontés de Sadida;3;1;4;0;1;;;yes;yes;free;;deduced;totem_values
+20392;10;2;Meulouthropie;3;0;0;3;0;;;no;no;;;deduced;duration,critical_damage
+20393;10;3;Griffe bestiale;4;1;1;0;1/2/2;1/1/2;40;yes;no;;90;deduced;
+20394;10;4;Croissant de lune;3;1;3;0;1;;;yes;no;free;90;deduced;
+20400;4;0;Esquive instinctive;;;;;;;;;;;;;
+20401;4;1;Vol à la tire;3;1;1;0;0;;;yes;no;;;official;
+20402;4;2;Embuscade;3;0;4;3;0;;30;yes;yes;;;official;duration
+20403;4;3;Faux-filet;3;1;4;0;1;;;no;yes;;;official;
+20404;4;4;Chausse-trappe;3;0;3;3;0;;;yes;yes;;;deduced;duration
+20410;5;0;Pendule;;;;;;;;;;;;official;
+20411;5;1;Chronosphère;4;1;4;0;1;;;yes;yes;;;official;
+20412;5;2;Saut dans le temps;3;1;4/5/6;3;1;;;no;no;free;;official;
+20413;5;3;Engrenages;4;1;4;0;0;;;yes;yes;;;official;
+20414;5;4;Uchronie;3;1;3;0;1/1/2;;;yes;no;;;official;

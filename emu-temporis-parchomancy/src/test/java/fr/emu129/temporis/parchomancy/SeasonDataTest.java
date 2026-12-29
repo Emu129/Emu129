@@ -14,6 +14,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.temporis.common.SeasonTable;
+import fr.emu129.temporis.common.SpellEffectTable;
 
 /** Les fichiers de la saison : complets, cohérents, et chaque donnée dit si elle est retrouvée ou inventée. */
 class SeasonDataTest {
@@ -34,20 +35,21 @@ class SeasonDataTest {
     void activesHaveACostAndARange() {
         assertThat(read("class_spells.csv")).filteredOn(row -> !row.get("slot").equals("0")).allSatisfy(row -> {
             assertThat(Integer.parseInt(row.get("ap"))).isBetween(1, 6);
-            assertThat(Integer.parseInt(row.get("min_range"))).isBetween(0,
-                    Integer.parseInt(row.get("max_range")));
+            assertThat(row.get("ranks")).isIn("official", "deduced", "");
+            for (int rank = 1; rank <= 3; rank++) {
+                assertThat(SpellEffectTable.atRank(row.get("min_range"), rank)).isBetween(0,
+                        SpellEffectTable.atRank(row.get("max_range"), rank));
+            }
         });
     }
 
-    /** Un sort dont la mécanique est en place a ses effets et son dessin ; un autre dit encore ce qu'il fera. */
     @Test
-    void everyClassSpellHasItsEffectsInOnePlace() {
+    void everyClassSpellHasItsEffectsAndItsLooks() {
         List<String> ready = read("spell_effects.csv").stream().map(row -> row.get("spell")).distinct().toList();
 
         assertThat(read("spell_looks.csv")).extracting(row -> row.get("spell"))
                 .containsExactlyInAnyOrderElementsOf(ready);
-        assertThat(read("class_spells.csv")).allSatisfy(row ->
-                assertThat(row.get("effects").isEmpty()).as(row.get("name")).isEqualTo(ready.contains(row.get("id"))));
+        assertThat(ready).containsAll(read("class_spells.csv").stream().map(row -> row.get("id")).toList());
     }
 
     @Test

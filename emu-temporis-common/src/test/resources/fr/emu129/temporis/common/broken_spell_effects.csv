@@ -1,2 +1,2 @@
-spell;effect;min;max;param3;duration;chance;area;targets
-1;97;10;14;;0;;;nobody
+spell;effect;min;max;critical_min;critical_max;param3;duration;chance;area;targets
+1;97;10;14;;;;0;;;nobody

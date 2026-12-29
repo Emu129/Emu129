@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.net.CookieManager;
-import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -31,8 +30,9 @@ import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.PasswordHasher;
-import fr.emu129.bootstrap.Emu129Application;
 import fr.emu129.application.service.community.Community;
+import fr.emu129.bootstrap.Emu129Application;
+import fr.emu129.bootstrap.TestPorts;
 import fr.emu129.domain.account.AccountDraft;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.SecretChallenge;
@@ -75,7 +75,7 @@ class SplitWebApiTest {
 
     @DynamicPropertySource
     static void settings(DynamicPropertyRegistry registry) throws IOException {
-        linkPort = freePort();
+        linkPort = TestPorts.free();
         registry.add("emu.game.link-port", () -> linkPort);
         registry.add("spring.datasource.url", () -> database("game.db") + "?foreign_keys=true");
         registry.add("emu.world.database.url", () -> database("world.db"));
@@ -289,7 +289,7 @@ class SplitWebApiTest {
 
     @Test
     void aStoppedGameServerOnlyTakesItsOwnPagesDown() throws Exception {
-        try (ConfigurableApplicationContext alone = startLogin(freePort())) {
+        try (ConfigurableApplicationContext alone = startLogin(TestPorts.free())) {
             int port = portOf(alone);
             HttpResponse<String> encyclopedia = send(port, "GET", "/api/encyclopedia/filters", null);
             assertThat(encyclopedia.statusCode()).isEqualTo(503);
@@ -340,11 +340,5 @@ class SplitWebApiTest {
 
     private static String database(String file) {
         return "jdbc:sqlite:" + databaseDirectory.resolve(file);
-    }
-
-    private static int freePort() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
-        }
     }
 }

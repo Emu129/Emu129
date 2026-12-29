@@ -12,8 +12,10 @@ import fr.emu129.application.port.out.EncyclopediaTexts;
 import fr.emu129.application.port.out.ExperienceRepository;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.JobCatalog;
+import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.community.CharacterProfileService;
 import fr.emu129.application.service.community.Community;
+import fr.emu129.application.service.community.CountPlayersService;
 import fr.emu129.application.service.community.LadderService;
 
 /** Les joueurs vus par le site : classements et pages des personnages. */
@@ -23,6 +25,11 @@ class CommunityConfiguration {
     @Bean
     Community community(CommunitySource source, AccountRepository accounts, Clock clock) {
         return new Community(source, accounts, clock);
+    }
+
+    @Bean
+    CountPlayersService countPlayersService(PresenceRegistry presence) {
+        return new CountPlayersService(presence);
     }
 
     @Bean

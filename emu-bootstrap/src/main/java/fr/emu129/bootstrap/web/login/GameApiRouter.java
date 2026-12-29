@@ -40,7 +40,7 @@ class GameApiRouter extends OncePerRequestFilter {
     private static final String OWN_ACCOUNT = "account/";
     private static final Pattern GAME_PATH = Pattern.compile(
             "/api/(?:servers/(\\d{1,9})/)?((?:admin/characters|admin/guilds|account/characters|characters|"
-                    + "encyclopedia|ladder)(?:/.*)?)");
+                    + "encyclopedia|ladder|status)(?:/.*)?)");
 
     private final CurrentAccount currentAccount;
     private final int firstServer;

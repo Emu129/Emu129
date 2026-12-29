@@ -74,6 +74,17 @@ class EncyclopediaApiController {
         return found(encyclopedia.set(id));
     }
 
+    @GetMapping("/dungeons")
+    ResponseEntity<Object> dungeons(@RequestParam(defaultValue = "") String q,
+                                    @RequestParam(defaultValue = "1") int page) {
+        return ok(encyclopedia.dungeons(query(q), page));
+    }
+
+    @GetMapping("/dungeons/{id:\\d+}")
+    ResponseEntity<Object> dungeon(@PathVariable int id) {
+        return found(encyclopedia.dungeon(id));
+    }
+
     private static String query(String text) {
         String stripped = text.strip();
         return stripped.length() > MAX_QUERY_LENGTH ? stripped.substring(0, MAX_QUERY_LENGTH) : stripped;

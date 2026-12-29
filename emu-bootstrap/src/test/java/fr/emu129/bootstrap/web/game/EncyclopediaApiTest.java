@@ -13,9 +13,12 @@ import java.util.function.IntFunction;
 import java.util.stream.IntStream;
 
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase;
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.DungeonSheet;
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.DungeonSummary;
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.ItemSummary;
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.MonsterSummary;
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.Page;
+import fr.emu129.application.port.out.DungeonRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +56,9 @@ class EncyclopediaApiTest {
                 HttpResponse.BodyHandlers.ofString());
     }
 
+    @Autowired
+    private DungeonRepository dungeons;
+
     @Test
     void anyoneBrowsesMonstersItemsAndSetsWithoutLoggingIn() throws Exception {
         HttpResponse<String> monsters = get("/api/encyclopedia/monsters?q=bouftou");
@@ -89,6 +95,27 @@ class EncyclopediaApiTest {
                 ItemSummary::id)).containsExactlyInAnyOrder(8511, 7057, 10929, 9037, 6657);
         assertThat(withoutImage(page -> encyclopedia.monsters("", "", page), MonsterSummary::image,
                 MonsterSummary::id)).containsExactly(151);
+    }
+
+    /** Le donjon des Squelettes n'a pas de boss : sa dernière salle se garde sans chef. */
+    @Test
+    void everyDungeonHasRoomsAndABossInTheLastOne() throws Exception {
+        List<DungeonSummary> dungeons = encyclopedia.dungeons("", 1).results();
+        assertThat(dungeons).hasSize(this.dungeons.findAll().size());
+        assertThat(dungeons).filteredOn(dungeon -> dungeon.bosses().isEmpty()).extracting(DungeonSummary::name)
+                .containsExactly("Donjon des Squelettes");
+        for (DungeonSummary dungeon : dungeons) {
+            DungeonSheet sheet = encyclopedia.dungeon(dungeon.id()).orElseThrow();
+            assertThat(sheet.rooms()).as(sheet.name()).isNotEmpty().allSatisfy(room -> assertThat(room).isNotEmpty());
+            if (!sheet.bosses().isEmpty()) {
+                assertThat(sheet.rooms().getLast()).as(sheet.name()).containsAnyElementsOf(sheet.bosses());
+            }
+            assertThat(sheet.entrance().area()).as(sheet.name()).doesNotStartWith("//");
+        }
+        String gobballs = get("/api/encyclopedia/dungeons/6").body();
+        assertThat(gobballs).contains("\"name\":\"Donjon Bouftou\"", "\"key\":{\"id\":1568", "Bouftou Royal");
+        assertThat(get("/api/encyclopedia/items/1568").body()).contains("\"opens\":[{\"id\":6");
+        assertThat(get("/api/encyclopedia/dungeons/999").statusCode()).isEqualTo(404);
     }
 
     private static <T> List<Integer> withoutImage(IntFunction<Page<T>> pages, Function<T, String> image,

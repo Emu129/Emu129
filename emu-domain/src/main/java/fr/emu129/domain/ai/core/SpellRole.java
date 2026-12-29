@@ -101,6 +101,7 @@ public enum SpellRole {
             case EffectKind.SkipTurn skip -> true;
             case EffectKind.Erosion erosion -> true;
             case EffectKind.Dispel dispel -> true;
+            case EffectKind.MarkPrey prey -> true;
             default -> kind.hurts();
         };
     }

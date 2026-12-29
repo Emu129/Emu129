@@ -52,6 +52,8 @@ final class Blows {
         dealt = Math.max(0, dealt - fight.bonus(current.id(), element.physical()
                 ? Statistic.PHYSICAL_REDUCTION : Statistic.MAGIC_REDUCTION));
         dealt = againstPlayer(caster, current, element, dealt);
+        dealt = dealt * (PERCENT + LifeChanges.total(fight, current.id(), Buff.Effect.Prey.class,
+                Buff.Effect.Prey::percent)) / PERCENT;
         for (Buff buff : fight.buffs(current.id())) {
             if (buff.effect() instanceof Buff.Effect.Gamble gamble && dealt > 0) {
                 if (random.nextInt(PERCENT) < gamble.percent()) {

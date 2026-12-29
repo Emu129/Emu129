@@ -177,6 +177,25 @@ public final class SpellCasting {
     }
 
     /**
+     * Début du combat : donne à ce combattant ce que font ses sorts passifs, sans qu'il les lance.
+     *
+     * @return ce qui s'est passé, dans l'ordre
+     */
+    public static List<Event> applyPassives(Fight fight, FightGrid grid, long fighterId, List<SpellLevel> passives,
+                                            RandomGenerator random) {
+        EffectScene scene = EffectScene.of(fight, grid, random);
+        SpellEffects effects = new SpellEffects(scene);
+        for (SpellLevel passive : passives) {
+            fight.keepPassive(fighterId, passive.spellId());
+            for (SpellEffect effect : passive.effects()) {
+                fight.fighter(fighterId).filter(Fighter::alive).ifPresent(fighter ->
+                        effects.apply(fighter, passive.spellId(), effect, fighter.cellId()));
+            }
+        }
+        return scene.events();
+    }
+
+    /**
      * Fin du tour de ce combattant, avant que ses effets perdent un tour : chaque poison de PA lui fait perdre de
      * la vie pour les PA dépensés pendant le tour, moins son armure et sa réduction physique.
      *

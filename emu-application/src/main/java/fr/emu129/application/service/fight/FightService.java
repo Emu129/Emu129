@@ -137,7 +137,8 @@ public final class FightService implements FightUseCase {
                 new FightResults(fights, referee, spoils, honour, sieges, prismSieges, clock), losses, mapReturn,
                 scheduler);
         SpellShows casts = new SpellShows(fights, referee, combatData, inventories, gifts);
-        turns = new FightTurns(fights, flags, referee, casts, ending, scheduler, random);
+        turns = new FightTurns(fights, flags, referee, casts, ending, scheduler, random,
+                fighterFactory::passivesOf);
         actions = new FighterActions(fights, turns, referee, casts, combatData, random);
         departures = new Departures(presence, fights, spectators, turns, ending, losses, mapReturn, spoils, honour,
                 prismSieges);

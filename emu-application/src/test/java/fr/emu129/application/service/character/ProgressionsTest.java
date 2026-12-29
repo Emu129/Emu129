@@ -23,7 +23,9 @@ import fr.emu129.application.service.game.EnterGameService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.vitality.Lives;
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.BoostCosts;
 import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.BreedProgression;
 import fr.emu129.domain.character.CharacterDraft;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
@@ -34,6 +36,8 @@ import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.LevelGains;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.character.SpellSlot;
+import fr.emu129.domain.character.SpellTemplate;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
 import fr.emu129.domain.world.MapPosition;
@@ -194,6 +198,22 @@ class ProgressionsTest {
                 .containsExactly(new CharacterNotification.SpellsChanged(spellbooks.load(player.id())));
         assertThat(received(ItemNotification.PodsChanged.class)).hasSize(1);
         assertThat(progressions.resetSpells(NOBODY)).isEmpty();
+    }
+
+    /** Des sorts qui montent seuls : rien à oublier, et remettre les sorts à zéro ne leur fait pas perdre leur rang. */
+    @Test
+    void automaticRanksComeFromTheLevelAlone() {
+        BreedProgression season = new BreedProgression(List.of(new SpellTemplate(201, "Tir", List.of(1, 50, 100))),
+                BoostCosts.DEFAULT, true);
+        Spellbooks automatic = new Spellbooks(new InMemorySpellbookRepository(), breed -> season);
+        Progressions ranked = new Progressions(characters, presence, new FixedExperience(), automatic, inventories);
+
+        ranked.changeLevel(player.id(), new Level(60));
+        assertThat(automatic.load(player.id()).slots()).containsExactly(new SpellSlot(201, 2, 1));
+
+        assertThat(ranked.forgetSpell(player.id(), 201)).isFalse();
+        ranked.resetSpells(player.id());
+        assertThat(automatic.load(player.id()).slots()).containsExactly(new SpellSlot(201, 2, 1));
     }
 
     @Test

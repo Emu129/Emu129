@@ -102,6 +102,7 @@ import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.scene.MapPopulator;
 import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.spell.SpellAnimation;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.DungeonRoom;
@@ -339,6 +340,27 @@ class FightServiceTest {
                 new SpellCasting.Event.Died(-2));
         assertThat(received(connection, FightNotification.FightEnded.class)).hasSize(1);
         assertThat(fights.isFighting(player.id())).isFalse();
+    }
+
+    @Test
+    void aPassiveSpellActsAtTheStartOfTheFightAndCannotBeCast() {
+        SpellLevel quiver = new SpellLevel(998, 1, 1, 0, new SpellLevel.CastRange(0, 0, false, false, false, false),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(117, 2, 0, 0, -1, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
+                Set.of());
+        combatData.save(new Spell(998, "Carquois", List.of(quiver), SpellAnimation.NONE, true));
+        spellbooks.save(player.id(), new Spellbook(List.of(new SpellSlot(998, 1, SpellSlot.NOT_IN_BAR))));
+        startOnStoredPlaces();
+
+        assertThat(received(connection, FightNotification.LastingEffectsTriggered.class)).singleElement()
+                .satisfies(given -> {
+                    assertThat(given.fighterId()).isEqualTo(player.id().value());
+                    assertThat(given.events()).singleElement().isInstanceOf(SpellCasting.Event.BuffAdded.class);
+                });
+        assertThat(connection.received()).as("the client knows the fighters before their effects")
+                .extracting(Object::getClass).containsSubsequence(FightNotification.FightStarted.class,
+                        FightNotification.LastingEffectsTriggered.class, FightNotification.TurnStarted.class);
+        assertThat(fights.castSpell(player.id(), 998, 200)).isFalse();
     }
 
     /** Le sort seul ne suffit pas : il faut une pierre en main, assez puissante pour le plus fort du groupe. */

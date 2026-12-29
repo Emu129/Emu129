@@ -28,6 +28,7 @@ import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
+import fr.emu129.plugin.api.PluginSpells;
 
 class SeasonChannelTest {
 
@@ -109,6 +110,11 @@ class SeasonChannelTest {
         @Override
         public PluginSettings settings() {
             return PluginSettings.EMPTY;
+        }
+
+        @Override
+        public PluginSpells spells() {
+            throw new AssertionError("The channel has no spell");
         }
 
         @Override

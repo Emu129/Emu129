@@ -36,8 +36,18 @@ class SeasonDataTest {
             assertThat(Integer.parseInt(row.get("ap"))).isBetween(1, 6);
             assertThat(Integer.parseInt(row.get("min_range"))).isBetween(0,
                     Integer.parseInt(row.get("max_range")));
-            assertThat(row.get("effects")).isNotBlank();
         });
+    }
+
+    /** Un sort dont la mécanique est en place a ses effets et son dessin ; un autre dit encore ce qu'il fera. */
+    @Test
+    void everyClassSpellHasItsEffectsInOnePlace() {
+        List<String> ready = read("spell_effects.csv").stream().map(row -> row.get("spell")).distinct().toList();
+
+        assertThat(read("spell_looks.csv")).extracting(row -> row.get("spell"))
+                .containsExactlyInAnyOrderElementsOf(ready);
+        assertThat(read("class_spells.csv")).allSatisfy(row ->
+                assertThat(row.get("effects").isEmpty()).as(row.get("name")).isEqualTo(ready.contains(row.get("id"))));
     }
 
     @Test

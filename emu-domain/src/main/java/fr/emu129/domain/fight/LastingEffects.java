@@ -2,6 +2,7 @@ package fr.emu129.domain.fight;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -30,6 +31,8 @@ final class LastingEffects {
     private final Map<Long, List<Buff>> buffs = new HashMap<>();
     /** Effets partis depuis le dernier appel (fin de durée, mort de leur lanceur), sur des porteurs debout. */
     private final List<Fight.EndedBuff> endedBuffs = new ArrayList<>();
+    /** Sorts passifs de chaque combattant : rien ne retire leurs effets. */
+    private final Map<Long, Set<Integer>> passives = new HashMap<>();
     private final LongPredicate standing;
     private final Reversal reversal;
 
@@ -45,6 +48,16 @@ final class LastingEffects {
 
     void add(long fighterId, Buff buff) {
         buffs.computeIfAbsent(fighterId, id -> new ArrayList<>()).add(buff);
+    }
+
+    /** Les effets de ce sort restent sur ce combattant jusqu'à la fin du combat, même désenvoûté. */
+    void keep(long fighterId, int passiveSpellId) {
+        passives.computeIfAbsent(fighterId, id -> new HashSet<>()).add(passiveSpellId);
+    }
+
+    boolean survivesDispel(long fighterId, Buff buff) {
+        return Fight.isRidingState(buff) || buff.casterId() == fighterId
+                && passives.getOrDefault(fighterId, Set.of()).contains(buff.spellId());
     }
 
     /** Un état que le combat donne lui-même (porter, chevaucher), sans sort. */
@@ -95,7 +108,7 @@ final class LastingEffects {
     }
 
     /**
-     * Désenvoûtement : retire tout, sauf l'état d'un joueur monté.
+     * Désenvoûtement : retire tout, sauf l'état d'un joueur monté et ce que lui donnent ses sorts passifs.
      *
      * @return les effets retirés
      */
@@ -107,7 +120,7 @@ final class LastingEffects {
         // Désenvoûter ne fait pas descendre de sa monture
         List<Buff> removed = new ArrayList<>();
         for (Buff buff : carried) {
-            if (Fight.isRidingState(buff)) {
+            if (survivesDispel(fighterId, buff)) {
                 add(fighterId, buff);
             } else {
                 removed.add(buff);

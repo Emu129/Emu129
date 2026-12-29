@@ -815,6 +815,16 @@ public final class Fight {
         return effects.dispel(targetId);
     }
 
+    /** Désenvoûter ce combattant ne retire pas cet effet : l'état d'un joueur monté, ou un sort passif. */
+    public boolean survivesDispel(long fighterId, Buff buff) {
+        return effects.survivesDispel(fighterId, buff);
+    }
+
+    /** Ce que ce sort passif donne à ce combattant dure tout le combat : rien ne le retire. */
+    void keepPassive(long fighterId, int spellId) {
+        effects.keep(fighterId, spellId);
+    }
+
     /** @return le combattant était dans cet état */
     public boolean removeState(long targetId, int stateId) {
         return effects.removeState(targetId, stateId);

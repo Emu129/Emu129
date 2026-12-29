@@ -25,6 +25,9 @@ class ParchomancyPluginTest {
         ParchomancyPlugin season = new ParchomancyPlugin();
 
         assertThat(season.texts("lang", "fr")).contains("TEMPORIS_2_NAME = \"Parchomancie\";\n").endsWith("\n");
+        assertThat(season.texts("spells", "fr")).contains("n: \"Carquois magique\"");
+        assertThat(season.texts("spells", "en")).isEmpty();
+        assertThat(season.texts("effects", "fr")).contains("E[3000] = ");
         assertThat(season.texts("maps", "fr")).isEmpty();
         assertThat(season.texts("lang", "de")).isEmpty();
     }

@@ -58,8 +58,18 @@ final class CastRules {
         if (!grid.walkable(targetCell)) {
             return Optional.of(CastRefusal.INVALID_CELL);
         }
+        if (preyStanding(casterId, level)) {
+            return Optional.of(CastRefusal.COOLDOWN);
+        }
         return rangeRefusal(caster, fromCell, level, targetCell, grid)
                 .or(() -> casts.refusal(casterId, level, fight.fighterAt(targetCell)));
+    }
+
+    /** La proie qu'il a marquée avec ce sort est encore debout. */
+    private boolean preyStanding(long casterId, SpellLevel level) {
+        return fight.fighters().stream().filter(Fighter::alive).flatMap(fighter -> fight.buffs(fighter.id()).stream())
+                .anyMatch(buff -> buff.effect() instanceof Buff.Effect.Prey && buff.casterId() == casterId
+                        && buff.spellId() == level.spellId());
     }
 
     private Optional<CastRefusal> rangeRefusal(Fighter caster, int fromCell, SpellLevel level, int targetCell,

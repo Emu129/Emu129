@@ -24,6 +24,7 @@ import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
+import fr.emu129.plugin.api.PluginSpells;
 
 class StartBoostPluginTest {
 
@@ -50,6 +51,11 @@ class StartBoostPluginTest {
             @Override
             public PluginPackets packets() {
                 throw new AssertionError("This plugin has no packet");
+            }
+
+            @Override
+            public PluginSpells spells() {
+                throw new AssertionError("This plugin has no spell");
             }
 
             @Override

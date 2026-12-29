@@ -2,11 +2,33 @@ package fr.emu129.domain.fight;
 
 import java.util.Optional;
 
-/** Les effets que le combat sait appliquer, par numéro d'effet du client. */
+/**
+ * Les effets que le combat sait appliquer, par numéro d'effet du client. Ceux qu'il ne connaît pas (3000 et plus)
+ * sont les nôtres : seuls des modules s'en servent, et en donnent le texte.
+ */
 public sealed interface EffectKind {
 
     /** Dégâts ; poison s'ils durent. */
     record Damage(Element element) implements EffectKind {
+    }
+
+    /** Dégâts dans l'élément où le lanceur est le plus fort : voir {@link #castBy}. */
+    record BestElementDamage() implements EffectKind {
+    }
+
+    /** Dégâts fixes, une fois dans chaque élément : seules les résistances de la cible les réduisent. */
+    record EveryElementDamage() implements EffectKind {
+    }
+
+    /** Le lanceur recule de param1 cases, dos à la case visée. */
+    record StepBack() implements EffectKind {
+    }
+
+    /**
+     * Proie : chaque coup que reçoit la cible fait param1 % de dommages en plus. Le lanceur ne peut pas marquer une
+     * autre proie avec le même sort tant que celle-ci est debout.
+     */
+    record MarkPrey() implements EffectKind {
     }
 
     /** Dégâts dont le lanceur récupère la moitié en vie. */
@@ -227,7 +249,13 @@ public sealed interface EffectKind {
     default boolean hurts() {
         return this instanceof Damage || this instanceof LifeSteal || this instanceof FixedSteal
                 || this instanceof CasterLifeDamage || this instanceof MissingLifeDamage
-                || this instanceof PunishmentDamage;
+                || this instanceof PunishmentDamage || this instanceof BestElementDamage
+                || this instanceof EveryElementDamage;
+    }
+
+    /** Ce que fait cet effet quand il vient d'un lanceur qui a ces caractéristiques. */
+    default EffectKind castBy(FighterStats caster) {
+        return this instanceof BestElementDamage ? new Damage(Element.bestOf(caster)) : this;
     }
 
     static Optional<EffectKind> of(int effectId) {
@@ -316,6 +344,10 @@ public sealed interface EffectKind {
             case 784 -> new BackToStart();
             case 783 -> new PushTowardTarget();
             case 130 -> new StealKamas();
+            case 3000 -> new BestElementDamage();
+            case 3001 -> new EveryElementDamage();
+            case 3002 -> new StepBack();
+            case 3003 -> new MarkPrey();
             case 750 -> new CaptureSouls();
             case 751 -> new Tame();
             case 666, 333, 201, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->

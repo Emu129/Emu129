@@ -3,11 +3,11 @@
 # Inventés : portée minimale, relance, lancers par tour et valeurs d'effects, sauf celles citées dans found_values.
 # « best » : l'élément où le lanceur a le plus de caractéristique.
 id;breed;slot;name;ap;min_range;max_range;cooldown;per_turn;effects;invented;found_values
-20300;9;0;Carquois magique;;;;;;range:1/2/3;;
-20301;9;1;Cordon de flèches;3;1;4;0;2;fixed_damage:all_elements:2/3/5@ring2;;
-20302;9;2;Ennemi juré;2;1;5;0;1;damage_taken_percent:20/30/40:until_death,recast_when_target_dead;;
-20303;9;3;Sentinelle;3;0;0;5;1;immobilized:self:1,range:2/3/4:1,spell_damage_percent:30/50/70:1;range;
-20304;9;4;Tir de retraite;3;1;4;0;2;damage:best:7-10/13-17/20-26,step_back:1;;step_back
+20300;9;0;Carquois magique;;;;;;;;
+20301;9;1;Cordon de flèches;3;1;4;0;2;;;
+20302;9;2;Ennemi juré;2;1;5;0;1;;;
+20303;9;3;Sentinelle;3;0;0;5;1;;range;
+20304;9;4;Tir de retraite;3;1;4;0;2;;;step_back
 20310;6;0;Pioche;;;;;;draw_card:4;;draw_card
 20311;6;1;Main d'Ecaflip;1;0;0;0;1;play_hand,pair:range:1/2/3:1,two_pairs:critical_hits:5/10/15:1,three_of_a_kind:flat_damage:10/20/30:1,four_of_a_kind:final_damage_percent:20/30/40:1;range;
 20312;6;2;Atout;3;0;4;3;1;final_damage_percent:10/15/20:3;range;

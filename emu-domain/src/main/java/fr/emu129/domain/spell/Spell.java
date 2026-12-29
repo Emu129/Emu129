@@ -8,8 +8,9 @@ import java.util.Optional;
  * Un sort du client 1.29.1, de classe ou de monstre, avec ses niveaux du premier au dernier.
  *
  * @param animation ce que le client joue quand il part
+ * @param passive   il ne se lance pas : ses effets sont donnés à celui qui le connaît dès le début du combat
  */
-public record Spell(int id, String name, List<SpellLevel> levels, SpellAnimation animation) {
+public record Spell(int id, String name, List<SpellLevel> levels, SpellAnimation animation, boolean passive) {
 
     public static final int MAX_LEVEL = 6;
 
@@ -22,6 +23,11 @@ public record Spell(int id, String name, List<SpellLevel> levels, SpellAnimation
                 throw new IllegalArgumentException("Levels of spell " + id + " are not in order");
             }
         }
+    }
+
+    /** Un sort qui se lance. */
+    public Spell(int id, String name, List<SpellLevel> levels, SpellAnimation animation) {
+        this(id, name, levels, animation, false);
     }
 
     /** Sans animation connue. */

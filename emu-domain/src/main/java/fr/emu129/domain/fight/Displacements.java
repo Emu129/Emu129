@@ -75,6 +75,13 @@ final class Displacements {
         }
     }
 
+    /** Le lanceur recule de {@code cells} cases, dos à la case visée, jusqu'au premier obstacle. */
+    void stepBack(Fighter caster, int targetCell, int cells) {
+        if (caster.cellId() != targetCell && !fight.isRooted(caster.id())) {
+            slide(caster, step(targetCell, caster.cellId()), cells);
+        }
+    }
+
     /** Le lanceur et la cible échangent leurs places. */
     void swap(Fighter caster, Fighter target) {
         if (caster.id() == target.id() || fight.isRooted(target.id())) {

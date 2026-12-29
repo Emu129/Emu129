@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.application.port.out.FightNotification;
@@ -17,6 +18,7 @@ import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.Mark;
 import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.spell.SpellLevel;
 
 /** Le déroulement d'un combat : placement, début, tours et minuteurs, monstres compris. */
 final class FightTurns {
@@ -35,10 +37,14 @@ final class FightTurns {
     private final FightEnding ending;
     private final FightScheduler scheduler;
     private final RandomGenerator random;
+    /** Sorts passifs d'un combattant. */
+    private final Function<Fighter, List<SpellLevel>> passives;
     private final MonsterAi monsterAi = new MonsterAi();
 
     FightTurns(RunningFights fights, FightFlags flags, ChallengeReferee referee, SpellShows casts,
-               FightEnding ending, FightScheduler scheduler, RandomGenerator random) {
+               FightEnding ending, FightScheduler scheduler, RandomGenerator random,
+               Function<Fighter, List<SpellLevel>> passives) {
+        this.passives = Objects.requireNonNull(passives, "passives");
         this.fights = Objects.requireNonNull(fights, "fights");
         this.flags = Objects.requireNonNull(flags, "flags");
         this.referee = Objects.requireNonNull(referee, "referee");
@@ -77,10 +83,25 @@ final class FightTurns {
         fight.start();
         flags.removeFlags(running);
         fights.notifyPlayers(running, new FightNotification.FightStarted(fight.fighters(), fight.order()));
+        givePassives(running);
         if (fight.type() == FightType.PVM) {
             referee.draw(running);
         }
         beginTurn(running);
+    }
+
+    /** Les sorts passifs agissent d'eux-mêmes au début du combat. */
+    private void givePassives(RunningFight running) {
+        Fight fight = running.fight();
+        for (Fighter fighter : fight.fighters()) {
+            FightSteps.attempt("passives of fighter " + fighter.id(), () -> {
+                List<SpellCasting.Event> given = SpellCasting.applyPassives(fight, running.grid(), fighter.id(),
+                        passives.apply(fighter), random);
+                if (!given.isEmpty()) {
+                    fights.notifyPlayers(running, new FightNotification.LastingEffectsTriggered(fighter.id(), given));
+                }
+            });
+        }
     }
 
     private void beginTurn(RunningFight running) {

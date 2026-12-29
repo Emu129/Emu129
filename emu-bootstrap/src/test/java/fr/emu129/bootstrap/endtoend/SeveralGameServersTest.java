@@ -203,6 +203,28 @@ class SeveralGameServersTest {
         assertThat(sheet.split("\\|")).as(sheet).contains("295", atIndex(2)).contains("0", atIndex(3));
     }
 
+    /** EMU129-296 : au niveau 60, les sorts de la saison sont au rang 2 ; ailleurs, le Crâ garde ceux du jeu. */
+    @Test
+    void theSeasonReplacesTheSpellsOfAClassOnItsServerOnly() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+
+        assertThat(spellsOnEntry(heroic, account("archer"), "Archer"))
+                .contains("20300~2~", "20301~2~", "20302~2~", "20303~2~", "20304~2~").doesNotContain("161~");
+        assertThat(spellsOnEntry(classic, account("archerdujeu"), "Archerdujeu"))
+                .contains("161~1~").doesNotContain("2030");
+    }
+
+    private static String spellsOnEntry(ConfigurableApplicationContext server, AccountId account, String name)
+            throws Exception {
+        try (FakeClient game = join(server, account)) {
+            game.send("AA" + name + "|9|0|-1|-1|-1");
+            readUntilPrefix(game, "AAK");
+            game.send("AS" + readUntilPrefix(game, "ALK").split("\\|")[2].split(";")[0]);
+            return readUntilPrefix(game, "SL");
+        }
+    }
+
     /** Ce que le client reçoit de la sélection de son personnage jusqu'à sa carte. */
     private static List<String> packetsOnEntry(ConfigurableApplicationContext server, AccountId account, String name)
             throws Exception {
@@ -272,14 +294,20 @@ class SeveralGameServersTest {
                         + ",127.0.0.1:" + heroicLinkPort + ":" + webPort(heroic))) {
             assertThat(langText(login, "/dofus/temporis/lang")).contains("TEMPORIS_2_NAME = \"Parchomancie\";",
                     "C.TEMPORIS_CURRENT_VERSION = ").contains("CLASS_SPELLS = ");
+            assertThat(bankText(login, "/dofus/temporis/lang", "spells")).contains("Carquois magique");
+            assertThat(bankText(login, "/dofus/lang", "spells")).doesNotContain("Carquois magique");
             assertThat(langText(login, "/dofus/lang")).contains("CLASS_SPELLS = ").doesNotContain("TEMPORIS_2_NAME");
         }
     }
 
     private static String langText(ConfigurableApplicationContext login, String bank) throws Exception {
-        Matcher version = Pattern.compile("[=|]lang,fr,(\\d+)").matcher(page(login, bank + "/versions_fr.txt"));
+        return bankText(login, bank, "lang");
+    }
+
+    private static String bankText(ConfigurableApplicationContext login, String bank, String file) throws Exception {
+        Matcher version = Pattern.compile("[=|]" + file + ",fr,(\\d+)").matcher(page(login, bank + "/versions_fr.txt"));
         assertThat(version.find()).as(bank).isTrue();
-        URI address = URI.create("http://127.0.0.1:" + webPort(login) + bank + "/swf/lang_fr_" + version.group(1)
+        URI address = URI.create("http://127.0.0.1:" + webPort(login) + bank + "/swf/" + file + "_fr_" + version.group(1)
                 + ".swf");
         return LangSource.toText(HttpClient.newHttpClient().send(HttpRequest.newBuilder(address).build(),
                 HttpResponse.BodyHandlers.ofByteArray()).body());

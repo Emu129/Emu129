@@ -1,0 +1,4 @@
+E[3000] = {j: true, t: true, o: "", c: 0, p: 996, d: "Dommages : #1{~1~2 à }#2 (meilleur élément)"};
+E[3001] = {j: true, t: true, o: "", c: 0, p: 995, d: "Dommages fixes : #1{~1~2 à }#2 dans chaque élément"};
+E[3002] = {o: "", c: -1, p: -100, d: "Fait reculer le lanceur de #1 case(s)"};
+E[3003] = {j: true, o: "+", c: 17, p: 90, d: "Proie : +#1{~1~2 à }#2% de dommages subis"};

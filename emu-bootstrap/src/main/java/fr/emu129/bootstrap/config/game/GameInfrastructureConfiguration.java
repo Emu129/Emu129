@@ -7,6 +7,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import fr.emu129.application.port.out.BreedRepository;
+import fr.emu129.application.port.out.CombatDataRepository;
+import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.WorldDatabase;
@@ -102,8 +105,13 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcBreedRepository breedRepository(WorldDatabase world) {
-        return new JdbcBreedRepository(world.jdbc());
+    ExtensionSpells extensionSpells() {
+        return new ExtensionSpells();
+    }
+
+    @Bean
+    BreedRepository breedRepository(WorldDatabase world, ExtensionSpells extensions) {
+        return extensions.over(new JdbcBreedRepository(world.jdbc()));
     }
 
     @Bean
@@ -257,8 +265,8 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcCombatDataRepository combatDataRepository(ServerRules rules, WorldDatabase world) {
-        return new JdbcCombatDataRepository(world.jdbc(), DropScope.of(rules.allItemsDrop()));
+    CombatDataRepository combatDataRepository(ServerRules rules, WorldDatabase world, ExtensionSpells extensions) {
+        return extensions.over(new JdbcCombatDataRepository(world.jdbc(), DropScope.of(rules.allItemsDrop())));
     }
 
     @Bean

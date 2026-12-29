@@ -3,12 +3,8 @@ package fr.emu129.temporis.parchomancy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -17,10 +13,13 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.temporis.common.SeasonTable;
+
 /** Les fichiers de la saison : complets, cohérents, et chaque donnée dit si elle est retrouvée ou inventée. */
 class SeasonDataTest {
 
     private static final Path CLASSIC_SPELLS = Path.of("..", "lang", "text", "spells_fr.txt");
+    private static final Path CLASSIC_ITEMS = Path.of("..", "lang", "text", "items_fr.txt");
 
     @Test
     void everyClassHasOnePassiveAndFourActives() {
@@ -96,22 +95,24 @@ class SeasonDataTest {
                 .containsExactlyElementsOf(IntStream.rangeClosed(1, 42).mapToObj(String::valueOf).toList());
     }
 
+    @Test
+    void seasonItemsReuseThoseOfTheGameOrTakeAReservedIdentifier() throws IOException {
+        String gameItems = Files.readString(CLASSIC_ITEMS);
+        List<Map<String, String>> items = read("season_items.csv");
+
+        assertThat(items).extracting(row -> row.get("id")).doesNotHaveDuplicates();
+        assertThat(items).allSatisfy(row -> {
+            boolean known = gameItems.contains("\nI.u[" + row.get("id") + "] =");
+            assertThat(known).as(row.get("name")).isEqualTo(!row.get("game_item").isEmpty());
+            if (known) {
+                assertThat(row.get("game_item")).isEqualTo(row.get("id"));
+            } else {
+                assertThat(Integer.parseInt(row.get("id"))).isBetween(20500, 20599);
+            }
+        });
+    }
+
     private static List<Map<String, String>> read(String file) {
-        try (InputStream input = SeasonDataTest.class.getResourceAsStream(file)) {
-            assertThat(input).as(file).isNotNull();
-            List<String[]> lines = new String(input.readAllBytes(), StandardCharsets.UTF_8).lines()
-                    .filter(line -> !line.startsWith("#")).map(line -> line.split(";", -1)).toList();
-            String[] header = lines.getFirst();
-            return lines.stream().skip(1).map(line -> {
-                assertThat(line).as(String.join(";", line)).hasSameSizeAs(header);
-                Map<String, String> row = new HashMap<>();
-                for (int column = 0; column < header.length; column++) {
-                    row.put(header[column], line[column]);
-                }
-                return row;
-            }).toList();
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
+        return SeasonTable.read(ParchomancyPlugin.class, file);
     }
 }

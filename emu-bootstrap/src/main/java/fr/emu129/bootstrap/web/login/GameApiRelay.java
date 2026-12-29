@@ -40,17 +40,17 @@ final class GameApiRelay {
 
     /**
      * @param path       adresse sur le serveur de jeu
-     * @param gameMaster compte connecté au site ; vide pour une page publique, dont le corps n'est pas transmis
+     * @param account    compte connecté au site ; vide pour une page publique, dont le corps n'est pas transmis
      * @throws IOException              si le serveur de jeu ne répond pas
      * @throws IllegalArgumentException si l'adresse demandée est mal formée
      */
-    void forward(HttpServletRequest request, HttpServletResponse response, String path, Optional<AccountId> gameMaster)
+    void forward(HttpServletRequest request, HttpServletResponse response, String path, Optional<AccountId> account)
             throws IOException {
         String query = request.getQueryString() == null ? "" : '?' + request.getQueryString();
         HttpRequest.Builder relayed = HttpRequest.newBuilder(URI.create(address + path + query)).timeout(PATIENCE);
-        if (gameMaster.isPresent()) {
+        if (account.isPresent()) {
             relayed.header(RelayHeaders.SECRET, secret)
-                    .header(RelayHeaders.ACCOUNT, Long.toString(gameMaster.get().value()))
+                    .header(RelayHeaders.ACCOUNT, Long.toString(account.get().value()))
                     .method(request.getMethod(),
                             HttpRequest.BodyPublishers.ofByteArray(request.getInputStream().readAllBytes()));
             if (request.getContentType() != null) {

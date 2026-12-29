@@ -8,12 +8,15 @@ import org.springframework.context.annotation.Configuration;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.AchievementCatalog;
 import fr.emu129.application.port.out.CommunitySource;
+import fr.emu129.application.port.out.EncyclopediaTexts;
 import fr.emu129.application.port.out.ExperienceRepository;
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.JobCatalog;
+import fr.emu129.application.service.community.CharacterProfileService;
 import fr.emu129.application.service.community.Community;
 import fr.emu129.application.service.community.LadderService;
 
-/** Les joueurs vus par le site : classements. */
+/** Les joueurs vus par le site : classements et pages des personnages. */
 @Configuration(proxyBeanMethods = false)
 class CommunityConfiguration {
 
@@ -26,5 +29,12 @@ class CommunityConfiguration {
     LadderService ladderService(Community community, ExperienceRepository experience, JobCatalog jobs,
                                 AchievementCatalog achievements) {
         return new LadderService(community, experience, jobs, achievements);
+    }
+
+    @Bean
+    CharacterProfileService characterProfileService(Community community, ItemTemplateRepository items,
+                                                    EncyclopediaTexts texts, JobCatalog jobs,
+                                                    AchievementCatalog achievements, Clock clock) {
+        return new CharacterProfileService(community, items, texts, jobs, achievements, clock.getZone());
     }
 }

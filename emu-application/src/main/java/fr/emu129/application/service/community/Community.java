@@ -11,12 +11,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
+import fr.emu129.application.port.in.community.CharacterView;
+import fr.emu129.application.port.in.community.CharacterView.GuildLink;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CommunitySource;
 import fr.emu129.application.port.out.CommunitySource.AchievementRow;
 import fr.emu129.application.port.out.CommunitySource.CharacterRow;
+import fr.emu129.application.port.out.CommunitySource.EquipmentRow;
 import fr.emu129.application.port.out.CommunitySource.GuildRow;
 import fr.emu129.application.port.out.CommunitySource.JobRow;
 import fr.emu129.application.port.out.CommunitySource.MemberRow;
@@ -61,13 +65,32 @@ public final class Community {
         return view;
     }
 
+    /** La prochaine page relit la sauvegarde. */
+    public synchronized void forget() {
+        expiry = Instant.MIN;
+    }
+
+    /** Le réglage vaut tout de suite, sans attendre la prochaine lecture. */
+    synchronized void hideProfile(CharacterId character, boolean hidden) {
+        source.hideProfile(character, hidden);
+        if (hidden) {
+            view.hidden.add(character);
+        } else {
+            view.hidden.remove(character);
+        }
+    }
+
     /** Une lecture de la sauvegarde, rangée pour les pages. */
     static final class View {
 
         /** Du plus expérimenté au moins expérimenté. */
         final List<CharacterRow> characters;
         final Map<CharacterId, CharacterRow> byId;
+        /** Ceux dont le joueur a masqué la page. */
+        final Set<CharacterId> hidden = ConcurrentHashMap.newKeySet();
         final Map<Integer, List<JobRow>> practitioners;
+        final Map<CharacterId, List<JobRow>> jobsOf;
+        final Map<CharacterId, List<EquipmentRow>> equipment;
         final Map<CharacterId, List<AchievementRow>> achievements;
         final Map<GuildId, GuildRow> guilds = new HashMap<>();
         final Map<GuildId, List<MemberRow>> members;
@@ -79,6 +102,11 @@ public final class Community {
             byId = characters.stream().collect(Collectors.toMap(CharacterRow::id, row -> row));
             practitioners = snapshot.jobs().stream().filter(row -> byId.containsKey(row.character()))
                     .collect(Collectors.groupingBy(JobRow::jobId));
+            characters.stream().filter(CharacterRow::hidden).map(CharacterRow::id).forEach(hidden::add);
+            jobsOf = snapshot.jobs().stream().filter(row -> byId.containsKey(row.character()))
+                    .collect(Collectors.groupingBy(JobRow::character));
+            equipment = snapshot.equipment().stream().filter(row -> byId.containsKey(row.character()))
+                    .collect(Collectors.groupingBy(EquipmentRow::character));
             achievements = snapshot.achievements().stream().filter(row -> byId.containsKey(row.character()))
                     .collect(Collectors.groupingBy(AchievementRow::character));
             members = new HashMap<>();
@@ -90,6 +118,12 @@ public final class Community {
             }
             snapshot.guilds().stream().filter(guild -> members.containsKey(guild.id()))
                     .forEach(guild -> guilds.put(guild.id(), guild));
+        }
+
+        CharacterView show(CharacterRow row) {
+            return new CharacterView(row.name(), row.breed(), row.gender(), row.level(),
+                    guildOf(row.id()).map(guild -> new GuildLink(guild.id().value(), guild.name())).orElse(null),
+                    !hidden.contains(row.id()));
         }
 
         Optional<GuildRow> guildOf(CharacterId character) {

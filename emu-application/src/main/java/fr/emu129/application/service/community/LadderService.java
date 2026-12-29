@@ -39,7 +39,7 @@ public final class LadderService implements BrowseLadderUseCase {
     public Page<CharacterEntry> characters(int breed, int page) {
         Community.View view = community.view();
         List<CharacterRow> rows = view.characters.stream().filter(row -> breed == 0 || row.breed() == breed).toList();
-        return page(rows, page, (rank, row) -> new CharacterEntry(rank, character(view, row), row.experience()));
+        return page(rows, page, (rank, row) -> new CharacterEntry(rank, view.show(row), row.experience()));
     }
 
     @Override
@@ -68,7 +68,7 @@ public final class LadderService implements BrowseLadderUseCase {
         List<JobRow> rows = view.practitioners.getOrDefault(jobId, List.of()).stream()
                 .sorted(Comparator.comparingInt(JobRow::level).thenComparingLong(JobRow::experience).reversed()
                         .thenComparing(row -> row.character().value())).toList();
-        return page(rows, page, (rank, row) -> new JobEntry(rank, character(view, view.byId.get(row.character())),
+        return page(rows, page, (rank, row) -> new JobEntry(rank, view.show(view.byId.get(row.character())),
                 row.level(), row.experience()));
     }
 
@@ -81,18 +81,13 @@ public final class LadderService implements BrowseLadderUseCase {
                 .map(row -> score(row, view.achievements.getOrDefault(row.id(), List.of()), points))
                 .filter(score -> score.points > 0)
                 .sorted(Comparator.comparingInt(Score::points).reversed()).toList();
-        return page(scores, page, (rank, score) -> new AchievementEntry(rank, character(view, score.row),
+        return page(scores, page, (rank, score) -> new AchievementEntry(rank, view.show(score.row),
                 score.points, score.earned));
     }
 
     private static Score score(CharacterRow row, List<AchievementRow> earned, Map<Integer, Integer> points) {
         List<Integer> known = earned.stream().map(AchievementRow::achievementId).filter(points::containsKey).toList();
         return new Score(row, known.stream().mapToInt(points::get).sum(), known.size());
-    }
-
-    private static CharacterView character(Community.View view, CharacterRow row) {
-        return new CharacterView(row.name(), row.breed(), row.gender(), row.level(),
-                view.guildOf(row.id()).map(guild -> new GuildLink(guild.id().value(), guild.name())).orElse(null));
     }
 
     private static <T, R> Page<R> page(List<T> all, int page, BiFunction<Integer, T, R> entry) {

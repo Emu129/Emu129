@@ -20,8 +20,9 @@ import fr.emu129.domain.account.AccountId;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Les droits du maître du jeu quand le site passe par le serveur de connexion d'un autre processus : celui-ci garde
- * les sessions et annonce le compte connecté. Le compte est relu ici, donc un maître du jeu banni ou déchu est refusé.
+ * Le compte connecté et ses droits de maître du jeu quand le site passe par le serveur de connexion d'un autre
+ * processus : celui-ci garde les sessions et annonce le compte connecté. Le compte est relu ici, donc un joueur banni
+ * ou un maître du jeu déchu est refusé.
  */
 @Component
 @Primary
@@ -37,14 +38,10 @@ class RelayedGameMasterGuard implements GameMasterGuard {
     }
 
     @Override
-    public ResponseEntity<Object> guarded(HttpServletRequest request,
-                                          Function<Account, ResponseEntity<Object>> action) {
-        Optional<Account> account = announced(request).flatMap(accounts::findById)
-                .filter(found -> !found.banned());
-        if (account.isEmpty()) {
-            return ApiErrors.unauthorized();
-        }
-        return account.get().isGameMaster() ? action.apply(account.get()) : ApiErrors.forbidden();
+    public ResponseEntity<Object> signedIn(HttpServletRequest request,
+                                           Function<Account, ResponseEntity<Object>> action) {
+        return announced(request).flatMap(accounts::findById).filter(account -> !account.banned())
+                .map(action).orElseGet(ApiErrors::unauthorized);
     }
 
     private Optional<AccountId> announced(HttpServletRequest request) {

@@ -30,6 +30,7 @@ import fr.emu129.application.port.out.TitleCatalog;
 import fr.emu129.application.port.out.TitleRepository;
 import fr.emu129.application.service.account.RecordConnectionService;
 import fr.emu129.application.service.account.RedeemGameTicketService;
+import fr.emu129.application.service.account.VipMemberships;
 import fr.emu129.application.service.character.AdministerCharactersService;
 import fr.emu129.application.service.character.AfterlifeService;
 import fr.emu129.application.service.character.Allegiances;
@@ -67,6 +68,9 @@ import fr.emu129.domain.character.Title;
 /** Les personnages : création, entrée en jeu, progression, vie et énergie. */
 @Configuration(proxyBeanMethods = false)
 class CharacterConfiguration {
+
+    /** « VIP », dans lang/text/titles_fr.txt. */
+    private static final int VIP_TITLE = 903;
 
     private final RandomSource randoms;
 
@@ -179,11 +183,14 @@ class CharacterConfiguration {
 
     @Bean
     Titles titles(TitleCatalog catalog, TitleRepository titles, CharacterRepository characters,
-                  PresenceRegistry presence, GearExpressionRepository gear, Inventories inventories) {
+                  PresenceRegistry presence, GearExpressionRepository gear, Inventories inventories,
+                  VipMemberships vips) {
         Titles created = new Titles(catalog, titles, characters, presence);
         Map<Integer, Integer> titlesByTemplate = gear.titlesByTemplate();
         created.showGearWith(characterId -> inventories.of(characterId).wornTemplateIds().stream()
                 .filter(titlesByTemplate::containsKey).map(titlesByTemplate::get).sorted().findFirst().map(Title::new));
+        created.reserveForVip(new Title(VIP_TITLE), characterId -> characters.findById(characterId)
+                .filter(character -> vips.membershipOf(character.accountId()).isActive()).isPresent());
         inventories.onGearChanged((characterId, before, after) -> created.gearChanged(characterId));
         return created;
     }

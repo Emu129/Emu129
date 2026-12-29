@@ -559,6 +559,7 @@ final class InGameMapper {
             case "%" -> ChatChannel.GUILD;
             case "#" -> ChatChannel.TEAM;
             case "@" -> ChatChannel.ADMIN;
+            case "&" -> ChatChannel.VIP;
             default -> ChatChannel.PRIVATE;
         };
     }
@@ -574,6 +575,7 @@ final class InGameMapper {
             case GUILD -> '%';
             case TEAM -> '#';
             case ADMIN -> '@';
+            case VIP -> '&';
             case PRIVATE -> 'p';
         };
     }

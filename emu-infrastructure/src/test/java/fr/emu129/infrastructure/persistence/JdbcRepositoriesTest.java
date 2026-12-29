@@ -71,6 +71,8 @@ class JdbcRepositoriesTest {
     private JdbcWebSessionStore webSessions;
     private JdbcCharacterCountStore characterCounts;
     private JdbcAccountConnectionStore accountConnections;
+    private JdbcVipMembershipStore vipMemberships;
+    private JdbcClient jdbc;
     private JdbcGuildRepository guilds;
     private JdbcKnownZaapRepository knownZaaps;
     private JdbcModuleDataRepository modules;
@@ -82,7 +84,7 @@ class JdbcRepositoriesTest {
         SQLiteDataSource dataSource = new SQLiteDataSource(config);
         dataSource.setUrl("jdbc:sqlite:" + directory.resolve("test.db"));
         Flyway.configure().dataSource(dataSource).locations("classpath:db/save/sqlite").load().migrate();
-        JdbcClient jdbc = JdbcClient.create(dataSource);
+        jdbc = JdbcClient.create(dataSource);
         introductions = new JdbcIntroductionRepository(jdbc);
         accounts = new JdbcAccountRepository(jdbc);
         characters = new JdbcCharacterRepository(jdbc);
@@ -92,6 +94,7 @@ class JdbcRepositoriesTest {
         webSessions = new JdbcWebSessionStore(jdbc);
         characterCounts = new JdbcCharacterCountStore(jdbc);
         accountConnections = new JdbcAccountConnectionStore(jdbc);
+        vipMemberships = new JdbcVipMembershipStore(jdbc);
         guilds = new JdbcGuildRepository(jdbc);
         knownZaaps = new JdbcKnownZaapRepository(jdbc);
         modules = new JdbcModuleDataRepository(jdbc);
@@ -106,6 +109,20 @@ class JdbcRepositoriesTest {
         return new CharacterDraft(owner.id(), new CharacterName(name), Breed.SADIDA, Gender.FEMALE, new Level(12),
                 new Progress(1234, 55, 11),
                 new Colors(Color.of(0x123456), Color.DEFAULT, Color.of(0)), new Kamas(99), new MapPosition(7411, 311));
+    }
+
+    @Test
+    void findsTheVipAccounts() {
+        AccountId account = anAccount().id();
+        Instant expiry = Instant.parse("2027-01-29T14:00:00Z");
+        assertThat(vipMemberships.findExpiry(account)).isEmpty();
+
+        jdbc.sql("INSERT INTO account_vip (account_id, expires_at) VALUES (?, ?)")
+                .params(account.value(), expiry.toEpochMilli()).update();
+
+        assertThat(vipMemberships.findExpiry(account)).contains(expiry);
+        assertThat(vipMemberships.findActive(expiry.minusMillis(1))).containsExactly(account);
+        assertThat(vipMemberships.findActive(expiry)).isEmpty();
     }
 
     @Test

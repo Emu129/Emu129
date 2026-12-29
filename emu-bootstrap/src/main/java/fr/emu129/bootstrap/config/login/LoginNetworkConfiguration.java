@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 
 import fr.emu129.application.port.in.account.AuthenticateAccountUseCase;
 import fr.emu129.application.port.in.account.LoginTokenUseCase;
+import fr.emu129.application.port.in.account.VipMembershipUseCase;
 import fr.emu129.application.port.out.CharacterCountStore;
 import fr.emu129.application.port.out.GameServerLink;
 import fr.emu129.application.port.out.GameServers;
@@ -64,12 +65,14 @@ class LoginNetworkConfiguration {
     @Bean
     LoginServer loginServer(EmuProperties properties, GameServers gameServers, LoginConnections loginConnections,
                             AuthenticateAccountUseCase authenticateAccount,
-                            LoginTokenUseCase loginTokens, CharacterCountStore characterCounts) {
+                            LoginTokenUseCase loginTokens, CharacterCountStore characterCounts,
+                            VipMembershipUseCase vipMemberships) {
         EmuProperties.Login login = properties.login();
         LoginSettings settings = new LoginSettings(
                 new ClientVersionPolicy(login.clientVersion(), login.requiredClientVersion()), login.subscriptionMillis(),
                 properties.network().publicAddress(), login.encryptedAddress());
-        LoginUseCases useCases = new LoginUseCases(authenticateAccount, loginTokens, characterCounts);
+        LoginUseCases useCases = new LoginUseCases(authenticateAccount, loginTokens, characterCounts,
+                vipMemberships);
         SecureRandom random = new SecureRandom();
         return new LoginServer(new TcpServer(properties.network().listener("login", login.port()),
                 sink -> new LoginSession(sink, settings, useCases, gameServers, random, loginConnections)));

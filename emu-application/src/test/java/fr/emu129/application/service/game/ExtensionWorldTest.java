@@ -21,6 +21,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
@@ -66,6 +67,11 @@ class ExtensionWorldTest {
         assertThat(items.findSetsNamed("x")).isEmpty();
         assertThat(items.findSetsContaining(468)).isEmpty();
         assertThat(items.findBartersOf(9)).isEmpty();
+        NpcBarter one = new NpcBarter(1, 1, Map.of(2, 3));
+        NpcBarter other = new NpcBarter(4, 1, Map.of(5, 6));
+        extensions.addBarters(9, List.of(one));
+        extensions.addBarters(9, List.of(other));
+        assertThat(items.findBartersOf(9)).containsExactly(one, other);
     }
 
     @Test

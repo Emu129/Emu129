@@ -19,8 +19,10 @@ final class ChatNotificationTranslator {
     static final int KICKED_MESSAGE = 18;
     /** Couleur des messages du serveur (combat, objets d'apparat…). */
     private static final String NOTICE_COLOR = "888888";
-    /** Couleur des annonces des maîtres du jeu, celle du canal administrateur du client. */
-    private static final String ANNOUNCEMENT_COLOR = "FF00FF";
+    /** Couleur des annonces des maîtres du jeu : le rouge du client. Le rose est celle du canal des admins. */
+    static final String ANNOUNCEMENT_COLOR = "C10000";
+    /** « %1 : %2 », en rouge. */
+    static final String MODERATOR_MESSAGE = "116";
 
     private final MessageSink sink;
     /** Canaux coupés par le joueur (cC-) : leurs messages ne lui sont pas transmis. */
@@ -56,10 +58,11 @@ final class ChatNotificationTranslator {
                     sink.send(new ChatResponse.ServerNotice(announcement.text(), ANNOUNCEMENT_COLOR));
             case ChatNotification.Kicked kicked -> sink.send(new ChatResponse.ClosingMessage(KICKED_MESSAGE,
                     List.of(kicked.gameMasterName(), kicked.reason().isEmpty() ? "" : "\n" + kicked.reason())));
-            // Le nom du personnage ouvre le menu d'un joueur, comme dans le tchat.
+            case ChatNotification.ModeratorMessage message ->
+                    sink.send(new ChatResponse.InfoMessage(MODERATOR_MESSAGE, "[Modération] "
+                            + playerLink(message.moderatorName()) + '~' + asParameter(message.text().value())));
             case ChatNotification.FriendArrived friend -> sink.send(new ChatResponse.InfoMessage(FRIEND_ONLINE,
-                    friend.accountNickname() + " (<b><a href='asfunction:onHref,ShowPlayerPopupMenu,"
-                            + friend.characterName() + "'>" + friend.characterName() + "</a></b>)"));
+                    friend.accountNickname() + " (" + playerLink(friend.characterName()) + ")"));
             case ChatNotification.DiceRolled rolled -> {
                 if (!mutedChannels.contains(InGameMapper.subscriptionSymbol(rolled.channel()))) {
                     sink.send(new ChatResponse.DiceRolled(rolled.roller().id().value(),
@@ -75,5 +78,15 @@ final class ChatNotificationTranslator {
                 }
             }
         }
+    }
+
+    /** Le nom du personnage ouvre le menu d'un joueur, comme dans le tchat. */
+    private static String playerLink(String name) {
+        return "<b><a href='asfunction:onHref,ShowPlayerPopupMenu," + name + "'>" + name + "</a></b>";
+    }
+
+    /** « ; », « ~ » et « | » séparent les messages et leurs paramètres : le client couperait le texte. */
+    private static String asParameter(String text) {
+        return text.replace(';', ',').replace('~', '-').replace('|', '/');
     }
 }

@@ -187,3 +187,5 @@ PT[190] = {t: "Noweliste Assidu", tf: "Noweliste Assidue", c: 16777215, pt: 0};
 PT[900] = {t: "Admin", c: 16711680, pt: 0};
 PT[901] = {t: "Dev", c: 3394611, pt: 0};
 PT[902] = {t: "Testeur", c: 3381759, pt: 0};
+// Réservé aux VIP, qui l'ont tous (EMU129-345)
+PT[903] = {t: "VIP", c: 6737151, pt: 0};

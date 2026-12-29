@@ -15,11 +15,13 @@ import fr.emu129.application.port.out.GearExpressionRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MarriageRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.account.VipMemberships;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.chat.ChatCommandService;
 import fr.emu129.application.service.chat.CustomChatCommands;
+import fr.emu129.application.service.chat.ModeratorMessages;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.ChatAudience;
@@ -51,8 +53,9 @@ class SocialConfiguration {
     }
 
     @Bean
-    ChatAudience chatAudience(PresenceRegistry presence, PartyService parties, FightService fights) {
-        return new ChatAudience(presence, parties::partyOf, fights::teammatesOf);
+    ChatAudience chatAudience(PresenceRegistry presence, PartyService parties, FightService fights,
+                              VipMemberships vips) {
+        return new ChatAudience(presence, parties::partyOf, fights::teammatesOf, vips::among);
     }
 
     @Bean
@@ -80,6 +83,7 @@ class SocialConfiguration {
     @Bean
     ChatCommandService chatCommandService(PresenceRegistry presence, CustomChatCommands custom) {
         ChatCommandService commands = new ChatCommandService(presence);
+        commands.register(new ModeratorMessages(presence).command());
         commands.extendWith(custom);
         return commands;
     }

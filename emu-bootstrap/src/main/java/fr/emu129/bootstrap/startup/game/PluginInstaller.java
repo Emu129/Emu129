@@ -18,8 +18,8 @@ import fr.emu129.application.port.out.ModuleDataRepository;
 import fr.emu129.application.service.admin.ConsoleCommand;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
 import fr.emu129.application.service.character.SpellBars;
-import fr.emu129.application.service.game.ExtensionPackets;
 import fr.emu129.application.service.game.ExtensionMonsters;
+import fr.emu129.application.service.game.ExtensionPackets;
 import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.bootstrap.config.EmuProperties;
@@ -32,6 +32,7 @@ import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
@@ -164,6 +165,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void placeNpc(NpcSpawn spawn) {
                 extensionWorld.placeNpc(spawn);
+            }
+
+            @Override
+            public void addBarters(int npcTemplateId, List<NpcBarter> barters) {
+                extensionWorld.addBarters(npcTemplateId, barters);
             }
 
             @Override

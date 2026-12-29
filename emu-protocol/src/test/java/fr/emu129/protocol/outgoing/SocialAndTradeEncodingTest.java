@@ -128,8 +128,10 @@ class SocialAndTradeEncodingTest {
 
     @Test
     void anNpcShopListsItsTemplatesAndAnswersEachDeal() {
-        assertThat(new ExchangeResponse.ShopItems(List.of(new ExchangeResponse.ShopItems.ShopItem(289, List.of()),
-                new ExchangeResponse.ShopItems.ShopItem(311, List.of()))).encode()).isEqualTo("EL289;|311;");
+        assertThat(new ExchangeResponse.ShopItems(List.of(
+                new ExchangeResponse.ShopItems.ShopItem(289, List.of(), OptionalInt.empty(), 0),
+                new ExchangeResponse.ShopItems.ShopItem(311, List.of(), OptionalInt.of(20504), 8))).encode())
+                .isEqualTo("EL289;|311;;20504;8");
         assertThat(new ExchangeResponse.ShopItems(List.of()).encode()).isEqualTo("EL");
         assertThat(new ExchangeResponse.ShopBought(true).encode()).isEqualTo("EBK");
         assertThat(new ExchangeResponse.ShopBought(false).encode()).isEqualTo("EBE");

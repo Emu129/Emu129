@@ -39,9 +39,7 @@ final class ChallengeTower {
     static final Set<Integer> ROOMS = Set.of(TowerRoom.HALL.mapId(), TowerRoom.STUDY.mapId(), TowerRoom.PORTALS.mapId());
 
     /** Tout ce que vend Cléo Melette. */
-    private static final String EVERY_TRADE = "{trades}";
     /** Toutes les pâtées d'Ellie Nyage. */
-    private static final String EVERY_FOOD = "{foods}";
     private static final String EVERY_FLOOR = "{floors}";
 
     private final List<TowerFloor> floors;
@@ -106,10 +104,6 @@ final class ChallengeTower {
         for (String answer : row.get("content").split(",")) {
             if (answer.equals(EVERY_FLOOR)) {
                 floors.forEach(floor -> offered.putAll(floor.offers(doors.isOpen(floor.number()))));
-            } else if (answer.equals(EVERY_TRADE)) {
-                offered.putAll(trades.offers(ParchotonTrades.Seller.DOFUS));
-            } else if (answer.equals(EVERY_FOOD)) {
-                offered.putAll(trades.offers(ParchotonTrades.Seller.FOOD));
             } else {
                 offered.put(Integer.parseInt(answer), ItemConditions.parse(dialogs.stream()
                         .filter(other -> other.get("kind").equals("a") && other.get("id").equals(answer))
@@ -162,7 +156,7 @@ final class ChallengeTower {
                     .collect(Collectors.joining()) + each(TowerFloor::npcTexts);
             case "dialog" -> dialogs.stream()
                     .map(row -> "D.%s[%s] = \"%s\";%n".formatted(row.get("kind"), row.get("id"), row.get("text")))
-                    .collect(Collectors.joining()) + trades.dialogTexts() + each(TowerFloor::dialogTexts);
+                    .collect(Collectors.joining()) + each(TowerFloor::dialogTexts);
             case "quests" -> LazarusQuest.texts(floors) + Parchouette.questTexts() + each(TowerFloor::questTexts);
             default -> "";
         };

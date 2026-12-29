@@ -13,6 +13,7 @@ import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -556,8 +557,9 @@ class GameSessionTest {
                     @Override
                     public ShopOpening openShop(CharacterId characterId, int npcActorId) {
                         return npcActorId == -1
-                                ? new ShopOpening.Opened(-1, List.of(BREAD, new ItemTemplate(8243, "Coiffe du Bouftou",
-                                        16, ItemSuperType.HAT, 1, 5, 300, List.of(new ItemEffect(125, 1, 30)))))
+                                ? new ShopOpening.Opened(-1, Stream.of(BREAD, new ItemTemplate(8243, "Coiffe du Bouftou",
+                                        16, ItemSuperType.HAT, 1, 5, 300, List.of(new ItemEffect(125, 1, 30))))
+                                        .map(ShopOpening.Offer::inKamas).toList())
                                 : new ShopOpening.Refused("no shop");
                     }
 

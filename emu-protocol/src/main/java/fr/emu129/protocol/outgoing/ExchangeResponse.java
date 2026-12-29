@@ -2,6 +2,7 @@ package fr.emu129.protocol.outgoing;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 
 /** Les échanges : entre joueurs, boutiques, banque et coffres. */
 public sealed interface ExchangeResponse extends ServerMessage {
@@ -54,7 +55,7 @@ public sealed interface ExchangeResponse extends ServerMessage {
         }
     }
 
-    /** EL modèle;fourchettes|… : ce que vend le PNJ. */
+    /** EL modèle;fourchettes|… : ce que vend le PNJ. Contre des jetons, EL modèle;fourchettes;jeton;prix|… */
     record ShopItems(List<ShopItem> items) implements ExchangeResponse {
 
         public ShopItems {
@@ -70,14 +71,22 @@ public sealed interface ExchangeResponse extends ServerMessage {
                 }
                 text.append(items.get(i).templateId()).append(';')
                         .append(ItemView.encodeEffects(items.get(i).effects()));
+                if (items.get(i).token().isPresent()) {
+                    text.append(';').append(items.get(i).token().getAsInt()).append(';').append(items.get(i).price());
+                }
             }
             return text.toString();
         }
 
-        /** Un objet de l'étal, avec les fourchettes de ses effets. */
-        public record ShopItem(int templateId, List<ItemView.Effect> effects) {
+        /**
+         * Un objet de l'étal, avec les fourchettes de ses effets.
+         *
+         * @param token objet qui sert de monnaie ; vide pour des kamas, dont le client connaît déjà le prix
+         */
+        public record ShopItem(int templateId, List<ItemView.Effect> effects, OptionalInt token, int price) {
             public ShopItem {
                 effects = List.copyOf(effects);
+                Objects.requireNonNull(token, "token");
             }
         }
     }

@@ -12,6 +12,7 @@ import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.Teleporter;
@@ -37,6 +38,9 @@ public interface PluginWorld {
 
     /** Ce que ce PNJ échange à sa table de troc, en plus de ce que le jeu lui fait proposer. */
     void addBarters(int npcTemplateId, List<NpcBarter> barters);
+
+    /** Ce que ce PNJ vend contre des jetons, à son étal. Le PNJ doit proposer d'acheter (action 1 de ses textes). */
+    void addTokenSales(int npcTemplateId, List<NpcTokenSale> sales);
 
     void addQuestion(NpcQuestion question);
 

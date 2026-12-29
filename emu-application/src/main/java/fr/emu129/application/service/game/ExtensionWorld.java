@@ -30,6 +30,7 @@ import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.CityQuest;
 import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.quest.Quest;
@@ -53,6 +54,7 @@ public final class ExtensionWorld {
     private final Map<Integer, NpcTemplate> npcs = new ConcurrentHashMap<>();
     private final List<NpcSpawn> spawns = new CopyOnWriteArrayList<>();
     private final Map<Integer, List<NpcBarter>> barters = new ConcurrentHashMap<>();
+    private final Map<Integer, List<NpcTokenSale>> tokenSales = new ConcurrentHashMap<>();
     private final Map<Integer, Supplier<NpcQuestion>> questions = new ConcurrentHashMap<>();
     private final Map<Integer, NpcAnswer> answers = new ConcurrentHashMap<>();
     private final Map<Integer, Quest> quests = new ConcurrentHashMap<>();
@@ -80,6 +82,10 @@ public final class ExtensionWorld {
     public void addBarters(int npcTemplateId, List<NpcBarter> added) {
         barters.merge(npcTemplateId, List.copyOf(added),
                 (one, other) -> Stream.concat(one.stream(), other.stream()).toList());
+    }
+
+    public void addTokenSales(int npcTemplateId, List<NpcTokenSale> added) {
+        add(tokenSales, npcTemplateId, List.copyOf(added), "Token shop of NPC");
     }
 
     public void addQuestion(NpcQuestion question) {
@@ -171,6 +177,11 @@ public final class ExtensionWorld {
         @Override
         public List<ItemTemplate> findSoldBy(int npcTemplateId) {
             return world.findSoldBy(npcTemplateId);
+        }
+
+        @Override
+        public List<NpcTokenSale> findTokenSalesOf(int npcTemplateId) {
+            return tokenSales.getOrDefault(npcTemplateId, List.of());
         }
 
         @Override

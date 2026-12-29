@@ -438,7 +438,7 @@ class SeveralGameServersTest {
         QuestPlaythroughTest.assertAsked(player, next, "answer " + answer);
     }
 
-    /** EMU129-303 : le Parcheminier annonce ce qu'il donne, et le Marchand de Dofus dit ses prix. */
+    /** EMU129-385 : le Parcheminier annonce ce qu'il donne, et Olli Van Deurh vend contre des Parchotons. */
     @Test
     void spareScrollsBecomeParchotonsThenGoods() throws Exception {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
@@ -455,17 +455,17 @@ class SeveralGameServersTest {
             assertThat(readUntilPrefix(player.client(), "EV")).isEqualTo("EVa");
             assertThat(carriedOn(heroic, player, 20600)).isZero();
 
-            talk(player, goTo(player, 20550, 374), 20508, 205081);
-            player.client().send("DR205081|205700");
-            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205750;5|");
-            player.client().send("DR205750|205800");
-            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205082");
-            assertThat(carriedOn(heroic, player, 20500)).isEqualTo(1);
-            assertThat(carriedOn(heroic, player, 20504)).isEqualTo(1);
-            player.client().send("DR205082|205700", "DR205750|205800");
-            readUntilPrefix(player.client(), "DQ");
-            assertThat(readUntilPrefix(player.client(), "DQ")).as("not enough").startsWith("DQ205083");
-            assertThat(carriedOn(heroic, player, 20500)).isEqualTo(1);
+            player.command("ITEM 20504 6");
+            String scholar = QuestPlaythroughTest.actorOf(20510, goTo(player, 20500, 389));
+            player.client().send("ER0|" + scholar);
+            assertThat(readUntilPrefix(player.client(), "ECK")).isEqualTo("ECK0|" + scholar);
+            assertThat(readUntilPrefix(player.client(), "EL")).contains(";20504;4|").endsWith(";20504;8");
+            player.client().send("EB812|2");
+            assertThat(readUntilPrefix(player.client(), "EB")).isEqualTo("EBK");
+            assertThat(carriedOn(heroic, player, 812)).isEqualTo(2);
+            assertThat(carriedOn(heroic, player, 20504)).isEqualTo(4);
+            player.client().send("EB814|1");
+            assertThat(readUntilPrefix(player.client(), "EB")).as("not enough").isEqualTo("EBE");
         }
     }
 
@@ -484,11 +484,12 @@ class SeveralGameServersTest {
             answer(player, 205091, 205191, 205092);
             assertThat(carriedOn(heroic, player, owl)).isEqualTo(1);
             answer(player, 205092, 205192, 205094);
-            player.client().send("DR205094|205710");
-            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205760;40|");
-            answer(player, 205760, 205810, 205095);
+            player.client().send("DV", "ER0|" + QuestPlaythroughTest.actorOf(20509, arrival));
+            assertThat(readUntilPrefix(player.client(), "EL")).contains(mulberry + ";;20504;4");
+            player.client().send("EB" + mulberry + "|10", "EV");
+            assertThat(readUntilPrefix(player.client(), "EB")).isEqualTo("EBK");
+            readUntilPrefix(player.client(), "EV");
             assertThat(carriedOn(heroic, player, mulberry)).isEqualTo(10);
-            player.client().send("DV");
 
             long pet = itemOn(heroic, player, owl);
             player.client().send("OM" + pet + "|8", "OM" + itemOn(heroic, player, mulberry) + "|8");

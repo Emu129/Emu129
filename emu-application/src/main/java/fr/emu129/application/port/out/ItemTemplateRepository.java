@@ -11,6 +11,7 @@ import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.npc.NpcBarter;
+import fr.emu129.domain.npc.NpcTokenSale;
 
 /** Modèles d'objets de la base monde. */
 public interface ItemTemplateRepository {
@@ -26,6 +27,11 @@ public interface ItemTemplateRepository {
 
     /** Étal d'un PNJ marchand, dans l'ordre ; vide si ce PNJ ne vend rien. */
     List<ItemTemplate> findSoldBy(int npcTemplateId);
+
+    /** Ce que ce PNJ marchand vend contre des jetons, après le reste. Le jeu n'en a pas : seuls les modules en ajoutent. */
+    default List<NpcTokenSale> findTokenSalesOf(int npcTemplateId) {
+        return List.of();
+    }
 
     /** Trocs que propose un PNJ, dans l'ordre ; vide s'il n'échange rien. */
     List<NpcBarter> findBartersOf(int npcTemplateId);

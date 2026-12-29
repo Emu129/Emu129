@@ -34,6 +34,7 @@ import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.npc.NpcTokenSale;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestObjective;
 import fr.emu129.domain.quest.QuestReward;
@@ -76,6 +77,10 @@ class ExtensionWorldTest {
         assertThat(items.findUseRule(468)).isEmpty();
         assertThat(items.findUseActions(468)).containsExactly(new UseAction.RestoreLife(1, 1));
         assertThat(items.findSoldBy(9)).containsExactly(WORLD_ITEM);
+        NpcTokenSale sale = new NpcTokenSale(KEY, 468, 3);
+        assertThat(items.findTokenSalesOf(9)).isEmpty();
+        extensions.addTokenSales(9, List.of(sale));
+        assertThat(items.findTokenSalesOf(9)).containsExactly(sale);
         assertThat(items.isCosmetic(468)).isTrue();
         assertThat(items.isCosmetic(KEY)).isFalse();
         assertThat(items.isTargetable(468)).isTrue();

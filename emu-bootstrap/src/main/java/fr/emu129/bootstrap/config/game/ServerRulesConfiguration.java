@@ -15,6 +15,7 @@ import fr.emu129.domain.calendar.WorldEvent;
 import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LevelGains;
 import fr.emu129.domain.character.StartingConditions;
 import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.world.MapPosition;
@@ -34,11 +35,13 @@ class ServerRulesConfiguration {
                         new MapPosition(characters.startMapId(), characters.startCellId()),
                         new Level(characters.startLevel()),
                         new Kamas(characters.startKamas())),
-                        characters.maxPerAccount()),
+                        characters.maxPerAccount(),
+                        new LevelGains(LevelGains.CLASSIC.characteristicPoints(), characters.spellPointsPerLevel())),
                 new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
                 new FightRates(fights.experienceRate(), fights.kamasRate(), fights.dropRate()),
                 properties.drops().allItems(),
-                new ServerRules.JobRates(jobs.experienceRate(), jobs.forgemagicRate(), jobs.protectorChance()),
+                new ServerRules.JobRates(jobs.experienceRate(), jobs.forgemagicRate(), jobs.crushingRate(),
+                        jobs.protectorChance()),
                 properties.guilds().minMembers(),
                 new Archmonsters.Settings(properties.archmonsters().chance(), properties.archmonsters().respawnDelay()),
                 new ZaapFares(properties.zaaps().kamasPerMap()),

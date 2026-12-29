@@ -9,6 +9,7 @@ import static fr.emu129.application.fake.InMemoryJobCatalog.SAW;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.random.RandomGenerator;
@@ -485,5 +486,15 @@ class WorkshopsTest {
                         || item.template().id() == InMemoryJobCatalog.FO.templateId())
                 .forEach(rune -> exchanges.offerItem(player.id(), rune.id().value(), 1));
         exchanges.toggleReady(player.id());
+    }
+
+    @Test
+    void theServerMultipliesTheRunesOfTheCrusher() {
+        Inventory inventory = inventories.of(player.id());
+        Item dagger = inventories.apply(player.id(), inventory, inventory.add(DAGGER, 1,
+                List.of(ItemEffect.fixed(118, 20)))).items().getFirst();
+
+        new Workshops(jobs, inventories, templates, dice, 1, 3).crush(player.id(), Map.of(dagger.id(), 1));
+        assertThat(quantityOf(InMemoryJobCatalog.FO.templateId())).as("three times 8").isEqualTo(24);
     }
 }

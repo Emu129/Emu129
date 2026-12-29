@@ -133,6 +133,7 @@ public record EmuProperties(
     /**
      * Position, niveau et kamas de départ des nouveaux personnages.
      *
+     * @param spellPointsPerLevel points de sorts gagnés à chaque niveau (1 : comme en 1.29, 0 : aucun)
      * @param incarnamMapId  carte où les statues des temples de classe envoient les débutants
      * @param incarnamCellId cellule d'arrivée sur cette carte
      */
@@ -142,6 +143,7 @@ public record EmuProperties(
             @Min(0) @DefaultValue("314") int startCellId,
             @Min(1) @Max(200) @DefaultValue("1") int startLevel,
             @Min(0) @DefaultValue("0") long startKamas,
+            @Min(0) @DefaultValue("1") int spellPointsPerLevel,
             @Min(0) @DefaultValue("10298") int incarnamMapId,
             @Min(0) @DefaultValue("314") int incarnamCellId) {
     }
@@ -211,10 +213,12 @@ public record EmuProperties(
      *
      * @param experienceRate multiplicateur de l'expérience de métier gagnée (1 : celle de la 1.29, 2 : double…)
      * @param forgemagicRate multiplicateur des chances de réussite des runes de forgemagie (1 : celles d'iCore)
+     * @param crushingRate multiplicateur des runes rendues par le concasseur (1 : un serveur classique)
      * @param protectorChance chances sur cent qu'une récolte réveille un protecteur de ressources (0 : jamais)
      */
     public record Jobs(@DecimalMin("0") @DefaultValue("1") double experienceRate,
                        @DecimalMin("0.01") @DefaultValue("1") double forgemagicRate,
+                       @DecimalMin("0") @DefaultValue("1") double crushingRate,
                        @DecimalMin("0") @DecimalMax("100") @DefaultValue("1") double protectorChance) {
     }
 

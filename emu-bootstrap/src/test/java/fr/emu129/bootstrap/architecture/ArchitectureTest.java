@@ -1,6 +1,7 @@
 package fr.emu129.bootstrap.architecture;
 
 import static com.tngtech.archunit.base.DescribedPredicate.not;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -28,6 +29,8 @@ class ArchitectureTest {
     private static final String INFRASTRUCTURE = "fr.emu129.infrastructure..";
     private static final String PLUGIN_API = "fr.emu129.plugin.api..";
     private static final String PLUGINS = "fr.emu129.plugins..";
+    private static final String TEMPORIS = "fr.emu129.temporis..";
+    private static final String TEMPORIS_COMMON = "fr.emu129.temporis.common..";
     private static final String BOOTSTRAP = "fr.emu129.bootstrap..";
 
     @ArchTest
@@ -56,7 +59,7 @@ class ArchitectureTest {
                     "org.springframework.boot..");
 
     @ArchTest
-    static final ArchRule PLUGINS_ONLY_SEE_THE_PLUGIN_API = noClasses().that().resideInAnyPackage(PLUGIN_API, PLUGINS)
+    static final ArchRule PLUGINS_ONLY_SEE_THE_PLUGIN_API = noClasses().that().resideInAnyPackage(PLUGIN_API, PLUGINS, TEMPORIS)
             .should().dependOnClassesThat().resideInAnyPackage(APPLICATION, PROTOCOL, NETWORK, INFRASTRUCTURE,
                     BOOTSTRAP, "org..", "io..", "com..", "jakarta..");
 
@@ -99,8 +102,19 @@ class ArchitectureTest {
 
     /** Un plugin (bots, Temporis...) se retire sans toucher au serveur : personne ne dépend de son code. */
     @ArchTest
-    static final ArchRule NOTHING_DEPENDS_ON_A_PLUGIN = noClasses().that().resideOutsideOfPackage(PLUGINS)
-            .should().dependOnClassesThat().resideInAPackage(PLUGINS);
+    static final ArchRule NOTHING_DEPENDS_ON_A_PLUGIN = noClasses().that()
+            .resideOutsideOfPackages(PLUGINS, TEMPORIS)
+            .should().dependOnClassesThat().resideInAnyPackage(PLUGINS, TEMPORIS);
+
+    /**
+     * Une saison se lance ou se retire sans toucher aux autres : elles ne partagent que le socle commun. Le serveur se
+     * construit aussi sans aucune saison.
+     */
+    @ArchTest
+    static final ArchRule SEASONS_IGNORE_EACH_OTHER = slices().matching("fr.emu129.temporis.(*)..")
+            .should().notDependOnEachOther()
+            .ignoreDependency(resideInAPackage(TEMPORIS), resideInAPackage(TEMPORIS_COMMON))
+            .allowEmptyShould(true);
 
     /**
      * Serveur de connexion et serveur de jeu : chacun ignore l'autre, pour pouvoir tourner dans deux

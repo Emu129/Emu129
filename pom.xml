@@ -20,6 +20,8 @@
         <module>emu-network</module>
         <module>emu-infrastructure</module>
         <module>emu-plugins</module>
+        <module>emu-temporis-common</module>
+        <module>emu-temporis-parchomancy</module>
         <module>emu-bootstrap</module>
     </modules>
 
@@ -88,6 +90,16 @@
             <dependency>
                 <groupId>fr.emu129</groupId>
                 <artifactId>emu-plugins</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>fr.emu129</groupId>
+                <artifactId>emu-temporis-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>fr.emu129</groupId>
+                <artifactId>emu-temporis-parchomancy</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

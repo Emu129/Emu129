@@ -8,6 +8,9 @@ public interface PluginContext {
     /** Réglages du plugin : {@code emu.plugins.settings.<id>.*} dans application.yml. */
     PluginSettings settings();
 
+    /** Messages échangés avec le client. */
+    PluginPackets packets();
+
     /**
      * Ajoute une commande à la console des maîtres du jeu.
      *

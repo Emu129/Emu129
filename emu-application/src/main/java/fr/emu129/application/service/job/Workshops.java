@@ -49,6 +49,7 @@ public final class Workshops {
     private final ItemTemplateRepository templates;
     private final RandomGenerator random;
     private final double forgemagicRate;
+    private final double crushingRate;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
     private volatile Forgemagic forgemagic;
     private volatile Crushing crushing;
@@ -59,16 +60,20 @@ public final class Workshops {
     static final int OPEN_SLOTS = 8;
 
     public Workshops(Jobs jobs, Inventories inventories, ItemTemplateRepository templates, RandomGenerator random) {
-        this(jobs, inventories, templates, random, 1);
+        this(jobs, inventories, templates, random, 1, 1);
     }
 
-    /** @param forgemagicRate multiplicateur des chances de réussite des runes (1 : celles d'iCore) */
+    /**
+     * @param forgemagicRate multiplicateur des chances de réussite des runes (1 : celles d'iCore)
+     * @param crushingRate   multiplicateur des runes rendues par le concasseur
+     */
     public Workshops(Jobs jobs, Inventories inventories, ItemTemplateRepository templates, RandomGenerator random,
-                     double forgemagicRate) {
+                     double forgemagicRate, double crushingRate) {
         if (forgemagicRate <= 0) {
             throw new IllegalArgumentException("Forgemagic rate must be positive: " + forgemagicRate);
         }
         this.forgemagicRate = forgemagicRate;
+        this.crushingRate = crushingRate;
         this.jobs = Objects.requireNonNull(jobs, "jobs");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.templates = Objects.requireNonNull(templates, "templates");
@@ -247,7 +252,7 @@ public final class Workshops {
         }
         Crushing rules = crushing;
         if (rules == null) {
-            rules = new Crushing(jobs.catalog().runes());
+            rules = new Crushing(jobs.catalog().runes(), crushingRate);
             crushing = rules;
         }
         Map<Integer, Integer> obtained = new TreeMap<>();

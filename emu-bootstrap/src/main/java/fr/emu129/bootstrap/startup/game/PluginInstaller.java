@@ -16,11 +16,14 @@ import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.service.admin.ConsoleCommand;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
+import fr.emu129.application.service.game.ExtensionPackets;
 import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.plugin.api.EventSubscriptions;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
+import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
 
 /** Découvre les plugins présents et installe ceux listés dans {@code emu.plugins.enabled}. */
@@ -32,11 +35,14 @@ class PluginInstaller implements SmartInitializingSingleton {
     private final EmuProperties properties;
     private final EventSubscriptions subscriptions;
     private final ConsoleCommandRegistry console;
+    private final PluginPackets packets;
 
-    PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions, ConsoleCommandRegistry console) {
+    PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions, ConsoleCommandRegistry console,
+                    ExtensionPackets extensionPackets) {
         this.properties = properties;
         this.subscriptions = subscriptions;
         this.console = console;
+        this.packets = packetsOf(extensionPackets);
     }
 
     @Override
@@ -53,6 +59,20 @@ class PluginInstaller implements SmartInitializingSingleton {
         }
     }
 
+    private static PluginPackets packetsOf(ExtensionPackets extensionPackets) {
+        return new PluginPackets() {
+            @Override
+            public void receive(String prefix, Listener listener) {
+                extensionPackets.reserve(prefix, listener::received);
+            }
+
+            @Override
+            public void send(CharacterId player, String packet) {
+                extensionPackets.send(player, packet);
+            }
+        };
+    }
+
     private void install(GamePlugin plugin) {
         Map<String, String> settings = properties.plugins().settings().getOrDefault(plugin.id(), Map.of());
         PluginSettings pluginSettings = new PluginSettings(settings);
@@ -65,6 +85,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public PluginSettings settings() {
                 return pluginSettings;
+            }
+
+            @Override
+            public PluginPackets packets() {
+                return packets;
             }
 
             @Override

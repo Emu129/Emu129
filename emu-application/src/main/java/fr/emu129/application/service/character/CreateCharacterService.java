@@ -68,8 +68,8 @@ public final class CreateCharacterService implements CreateCharacterUseCase {
         Colors colors = new Colors(Color.of(command.primaryColor()), Color.of(command.secondaryColor()),
                 Color.of(command.tertiaryColor()));
         PlayerCharacter created = characters.add(new CharacterDraft(command.accountId(), name.get(), breed.get(),
-                gender.get(), start.level(), Progress.startingAt(start.level(), experience.load()), colors,
-                start.kamas(), start.position()));
+                gender.get(), start.level(), Progress.startingAt(start.level(), experience.load(), rules.levelGains()),
+                colors, start.kamas(), start.position()));
         counts.refresh(command.accountId());
         events.publish(new CharacterCreated(created));
         return new CreateCharacterResult.Created(created);

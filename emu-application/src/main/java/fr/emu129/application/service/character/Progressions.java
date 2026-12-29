@@ -18,6 +18,7 @@ import fr.emu129.domain.character.BreedProgression;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterSheet;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LevelGains;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.SpellTemplate;
 import fr.emu129.domain.character.Spellbook;
@@ -40,10 +41,19 @@ public final class Progressions {
     private final ExperienceRepository experience;
     private final Spellbooks spellbooks;
     private final Inventories inventories;
+    private final LevelGains gains;
     private final DeedAnnouncer deeds = new DeedAnnouncer();
 
+    /** Avec les points par niveau de la 1.29. */
     public Progressions(CharacterRepository characters, PresenceRegistry presence, ExperienceRepository experience,
                         Spellbooks spellbooks, Inventories inventories) {
+        this(characters, presence, experience, spellbooks, inventories, LevelGains.CLASSIC);
+    }
+
+    /** @param gains points gagnés à chaque niveau sur ce serveur */
+    public Progressions(CharacterRepository characters, PresenceRegistry presence, ExperienceRepository experience,
+                        Spellbooks spellbooks, Inventories inventories, LevelGains gains) {
+        this.gains = Objects.requireNonNull(gains, "gains");
         this.characters = Objects.requireNonNull(characters, "characters");
         this.presence = Objects.requireNonNull(presence, "presence");
         this.experience = Objects.requireNonNull(experience, "experience");
@@ -80,7 +90,7 @@ public final class Progressions {
         }
         PlayerCharacter before = found.get();
         boolean lowered = level.value() < before.level().value();
-        PlayerCharacter after = before.atLevel(level, experience.load());
+        PlayerCharacter after = before.atLevel(level, experience.load(), gains);
         BreedProgression progression = spellbooks.progressionOf(before);
         Spellbook spellbook = spellbooks.load(id);
         if (lowered) {
@@ -118,7 +128,7 @@ public final class Progressions {
      * @return le personnage après la remise à zéro ; vide s'il n'existe pas
      */
     public Optional<PlayerCharacter> resetCharacteristics(CharacterId id) {
-        Optional<PlayerCharacter> reset = find(id).map(PlayerCharacter::withCharacteristicsReset);
+        Optional<PlayerCharacter> reset = find(id).map(character -> character.withCharacteristicsReset(gains));
         reset.ifPresent(character -> {
             save(character);
             showSheet(id);
@@ -133,7 +143,7 @@ public final class Progressions {
             return;
         }
         find(id).map(character -> kind == AnswerAction.Reset.Kind.CHARACTERISTICS
-                ? character.withCharacteristicsForgotten()
+                ? character.withCharacteristicsForgotten(gains)
                 : character.withCharacteristicsCappedAt(KEPT_CHARACTERISTIC, spellbooks.progressionOf(character).costs()))
                 .ifPresent(character -> {
                     save(character);
@@ -178,7 +188,7 @@ public final class Progressions {
         if (found.isEmpty()) {
             return found;
         }
-        PlayerCharacter after = found.get().withSpellPointsReset();
+        PlayerCharacter after = found.get().withSpellPointsReset(gains);
         Spellbook spellbook = spellbooks.load(id).resetFor(spellbooks.progressionOf(after), after.level());
         spellbooks.save(id, spellbook);
         save(after);

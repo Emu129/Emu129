@@ -30,6 +30,12 @@
             <groupId>fr.emu129</groupId>
             <artifactId>emu-plugins</artifactId>
         </dependency>
+        <!-- Les saisons Temporis : découvertes au démarrage, jamais nommées dans le code. -->
+        <dependency>
+            <groupId>fr.emu129</groupId>
+            <artifactId>emu-temporis-parchomancy</artifactId>
+            <scope>runtime</scope>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>

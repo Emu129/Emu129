@@ -22,20 +22,21 @@ class ProgressTest {
 
     @Test
     void aCharacterCreatedAtALevelHasItsExperienceAndThePointsOfEveryLevelGained() {
-        assertThat(Progress.startingAt(new Level(1), TABLE)).isEqualTo(new Progress(0, 0, 0));
-        assertThat(Progress.startingAt(new Level(4), TABLE)).isEqualTo(new Progress(1500, 15, 3));
+        assertThat(Progress.startingAt(new Level(1), TABLE, LevelGains.CLASSIC)).isEqualTo(new Progress(0, 0, 0));
+        assertThat(Progress.startingAt(new Level(4), TABLE, LevelGains.CLASSIC)).isEqualTo(new Progress(1500, 15, 3));
     }
 
     @Test
     void eachLevelGainedGivesFiveCharacteristicPointsAndOneSpellPoint() {
-        assertThat(PROGRESS.gainingLevels(3, 1500)).isEqualTo(new Progress(1500, 27, 7));
-        assertThat(PROGRESS.gainingLevels(0, 0)).isEqualTo(PROGRESS);
-        assertThatThrownBy(() -> PROGRESS.gainingLevels(-1, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(PROGRESS.gainingLevels(3, 1500, LevelGains.CLASSIC)).isEqualTo(new Progress(1500, 27, 7));
+        assertThat(PROGRESS.gainingLevels(0, 0, LevelGains.CLASSIC)).isEqualTo(PROGRESS);
+        assertThatThrownBy(() -> PROGRESS.gainingLevels(-1, 0, LevelGains.CLASSIC))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void gainingLevelsNeverTakesExperienceBack() {
-        assertThat(PROGRESS.gainingLevels(1, 650).experience()).isEqualTo(700);
+        assertThat(PROGRESS.gainingLevels(1, 650, LevelGains.CLASSIC).experience()).isEqualTo(700);
     }
 
     @Test
@@ -63,8 +64,23 @@ class ProgressTest {
 
     @Test
     void aResetGivesBackThePointsOfEveryLevelGained() {
-        assertThat(PROGRESS.resettingCharacteristicPoints(new Level(11))).isEqualTo(new Progress(700, 50, 4));
-        assertThat(PROGRESS.resettingSpellPoints(new Level(11))).isEqualTo(new Progress(700, 12, 10));
-        assertThat(PROGRESS.resettingSpellPoints(new Level(1))).isEqualTo(new Progress(700, 12, 0));
+        assertThat(PROGRESS.resettingCharacteristicPoints(new Level(11), LevelGains.CLASSIC))
+                .isEqualTo(new Progress(700, 50, 4));
+        assertThat(PROGRESS.resettingSpellPoints(new Level(11), LevelGains.CLASSIC))
+                .isEqualTo(new Progress(700, 12, 10));
+        assertThat(PROGRESS.resettingSpellPoints(new Level(1), LevelGains.CLASSIC))
+                .isEqualTo(new Progress(700, 12, 0));
+    }
+
+    @Test
+    void aServerChoosesWhatALevelGives() {
+        LevelGains noSpellPoint = new LevelGains(4, 0);
+        assertThat(Progress.startingAt(new Level(4), TABLE, noSpellPoint)).isEqualTo(new Progress(1500, 12, 0));
+        assertThat(PROGRESS.gainingLevels(3, 1500, noSpellPoint)).isEqualTo(new Progress(1500, 24, 4));
+        assertThat(PROGRESS.resettingSpellPoints(new Level(11), noSpellPoint)).isEqualTo(new Progress(700, 12, 0));
+        assertThat(PROGRESS.resettingCharacteristicPoints(new Level(11), noSpellPoint))
+                .isEqualTo(new Progress(700, 40, 4));
+        assertThatThrownBy(() -> new LevelGains(-1, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new LevelGains(0, -1)).isInstanceOf(IllegalArgumentException.class);
     }
 }

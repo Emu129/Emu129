@@ -997,6 +997,34 @@ EMU_SERVERS_1_SAVE_SCHEMA=lithiniel
 - Pour le fermer un temps, arrêter son conteneur : ses joueurs le voient hors ligne et ses personnages restent. Ne pas
   l'enlever de `EMU_SERVERS`.
 
+#### Un serveur Temporis
+
+Une saison est un plugin, à activer dans les règles d'un seul serveur ; les autres n'en voient rien. Ses multiplicateurs sont
+des règles ordinaires, chacune réglable. Pour Parchomancie :
+
+```yaml
+emu:
+  servers:
+    - id: 643
+      type: temporis
+      # nom, port, sauvegarde…
+      rules:
+        plugins:
+          enabled: [parchomancy]
+        characters:
+          spell-points-per-level: 0   # les sorts viennent des parchemins
+        fights:
+          experience-rate: 3
+          drop-rate: 3
+        drops:
+          all-items: true
+        jobs:
+          crushing-rate: 3            # runes du concasseur
+```
+
+En variables d'environnement, avec le serveur en deuxième position : `EMU_SERVERS_1_RULES_PLUGINS_ENABLED_0=parchomancy`,
+`EMU_SERVERS_1_RULES_FIGHTS_DROPRATE=3`…
+
 Sans Docker (`Lancer.bat`, éditeur), `emu.role` vaut `all` : tout reste dans un seul processus. Pour essayer le
 lanceur : `java -jar emu129.jar launch`.
 
@@ -1063,10 +1091,12 @@ l'extérieur. Les dépendances ne vont que vers le centre, et `ArchitectureTest`
 | `emu-domain` | Comptes, personnages, cartes, discussion : objets-valeurs, règles, événements. Java pur. | rien |
 | `emu-application` | Un cas d'usage par classe ; ports d'entrée (`port.in`) et de sortie (`port.out`). Java pur. | domain |
 | `emu-protocol` | Protocole texte 1.29 : messages entrants et sortants typés, chiffrements du client. Java pur. | rien |
-| `emu-plugin-api` | Contrat des plugins : événements et réglages. | domain |
+| `emu-plugin-api` | Contrat des plugins : événements, réglages, messages du client. | domain |
 | `emu-network` | Serveurs Netty ; une session (machine à états) par connexion. | application, protocol |
 | `emu-infrastructure` | JDBC + Flyway (sauvegarde et monde), lecture des cartes du client, BCrypt, tickets, présence en jeu, bus d'événements. | application, plugin-api |
 | `emu-plugins` | Tes concepts de gameplay. | plugin-api |
+| `emu-temporis-common` | Ce qui revient à chaque saison Temporis ; n'en connaît aucune. | plugin-api |
+| `emu-temporis-parchomancy` | Parchomancie (Temporis Retro 2) : ses règles et ses données. | temporis-common |
 | `emu-bootstrap` | Application Spring Boot : configuration validée, câblage, `emu129.jar`. | tous |
 
 Parcours d'un message : `FrameDecoder` (découpe) → `GameSession` (état), puis `InGameHandler` une
@@ -1121,13 +1151,19 @@ injectée partout où le câblage a besoin de l'heure.
 2. Son nom complet dans `META-INF/services/fr.emu129.plugin.api.GamePlugin`.
 3. Son id dans `emu.plugins.enabled`, ses réglages sous `emu.plugins.settings.<id>`.
 
+Une saison Temporis a son propre module Maven (`emu-temporis-parchomancy`), qui ne dépend que de `emu-temporis-common` :
+`ArchitectureTest` refuse qu'une saison en connaisse une autre. Rien de propre à une saison n'entre dans le reste du serveur.
+
 Événements disponibles : `CharacterCreating` (modifiable, annulable), `CharacterCreated`,
-`CharacterDeleted`, `CharacterSelected`, `PlayerEnteredMap`, `PlayerLeftMap`, `PlayerArrivedOnCell`, et
+`CharacterDeleted`, `CharacterSelected`, `PlayerEnteredGame`, `PlayerEnteredMap`, `PlayerLeftMap`, `PlayerArrivedOnCell`, et
 `ChatMessageSending` (annulable : idéal pour des commandes comme `.start`).
 
 `PluginContext.addConsoleCommand` ajoute une commande à la console des maîtres du jeu : le serveur vérifie les droits et la
 montre dans `HELP`. Côté serveur, chaque sujet a son groupe (`ConsoleCommands`) ; en ajouter un ne demande que de le citer
 dans `AdminConsoleConfiguration`.
+
+`PluginContext.packets` échange des messages avec le client : le plugin réserve un préfixe que le serveur ne connaît pas
+(`YT2|`) et envoie les siens à un joueur en jeu.
 
 ## Base de données
 

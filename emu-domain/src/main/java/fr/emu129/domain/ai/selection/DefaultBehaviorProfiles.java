@@ -58,6 +58,7 @@ public final class DefaultBehaviorProfiles implements BehaviorProfiles {
     private static Map<Integer, BehaviorProfile> known() {
         Map<Integer, BehaviorProfile> profiles = new HashMap<>();
         profiles.put(252, PASSIVE); // Coffre au trésor
+        profiles.put(2795, BehaviorProfile.always(BehaviorKind.TIME_BOMB)); // Krokille
         // Les tofus, d'Incarnam au Tofulailler, avec le Batofu, le Tofu Royal et les archimonstres. Pas le Tofukaz,
         // la Tofoune ni les tofus obèses, qui viennent au contact.
         List.of(43, 98, 111, 120, 382, 473, 794, 796, 800, 801, 803, 805, 807, 841, 868, 970, 2355, 2356, 2357, 2788)

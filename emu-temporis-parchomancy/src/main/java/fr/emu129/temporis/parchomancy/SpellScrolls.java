@@ -5,12 +5,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.spell.Spell;
 import fr.emu129.plugin.api.PluginContext;
+import fr.emu129.temporis.common.SeasonProgress;
 import fr.emu129.temporis.common.SeasonTable;
 
 /**
@@ -68,6 +70,12 @@ final class SpellScrolls {
 
     List<Spell> spells() {
         return scrolls.stream().map(Scroll::spell).toList();
+    }
+
+    /** La collection du joueur. */
+    SeasonProgress.Gauge progress(Spellbook spellbook) {
+        return new SeasonProgress.Gauge("TR2_PROGRESS_SPELLS",
+                (int) spells().stream().filter(spell -> spellbook.find(spell.id()).isPresent()).count(), scrolls.size());
     }
 
     /** Les parchemins de cette rareté qui viennent des pages ; ceux des événements n'y sont pas. */

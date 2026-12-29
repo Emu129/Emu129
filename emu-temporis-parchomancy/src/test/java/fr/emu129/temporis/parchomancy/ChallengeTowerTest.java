@@ -20,6 +20,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemSuperType;
@@ -43,8 +44,10 @@ import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.plugin.api.PluginMonsters;
+import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
+import fr.emu129.temporis.common.SeasonProgress;
 
 /** La tour se tient : tout ce qu'elle cite existe, et le client sait le nommer. */
 class ChallengeTowerTest {
@@ -84,6 +87,41 @@ class ChallengeTowerTest {
                 .forEach(gift -> assertThat(world.items).containsKey(gift.templateId()));
         assertThat(world.quests.values()).allSatisfy(quest -> assertThat(rewardsOf(quest)).isNotEmpty()
                 .allSatisfy(item -> assertThat(world.items).containsKey(item.templateId())));
+    }
+
+    @Test
+    void aFloorIsKnownByItsKeyThenFinishedByItsQuest() {
+        PluginPlayers players = new PluginPlayers() {
+            @Override
+            public Set<Integer> startedQuests(CharacterId character) {
+                return Set.of(ChallengeTower.INTRODUCTION, 20531, 20532, 20533);
+            }
+
+            @Override
+            public Set<Integer> finishedQuests(CharacterId character) {
+                return Set.of(ChallengeTower.INTRODUCTION, 20531, 20533);
+            }
+
+            @Override
+            public int carried(CharacterId character, int itemTemplateId) {
+                return itemTemplateId == 20534 ? 1 : 0;
+            }
+        };
+
+        TowerProgress progress = tower.progress(players, new CharacterId(1));
+
+        assertThat(progress.encode()).isEqualTo("2121" + "0".repeat(LAST_FLOOR - 4));
+        assertThat(progress.gauges()).containsExactly(new SeasonProgress.Gauge("TR2_PROGRESS_KEYS", 4, LAST_FLOOR),
+                new SeasonProgress.Gauge("TR2_PROGRESS_FIGHTS", 1, 29),
+                new SeasonProgress.Gauge("TR2_PROGRESS_FLOORS", 2, LAST_FLOOR));
+    }
+
+    @Test
+    void theSeasonWindowKnowsEveryFloor() {
+        assertThat(tower.texts("lang").lines()).hasSize(LAST_FLOOR).allSatisfy(line ->
+                assertThat(line).matches("TR2_FLOOR_\\d+ = \"[^|\"]+\\|\\d+\\|\\d+\\|[^|\"]+\";"))
+                .contains("TR2_FLOOR_2 = \"Sons of Lycanthropy|159|1107|Celle de l'étage 2 a suivi des marins assoiffés "
+                        + "jusqu'à la taverne de Sufokia.\";");
     }
 
     @Test

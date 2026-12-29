@@ -22,6 +22,8 @@ import fr.emu129.temporis.common.SeasonTable;
 /** Les objets de la saison déjà en jeu : ceux qui ont un dessin dans item_looks.csv, et les clés des étages ouverts. */
 final class SeasonItems {
 
+    /** Ce que rapporte chaque étage fini. */
+    static final int TEMPOTON = 20505;
     private static final int KEY_TYPE = 84;
     private static final int DOFUS_TYPE = 23;
     private static final int KEY_GFX = 226;

@@ -1204,6 +1204,9 @@ Un effet peut aussi attendre une condition (`EffectTargets`) : tour pair ou impa
 `PluginContext.monsters` ajoute des monstres que ces sorts invoquent. Aucune carte ne les fait apparaître. Un sort passif
 d'un monstre agit dès qu'il entre en combat. `addDropToAll` ajoute un objet au butin de tous les monstres.
 
+`PluginContext.players` dit quelles quêtes un personnage a commencées ou terminées et combien d'objets il a sur lui. Avec
+`SeasonProgress` (`emu-temporis-common`), une saison en fait des jauges, que notre client montre derrière son bouton sablier.
+
 `PluginContext.storage` retient des valeurs pour chaque personnage (`module_data`) : elles sont propres au plugin et partent
 avec le personnage. `PluginSpells.limitFightsToBar` réserve le combat aux sorts des premières cases de la barre, et
 `arrangeBar` range cette barre hors combat : c'est ainsi que Parchomancie tient ses decks.

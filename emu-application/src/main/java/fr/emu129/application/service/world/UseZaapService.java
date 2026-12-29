@@ -7,6 +7,7 @@ import java.util.OptionalInt;
 import java.util.function.IntPredicate;
 import java.util.stream.Stream;
 
+import fr.emu129.application.port.in.account.VipPerksUseCase;
 import fr.emu129.application.port.in.game.TeleportResult;
 import fr.emu129.application.port.in.game.TeleportUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
@@ -32,10 +33,11 @@ public final class UseZaapService implements UseZaapUseCase {
     private final ZaapDiscoveries discoveries;
     private final Inventories inventories;
     private final ZaapFares fares;
+    private final VipPerksUseCase perks;
 
     public UseZaapService(PresenceRegistry presence, MapRepository maps, ZaapRepository zaaps,
                           TeleportUseCase teleport, SavePoints savePoints, ZaapDiscoveries discoveries,
-                          Inventories inventories, ZaapFares fares) {
+                          Inventories inventories, ZaapFares fares, VipPerksUseCase perks) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.maps = Objects.requireNonNull(maps, "maps");
         this.zaaps = Objects.requireNonNull(zaaps, "zaaps");
@@ -44,6 +46,7 @@ public final class UseZaapService implements UseZaapUseCase {
         this.discoveries = Objects.requireNonNull(discoveries, "discoveries");
         this.inventories = Objects.requireNonNull(inventories, "inventories");
         this.fares = Objects.requireNonNull(fares, "fares");
+        this.perks = Objects.requireNonNull(perks, "perks");
     }
 
     @Override
@@ -52,7 +55,23 @@ public final class UseZaapService implements UseZaapUseCase {
         if (mapId.isEmpty() || zaaps.findOnMap(mapId.get()).isEmpty()) {
             return new NoZaapHere();
         }
-        return new Opened(savePoints.of(characterId).mapId(), destinationsFrom(characterId, mapId.get()));
+        return menuFrom(characterId, mapId.get());
+    }
+
+    @Override
+    public ZaapMenu openAnywhere(CharacterId characterId) {
+        Optional<String> refusal = perks.refusal(characterId, VipPerksUseCase.Perk.ZAAP);
+        if (refusal.isPresent()) {
+            return new Refused(refusal.get());
+        }
+        return presence.find(characterId).map(player -> menuFrom(characterId, player.mapId()))
+                .filter(menu -> !menu.destinations().isEmpty())
+                .<ZaapMenu>map(menu -> menu)
+                .orElseGet(() -> new Refused("Tu ne connais aucun zaap accessible depuis cette région."));
+    }
+
+    private Opened menuFrom(CharacterId characterId, int mapId) {
+        return new Opened(savePoints.of(characterId).mapId(), destinationsFrom(characterId, mapId));
     }
 
     /**
@@ -96,10 +115,16 @@ public final class UseZaapService implements UseZaapUseCase {
         return here.map(Zaap::mapId);
     }
 
+    /** Revérifié au départ : depuis l'ouverture de la liste, le joueur a pu entrer en combat ou dans un donjon. */
+    private boolean mayTravelFrom(CharacterId characterId, int mapId) {
+        return zaaps.findOnMap(mapId).isPresent()
+                || perks.refusal(characterId, VipPerksUseCase.Perk.ZAAP).isEmpty();
+    }
+
     @Override
     public Optional<TeleportResult.Teleported> travel(CharacterId characterId, int destinationMapId) {
         Optional<Integer> mapId = presence.find(characterId).map(OnlinePlayer::mapId);
-        if (mapId.isEmpty() || zaaps.findOnMap(mapId.get()).isEmpty()) {
+        if (mapId.isEmpty() || !mayTravelFrom(characterId, mapId.get())) {
             return Optional.empty();
         }
         Optional<Destination> chosen = destinationsFrom(characterId, mapId.get()).stream()

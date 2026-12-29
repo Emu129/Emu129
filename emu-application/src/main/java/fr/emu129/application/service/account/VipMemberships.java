@@ -3,13 +3,10 @@ package fr.emu129.application.service.account;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 
 import fr.emu129.application.port.in.account.VipMembershipUseCase;
 import fr.emu129.application.port.out.AccountRepository;
-import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.VipMembershipStore;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
@@ -37,12 +34,5 @@ public final class VipMemberships implements VipMembershipUseCase {
         return store.findExpiry(accountId).filter(now::isBefore)
                 .map(expiry -> new VipMembership(Math.max(1, Duration.between(now, expiry).toMillis())))
                 .orElse(VipMembership.NONE);
-    }
-
-    /** Ceux de ces joueurs en jeu qui sont VIP. */
-    public List<OnlinePlayer> among(List<OnlinePlayer> players) {
-        Set<AccountId> active = store.findActive(clock.instant());
-        return players.stream()
-                .filter(player -> player.gameMaster() || active.contains(player.character().accountId())).toList();
     }
 }

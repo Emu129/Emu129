@@ -198,6 +198,7 @@ class GameSessionTest {
     private Optional<AccountConnection> previousConnection = Optional.empty();
     private SpeakResult speech = new SpeakResult.Sent(1);
     private VipMembership vipMembership = VipMembership.NONE;
+    private Optional<String> perkRefusal = Optional.empty();
     private int restedEnergy;
     private int restedLife;
     private CreateCharacterResult creation = new CreateCharacterResult.AccountFull();
@@ -357,6 +358,12 @@ class GameSessionTest {
                     @Override
                     public ZaapMenu open(CharacterId characterId) {
                         return new Opened(7411, List.of(new Destination(7411, 0), new Destination(7412, 0)));
+                    }
+
+                    @Override
+                    public ZaapMenu openAnywhere(CharacterId characterId) {
+                        return perkRefusal.<ZaapMenu>map(Refused::new)
+                                .orElseGet(() -> new Opened(7411, List.of(new Destination(7411, 20))));
                     }
 
                     @Override
@@ -1027,7 +1034,7 @@ class GameSessionTest {
                     recordedAddresses.add(accountId.value() + " " + address);
                     return previousConnection;
                 },
-                accountId -> vipMembership,
+                accountId -> vipMembership, (characterId, perk) -> perkRefusal,
                 (senderId, packet) -> {
                     extensionPackets.add(senderId.value() + " " + packet);
                     return packet.startsWith("YT");
@@ -1522,7 +1529,34 @@ class GameSessionTest {
     }
 
     @Test
-    void aVipHasTheVipChannel() {
+    void aVipOpensTheBankAndTheZaapsFromAnywhere() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("AS9");
+        session.onMessage("VZ");
+        session.onMessage("VB");
+        assertThat(sink.sent()).as("not in game yet").noneMatch(message -> message.startsWith("WC")
+                || message.startsWith("Im1128"));
+        session.onMessage("GC1");
+
+        session.onMessage("VZ");
+        assertThat(sink.last()).isEqualTo("WC7411|7411;20");
+        session.onMessage("VB");
+        assertThat(sink.last()).as("the usual price").isEqualTo("Im1128;3");
+        bankOpening = new BankOpening.Opened(Bank.EMPTY, 2);
+        session.onMessage("VB");
+        assertThat(sink.sent()).endsWith("Im020;2", "ECK5", "EL");
+
+        perkRefusal = Optional.of("Réservé aux abonnés VIP.");
+        String refusal = "cs<font color='#00a0c0'>Réservé aux abonnés VIP.</font>";
+        session.onMessage("VZ");
+        session.onMessage("VB");
+        assertThat(sink.sent()).endsWith("EL", refusal, refusal);
+    }
+
+    @Test
+    void aVipKnowsItAndReadsTheVipChannelLikeEveryone() {
         vipMembership = VipMembership.UNLIMITED;
         GameSession session = session(Optional.of(CRA), true);
         session.onConnected();
@@ -1553,7 +1587,7 @@ class GameSessionTest {
         session.onMessage("AS9");
         session.onMessage("GC1");
         session.onMessage("BM&|Salut|");
-        assertThat(sink.last()).contains("réservé aux joueurs VIP");
+        assertThat(sink.last()).contains("Seuls les joueurs VIP peuvent écrire");
     }
 
     @Test
@@ -1566,7 +1600,7 @@ class GameSessionTest {
 
         session.onMessage("AS9");
         assertThat(sink.sent()).containsSubsequence("ASK|9|Archer|1|9|0|90|-1|-1|-1|", "Ai1", "Rx0", "ZS0",
-                "cC+*#%!pi$:?^e", "SL161~1~b;169~1~c;164~1~d;", "Au0", "eL1|0", "AR6bk", "Ow0|1000", "FO+",
+                "cC+*#%!pi$:?^e&", "SL161~1~b;169~1~c;164~1~d;", "Au0", "eL1|0", "AR6bk", "Ow0|1000", "FO+",
                 "Im189", "Im0153;***.***.***.214", "cs<font color='#00ff00'>Bienvenue !</font>", "ILS2000");
 
         session.onMessage("GC1");

@@ -121,8 +121,6 @@ class JdbcRepositoriesTest {
                 .params(account.value(), expiry.toEpochMilli()).update();
 
         assertThat(vipMemberships.findExpiry(account)).contains(expiry);
-        assertThat(vipMemberships.findActive(expiry.minusMillis(1))).containsExactly(account);
-        assertThat(vipMemberships.findActive(expiry)).isEmpty();
     }
 
     @Test

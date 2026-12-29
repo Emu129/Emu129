@@ -133,8 +133,7 @@ final class InGameHandler {
         mounts.welcome();
         allegiance.sendSpecialization();
         sink.send(new ChatResponse.ChannelsEnabled(
-                DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")
-                        + (useCases.vipMemberships().membershipOf(account.id()).isActive() ? VIP_CHANNEL : "")));
+                DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "") + VIP_CHANNEL));
         sendCharacterState(selected);
         sink.send(new SocialResponse.FriendConnectionAlerts(
                 useCases.manageContacts().wantsFriendAlerts(account.id())));

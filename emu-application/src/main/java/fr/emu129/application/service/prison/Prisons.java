@@ -191,6 +191,11 @@ public final class Prisons implements Captures, MoveService.Passages {
         return savePoints.of(characterId);
     }
 
+    /** Vrai si ce joueur purge une peine sur la carte où il se trouve. */
+    public boolean holds(OnlinePlayer player) {
+        return prisonHolding(player.character().id(), player.mapId()).isPresent();
+    }
+
     /** La prison de cette carte, si ce joueur y purge une peine. */
     private Optional<Prison> prisonHolding(CharacterId characterId, int mapId) {
         return code().prisonOn(mapId).filter(prison -> prisoners.find(characterId)

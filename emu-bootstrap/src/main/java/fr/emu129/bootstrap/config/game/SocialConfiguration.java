@@ -55,7 +55,8 @@ class SocialConfiguration {
     @Bean
     ChatAudience chatAudience(PresenceRegistry presence, PartyService parties, FightService fights,
                               VipMemberships vips) {
-        return new ChatAudience(presence, parties::partyOf, fights::teammatesOf, vips::among);
+        return new ChatAudience(presence, parties::partyOf, fights::teammatesOf,
+                player -> vips.membershipOf(player.character().accountId()).isActive());
     }
 
     @Bean

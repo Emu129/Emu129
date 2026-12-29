@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
-import java.util.function.UnaryOperator;
+import java.util.function.Predicate;
 
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
@@ -20,26 +20,26 @@ public final class ChatAudience {
     private final PresenceRegistry presence;
     private final Function<CharacterId, List<CharacterId>> partyOf;
     private final Function<CharacterId, List<CharacterId>> teamOf;
-    private final UnaryOperator<List<OnlinePlayer>> vipsAmong;
+    private final Predicate<OnlinePlayer> isVip;
 
     /** Sans joueur VIP. */
     public ChatAudience(PresenceRegistry presence, Function<CharacterId, List<CharacterId>> partyOf,
                         Function<CharacterId, List<CharacterId>> teamOf) {
-        this(presence, partyOf, teamOf, players -> List.of());
+        this(presence, partyOf, teamOf, player -> false);
     }
 
     /**
      * @param partyOf les membres du groupe d'un joueur, lui compris ; vide s'il n'a pas de groupe
      * @param teamOf  les joueurs de son équipe en combat, lui compris ; vide s'il ne combat pas
-     * @param vipsAmong ne garde que les joueurs VIP
+     * @param isVip   dit si un joueur est VIP
      */
     public ChatAudience(PresenceRegistry presence, Function<CharacterId, List<CharacterId>> partyOf,
                         Function<CharacterId, List<CharacterId>> teamOf,
-                        UnaryOperator<List<OnlinePlayer>> vipsAmong) {
+                        Predicate<OnlinePlayer> isVip) {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.partyOf = Objects.requireNonNull(partyOf, "partyOf");
         this.teamOf = Objects.requireNonNull(teamOf, "teamOf");
-        this.vipsAmong = Objects.requireNonNull(vipsAmong, "vipsAmong");
+        this.isVip = Objects.requireNonNull(isVip, "isVip");
     }
 
     /** Vide si le canal est fermé à ce joueur. Un message privé n'a pas d'auditoire : il a un destinataire. */
@@ -57,7 +57,7 @@ public final class ChatAudience {
                     : Optional.empty();
             case GUILD -> speaker.guild().map(guild -> presence.all().stream()
                     .filter(player -> player.guild().filter(guild::equals).isPresent()).toList());
-            case VIP -> Optional.of(vipsAmong.apply(presence.all())).filter(vips -> vips.contains(speaker));
+            case VIP -> isVip.test(speaker) ? Optional.of(presence.all()) : Optional.empty();
             case PRIVATE -> Optional.empty();
         };
     }

@@ -288,10 +288,9 @@ class GameServicesTest {
     }
 
     @Test
-    void vipChannelIsReservedToVips() {
+    void onlyVipsWriteInTheVipChannelButEveryoneReadsIt() {
         SpeakService vipSpeak = new SpeakService(presence, events, new ChatAudience(presence, id -> List.of(),
-                id -> List.of(), players -> players.stream().filter(player -> player.character().id().value() < 3)
-                        .toList()));
+                id -> List.of(), player -> player.character().id().value() < 3));
         RecordingConnection other = new RecordingConnection();
         enterGame.enterGame(character(1, "Premier", MAP_ID), new RecordingConnection());
         enterGame.enterGame(character(2, "Second", OTHER_MAP_ID), new RecordingConnection());
@@ -299,10 +298,12 @@ class GameServicesTest {
         other.received().clear();
 
         assertThat(vipSpeak.speak(new SpeakCommand(new CharacterId(1), ChatChannel.VIP, "entre nous", "")))
-                .isEqualTo(new SpeakResult.Sent(2));
-        assertThat(other.received()).isEmpty();
+                .isEqualTo(new SpeakResult.Sent(3));
+        assertThat(other.received()).hasSize(1);
+        other.received().clear();
         assertThat(vipSpeak.speak(new SpeakCommand(new CharacterId(3), ChatChannel.VIP, "moi aussi", "")))
                 .isInstanceOf(SpeakResult.Unavailable.class);
+        assertThat(other.received()).isEmpty();
     }
 
     @Test

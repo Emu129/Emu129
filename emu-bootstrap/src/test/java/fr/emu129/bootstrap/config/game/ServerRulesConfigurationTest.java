@@ -40,6 +40,7 @@ class ServerRulesConfigurationTest {
                 new CharacterRules(Optional.empty(), new Level(1), new Kamas(0), 5, LevelGains.CLASSIC),
                 Optional.empty(), FightRates.CLASSIC, false, new ServerRules.JobRates(1, 1, 1, 1), 10,
                 new Archmonsters.Settings(2, Duration.ofHours(2)), new ZaapFares(10), false,
+                new ServerRules.AnywherePerks(true, true),
                 events(EventSchedule.Mode.AUTO, new EventSeason(MonthDay.of(10, 20), MonthDay.of(11, 3)),
                         EventSchedule.Mode.AUTO, new EventSeason(MonthDay.of(12, 1), MonthDay.of(1, 6)),
                         EventSchedule.Mode.AUTO, new EventSeason(MonthDay.of(8, 1), MonthDay.of(8, 31))))));
@@ -56,6 +57,7 @@ class ServerRulesConfigurationTest {
                 "emu.jobs.crushing-rate=3",
                 "emu.jobs.protector-chance=8", "emu.guilds.min-members=1", "emu.archmonsters.chance=9",
                 "emu.archmonsters.respawn-delay=1h", "emu.zaaps.kamas-per-map=0", "emu.zaaps.known-from-start=true",
+                "emu.vip.bank-anywhere=false", "emu.vip.zaap-anywhere=false",
                 "emu.events.halloween.mode=on", "emu.events.halloween.from=10-01", "emu.events.halloween.to=01-05",
                 "emu.events.christmas.mode=off", "emu.events.christmas.from=12-05", "emu.events.christmas.to=12-31",
                 "emu.events.grozilla.mode=on", "emu.events.grozilla.from=07-01", "emu.events.grozilla.to=07-15")
@@ -65,6 +67,7 @@ class ServerRulesConfigurationTest {
                         Optional.of(new MapPosition(8, 9)), new FightRates(3, 4, 5), true,
                         new ServerRules.JobRates(6, 7, 3, 8), 1,
                         new Archmonsters.Settings(9, Duration.ofHours(1)), ZaapFares.FREE, true,
+                        new ServerRules.AnywherePerks(false, false),
                         events(EventSchedule.Mode.ON, new EventSeason(MonthDay.of(10, 1), MonthDay.of(1, 5)),
                                 EventSchedule.Mode.OFF, new EventSeason(MonthDay.of(12, 5), MonthDay.of(12, 31)),
                                 EventSchedule.Mode.ON, new EventSeason(MonthDay.of(7, 1), MonthDay.of(7, 15))))));

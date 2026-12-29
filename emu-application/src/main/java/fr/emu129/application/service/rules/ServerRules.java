@@ -25,11 +25,12 @@ import fr.emu129.domain.world.ZaapFares;
  * @param archmonsters       apparition des archimonstres
  * @param zaapFares          prix des trajets en zaap
  * @param zaapsKnownFromStart vrai si chacun connaît tous les zaaps sans les avoir découverts
+ * @param vipAnywhere        ce que les VIP ouvrent depuis n'importe où
  * @param events             quand a lieu chaque événement de l'année
  */
 public record ServerRules(CharacterRules characters, Optional<MapPosition> sameIncarnam, FightRates fights, boolean allItemsDrop,
                           JobRates jobs, int guildMinMembers, Archmonsters.Settings archmonsters,
-                          ZaapFares zaapFares, boolean zaapsKnownFromStart,
+                          ZaapFares zaapFares, boolean zaapsKnownFromStart, AnywherePerks vipAnywhere,
                           Map<WorldEvent, EventSchedule> events) {
 
     public ServerRules {
@@ -39,7 +40,15 @@ public record ServerRules(CharacterRules characters, Optional<MapPosition> sameI
         Objects.requireNonNull(jobs, "jobs");
         Objects.requireNonNull(archmonsters, "archmonsters");
         Objects.requireNonNull(zaapFares, "zaapFares");
+        Objects.requireNonNull(vipAnywhere, "vipAnywhere");
         events = Map.copyOf(events);
+    }
+
+    /**
+     * @param bank vrai si les VIP ouvrent leur banque sans banquier
+     * @param zaap vrai si les VIP ouvrent la liste des zaaps sans être devant l'un d'eux
+     */
+    public record AnywherePerks(boolean bank, boolean zaap) {
     }
 
     /**

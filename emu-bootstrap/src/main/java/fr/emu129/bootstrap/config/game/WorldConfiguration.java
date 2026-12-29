@@ -29,6 +29,9 @@ import fr.emu129.application.port.out.SceneryTouchRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.port.out.ZaapRepository;
 import fr.emu129.application.port.out.ZaapiRepository;
+import fr.emu129.application.service.account.VipMemberships;
+import fr.emu129.application.service.account.VipPerks;
+import fr.emu129.application.service.admin.ModerationCommands;
 import fr.emu129.application.service.character.ClassPlaces;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.exchange.ExchangeService;
@@ -45,6 +48,7 @@ import fr.emu129.application.service.item.GroundItemsService;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.ResourceProtectors;
+import fr.emu129.application.service.prison.Prisons;
 import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.application.service.social.KnownEmotes;
@@ -156,12 +160,21 @@ class WorldConfiguration {
         return new GroundItemsService(presence, inventories, maps, teleporters, laidObjects, houses, scheduler);
     }
 
+    /** La banque et les zaaps depuis n'importe où, pour les VIP. */
+    @Bean
+    VipPerks vipPerks(PresenceRegistry presence, MapRepository maps, VipMemberships memberships, Dungeons dungeons,
+                      Prisons prisons, ExchangeService exchanges, ServerRules rules) {
+        return new VipPerks(presence, maps, memberships, dungeons::contains,
+                player -> player.mapId() == ModerationCommands.JAIL_MAP || prisons.holds(player),
+                exchanges::isExchanging, rules.vipAnywhere());
+    }
+
     @Bean
     UseZaapService useZaapService(PresenceRegistry presence, MapRepository maps, ZaapRepository zaaps,
                                   TeleportService teleport, SavePoints savePoints, ZaapDiscoveries discoveries,
-                                  Inventories inventories, ServerRules rules) {
+                                  Inventories inventories, ServerRules rules, VipPerks perks) {
         return new UseZaapService(presence, maps, zaaps, teleport, savePoints, discoveries, inventories,
-                rules.zaapFares());
+                rules.zaapFares(), perks);
     }
 
     @Bean

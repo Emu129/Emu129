@@ -134,9 +134,10 @@ class LivingWorldTest {
                     ItemSuperType.FOOD, 1, 1, 10, List.of())), inventories, new SplittableRandom(3)), banks);
     private final InMemoryKnownZaapRepository knownZaaps = new InMemoryKnownZaapRepository();
     private final ZaapDiscoveries zaapDiscoveries = new ZaapDiscoveries(knownZaaps, zaaps, presence, false);
+    private String remoteRefusal = "Réservé aux abonnés VIP.";
     private final UseZaapService zaap = new UseZaapService(presence, maps, zaaps, teleport,
             new SavePoints(characters, new MapPosition(ASTRUB, 311)), zaapDiscoveries, inventories,
-            new ZaapFares(10));
+            new ZaapFares(10), (id, perk) -> Optional.ofNullable(remoteRefusal));
     private final InMemoryZaapiRepository zaapis = new InMemoryZaapiRepository();
     private final UseZaapiService zaapi = new UseZaapiService(presence, zaapis, maps, teleport, inventories);
     private final Energies energies = new Energies(characters, presence);
@@ -431,6 +432,37 @@ class LivingWorldTest {
         teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
         assertThat(zaap.open(player.id())).isEqualTo(new UseZaapUseCase.NoZaapHere());
         assertThat(zaap.travel(player.id(), ASTRUB)).isEmpty();
+    }
+
+    @Test
+    void aVipTravelsByZaapFromAnyMapAtTheUsualPrice() {
+        knownZaaps.add(player.id(), KnownZaapRepository.EVERY_ZAAP);
+        teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
+        assertThat(zaap.openAnywhere(player.id())).isEqualTo(new UseZaapUseCase.Refused("Réservé aux abonnés VIP."));
+
+        remoteRefusal = null;
+        List<UseZaapUseCase.Destination> destinations = ((UseZaapUseCase.Opened) zaap.openAnywhere(player.id()))
+                .destinations();
+        assertThat(destinations).extracting(UseZaapUseCase.Destination::mapId).containsExactly(ASTRUB, AMAKNA);
+        assertThat(zaap.open(player.id())).as("there is still no zaap here").isEqualTo(new UseZaapUseCase.NoZaapHere());
+        assertThat(zaap.save(player.id())).as("one saves only in front of a zaap").isEmpty();
+
+        inventories.setKamas(player.id(), new Kamas(1000));
+        remoteRefusal = "en combat";
+        assertThat(zaap.travel(player.id(), ASTRUB)).as("checked again when leaving").isEmpty();
+        remoteRefusal = null;
+        assertThat(zaap.travel(player.id(), ASTRUB)).isPresent();
+        assertThat(inventories.kamasOf(player.id())).contains(new Kamas(1000 - destinations.getFirst().cost()));
+    }
+
+    @Test
+    void aVipWithoutAnyZaapNearbyIsTold() {
+        remoteRefusal = null;
+        maps.place(EMPTY, "Nulle part", "Nulle part", "Nulle part");
+        teleport.teleport(player.id(), EMPTY, OptionalInt.empty());
+
+        assertThat(zaap.openAnywhere(player.id())).isEqualTo(new UseZaapUseCase.Refused(
+                "Tu ne connais aucun zaap accessible depuis cette région."));
     }
 
     @Test

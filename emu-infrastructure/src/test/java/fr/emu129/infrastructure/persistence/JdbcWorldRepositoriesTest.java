@@ -732,6 +732,23 @@ class JdbcWorldRepositoriesTest {
                 .as("banker of Pandala").isEqualTo(318);
     }
 
+    /** Ses familiers et ses boucliers se vendent au Duty Free. */
+    @Test
+    void mercenaryDiscipleOnlyTalks() {
+        int disciple = 605;
+        assertThat(new JdbcItemTemplateRepository(jdbc).findSoldBy(disciple)).isEmpty();
+        assertThat(jdbc.queryForList("SELECT map_id FROM npc_placements WHERE template_id = ? ORDER BY map_id",
+                Integer.class, disciple)).containsExactly(5222, 7409);
+        assertThat(new JdbcNpcRepository(jdbc).findTemplates(Set.of(disciple)).get(disciple).greetingQuestionId())
+                .isEqualTo(2449);
+        // Un exemple de chaque sorte : Chacha, Bouclier du Bouftou.
+        assertThat(jdbc.queryForList("""
+                SELECT DISTINCT s.item_template_id FROM npc_sales s
+                JOIN npc_placements p ON p.template_id = s.npc_template_id
+                WHERE p.map_id BETWEEN 10114 AND 10122 AND s.item_template_id IN (1728, 9025)""",
+                Integer.class)).containsExactlyInAnyOrder(1728, 9025);
+    }
+
     @Test
     void someNpcsBarterTheirGoods() {
         JdbcItemTemplateRepository templates = new JdbcItemTemplateRepository(jdbc);

@@ -564,8 +564,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | --- | --- | --- |
 | `!help` (`!commandes`, `!aide`) | tous | liste des commandes du tchat permises au joueur |
 | `!admin` (`!console`) | maîtres du jeu | ouvrir la console, en secours quand la touche ² ne marche pas (Linux, Mac) |
+| `!mp <personnage> <message>` | maîtres du jeu | écrire en rouge à un joueur en jeu, même absent ou invisible ; il voit « [Modération] Nom : message » |
 | `!shop` | tous | aller au Duty Free (table `chat_commands`) |
 
+- Canal privé des admins : `/q <message>`, en rose, lu par les seuls maîtres du jeu connectés.
 - Console des maîtres du jeu (touche ², ou `!admin` dans le tchat) :
 
 | Commande | Effet |
@@ -607,7 +609,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `NPCDEL [cellule]` | retirer le PNJ sur ta cellule ou juste à côté, ou celui de la cellule donnée |
 | `WHO` | les joueurs en jeu, avec leur niveau et leur carte |
 | `GONAME <personnage>` / `NAMEGO <personnage>` | rejoindre un joueur en jeu sur sa carte / le faire venir sur la tienne |
-| `ANNOUNCE <message>` | message affiché à tous les joueurs en jeu |
+| `ANNOUNCE <message>` | message affiché en rouge à tous les joueurs en jeu |
 | `MORPH <apparence> [personnage]` / `DEMORPH [personnage]` | prendre le dessin d'un monstre ou d'un PNJ par son numéro de gfx, ex. `MORPH 1563` (Larve Bleue), puis retrouver le sien ; vu par toute la carte, jusqu'à la déconnexion |
 | `SIZE <10 à 500> [personnage]` | taille du personnage en pourcentage (100 : normale), jusqu'à la déconnexion |
 | `CAPITAL <points> [personnage]` / `SPELLPOINT <points> [personnage]` | donner des points de caractéristiques / de sorts ; un nombre négatif en retire (sans descendre sous zéro) |

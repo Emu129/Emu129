@@ -20,6 +20,7 @@ import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.chat.ChatCommandService;
 import fr.emu129.application.service.chat.CustomChatCommands;
+import fr.emu129.application.service.chat.ModeratorMessages;
 import fr.emu129.application.service.exchange.ExchangeService;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.ChatAudience;
@@ -80,6 +81,7 @@ class SocialConfiguration {
     @Bean
     ChatCommandService chatCommandService(PresenceRegistry presence, CustomChatCommands custom) {
         ChatCommandService commands = new ChatCommandService(presence);
+        commands.register(new ModeratorMessages(presence).command());
         commands.extendWith(custom);
         return commands;
     }

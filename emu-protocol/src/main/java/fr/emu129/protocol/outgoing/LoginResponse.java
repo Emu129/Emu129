@@ -104,6 +104,14 @@ public sealed interface LoginResponse extends ServerMessage {
         }
     }
 
+    /** Av : temps restant de l'abonnement VIP en millisecondes, -1 sans limite, 0 sans abonnement. */
+    record VipMembership(long remainingMillis) implements LoginResponse {
+        @Override
+        public String encode() {
+            return "Av" + remainingMillis;
+        }
+    }
+
     /** AxK : durée d'abonnement puis, par serveur, le nombre de personnages. */
     record ServerCharacterCounts(long subscriptionMillis, List<CharacterCount> servers) implements LoginResponse {
         public ServerCharacterCounts {

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.Test;
 
@@ -62,6 +63,25 @@ class TitlesTest {
         assertThat(titles.worn(player.id())).isEmpty();
         assertThat(shownToOthers()).isEmpty();
         assertThat(titles.owned(player.id())).hasSize(2);
+    }
+
+    @Test
+    void theVipTitleComesAndGoesWithTheSubscription() {
+        AtomicBoolean vip = new AtomicBoolean(true);
+        titles.reserveForVip(new Title(3), characterId -> vip.get());
+        titles.grant(player.id(), new Title(2));
+        assertThat(titles.owned(player.id())).containsExactly(new Title(2), new Title(3));
+
+        assertThat(titles.choose(player.id(), OptionalInt.of(3))).isTrue();
+        assertThat(titles.worn(player.id())).contains(new Title(3));
+        assertThat(shownToOthers()).contains(new Title(3));
+        assertThat(titles.owned(player.id())).as("only once").containsExactly(new Title(2), new Title(3));
+
+        vip.set(false);
+        assertThat(titles.owned(player.id())).containsExactly(new Title(2));
+        assertThat(titles.worn(player.id())).isEmpty();
+        assertThat(titles.shown(player.id())).isEmpty();
+        assertThat(titles.choose(player.id(), OptionalInt.of(3))).isFalse();
     }
 
     @Test

@@ -45,6 +45,14 @@ public sealed interface GameResponse extends ServerMessage {
         }
     }
 
+    /** Av : temps restant de l'abonnement VIP en millisecondes, -1 sans limite, 0 sans abonnement. */
+    record VipMembership(long remainingMillis) implements GameResponse {
+        @Override
+        public String encode() {
+            return "Av" + remainingMillis;
+        }
+    }
+
     /**
      * ALK : abonnement|nombre|id;nom;niveau;apparence;c1;c2;c3;équipement;marchand;serveur;morts;niveauMax;
      * L'équipement est arme,coiffe,cape,familier,bouclier (modèles en hexadécimal).

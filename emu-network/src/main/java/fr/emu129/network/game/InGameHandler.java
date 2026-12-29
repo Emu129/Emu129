@@ -43,6 +43,7 @@ final class InGameHandler {
     /** Canaux actifs par défaut, comme sur les serveurs officiels de l'époque. */
     static final String DEFAULT_CHANNELS = "*#%!pi$:?^e";
     static final String GAME_MASTER_CHANNELS = "@¤";
+    static final String VIP_CHANNEL = "&";
     static final String RESTED_MESSAGE_ID = "092";
     static final int LIFE_REGENERATION_MILLIS = 2000;
     static final String WELCOME_MESSAGE_ID = "189";
@@ -132,7 +133,8 @@ final class InGameHandler {
         mounts.welcome();
         allegiance.sendSpecialization();
         sink.send(new ChatResponse.ChannelsEnabled(
-                DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")));
+                DEFAULT_CHANNELS + (account.isGameMaster() ? GAME_MASTER_CHANNELS : "")
+                        + (useCases.vipMemberships().membershipOf(account.id()).isActive() ? VIP_CHANNEL : "")));
         sendCharacterState(selected);
         sink.send(new SocialResponse.FriendConnectionAlerts(
                 useCases.manageContacts().wantsFriendAlerts(account.id())));

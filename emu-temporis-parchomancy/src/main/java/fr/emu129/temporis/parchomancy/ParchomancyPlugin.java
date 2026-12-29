@@ -35,6 +35,8 @@ public final class ParchomancyPlugin implements GamePlugin {
     @Override
     public void install(PluginContext context) {
         SeasonChannel.open(context, EPISODE, Map.of());
-        ClassSpells.read().byBreed().forEach(context.spells()::replaceSpellsOf);
+        ClassSpells spells = ClassSpells.read();
+        spells.byBreed().forEach(context.spells()::replaceSpellsOf);
+        spells.triggered().forEach(context.spells()::add);
     }
 }

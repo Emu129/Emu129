@@ -2,3 +2,7 @@ E[3000] = {j: true, t: true, o: "", c: 0, p: 996, d: "Dommages : #1{~1~2 à }#2 
 E[3001] = {j: true, t: true, o: "", c: 0, p: 995, d: "Dommages fixes : #1{~1~2 à }#2 dans chaque élément"};
 E[3002] = {o: "", c: -1, p: -100, d: "Fait reculer le lanceur de #1 case(s)"};
 E[3003] = {j: true, o: "+", c: 17, p: 90, d: "Proie : +#1{~1~2 à }#2% de dommages subis"};
+E[3004] = {j: true, o: "+", c: 17, p: 90, d: "+#1{~1~2 à }#2% de dommages subis"};
+E[3005] = {o: "-", c: 0, p: 80, d: "Les armes coûtent #1 PA de moins"};
+E[3006] = {j: true, o: "+", c: 17, p: 91, d: "+#1{~1~2 à }#2% de dommages avec toutes les armes"};
+E[3007] = {o: "", c: -1, p: 80, d: "Ne peut pas être taclé"};

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -20,6 +22,8 @@ import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.fight.Buff;
+import fr.emu129.domain.fight.CombatCatalog;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.EffectKind;
 import fr.emu129.domain.fight.Fight;
@@ -28,13 +32,19 @@ import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.Fighter;
 import fr.emu129.domain.fight.FighterStats;
+import fr.emu129.domain.fight.Gear;
 import fr.emu129.domain.fight.SpellCasting;
 import fr.emu129.domain.fight.Statistic;
+import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.item.ItemEffect;
+import fr.emu129.domain.item.WeaponStats;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
 import fr.emu129.domain.world.MapCoordinates;
@@ -61,6 +71,20 @@ class ClassSpellsTest {
     private static final int SWORN_ENEMY = 20302;
     private static final int SENTINEL = 20303;
     private static final int RETREAT = 20304;
+    private static final int THREAT = 20351;
+    private static final int ART_OF_WAR = 20352;
+    private static final int COVER = 20353;
+    private static final int CLEAVER = 20354;
+    private static final int PICKPOCKET = 20401;
+    private static final int AMBUSH = 20402;
+    private static final int NET = 20403;
+    private static final int TRAPDOOR = 20404;
+    private static final long FRIEND = 8;
+    private static final int FRIEND_CELL = PLAYER_CELL - (WIDTH - 1);
+    private static final int SWORD_TYPE = Weapon.SWORD;
+    /** 10 dommages de feu pour 4 PA, jusqu'à deux cases. */
+    private static final Weapon SWORD = new Weapon(40, SWORD_TYPE, new WeaponStats(4, 1, 2, 0, 0, 0, false, false),
+            List.of(new ItemEffect(99, 10, 10, "")));
 
     private final ClassSpells classSpells = ClassSpells.read();
 
@@ -72,13 +96,28 @@ class ClassSpellsTest {
         PlayerCharacter character = new PlayerCharacter(new CharacterId(PLAYER), new AccountId(1),
                 new CharacterName("Saison"), breed, Gender.MALE, new Level(100), new Progress(0, 0, 0),
                 Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, PLAYER_CELL));
-        Fighter player = new Fighter(PLAYER, FightTeam.CHALLENGERS, new Combatant.Player(character, Accessories.NONE),
-                100, PLAYER_CELL, LIFE, LIFE, 20, 3, 100, Resistances.NONE, FighterStats.NONE, known, false, false);
+        Fighter player = new Fighter(PLAYER, FightTeam.CHALLENGERS, new Combatant.Player(character, Accessories.NONE,
+                Optional.empty(), Optional.of(SWORD), Gear.NONE), 100, PLAYER_CELL, LIFE, LIFE, 20, 3, 100,
+                Resistances.NONE, FighterStats.NONE, known, false, false);
         Fighter monster = new Fighter(MONSTER, FightTeam.DEFENDERS, new Combatant.Monster(LARVA, 1), 2, MONSTER_CELL,
                 LIFE, LIFE, 4, 3, 0, Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
+        Fighter friend = new Fighter(FRIEND, FightTeam.CHALLENGERS, new Combatant.Monster(LARVA, 1), 1, FRIEND_CELL,
+                LIFE, LIFE, 4, 3, 0, Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
         Fight fight = new Fight(1, 1, new MonsterGroup(-1, MONSTER_CELL, Orientation.SOUTH_EAST,
-                List.of(new MonsterGroup.Member(LARVA, 2))), new FightPlaces(List.of(PLAYER_CELL),
-                List.of(MONSTER_CELL)), List.of(player, monster));
+                List.of(new MonsterGroup.Member(LARVA, 2))), new FightPlaces(List.of(PLAYER_CELL, FRIEND_CELL),
+                List.of(MONSTER_CELL)), List.of(player, friend, monster));
+        fight.useCatalog(new CombatCatalog() {
+            @Override
+            public Optional<SpellLevel> spellLevel(int spellId, int level) {
+                return classSpells.triggered().stream().filter(spell -> spell.id() == spellId).findFirst()
+                        .flatMap(spell -> spell.level(level));
+            }
+
+            @Override
+            public Optional<Fighter> summon(int monsterId, int grade, long id, FightTeam team, int cellId) {
+                return Optional.empty();
+            }
+        });
         fight.start();
         SpellCasting.applyPassives(fight, GRID, PLAYER, classSpells.byBreed().get(breed).stream()
                 .filter(Spell::passive).map(spell -> spell.level(rank).orElseThrow()).toList(),
@@ -98,7 +137,7 @@ class ClassSpellsTest {
 
     @Test
     void everySeasonClassHasAPassiveAndFourActivesThatTheFightKnows() {
-        assertThat(classSpells.byBreed()).containsOnlyKeys(Breed.CRA).allSatisfy((breed, spells) -> {
+        assertThat(classSpells.byBreed()).containsOnlyKeys(Breed.CRA, Breed.IOP, Breed.SRAM).allSatisfy((breed, spells) -> {
             assertThat(spells).extracting(Spell::passive).containsExactly(true, false, false, false, false);
             assertThat(spells).allSatisfy(spell -> {
                 assertThat(spell.levels()).extracting(SpellLevel::requiredLevel).containsExactly(1, 50, 100);
@@ -110,8 +149,8 @@ class ClassSpellsTest {
 
     @Test
     void theTextsGiveEverySpellItsNameAndDescription() {
-        assertThat(classSpells.texts().lines()).hasSize(5)
-                .allSatisfy(line -> assertThat(line).matches("S\\[203\\d\\d] = \\{l1: .+, l2: .+, l3: .+, "
+        assertThat(classSpells.texts().lines()).hasSize(16)
+                .allSatisfy(line -> assertThat(line).matches("S\\[20[34]\\d\\d] = \\{l1: .+, l2: .+, l3: .+, "
                         + "d: \".{20,}\", n: \".{4,}\"};"));
     }
 
@@ -171,5 +210,110 @@ class ClassSpellsTest {
 
         assertThat(lifeLostByTheMonster(fight)).isBetween(7, 12);
         assertThat(fight.fighter(PLAYER).orElseThrow().cellId()).isEqualTo(PLAYER_CELL - WIDTH);
+    }
+
+    private static SpellCasting.Outcome strike(Fight fight) {
+        SpellLevel fists = new SpellLevel(0, 1, 0, 4, new SpellLevel.CastRange(1, 1, false, false, false, false), 0, 0,
+                false, SpellLevel.CastLimits.NONE, List.of(), List.of(), Set.of(), Set.of());
+        return SpellCasting.closeCombat(fight, GRID, PLAYER, fists, MONSTER_CELL, new SplittableRandom(1));
+    }
+
+    @Test
+    void theIopPaysOneActionPointLessForHisWeapon() {
+        Fight fight = fight(Breed.IOP, 1);
+        strike(fight);
+        assertThat(fight.remainingActionPoints()).as("4 minus 1").isEqualTo(17);
+        assertThat(lifeLostByTheMonster(fight)).isEqualTo(10);
+    }
+
+    @Test
+    void theArtOfWarRaisesEveryWeaponButDoesNotAddUpWithAMastery() {
+        Fight fight = fight(Breed.IOP, 2);
+        cast(fight, ART_OF_WAR, PLAYER_CELL);
+        fight.addBuff(PLAYER, new Buff(PLAYER, 158, new SpellEffect(165, SWORD_TYPE, 40, 0, 5, 0, "",
+                AreaOfEffect.SINGLE_CELL), 5, new Buff.Effect.WeaponMastery(SWORD_TYPE, 40)));
+        strike(fight);
+        assertThat(lifeLostByTheMonster(fight)).isEqualTo(20);
+    }
+
+    @Test
+    void theIopWeakensSeveralEnemiesAndCleavesThreeCells() {
+        Fight fight = fight(Breed.IOP, 1);
+        cast(fight, THREAT, MONSTER_CELL);
+        strike(fight);
+        assertThat(lifeLostByTheMonster(fight)).as("15 % more").isEqualTo(11);
+
+        Fight cleaved = fight(Breed.IOP, 1);
+        cast(cleaved, CLEAVER, PLAYER_CELL + WIDTH);
+        assertThat(lifeLostByTheMonster(cleaved)).as("he is behind the row").isZero();
+        assertThat(classSpells.byBreed().get(Breed.IOP).get(4).levels()).allSatisfy(level ->
+                assertThat(GRID.area(level.effects().getFirst().area(), PLAYER_CELL, PLAYER_CELL + WIDTH))
+                        .containsExactlyInAnyOrder(PLAYER_CELL + WIDTH, PLAYER_CELL + 2 * WIDTH - 1,
+                                PLAYER_CELL + 1));
+        assertThat(CLEAVER).isEqualTo(classSpells.byBreed().get(Breed.IOP).get(4).id());
+    }
+
+    @Test
+    void theCoverTakesThePlaceOfAFriendAndReflectsDamage() {
+        Fight fight = fight(Breed.IOP, 3);
+        cast(fight, COVER, FRIEND_CELL);
+
+        assertThat(fight.fighter(PLAYER).orElseThrow().cellId()).isEqualTo(FRIEND_CELL);
+        assertThat(fight.fighter(FRIEND).orElseThrow().cellId()).isEqualTo(PLAYER_CELL);
+        assertThat(fight.buffs(PLAYER)).extracting(Buff::effect).contains(new Buff.Effect.Reflect(20));
+
+        Fight onAnEnemy = fight(Breed.IOP, 3);
+        cast(onAnEnemy, COVER, MONSTER_CELL);
+        assertThat(onAnEnemy.fighter(PLAYER).orElseThrow().cellId()).isEqualTo(PLAYER_CELL);
+    }
+
+    @Test
+    void theSramIsNeverTackledAndRunsFurther() {
+        Fight fight = fight(Breed.SRAM, 1);
+        assertThat(fight.remainingMovementPoints()).isEqualTo(4);
+
+        fight.relocate(MONSTER, PLAYER_CELL + WIDTH);
+        assertThat(fight.adjacentEnemies(PLAYER, GRID)).hasSize(1);
+        assertThat(fight.tacklers(PLAYER, GRID)).isEmpty();
+        assertThat(fight.tacklers(MONSTER, GRID)).as("he still tackles others").hasSize(1);
+    }
+
+    @Test
+    void thePickpocketHurtsAndStealsKamas() {
+        Fight fight = fight(Breed.SRAM, 1);
+        SpellCasting.Outcome.Cast cast = (SpellCasting.Outcome.Cast) cast(fight, PICKPOCKET, MONSTER_CELL);
+
+        assertThat(lifeLostByTheMonster(fight)).isBetween(8, 14);
+        assertThat(cast.events()).filteredOn(SpellCasting.Event.KamasStolen.class::isInstance).singleElement()
+                .satisfies(event -> assertThat(((SpellCasting.Event.KamasStolen) event).amount()).isBetween(2, 100));
+    }
+
+    @Test
+    void theAmbushRaisesCriticalHits() {
+        Fight fight = fight(Breed.SRAM, 3);
+        cast(fight, AMBUSH, PLAYER_CELL);
+        assertThat(fight.fighter(PLAYER).orElseThrow().stats().criticalHits()).isEqualTo(15);
+    }
+
+    @Test
+    void theNetHurtsItsVictimAndDrawsItToItsCentre() {
+        assertThat(damageOfTheNet(false)).isBetween(8, 14);
+        assertThat(damageOfTheNet(true)).as("50 % more").isBetween(12, 21);
+    }
+
+    /** Le monstre marche au bord du piège : il est blessé, puis attiré au centre. */
+    private int damageOfTheNet(boolean stronger) {
+        Fight fight = fight(Breed.SRAM, 1);
+        if (stronger) {
+            cast(fight, TRAPDOOR, PLAYER_CELL);
+        }
+        int centre = PLAYER_CELL + 2 * (WIDTH - 1);
+        assertThat(cast(fight, NET, centre)).isInstanceOf(SpellCasting.Outcome.Cast.class);
+        fight.relocate(MONSTER, centre + WIDTH);
+        SpellCasting.TrapTriggered triggered = SpellCasting.enterCell(fight, GRID, MONSTER, new SplittableRandom(1))
+                .orElseThrow();
+        assertThat(triggered.mark().spell().grade()).isEqualTo(1);
+        assertThat(fight.fighter(MONSTER).orElseThrow().cellId()).isEqualTo(centre);
+        return lifeLostByTheMonster(fight);
     }
 }

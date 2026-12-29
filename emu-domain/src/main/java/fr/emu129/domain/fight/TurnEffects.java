@@ -119,18 +119,19 @@ final class TurnEffects {
     }
 
     /**
-     * Le poseur d'un piège tel que le piège frappe : ses dommages de pièges (fixes et en %) s'ajoutent à ses
-     * dommages.
+     * Le poseur d'un piège tel que le piège frappe : ses dommages de pièges (fixes et en %), ceux de son
+     * équipement et de ses effets, s'ajoutent à ses dommages.
      */
     private Fighter trapper(Fighter caster) {
         Fighter current = fight.fighter(caster.id()).orElse(caster);
         Gear gear = fight.gear(current.id());
-        if (gear.trapDamage() == 0 && gear.trapDamagePercent() == 0) {
+        int percent = gear.trapDamagePercent() + fight.buffTotal(current.id(), Statistic.TRAP_DAMAGE_PERCENT);
+        if (gear.trapDamage() == 0 && percent == 0) {
             return current;
         }
         FighterStats s = current.stats();
         return current.withStats(new FighterStats(s.strength(), s.intelligence(), s.chance(), s.agility(),
-                s.damage() + gear.trapDamage(), s.damagePercent() + gear.trapDamagePercent(), s.heals(),
+                s.damage() + gear.trapDamage(), s.damagePercent() + percent, s.heals(),
                 s.criticalHits(), s.range(), s.neutralReduction(), s.earthReduction(), s.fireReduction(),
                 s.waterReduction(), s.airReduction(), s.wisdom(), s.prospection()));
     }

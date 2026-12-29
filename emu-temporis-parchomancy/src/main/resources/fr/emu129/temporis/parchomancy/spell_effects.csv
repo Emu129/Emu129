@@ -1,14 +1,33 @@
 # Ce que font les sorts dont la mécanique est en place. Une valeur par rang, « 7/13/20 », ou une seule pour tous.
 # effect : numéro d'effet du client, ou l'un des nôtres (3000 et plus, voir EffectKind et lang/effects_fr.txt).
-# max : pour un jet, sa plus grande valeur. duration : en tours, -1 jusqu'à la fin du combat.
+# max : pour un jet, sa plus grande valeur. param3 : le troisième paramètre du client, s'il en faut un.
+# duration : en tours, -1 jusqu'à la fin du combat.
 # area : forme et taille, vide pour la case visée. targets : anyone, enemies, allies ou caster.
-spell;effect;min;max;duration;area;targets
+spell;effect;min;max;param3;duration;area;targets
 # Crâ
-20300;117;1/2/3;;-1;;caster
-20301;3001;2/3/5;;0;O2;anyone
-20302;3003;20/30/40;;-1;;enemies
-20303;169;100;;0;;caster
-20303;117;2/3/4;;0;;caster
-20303;138;30/50/70;;0;;caster
-20304;3000;7/13/20;10/17/26;0;;anyone
-20304;3002;1;;0;;caster
+20300;117;1/2/3;;;-1;;caster
+20301;3001;2/3/5;;;0;O2;anyone
+20302;3003;20/30/40;;;-1;;enemies
+20303;169;100;;;0;;caster
+20303;117;2/3/4;;;0;;caster
+20303;138;30/50/70;;;0;;caster
+20304;3000;7/13/20;10/17/26;;0;;anyone
+20304;3002;1;;;0;;caster
+# Iop
+20350;3005;1;;;-1;;caster
+20351;3004;15/20/25;;;3;;enemies
+20352;3006;50/100/150;;;3;;caster
+20353;8;1;;;0;;allies
+20353;107;5/12/20;;;1;;caster
+20354;3000;9/17/28;12/22/35;;0;T1;anyone
+# Sram
+20400;3007;1;;;-1;;caster
+20400;128;1;;;-1;;caster
+20401;3000;8/14/22;11/19/29;;0;;anyone
+20401;130;2;100;;0;;enemies
+20402;115;5/10/15;;;3;;anyone
+# Le piège se déclenche au centre ou juste à côté, et lance le sort 20405 depuis son centre.
+20403;400;20405;1/2/3;7;0;C1;anyone
+20404;226;50;;;3;;anyone
+20405;3000;8/14/22;11/19/29;;0;X2;anyone
+20405;6;2;;;0;X2;anyone

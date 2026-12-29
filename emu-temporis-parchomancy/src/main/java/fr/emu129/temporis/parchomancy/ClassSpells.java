@@ -1,13 +1,13 @@
 package fr.emu129.temporis.parchomancy;
 
 import java.util.EnumMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.spell.Spell;
@@ -30,67 +30,80 @@ final class ClassSpells {
     /** États qui empêchent de lancer presque tous les sorts du jeu (porteur, porté, affaibli…). */
     private static final Set<Integer> FORBIDDEN_STATES = Set.of(1, 3, 18, 19, 41);
 
-    private final Map<Breed, List<Spell>> spells = new EnumMap<>(Breed.class);
-    private final Map<Integer, String> descriptions = new LinkedHashMap<>();
+    /** Pose d'un piège ou d'un glyphe : sur une case libre, sans ligne de vue. */
+    private static final Set<Integer> PLACED_EFFECTS = Set.of(400, 401);
+
+    private final SpellEffectTable effects = SpellEffectTable.read(ClassSpells.class, "spell_effects.csv");
+    private final Map<Integer, Map<String, String>> looks = read("spell_looks.csv")
+            .collect(Collectors.toMap(row -> number(row, "spell"), Function.identity()));
+    private final List<Integer> rankLevels = read("spell_ranks.csv").map(row -> number(row, "class_spell_level"))
+            .toList();
+    private final Map<Breed, List<Spell>> byBreed = new EnumMap<>(Breed.class);
+    private final List<Spell> triggered;
 
     private ClassSpells() {
+        read("class_spells.csv").collect(Collectors.groupingBy(row -> number(row, "breed"))).forEach((breed, rows) -> {
+            if (rows.stream().allMatch(row -> effects.spells().contains(number(row, "id")))) {
+                byBreed.put(Breed.fromId(breed).orElseThrow(), rows.stream().map(this::spell).toList());
+            }
+        });
+        triggered = read("triggered_spells.csv").map(this::spell).toList();
     }
 
     static ClassSpells read() {
-        SpellEffectTable effects = SpellEffectTable.read(ClassSpells.class, "spell_effects.csv");
-        Map<Integer, Map<String, String>> looks = SeasonTable.read(ClassSpells.class, "spell_looks.csv").stream()
-                .collect(Collectors.toMap(row -> number(row, "spell"), Function.identity()));
-        List<Integer> rankLevels = SeasonTable.read(ClassSpells.class, "spell_ranks.csv").stream()
-                .map(row -> number(row, "class_spell_level")).toList();
-        ClassSpells result = new ClassSpells();
-        SeasonTable.read(ClassSpells.class, "class_spells.csv").stream()
-                .collect(Collectors.groupingBy(row -> number(row, "breed"))).forEach((breed, rows) -> {
-                    if (rows.stream().allMatch(row -> effects.spells().contains(number(row, "id")))) {
-                        result.spells.put(Breed.fromId(breed).orElseThrow(), rows.stream()
-                                .map(row -> spell(row, looks.get(number(row, "id")), effects, rankLevels)).toList());
-                        rows.forEach(row -> result.descriptions.put(number(row, "id"),
-                                looks.get(number(row, "id")).get("description")));
-                    }
-                });
-        return result;
+        return new ClassSpells();
+    }
+
+    private static Stream<Map<String, String>> read(String file) {
+        return SeasonTable.read(ClassSpells.class, file).stream();
     }
 
     /** Les classes qui ont leurs sorts de la saison. */
     Map<Breed, List<Spell>> byBreed() {
-        return Map.copyOf(spells);
+        return Map.copyOf(byBreed);
     }
 
-    /** Leurs textes, au format des sorts du jeu. */
+    /** Les sorts que personne ne lance : ceux de leurs pièges, glyphes et invocations. */
+    List<Spell> triggered() {
+        return triggered;
+    }
+
+    /** Les textes de tous ces sorts, au format de ceux du jeu. */
     String texts() {
-        return spells.values().stream().flatMap(List::stream)
-                .map(spell -> SpellText.of(spell, descriptions.get(spell.id()))).collect(Collectors.joining());
+        return Stream.concat(byBreed.values().stream().flatMap(List::stream), triggered.stream())
+                .map(spell -> SpellText.of(spell, looks.get(spell.id()).get("description")))
+                .collect(Collectors.joining());
     }
 
-    private static Spell spell(Map<String, String> row, Map<String, String> look, SpellEffectTable effects,
-                               List<Integer> rankLevels) {
-        int id = number(row, "id");
-        boolean passive = row.get("slot").equals(PASSIVE_SLOT);
-        List<SpellLevel> levels = IntStream.rangeClosed(1, rankLevels.size())
-                .mapToObj(rank -> level(row, rank, rankLevels.get(rank - 1), passive, effects)).toList();
-        return new Spell(id, row.get("name"), levels,
-                new SpellAnimation(number(look, "sprite"), look.get("sprite_infos")), passive);
+    private Spell spell(Map<String, String> row) {
+        Map<String, String> look = looks.get(number(row, "id"));
+        List<SpellLevel> levels = IntStream.rangeClosed(1, rankLevels.size()).mapToObj(rank -> level(row, rank))
+                .toList();
+        return new Spell(number(row, "id"), row.get("name"), levels,
+                new SpellAnimation(number(look, "sprite"), look.get("sprite_infos")), passive(row));
     }
 
-    private static SpellLevel level(Map<String, String> row, int rank, int requiredLevel, boolean passive,
-                                    SpellEffectTable table) {
+    private static boolean passive(Map<String, String> row) {
+        return PASSIVE_SLOT.equals(row.get("slot"));
+    }
+
+    private SpellLevel level(Map<String, String> row, int rank) {
         int id = number(row, "id");
         int maxRange = number(row, "max_range");
-        List<SpellEffect> critical = table.criticalEffects(id, rank);
-        return new SpellLevel(id, rank, requiredLevel, number(row, "ap"),
-                new SpellLevel.CastRange(number(row, "min_range"), maxRange, maxRange > 1, false, maxRange > 0, false),
-                critical.isEmpty() ? 0 : CRITICAL_HIT_RATE, passive ? 0 : CRITICAL_FAILURE_RATE, false,
+        List<SpellEffect> normal = effects.effects(id, rank);
+        List<SpellEffect> critical = effects.criticalEffects(id, rank);
+        boolean placed = normal.stream().anyMatch(effect -> PLACED_EFFECTS.contains(effect.effectId()));
+        return new SpellLevel(id, rank, rankLevels.get(rank - 1), number(row, "ap"),
+                new SpellLevel.CastRange(number(row, "min_range"), maxRange, maxRange > 1, false,
+                        maxRange > 0 && !placed, placed),
+                critical.isEmpty() ? 0 : CRITICAL_HIT_RATE, passive(row) ? 0 : CRITICAL_FAILURE_RATE, false,
                 new SpellLevel.CastLimits(number(row, "per_turn"), 0, number(row, "cooldown")),
-                table.effects(id, rank), critical, Set.of(), passive ? Set.of() : FORBIDDEN_STATES);
+                normal, critical, Set.of(), passive(row) ? Set.of() : FORBIDDEN_STATES);
     }
 
-    /** @return 0 si la case est vide */
+    /** @return 0 si la case est vide, ou si la table n'a pas cette colonne */
     private static int number(Map<String, String> row, String column) {
-        String value = row.get(column);
+        String value = row.getOrDefault(column, "");
         return value.isEmpty() ? 0 : Integer.parseInt(value);
     }
 }

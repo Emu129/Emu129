@@ -55,9 +55,13 @@ final class LastingSpellEffects {
             case EffectKind.CaptureSouls _ -> new Buff.Effect.SoulCapture(roll);
             case EffectKind.AddState _ -> new Buff.Effect.State(effect.param3());
             case EffectKind.Invisibility _ -> new Buff.Effect.Invisible();
-            case EffectKind.MarkPrey _ -> new Buff.Effect.Prey(roll);
+            case EffectKind.MarkPrey prey -> new Buff.Effect.Prey(roll, prey.onlyOne());
+            case EffectKind.CheaperWeapon _ -> new Buff.Effect.CheaperWeapon(roll);
+            case EffectKind.Untackleable _ -> new Buff.Effect.Untackleable();
             case EffectKind.MultiplyDamage _ -> new Buff.Effect.DamageMultiplier(Math.max(1, roll));
-            case EffectKind.WeaponMastery _ -> new Buff.Effect.WeaponMastery(effect.param1(), effect.param2());
+            case EffectKind.WeaponMastery mastery -> mastery.everyWeapon()
+                    ? new Buff.Effect.WeaponMastery(Buff.Effect.WeaponMastery.EVERY_WEAPON, roll)
+                    : new Buff.Effect.WeaponMastery(effect.param1(), effect.param2());
             case EffectKind.DodgeHits _ -> new Buff.Effect.Dodge(effect.param1(), effect.param2());
             case EffectKind.ReflectSpells _ -> new Buff.Effect.SpellReflection(effect.param2(),
                     effect.param3() > 0 ? effect.param3() : PERCENT);

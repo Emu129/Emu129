@@ -76,11 +76,18 @@ public final class SpellCasting {
             return bareHands;
         }
         Weapon weapon = player.weapon().get();
-        int mastery = fight.buffs(caster.id()).stream().map(Buff::effect)
+        int mastery = Math.max(mastery(fight, caster, weapon.typeId()),
+                mastery(fight, caster, Buff.Effect.WeaponMastery.EVERY_WEAPON));
+        int discount = LifeChanges.total(fight, caster.id(), Buff.Effect.CheaperWeapon.class,
+                Buff.Effect.CheaperWeapon::actionPoints);
+        return weapon.asSpellLevel(Weapon.ability(player.character().breed(), weapon.typeId()) + mastery, discount);
+    }
+
+    private static int mastery(Fight fight, Fighter caster, int weaponTypeId) {
+        return fight.buffs(caster.id()).stream().map(Buff::effect)
                 .filter(effect -> effect instanceof Buff.Effect.WeaponMastery found
-                        && found.weaponTypeId() == weapon.typeId())
+                        && found.weaponTypeId() == weaponTypeId)
                 .mapToInt(effect -> ((Buff.Effect.WeaponMastery) effect).percent()).sum();
-        return weapon.asSpellLevel(Weapon.ability(player.character().breed(), weapon.typeId()) + mastery);
     }
 
     private static Outcome castLevel(Fight fight, FightGrid grid, Fighter caster, SpellLevel level, int targetCell,

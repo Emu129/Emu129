@@ -358,10 +358,11 @@ public final class Fight {
 
     /**
      * Les ennemis qui peuvent tacler ce combattant : ceux qui le touchent, sauf s'il est enraciné (Stabilisation) ;
-     * un ennemi enraciné ne tacle pas non plus.
+     * un ennemi enraciné ne tacle pas non plus, et un effet peut empêcher tout tacle.
      */
     public List<Fighter> tacklers(long fighterId, FightGrid grid) {
-        if (states(fighterId).contains(ROOTED_STATE)) {
+        if (states(fighterId).contains(ROOTED_STATE) || buffs(fighterId).stream()
+                .anyMatch(buff -> buff.effect() instanceof Buff.Effect.Untackleable)) {
             return List.of();
         }
         return adjacentEnemies(fighterId, grid).stream()

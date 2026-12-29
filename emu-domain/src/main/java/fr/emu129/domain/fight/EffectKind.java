@@ -25,10 +25,19 @@ public sealed interface EffectKind {
     }
 
     /**
-     * Proie : chaque coup que reçoit la cible fait param1 % de dommages en plus. Le lanceur ne peut pas marquer une
-     * autre proie avec le même sort tant que celle-ci est debout.
+     * Proie : chaque coup que reçoit la cible fait param1 % de dommages en plus.
+     *
+     * @param onlyOne le lanceur ne peut pas en marquer une autre avec le même sort tant que celle-ci est debout
      */
-    record MarkPrey() implements EffectKind {
+    record MarkPrey(boolean onlyOne) implements EffectKind {
+    }
+
+    /** L'arme coûte param1 PA de moins, au moins 1. */
+    record CheaperWeapon() implements EffectKind {
+    }
+
+    /** Personne ne tacle le porteur. */
+    record Untackleable() implements EffectKind {
     }
 
     /** Dégâts dont le lanceur récupère la moitié en vie. */
@@ -151,7 +160,7 @@ public sealed interface EffectKind {
     }
 
     /** Maîtrise d'arme (165) : les coups du type d'arme param1 font param2 % de dégâts en plus. */
-    record WeaponMastery() implements EffectKind {
+    record WeaponMastery(boolean everyWeapon) implements EffectKind {
     }
 
     /** Le sort param1 fait param3 dommages de plus. */
@@ -310,7 +319,7 @@ public sealed interface EffectKind {
             case 106 -> new ReflectSpells();
             case 114 -> new MultiplyDamage();
             case 293 -> new BoostSpell();
-            case 165 -> new WeaponMastery();
+            case 165 -> new WeaponMastery(false);
             case 9 -> new DodgeHits();
             case 405 -> new KillAndSummon();
             case 765 -> new Sacrifice();
@@ -347,7 +356,11 @@ public sealed interface EffectKind {
             case 3000 -> new BestElementDamage();
             case 3001 -> new EveryElementDamage();
             case 3002 -> new StepBack();
-            case 3003 -> new MarkPrey();
+            case 3003 -> new MarkPrey(true);
+            case 3004 -> new MarkPrey(false);
+            case 3005 -> new CheaperWeapon();
+            case 3006 -> new WeaponMastery(true);
+            case 3007 -> new Untackleable();
             case 750 -> new CaptureSouls();
             case 751 -> new Tame();
             case 666, 333, 201, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->
@@ -371,6 +384,7 @@ public sealed interface EffectKind {
             case 186 -> new Modify(Statistic.DAMAGE_PERCENT, -1);
             case 178 -> new Modify(Statistic.HEALS, 1);
             case 179 -> new Modify(Statistic.HEALS, -1);
+            case 226 -> new Modify(Statistic.TRAP_DAMAGE_PERCENT, 1);
             case 115 -> new Modify(Statistic.CRITICAL_HITS, 1);
             case 171 -> new Modify(Statistic.CRITICAL_HITS, -1);
             case 118 -> new Modify(Statistic.STRENGTH, 1);

@@ -68,7 +68,8 @@ final class CastRules {
     /** La proie qu'il a marquée avec ce sort est encore debout. */
     private boolean preyStanding(long casterId, SpellLevel level) {
         return fight.fighters().stream().filter(Fighter::alive).flatMap(fighter -> fight.buffs(fighter.id()).stream())
-                .anyMatch(buff -> buff.effect() instanceof Buff.Effect.Prey && buff.casterId() == casterId
+                .anyMatch(buff -> buff.effect() instanceof Buff.Effect.Prey prey && prey.onlyOne()
+                        && buff.casterId() == casterId
                         && buff.spellId() == level.spellId());
     }
 

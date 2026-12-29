@@ -236,6 +236,7 @@ class SplitWebApiTest {
         HttpResponse<String> servers = site("GET", "/api/servers", null);
         assertThat(servers.statusCode()).isEqualTo(200);
         assertThat(servers.body()).startsWith("[{\"id\":4007,\"name\":").endsWith("\"type\":\"classic\"}]");
+        assertThat(site("GET", "/api/servers/4007/status", null).body()).isEqualTo("{\"players\":0}");
     }
 
     @Test
@@ -245,6 +246,7 @@ class SplitWebApiTest {
             HttpResponse<String> encyclopedia = send(port, "GET", "/api/encyclopedia/filters", null);
             assertThat(encyclopedia.statusCode()).isEqualTo(503);
             assertThat(encyclopedia.body()).isEqualTo("{\"error\":\"game_server_offline\"}");
+            assertThat(send(port, "GET", "/api/servers/4007/status", null).statusCode()).isEqualTo(503);
             assertThat(send(port, "POST", "/api/session", ADMIN).statusCode()).isEqualTo(200);
         }
     }

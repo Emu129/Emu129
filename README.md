@@ -683,6 +683,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `…/achievements`, sans connexion. Ils sont relus dans la sauvegarde toutes les cinq minutes, sans les personnages des
   maîtres du jeu ni des comptes bannis, et ne disent jamais à quel compte est un personnage. Un serveur de jeu en
   particulier : `/api/servers/{id}/ladder/…`.
+- État d'un serveur : `GET /api/servers/{id}/status` donne le nombre de joueurs en jeu, sans les maîtres du jeu ; un
+  serveur de jeu arrêté répond 503.
 - Page d'un personnage : `GET /api/characters/{nom}` (classe, guilde, équipement porté, métiers, succès). Son joueur la
   masque depuis « Mon compte » (`GET /api/account/characters`, `PUT /api/account/characters/{nom}` avec
   `{"hidden":true}`) : elle répond alors 404, comme celle d'un maître du jeu.

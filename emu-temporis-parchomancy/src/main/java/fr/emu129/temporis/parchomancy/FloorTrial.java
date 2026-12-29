@@ -221,7 +221,7 @@ sealed interface FloorTrial {
 
         private List<AnswerAction> outcome(Steps steps, int step, boolean right) {
             if (!right) {
-                return List.of(new AnswerAction.Teleport(ChallengeTower.HALL));
+                return List.of(new AnswerAction.Teleport(ChallengeTower.ENTRANCE));
             }
             if (step < riddles.size() - 1) {
                 return List.of(new AnswerAction.AskQuestion(question(steps.floor(), step + 1)));

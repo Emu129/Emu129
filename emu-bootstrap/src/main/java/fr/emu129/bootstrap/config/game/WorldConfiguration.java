@@ -39,6 +39,8 @@ import fr.emu129.application.service.exchange.TrashBins;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.game.Archmonsters;
 import fr.emu129.application.service.game.DescribeMapService;
+import fr.emu129.application.service.game.ExtensionWorld;
+import fr.emu129.application.service.game.GuardedExits;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.game.TeleportService;
@@ -88,11 +90,13 @@ class WorldConfiguration {
     @Bean
     MoveService moveService(PresenceRegistry presence, MapRepository maps, TeleporterRepository teleporters,
                             CharacterRepository characters, DomainEventPublisher events, Lives lives,
-                            Inventories inventories, Gates gates, MovingMaze maze) {
+                            Inventories inventories, Gates gates, MovingMaze maze,
+                            ExtensionWorld extensions) {
         MoveService move = new MoveService(presence, maps, teleporters, characters, events, lives, inventories);
         move.readLayoutsWith(map -> maze.withDoors(map.id(), gates.layoutOf(map)));
         move.onDeparture(maze::leftThrough);
         move.onArrival(gates::steppedOn);
+        move.guardPassagesWith(new GuardedExits(extensions, presence));
         return move;
     }
 

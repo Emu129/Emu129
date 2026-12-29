@@ -32,6 +32,7 @@ import fr.emu129.domain.quest.CityQuest;
 import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
+import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.AddedMap;
 import fr.emu129.domain.world.GameMap;
@@ -55,6 +56,7 @@ public final class ExtensionWorld {
     private final Map<Integer, NpcAnswer> answers = new ConcurrentHashMap<>();
     private final Map<Integer, Quest> quests = new ConcurrentHashMap<>();
     private final Map<MapPosition, Teleporter> exits = new ConcurrentHashMap<>();
+    private final Map<MapPosition, ExitGuard> guards = new ConcurrentHashMap<>();
     private final Map<Integer, AddedMap> maps = new ConcurrentHashMap<>();
 
     public void addItem(ItemTemplate item, List<UseAction> itsUseActions) {
@@ -93,6 +95,15 @@ public final class ExtensionWorld {
 
     public void addExit(Teleporter exit) {
         add(exits, exit.location(), exit, "Exit");
+    }
+
+    /** Garde la sortie de cette cellule, ajoutée par un module ou non. */
+    public void guardExit(MapPosition location, ExitGuard guard) {
+        add(guards, location, guard, "Guard of exit");
+    }
+
+    Optional<ExitGuard> guardOf(MapPosition location) {
+        return Optional.ofNullable(guards.get(location));
     }
 
     public void addMap(AddedMap map) {

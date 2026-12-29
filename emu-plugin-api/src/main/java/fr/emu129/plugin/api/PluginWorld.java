@@ -11,8 +11,10 @@ import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.Teleporter;
 import fr.emu129.domain.world.AddedMap;
+import fr.emu129.domain.world.MapPosition;
 
 /**
  * Ce qu'un plugin ajoute au monde de ce serveur : des objets, des PNJ et leurs dialogues, des quêtes, des cartes et des
@@ -43,6 +45,9 @@ public interface PluginWorld {
 
     /** Ouvre une sortie de carte, à la place de celle que le jeu aurait sur la même cellule. */
     void addExit(Teleporter exit);
+
+    /** N'ouvre la sortie de cette cellule qu'à ceux que {@code guard} laisse passer. */
+    void guardExit(MapPosition location, ExitGuard guard);
 
     /** Ajoute une carte, ou redessine celle du jeu qui porte ce numéro. */
     void addMap(AddedMap map);

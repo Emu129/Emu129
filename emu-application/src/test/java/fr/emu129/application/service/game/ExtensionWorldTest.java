@@ -14,12 +14,14 @@ import org.junit.jupiter.api.Test;
 import fr.emu129.application.fake.InMemoryItemTemplates;
 import fr.emu129.application.fake.InMemoryMapRepository;
 import fr.emu129.application.fake.InMemoryNpcRepository;
+import fr.emu129.application.fake.InMemoryPresence;
 import fr.emu129.application.fake.InMemoryTeleporters;
 import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.item.ItemSuperType;
 import fr.emu129.domain.item.ItemTemplate;
@@ -180,6 +182,17 @@ class ExtensionWorldTest {
         assertThat(exits.count()).isEqualTo(world.count() + 2);
         exits.remove(kept.location());
         assertThat(world.findAt(kept.location())).isEmpty();
+    }
+
+    @Test
+    void onlyThoseTheGuardLetsThroughPassAnExit() {
+        MapPosition stairs = new MapPosition(MAP, 10);
+        extensions.guardExit(stairs, player -> player.value() == 1 ? Optional.empty() : Optional.of("closed"));
+        GuardedExits guarded = new GuardedExits(extensions, new InMemoryPresence());
+
+        assertThat(guarded.mayPass(new CharacterId(1), stairs, new MapPosition(1, 1))).isTrue();
+        assertThat(guarded.mayPass(new CharacterId(2), stairs, new MapPosition(1, 1))).isFalse();
+        assertThat(guarded.mayPass(new CharacterId(2), new MapPosition(MAP, 11), new MapPosition(1, 1))).isTrue();
     }
 
     @Test

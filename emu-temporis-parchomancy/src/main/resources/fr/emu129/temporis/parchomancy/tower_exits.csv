@@ -1,7 +1,6 @@
-# Passages de la tour : elle réemploie des cartes du jeu qui ne servaient pas.
+# Passages de la tour, dans l'ordre du devblog : l'extérieur, le hall, la salle de Mord au-dessus, puis celle des portails. Les
+# escaliers des étages inférieurs sont dans TowerRoom.
 map;cell;to_map;to_cell
-10937;337;3615;299
-10937;106;10938;211
-10938;197;10937;135
-10938;350;10941;366
-10941;380;10938;336
+3573;299;20500;389
+20500;404;3573;314
+20500;418;3573;314

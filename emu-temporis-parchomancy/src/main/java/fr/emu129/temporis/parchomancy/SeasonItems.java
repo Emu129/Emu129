@@ -48,7 +48,7 @@ final class SeasonItems {
                     effects(row.get("effects")), uses(item, pages), Drop.parse(row.get("drop")));
         });
         Stream<Look> keys = floors.stream().map(floor -> new Look(floor.id(), "Clé de l'étage " + floor.number(), KEY_TYPE,
-                KEY_GFX, "Le Maître des Clés de la Tour des défis l'échange contre l'accès à l'étage « "
+                KEY_GFX, "Kirdor, dans le hall de la Tour des Défis, l'échange contre l'accès à l'étage « "
                 + floor.name() + " ».", List.of(), List.of(), Optional.empty()));
         return new SeasonItems(Stream.concat(written, keys).toList());
     }
@@ -64,7 +64,8 @@ final class SeasonItems {
     private static List<UseAction> uses(Map<String, String> item, LostPages pages) {
         return switch (item.get("kind")) {
             case "page" -> List.of(pages.read(Integer.parseInt(item.get("id"))));
-            case "teleport" -> List.of(new UseAction.Teleport(ChallengeTower.HALL.mapId(), ChallengeTower.HALL.cellId(),
+            case "teleport" -> List.of(new UseAction.Teleport(ChallengeTower.ENTRANCE.mapId(),
+                    ChallengeTower.ENTRANCE.cellId(),
                     true));
             case "rally" -> List.of(new UseAction.RallyParty(RALLY_DISTANCE, RALLY_DELAY));
             default -> List.of();

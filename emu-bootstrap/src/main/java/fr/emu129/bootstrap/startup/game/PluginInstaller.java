@@ -41,9 +41,11 @@ import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestProgress;
+import fr.emu129.domain.scene.ExitGuard;
 import fr.emu129.domain.scene.Teleporter;
-import fr.emu129.domain.world.AddedMap;
 import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.world.AddedMap;
+import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.EventSubscriptions;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginCommand;
@@ -208,6 +210,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void addExit(Teleporter exit) {
                 extensionWorld.addExit(exit);
+            }
+
+            @Override
+            public void guardExit(MapPosition location, ExitGuard guard) {
+                extensionWorld.guardExit(location, guard);
             }
 
             @Override

@@ -5,6 +5,7 @@ import java.util.List;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
@@ -25,6 +26,9 @@ public interface PluginWorld {
 
     /** Place un PNJ, du plugin ou du jeu, sur une carte. */
     void placeNpc(NpcSpawn spawn);
+
+    /** Ce que ce PNJ échange à sa table de troc, en plus de ce que le jeu lui fait proposer. */
+    void addBarters(int npcTemplateId, List<NpcBarter> barters);
 
     void addQuestion(NpcQuestion question);
 

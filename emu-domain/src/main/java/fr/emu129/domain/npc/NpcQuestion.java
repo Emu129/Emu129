@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.stream.Stream;
 
 import fr.emu129.domain.item.ItemConditions;
 
@@ -16,10 +17,11 @@ import fr.emu129.domain.item.ItemConditions;
  * @param conditions ce qu'il faut remplir pour se voir proposer une réponse, par réponse ; absente, elle s'adresse à tous
  * @param redirects  questions posées à la place de celle-ci, la première dont le joueur remplit les conditions
  * @param emotes     attitudes que le PNJ apprend au joueur en disant ce texte
+ * @param values     valeurs toujours les mêmes, insérées après les paramètres : un prix que le serveur choisit
  */
 public record NpcQuestion(int id, List<DialogParameter> parameters, List<Integer> answers,
                           Map<Integer, ItemConditions> conditions, List<Redirect> redirects,
-                          List<Integer> emotes) {
+                          List<Integer> emotes, List<String> values) {
 
     public NpcQuestion {
         parameters = List.copyOf(parameters);
@@ -27,6 +29,13 @@ public record NpcQuestion(int id, List<DialogParameter> parameters, List<Integer
         conditions = Map.copyOf(conditions);
         redirects = List.copyOf(redirects);
         emotes = List.copyOf(emotes);
+        values = List.copyOf(values);
+    }
+
+    /** Question sans valeur propre à ce serveur. */
+    public NpcQuestion(int id, List<DialogParameter> parameters, List<Integer> answers,
+                       Map<Integer, ItemConditions> conditions, List<Redirect> redirects, List<Integer> emotes) {
+        this(id, parameters, answers, conditions, redirects, emotes, List.of());
     }
 
     /** Question qui n'apprend aucune attitude. */
@@ -71,14 +80,13 @@ public record NpcQuestion(int id, List<DialogParameter> parameters, List<Integer
      */
     public List<String> parametersFor(String playerName, long bankCost, long jackpot, long minutes) {
         Objects.requireNonNull(playerName, "playerName");
-        return parameters.stream()
+        return Stream.concat(parameters.stream()
                 .map(parameter -> switch (parameter) {
                     case PLAYER_NAME -> playerName;
                     case BANK_COST -> String.valueOf(bankCost);
                     case JACKPOT -> String.valueOf(jackpot);
                     case DARK_VLAD_RETURN -> String.valueOf(minutes);
-                })
-                .toList();
+                }), values.stream()).toList();
     }
 
     public boolean mentionsBankCost() {

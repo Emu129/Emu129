@@ -75,7 +75,12 @@ record TowerFloor(int number, String name, MapPosition arrival, MapPosition guar
 
     /** Numéro de sa clé et de sa quête. */
     int id() {
-        return KEYS + number;
+        return idOf(number);
+    }
+
+    /** Le même numéro pour un étage qui n'est pas encore ouvert. */
+    static int idOf(int floor) {
+        return KEYS + floor;
     }
 
     /** Ce que propose le Maître des Clés : ouvrir l'étage avec sa clé, puis y retourner. */

@@ -542,6 +542,31 @@ class FightServiceTest {
     }
 
     @Test
+    void aDungeonFightStartsWithTwoChallengesWhoseBonusesAddUp() {
+        combatData.save(new MonsterLoot(31, 10, 10, List.of()));
+        dungeonRooms.save(new DungeonRoom(ASTRUB, List.of(new MapPosition(ASTRUB, 222))));
+        startOnStoredPlaces();
+
+        List<Challenge> shown = received(connection, FightNotification.ChallengeShown.class).stream()
+                .map(FightNotification.ChallengeShown::challenge).toList();
+        assertThat(shown).hasSize(2);
+        assertThat(shown.getFirst().type()).isNotEqualTo(shown.getLast().type());
+        assertThat(shown.getFirst().type().compatibleWith(shown.getLast().type())).isTrue();
+        connection.received().clear();
+
+        fights.winFight(player.id());
+
+        assertThat(received(connection, FightNotification.ChallengeResolved.class))
+                .extracting(FightNotification.ChallengeResolved::challengeId,
+                        FightNotification.ChallengeResolved::succeeded)
+                .containsExactlyInAnyOrder(Tuple.tuple(shown.getFirst().type().id(), true),
+                        Tuple.tuple(shown.getLast().type().id(), true));
+        int bonus = shown.getFirst().bonus() + shown.getLast().bonus();
+        assertThat(received(connection, FightNotification.FightEnded.class).getFirst().results().getFirst().reward()
+                .experience()).isEqualTo((long) (10 * (1 + bonus / 100.0)));
+    }
+
+    @Test
     void aGroupThatWaitedOnTheMapShowsStarsThatBoostTheRewards() {
         assertThat(populations.starBonus(group)).isZero();
         clock.advance(Duration.ofMinutes(130));

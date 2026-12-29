@@ -1,43 +1,66 @@
 # Sorts à apprendre avec des parchemins. Rangs 1, 2, 3 : niveaux 4, 5, 6 du sort classique, sauf valeurs retrouvées.
-# Un sort légendaire n'a qu'un rang : niveau 6 du sort classique, ou valeur unique (devblog officiel).
+# Un sort légendaire n'a qu'un rang : niveau 6 du sort classique, ou valeur unique (devblog, langs officiels).
 # L'élément est celui de la saison, même quand le sort classique en a un autre. level : niveau pour lire le parchemin.
-# origin : page (butin), event (campagne Twitch), animation (donné par l'équipe d'animation).
-# rarity_from / effects_from : found (retrouvé), classic (sort classique du jeu), invented (inventé).
-# Sans sort classique, tout ce qui suit origin est inventé. Aucun ne demande d'être saoul, contrairement aux sorts
-# classiques de 20203 et 20209 : toutes les classes les apprennent.
+# origin : page (butin), unknown (la collection officielle affiche « ? » ; chez nous, les pages le donnent), event (campagne
+# Twitch), animation (donné par l'équipe d'animation).
+# rarity_from / effects_from : official (langs officiels du jeu, version 1254), capture (vu dans la collection officielle),
+# found (retrouvé ailleurs), classic (sort classique du jeu), deduced (déduit d'un sort proche), invented (inventé).
+# Sans sort classique ni source officielle, tout ce qui suit origin est inventé. Aucun ne demande d'être saoul, contrairement
+# aux sorts classiques de 20203 : toutes les classes les apprennent.
 # Les autres colonnes se lisent comme celles de class_spells.csv. Les effets sont dans spell_effects.csv.
 id;name;rarity;rarity_from;level;element;classic_spell;effects_from;origin;ap;min_range;max_range;cooldown;per_turn;per_target;critical_rate;sight;boostable;cell
 20200;Lancer de pièce;common;invented;3;fire;51;classic;page;2;0;11/12/12;;;3;50;yes;yes;
 20201;Mot Interdit;common;invented;3;water;125;found;page;5/4/3;1;4;;;;50;yes;yes;
 20202;Attaque naturelle;common;invented;3;air;3;classic;page;4/4/3;1;6/7/8;;;;50;yes;yes;
 20203;Poing boueux;common;invented;3;earth;687;classic;page;4/3/3;1;1;;;;40;yes;yes;
-20204;Ronce;common;invented;9;air;183;found;page;5/4/3;1;7/8/8;;;2;50/45/45;yes;yes;
+20204;Ronce;common;official;9;air;183;official;page;5/4/3;1;7/8/8;;;2;50/45/40;yes;yes;
 20205;Aiguille;common;invented;9;earth;83;classic;page;5/4/4;1;7/7/8;;;;45/40/40;yes;yes;
 20206;Tir puissant;common;invented;10;boost;166;classic;page;3;0;4/5/6;6;;;40;yes;yes;
 20207;Mot de prévention;common;invented;10;boost;127;classic;page;3;0;4/6/7;8/7/6;;;50;no;yes;line/line/any
-20208;Sablier de Xélor;common;invented;13;water;100;classic;page;3/2/2;3;5/6/7;;;1;50/45/45;no;yes;line
-20209;Éclair;common;invented;13;air;690;classic;page;5/4/3;1;4/5/6;;;;50;yes;yes;line
+20208;Sablier de Xélor;common;official;13;water;100;official;page;3/2/2;3;5/6/7;;;1;50/45/45;no;yes;line
+20209;Éclair;common;official;13;air;690;official;page;4/3/3;1;4/5/6;;2;;50;yes;yes;line
 20210;Dissolution;common;invented;13;earth;439;classic;page;4;0;0;;2;;40;yes;no;
 20211;Boufball de feu;common;invented;13;fire;179;invented;page;4;1;8;;2;;50;yes;yes;
 20212;Mot Stimulant;rare;invented;20;boost;126;classic;page;2;0;0;5;;;50;yes;no;
-20213;Tir éloigné;rare;invented;20;boost;172;classic;page;2;0;0;5;;;30;yes;no;line
-20214;Immunité;epic;invented;20;boost;20;classic;page;4/4/3;0;4/5/6;8/7/6;;;;no;yes;
+20213;Tir éloigné;common;capture;20;boost;172;classic;page;2;0;0;5;;;30;yes;no;line
+20214;Immunité;common;capture;20;boost;20;classic;page;4/4/3;0;4/5/6;8/7/6;;;;no;yes;
 20215;Frappe du Craqueleur;rare;invented;45;earth;36;classic;page;5/5/4;1;1;;;;50;yes;no;line
 20216;Flasque Explosive;rare;invented;60;fire;702;classic;page;3/2/2;2;4/4/5;;1;;50;yes;yes;line
 20217;Ronce Agressive;rare;invented;60;water;194;classic;page;6/5/4;1;5/6/7;;;1;50/45/45;yes;yes;line
 20218;Vokator;rare;invented;60;boost;;found;page;3;0;0;5;;;;;;
-20219;Souffle du Dragon;rare;invented;70;fire;9;classic;page;4;1;4/5/6;;;;50;yes;yes;line
+20219;Souffle du Dragon;epic;official;70;fire;9;official;page;5/4/4;1;3/4/5;;1;;50;yes;no;line
 20220;Glyphe Noyé;epic;invented;70;water;10;classic;page;3;1;4/4/5;3/3/2;;;;no;no;free_line
-20221;Tempête de puissance;epic;invented;80;air;156;classic;page;3;3;4/4/5;;;3;50/50/45;yes;no;
+20221;Tempête de puissance;epic;official;80;air;156;official;page;3;3;4/4/5;;;3;50/50/45;yes;no;
 20222;Attaque Mortelle;epic;invented;90;fire;76;classic;page;5/5/4;1;1/2/2;;;2;90;yes;no;
-20223;Pandatak;epic;invented;90;water;703;classic;page;5/5/4;1;4/5/6;;;;50;yes;yes;line
+20223;Pandatak;rare;official;90;water;703;official;page;5/5/4;1;4/5/6;;;;50;yes;yes;line
 20224;Horloge;epic;invented;90;air;95;classic;page;5/5/4;1;3/3/4;;;;50/50/45;yes;no;line
-20225;Épée Céleste;epic;invented;90;earth;157;classic;page;5/4/4;0;3/3/4;;;;50/50/45;yes;no;line
+20225;Épée Céleste;common;official;90;earth;157;official;page;5/4/4;0;3/3/4;;;;50/50/45;yes;no;line
 20226;Colère de Iop;legendary;found;100;fire;159;classic;page;7;1;1;4;;;50;yes;no;
 20227;Tsunami;legendary;found;100;water;;found;page;4;1;6;;2;;;yes;yes;
 20228;Contagion;legendary;found;100;air;;found;page;3;1;7;;;1;;yes;yes;
-20229;Sismic;legendary;found;100;earth;;found;page;4;0;0;;1;;;;;
+20229;Sismic;legendary;official;100;earth;;official;page;6;1;4;2;;;50;yes;no;
 20230;Festin des héros;legendary;found;100;boost;;found;page;4;0;0;6;;;;;;
 20231;Aventus Locomotor;rare;invented;30;boost;;invented;event;2;0;4;4;;;;yes;no;
 20232;Tumulte de Shariva;epic;invented;50;multi;;invented;animation;4;1;6;;2;;;yes;yes;
 20233;Grand Chambardement;epic;invented;50;boost;;invented;animation;3;0;5;4;;;;no;no;
+20234;Mur de Feu;common;official;9;fire;;official;page;3;1;4/5/6;;1;;;no;yes;free_line
+20235;Armure d'écorce;common;official;10;boost;;official;page;4/4/3;0;3/3/4;3;;;50;yes;no;
+20236;Armure en fusion;common;official;10;boost;;official;page;4/4/3;0;3/3/4;3;;;;yes;no;
+20237;Armure gelée;common;official;10;boost;;official;page;4/4/3;0;3/3/4;3;;;50;yes;no;
+20238;Armure éthérée;common;capture;10;boost;;deduced;page;4/4/3;0;3/3/4;3;;;50;yes;no;
+20239;Baroud d'honneur;common;capture;10;boost;;invented;page;2;0;0;5;;;;yes;no;
+20240;Mot de Frayeur;common;capture;10;boost;128;classic;page;2/2/1;1;3/4/5;;;3;;yes;no;line
+20241;Ronce Apaisante;common;capture;10;boost;192;classic;page;2;1;7/8/8;5/4/4;1;;50;yes;yes;line
+20242;Héroïsme;common;capture;36;boost;155;classic;page;4/4/3;0;1;5;;;45;no;no;line
+20243;Maîtrise des Marteaux;common;capture;1;boost;393;classic;unknown;4/3/2;0;0;6;;;50;no;no;
+20244;Maîtrise de l'Épée;common;deduced;1;boost;391;classic;unknown;4/3/2;0;0;6;;;50;no;no;
+20245;Bond du Félin;rare;capture;10;boost;105;classic;page;2/2/1;1;1;;4/5/5;;;yes;no;free
+20246;Tela Tepula;rare;official;20;boost;;official;page;5/5/4;1;4/5/6;3;;;50/40/30;no;no;free
+20247;Pelle Fantomatique;rare;official;25;air;49;official;page;5/4/4;0;7/8/9;;;;12/10/10;yes;yes;
+20248;Mur Scus;rare;official;25;water;;official;page;3;1;3/4/5;;1;;;no;yes;free
+20249;Chant des Sirènes;rare;official;45;water;;official;page;5/4/4;1;2/3/4;;2;;50;yes;no;line
+20253;Maladresse;rare;capture;50;boost;50;classic;page;1;1;11/12/13;;;1;50;yes;yes;
+20254;Bouclier Féca;rare;capture;80;boost;7;classic;page;4/4/3;0;1;6;;;40;yes;no;line
+20255;Capture d'âmes;rare;capture;1;boost;413;classic;unknown;4/3/2;0;0;11/8/6;;;;yes;no;
+20256;Flammes indomptables;epic;official;25;fire;;official;page;5/5/4;1;5;;;1;50;yes;no;line
+20257;Pelle Massacrante;epic;official;80;earth;58;official;page;5;1;6/6/7;;;1;50;yes;yes;

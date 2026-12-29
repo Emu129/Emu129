@@ -93,8 +93,8 @@ spell;like;sprite;sprite_infos;icon;description
 20205;83;510;20,1,1;;Une aiguille d'horloge : dommages Terre, et peut retirer 1 PA.
 20206;166;904;10,1,1;;Augmente les dommages, en pour cent, de la cible.
 20207;127;706;11,1,1;;Réduit les dommages que subit la cible.
-20208;100;509;51,1,1;;Dommages Eau, et retire des PA à la cible.
-20209;690;1201;11,2,1;;Un éclair en ligne droite : dommages Air, et repousse d'une case.
+20208;100;509;51,1,1;;Dommages Eau autour de l'impact, et retire des PA à la cible.
+20209;690;1201;11,2,1;;Un éclair en ligne droite : dommages Air à tous les ennemis alignés devant le lanceur.
 20210;439;0;10,1,1;;Vole de la vie, dans l'élément Terre, à tous ceux qui sont au contact du lanceur.
 20211;179;910;31,2,1;;Une balle de bouftou enflammée : dommages Feu autour de l'impact.
 20212;126;705;11,1,1;;Donne des PA aux alliés autour du lanceur, qui y laisse un peu de vie.
@@ -104,7 +104,7 @@ spell;like;sprite;sprite_infos;icon;description
 20216;702;1202;30,7,1;;Une flasque qui éclate : dommages Feu autour de l'impact.
 20217;194;1010;51,1,1;;Des ronces imprévisibles : dommages Eau.
 20218;145;806;21,2,1;448;Augmente les dommages des alliés autour du lanceur.
-20219;9;111;11,1,1;;Un souffle brûlant, en ligne droite : dommages Feu.
+20219;9;111;11,1,1;;Un souffle brûlant : dommages Feu aux ennemis, soins aux alliés, et ceux qui sont près de l'impact reculent.
 20220;10;0;0,1,1;;Pose un glyphe : dommages Eau à ceux qui y commencent leur tour.
 20221;156;811;11,2,1;;Une tempête lancée de loin : dommages Air.
 20222;76;412;51,2,1;;Une attaque brutale, plus encore en coup critique : dommages Feu.
@@ -114,9 +114,32 @@ spell;like;sprite;sprite_infos;icon;description
 20226;159;809;21,2,1;;Dommages Feu. Relancé dans les tours qui suivent, il frappe bien plus fort.
 20227;161;902;31,2,1;18;Une vague immense : dommages Eau.
 20228;196;1011;10,1,1;66;Un mal qui dure : dommages Air au début des tours de la cible.
-20229;182;1100;11,1,1;181;Fait trembler le sol autour du lanceur : dommages Terre.
+20229;182;1100;11,1,1;181;Fait trembler le sol sur une large zone : dommages Terre à tous ceux qui s'y trouvent.
 20230;137;0;10,7,1;129;Un repas de héros : augmente toutes les caractéristiques des alliés autour du lanceur.
 20231;167;902;31,2,1;;Donne des PM à la cible.
 20232;101;602;10,1,1;106;Dommages dans un élément tiré au hasard.
 20233;438;1055;51,1,0;;Mélange au hasard les places de ceux qui sont dans la zone.
+20234;80;407;0,1,1;;Pose un piège : dommages Feu dans une large zone.
+20235;6;110;10,1,1;;Augmente la résistance Terre de la cible.
+20236;1;108;10,1,1;;Augmente la résistance Feu de la cible.
+20237;18;104;10,1,1;;Augmente la résistance Eau de la cible.
+20238;14;109;10,1,1;;Augmente la résistance Air de la cible.
+20239;146;814;41,0,1;153;Le lanceur sacrifie un peu de sa vie pour frapper plus fort.
+20240;128;707;11,1,1;;Un cri qui fait reculer la cible.
+20241;192;1001;11,1,1;;Soigne la cible, mais lui retire presque tous ses PM.
+20242;155;801;10,1,1;;Augmente la vitalité du lanceur.
+20243;393;4800;10,1,1;;Augmente les dommages des marteaux du lanceur.
+20244;391;4800;10,1,1;;Augmente les dommages des épées du lanceur.
+20245;105;807;51,1,1;;Un petit bond sur une case voisine.
+20246;74;1100;10,1,1;;Téléporte le lanceur. Un coup critique augmente aussi ses dommages.
+20247;49;309;51,1,1;;Dommages Air. Un coup critique retire les effets qui agissent sur la cible.
+20248;65;407;0,1,1;;Pose un piège : dommages Eau et perte de PM pour ceux qui sont dans la zone.
+20249;131;702;11,1,1;;Dommages Eau en ligne, et attire les cibles vers le lanceur.
+20253;50;303;11,1,1;;Retire des PM à la cible.
+20254;7;802;11,1,1;;Augmente toutes les résistances de la cible, en pour cent.
+20255;413;0;10,2,1;;Prépare une pierre d'âme à retenir les monstres vaincus.
+20256;179;910;31,2,1;184;Dommages Feu autour de l'impact. La cible visée prend feu : chaque soin qu'elle reçoit la brûle.
+20257;58;313;51,2,1;;Un grand coup de pelle : dommages Terre.
 20250;;-1;0,0,0;10;Ce que fait le glyphe noyé : dommages Eau.
+20251;;-1;0,0,0;80;Ce que fait le mur de feu : dommages Feu.
+20252;;-1;0,0,0;65;Ce que fait le mur Scus : dommages Eau, et retire des PM.

@@ -280,7 +280,7 @@ class SeveralGameServersTest {
             leave(player, 205042, 205102);
             assertThat(carriedOn(heroic, player, 20500)).as("Mord keeps the page").isZero();
             assertThat(heroic.getBean(JdbcClient.class).sql("SELECT SUM(quantity) FROM character_items "
-                    + "WHERE character_id = ? AND template_id BETWEEN 20600 AND 20633")
+                    + "WHERE character_id = ? AND template_id BETWEEN 20600 AND 20699")
                     .params(Long.valueOf(player.id())).query(Integer.class).single()).as("and gives a scroll").isEqualTo(2);
 
             talk(player, arrival, 20503, 205031);
@@ -337,7 +337,7 @@ class SeveralGameServersTest {
             assertThat(readUntilPrefix(player.client(), "YT2|sqm")).isEqualTo("YT2|sqm0|20200,14,0");
             player.client().send("BAITEM 20531", "YT2|spg");
             assertThat(readUntilPrefix(player.client(), "YT2|spg")).isEqualTo("YT2|spgTEMPORIS_2_NAME~TR2_PROGRESS_SPELLS;"
-                    + "2;34~TR2_PROGRESS_KEYS;1;42~TR2_PROGRESS_FIGHTS;0;29~TR2_PROGRESS_FLOORS;0;42");
+                    + "2;55~TR2_PROGRESS_KEYS;1;42~TR2_PROGRESS_FIGHTS;0;29~TR2_PROGRESS_FLOORS;0;42");
             player.client().send("YT2|twr");
             assertThat(readUntilPrefix(player.client(), "YT2|twr")).isEqualTo("YT2|twr1" + "0".repeat(41));
             player.client().send("YT2|sqe1|Glace");

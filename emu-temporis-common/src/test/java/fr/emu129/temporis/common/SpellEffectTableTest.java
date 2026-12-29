@@ -25,7 +25,7 @@ class SpellEffectTableTest {
 
     @Test
     void givesTheValuesOfEachRank() {
-        assertThat(table.spells()).containsExactlyInAnyOrder(1, 2, 4);
+        assertThat(table.spells()).containsExactlyInAnyOrder(1, 2, 4, 5);
         assertThat(table.effects(1, 1)).containsExactly(damage(10, 14, "1d5+9"), RANGE);
         assertThat(table.effects(1, 2)).containsExactly(damage(20, 27, "1d8+19"), RANGE);
         assertThat(table.effects(3, 1)).isEmpty();
@@ -47,6 +47,12 @@ class SpellEffectTableTest {
                 });
         assertThat(table.criticalEffects(4, 1)).singleElement().extracting(SpellEffect::area)
                 .isEqualTo(new AreaOfEffect('C', 1));
+    }
+
+    @Test
+    void anEffectCanBeKeptForCriticalHits() {
+        assertThat(table.effects(5, 1)).extracting(SpellEffect::effectId).containsExactly(4);
+        assertThat(table.criticalEffects(5, 1)).extracting(SpellEffect::effectId).containsExactly(4, 138);
     }
 
     @Test

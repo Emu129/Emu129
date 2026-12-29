@@ -76,6 +76,7 @@ class ExtensionEffectsTest {
     private static final int STEAL_CHARACTERISTICS = 3027;
     private static final int FIXED_DAMAGE = 3028;
     private static final int SHUFFLE = 3029;
+    private static final int HEALING_BURN = 3030;
     private static final int STATIC_SUMMON = 185;
     private static final int TELEPORT = 4;
     private static final int FIXED_HEAL = 143;
@@ -408,6 +409,21 @@ class ExtensionEffectsTest {
         cast(toHealer, 3, MONSTER_CELL);
         assertThat(toHealer.bonus(MONSTER, Statistic.DAMAGE)).isZero();
         assertThat(toHealer.bonus(PLAYER, Statistic.DAMAGE)).isEqualTo(20);
+    }
+
+    @Test
+    void healingBurnsWhoeverIsOnFire() {
+        spell(1, effect(HEALING_BURN, 7, 2));
+        spell(2, effect(FIXED_HEAL, 5, 0));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        cast(fight, 1, MONSTER_CELL);
+        cast(fight, 2, MONSTER_CELL);
+        assertThat(fight.fighter(MONSTER).orElseThrow()).as("nothing to heal, nothing to burn")
+                .satisfies(monster -> assertThat(monster.life()).isEqualTo(monster.maxLife()));
+        fight.damage(MONSTER, 20);
+        cast(fight, 2, MONSTER_CELL);
+        assertThat(fight.fighter(MONSTER).orElseThrow())
+                .satisfies(monster -> assertThat(monster.life()).isEqualTo(monster.maxLife() - 20 + 5 - 7));
     }
 
     @Test

@@ -3,7 +3,6 @@ package fr.emu129.bootstrap.endtoend;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
-import java.net.ServerSocket;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +20,7 @@ import fr.emu129.application.port.in.account.LoginTokenUseCase;
 import fr.emu129.application.port.out.AccountDisconnector;
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.bootstrap.Emu129Application;
+import fr.emu129.bootstrap.TestPorts;
 import fr.emu129.bootstrap.config.ServersLifecycle;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.Username;
@@ -57,7 +57,7 @@ class SeparateLoginServerTest extends EndToEndTest {
         }
         link = new GameLinkEndpoint(gameServer, SECRET, "127.0.0.1", 0);
         link.start();
-        ownLinkPort = freePort();
+        ownLinkPort = TestPorts.free();
         loginApplication = new SpringApplicationBuilder(Emu129Application.class).web(WebApplicationType.NONE)
                 .run(loginArguments().toArray(String[]::new));
     }
@@ -250,12 +250,6 @@ class SeparateLoginServerTest extends EndToEndTest {
         }
         assertThat(answer).startsWith("Ad");
         return login;
-    }
-
-    private static int freePort() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
-        }
     }
 
     private static int loginPort() {

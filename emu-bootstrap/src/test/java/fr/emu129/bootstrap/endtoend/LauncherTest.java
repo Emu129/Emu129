@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 
 import java.io.IOException;
-import java.net.ServerSocket;
 import java.net.SocketException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -26,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import fr.emu129.bootstrap.Emu129Application;
+import fr.emu129.bootstrap.TestPorts;
 import fr.emu129.protocol.codec.AddressCipher;
 
 /**
@@ -54,9 +54,9 @@ class LauncherTest {
 
     @BeforeEach
     void prepare() throws IOException {
-        loginPort = freePort();
-        gamePort = freePort();
-        webPort = freePort();
+        loginPort = TestPorts.free();
+        gamePort = TestPorts.free();
+        webPort = TestPorts.free();
         if (EndToEndTest.onPostgresql()) {
             dropSchemas();
             EndToEndTest.database("test.db").execute("CREATE SCHEMA " + SCHEMA);
@@ -125,7 +125,7 @@ class LauncherTest {
 
     @Test
     void eachDeclaredServerHasItsOwnProcess() throws Exception {
-        int otherPort = freePort();
+        int otherPort = TestPorts.free();
         launch("--emu.servers[0].id=4007",
                 "--emu.servers[0].port=" + gamePort,
                 "--emu.servers[1].id=22",
@@ -159,8 +159,8 @@ class LauncherTest {
     /** Un lanceur par conteneur : la connexion met les bases à jour, le jeu l'attend puis vit sa vie. */
     @Test
     void theLoginAndTheGameRunInTwoContainers() throws Exception {
-        int linkPort = freePort();
-        int gameWebPort = freePort();
+        int linkPort = TestPorts.free();
+        int gameWebPort = TestPorts.free();
         String[] game = {"--emu.role=game", "--emu.game.link-port=" + linkPort};
         gameContainer = start("game.txt", gameWebPort, game);
         waitForOutput("game.txt", "Waiting for the databases to be updated");
@@ -362,12 +362,6 @@ class LauncherTest {
         try (HttpClient site = HttpClient.newHttpClient()) {
             return site.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + webPort + path)).build(),
                     HttpResponse.BodyHandlers.discarding()).statusCode();
-        }
-    }
-
-    private static int freePort() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
         }
     }
 }

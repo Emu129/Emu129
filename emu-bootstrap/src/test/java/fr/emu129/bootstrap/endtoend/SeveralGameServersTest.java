@@ -10,7 +10,6 @@ import static org.assertj.core.api.Assertions.atIndex;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
-import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -40,6 +39,7 @@ import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.Emu129Application;
+import fr.emu129.bootstrap.TestPorts;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.ServersLifecycle;
 import fr.emu129.domain.account.AccountDraft;
@@ -77,9 +77,9 @@ class SeveralGameServersTest {
         }
         start("migration", "--spring.main.web-application-type=none",
                 "--emu.launch-plan=" + directory.resolve("plan.txt")).close();
-        classicLinkPort = freePort();
+        classicLinkPort = TestPorts.free();
         classic = start("game", "--emu.server-id=1", "--emu.game.link-port=" + classicLinkPort);
-        heroicLinkPort = freePort();
+        heroicLinkPort = TestPorts.free();
         heroic = start("game", "--emu.server-id=2", "--emu.game.link-port=" + heroicLinkPort);
     }
 
@@ -95,12 +95,6 @@ class SeveralGameServersTest {
             for (String schema : List.of(ACCOUNTS_SCHEMA, HEROIC_SCHEMA)) {
                 EndToEndTest.database("test.db").execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
             }
-        }
-    }
-
-    private static int freePort() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
         }
     }
 
@@ -405,7 +399,7 @@ class SeveralGameServersTest {
             created(fast, "Prevoyant");
         }
         try (ConfigurableApplicationContext login = start("login", "--emu.login.port=0",
-                "--emu.login.game-addresses=127.0.0.1:" + classicLinkPort + ":8080,127.0.0.1:" + freePort()
+                "--emu.login.game-addresses=127.0.0.1:" + classicLinkPort + ":8080,127.0.0.1:" + TestPorts.free()
                         + ":8080")) {
             assertThat(charactersSeenBy(login, owner, "prevoyant")).endsWith("|2,1").doesNotContain("|1,");
             assertThat(charactersSeenBy(login, newcomer, "nouveau")).doesNotContain("|");

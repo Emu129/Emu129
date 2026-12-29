@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
@@ -52,7 +53,7 @@ public final class ExtensionWorld {
     private final Map<Integer, NpcTemplate> npcs = new ConcurrentHashMap<>();
     private final List<NpcSpawn> spawns = new CopyOnWriteArrayList<>();
     private final Map<Integer, List<NpcBarter>> barters = new ConcurrentHashMap<>();
-    private final Map<Integer, NpcQuestion> questions = new ConcurrentHashMap<>();
+    private final Map<Integer, Supplier<NpcQuestion>> questions = new ConcurrentHashMap<>();
     private final Map<Integer, NpcAnswer> answers = new ConcurrentHashMap<>();
     private final Map<Integer, Quest> quests = new ConcurrentHashMap<>();
     private final Map<MapPosition, Teleporter> exits = new ConcurrentHashMap<>();
@@ -82,7 +83,12 @@ public final class ExtensionWorld {
     }
 
     public void addQuestion(NpcQuestion question) {
-        add(questions, question.id(), question, "Question");
+        addQuestion(question.id(), () -> question);
+    }
+
+    /** Une question refaite chaque fois qu'un PNJ la pose. */
+    public void addQuestion(int id, Supplier<NpcQuestion> question) {
+        add(questions, id, question, "Question");
     }
 
     public void addAnswer(NpcAnswer answer) {
@@ -239,7 +245,7 @@ public final class ExtensionWorld {
 
         @Override
         public Optional<NpcQuestion> findQuestion(int id) {
-            return Optional.ofNullable(questions.get(id)).or(() -> world.findQuestion(id));
+            return Optional.ofNullable(questions.get(id)).map(Supplier::get).or(() -> world.findQuestion(id));
         }
 
         @Override

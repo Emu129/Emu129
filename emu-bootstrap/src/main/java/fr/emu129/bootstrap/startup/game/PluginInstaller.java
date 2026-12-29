@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -16,7 +17,9 @@ import org.springframework.stereotype.Component;
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.port.out.CharacterQuestRepository;
+import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.ModuleDataRepository;
+import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.admin.ConsoleCommand;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
 import fr.emu129.application.service.character.SpellBars;
@@ -82,7 +85,8 @@ class PluginInstaller implements SmartInitializingSingleton {
                     ExtensionPackets extensionPackets, ExtensionSpells extensionSpells,
                     ExtensionMonsters extensionMonsters, ExtensionWorld extensionWorld, ExtensionRules extensionRules,
                     SpellBars spellBars,
-                    CharacterQuestRepository quests, Inventories inventories, ModuleDataRepository moduleData) {
+                    CharacterQuestRepository quests, Inventories inventories, PresenceRegistry presence,
+                    ModuleDataRepository moduleData) {
         this.properties = properties;
         this.subscriptions = subscriptions;
         this.console = console;
@@ -90,7 +94,7 @@ class PluginInstaller implements SmartInitializingSingleton {
         this.spells = spellsOf(extensionSpells, spellBars);
         this.monsters = monstersOf(extensionMonsters);
         this.world = worldOf(extensionWorld);
-        this.players = playersOf(quests, inventories);
+        this.players = playersOf(quests, inventories, presence);
         this.rules = rulesOf(extensionRules);
         this.moduleData = moduleData;
     }
@@ -209,6 +213,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             }
 
             @Override
+            public void addQuestion(int id, Supplier<NpcQuestion> question) {
+                extensionWorld.addQuestion(id, question);
+            }
+
+            @Override
             public void addAnswer(NpcAnswer answer) {
                 extensionWorld.addAnswer(answer);
             }
@@ -235,7 +244,8 @@ class PluginInstaller implements SmartInitializingSingleton {
         };
     }
 
-    private static PluginPlayers playersOf(CharacterQuestRepository quests, Inventories inventories) {
+    private static PluginPlayers playersOf(CharacterQuestRepository quests, Inventories inventories,
+                                           PresenceRegistry presence) {
         return new PluginPlayers() {
             @Override
             public Set<Integer> startedQuests(CharacterId character) {
@@ -251,6 +261,16 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public int carried(CharacterId character, int itemTemplateId) {
                 return inventories.of(character).carried(itemTemplateId);
+            }
+
+            @Override
+            public String nameOf(CharacterId character) {
+                return presence.find(character).orElseThrow().character().name().value();
+            }
+
+            @Override
+            public void announce(String text) {
+                presence.all().forEach(player -> player.connection().notify(new ChatNotification.Announcement(text)));
             }
         };
     }
@@ -289,6 +309,16 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public void remove(CharacterId character, String name) {
                 moduleData.delete(character, module, name);
+            }
+
+            @Override
+            public Map<String, String> shared() {
+                return moduleData.findShared(module);
+            }
+
+            @Override
+            public void share(String name, String value) {
+                moduleData.saveShared(module, name, value);
             }
         };
     }

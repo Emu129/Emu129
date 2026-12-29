@@ -166,6 +166,16 @@ class SpellDecksTest {
         }
 
         @Override
+        public Map<String, String> shared() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void share(String name, String value) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public void send(CharacterId player, String packet) {
             sent.add(packet);
         }

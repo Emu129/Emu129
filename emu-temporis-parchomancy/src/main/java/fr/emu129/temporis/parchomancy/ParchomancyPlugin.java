@@ -57,7 +57,8 @@ public final class ParchomancyPlugin implements GamePlugin {
         TowerBosses.read().forEach(context.monsters()::add);
         TowerBosses.drop(context.monsters(), context.settings());
         ChallengeTower tower = ChallengeTower.read();
-        tower.install(context.world(), context.settings(), context.players());
+        TowerDoors doors = new TowerDoors(context.storage(), context.players(), context.settings());
+        tower.install(context.world(), context.settings(), context.players(), doors);
         tower.drop(context.monsters(), context.settings());
 
         SeasonRules.install(context);
@@ -66,10 +67,10 @@ public final class ParchomancyPlugin implements GamePlugin {
         context.events().subscribe(PlayerEnteredGame.class, event -> decks.show(event.character().id()));
         SeasonProgress progress = SeasonProgress.open(channel, context.events(), "TEMPORIS_2_NAME",
                 player -> Stream.concat(Stream.of(scrolls.progress(context.spells().spellbookOf(player))),
-                        tower.progress(context.players(), player).gauges().stream()).toList());
+                        tower.progress(context.players(), doors, player).gauges().stream()).toList());
         channel.receive((character, request) -> {
             if (request.equals(TOWER)) {
-                channel.send(character.id(), TOWER + tower.progress(context.players(), character.id()).encode());
+                channel.send(character.id(), TOWER + tower.progress(context.players(), doors, character.id()).encode());
             } else if (!progress.received(character.id(), request)) {
                 decks.received(character, request);
             }

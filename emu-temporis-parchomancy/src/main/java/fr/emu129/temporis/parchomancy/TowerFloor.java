@@ -1,11 +1,13 @@
 package fr.emu129.temporis.parchomancy;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -19,6 +21,7 @@ import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.quest.QuestStep;
 import fr.emu129.domain.world.Orientation;
+import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonTable;
 
@@ -35,6 +38,14 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
     /** Réponse « Retourner à l'entrée », dans tower_dialogs.csv. */
     private static final int BACK_TO_THE_HALL = 205165;
     private static final String GIVEN_KEY = "Lazarus donne cette clé à qui a rencontré les habitants de la tour.";
+    private static final String LOCKED = "Cet étage est fermé : personne n'a encore remis sa clé à Kirdor, dans le hall.";
+    private static final String TOO_SOON = "Réussissez d'abord l'étage où vous êtes.";
+    private static final int PARCHOTON = 20504;
+    /**
+     * Ce que reçoit celui qui trouve une clé. Les vidéos montrent 2 000, sur des serveurs de milliers de joueurs : bien trop pour
+     * un petit serveur, où le même joueur trouve presque toutes les clés.
+     */
+    private static final int KEY_REWARD = 100;
     private static final int KEYS = 20530;
     private static final int GUARDIANS = 20600;
     private static final int OPEN = 205200;
@@ -78,32 +89,57 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
         return TowerRoom.ofFloor(number);
     }
 
-    /** Ce que Kirdor propose dans le hall : ouvrir l'étage avec sa clé, puis y retourner tant qu'il n'est pas vaincu. */
-    Map<Integer, ItemConditions> offers() {
+    /** Ce que Kirdor propose dans le hall : ouvrir l'étage à tous avec sa clé, puis y retourner tant qu'il n'est pas vaincu. */
+    Map<Integer, ItemConditions> offers(boolean open) {
         Map<Integer, ItemConditions> offers = new LinkedHashMap<>();
-        offers.put(OPEN + number, ItemConditions.parse("PO=%1$d&Qa!%1$d&Qf!%1$d".formatted(id())));
-        offers.put(RETURN + number, ItemConditions.parse("Qa=" + id()));
+        if (!open) {
+            offers.put(OPEN + number, ItemConditions.parse("PO=" + id()));
+        } else {
+            offers.put(RETURN + number, ItemConditions.parse(number == 1 ? "Qf!" + id()
+                    : "Qf=%d&Qf!%d".formatted(idOf(number - 1), id())));
+        }
         return offers;
     }
 
-    void install(PluginWorld world) {
+    void install(PluginWorld world, PluginSettings settings, TowerDoors doors) {
         AnswerAction.Teleport arrive = new AnswerAction.Teleport(room().entrance());
-        world.addAnswer(new NpcAnswer(OPEN + number, List.of(
-                new AnswerAction.Pay(0, List.of(new DialogPassage.RequiredItem(id(), 1, true)), OptionalInt.empty(),
-                        OptionalInt.empty()),
-                new AnswerAction.StartQuest(id()), arrive)));
+        world.addAnswer(new NpcAnswer(OPEN + number, opening(settings, doors)));
         world.addAnswer(new NpcAnswer(RETURN + number, List.of(arrive)));
 
         world.addNpc(TowerInhabitant.kirdor(GUARDIANS + number, CHALLENGE + number));
         world.placeNpc(new NpcSpawn(GUARDIANS + number, room().kirdor(), Orientation.SOUTH_WEST));
-        world.addQuestion(new NpcQuestion(CHALLENGE + number, List.of(), List.of(ACCEPT + number, BACK_TO_THE_HALL), Map.of(),
-                List.of(new NpcQuestion.Redirect(ItemConditions.parse("Qf=" + id()), DEFEATED + number))));
+        FloorTrial.Steps steps = new FloorTrial.Steps(number, id(), CHALLENGE + number, ACCEPT + number, firstObjective(),
+                DEFEATED + number, BACK_TO_THE_HALL);
+        world.addQuestion(CHALLENGE + number, () -> new NpcQuestion(CHALLENGE + number, List.of(), trial.choices(steps, doors),
+                Map.of(), List.of(new NpcQuestion.Redirect(ItemConditions.parse("Qf=" + id()), DEFEATED + number)), List.of(),
+                trial.counted(number, doors)));
         world.addQuestion(new NpcQuestion(DEFEATED + number, List.of(), List.of(BACK_TO_THE_HALL)));
-        trial.install(world, new FloorTrial.Steps(number, ACCEPT + number, firstObjective(), DEFEATED + number,
-                BACK_TO_THE_HALL));
-        key.ifPresent(hidden -> hidden.install(world));
+        trial.install(world, steps, doors);
+        key.ifPresent(hidden -> hidden.install(world, doors));
         world.addQuest(new Quest(id(), List.of(new QuestStep(step(), trial.objectives(firstObjective()),
                 new QuestReward(0, 0, reward, List.of())))));
+    }
+
+    /** La clé remise, l'étage s'ouvre à tous. Celui qui l'a cherchée est récompensé ; la première est donnée. */
+    private List<AnswerAction> opening(PluginSettings settings, TowerDoors doors) {
+        List<AnswerAction> actions = new ArrayList<>(List.of(
+                new AnswerAction.Pay(0, List.of(new DialogPassage.RequiredItem(id(), 1, true)), OptionalInt.empty(),
+                        OptionalInt.empty()),
+                new AnswerAction.Custom(finder -> doors.open(this, finder))));
+        int reward = settings.integer("key-reward", KEY_REWARD);
+        if (key.isPresent() && reward > 0) {
+            actions.add(new AnswerAction.GiveItem(PARCHOTON, reward));
+        }
+        actions.add(new AnswerAction.Teleport(room().entrance()));
+        return actions;
+    }
+
+    /** Celui qui a réussi l'étage d'avant peut descendre, une fois celui-ci ouvert par quelqu'un. */
+    Optional<String> refusal(Set<Integer> finishedQuests, TowerDoors doors) {
+        if (!doors.isOpen(number)) {
+            return Optional.of(LOCKED);
+        }
+        return number == 1 || finishedQuests.contains(idOf(number - 1)) ? Optional.empty() : Optional.of(TOO_SOON);
     }
 
     private int step() {
@@ -134,16 +170,20 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
 
     String dialogTexts() {
         return """
-                D.q[%d] = "Étage %d : %s. %s";
+                D.q[%d] = "%s";
                 D.q[%d] = "Ah, vous voilà ! Veillez à ne rien toucher, je vous laisse exceptionnellement \
                 visiter cette pièce car vous en avez obtenu la clé, mais je vous ai à l'oeil. %s";
-                D.a[%d] = "Ouvrir l'étage %d avec sa clé.";
+                D.a[%d] = "Remettre la clé de l'étage %d.";
                 D.a[%d] = "Retourner à l'étage %d.";
                 D.a[%d] = "%s";
-                """.formatted(CHALLENGE + number, number, name, says, DEFEATED + number,
+                """.formatted(CHALLENGE + number, greeting(), DEFEATED + number,
                 clue, OPEN + number, number, RETURN + number,
                 number, ACCEPT + number, trial.acceptance())
                 + trial.dialogTexts(number) + key.map(HiddenKey::dialogTexts).orElse("");
+    }
+
+    private String greeting() {
+        return trial.speaksForItself() ? says : "Étage %d : %s. %s".formatted(number, name, says);
     }
 
     String questTexts() {

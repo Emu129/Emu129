@@ -14,4 +14,10 @@ public interface ModuleDataRepository {
     void save(CharacterId owner, String module, String name, String value);
 
     void delete(CharacterId owner, String module, String name);
+
+    /** Les valeurs que ce module partage entre tous les joueurs du serveur, d'après leur nom. */
+    Map<String, String> findShared(String module);
+
+    /** Remplace la valeur partagée de ce nom, ou l'ajoute. */
+    void saveShared(String module, String name, String value);
 }

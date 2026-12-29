@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.npc.AnswerAction;
@@ -27,7 +28,22 @@ sealed interface FloorTrial {
     List<QuestObjective> objectives(int firstObjective);
 
     /** Ajoute ce qui suit la réponse {@code accept}, celle du joueur qui relève le défi. */
-    void install(PluginWorld world, Steps steps);
+    void install(PluginWorld world, Steps steps, TowerDoors doors);
+
+    /** Ce que propose le gardien, quand ce n'est pas seulement de relever le défi. */
+    default List<Integer> choices(Steps steps, TowerDoors doors) {
+        return List.of(steps.accept(), steps.leave());
+    }
+
+    /** Ce que le gardien compte devant le joueur, à insérer dans ce qu'il dit. */
+    default List<String> counted(int floor, TowerDoors doors) {
+        return List.of();
+    }
+
+    /** Vrai si le gardien dit ses mots à lui, sans annoncer l'étage. */
+    default boolean speaksForItself() {
+        return false;
+    }
 
     /** Ce que dit le joueur pour relever le défi. */
     String acceptance();
@@ -51,12 +67,19 @@ sealed interface FloorTrial {
     /**
      * Où s'insère l'épreuve dans les dialogues de l'étage.
      *
+     * @param quest     quête de l'étage
+     * @param challenge ce que dit d'abord le gardien
      * @param accept    réponse du joueur qui relève le défi
      * @param objective ce qui, une fois rempli, finit l'étage
      * @param defeated  ce que dit le gardien d'un étage fini
      * @param leave     réponse du joueur qui préfère remonter
      */
-    record Steps(int floor, int accept, int objective, int defeated, int leave) {
+    record Steps(int floor, int quest, int challenge, int accept, int objective, int defeated, int leave) {
+
+        /** Le défi commence : l'étage entre dans le journal du joueur. */
+        AnswerAction begin() {
+            return new AnswerAction.StartQuest(quest);
+        }
 
         private List<AnswerAction> success() {
             return List.of(new AnswerAction.CompleteObjective(objective), new AnswerAction.AskQuestion(defeated));
@@ -64,6 +87,10 @@ sealed interface FloorTrial {
     }
 
     static FloorTrial of(Map<String, String> row) {
+        if (row.get("kind").equals("collection")) {
+            int[] wanted = TowerFloor.pairs(row.get("offering")).findFirst().orElseThrow();
+            return new Collection(wanted[0], wanted[1]);
+        }
         if (!row.get("offering").isEmpty()) {
             List<int[]> offered = TowerFloor.pairs(row.get("offering")).toList();
             return new Offering(offered.stream().filter(pair -> pair[0] == Offering.KAMAS).mapToLong(pair -> pair[1]).sum(),
@@ -102,8 +129,8 @@ sealed interface FloorTrial {
         }
 
         @Override
-        public void install(PluginWorld world, Steps steps) {
-            world.addAnswer(new NpcAnswer(steps.accept(), List.of(new AnswerAction.StartFight(monsters))));
+        public void install(PluginWorld world, Steps steps, TowerDoors doors) {
+            world.addAnswer(new NpcAnswer(steps.accept(), List.of(steps.begin(), new AnswerAction.StartFight(monsters))));
         }
 
         @Override
@@ -142,8 +169,9 @@ sealed interface FloorTrial {
         }
 
         @Override
-        public void install(PluginWorld world, Steps steps) {
+        public void install(PluginWorld world, Steps steps, TowerDoors doors) {
             List<AnswerAction> given = new ArrayList<>();
+            given.add(steps.begin());
             given.add(new AnswerAction.Pay(kamas, items, OptionalInt.empty(), OptionalInt.of(REFUSED + steps.floor())));
             given.addAll(steps.success());
             world.addAnswer(new NpcAnswer(steps.accept(), given));
@@ -164,6 +192,77 @@ sealed interface FloorTrial {
         public String dialogTexts(int floor) {
             return ("D.q[%d] = \"Non, non, ce n'est pas ça, ou il n'y a pas le compte. Garde tes affaires, et reviens quand tu "
                     + "auras tout.\";%n").formatted(REFUSED + floor);
+        }
+    }
+
+    /**
+     * Apporter des objets, tous joueurs confondus, jusqu'à ce que le gardien ait son compte. L'étage est alors gagné pour
+     * tous.
+     */
+    record Collection(int item, int usualGoal) implements FloorTrial {
+
+        private static final List<Integer> GIFTS = List.of(10, 100, 1000);
+        private static final int GIVE = 206400;
+        private static final int MISSING = 206450;
+
+        @Override
+        public List<QuestObjective> objectives(int firstObjective) {
+            return List.of(freeText(firstObjective));
+        }
+
+        @Override
+        public void install(PluginWorld world, Steps steps, TowerDoors doors) {
+            for (int rank = 0; rank < GIFTS.size(); rank++) {
+                int quantity = GIFTS.get(rank);
+                world.addAnswer(new NpcAnswer(GIVE + rank, List.of(steps.begin(),
+                        new AnswerAction.Pay(0, List.of(new DialogPassage.RequiredItem(item, quantity, true)),
+                                OptionalInt.empty(), OptionalInt.of(MISSING)),
+                        new AnswerAction.Custom(giver -> doors.collect(steps.floor(), quantity)),
+                        new AnswerAction.AskQuestion(steps.challenge()))));
+            }
+            world.addQuestion(new NpcQuestion(MISSING, List.of(), List.of(steps.leave())));
+            List<AnswerAction> won = new ArrayList<>(List.of(steps.begin()));
+            won.addAll(steps.success());
+            world.addAnswer(new NpcAnswer(steps.accept(), won));
+        }
+
+        @Override
+        public List<Integer> choices(Steps steps, TowerDoors doors) {
+            if (doors.collectedFor(steps.floor()) >= doors.goalOf(steps.floor(), usualGoal)) {
+                return List.of(steps.accept(), steps.leave());
+            }
+            return Stream.concat(IntStream.range(0, GIFTS.size()).mapToObj(rank -> GIVE + rank), Stream.of(steps.leave()))
+                    .toList();
+        }
+
+        @Override
+        public List<String> counted(int floor, TowerDoors doors) {
+            return List.of(String.valueOf(doors.goalOf(floor, usualGoal)), String.valueOf(doors.collectedFor(floor)));
+        }
+
+        @Override
+        public boolean speaksForItself() {
+            return true;
+        }
+
+        @Override
+        public String acceptance() {
+            return "Le compte y est !";
+        }
+
+        @Override
+        public String task() {
+            return "Réunir, avec tous les joueurs, les laines du matelas de Mord.";
+        }
+
+        @Override
+        public String dialogTexts(int floor) {
+            StringBuilder texts = new StringBuilder("D.q[%d] = \"Mais vous n'avez pas autant de laine sur vous !\";%n"
+                    .formatted(MISSING));
+            for (int rank = 0; rank < GIFTS.size(); rank++) {
+                texts.append("D.a[%d] = \"En donner %d.\";%n".formatted(GIVE + rank, GIFTS.get(rank)));
+            }
+            return texts.toString();
         }
     }
 
@@ -205,9 +304,9 @@ sealed interface FloorTrial {
         }
 
         @Override
-        public void install(PluginWorld world, Steps steps) {
-            world.addAnswer(new NpcAnswer(steps.accept(), List.of(new AnswerAction.AskQuestion(
-                    question(steps.floor(), 0)))));
+        public void install(PluginWorld world, Steps steps, TowerDoors doors) {
+            world.addAnswer(new NpcAnswer(steps.accept(), List.of(steps.begin(),
+                    new AnswerAction.AskQuestion(question(steps.floor(), 0)))));
             for (int step = 0; step < riddles.size(); step++) {
                 Riddle riddle = riddles.get(step);
                 int question = question(steps.floor(), step);

@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
@@ -137,6 +138,11 @@ class SeasonItemsTest {
 
         @Override
         public void addQuestion(NpcQuestion question) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void addQuestion(int id, Supplier<NpcQuestion> question) {
             throw new UnsupportedOperationException();
         }
 

@@ -1,6 +1,7 @@
 package fr.emu129.plugin.api;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 import fr.emu129.domain.fight.AddedMap;
 import fr.emu129.domain.item.ItemTemplate;
@@ -38,6 +39,11 @@ public interface PluginWorld {
     void addBarters(int npcTemplateId, List<NpcBarter> barters);
 
     void addQuestion(NpcQuestion question);
+
+    /**
+     * Une question qui dépend de l'état du serveur : refaite chaque fois qu'un PNJ la pose, avec toujours ce numéro.
+     */
+    void addQuestion(int id, Supplier<NpcQuestion> question);
 
     void addAnswer(NpcAnswer answer);
 

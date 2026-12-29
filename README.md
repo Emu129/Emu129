@@ -657,6 +657,12 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   titres du client Dofus Retro 1.50.2 (`tf` : texte au féminin, lu par le client Retro). Titres du staff ajoutés :
   900 « Admin » (rouge), 901 « Dev » (vert), 902 « Testeur » (bleu) ; ils étaient en 55 à 57, numéros que le Retro
   utilise (la migration `V14` de la sauvegarde les a déplacés).
+- Abonnement VIP (EMU129-345) : un maître du jeu est VIP sans limite de temps, un autre compte jusqu'à la date de la table
+  `account_vip` (`expires_at`, en millisecondes) de la base des comptes. Rien ne la remplit encore : la boutique du site montre
+  les offres sans les vendre. Le serveur annonce le temps restant par `Av<millisecondes>` (`-1` sans limite, `0` sans
+  abonnement) juste avant `AxK` et `ALK`. La durée de ces deux messages (`emu.login.subscription-millis`) reste la même pour
+  tous : à 0, le client fermerait des classes et des serveurs aux joueurs. Un VIP a le canal VIP (`&`, commande `/v`) et le
+  titre 903 « VIP » (bleu clair), qu'il choisit dans la fenêtre Titres et perd avec son abonnement.
 - Fenêtre Titres du client Retro : `nT` demande ses titres, le serveur répond
   `nT<porté>|<titre>:<titre>*<paramètre>,…` (0 : aucun porté) ; `nt<titre>` en porte un (`nt0` : aucun), puis le
   serveur renvoie la liste. La fenêtre elle-même est côté client (EMU129-43).

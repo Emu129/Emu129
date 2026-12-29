@@ -15,6 +15,7 @@ import fr.emu129.application.port.out.GearExpressionRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MarriageRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.account.VipMemberships;
 import fr.emu129.application.service.character.Allegiances;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
@@ -51,8 +52,9 @@ class SocialConfiguration {
     }
 
     @Bean
-    ChatAudience chatAudience(PresenceRegistry presence, PartyService parties, FightService fights) {
-        return new ChatAudience(presence, parties::partyOf, fights::teammatesOf);
+    ChatAudience chatAudience(PresenceRegistry presence, PartyService parties, FightService fights,
+                              VipMemberships vips) {
+        return new ChatAudience(presence, parties::partyOf, fights::teammatesOf, vips::among);
     }
 
     @Bean

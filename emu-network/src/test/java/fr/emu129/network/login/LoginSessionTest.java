@@ -20,6 +20,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.account.VipMembership;
 import fr.emu129.network.transport.RecordingSink;
 import fr.emu129.protocol.codec.ConnectionKey;
 import fr.emu129.protocol.codec.PasswordCipher;
@@ -38,7 +39,8 @@ class LoginSessionTest {
             (username, password) -> username.equals("admin") && password.equals("secret")
                     ? new AuthenticationResult.Authenticated(ADMIN)
                     : new AuthenticationResult.InvalidCredentials(),
-            loginTokens, new FakeCharacterCounts(Map.of(1, 2, 7, 3, 99, 5)));
+            loginTokens, new FakeCharacterCounts(Map.of(1, 2, 7, 3, 99, 5)),
+            accountId -> new VipMembership(5000));
     private final LoginSession session = newSession(sink);
 
     private ConnectionKey key;
@@ -137,7 +139,7 @@ class LoginSessionTest {
         assertThat(sink.sent()).containsSubsequence("AdAdmin", "Ac0", "AH1;1;110;1", "AlK0", "AQWho+?");
 
         session.onMessage("Ax");
-        assertThat(sink.last()).isEqualTo("AxK1000|1,2");
+        assertThat(sink.sent()).endsWith("Av5000", "AxK1000|1,2");
 
         session.onMessage("AX1");
         assertThat(sink.last()).isEqualTo("AYK127.0.0.1:5555;ticket");

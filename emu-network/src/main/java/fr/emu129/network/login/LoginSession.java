@@ -147,8 +147,12 @@ public final class LoginSession implements ConnectionSession {
     private void handle(ClientMessage message) {
         switch (message) {
             case LoginRequest.QueueStatus queue -> sink.send(new LoginResponse.QueuePosition(1, 1, 0, true, 1));
-            case LoginRequest.ServerCharacterCounts counts -> sink.send(new LoginResponse.ServerCharacterCounts(
-                    settings.subscriptionMillis(), characterCounts()));
+            case LoginRequest.ServerCharacterCounts counts -> {
+                // Avant la liste : le client affiche alors l'écran qui montre l'abonnement.
+                sink.send(new LoginResponse.VipMembership(
+                        useCases.vipMemberships().membershipOf(account.id()).remainingMillis()));
+                sink.send(new LoginResponse.ServerCharacterCounts(settings.subscriptionMillis(), characterCounts()));
+            }
             case LoginRequest.ServerSelection selection -> selectServer(selection.serverId());
             case ClientMessage.Malformed malformed ->
                     LOGGER.warn("Malformed login message '{}': {}", PacketSecrets.maskReceived(malformed.raw()),

@@ -42,6 +42,7 @@ import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.MonsterScript;
 import fr.emu129.domain.fight.TeamOption;
 import fr.emu129.domain.item.SoulStone;
+import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.PathStep;
 
@@ -316,8 +317,8 @@ public final class FightService implements FightUseCase {
     }
 
     @Override
-    public boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
-        return engagements.fightMonsters(characterId, summoned);
+    public boolean fightMonsters(CharacterId characterId, ArrangedFight arranged) {
+        return engagements.fightMonsters(characterId, arranged);
     }
 
     @Override

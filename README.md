@@ -1044,6 +1044,8 @@ emu:
               pods-per-level: 10      # pods en plus à chaque niveau
               key-reward: 100         # Parchotons à qui remet la clé d'un étage le premier (2 000 à l'époque)
               collection-3: 500       # laines à réunir par tous à l'étage 3 (250 000 à l'époque)
+              collection-9: 200       # gelées à réunir à l'étage 9 (20 000 à l'époque)
+              collection-12: 500      # feuilles à réunir à l'étage 12 (500 000 à l'époque)
               cookie-drop: 100        # Sablé Yé, en % par monstre, à qui n'en a pas sur lui
               recycle-common: 1       # Parchotons rendus par parchemin ; de même -rare, -epic et -legendary
               tower-dofus-drop: 100   # Dofus des boss de la tour, en %, à chaque vainqueur qui n'en a pas sur lui

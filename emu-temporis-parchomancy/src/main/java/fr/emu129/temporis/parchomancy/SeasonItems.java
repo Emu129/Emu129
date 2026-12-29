@@ -68,6 +68,8 @@ final class SeasonItems {
             case "teleport" -> List.of(new UseAction.Teleport(ChallengeTower.ENTRANCE.mapId(),
                     ChallengeTower.ENTRANCE.cellId(),
                     true));
+            case "purse" -> TowerFloor.pairs(item.get("effects")).<UseAction>map(gift ->
+                    new UseAction.GiveItem(gift[0], gift[1])).toList();
             case "rally" -> List.of(new UseAction.RallyParty(RALLY_DISTANCE, RALLY_DELAY));
             default -> List.of();
         };

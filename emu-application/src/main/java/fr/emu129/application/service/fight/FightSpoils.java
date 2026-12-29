@@ -288,11 +288,11 @@ final class FightSpoils {
                     && !fight.isSummon(fighter.id())) {
                 int monsterId = monster.monster().id();
                 defeatedSpecies.merge(monsterId, 1, Integer::sum);
-                long experience = combatData.findMonsterGrades(monsterId).stream()
+                long experience = !running.rewarded() ? 0 : combatData.findMonsterGrades(monsterId).stream()
                         .filter(grade -> grade.level() == fighter.level())
                         .mapToLong(MonsterGradeStats::experience).findFirst().orElse(0);
                 defeated.add(new FightRewards.Defeated(monsterId, fighter.level(), experience));
-                loot.computeIfAbsent(monsterId, id -> lootOn(running.map().id(), id));
+                loot.computeIfAbsent(monsterId, id -> lootOn(running, id));
             }
         }
         return new Remains(defeated, loot, defeatedSpecies);
@@ -316,10 +316,10 @@ final class FightSpoils {
                 harvest.reward(), Optional.empty()));
     }
 
-    private MonsterLoot lootOn(int mapId, int monsterId) {
+    private MonsterLoot lootOn(RunningFight running, int monsterId) {
         MonsterLoot loot = combatData.findMonsterLoot(monsterId);
-        return new MonsterLoot(monsterId, loot.minKamas(), loot.maxKamas(),
-                loot.drops().stream().filter(drop -> drop.fallsOn(mapId)).toList());
+        return new MonsterLoot(monsterId, running.rewarded() ? loot.minKamas() : 0, running.rewarded() ? loot.maxKamas() : 0,
+                loot.drops().stream().filter(drop -> drop.fallsOn(running.map().id())).toList());
     }
 
     /** Les objets portés, et ceux dont ils ont l'apparence : des succès les demandent. */

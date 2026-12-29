@@ -433,7 +433,7 @@ final class InGameHandler {
         sink.send(new MapResponse.MapLoaded());
         sink.send(new FightFlagResponse.FightCount(useCases.fight().showFightsOnMap(player.id())));
         mounts.showPark();
-        dialogs.startAwaitedScenario();
+        dialogs.startAwaited();
         List<GroundItem> groundItems = useCases.dropItems().itemsAround(player.id());
         if (!groundItems.isEmpty()) {
             sink.send(InGameMapper.toGroundItems(groundItems));

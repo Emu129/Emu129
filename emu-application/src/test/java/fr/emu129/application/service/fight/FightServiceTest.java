@@ -94,6 +94,7 @@ import fr.emu129.domain.item.SoulStone;
 import fr.emu129.domain.item.Wearer;
 import fr.emu129.domain.monster.Aggression;
 import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
@@ -257,6 +258,25 @@ class FightServiceTest {
                 .isTrue();
         assertThat(received(connection, FightNotification.FightersShown.class).getFirst().fighters())
                 .extracting(Fighter::id).containsExactly(player.id().value(), -1L, -2L);
+    }
+
+    @Test
+    void anNpcCanSendAlliesToFightForNothing() {
+        monsters.saveMonsters(List.of(LARVA));
+        List<SummonedMonster> larva = List.of(new SummonedMonster(31, 1));
+        long before = characters.findById(player.id()).orElseThrow().progress().experience();
+
+        assertThat(fights.fightMonsters(player.id(), new ArrangedFight(larva, List.of(new SummonedMonster(999, 1)),
+                Optional.empty(), false)))
+                .as("an unknown ally").isFalse();
+        assertThat(fights.fightMonsters(player.id(), new ArrangedFight(larva, larva, Optional.empty(), false))).isTrue();
+        assertThat(received(connection, FightNotification.FightersShown.class).getFirst().fighters())
+                .extracting(Fighter::team)
+                .containsExactly(FightTeam.CHALLENGERS, FightTeam.DEFENDERS, FightTeam.CHALLENGERS);
+
+        fights.setReady(player.id(), true);
+        assertThat(fights.winFight(player.id())).isTrue();
+        assertThat(characters.findById(player.id()).orElseThrow().progress().experience()).isEqualTo(before);
     }
 
     @Test

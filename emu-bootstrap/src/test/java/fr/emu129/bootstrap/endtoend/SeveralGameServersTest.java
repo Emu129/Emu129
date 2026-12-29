@@ -1,7 +1,6 @@
 package fr.emu129.bootstrap.endtoend;
 
 import static fr.emu129.bootstrap.endtoend.EndToEndTest.readUntilPrefix;
-import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.fightFrom;
 import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.goTo;
 import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.isFinished;
 import static fr.emu129.bootstrap.endtoend.QuestPlaythroughTest.leave;
@@ -291,7 +290,16 @@ class SeveralGameServersTest {
             List<String> floor = follow(player, 205021, 205201);
             assertThat(carriedOn(heroic, player, floorKey)).as("Kirdor keeps the key").isZero();
             talk(player, floor, 20601, 205401);
-            fightFrom(player, 205401, 205601, true);
+            leave(player, 205401, 205601);
+            int memoryOfLazarus = 10277;
+            assertThat(readUntilPrefix(player.client(), "GDM")).startsWith("GDM|" + memoryOfLazarus + '|');
+            player.client().send("GI");
+            readUntilPrefix(player.client(), "GJK");
+            player.client().send("GR1");
+            player.command("WIN");
+            player.client().send("GC1");
+            assertThat(readUntilPrefix(player.client(), "GDM")).as("back to the tower").startsWith("GDM|20501|");
+            player.client().send("GI");
             assertThat(isFinished(player, floorKey)).as("the floor is defeated").isTrue();
             assertThat(carriedOn(heroic, player, 20505)).as("its reward").isEqualTo(30);
 
@@ -399,12 +407,12 @@ class SeveralGameServersTest {
             player.readThrough("BD");
             talk(player, goTo(player, 20500, 389), 20502, 205021);
             talk(player, follow(player, 205021, 205203), 20603, 205403);
-            answer(player, 205403, 206402, 206450);
+            answer(player, 205403, 206432, 206435);
             assertThat(carriedOn(heroic, player, 384)).as("nothing is taken").isEqualTo(500);
-            talk(player, follow(player, 206450, 205165), 20502, 205021);
+            talk(player, follow(player, 206435, 205165), 20502, 205021);
             talk(player, follow(player, 205021, 205303), 20603, 205403);
             for (int gift = 0; gift < 5; gift++) {
-                answer(player, 205403, 206401, 205403);
+                answer(player, 205403, 206431, 205403);
             }
             answer(player, 205403, 205603, 205503);
             assertThat(isFinished(player, 20533)).as("the mattress is full").isTrue();
@@ -600,10 +608,11 @@ class SeveralGameServersTest {
             for (AnswerAction action : npcs.findAnswer(trials + floor).map(NpcAnswer::actions).orElse(List.of())) {
                 if (action instanceof AnswerAction.StartFight fight) {
                     fights++;
-                    int smallestGroup = floor == 7 ? 1 : 4;
+                    int smallestGroup = floor == 7 || floor == 14 ? 1 : 4;
                     assertThat(maps.findFightPlaces(map)).as("floor " + floor).hasValueSatisfying(places ->
-                            assertThat(places.fits(smallestGroup, fight.monsters().size())).as("floor " + floor).isTrue());
-                    List<Integer> champions = fight.monsters().stream().map(champion -> champion.monsterId())
+                            assertThat(places.fits(smallestGroup, fight.fight().monsters().size()))
+                                    .as("floor " + floor).isTrue());
+                    List<Integer> champions = fight.fight().monsters().stream().map(champion -> champion.monsterId())
                             .distinct().toList();
                     assertThat(monsters.findMonsters(champions)).as("floor " + floor).containsOnlyKeys(champions);
                 }

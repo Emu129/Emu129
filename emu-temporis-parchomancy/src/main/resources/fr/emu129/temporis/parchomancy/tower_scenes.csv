@@ -1,0 +1,5 @@
+# Les souvenirs des héros : le combat de ces étages se joue ailleurs, dans le rôle de l'un d'eux, les autres à ses côtés.
+# Cartes, rôles et compagnons : vidéos (EMU129-388). role et allies : monstre:grade, voir tower_bosses.csv.
+floor;map;cell;role;allies
+1;10277;297;20481:1;20482:1,20483:1,20484:1
+26;12154;285;20484:1;20481:1,20482:1,20483:1

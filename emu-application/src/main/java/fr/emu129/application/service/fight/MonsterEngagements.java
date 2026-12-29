@@ -23,6 +23,7 @@ import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.fight.FightTeam;
 import fr.emu129.domain.fight.FightType;
 import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.SummonedMonster;
@@ -117,7 +118,7 @@ final class MonsterEngagements {
             populations.returnGroup(map.get(), group.get());
             return false;
         }
-        start(player, map.get(), group.get(), places.get(), group);
+        start(player, map.get(), group.get(), places.get(), group, Optional.empty());
         return true;
     }
 
@@ -130,21 +131,28 @@ final class MonsterEngagements {
                 .ifPresent(monster -> shielded.accept(player.character().id(), monster));
     }
 
-    boolean fightMonsters(CharacterId characterId, List<SummonedMonster> summoned) {
+    boolean fightMonsters(CharacterId characterId, ArrangedFight arranged) {
         Optional<OnlinePlayer> player = presence.find(characterId).filter(openings::free);
-        List<MonsterGroup.Member> members = player.map(found -> members(summoned, found.character().level().value()))
+        List<MonsterGroup.Member> members = player.map(found -> members(arranged.monsters(), found.character().level().value()))
+                .orElse(List.of());
+        List<MonsterGroup.Member> allies = player.map(found -> members(arranged.allies(), found.character().level().value()))
                 .orElse(List.of());
         Optional<GameMap> map = player.flatMap(found -> maps.findById(found.mapId()));
-        if (members.isEmpty() || map.isEmpty()) {
+        if (members.isEmpty() || map.isEmpty() || allies.size() < arranged.allies().size()) {
             return false;
         }
         MapLayout layout = MapLayout.of(map.get());
         // Ce groupe n'est pas posé sur la carte : il n'y revient ni après une défaite, ni après une victoire.
         MonsterGroup group = new MonsterGroup(SUMMONED_GROUP_ACTOR_ID, player.get().cellId(), Orientation.DEFAULT,
                 members, true);
-        Optional<FightPlaces> places = placesFor(map.get(), layout, player.get().cellId(), group);
-        places.ifPresent(chosen -> start(player.get(), map.get(), group, chosen, Optional.empty()));
+        Optional<FightPlaces> places = placesFor(map.get(), layout, player.get().cellId(), group)
+                .filter(chosen -> chosen.challengers().size() > allies.size());
+        places.ifPresent(chosen -> start(player.get(), map.get(), group, chosen, Optional.empty(),
+                Optional.of(new Arrangement(arranged, allies))));
         return places.isPresent();
+    }
+
+    private record Arrangement(ArrangedFight fight, List<MonsterGroup.Member> allies) {
     }
 
     /** @return vide si l'un des monstres, ou son grade, n'existe pas */
@@ -175,17 +183,31 @@ final class MonsterEngagements {
                 .filter(chosen -> chosen.fits(1, monsters));
     }
 
-    /** @param onMap le groupe s'il était posé sur la carte, où il reviendra ; vide pour un monstre lancé par un PNJ */
+    /**
+     * @param onMap le groupe s'il était posé sur la carte, où il reviendra ; vide pour un monstre lancé par un PNJ
+     * @param arrangement ce que l'habitant qui le lance a prévu de plus
+     */
     private void start(OnlinePlayer player, GameMap map, MonsterGroup group, FightPlaces places,
-                       Optional<MonsterGroup> onMap) {
+                       Optional<MonsterGroup> onMap, Optional<Arrangement> arrangement) {
+        List<MonsterGroup.Member> allies = arrangement.map(Arrangement::allies).orElse(List.of());
+        Optional<ArrangedFight.Scene> scene = arrangement.flatMap(found -> found.fight().scene());
         List<Integer> challengerCells = openings.shuffled(places.challengers());
         List<Integer> defenderCells = openings.shuffled(places.defenders());
         List<Fighter> fighters = new ArrayList<>();
-        fighters.add(fighterFactory.playerFighter(player, challengerCells.getFirst()));
+        fighters.add(scene.map(found -> fighterFactory.actorFighter(player, challengerCells.getFirst(), found.role()))
+                .orElseGet(() -> fighterFactory.playerFighter(player, challengerCells.getFirst())));
         for (int i = 0; i < group.members().size(); i++) {
             fighters.add(fighterFactory.monsterFighter(-(i + 1), group.members().get(i), defenderCells.get(i)));
         }
+        for (int i = 0; i < allies.size(); i++) {
+            fighters.add(fighterFactory.monsterFighter(-(group.members().size() + i + 1), allies.get(i),
+                    challengerCells.get(i + 1)).inTeam(FightTeam.CHALLENGERS));
+        }
         RunningFight running = openings.open(map, FightType.PVM, places, fighters, player.character().id(), onMap);
+        scene.ifPresent(found -> running.leadsBackTo(found.back()));
+        if (arrangement.filter(found -> !found.fight().rewarded()).isPresent()) {
+            running.withoutReward();
+        }
         onMap.ifPresent(found -> running.starBonus(populations.starBonus(found)));
         synchronized (running) {
             openings.enlist(running, player);

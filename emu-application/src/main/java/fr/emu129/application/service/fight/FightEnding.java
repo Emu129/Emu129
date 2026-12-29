@@ -102,9 +102,12 @@ final class FightEnding {
         });
     }
 
-    /** D'où vient le défenseur d'un percepteur ou d'un prisme ; vide pour tous les autres, déjà sur leur carte. */
+    /**
+     * D'où vient le défenseur d'un percepteur ou d'un prisme, ou celui qui jouait une
+     * scène ; vide pour tous les autres, déjà sur leur carte.
+     */
     static Optional<MapPosition> originOf(RunningFight running, long fighterId) {
-        return running.siege().flatMap(siege -> siege.originOf(fighterId));
+        return running.siege().flatMap(siege -> siege.originOf(fighterId)).or(running::wayBack);
     }
 
     /**
@@ -116,7 +119,8 @@ final class FightEnding {
         Fight fight = running.fight();
         CharacterId id = new CharacterId(fighter.id());
         boolean lost = winner.map(team -> team != fighter.team()).orElse(true);
-        boolean keepsLife = fight.type() != FightType.CHALLENGE;
+        // Dans une scène, la vie du combat était celle d'un autre.
+        boolean keepsLife = fight.type() != FightType.CHALLENGE && running.wayBack().isEmpty();
         if (lost && keepsLife) {
             // Défaite (ou fuite) : de l'énergie perdue, puis le point de sauvegarde ou la tombe.
             losses.lost(fight, id);

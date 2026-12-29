@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.world.MapPosition;
 
@@ -151,12 +152,13 @@ public sealed interface AnswerAction {
     }
 
     /** Le PNJ lance ces monstres contre le joueur ; le dialogue se ferme et le combat commence. */
-    record StartFight(List<SummonedMonster> monsters) implements AnswerAction {
+    record StartFight(ArrangedFight fight) implements AnswerAction {
         public StartFight {
-            monsters = List.copyOf(monsters);
-            if (monsters.isEmpty()) {
-                throw new IllegalArgumentException("A fight needs at least one monster");
-            }
+            Objects.requireNonNull(fight, "fight");
+        }
+
+        public StartFight(List<SummonedMonster> monsters) {
+            this(new ArrangedFight(monsters));
         }
 
         public StartFight(int monsterId, int grade) {

@@ -35,11 +35,13 @@ import fr.emu129.domain.item.PetDiet;
 import fr.emu129.domain.item.StatEffect;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.item.UseRule;
+import fr.emu129.domain.monster.ArrangedFight;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.monster.SummonedMonster;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
@@ -72,6 +74,8 @@ class ChallengeTowerTest {
 
     private final RecordedWorld world = new RecordedWorld();
     private static final Set<Integer> GAME_DOFUS = Set.of(737, 694, Parchouette.ITEM);
+    /** Pains et bourses de kamas : des objets du jeu, dans les coffres. */
+    private static final Set<Integer> GAME_LOOT = Set.of(521, 8425);
     /** Ceux dont la saison change les effets, et dont le jeu garde le nom. */
     private static final Set<Integer> REDEFINED = Set.of(7043, 7112, 8574);
     private static final int LAST_FLOOR = 42;
@@ -132,7 +136,7 @@ class ChallengeTowerTest {
         actions(AnswerAction.GiveItem.class).filter(gift -> !GAME_DOFUS.contains(gift.templateId()))
                 .forEach(gift -> assertThat(world.items).containsKey(gift.templateId()));
         assertThat(world.quests.values()).allSatisfy(quest -> assertThat(rewardsOf(quest)).isNotEmpty()
-                .allSatisfy(item -> assertThat(world.items).containsKey(item.templateId())));
+                .allMatch(item -> GAME_LOOT.contains(item.templateId()) || world.items.containsKey(item.templateId())));
     }
 
     @Test
@@ -301,11 +305,11 @@ class ChallengeTowerTest {
         TowerDoors few = doors(new PluginSettings(Map.of("collection-3", "20")));
         RecordedWorld small = new RecordedWorld();
         tower.install(small, PluginSettings.EMPTY, NOBODY, few, player -> 0);
-        assertThat(small.questions.get(205403).get().answers()).containsExactly(206400, 206401, 206402, 205165);
-        assertThat(small.answers.get(206400).actions()).element(1).isInstanceOfSatisfying(AnswerAction.Pay.class, wool ->
+        assertThat(small.questions.get(205403).get().answers()).containsExactly(206430, 206431, 206432, 205165);
+        assertThat(small.answers.get(206430).actions()).element(1).isInstanceOfSatisfying(AnswerAction.Pay.class, wool ->
                 assertThat(wool.items()).containsExactly(new DialogPassage.RequiredItem(384, 10, true)));
 
-        AnswerAction.Custom gift = (AnswerAction.Custom) small.answers.get(206400).actions().get(2);
+        AnswerAction.Custom gift = (AnswerAction.Custom) small.answers.get(206430).actions().get(2);
         gift.effect().accept(new CharacterId(1));
         assertThat(small.questions.get(205403).get().values()).containsExactly("20", "10");
         gift.effect().accept(new CharacterId(2));
@@ -331,8 +335,8 @@ class ChallengeTowerTest {
     void theFloorAsksForEveryChampionOfItsFight() {
         AnswerAction.StartFight fight = (AnswerAction.StartFight) world.answers.get(205601).actions().getLast();
         assertThat(world.quests.get(20531).firstStep().objectives()).singleElement().satisfies(objective -> {
-            assertThat(objective.monsterId()).isEqualTo(fight.monsters().getFirst().monsterId());
-            assertThat(objective.quantity()).isEqualTo(fight.monsters().size()).isEqualTo(4);
+            assertThat(objective.monsterId()).isEqualTo(fight.fight().monsters().getFirst().monsterId());
+            assertThat(objective.quantity()).isEqualTo(fight.fight().monsters().size()).isEqualTo(4);
         });
     }
 
@@ -411,7 +415,7 @@ class ChallengeTowerTest {
         AnswerAction.StartFight last = (AnswerAction.StartFight) world.answers.get(211221).actions().getFirst();
         assertThat(world.quests.get(20572).firstStep().objectives()).singleElement().satisfies(objective -> {
             assertThat(objective.type()).isEqualTo(ObjectiveType.DEFEAT_IN_ONE_FIGHT);
-            assertThat(last.monsters()).singleElement()
+            assertThat(last.fight().monsters()).singleElement()
                     .satisfies(boss -> assertThat(boss.monsterId()).isEqualTo(objective.monsterId()));
         });
     }
@@ -427,7 +431,7 @@ class ChallengeTowerTest {
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(30);
+        assertThat(TowerBosses.read()).hasSize(40);
         TowerBosses.read().keySet().stream().filter(boss -> boss.name().equals("Barrière")).forEach(barrier ->
                 assertThat(barrier.gfxId()).isBetween(9340, 9343));
         assertThat(TowerBosses.read()).allSatisfy((boss, grades) -> {
@@ -435,11 +439,39 @@ class ChallengeTowerTest {
                 return;
             }
             assertThat(grades).singleElement().satisfies(grade -> assertThat(grade.spells()).isNotEmpty());
-            assertThat(actions(AnswerAction.StartFight.class).flatMap(fight -> fight.monsters().stream()))
+            assertThat(actions(AnswerAction.StartFight.class).flatMap(fight -> peopleOf(fight.fight())))
                     .anyMatch(champion -> champion.monsterId() == boss.id() && champion.grade() == 1);
         });
         assertThat(TowerBosses.texts()).contains("n: \"Bouftoufou\"").contains("n: \"Bull Angry\"")
                 .contains("n: \"Intimimicro\"").contains("n: \"Intimimicrok\"");
+    }
+
+    private static Stream<SummonedMonster> peopleOf(ArrangedFight fight) {
+        return Stream.of(fight.monsters(), fight.allies(), fight.scene().map(ArrangedFight.Scene::role).stream().toList())
+                .flatMap(List::stream);
+    }
+
+    @Test
+    void theMemoriesArePlayedElsewhereAsAHeroAndLeadBack() {
+        AnswerAction.StartFight first = (AnswerAction.StartFight) world.answers.get(205601).actions().getLast();
+        assertThat(first.fight().rewarded()).isFalse();
+        assertThat(first.fight().allies()).extracting(SummonedMonster::monsterId).containsExactly(20482, 20483, 20484);
+        assertThat(first.fight().scene()).hasValueSatisfying(scene -> {
+            assertThat(scene.place().mapId()).isEqualTo(10277);
+            assertThat(scene.role().monsterId()).isEqualTo(20481);
+            assertThat(scene.back()).isEqualTo(TowerRoom.ofFloor(1).entrance());
+        });
+        AnswerAction.StartFight second = (AnswerAction.StartFight) world.answers.get(205602).actions().getLast();
+        assertThat(second.fight().scene()).isEmpty();
+    }
+
+    @Test
+    void aChestOpensOnceForWhoeverWonItsFloor() {
+        assertThat(world.questions.get(215102).get().redirects())
+                .extracting(redirect -> redirect.conditions().expression(), NpcQuestion.Redirect::questionId)
+                .containsExactly(tuple("Qf=20652", 215251), tuple("Qf=20532", 215152));
+        assertThat(world.answers.get(215202).actions()).containsExactly(new AnswerAction.StartQuest(20652),
+                new AnswerAction.CompleteObjective(215352), new AnswerAction.AskQuestion(215250));
     }
 
     @Test
@@ -460,7 +492,7 @@ class ChallengeTowerTest {
         TowerBosses.read().keySet().forEach(boss -> levels.put(boss.id(), boss.levels().getFirst()));
 
         Map.of(24, 130, 29, 150, 33, 170, 38, 180).forEach((floor, level) -> assertThat(
-                actions(AnswerAction.StartFight.class).map(fight -> fight.monsters().stream()
+                actions(AnswerAction.StartFight.class).map(fight -> fight.fight().monsters().stream()
                         .map(champion -> levels.getOrDefault(champion.monsterId(), 0)).toList()))
                 .as("floor " + floor).contains(List.of(level, level, level)));
     }
@@ -576,7 +608,7 @@ class ChallengeTowerTest {
 
     @Test
     void everyFloorGivesTempotonsAndParchotons() {
-        assertThat(world.quests.values()).filteredOn(quest -> quest.id() > 20530).hasSize(LAST_FLOOR)
+        assertThat(world.quests.values()).filteredOn(quest -> quest.id() > 20530 && quest.id() < 20600).hasSize(LAST_FLOOR)
                 .allSatisfy(quest -> assertThat(rewardsOf(quest)).extracting(QuestReward.Item::templateId)
                         .contains(20505, 20504));
     }

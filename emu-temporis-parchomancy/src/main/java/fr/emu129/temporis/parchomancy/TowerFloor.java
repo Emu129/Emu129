@@ -32,9 +32,10 @@ import fr.emu129.temporis.common.SeasonTable;
  *
  * @param key  où sa clé est cachée ; vide si quelqu'un la donne
  * @param clue où chercher la clé de l'étage suivant ; vide s'il n'est pas encore ouvert
+ * @param chest son coffre, qui s'ouvre à qui l'a vaincu ; vide s'il n'en a pas
  */
 record TowerFloor(int number, String name, String says, FloorTrial trial, List<QuestReward.Item> reward,
-                  Optional<HiddenKey> key, String clue) {
+                  Optional<HiddenKey> key, String clue, Optional<FloorChest> chest) {
 
     /** Réponse « Retourner à l'entrée », dans tower_dialogs.csv. */
     private static final int BACK_TO_THE_HALL = 205165;
@@ -68,7 +69,7 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
         int number = Integer.parseInt(row.get("floor"));
         return new TowerFloor(number, row.get("name"), row.get("says"), FloorTrial.of(row),
                 pairs(row.get("reward")).map(pair -> new QuestReward.Item(pair[0], pair[1])).toList(),
-                HiddenKey.of(number), HiddenKey.of(number + 1).map(HiddenKey::clue).orElse(""));
+                HiddenKey.of(number), HiddenKey.of(number + 1).map(HiddenKey::clue).orElse(""), FloorChest.of(number));
     }
 
     /** Lit « 12:3,45:6 ». */
@@ -120,6 +121,7 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
             world.watchSteps(room().mapId(), crossing.watch(steps, room(), players));
         }
         key.ifPresent(hidden -> hidden.install(world, doors));
+        chest.ifPresent(found -> found.install(world, id()));
         world.addQuest(new Quest(id(), List.of(new QuestStep(step(), trial.objectives(firstObjective()),
                 new QuestReward(0, 0, reward, List.of())))));
     }
@@ -169,7 +171,7 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
 
     String npcTexts() {
         return "N.d[%d] = {n: \"%s\", a: [3]};%n".formatted(GUARDIANS + number, TowerInhabitant.KIRDOR)
-                + key.map(HiddenKey::npcTexts).orElse("");
+                + key.map(HiddenKey::npcTexts).orElse("") + chest.map(FloorChest::npcTexts).orElse("");
     }
 
     String dialogTexts() {
@@ -182,7 +184,8 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
                 """.formatted(CHALLENGE + number, greeting(), DEFEATED + number,
                 clue, OPEN + number, number, RETURN + number,
                 number)
-                + acceptance() + trial.dialogTexts(number) + key.map(HiddenKey::dialogTexts).orElse("");
+                + acceptance() + trial.dialogTexts(number) + key.map(HiddenKey::dialogTexts).orElse("")
+                + chest.map(FloorChest::dialogTexts).orElse("");
     }
 
     /** Une épreuve sans rien à accepter n'a pas de réponse. */
@@ -191,7 +194,8 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
     }
 
     private String greeting() {
-        return trial.speaksForItself() ? says : "Étage %d : %s. %s".formatted(number, name, says);
+        String announced = name.endsWith(".") ? name : name + ".";
+        return trial.speaksForItself() ? says : "Étage %d : %s %s".formatted(number, announced, says);
     }
 
     String questTexts() {
@@ -201,6 +205,6 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
                 Q.q[%d] = "Tour des défis : étage %d";
                 Q.s[%d] = {r: [null, null, [%s], null, null, null], d: "%s", n: "%s"};
                 """.formatted(id(), number, step(), given, trial.task(), name)
-                + trial.objectiveTexts(firstObjective());
+                + trial.objectiveTexts(firstObjective()) + chest.map(FloorChest::questTexts).orElse("");
     }
 }

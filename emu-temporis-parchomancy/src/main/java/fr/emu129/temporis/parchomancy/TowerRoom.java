@@ -33,7 +33,10 @@ record TowerRoom(int mapId) {
     private static final int TOP_OF_THE_PIT = 352;
     private static final int KIRDOR = 225;
     /** Sa place dans les salles où un coffre, des pics ou des dalles occupent l'habituelle. */
-    private static final Map<Integer, Integer> KIRDOR_ELSEWHERE = Map.of(20503, 239, 20504, 238, 20519, 238, 20527, 343);
+    private static final Map<Integer, Integer> KIRDOR_ELSEWHERE = Map.ofEntries(Map.entry(20503, 239),
+            Map.entry(20504, 238), Map.entry(20505, 238), Map.entry(20508, 238), Map.entry(20510, 238),
+            Map.entry(20512, 239), Map.entry(20513, 238), Map.entry(20514, 238), Map.entry(20515, 238),
+            Map.entry(20519, 238), Map.entry(20524, 238), Map.entry(20525, 238), Map.entry(20527, 343));
     /** À l'étage 27, la rambarde ferme le pied de l'escalier : comme dans la vidéo, on arrive au fond, près du levier. */
     private static final Map<Integer, Integer> ENTRANCE_ELSEWHERE = Map.of(20527, 162);
 

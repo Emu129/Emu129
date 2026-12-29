@@ -93,6 +93,7 @@ final class ChallengeTower {
         world.addQuest(LazarusQuest.quest(floors));
         world.addQuest(RelicTrade.quest());
         mastery.install(world);
+        FloorChest.installAnswers(world);
         TowerRoom.join(world, TowerRoom.PORTALS, TowerRoom.STUDY);
         TowerRoom.join(world, TowerRoom.STUDY, TowerRoom.HALL);
         CurrentChallenge current = new CurrentChallenge(floors, players, doors);
@@ -131,7 +132,8 @@ final class ChallengeTower {
         return switch (parts[0]) {
             case "identify" -> pages.identify(parts[1]).stream();
             case "challenge" -> floors.get(Integer.parseInt(parts[1]) - 1).trial() instanceof FloorTrial.Fight fight
-                    ? fight.begin(TowerFloor.idOf(Integer.parseInt(parts[1]))).stream() : Stream.empty();
+                    ? Stream.of(new AnswerAction.StartQuest(TowerFloor.idOf(Integer.parseInt(parts[1]))),
+                            fight.start(Integer.parseInt(parts[1]))) : Stream.empty();
             case "adopt" -> Parchouette.adopt().stream();
             default -> Stream.of(action(text, parts));
         };
@@ -169,7 +171,8 @@ final class ChallengeTower {
                     .collect(Collectors.joining()) + mastery.npcTexts() + each(TowerFloor::npcTexts);
             case "dialog" -> dialogs.stream()
                     .map(row -> "D.%s[%s] = \"%s\";%n".formatted(row.get("kind"), row.get("id"), row.get("text")))
-                    .collect(Collectors.joining()) + mastery.dialogTexts() + each(TowerFloor::dialogTexts);
+                    .collect(Collectors.joining()) + mastery.dialogTexts() + FloorChest.sharedTexts()
+                    + each(TowerFloor::dialogTexts);
             case "quests" -> LazarusQuest.texts(floors) + mastery.questTexts() + RelicTrade.questTexts()
                     + Parchouette.questTexts() + each(TowerFloor::questTexts);
             default -> "";

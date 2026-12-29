@@ -113,10 +113,22 @@ final class FighterFactory implements CombatCatalog {
     Fighter playerFighter(OnlinePlayer player, int cellId, FightType type) {
         Inventory owned = inventories.of(player.character().id());
         Fighter own = ownFighter(player, cellId, type == FightType.PVM ? owned : SourceGift.withoutGift(owned));
-        return bodies.apply(player.character().id())
-                .flatMap(body -> combatData.findMonsterGrades(body.monsterId()).stream()
-                        .filter(stats -> stats.grade() == body.grade()).findFirst())
-                .map(stats -> embodied(own, stats)).orElse(own);
+        return bodies.apply(player.character().id()).flatMap(this::statsOf)
+                .map(stats -> embodied(own, stats, own.combatant())).orElse(own);
+    }
+
+    /** Un joueur qui tient le rôle de ce monstre : il en a l'allure, la vie et les forces, et garde ses propres sorts. */
+    Fighter actorFighter(OnlinePlayer player, int cellId, SummonedMonster role) {
+        Fighter own = playerFighter(player, cellId);
+        MonsterTemplate played = monsters.findMonsters(List.of(role.monsterId())).get(role.monsterId());
+        return statsOf(role).filter(stats -> played != null && own.combatant() instanceof Combatant.Player)
+                .map(stats -> embodied(own, stats, ((Combatant.Player) own.combatant()).lookingLike(played.gfxId())))
+                .orElse(own);
+    }
+
+    private Optional<MonsterGradeStats> statsOf(SummonedMonster body) {
+        return combatData.findMonsterGrades(body.monsterId()).stream()
+                .filter(stats -> stats.grade() == body.grade()).findFirst();
     }
 
     @Override
@@ -135,9 +147,9 @@ final class FighterFactory implements CombatCatalog {
                         .flatMap(spell -> spell.level(slot.level())).stream()).toList();
     }
 
-    private static Fighter embodied(Fighter own, MonsterGradeStats stats) {
+    private static Fighter embodied(Fighter own, MonsterGradeStats stats, Combatant combatant) {
         int life = Math.max(1, stats.life());
-        return new Fighter(own.id(), own.team(), own.combatant(), own.level(), own.cellId(), life, life,
+        return new Fighter(own.id(), own.team(), combatant, own.level(), own.cellId(), life, life,
                 stats.actionPoints(), stats.movementPoints(), stats.initiative(), stats.resistances(),
                 FighterStats.ofMonster(stats.characteristics()), own.spells(), false, false);
     }

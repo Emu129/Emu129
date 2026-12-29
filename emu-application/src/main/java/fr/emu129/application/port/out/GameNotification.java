@@ -4,5 +4,5 @@ package fr.emu129.application.port.out;
 public sealed interface GameNotification
         permits MapNotification, ChatNotification, ItemNotification, QuestNotification,
                 CharacterNotification, JobNotification, ExchangeNotification, FightNotification,
-                FightFlagNotification, PartyNotification, AllegianceNotification {
+                FightFlagNotification, PartyNotification, AllegianceNotification, ExtensionNotification {
 }

@@ -22,6 +22,7 @@ import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.EventSubscriptions;
 import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
+import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
 
 class StartBoostPluginTest {
@@ -44,6 +45,11 @@ class StartBoostPluginTest {
             @Override
             public PluginSettings settings() {
                 return new PluginSettings(Map.of("level", "150", "kamas", "42"));
+            }
+
+            @Override
+            public PluginPackets packets() {
+                throw new AssertionError("This plugin has no packet");
             }
 
             @Override

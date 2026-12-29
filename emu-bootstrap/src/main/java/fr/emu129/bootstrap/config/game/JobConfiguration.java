@@ -40,7 +40,7 @@ class JobConfiguration {
     Workshops workshops(Jobs jobs, Inventories inventories, ItemTemplateRepository itemTemplates,
                         ServerRules rules) {
         return new Workshops(jobs, inventories, itemTemplates, randoms.forUser(Workshops.class),
-                rules.jobs().forgemagic());
+                rules.jobs().forgemagic(), rules.jobs().crushing());
     }
 
     @Bean

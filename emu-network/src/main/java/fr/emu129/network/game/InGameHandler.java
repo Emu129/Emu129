@@ -304,6 +304,11 @@ final class InGameHandler {
         return true;
     }
 
+    /** @return false si aucun module de gameplay n'attend cette demande */
+    boolean handleExtension(String packet) {
+        return player.inGame() && useCases.extensionPackets().receive(player.id(), packet);
+    }
+
     /** À la déconnexion : les autres joueurs de la carte voient le personnage disparaître. */
     void leave() {
         if (player.inGame()) {

@@ -5,7 +5,7 @@ public sealed interface ServerMessage
         permits LoginResponse, GameResponse, CharacterResponse, MapResponse, SocialResponse, ChatResponse,
                 DialogResponse, ItemResponse, QuestResponse, JobResponse, JointCraftResponse, ExchangeResponse,
                 AuctionResponse, MerchantResponse, FightResponse, FightFlagResponse, PartyResponse, GuildResponse,
-                ConquestResponse, HuntResponse, MountResponse, HouseResponse {
+                ConquestResponse, HuntResponse, MountResponse, HouseResponse, ExtensionResponse {
 
     String encode();
 }

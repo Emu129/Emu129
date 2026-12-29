@@ -102,6 +102,9 @@ public final class GameSession implements ConnectionSession {
         if (inGame != null && message instanceof GameRequest request && inGame.handle(request)) {
             return;
         }
+        if (inGame != null && message instanceof ClientMessage.Unknown unknown && inGame.handleExtension(unknown.raw())) {
+            return;
+        }
         switch (message) {
             case GameRequest.Region region -> sink.send(new GameResponse.Region(REGION_EUROPE));
             case GameRequest.Acknowledged acknowledged -> LOGGER.trace("Acknowledged {}", acknowledged.prefix());

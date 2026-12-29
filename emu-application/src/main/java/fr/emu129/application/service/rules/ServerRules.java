@@ -15,7 +15,7 @@ import fr.emu129.domain.world.ZaapFares;
  * Tout ce qui distingue ce serveur de jeu d'un autre. Les services reçoivent d'ici leurs règles ; aucun ne lit la
  * configuration.
  *
- * @param characters         création des personnages
+ * @param characters         création des personnages et points gagnés à chaque niveau
  * @param incarnam           arrivée des débutants que les statues de classe renvoient à Incarnam
  * @param fights             multiplicateurs du gain des combats
  * @param allItemsDrop       vrai si tous les équipements tombent aussi sur les monstres de leur niveau
@@ -44,8 +44,9 @@ public record ServerRules(CharacterRules characters, MapPosition incarnam, Fight
     /**
      * @param experience      multiplicateur de l'expérience de métier
      * @param forgemagic      multiplicateur des chances de réussite des runes
+     * @param crushing        multiplicateur des runes rendues par le concasseur
      * @param protectorChance chances sur cent qu'une récolte réveille un protecteur
      */
-    public record JobRates(double experience, double forgemagic, double protectorChance) {
+    public record JobRates(double experience, double forgemagic, double crushing, double protectorChance) {
     }
 }

@@ -20,6 +20,7 @@ import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LevelGains;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.StartingConditions;
@@ -35,7 +36,8 @@ class CreateCharacterServiceTest {
     private final RecordingEventPublisher events = new RecordingEventPublisher();
     private final InMemoryCharacterCountStore counts = new InMemoryCharacterCountStore();
     private final CreateCharacterService service =
-            new CreateCharacterService(characters, events, new CharacterRules(START, 2), new FixedExperience(),
+            new CreateCharacterService(characters, events, new CharacterRules(START, 2, LevelGains.CLASSIC),
+                    new FixedExperience(),
                     new CharacterCounts(4007, characters, counts));
 
     private CreateCharacterResult create(AccountId account, String name, int breedId) {

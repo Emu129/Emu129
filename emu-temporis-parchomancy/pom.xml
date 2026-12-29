@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>fr.emu129</groupId>
+        <artifactId>emu129-parent</artifactId>
+        <version>0.2.0-SNAPSHOT</version>
+    </parent>
+
+    <!--
+        Parchomancie, la saison Temporis Retro 2 : ses règles et ses données, qu'aucun autre module ne connaît.
+        Retirer ce module du pom parent et de emu-bootstrap suffit à retirer la saison.
+    -->
+    <artifactId>emu-temporis-parchomancy</artifactId>
+    <name>emu-temporis-parchomancy</name>
+
+    <dependencies>
+        <dependency>
+            <groupId>fr.emu129</groupId>
+            <artifactId>emu-temporis-common</artifactId>
+        </dependency>
+    </dependencies>
+</project>

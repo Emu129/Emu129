@@ -71,6 +71,7 @@ import fr.emu129.application.port.out.AllegianceNotification;
 import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.ChatNotification;
 import fr.emu129.application.port.out.ExchangeNotification;
+import fr.emu129.application.port.out.ExtensionNotification;
 import fr.emu129.application.port.out.FightFlagNotification;
 import fr.emu129.application.port.out.FightNotification;
 import fr.emu129.application.port.out.GuildEvent;
@@ -224,6 +225,7 @@ class GameSessionTest {
     private final List<String> progression = new ArrayList<>();
     private final List<String> fightCalls = new ArrayList<>();
     private boolean fightLeaveFails;
+    private final List<String> extensionPackets = new ArrayList<>();
     private final List<String> partyCalls = new ArrayList<>();
     private final List<String> notes = new ArrayList<>();
     private final List<String> objectCalls = new ArrayList<>();
@@ -1022,6 +1024,10 @@ class GameSessionTest {
                 (accountId, address) -> {
                     recordedAddresses.add(accountId.value() + " " + address);
                     return previousConnection;
+                },
+                (senderId, packet) -> {
+                    extensionPackets.add(senderId.value() + " " + packet);
+                    return packet.startsWith("YT");
                 }),
                 connections);
     }
@@ -2293,4 +2299,22 @@ class GameSessionTest {
         }
     }
 
+    @Test
+    void theRequestsOfAPluginReachItOnlyOnceInGameAndItsMessagesReachTheClient() {
+        GameSession session = session(Optional.of(CRA), true);
+        session.onConnected();
+        session.onMessage("ATgood");
+        session.onMessage("YT2|early");
+        session.onMessage("AS9");
+        session.onMessage("YT2|early");
+        session.onMessage("GC1");
+        session.onMessage("YT2|sql1");
+        session.onMessage("?!unknown");
+        session.onMessage("GI");
+        assertThat(extensionPackets).as("the server keeps the requests it knows")
+                .containsExactly("9 YT2|sql1", "9 ?!unknown");
+
+        connection.notify(new ExtensionNotification("tC"));
+        assertThat(sink.last()).isEqualTo("tC");
+    }
 }

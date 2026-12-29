@@ -33,6 +33,7 @@ import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
+import fr.emu129.application.port.in.game.ExtensionPacketUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.RollDiceUseCase;
@@ -61,6 +62,8 @@ import fr.emu129.application.port.in.world.UseInteractiveObjectUseCase;
 import fr.emu129.application.port.in.world.UseZaapUseCase;
 import fr.emu129.application.port.in.world.UseZaapiUseCase;
 import fr.emu129.application.port.out.GameTicketIssuer;
+import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.game.ExtensionPackets;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.GameServer;
@@ -81,6 +84,12 @@ class GameNetworkConfiguration {
     @Bean
     ConnectionRegistry gameConnections() {
         return new ConnectionRegistry("game");
+    }
+
+    /** Les messages que les plugins échangent avec le client. */
+    @Bean
+    ExtensionPackets extensionPackets(PresenceRegistry presence) {
+        return new ExtensionPackets(presence);
     }
 
     @Bean
@@ -111,7 +120,7 @@ class GameNetworkConfiguration {
                           HouseUseCase houses, MarriageUseCase marriages, GuildParkUseCase guildParks,
                           GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
                           AvailabilityUseCase availability, RecordConnectionUseCase recordConnection,
-                          ServerRules rules, Clock clock) {
+                          ExtensionPacketUseCase extensionPackets, ServerRules rules, Clock clock) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor(),
                 rules.allItemsDrop(), clock.withZone(ZoneId.systemDefault()));
@@ -122,7 +131,7 @@ class GameNetworkConfiguration {
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
                 jointCrafts, jointForges, achievements, mountBags, watchFights, documents, guilds,
                 taxCollectors, showWings, houses, marriages, guildParks, guildHouses, conquest, hunts,
-                availability, recordConnection);
+                availability, recordConnection, extensionPackets);
         return new GameServer(new TcpServer(properties.network().listener("game", properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, gameConnections)));
     }

@@ -125,8 +125,10 @@ class CharacterConfiguration {
 
     @Bean
     Progressions progressions(CharacterRepository characters, PresenceRegistry presence,
-                              ExperienceRepository experience, Spellbooks spellbooks, Inventories inventories) {
-        return new Progressions(characters, presence, experience, spellbooks, inventories);
+                              ExperienceRepository experience, Spellbooks spellbooks, Inventories inventories,
+                              ServerRules rules) {
+        return new Progressions(characters, presence, experience, spellbooks, inventories,
+                rules.characters().levelGains());
     }
 
     @Bean

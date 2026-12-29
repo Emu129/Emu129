@@ -63,9 +63,9 @@ class PlayerCharacterCopiesTest {
         assertThat(gifted.progress()).isEqualTo(new Progress(500, 25, 7));
         sameExcept(gifted, "progress");
 
-        PlayerCharacter reset = IOP.withSpellPointsReset();
+        PlayerCharacter reset = IOP.withSpellPointsReset(LevelGains.CLASSIC);
         assertThat(reset.progress()).isEqualTo(new Progress(500, 20, 9));
-        assertThat(IOP.spendingSpellPoints(4).withSpellPointsReset().progress().spellPoints()).isEqualTo(9);
+        assertThat(IOP.spendingSpellPoints(4).withSpellPointsReset(LevelGains.CLASSIC).progress().spellPoints()).isEqualTo(9);
         sameExcept(reset, "progress");
     }
 

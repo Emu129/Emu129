@@ -27,6 +27,7 @@ import fr.emu129.application.port.in.fight.WatchFightUseCase;
 import fr.emu129.application.port.in.conquest.ConquestUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
+import fr.emu129.application.port.in.game.ExtensionPacketUseCase;
 import fr.emu129.application.port.in.game.LeaveGameUseCase;
 import fr.emu129.application.port.in.game.MoveUseCase;
 import fr.emu129.application.port.in.game.RollDiceUseCase;
@@ -95,7 +96,8 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            TaxCollectorUseCase taxCollectors, ShowWingsUseCase showWings, HouseUseCase houses,
                            MarriageUseCase marriages, GuildParkUseCase guildParks,
                            GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
-                           AvailabilityUseCase availability, RecordConnectionUseCase recordConnection) {
+                           AvailabilityUseCase availability, RecordConnectionUseCase recordConnection,
+                           ExtensionPacketUseCase extensionPackets) {
 
     public GameUseCases {
         Objects.requireNonNull(redeemGameTicket, "redeemGameTicket");
@@ -150,5 +152,6 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(hunts, "hunts");
         Objects.requireNonNull(availability, "availability");
         Objects.requireNonNull(recordConnection, "recordConnection");
+        Objects.requireNonNull(extensionPackets, "extensionPackets");
     }
 }

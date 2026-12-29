@@ -19,6 +19,7 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.PlayerEnteredGame;
 import fr.emu129.domain.character.Title;
 import fr.emu129.domain.guild.GuildIdentity;
 import fr.emu129.domain.item.Inventory;
@@ -127,6 +128,7 @@ public final class EnterGameService implements EnterGameUseCase {
                 .filter(other -> !other.character().id().equals(character.id()))
                 .forEach(other -> other.connection().notify(appeared));
         presence.place(player);
+        events.publish(new PlayerEnteredGame(character));
         events.publish(new PlayerEnteredMap(character, map));
 
         return new EnterGameResult.Entered(new GameEntry(inventories.sheetOf(character, inventory), map, inventory));

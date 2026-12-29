@@ -39,6 +39,7 @@ import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.PlayerEnteredGame;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.chat.ChatChannel;
 import fr.emu129.domain.chat.ChatMessageSending;
@@ -110,7 +111,7 @@ class GameServicesTest {
         assertThat(entry.sheet().characteristics().maxLife()).isEqualTo(60);
         assertThat(entry.sheet().experienceFloor()).isEqualTo(2000);
         assertThat(entry.sheet().experienceCeiling()).isEqualTo(3000);
-        assertThat(events.published()).last().isInstanceOf(PlayerEnteredMap.class);
+        assertThat(events.published()).hasExactlyElementsOfTypes(PlayerEnteredGame.class, PlayerEnteredMap.class);
     }
 
     @Test

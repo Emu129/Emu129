@@ -1,0 +1,32 @@
+package fr.emu129.temporis.parchomancy;
+
+import java.util.Map;
+
+import fr.emu129.plugin.api.GamePlugin;
+import fr.emu129.plugin.api.PluginContext;
+import fr.emu129.temporis.common.SeasonChannel;
+
+/**
+ * Parchomancie, la saison Temporis Retro 2. Ses multiplicateurs et l'absence de points de sorts se règlent dans les
+ * règles du serveur, comme sur tout autre (voir « Un serveur Temporis » dans README.md).
+ */
+public final class ParchomancyPlugin implements GamePlugin {
+
+    /** Numéro de la saison dans le client. */
+    private static final int EPISODE = 2;
+
+    @Override
+    public String id() {
+        return "parchomancy";
+    }
+
+    @Override
+    public String description() {
+        return "Temporis Retro 2: spells come from scrolls instead of the breed";
+    }
+
+    @Override
+    public void install(PluginContext context) {
+        SeasonChannel.open(context, EPISODE, Map.of());
+    }
+}

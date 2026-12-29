@@ -10,8 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 
 import fr.emu129.infrastructure.lang.ServerType;
 
@@ -65,6 +67,31 @@ class DeclaredServersTest {
             assertThat(server.getProperty("emu.login.database.url")).isEqualTo(MAIN);
             assertThat(server.getProperty("emu.login.database.password")).isEqualTo("hush");
         });
+    }
+
+    /** EMU129-295 : en ligne, un serveur se règle par les variables d'environnement de son conteneur. */
+    @Test
+    void theRulesOfAServerCanComeFromEnvironmentVariables() {
+        Map<String, Object> variables = Map.of(
+                "EMU_ROLE", "game",
+                "EMU_SERVERID", "643",
+                "EMU_SERVERS_0_ID", "643",
+                "EMU_SERVERS_0_PORT", "5556",
+                "EMU_SERVERS_0_RULES_PLUGINS_ENABLED_0", "parchomancy",
+                "EMU_SERVERS_0_RULES_CHARACTERS_SPELLPOINTSPERLEVEL", "0",
+                "EMU_SERVERS_0_RULES_FIGHTS_EXPERIENCERATE", "3",
+                "EMU_SERVERS_0_RULES_JOBS_CRUSHINGRATE", "3");
+        StandardEnvironment environment = new StandardEnvironment();
+        environment.getPropertySources().replace(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
+                new SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
+                        variables));
+        new DeclaredServerSettings().postProcessEnvironment(environment, new SpringApplication());
+
+        EmuProperties server = Binder.get(environment).bind("emu", EmuProperties.class).get();
+        assertThat(server.plugins().enabled()).containsExactly("parchomancy");
+        assertThat(server.characters().spellPointsPerLevel()).isZero();
+        assertThat(server.fights().experienceRate()).isEqualTo(3);
+        assertThat(server.jobs().crushingRate()).isEqualTo(3);
     }
 
     @Test

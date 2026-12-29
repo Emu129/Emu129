@@ -31,6 +31,7 @@ import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LevelGains;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.world.GameMap;
@@ -214,5 +215,21 @@ class ProgressionsTest {
         assertThat(up.learned()).extracting(spell -> spell.id())
                 .contains(FixedBreeds.CONCENTRATION, FixedBreeds.EPEE_DIVINE);
         assertThat(progressions.changeLevel(NOBODY, new Level(2))).isEmpty();
+    }
+
+    @Test
+    void aServerWithoutSpellPointsGivesNoneWhateverTheWayUp() {
+        Progressions season = new Progressions(characters, presence, new FixedExperience(), spellbooks, inventories,
+                new LevelGains(5, 0));
+        season.gainExperience(player.id(), FixedExperience.floorOf(3));
+        season.changeLevel(player.id(), new Level(10));
+        assertThat(saved(player).progress().spellPoints()).isZero();
+        assertThat(saved(player).progress().characteristicPoints()).isEqualTo(45);
+
+        assertThat(season.resetSpells(player.id()).orElseThrow().progress().spellPoints()).isZero();
+        season.changeLevel(player.id(), new Level(5));
+        assertThat(saved(player).progress().spellPoints()).isZero();
+        assertThat(season.resetCharacteristics(player.id()).orElseThrow().progress().characteristicPoints())
+                .isEqualTo(20);
     }
 }

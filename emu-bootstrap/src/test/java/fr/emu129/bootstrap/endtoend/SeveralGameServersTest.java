@@ -2,6 +2,8 @@ package fr.emu129.bootstrap.endtoend;
 
 import static fr.emu129.bootstrap.endtoend.EndToEndTest.readUntilPrefix;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.atIndex;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -13,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ServiceLoader;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -35,6 +38,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.plugin.api.GamePlugin;
 
 /** Deux serveurs de jeu déclarés : mêmes comptes et même monde, mais chacun ses joueurs et ses règles. */
 @Tag("e2e")
@@ -42,6 +46,7 @@ class SeveralGameServersTest {
 
     private static final String BREAD = "468";
     private static final String BREAD_TYPE = "33";
+    private static final String SEASON = "parchomancy";
     private static final String ACCOUNTS_SCHEMA = "several_accounts";
     private static final String HEROIC_SCHEMA = "several_heroic";
 
@@ -105,7 +110,9 @@ class SeveralGameServersTest {
                 "--emu.servers[1].port=0",
                 "--emu.servers[1].rules.fights.experience-rate=3",
                 "--emu.servers[1].rules.drops.all-items=true",
-                "--emu.servers[1].rules.characters.start-level=60"));
+                "--emu.servers[1].rules.characters.start-level=60",
+                "--emu.servers[1].rules.characters.spell-points-per-level=0",
+                "--emu.servers[1].rules.plugins.enabled[0]=" + SEASON));
         if (EndToEndTest.onPostgresql()) {
             String postgresql = System.getenv("EMU_TEST_POSTGRESQL_URL");
             arguments.add("--spring.datasource.url=" + postgresql + "/emu129?currentSchema=" + ACCOUNTS_SCHEMA);
@@ -171,6 +178,39 @@ class SeveralGameServersTest {
     void eachServerTellsWhichDropsTheBestiaryShows() throws Exception {
         assertThat(dropsAnnouncedBy(classic, account("sobre"), "Sobre")).isEqualTo("Ai0");
         assertThat(dropsAnnouncedBy(heroic, account("genereux"), "Genereux")).isEqualTo("Ai1");
+    }
+
+    /** EMU129-295 : la saison ne se voit que sur son serveur. */
+    @Test
+    void onlyTheServerOfTheSeasonAnnouncesIt() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+
+        assertThat(packetsOnEntry(classic, account("ordinaire"), "Ordinaire")).noneMatch(packet ->
+                packet.startsWith("tC") || packet.startsWith("tI"));
+        assertThat(packetsOnEntry(heroic, account("saisonnier"), "Saisonnier")).containsSubsequence("tC", "tI");
+    }
+
+    /** EMU129-295 : cinquante-neuf niveaux gagnés, sans un point de sort là où il n'y en a pas. */
+    @Test
+    void aServerCanGiveNoSpellPoint() throws Exception {
+        String sheet = packetsOnEntry(heroic, account("sanspoint"), "Sanspoint").stream()
+                .filter(packet -> packet.startsWith("As")).findFirst().orElseThrow();
+        assertThat(sheet.split("\\|")).as(sheet).contains("295", atIndex(2)).contains("0", atIndex(3));
+    }
+
+    /** Ce que le client reçoit de la sélection de son personnage jusqu'à sa carte. */
+    private static List<String> packetsOnEntry(ConfigurableApplicationContext server, AccountId account, String name)
+            throws Exception {
+        try (FakeClient game = join(server, account)) {
+            game.send("AS" + created(game, name).split("\\|")[2].split(";")[0]);
+            game.send("GC1");
+            List<String> packets = new ArrayList<>();
+            do {
+                packets.add(game.read());
+            } while (!packets.getLast().startsWith("GDM"));
+            return packets;
+        }
     }
 
     private static String dropsAnnouncedBy(ConfigurableApplicationContext server, AccountId account, String name)

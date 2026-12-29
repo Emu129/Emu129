@@ -31,8 +31,14 @@ public final class Crushing {
     private static final int PRECISION = 10_000;
 
     private final Map<Integer, List<ForgeRune>> runes = new HashMap<>();
+    private final double multiplier;
 
-    public Crushing(List<ForgeRune> runes) {
+    /** @param multiplier multiplicateur des runes rendues (1 : celles d'un serveur classique) */
+    public Crushing(List<ForgeRune> runes, double multiplier) {
+        if (multiplier < 0) {
+            throw new IllegalArgumentException("Negative crushing multiplier: " + multiplier);
+        }
+        this.multiplier = multiplier;
         runes.stream().map(ForgeRune::effectId).distinct().forEach(effectId -> this.runes.put(effectId,
                 runes.stream().filter(rune -> rune.effectId() == effectId)
                         .sorted(Comparator.comparingInt(ForgeRune::amount).reversed()
@@ -55,7 +61,7 @@ public final class Crushing {
                 continue;
             }
             ForgeRune smallest = sizes.getLast();
-            double left = effect.min() * RATE * Math.min(1, COMMON_WEIGHT / smallest.unitWeight())
+            double left = effect.min() * RATE * multiplier * Math.min(1, COMMON_WEIGHT / smallest.unitWeight())
                     * (LUCK_MIN + LUCK_RANGE * random.nextInt(PRECISION) / PRECISION);
             for (ForgeRune rune : sizes) {
                 int count = (int) (left / rune.amount());

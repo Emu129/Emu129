@@ -40,6 +40,7 @@ import fr.emu129.domain.character.ExperienceTable;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.LevelGains;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.Progress;
 import fr.emu129.domain.character.SpellSlot;
@@ -282,7 +283,7 @@ class JdbcRepositoriesTest {
         PlayerCharacter created = characters.add(aCharacter(anAccount(), "Sadi"));
         assertThat(created.baseCharacteristics()).isEqualTo(BaseCharacteristics.NONE);
 
-        PlayerCharacter progressed = created.atLevel(new Level(20), ExperienceTable.empty())
+        PlayerCharacter progressed = created.atLevel(new Level(20), ExperienceTable.empty(), LevelGains.CLASSIC)
                 .boost(Characteristic.CHANCE, BoostCosts.DEFAULT).orElseThrow()
                 .boost(Characteristic.CHANCE, BoostCosts.DEFAULT).orElseThrow()
                 .boost(Characteristic.WISDOM, BoostCosts.DEFAULT).orElseThrow()

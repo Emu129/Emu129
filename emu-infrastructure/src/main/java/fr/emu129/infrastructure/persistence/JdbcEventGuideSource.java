@@ -22,15 +22,20 @@ public final class JdbcEventGuideSource implements EventGuideSource {
         return new Guide(
                 jdbc.queryForList("""
                         SELECT replacement_id FROM event_monsters WHERE event = ?
-                        UNION SELECT monster_id FROM event_wanderers WHERE event = ? ORDER BY 1""",
-                        Integer.class, name, name),
+                        UNION SELECT monster_id FROM event_wanderers WHERE event = ?
+                        UNION SELECT egg_id FROM event_clutches WHERE event = ?
+                        UNION SELECT monster_id FROM event_sleepers WHERE event = ? ORDER BY 1""",
+                        Integer.class, name, name, name, name),
                 jdbc.queryForList("""
                         SELECT item_template_id FROM event_masks WHERE event = ?
                         UNION SELECT gift_template_id FROM event_masks WHERE event = ?
                         UNION SELECT d.item_template_id FROM monster_drops d
                               JOIN event_wanderers w ON w.monster_id = d.monster_id
                               WHERE w.event = ? AND d.availability = 'PERMANENT'
-                        ORDER BY 1""", Integer.class, name, name, name),
+                        UNION SELECT d.item_template_id FROM monster_drops d
+                              JOIN event_sleepers s ON s.monster_id = d.monster_id
+                              WHERE s.event = ? AND d.availability = 'PERMANENT'
+                        ORDER BY 1""", Integer.class, name, name, name, name),
                 jdbc.query("""
                         SELECT t.name, m.x, m.y, CASE WHEN s.name LIKE '//%' THEN a.name ELSE s.name END AS place
                         FROM event_npcs e JOIN npc_templates t ON t.id = e.template_id

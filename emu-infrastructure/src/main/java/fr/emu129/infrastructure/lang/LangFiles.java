@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BinaryOperator;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -64,6 +65,7 @@ public final class LangFiles {
     private final String name;
     private final List<ServerIdentity> servers;
     private final Map<String, Supplier<String>> generated;
+    private final BinaryOperator<String> additions;
     private final Map<String, Compiled> compiled = new ConcurrentHashMap<>();
     private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
@@ -80,6 +82,12 @@ public final class LangFiles {
      */
     public LangFiles(Path directory, String name, List<ServerIdentity> servers,
                      Map<String, Supplier<String>> generated) {
+        this(directory, name, servers, generated, (file, language) -> "");
+    }
+
+    private LangFiles(Path directory, String name, List<ServerIdentity> servers,
+                      Map<String, Supplier<String>> generated, BinaryOperator<String> additions) {
+        this.additions = Objects.requireNonNull(additions, "additions");
         this.directory = Objects.requireNonNull(directory, "directory");
         this.name = Objects.requireNonNull(name, "name");
         if (servers.isEmpty()) {
@@ -87,6 +95,15 @@ public final class LangFiles {
         }
         this.servers = List.copyOf(servers);
         this.generated = Map.copyOf(generated);
+    }
+
+    /**
+     * Une autre banque : les mêmes fichiers, complétés.
+     *
+     * @param additions lignes ajoutées à la fin d'un fichier, d'après son nom et sa langue ; vide pour aucune
+     */
+    public LangFiles completedWith(BinaryOperator<String> additions) {
+        return new LangFiles(directory, name, servers, generated, additions);
     }
 
     /**
@@ -135,15 +152,19 @@ public final class LangFiles {
         if (written != null) {
             return written.get();
         }
-        String text = new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8)
+        String text = followedBy(new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8),
+                additions.apply(name, language))
                 .replace(NAME_PLACEHOLDER, escape(this.name))
                 .replace(WEBSITE_PLACEHOLDER, escape(servers.getFirst().website()));
         if (!name.equals(SERVERS)) {
             return text;
         }
-        return text + (text.isEmpty() || text.endsWith("\n") ? "" : "\n")
-                + ScriptWriter.write(servers.stream()
-                .<Statement>map(server -> serverEntry(language, server)).toList());
+        return followedBy(text, ScriptWriter.write(servers.stream()
+                .<Statement>map(server -> serverEntry(language, server)).toList()));
+    }
+
+    private static String followedBy(String text, String lines) {
+        return text + (lines.isEmpty() || text.isEmpty() || text.endsWith("\n") ? "" : "\n") + lines;
     }
 
     /** Le texte tel qu'il s'écrit entre les guillemets d'une chaîne de la source. */

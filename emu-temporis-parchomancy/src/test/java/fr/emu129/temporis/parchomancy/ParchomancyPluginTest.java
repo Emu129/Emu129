@@ -19,4 +19,13 @@ class ParchomancyPluginTest {
                     assertThat(plugin.id()).isEqualTo("parchomancy");
                 });
     }
+
+    @Test
+    void bringsItsOwnTextsAndNothingForTheOtherFiles() {
+        ParchomancyPlugin season = new ParchomancyPlugin();
+
+        assertThat(season.texts("lang", "fr")).contains("TEMPORIS_2_NAME = \"Parchomancie\";\n").endsWith("\n");
+        assertThat(season.texts("maps", "fr")).isEmpty();
+        assertThat(season.texts("lang", "de")).isEmpty();
+    }
 }

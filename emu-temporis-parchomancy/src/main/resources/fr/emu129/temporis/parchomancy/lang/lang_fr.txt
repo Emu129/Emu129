@@ -1,0 +1,15 @@
+// Textes de Parchomancie. Les clés sont celles du client Retro ; les phrases sont les nôtres.
+C.TEMPORIS_CURRENT_VERSION = Number(2);
+TEMPORIS_2_NAME = "Parchomancie";
+PARCHOMANCIA_SPELLS = "Sorts de parchomancie";
+HELP_PARCHO_SPELL_DESCRIPTION = "Ces sorts s'apprennent en lisant des parchemins trouvés sur les monstres. Relire un sort déjà connu le fait progresser.";
+TR2_HELP_BREED_SPELL_DESCRIPTION = "Les sorts de ta classe, connus dès le départ. Ils progressent seuls aux niveaux 50 et 100.";
+SPELLS_DECK = "Sorts équipés";
+TR2_HELP_SPELLS_DECK = "Place ici jusqu'à 10 sorts de parchomancie. Seuls les sorts équipés servent en combat.";
+TR2_REMOVE_SPELL_FROM_DECK = "Retirer des sorts équipés";
+TR2_SPELLS_COLLECTION_NO_SPELLS_FOUND = "Aucun sort ne correspond à ces filtres.";
+TR2_SPELLS_COLLECTION_UI_FILTER_1 = "Sorts connus";
+TR2_SPELLS_COLLECTION_UI_FILTER_2 = "Sorts à découvrir";
+TR2_SPELLS_COLLECTION_UI_FILTER_3 = "Sorts trouvés sur les monstres";
+TR2_SPELLS_COLLECTION_UI_FILTER_4 = "Sorts obtenus par l'artisanat";
+TR2_SPELLS_COLLECTION_UI_FILTER_5 = "Sorts d'origine inconnue";

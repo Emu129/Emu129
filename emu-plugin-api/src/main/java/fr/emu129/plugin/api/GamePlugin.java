@@ -13,6 +13,18 @@ public interface GamePlugin {
     /** Une phrase qui dit ce que le plugin change. */
     String description();
 
+    /**
+     * Textes que le plugin ajoute à ceux du client, sur les seuls serveurs Temporis où il est activé. Le serveur de
+     * connexion les demande sans installer le plugin.
+     *
+     * @param file     nom du fichier lang complété : {@code lang}, {@code spells}…
+     * @param language langue du client : {@code fr}
+     * @return des lignes à la syntaxe de lang/text, vide s'il n'ajoute rien à ce fichier
+     */
+    default String texts(String file, String language) {
+        return "";
+    }
+
     /** Appelé une seule fois, avant l'ouverture des serveurs. */
     void install(PluginContext context);
 }

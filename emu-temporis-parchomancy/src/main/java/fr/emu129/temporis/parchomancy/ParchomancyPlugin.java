@@ -5,6 +5,7 @@ import java.util.Map;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginContext;
 import fr.emu129.temporis.common.SeasonChannel;
+import fr.emu129.temporis.common.SeasonTexts;
 
 /**
  * Parchomancie, la saison Temporis Retro 2. Ses multiplicateurs et l'absence de points de sorts se règlent dans les
@@ -23,6 +24,11 @@ public final class ParchomancyPlugin implements GamePlugin {
     @Override
     public String description() {
         return "Temporis Retro 2: spells come from scrolls instead of the breed";
+    }
+
+    @Override
+    public String texts(String file, String language) {
+        return SeasonTexts.read(ParchomancyPlugin.class, file, language);
     }
 
     @Override

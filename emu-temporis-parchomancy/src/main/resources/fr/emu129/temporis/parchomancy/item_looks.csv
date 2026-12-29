@@ -12,3 +12,9 @@ item;type;gfx;effects;drop;description
 20506;12;144;;;Double-clique pour rejoindre le hall de la Tour des défis. Cette clé ne s'use pas.
 20513;42;34;110:50,3040:0;cookie:100:one;Un petit sablé qui rend 50 points de vie. Tant que tu n'en as pas sur toi, les monstres vaincus t'en laissent un.
 20514;94;2;3040:0;horn:1;Souffle dedans pour faire venir sur ta carte les membres de ton groupe qui sont à moins de 50 cartes. Un appel toutes les 5 minutes. Sans effet dans un donjon.
+20515;110;40;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point de force. Elle te la rendra si tu changes d'avis.
+20516;110;490;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point d'intelligence. Elle te la rendra si tu changes d'avis.
+20517;110;42;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point de chance. Elle te la rendra si tu changes d'avis.
+20518;110;41;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point d'agilité. Elle te la rendra si tu changes d'avis.
+20519;110;491;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point de vitalité. Elle te la rendra si tu changes d'avis.
+20520;110;407;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point de sagesse. Elle te la rendra si tu changes d'avis.

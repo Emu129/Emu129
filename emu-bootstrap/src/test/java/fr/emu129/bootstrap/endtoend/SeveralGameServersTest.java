@@ -456,6 +456,41 @@ class SeveralGameServersTest {
         }
     }
 
+    /** EMU129-304 : on adopte une Parchouette, on la fait grandir, et elle rend tout ce qu'elle a mangé. */
+    @Test
+    void theOwlGrowsWithItsFoodThenGivesItBack() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        int owl = 13068;
+        int mulberry = 20520;
+        String wisdom = "7c#";
+        try (TestPlayer player = play(heroic, account("chouette"), "Chouette")) {
+            List<String> arrival = goTo(player, 10937, 325);
+            player.command("ITEM 20504 40");
+            talk(player, arrival, 20509, 205091);
+            answer(player, 205091, 205191, 205092);
+            assertThat(carriedOn(heroic, player, owl)).isEqualTo(1);
+            answer(player, 205092, 205192, 205094);
+            player.client().send("DR205094|205711");
+            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205761;40|");
+            answer(player, 205761, 205811, 205095);
+            assertThat(carriedOn(heroic, player, mulberry)).isEqualTo(10);
+            player.client().send("DV");
+
+            long pet = itemOn(heroic, player, owl);
+            player.client().send("OM" + pet + "|8", "OM" + itemOn(heroic, player, mulberry) + "|8");
+            assertThat(readUntilPrefix(player.client(), "OCK")).as("ten points").contains(wisdom + "a#");
+            assertThat(carriedOn(heroic, player, mulberry)).isZero();
+
+            player.client().send("OU" + pet + '|');
+            readUntilPrefix(player.client(), "OAKO");
+            assertThat(carriedOn(heroic, player, mulberry)).isEqualTo(10);
+            assertThat(carriedOn(heroic, player, owl)).as("still there").isEqualTo(1);
+
+            talk(player, arrival, 20509, 205092);
+        }
+    }
+
     /** EMU129-301 : personne n'est dans un mur, et chaque passage de la tour se franchit. */
     @Test
     void everyPlaceOfTheTowerCanBeReached() {

@@ -1,5 +1,6 @@
 # Objets de la saison. game_item : l'objet que le jeu a déjà, qui garde son nom et son dessin ; vide pour un nouvel objet.
-# Nouveaux objets : 20500 à 20599, plage réservée à Parchomancie. Les noms sont retrouvés, sauf celui des plumes.
+# Nouveaux objets : 20500 à 20599, plage réservée à Parchomancie. Les noms sont retrouvés, sauf ceux des pâtées,
+# hors la Pâtée Mûre.
 # effects : bonus retrouvés dans les guides. invented dit ce qui reste inventé.
 # Les clés des étages (20531 à 20572) viennent de tower_floors.csv.
 id;name;kind;game_item;effects;origin;invented
@@ -13,7 +14,12 @@ id;name;kind;game_item;effects;origin;invented
 13068;Parchouette;pet;13068;action_points:1;ellie_nyage;
 20513;Sablé Yé;food;;life:50,bound;monster;
 20514;Corne de ralliement;rally;;rally:50:300,bound;monster;origin
-20507;Plume de Parchouette;pet_food;;;ellie_nyage;name
+20515;Pâtée Fraise;pet_food;;strength:1;ellie_nyage;name,effects
+20516;Pâtée Citron;pet_food;;intelligence:1;ellie_nyage;name,effects
+20517;Pâtée Myrtille;pet_food;;chance:1;ellie_nyage;name,effects
+20518;Pâtée Menthe;pet_food;;agility:1;ellie_nyage;name,effects
+20519;Pâtée Pomme;pet_food;;vitality:1;ellie_nyage;name,effects
+20520;Pâtée Mûre;pet_food;;wisdom:1;ellie_nyage;effects
 7043;Dofus des Glaces;dofus;7043;resistance_percent:1-10,resistance:1-10;tower_floor:39;
 7112;Dofus Tâcheté;dofus;7112;summons:3;;origin
 8574;Dofus Vinaigrette;dofus;8574;pods:1500-2000;tower_floor:5;

@@ -21,7 +21,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.item.ItemConditions;
+import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.PetDiet;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
@@ -44,7 +46,7 @@ class ChallengeTowerTest {
     private static final int KEY_MASTER_QUESTION = 205031;
 
     private final RecordedWorld world = new RecordedWorld();
-    private static final Set<Integer> GAME_DOFUS = Set.of(737, 694);
+    private static final Set<Integer> GAME_DOFUS = Set.of(737, 694, Parchouette.ITEM);
     private static final int LAST_FLOOR = 42;
     private static final int RECYCLER = 20507;
     private static final int PARCHOTON = 20504;
@@ -248,7 +250,30 @@ class ChallengeTowerTest {
         assertThat(greeting.conditions().values()).contains(ItemConditions.parse("Qf=20550"),
                 ItemConditions.parse("Qf=20560"));
         assertThat(world.questions.values()).flatExtracting(NpcQuestion::values)
-                .containsExactlyInAnyOrder("5", "15", "40", "20", "300", "400");
+                .containsExactlyInAnyOrder("5", "15", "40", "20", "300", "400", "15", "15", "15", "15", "15", "40");
+    }
+
+    @Test
+    void ellieNyageOffersOneParchouetteThenSellsWhatItEats() {
+        ItemTemplate pet = world.items.get(Parchouette.ITEM);
+        PetDiet diet = pet.diet().orElseThrow();
+        assertThat(pet.effects()).containsExactly(ItemEffect.fixed(111, 1));
+        assertThat(diet.mealTimes()).as("never hungry").isEmpty();
+        assertThat(diet.foods()).hasSize(6).allSatisfy(food -> {
+            assertThat(world.items).containsKey(food.foodId());
+            assertThat(world.answers.values()).anyMatch(answer -> answer.actions()
+                    .contains(new AnswerAction.GiveItem(food.foodId(), 10)));
+        });
+        assertThat(rewardsOf(world.quests.get(Parchouette.QUEST)))
+                .containsExactly(new QuestReward.Item(Parchouette.ITEM, 1));
+        assertThat(world.questions.get(205091).redirects()).as("only one is offered").singleElement()
+                .satisfies(redirect -> assertThat(redirect.questionId()).isEqualTo(205092));
+    }
+
+    @Test
+    void everyFloorGivesATempoton() {
+        assertThat(world.quests.values()).filteredOn(quest -> quest.id() > 20530).hasSize(LAST_FLOOR)
+                .allSatisfy(quest -> assertThat(rewardsOf(quest)).contains(new QuestReward.Item(20505, 1)));
     }
 
     @Test
@@ -261,7 +286,8 @@ class ChallengeTowerTest {
                 .toList()));
         assertNamed("quests", "Q.o", Set.copyOf(world.quests.values().stream()
                 .flatMap(quest -> quest.firstStep().objectives().stream()).map(objective -> objective.id()).toList()));
-        assertNamed("items", "I.u", world.items.keySet());
+        assertNamed("items", "I.u", Set.copyOf(world.items.keySet().stream()
+                .filter(item -> item != Parchouette.ITEM).toList()));
         assertThat(tower.texts("spells")).isEmpty();
     }
 

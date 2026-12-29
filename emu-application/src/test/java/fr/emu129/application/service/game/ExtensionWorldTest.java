@@ -75,6 +75,16 @@ class ExtensionWorldTest {
     }
 
     @Test
+    void aCosmeticItemOfTheGameCanBecomeARealOne() {
+        ItemTemplateRepository items = extensions.over(new InMemoryItemTemplates().save(WORLD_ITEM)
+                .cosmetics(WORLD_ITEM.id(), KEY));
+        extensions.addItem(ADDED_ITEM, List.of());
+
+        assertThat(items.isCosmetic(WORLD_ITEM.id())).isTrue();
+        assertThat(items.isCosmetic(KEY)).as("the module says what it does").isFalse();
+    }
+
+    @Test
     void npcsOfTheModuleStandNextToThoseOfTheWorld() {
         InMemoryNpcRepository world = new InMemoryNpcRepository();
         NpcSpawn banker = new NpcSpawn(100, new MapPosition(MAP, 200), Orientation.DEFAULT);

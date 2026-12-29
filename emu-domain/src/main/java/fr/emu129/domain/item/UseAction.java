@@ -252,6 +252,10 @@ public sealed interface UseAction {
         }
     }
 
+    /** Ce familier rend les ressources qui l'ont fait grandir, et perd les bonus qu'elles lui ont donnés. */
+    record GiveBackMeals() implements UseAction {
+    }
+
     /** Donne à la monture équipée le gène Caméléon : elle prend les couleurs de son cavalier. */
     record MakeMountChameleon() implements UseAction {
     }

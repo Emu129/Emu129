@@ -234,6 +234,10 @@ public final class ManageInventoryService implements ManageInventoryUseCase {
         }
         Inventory inventory = inventories.of(characterId);
         Optional<Item> item = itemId > 0 ? inventory.find(new ItemId(itemId)) : Optional.empty();
+        if (item.isPresent() && templates.findUseActions(item.get().template().id()).contains(new UseAction.GiveBackMeals())) {
+            return !player.get().fighting() && pets.giveBack(characterId, inventory, item.get()) ? new InventoryResult.Read()
+                    : new InventoryResult.Refused(InventoryResult.Reason.USELESS);
+        }
         if (item.isEmpty() || item.get().isEquipped()) {
             return new InventoryResult.Refused(InventoryResult.Reason.UNKNOWN_ITEM);
         }

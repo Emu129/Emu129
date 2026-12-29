@@ -30,6 +30,10 @@ class PetsTest {
     private static final ItemTemplate BOULOUTE = template(8151, 18, List.of(new ItemEffect(VITALITY, 1, 150),
             ItemEffect.fixed(800, 10))).raisedWith(new PetDiet(150, Optional.empty(), OptionalInt.of(GHOST.id()),
             List.of(new PetFood(VITALITY, PetFood.Kind.MONSTER, 101, 50))));
+    /** Un familier qui n'a jamais faim et mange des ressources. */
+    private static final ItemTemplate OWL = template(13068, 18, List.of(ItemEffect.fixed(111, 1)))
+            .raisedWith(new PetDiet(80, Optional.empty(), OptionalInt.empty(), List.of(
+                    new PetFood(STRENGTH, PetFood.Kind.ITEM, 287, 1), new PetFood(124, PetFood.Kind.ITEM, 468, 1))));
     private static final ItemTemplate SEEDS = template(287, 34, List.of());
     private static final ItemTemplate FISH = template(1000, 41, List.of());
     private static final ItemTemplate BREAD = template(468, 33, List.of());
@@ -52,7 +56,7 @@ class PetsTest {
     }
 
     private static Optional<ItemTemplate> find(int id) {
-        return List.of(GHOST, BWAK, BOULOUTE).stream().filter(template -> template.id() == id).findFirst();
+        return List.of(GHOST, BWAK, BOULOUTE, SEEDS, BREAD).stream().filter(template -> template.id() == id).findFirst();
     }
 
     private void apply(Pets.Outcome outcome) {
@@ -97,6 +101,43 @@ class PetsTest {
 
     private static Instant meal(int number) {
         return NOW.plus(Duration.ofHours(12L * number));
+    }
+
+    @Test
+    void aPetThatIsNeverHungryEatsWhatDoesItGood() {
+        inventory = with(OWL, OWL.effects());
+
+        assertThat(feed(4, NOW)).as("bread, for wisdom").containsExactly(Pets.Reaction.ENJOYED);
+
+        assertThat(pet(124)).as("a point of wisdom weighs three").isEqualTo(26);
+        assertThat(inventory.find(new ItemId(4)).orElseThrow().quantity()).isEqualTo(974);
+        assertThat(Pets.feed(inventory, new ItemId(4), NOW, PetsTest::find)).as("no room left").isEmpty();
+        feed(2, NOW);
+        assertThat(pet(STRENGTH)).as("the last two points").isEqualTo(2);
+        assertThat(pet(Pets.CORPULENCE_EFFECT)).isZero();
+        assertThat(Pets.welcome(inventory, NOW.plus(Duration.ofDays(400)), PetsTest::find).reactions())
+                .containsExactly(Pets.Reaction.HAPPY);
+    }
+
+    @Test
+    void itGivesBackEverythingItAte() {
+        inventory = with(OWL, OWL.effects());
+        feed(4, NOW);
+        feed(2, NOW);
+
+        apply(new Pets.Outcome(Pets.giveBack(inventory, Pets.worn(inventory).orElseThrow(), PetsTest::find), List.of()));
+
+        assertThat(Pets.worn(inventory).orElseThrow().effects()).isEqualTo(OWL.effects());
+        assertThat(inventory.find(new ItemId(2)).orElseThrow().quantity()).isEqualTo(1000);
+        assertThat(inventory.find(new ItemId(4)).orElseThrow().quantity()).isEqualTo(1000);
+        assertThat(Pets.giveBack(inventory, Pets.worn(inventory).orElseThrow(), PetsTest::find)).as("nothing left").isEmpty();
+    }
+
+    @Test
+    void aPetThatCanBeHungryGivesNothingBack() {
+        inventory = with(BWAK, List.of(ItemEffect.fixed(STRENGTH, 12)));
+
+        assertThat(Pets.giveBack(inventory, Pets.worn(inventory).orElseThrow(), PetsTest::find)).isEmpty();
     }
 
     @Test

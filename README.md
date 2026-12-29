@@ -1008,6 +1008,12 @@ tools/publish.sh 1.2.0 notes.md
    (Actions, Publish).
 3. La Release `v1.2.0` de ce dépôt porte les nouveautés et les numéros de build.
 
+**Version requise** : à la connexion, le client annonce son numéro (« Alaxar 1.2.0 »). Le serveur refuse un client plus ancien
+que `emu.login.required-client-version` (`docker/application.yml`, variable `EMU_LOGIN_REQUIREDCLIENTVERSION`, vide pour
+admettre tout le monde), et le jeu dit au joueur de recharger la page ou de relancer l'Uplauncher. Ce réglage n'est pas le
+numéro publié : le relever seulement quand les clients plus anciens ne marchent plus, jamais au-dessus de la version
+publiée en même temps. Le client part en premier, donc il est déjà en ligne quand le serveur l'exige.
+
 **Correctif urgent**, sans embarquer ce qui attend sur `main` : partir du tag de la version en ligne dans une branche
 `hotfix/1.2.1`, y lancer Build & publish Docker image (« Run workflow »), puis donner ce commit à `tools/publish.sh`. Pour
 le client, donner de même un commit d'Emu129-client. Reporter ensuite le correctif sur `main`.
@@ -1016,6 +1022,9 @@ le client, donner de même un commit d'Emu129-client. Reporter ensuite le correc
 
 - serveur : Actions, Publish, avec le numéro d'une version déjà publiée ;
 - client : dans Emu129-client-ruffle, Actions, Rollback, avec le même numéro.
+
+Le serveur recule **avant** le client : il refuse sinon un client plus ancien que sa `required-client-version`. Pour revenir
+avant la 1.2.0 (client 1.0.x), publier d'abord, sous un nouveau numéro, le dernier commit du serveur sans version requise.
 
 Les bases ne reviennent pas en arrière : les migrations de la version retirée restent, et l'ancien serveur les ignore. Une
 migration qui supprime ou renomme une colonne encore lue par la version en ligne interdit donc ce retour : la couper en

@@ -6,6 +6,8 @@ emu:
     bind-address: 0.0.0.0          # dans un conteneur, il faut écouter partout pour que -p fonctionne
     public-address: 127.0.0.1      # adresse que le client utilise pour joindre le serveur de jeu
     trusted-relays: [10.0.1.0/24]  # réseau dokploy-network, où est le client web : lui seul peut annoncer l'adresse du joueur
+  login:
+    required-client-version: 1.2.0 # plus ancien client admis, pas la version publiée (README, « Publier une version »)
   game:
     link-port: 5600                # seulement avec un conteneur par serveur (EMU_ROLE) ; ne jamais le publier
   lang:

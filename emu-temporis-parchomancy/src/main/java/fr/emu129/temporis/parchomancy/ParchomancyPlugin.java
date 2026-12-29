@@ -33,9 +33,9 @@ public final class ParchomancyPlugin implements GamePlugin {
             return written;
         }
         return switch (file) {
-            case "spells" -> written + ClassSpells.read().texts();
+            case "spells" -> written + ClassSpells.read().texts() + SpellScrolls.read().texts(file);
             case "monsters" -> written + SeasonSummons.read().texts();
-            default -> written + ChallengeTower.read().texts(file);
+            default -> written + ChallengeTower.read().texts(file) + SpellScrolls.read().texts(file);
         };
     }
 
@@ -45,6 +45,7 @@ public final class ParchomancyPlugin implements GamePlugin {
         ClassSpells spells = ClassSpells.read();
         spells.byBreed().forEach(context.spells()::replaceSpellsOf);
         spells.triggered().forEach(context.spells()::add);
+        SpellScrolls.read().install(context);
         SeasonSummons.read().monsters().forEach(context.monsters()::add);
         ChallengeTower.read().install(context.world());
     }

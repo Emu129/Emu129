@@ -9,6 +9,7 @@ import java.util.random.RandomGenerator;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.Characteristic;
 import fr.emu129.domain.guild.GuildEstate;
+import fr.emu129.domain.spell.Spell;
 import fr.emu129.domain.world.Appearance;
 import fr.emu129.domain.world.ReadableDocument;
 
@@ -132,12 +133,21 @@ public sealed interface UseAction {
     record ReturnHome() implements UseAction {
     }
 
-    /** Apprend un sort au niveau 1 (parchemins de sort). */
-    record LearnSpell(int spellId) implements UseAction {
+    /**
+     * Apprend un sort au niveau 1 (parchemins de sort), ou monte d'un niveau celui qu'il connaît déjà.
+     *
+     * @param maxLevel niveau que ces parchemins ne dépassent pas : 1 s'ils n'apprennent le sort qu'une fois
+     */
+    record LearnSpell(int spellId, int maxLevel) implements UseAction {
         public LearnSpell {
-            if (spellId <= 0) {
-                throw new IllegalArgumentException("Invalid spell " + spellId);
+            if (spellId <= 0 || maxLevel < 1 || maxLevel > Spell.MAX_LEVEL) {
+                throw new IllegalArgumentException("Invalid spell " + spellId + " up to level " + maxLevel);
             }
+        }
+
+        /** Un parchemin du jeu : il apprend le sort une seule fois. */
+        public LearnSpell(int spellId) {
+            this(spellId, 1);
         }
     }
 

@@ -182,8 +182,8 @@ class ClassSpellsTest {
 
     @Test
     void theTextsGiveEverySpellItsNameAndDescription() {
-        assertThat(classSpells.texts().lines()).hasSize(83)
-                .allSatisfy(line -> assertThat(line).matches("S\\[20[34]\\d\\d] = \\{l1: .+, l2: .+, l3: .+, "
+        assertThat(classSpells.texts().lines()).hasSize(84)
+                .allSatisfy(line -> assertThat(line).matches("S\\[20[234]\\d\\d] = \\{l1: .+, l2: .+, l3: .+, "
                         + "d: \".{20,}\", n: \".{4,}\"};"));
     }
 

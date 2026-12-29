@@ -99,6 +99,8 @@ class ConsumablesTest {
     private static final int WISDOM_SCROLL = 802;
     private static final int EXPERIENCE_SCROLL = 678;
     private static final int SPELL_SCROLL = 718;
+    private static final int RANKED_SCROLL = 20600;
+    private static final int RANKED_SPELL = 20200;
     private static final int GIFT = 7521;
     private static final int PET = 7518;
     private static final int FIREWORK = 2240;
@@ -155,6 +157,7 @@ class ConsumablesTest {
                     consumable(WISDOM_SCROLL, "Petit Parchemin de Sagesse", 76, ItemEffect.fixed(124, 1)),
                     consumable(EXPERIENCE_SCROLL, "Parchemin d'Ivoire", 13, new ItemEffect(605, 1000, 1000)),
                     consumable(SPELL_SCROLL, "Parchemin de Sort Flamiche", 75, ItemEffect.fixed(604, 0)),
+                    consumable(RANKED_SCROLL, "Parchemin de sort à rangs", 75),
                     consumable(GIFT, "Cadeau Fotome", 87),
                     consumable(PET, "Fotome", 18),
                     consumable(BOOK, "La Légende de Crocoburio", 25),
@@ -180,6 +183,7 @@ class ConsumablesTest {
             .useActions(BONTA_POTION, new UseAction.Teleport(BONTA, 211))
             .useActions(HOME_POTION, new UseAction.ReturnHome())
             .useActions(SPELL_SCROLL, new UseAction.LearnSpell(FLAMICHE))
+            .useActions(RANKED_SCROLL, new UseAction.LearnSpell(RANKED_SPELL, 3))
             .useActions(GIFT, new UseAction.GiveItem(PET, 1))
             .targetables(BREAD, FIREWORK, PHOENIX_BLOOD)
             .useActions(SPELL_POTION, new UseAction.ForgetSpellLevel(FLAMICHE))
@@ -525,6 +529,21 @@ class ConsumablesTest {
 
         assertThat(use(scroll)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
         assertThat(quantityOf(SPELL_SCROLL)).isEqualTo(1);
+    }
+
+    @Test
+    void eachCopyOfARankedScrollRaisesItsSpellUpToItsLastLevel() {
+        Item scroll = give(RANKED_SCROLL, 4);
+
+        for (int level = 1; level <= 3; level++) {
+            assertThat(use(scroll)).isEqualTo(new InventoryResult.Done());
+            assertThat(spellbookRepository.load(player.id()).find(RANKED_SPELL).orElseThrow().level()).isEqualTo(level);
+        }
+        assertThat(connection.received()).containsOnlyOnce(new CharacterNotification.SpellLearned(RANKED_SPELL))
+                .contains(new ChatNotification.Information("Ce parchemin fait passer ton sort au niveau 3."));
+
+        assertThat(use(scroll)).isEqualTo(new InventoryResult.Refused(InventoryResult.Reason.USELESS));
+        assertThat(quantityOf(RANKED_SCROLL)).isEqualTo(1);
     }
 
     @Test

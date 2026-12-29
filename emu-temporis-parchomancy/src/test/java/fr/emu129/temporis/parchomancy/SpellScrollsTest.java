@@ -1,0 +1,184 @@
+package fr.emu129.temporis.parchomancy;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.SplittableRandom;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.character.Breed;
+import fr.emu129.domain.character.CharacterId;
+import fr.emu129.domain.character.CharacterName;
+import fr.emu129.domain.character.Colors;
+import fr.emu129.domain.character.Gender;
+import fr.emu129.domain.character.Kamas;
+import fr.emu129.domain.character.Level;
+import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.fight.Combatant;
+import fr.emu129.domain.fight.EffectKind;
+import fr.emu129.domain.fight.Element;
+import fr.emu129.domain.fight.Fight;
+import fr.emu129.domain.fight.FightGrid;
+import fr.emu129.domain.fight.FightPlaces;
+import fr.emu129.domain.fight.FightTeam;
+import fr.emu129.domain.fight.Fighter;
+import fr.emu129.domain.fight.FighterStats;
+import fr.emu129.domain.fight.SpellCasting;
+import fr.emu129.domain.item.Accessories;
+import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.Resistances;
+import fr.emu129.domain.spell.Spell;
+import fr.emu129.domain.spell.SpellLevel;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCoordinates;
+import fr.emu129.domain.world.MapLayout;
+import fr.emu129.domain.world.MapPosition;
+import fr.emu129.domain.world.Orientation;
+
+/** Les sorts des parchemins : leurs rangs, leurs textes, et ce qu'ils font dans un vrai combat. */
+class SpellScrollsTest {
+
+    private static final int WIDTH = 15;
+    private static final FightGrid GRID = new FightGrid(MapLayout.of(
+            new GameMap(1, "v", "", WIDTH, 17, MapCoordinates.UNKNOWN, "HhGaeaaaaa".repeat(479))));
+    private static final MonsterTemplate LARVA = new MonsterTemplate(31, "Larve", 1563, "-1,-1,-1", List.of(2));
+    private static final int PLAYER_CELL = 200;
+    private static final long PLAYER = 7;
+    private static final long MONSTER = -1;
+    private static final int LIFE = 1000;
+
+    private static final int WRATH = 20226;
+    private static final int TSUNAMI = 20227;
+    private static final int CONTAGION = 20228;
+    private static final int FEAST = 20230;
+    private static final int TUMULT = 20232;
+    private static final int JUMBLE = 20233;
+
+    private final List<Spell> spells = SpellScrolls.read().spells();
+
+    private SpellLevel highest(int spellId) {
+        return spells.stream().filter(spell -> spell.id() == spellId).findFirst().orElseThrow().levels().getLast();
+    }
+
+    /** Un combat au tour du personnage, qui a tous ces sorts au plus haut ; le monstre est à cette distance, en ligne. */
+    private Fight fight(int distance) {
+        int monsterCell = PLAYER_CELL + distance * WIDTH;
+        Map<Integer, SpellLevel> known = spells.stream()
+                .collect(Collectors.toMap(Spell::id, spell -> spell.levels().getLast()));
+        PlayerCharacter character = new PlayerCharacter(new CharacterId(PLAYER), new AccountId(1),
+                new CharacterName("Saison"), Breed.ENIRIPSA, Gender.MALE, new Level(100), new Progress(0, 0, 0),
+                Colors.DEFAULT, Kamas.ZERO, new MapPosition(1, PLAYER_CELL));
+        Fighter player = new Fighter(PLAYER, FightTeam.CHALLENGERS, new Combatant.Player(character, Accessories.NONE),
+                100, PLAYER_CELL, LIFE, LIFE, 20, 3, 100, Resistances.NONE, FighterStats.NONE, known, false, false);
+        Fighter monster = new Fighter(MONSTER, FightTeam.DEFENDERS, new Combatant.Monster(LARVA, 1), 2, monsterCell,
+                LIFE, LIFE, 4, 3, 0, Resistances.NONE, FighterStats.NONE, Map.of(), true, false);
+        Fight fight = new Fight(1, 1, new MonsterGroup(-1, monsterCell, Orientation.SOUTH_EAST,
+                List.of(new MonsterGroup.Member(LARVA, 2))), new FightPlaces(List.of(PLAYER_CELL),
+                List.of(monsterCell)), List.of(player, monster));
+        fight.start();
+        fight.beginNextTurn();
+        return fight;
+    }
+
+    /** Lance le sort, dans un combat neuf, jusqu'à ce qu'il parte sans échec ni coup critique. */
+    private SpellCasting.Outcome.Cast cast(int spellId, int seed) {
+        SpellLevel.CastRange range = highest(spellId).range();
+        int distance = range.max() == 0 ? 1 : Math.max(1, range.min());
+        int target = range.max() == 0 ? PLAYER_CELL : PLAYER_CELL + distance * WIDTH;
+        int monster = range.freeCell() ? distance + 1 : distance;
+        for (int attempt = seed; ; attempt++) {
+            SpellCasting.Outcome outcome = SpellCasting.cast(fight(monster), GRID, PLAYER, spellId, target,
+                    new SplittableRandom(attempt));
+            assertThat(outcome).as("spell " + spellId).isInstanceOf(SpellCasting.Outcome.Cast.class);
+            SpellCasting.Outcome.Cast cast = (SpellCasting.Outcome.Cast) outcome;
+            if (cast.kind() == SpellCasting.Kind.NORMAL) {
+                return cast;
+            }
+        }
+    }
+
+    private Optional<SpellCasting.Event.LifeChanged> hit(int spellId, int seed) {
+        return cast(spellId, seed).events().stream().filter(SpellCasting.Event.LifeChanged.class::isInstance)
+                .map(SpellCasting.Event.LifeChanged.class::cast).filter(event -> event.fighterId() == MONSTER)
+                .findFirst();
+    }
+
+    @Test
+    void aSpellHasThreeRanksAndALegendaryOneASingleRank() {
+        assertThat(spells).hasSize(34).allSatisfy(spell -> {
+            assertThat(spell.levels()).hasSize(spell.id() >= WRATH && spell.id() <= FEAST ? 1 : 3);
+            assertThat(spell.passive()).isFalse();
+        });
+        assertThat(highest(20200).requiredLevel()).isEqualTo(3);
+    }
+
+    @Test
+    void theFightKnowsEveryEffect() {
+        assertThat(spells).flatExtracting(Spell::levels).allSatisfy(level -> assertThat(level.effects())
+                .isNotEmpty().allSatisfy(effect -> assertThat(EffectKind.of(effect.effectId()))
+                        .as(level.spellId() + " " + effect.effectId()).isPresent()));
+    }
+
+    @Test
+    void everySpellDoesSomethingWhateverTheClass() {
+        assertThat(spells).allSatisfy(spell -> {
+            if (spell.id() != 20220) {
+                assertThat(cast(spell.id(), 1).events()).as(spell.name()).isNotEmpty();
+            }
+        });
+    }
+
+    @Test
+    void theGlyphHoldsItsOwnSpell() {
+        assertThat(highest(20220).effects()).singleElement().satisfies(effect -> {
+            assertThat(ClassSpells.read().triggered()).extracting(Spell::id).contains(effect.param1());
+            assertThat(effect.param2()).isEqualTo(3);
+        });
+    }
+
+    @Test
+    void legendaryDamageFollowsTheOfficialValues() {
+        for (int seed = 1; seed < 30; seed++) {
+            assertThat(hit(TSUNAMI, seed).orElseThrow()).satisfies(event -> {
+                assertThat(event.delta()).isBetween(-50, -32);
+                assertThat(event.element()).contains(Element.WATER);
+            });
+        }
+        assertThat(cast(CONTAGION, 1).events()).as("a poison waits for the turn of its target")
+                .noneMatch(SpellCasting.Event.LifeChanged.class::isInstance)
+                .anyMatch(SpellCasting.Event.BuffAdded.class::isInstance);
+        assertThat(cast(FEAST, 1).events()).filteredOn(SpellCasting.Event.BuffAdded.class::isInstance).hasSize(4);
+    }
+
+    @Test
+    void theTumultHitsOnceInARandomElement() {
+        assertThat(IntStream.range(1, 60).mapToObj(seed -> hit(TUMULT, seed).orElseThrow().element().orElseThrow())
+                .collect(Collectors.toSet()))
+                .containsExactlyInAnyOrder(Element.WATER, Element.EARTH, Element.AIR, Element.FIRE);
+    }
+
+    @Test
+    void theJumbleSwapsTwoNeighbours() {
+        assertThat(cast(JUMBLE, 1).events()).containsExactlyInAnyOrder(
+                new SpellCasting.Event.Teleported(PLAYER, PLAYER_CELL + WIDTH),
+                new SpellCasting.Event.Teleported(MONSTER, PLAYER_CELL));
+    }
+
+    @Test
+    void theTextsTellHowToReadEachScroll() {
+        assertThat(SpellScrolls.read().texts("spells")).contains("S[20200] = ", "n: \"Tsunami\"");
+        assertThat(SpellScrolls.read().texts("items").lines()).hasSize(34)
+                .anyMatch(line -> line.startsWith("I.u[20600] = {n: \"Parchemin de sort : Lancer de pièce\"")
+                        && line.contains("jusqu'au rang 3") && line.contains("l: 3,"))
+                .anyMatch(line -> line.startsWith("I.u[20627] = ") && line.contains("Un seul suffit"));
+        assertThat(SpellScrolls.read().texts("maps")).isEmpty();
+    }
+}

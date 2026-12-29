@@ -75,6 +75,7 @@ class ExtensionEffectsTest {
     private static final int DAMAGE_PER_WOUND = 3026;
     private static final int STEAL_CHARACTERISTICS = 3027;
     private static final int FIXED_DAMAGE = 3028;
+    private static final int SHUFFLE = 3029;
     private static final int STATIC_SUMMON = 185;
     private static final int TELEPORT = 4;
     private static final int FIXED_HEAL = 143;
@@ -459,6 +460,30 @@ class ExtensionEffectsTest {
         cast(rooted, 1, PLAYER_CELL + WIDTH);
         assertThat(fighter(rooted, PLAYER).cellId()).isEqualTo(PLAYER_CELL);
         assertThat(fighter(rooted, MONSTER).cellId()).isEqualTo(MONSTER_CELL);
+    }
+
+    @Test
+    void aShuffleGivesToEachThePlaceOfAnother() {
+        spell(1, new SpellEffect(SHUFFLE, 1, 0, 0, 0, 0, "", new AreaOfEffect('C', 20)));
+        Fight everyone = started(FighterStats.NONE, Resistances.NONE);
+        cast(everyone, 1, PLAYER_CELL);
+        assertThat(List.of(fighter(everyone, PLAYER).cellId(), fighter(everyone, MONSTER).cellId(),
+                fighter(everyone, OTHER).cellId()))
+                .containsExactlyInAnyOrder(PLAYER_CELL, MONSTER_CELL, OTHER_CELL)
+                .satisfies(cells -> assertThat(cells.get(0)).isNotEqualTo(PLAYER_CELL))
+                .satisfies(cells -> assertThat(cells.get(1)).isNotEqualTo(MONSTER_CELL))
+                .satisfies(cells -> assertThat(cells.get(2)).isNotEqualTo(OTHER_CELL));
+
+        Fight rooted = started(FighterStats.NONE, Resistances.NONE);
+        rooted.addBuff(MONSTER, new Buff(PLAYER, 0, effect(950, 0, -1), Buff.FOREVER, new Buff.Effect.State(6)));
+        cast(rooted, 1, PLAYER_CELL);
+        assertThat(fighter(rooted, MONSTER).cellId()).isEqualTo(MONSTER_CELL);
+        assertThat(fighter(rooted, PLAYER).cellId()).isEqualTo(OTHER_CELL);
+        assertThat(fighter(rooted, OTHER).cellId()).isEqualTo(PLAYER_CELL);
+
+        spell(2, effect(SHUFFLE, 1, 0));
+        Fight alone = started(FighterStats.NONE, Resistances.NONE);
+        assertThat(((SpellCasting.Outcome.Cast) cast(alone, 2, PLAYER_CELL)).events()).isEmpty();
     }
 
     @Test

@@ -41,6 +41,7 @@ import fr.emu129.application.service.world.Disguises;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.Energy;
 import fr.emu129.domain.character.PlayerCharacter;
+import fr.emu129.domain.character.SpellSlot;
 import fr.emu129.domain.character.Spellbook;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.ItemUse;
@@ -277,8 +278,7 @@ public final class Consumables {
             case UseAction.ReturnHome home -> homes.of(character.accountId())
                     .map(inside -> teleportVerdict(player, inside.mapId())).orElse(Verdict.USELESS);
             case UseAction.LearnSpell learn ->
-                    spellbooks.load(character.id()).find(learn.spellId()).isPresent() ? Verdict.USELESS
-                            : Verdict.USEFUL;
+                    usefulIf(levelOf(spellbooks.load(character.id()), learn.spellId()) < learn.maxLevel());
             case UseAction.ForgetSpellLevel forget ->
                     spellbooks.load(character.id()).forgetLevel(forget.spellId()).isPresent() ? Verdict.USEFUL
                             : Verdict.USELESS;
@@ -406,12 +406,7 @@ public final class Consumables {
                     bringTo(id, new MapPosition(destination.mapId(), destination.cellId()));
             case UseAction.ReturnHome home -> homes.of(player.character().accountId())
                     .ifPresent(inside -> bringTo(id, inside));
-            case UseAction.LearnSpell learn -> {
-                Spellbook taught = spellbooks.load(id).teach(learn.spellId(), 1);
-                spellbooks.save(id, taught);
-                notify(id, new CharacterNotification.SpellsChanged(spellbooks.shown(id, taught)));
-                notify(id, new CharacterNotification.SpellLearned(learn.spellId()));
-            }
+            case UseAction.LearnSpell learn -> learnSpell(id, learn.spellId());
             case UseAction.LearnEmote learn -> emotes.ifPresent(known -> known.learn(id, learn.emoteId()));
             case UseAction.ForgetSpellLevel forget -> forgetSpellLevel(id, forget.spellId());
             case UseAction.ForgetJob forget -> jobs.forget(id, forget.jobId());
@@ -460,6 +455,21 @@ public final class Consumables {
     }
 
     /** Passer du niveau n - 1 au niveau n avait coûté n - 1 points de sorts : ils sont rendus. */
+    /** @return 0 si ce sort est inconnu */
+    private static int levelOf(Spellbook spellbook, int spellId) {
+        return spellbook.find(spellId).map(SpellSlot::level).orElse(0);
+    }
+
+    private void learnSpell(CharacterId id, int spellId) {
+        Spellbook before = spellbooks.load(id);
+        int level = levelOf(before, spellId) + 1;
+        Spellbook after = before.teach(spellId, level);
+        spellbooks.save(id, after);
+        notify(id, new CharacterNotification.SpellsChanged(spellbooks.shown(id, after)));
+        notify(id, level == 1 ? new CharacterNotification.SpellLearned(spellId)
+                : new ChatNotification.Information("Ce parchemin fait passer ton sort au niveau " + level + "."));
+    }
+
     private void forgetSpellLevel(CharacterId id, int spellId) {
         Spellbook before = spellbooks.load(id);
         before.forgetLevel(spellId).ifPresent(after -> progressions.find(id).ifPresent(character -> {

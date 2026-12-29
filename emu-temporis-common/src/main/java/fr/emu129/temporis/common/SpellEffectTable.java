@@ -104,7 +104,7 @@ public final class SpellEffectTable {
 
     private static SpellEffect effect(Map<String, String> row, int rank, String min, String max) {
         return rolled(Integer.parseInt(row.get("effect")), atRank(row.get(min), rank), atRank(row.get(max), rank),
-                atRank(row.get("param3"), rank), Integer.parseInt(row.get("duration")),
+                atRank(row.get("param3"), rank), atRank(row.get("duration"), rank),
                 atRank(row.get("chance"), rank), area(ofRank(row.get("area"), rank)), targets(row));
     }
 
@@ -132,7 +132,8 @@ public final class SpellEffectTable {
         return values.isEmpty() ? 0 : Integer.parseInt(ofRank(values, rank));
     }
 
-    private static String ofRank(String values, int rank) {
+    /** Ce que dit cette case pour ce rang : « line » pour tous, ou « line/line/any ». */
+    public static String ofRank(String values, int rank) {
         String[] byRank = values.split(RANKS);
         return byRank.length == 1 ? byRank[0] : byRank[rank - 1];
     }

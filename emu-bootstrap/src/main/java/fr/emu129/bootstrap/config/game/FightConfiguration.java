@@ -20,6 +20,7 @@ import fr.emu129.application.service.fight.Defeats;
 import fr.emu129.application.service.fight.FightService;
 import fr.emu129.application.service.fight.FightSpectators;
 import fr.emu129.application.service.fight.SoulArena;
+import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.game.MoveService;
 import fr.emu129.application.service.inventory.Incarnations;
@@ -53,9 +54,9 @@ class FightConfiguration {
                               Incarnations incarnations, Lives lives, Progressions progressions, Gifts gifts,
                               Defeats defeats, Allegiances allegiances, FightScheduler scheduler,
                               Dungeons dungeons, MountService mounts, SoulArena souls, MoveService moves,
-                              PartyService parties, Clock clock) {
+                              PartyService parties, Clock clock, ExtensionSpells extensionSpells) {
         FightService service = new FightService(presence, maps, populations, combat, monsters, inventories,
-                incarnations.fightingSpellbooks(), lives,
+                incarnations.fightingSpellbooks(extensionSpells::fighting), lives,
                 progressions, gifts, defeats, allegiances, scheduler, Optional.of(dungeons), clock,
                 randoms.forUser(FightService.class), mounts::shareFightExperience, rules.fights());
         service.captureMountsWith(mounts::capture);

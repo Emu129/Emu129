@@ -6,6 +6,7 @@ import java.util.function.Function;
 
 import fr.emu129.application.port.in.character.ProgressCharacterUseCase;
 import fr.emu129.application.port.in.character.SpellBoostResult;
+import fr.emu129.application.port.out.CharacterNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.domain.character.CharacterId;
@@ -83,7 +84,7 @@ public final class ProgressCharacterService implements ProgressCharacterUseCase 
     public void moveSpell(CharacterId characterId, int spellId, int position) {
         if (presence.find(characterId).isPresent()) {
             spellbooks.load(characterId).moveTo(spellId, position)
-                    .ifPresent(moved -> spellbooks.save(characterId, moved));
+                    .ifPresent(moved -> saveBar(characterId, moved));
         }
     }
 
@@ -92,7 +93,16 @@ public final class ProgressCharacterService implements ProgressCharacterUseCase 
         Optional<Spellbook> cleared = presence.find(characterId)
                 .filter(player -> !spellbooks.isIncarnated(characterId))
                 .flatMap(player -> spellbooks.load(characterId).clearPosition(position));
-        cleared.ifPresent(spellbook -> spellbooks.save(characterId, spellbook));
+        cleared.ifPresent(spellbook -> saveBar(characterId, spellbook));
         return cleared.isPresent();
+    }
+
+    /** Le client a déjà changé sa barre : il ne reçoit la sienne que si elle a dû être corrigée. */
+    private void saveBar(CharacterId characterId, Spellbook changed) {
+        Spellbook kept = spellbooks.save(characterId, changed);
+        if (!kept.equals(changed)) {
+            presence.find(characterId).ifPresent(player -> player.connection()
+                    .notify(new CharacterNotification.SpellsChanged(spellbooks.shown(characterId, kept))));
+        }
     }
 }

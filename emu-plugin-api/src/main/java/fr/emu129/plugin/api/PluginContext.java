@@ -20,6 +20,9 @@ public interface PluginContext {
     /** Objets, PNJ, quêtes et sorties de carte ajoutés à ceux du jeu. */
     PluginWorld world();
 
+    /** Ce que le plugin retient de chaque personnage. */
+    PluginStorage storage();
+
     /**
      * Ajoute une commande à la console des maîtres du jeu.
      *

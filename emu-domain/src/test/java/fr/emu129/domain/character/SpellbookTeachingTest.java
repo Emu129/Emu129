@@ -3,6 +3,8 @@ package fr.emu129.domain.character;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
@@ -67,5 +69,31 @@ class SpellbookTeachingTest {
         assertThat(book).isEqualTo(same).hasSameHashCodeAs(same);
         assertThat(book.hashCode()).isNotZero();
         assertThat(book).isNotEqualTo(book.teach(161, 4)).isNotEqualTo("161");
+    }
+
+    @Test
+    void aBarHoldsOnlyTheGivenSpells() {
+        Spellbook book = new Spellbook(List.of(new SpellSlot(1, 2, 1), new SpellSlot(2, 1, 2), new SpellSlot(3, 1, 0)));
+
+        assertThat(book.withBar(Map.of(5, 3, 7, 1, 8, 99, 40, 2))).isEqualTo(new Spellbook(List.of(
+                new SpellSlot(1, 2, 7), new SpellSlot(2, 1, 0), new SpellSlot(3, 1, 5))));
+        assertThat(book.withBar(Map.of(4, 1, 6, 1)).find(1)).as("a spell has one cell")
+                .contains(new SpellSlot(1, 2, 4));
+        assertThat(book.withBar(Map.of(Spellbook.BAR_SIZE, 2, 0, 1)).byPosition().getFirst())
+                .isEqualTo(new SpellSlot(2, 1, Spellbook.BAR_SIZE));
+    }
+
+    @Test
+    void aSmallerBarKeepsItsPinnedSpells() {
+        Spellbook book = new Spellbook(List.of(new SpellSlot(1, 1, 0), new SpellSlot(2, 1, 1), new SpellSlot(3, 1, 3),
+                new SpellSlot(4, 1, 4)));
+
+        assertThat(book.keptInBar(3, Set.of())).isEqualTo(new Spellbook(List.of(new SpellSlot(1, 1, 0),
+                new SpellSlot(2, 1, 1), new SpellSlot(3, 1, 3), new SpellSlot(4, 1, 0))));
+        assertThat(book.keptInBar(3, Set.of(1))).as("the first free cell").isEqualTo(new Spellbook(List.of(
+                new SpellSlot(1, 1, 2), new SpellSlot(2, 1, 1), new SpellSlot(3, 1, 3), new SpellSlot(4, 1, 0))));
+        assertThat(book.keptInBar(3, Set.of(1, 3, 4))).as("then the last cell that can be freed").isEqualTo(
+                new Spellbook(List.of(new SpellSlot(1, 1, 2), new SpellSlot(2, 1, 0), new SpellSlot(3, 1, 3),
+                        new SpellSlot(4, 1, 1))));
     }
 }

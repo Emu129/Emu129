@@ -16,9 +16,15 @@ public final class Spellbooks {
 
     private final SpellbookRepository spellbooks;
     private final BreedRepository breeds;
+    private final SpellBarRule bar;
     private volatile Function<CharacterId, Optional<Spellbook>> incarnations = owner -> Optional.empty();
 
     public Spellbooks(SpellbookRepository spellbooks, BreedRepository breeds) {
+        this(spellbooks, breeds, SpellBarRule.NONE);
+    }
+
+    public Spellbooks(SpellbookRepository spellbooks, BreedRepository breeds, SpellBarRule bar) {
+        this.bar = Objects.requireNonNull(bar, "bar");
         this.spellbooks = Objects.requireNonNull(spellbooks, "spellbooks");
         this.breeds = Objects.requireNonNull(breeds, "breeds");
     }
@@ -40,7 +46,8 @@ public final class Spellbooks {
     /** Sorts du personnage ; ceux que sa classe lui donne à son niveau et qu'il n'a pas encore sont appris. */
     public Spellbook of(PlayerCharacter character) {
         Spellbook known = spellbooks.load(character.id());
-        Spellbook current = known.learnAvailable(progressionOf(character), character.level()).spellbook();
+        Spellbook current = bar.arrange(
+                known.learnAvailable(progressionOf(character), character.level()).spellbook());
         if (!current.equals(known)) {
             spellbooks.save(character.id(), current);
         }
@@ -55,7 +62,10 @@ public final class Spellbooks {
         return spellbooks.load(owner);
     }
 
-    public void save(CharacterId owner, Spellbook spellbook) {
-        spellbooks.save(owner, spellbook);
+    /** @return les sorts enregistrés : la barre a pu être corrigée */
+    public Spellbook save(CharacterId owner, Spellbook spellbook) {
+        Spellbook kept = bar.arrange(spellbook);
+        spellbooks.save(owner, kept);
+        return kept;
     }
 }

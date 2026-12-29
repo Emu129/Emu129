@@ -41,11 +41,13 @@ import fr.emu129.application.service.character.ProgressCharacterService;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.SavePoints;
 import fr.emu129.application.service.character.SelectCharacterService;
+import fr.emu129.application.service.character.SpellBars;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.SuggestCharacterNameService;
 import fr.emu129.application.service.character.Titles;
 import fr.emu129.application.service.event.MonsterCurses;
 import fr.emu129.application.service.game.EnterGameService;
+import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.application.service.game.LeaveGameService;
 import fr.emu129.application.service.game.TeleportService;
 import fr.emu129.application.service.guild.GuildDirectory;
@@ -119,8 +121,13 @@ class CharacterConfiguration {
     }
 
     @Bean
-    Spellbooks spellbooks(SpellbookRepository spellbooks, BreedRepository breeds) {
-        return new Spellbooks(spellbooks, breeds);
+    Spellbooks spellbooks(SpellbookRepository spellbooks, BreedRepository breeds, ExtensionSpells extensions) {
+        return new Spellbooks(spellbooks, breeds, extensions);
+    }
+
+    @Bean
+    SpellBars spellBars(PresenceRegistry presence, Spellbooks spellbooks) {
+        return new SpellBars(presence, spellbooks);
     }
 
     @Bean

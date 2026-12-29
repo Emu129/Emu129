@@ -66,6 +66,7 @@ import fr.emu129.infrastructure.persistence.JdbcMapRepository;
 import fr.emu129.infrastructure.persistence.JdbcMarriageRepository;
 import fr.emu129.infrastructure.persistence.JdbcMazeRepository;
 import fr.emu129.infrastructure.persistence.JdbcMerchantRepository;
+import fr.emu129.infrastructure.persistence.JdbcModuleDataRepository;
 import fr.emu129.infrastructure.persistence.JdbcMonsterRepository;
 import fr.emu129.infrastructure.persistence.JdbcMountBagRepository;
 import fr.emu129.infrastructure.persistence.JdbcMountCatalog;
@@ -110,6 +111,11 @@ class GameInfrastructureConfiguration {
     @Bean
     JdbcSpellbookRepository spellbookRepository(JdbcClient jdbc) {
         return new JdbcSpellbookRepository(jdbc);
+    }
+
+    @Bean
+    JdbcModuleDataRepository moduleDataRepository(JdbcClient jdbc) {
+        return new JdbcModuleDataRepository(jdbc);
     }
 
     @Bean

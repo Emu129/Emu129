@@ -151,8 +151,8 @@ public final class CharacterCommands implements ConsoleCommands {
         }
         PlayerCharacter character = target.get();
         boolean known = spellbooks.load(character.id()).find(spell.get().id()).isPresent();
-        Spellbook taught = spellbooks.load(character.id()).teach(spell.get().id(), grade);
-        spellbooks.save(character.id(), taught);
+        Spellbook taught = spellbooks.save(character.id(),
+                spellbooks.load(character.id()).teach(spell.get().id(), grade));
         presence.find(character.id()).ifPresent(player -> {
             player.connection().notify(new CharacterNotification.SpellsChanged(
                     spellbooks.shown(character.id(), taught)));

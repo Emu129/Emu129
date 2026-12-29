@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.CharacterNotification;
@@ -87,10 +88,15 @@ public final class Incarnations {
 
     /** Les sorts avec lesquels chacun combat : ceux de son incarnation, ou les siens. */
     public SpellbookRepository fightingSpellbooks() {
+        return fightingSpellbooks(UnaryOperator.identity());
+    }
+
+    /** @param fighting ceux de ses propres sorts qui servent en combat */
+    public SpellbookRepository fightingSpellbooks(UnaryOperator<Spellbook> fighting) {
         return new SpellbookRepository() {
             @Override
             public Spellbook load(CharacterId owner) {
-                return spellbookOf(owner).orElseGet(() -> spellbooks.load(owner));
+                return spellbookOf(owner).orElseGet(() -> fighting.apply(spellbooks.load(owner)));
             }
 
             @Override

@@ -570,7 +570,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 | `/wa <personnage> <message>` (envoyé par le client sous la forme `!mp`) | maîtres du jeu | écrire en rouge à un joueur en jeu, même absent ou invisible ; il voit « [Modération] Nom : message » |
 | `!shop` | tous | aller au Duty Free (table `chat_commands`) |
 
-- Canal privé des admins : `/q <message>`, en rose, lu par les seuls maîtres du jeu connectés.
+- Canal privé des admins : `/q <message>`, en rose, lu par les seuls maîtres du jeu connectés. La case rose du tchat l'affiche ou le masque.
 - Console des maîtres du jeu (touche ², ou `!admin` dans le tchat) :
 
 | Commande | Effet |

@@ -187,12 +187,19 @@ class ChallengeTowerTest {
     @Test
     void everyRoomHasItsMapAndItsStairsAreWithinReach() {
         assertThat(world.maps.keySet()).hasSize(LAST_FLOOR + 4).contains(3573, 20500, 20501, 20542, 20550, 20551);
-        world.exits.forEach(exit -> List.of(exit.location(), exit.destination()).forEach(this::assertReachable));
+        world.exits.stream().flatMap(exit -> Stream.of(exit.location(), exit.destination()))
+                .filter(place -> world.maps.containsKey(place.mapId()) || !isAZaap(place)).forEach(this::assertReachable);
         world.spawns.stream().map(NpcSpawn::position).forEach(place -> {
             if (place.mapId() >= 20500) {
                 assertThat(world.maps).containsKey(place.mapId());
             }
         });
+    }
+
+    /** Où mènent les portails : les zaaps d'Incarnam, d'Astrub, de Bonta et de Brâkmar, que la saison n'ajoute pas. */
+    private static boolean isAZaap(MapPosition place) {
+        return Set.of(new MapPosition(10297, 199), new MapPosition(7411, 311), new MapPosition(4263, 170),
+                new MapPosition(5295, 561)).contains(place);
     }
 
     /** Une cellule où l'on marche : le troisième caractère de sa description dit comment. */

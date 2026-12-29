@@ -25,6 +25,8 @@ record TowerRoom(int mapId) {
     private static final List<Integer> FIRST_STEPS = List.of(336, 350);
     private static final int TOP_OF_THE_PIT = 352;
     private static final int KIRDOR = 225;
+    /** À l'étage des artisans, un coffre occupe sa place. */
+    private static final MapPosition KIRDOR_OF_THE_CRAFTSMEN = new MapPosition(20503, 239);
 
     static TowerRoom ofFloor(int floor) {
         return new TowerRoom(HALL.mapId + floor);
@@ -49,6 +51,6 @@ record TowerRoom(int mapId) {
 
     /** Où Kirdor surveille les visiteurs. */
     MapPosition kirdor() {
-        return new MapPosition(mapId, KIRDOR);
+        return mapId == KIRDOR_OF_THE_CRAFTSMEN.mapId() ? KIRDOR_OF_THE_CRAFTSMEN : new MapPosition(mapId, KIRDOR);
     }
 }

@@ -1,6 +1,12 @@
 # Passages de la tour, dans l'ordre du devblog : l'extérieur, le hall, la salle de Mord au-dessus, puis celle des portails. Les
 # escaliers des étages inférieurs sont dans TowerRoom.
+# Les quatre portails, au zaap d'Incarnam (vert), d'Astrub (jaune), de Bonta (bleu) et de Brâkmar (rouge) : destinations déduites
+# de leurs statues et de leurs couleurs.
 map;cell;to_map;to_cell
 3573;299;20500;389
 20500;404;3573;314
 20500;418;3573;314
+20551;220;10297;199
+20551;136;7411;311
+20551;139;4263;170
+20551;229;5295;561

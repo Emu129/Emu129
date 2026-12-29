@@ -2,6 +2,7 @@ package fr.emu129.bootstrap.config.game;
 
 import java.time.MonthDay;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,7 +17,6 @@ import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.LevelGains;
-import fr.emu129.domain.character.StartingConditions;
 import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.ZaapFares;
@@ -31,13 +31,12 @@ class ServerRulesConfiguration {
         EmuProperties.Fights fights = properties.fights();
         EmuProperties.Jobs jobs = properties.jobs();
         return new ServerRules(
-                new CharacterRules(new StartingConditions(
-                        new MapPosition(characters.startMapId(), characters.startCellId()),
+                new CharacterRules(samePlace(characters.startMapId(), characters.startCellId()),
                         new Level(characters.startLevel()),
-                        new Kamas(characters.startKamas())),
+                        new Kamas(characters.startKamas()),
                         characters.maxPerAccount(),
                         new LevelGains(LevelGains.CLASSIC.characteristicPoints(), characters.spellPointsPerLevel())),
-                new MapPosition(characters.incarnamMapId(), characters.incarnamCellId()),
+                samePlace(characters.incarnamMapId(), characters.incarnamCellId()),
                 new FightRates(fights.experienceRate(), fights.kamasRate(), fights.dropRate()),
                 properties.drops().allItems(),
                 new ServerRules.JobRates(jobs.experienceRate(), jobs.forgemagicRate(), jobs.crushingRate(),
@@ -47,6 +46,11 @@ class ServerRulesConfiguration {
                 new ZaapFares(properties.zaaps().kamasPerMap()),
                 properties.zaaps().knownFromStart(),
                 schedules(properties.events()));
+    }
+
+    /** Le même endroit pour toutes les classes ; vide sans carte : chacune va à sa statue. */
+    private static Optional<MapPosition> samePlace(int mapId, int cellId) {
+        return mapId == 0 ? Optional.empty() : Optional.of(new MapPosition(mapId, cellId));
     }
 
     private static Map<WorldEvent, EventSchedule> schedules(EmuProperties.Events events) {

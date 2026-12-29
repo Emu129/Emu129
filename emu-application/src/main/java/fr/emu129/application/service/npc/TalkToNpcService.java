@@ -25,6 +25,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PartyNotification;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.character.Allegiances;
+import fr.emu129.application.service.character.ClassPlaces;
 import fr.emu129.application.service.event.GiftMissions;
 import fr.emu129.application.service.game.MapPopulations;
 import fr.emu129.application.service.item.Gifts;
@@ -34,6 +35,7 @@ import fr.emu129.application.service.quest.Quests;
 import fr.emu129.application.service.social.KnownEmotes;
 import fr.emu129.application.service.social.MarriageService;
 import fr.emu129.domain.alignment.Allegiance;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.npc.AnswerAction;
@@ -92,6 +94,7 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     private volatile Optional<KnownEmotes> emotes = Optional.empty();
     private volatile Optional<SpellForgetting> forgetting = Optional.empty();
     private volatile Optional<MarriageService> marriages = Optional.empty();
+    private volatile Optional<ClassPlaces> classPlaces = Optional.empty();
     private volatile Optional<Minigames> minigames = Optional.empty();
     private volatile Optional<Prisons> prisons = Optional.empty();
     private volatile Optional<GiftMissions> giftMissions = Optional.empty();
@@ -198,6 +201,11 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
     /** @param roll tire un nombre de 0 au nombre donné, exclu ; 0 fait gagner */
     public void gambleWith(IntUnaryOperator roll) {
         this.dice = Objects.requireNonNull(roll, "roll");
+    }
+
+    /** @param places où sont les statues de chaque classe, où des PNJ envoient */
+    public void leadToClassStatuesWith(ClassPlaces places) {
+        this.classPlaces = Optional.of(places);
     }
 
     /** @param known les attitudes, que des PNJ apprennent */
@@ -334,6 +342,12 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
                     conversations.remove(characterId);
                     return teleport(characterId, destination.destination());
                 }
+                case AnswerAction.GoToClassStatue statue -> {
+                    conversations.remove(characterId);
+                    return classPlaces.map(places -> teleport(characterId,
+                                    statueOf(player.get().character().breed(), statue.place(), places)))
+                            .orElseGet(DialogStep.Ended::new);
+                }
                 case AnswerAction.LeavePrison release -> {
                     conversations.remove(characterId);
                     return leavePrison(characterId, release.bail());
@@ -420,6 +434,13 @@ public final class TalkToNpcService implements TalkToNpcUseCase {
         return prisons.filter(known -> known.tryRelease(characterId, bail))
                 .map(known -> teleport(characterId, known.releasePositionOf(characterId)))
                 .orElseGet(DialogStep.Ended::new);
+    }
+
+    private static MapPosition statueOf(Breed breed, AnswerAction.GoToClassStatue.Place place, ClassPlaces places) {
+        return switch (place) {
+            case INCARNAM -> places.incarnam(breed);
+            case ASTRUB -> places.astrub(breed);
+        };
     }
 
     private DialogStep teleport(CharacterId characterId, MapPosition destination) {

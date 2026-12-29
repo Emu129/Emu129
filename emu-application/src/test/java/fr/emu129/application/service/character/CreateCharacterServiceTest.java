@@ -3,6 +3,7 @@ package fr.emu129.application.service.character;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -32,12 +33,14 @@ class CreateCharacterServiceTest {
     private static final StartingConditions START =
             new StartingConditions(new MapPosition(100, 200), new Level(1), Kamas.ZERO);
 
+    private static final MapPosition CRA_START = new MapPosition(10292, 284);
+
     private final InMemoryCharacterRepository characters = new InMemoryCharacterRepository();
     private final RecordingEventPublisher events = new RecordingEventPublisher();
     private final InMemoryCharacterCountStore counts = new InMemoryCharacterCountStore();
     private final CreateCharacterService service =
-            new CreateCharacterService(characters, events, new CharacterRules(START, 2, LevelGains.CLASSIC),
-                    new FixedExperience(),
+            new CreateCharacterService(characters, events, new CharacterRules(Optional.empty(), START.level(), START.kamas(), 2,
+                    LevelGains.CLASSIC), breed -> breed == Breed.CRA ? CRA_START : START.position(), new FixedExperience(),
                     new CharacterCounts(4007, characters, counts));
 
     private CreateCharacterResult create(AccountId account, String name, int breedId) {
@@ -57,6 +60,12 @@ class CreateCharacterServiceTest {
         assertThat(created.colors().secondary().isDefault()).isTrue();
         assertThat(created.progress()).isEqualTo(new Progress(0, 0, 0));
         assertThat(events.published()).last().isEqualTo(new CharacterCreated(created));
+    }
+
+    @Test
+    void eachClassStartsAtItsOwnPlace() {
+        assertThat(create(ACCOUNT, "Archer", Breed.CRA.id())).isInstanceOfSatisfying(CreateCharacterResult.Created.class,
+                created -> assertThat(created.character().position()).isEqualTo(CRA_START));
     }
 
     @Test

@@ -17,6 +17,7 @@ import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.port.out.PlayerConnection;
 import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.item.Inventories;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
 import fr.emu129.domain.character.PlayerEnteredGame;
@@ -37,7 +38,7 @@ public final class EnterGameService implements EnterGameUseCase {
     private final PresenceRegistry presence;
     private final DomainEventPublisher events;
     private final CharacterRepository characters;
-    private final MapPosition fallback;
+    private final Function<Breed, MapPosition> fallbacks;
     private final Function<CharacterId, Optional<Title>> titleOf;
     private final Function<CharacterId, Optional<GuildIdentity>> guildOf;
     private volatile Function<CharacterId, Appearance> looks = characterId -> Appearance.NORMAL;
@@ -54,19 +55,22 @@ public final class EnterGameService implements EnterGameUseCase {
 
     /** Sans introduction pour les nouveaux personnages. */
     public EnterGameService(MapRepository maps, Inventories inventories, PresenceRegistry presence,
-                            DomainEventPublisher events, CharacterRepository characters, MapPosition fallback,
-                            Function<CharacterId, Optional<Title>> titleOf,
+                            DomainEventPublisher events, CharacterRepository characters,
+                            MapPosition fallback, Function<CharacterId, Optional<Title>> titleOf,
                             Function<CharacterId, Optional<GuildIdentity>> guildOf) {
-        this(maps, inventories, presence, events, characters, fallback, titleOf, guildOf, characterId -> false);
+        this(maps, inventories, presence, events, characters, breed -> fallback, titleOf, guildOf,
+                characterId -> false);
     }
 
     /**
+     * @param fallbacks     où ramener, selon sa classe, un personnage dont la carte n'existe plus
      * @param titleOf       le titre qu'un personnage affiche en entrant
      * @param guildOf       la guilde d'un personnage, dont tous voient le blason
      * @param introductions personnages qui ont déjà vu l'introduction du jeu
      */
     public EnterGameService(MapRepository maps, Inventories inventories, PresenceRegistry presence,
-                            DomainEventPublisher events, CharacterRepository characters, MapPosition fallback,
+                            DomainEventPublisher events, CharacterRepository characters,
+                            Function<Breed, MapPosition> fallbacks,
                             Function<CharacterId, Optional<Title>> titleOf,
                             Function<CharacterId, Optional<GuildIdentity>> guildOf,
                             IntroductionRepository introductions) {
@@ -78,7 +82,7 @@ public final class EnterGameService implements EnterGameUseCase {
         this.presence = Objects.requireNonNull(presence, "presence");
         this.events = Objects.requireNonNull(events, "events");
         this.characters = Objects.requireNonNull(characters, "characters");
-        this.fallback = Objects.requireNonNull(fallback, "fallback");
+        this.fallbacks = Objects.requireNonNull(fallbacks, "fallbacks");
     }
 
     /** @param looksOf l'allure de chacun quand il entre en jeu : l'arme qu'il porte peut l'incarner */
@@ -93,6 +97,7 @@ public final class EnterGameService implements EnterGameUseCase {
         if (savedMap.isPresent()) {
             return enter(savedCharacter, savedMap.get(), connection, gameMaster);
         }
+        MapPosition fallback = fallbacks.apply(savedCharacter.breed());
         Optional<GameMap> startMap = maps.findById(fallback.mapId());
         if (startMap.isEmpty()) {
             return new EnterGameResult.MapNotFound(savedCharacter.position().mapId());

@@ -37,8 +37,6 @@ class MapReachabilityTest {
     private static final Set<Integer> SUNS = Set.of(1029, 1030, 4088);
     /** Soleils devant un gardien de donjon : c'est lui qui fait entrer, contre la clef. */
     private static final Set<String> GATES = Set.of("749:401", "1130:208", "9127:177");
-    /** Cartes où arrivent les nouveaux personnages. */
-    private static final List<Integer> STARTS = List.of(7411, 10298, 10299, 10300);
 
     @TempDir
     static Path directory;
@@ -100,8 +98,9 @@ class MapReachabilityTest {
         });
         Deque<Integer> toVisit = new ArrayDeque<>(jdbc.queryForList("""
                 SELECT map_id FROM waypoints UNION SELECT map_id FROM zaapis UNION SELECT map_id FROM phoenix_statues
-                UNION SELECT map_id FROM dialog_answer_effects WHERE map_id IS NOT NULL""", Integer.class));
-        toVisit.addAll(STARTS);
+                UNION SELECT map_id FROM dialog_answer_effects WHERE map_id IS NOT NULL
+                UNION SELECT incarnam_map_id FROM class_statues UNION SELECT astrub_map_id FROM class_statues""",
+                Integer.class));
         Set<Integer> reached = new HashSet<>(toVisit);
         while (!toVisit.isEmpty()) {
             links.getOrDefault(toVisit.poll(), List.of()).stream().filter(reached::add).forEach(toVisit::add);

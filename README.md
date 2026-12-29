@@ -24,6 +24,9 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
   marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15.
+- **Statues de classe** (table `class_statues`, V163) : chaque classe commence au pied de sa statue d'Incarnam, y revient par
+  les statues du continent, et arrive à sa statue d'Astrub (à Pandala pour le Pandawa) en partant avec Avaulé Ganymede.
+  `emu.characters.start-map-id` et `emu.characters.incarnam-map-id`, à 0 par défaut, imposent la même carte à toutes.
 - **Portes à leviers et à dalles** (table `gates`, V109) : une porte s'ouvre 30 secondes quand chaque dalle est occupée
   par un joueur, ou porte l'objet attendu, et que quelqu'un tire le levier ; sans levier, elle s'ouvre sous les pieds.
   Les grottes aux attitudes demandent de 5 à 9 joueurs et le donjon des larves deux. Au labyrinthe du Minotoror, un

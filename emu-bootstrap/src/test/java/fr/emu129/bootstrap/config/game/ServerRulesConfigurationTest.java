@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.time.MonthDay;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -20,7 +21,6 @@ import fr.emu129.domain.character.CharacterRules;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.LevelGains;
-import fr.emu129.domain.character.StartingConditions;
 import fr.emu129.domain.fight.FightRates;
 import fr.emu129.domain.world.MapPosition;
 import fr.emu129.domain.world.ZaapFares;
@@ -37,9 +37,8 @@ class ServerRulesConfigurationTest {
     @Test
     void aServerWithoutSettingsPlaysLikeTheOriginal() {
         server.run(context -> assertThat(context.getBean(ServerRules.class)).isEqualTo(new ServerRules(
-                new CharacterRules(new StartingConditions(new MapPosition(10298, 314), new Level(1), new Kamas(0)), 5,
-                        LevelGains.CLASSIC),
-                new MapPosition(10298, 314), FightRates.CLASSIC, false, new ServerRules.JobRates(1, 1, 1, 1), 10,
+                new CharacterRules(Optional.empty(), new Level(1), new Kamas(0), 5, LevelGains.CLASSIC),
+                Optional.empty(), FightRates.CLASSIC, false, new ServerRules.JobRates(1, 1, 1, 1), 10,
                 new Archmonsters.Settings(2, Duration.ofHours(2)), new ZaapFares(10), false,
                 events(EventSchedule.Mode.AUTO, new EventSeason(MonthDay.of(10, 20), MonthDay.of(11, 3)),
                         EventSchedule.Mode.AUTO, new EventSeason(MonthDay.of(12, 1), MonthDay.of(1, 6)),
@@ -61,9 +60,10 @@ class ServerRulesConfigurationTest {
                 "emu.events.christmas.mode=off", "emu.events.christmas.from=12-05", "emu.events.christmas.to=12-31",
                 "emu.events.grozilla.mode=on", "emu.events.grozilla.from=07-01", "emu.events.grozilla.to=07-15")
                 .run(context -> assertThat(context.getBean(ServerRules.class)).isEqualTo(new ServerRules(
-                        new CharacterRules(new StartingConditions(new MapPosition(7411, 311), new Level(50),
-                                new Kamas(99)), 2, new LevelGains(5, 0)),
-                        new MapPosition(8, 9), new FightRates(3, 4, 5), true, new ServerRules.JobRates(6, 7, 3, 8), 1,
+                        new CharacterRules(Optional.of(new MapPosition(7411, 311)), new Level(50),
+                                new Kamas(99), 2, new LevelGains(5, 0)),
+                        Optional.of(new MapPosition(8, 9)), new FightRates(3, 4, 5), true,
+                        new ServerRules.JobRates(6, 7, 3, 8), 1,
                         new Archmonsters.Settings(9, Duration.ofHours(1)), ZaapFares.FREE, true,
                         events(EventSchedule.Mode.ON, new EventSeason(MonthDay.of(10, 1), MonthDay.of(1, 5)),
                                 EventSchedule.Mode.OFF, new EventSeason(MonthDay.of(12, 5), MonthDay.of(12, 31)),

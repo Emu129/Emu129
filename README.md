@@ -289,9 +289,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   une défaite, un nouveau groupe apparaît sur la carte (le même pour un groupe fixe ; jamais pour un groupe
   posé par un maître du jeu). Étoiles : un groupe gagne une étoile (+20 %) par heure passée sur la carte sans être
   vaincu, jusqu'à dix (200 %) ; il les garde en se promenant ou après une fuite, et repart de zéro quand il
-  réapparaît. Challenges : chaque combat contre des monstres en tire un (lang `fightChallenge`), choisi parmi ceux qui
-  ont un sens pour les équipes (plusieurs monstres, plusieurs joueurs, les deux sexes…), avec sa cible marquée
-  quand il en désigne une ; il est réussi à la victoire s'il n'a pas échoué entre-temps. les 46 challenges du client sont suivis
+  réapparaît. Challenges : chaque combat contre des monstres en tire un (lang `fightChallenge`), ou deux compatibles
+  entre eux dans un donjon (table `dungeon_maps`), choisis parmi ceux qui ont un sens pour les équipes (plusieurs monstres,
+  plusieurs joueurs, les deux sexes…), avec sa cible marquée quand il en désigne une ; chacun est réussi à la victoire
+  s'il n'a pas échoué entre-temps, et les bonus s'additionnent. Les 46 challenges du client sont suivis
   (Zombie, Statue, Désigné volontaire, Cruel, Intouchable, Économe, Élémentaire, Hardi, Duel, Partage…) ; Jardinier,
   Fossoyeur, Casino Royal et Araknophile ne sont tirés que si un joueur connaît le sort demandé, Contamination qu'à
   plusieurs, Les mules d'abord que si un joueur a plus de dix niveaux de moins que les autres. Le bonus des

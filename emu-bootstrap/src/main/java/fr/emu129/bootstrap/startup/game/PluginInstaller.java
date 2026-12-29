@@ -144,6 +144,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             }
 
             @Override
+            public void addDrop(int monsterId, MonsterLoot.Drop drop) {
+                extensionMonsters.addDrop(monsterId, drop);
+            }
+
+            @Override
             public void addDropToAll(MonsterLoot.Drop drop) {
                 extensionMonsters.addDropToAll(drop);
             }

@@ -7,7 +7,7 @@ import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 
 /**
- * Les monstres qu'un plugin ajoute au jeu, pour que ses sorts les invoquent, et le butin qu'il ajoute à tous. Le plugin en
+ * Les monstres qu'un plugin ajoute au jeu, pour que ses sorts les invoquent, et le butin qu'il ajoute aux monstres. Le plugin en
  * donne aussi les textes.
  */
 public interface PluginMonsters {
@@ -19,6 +19,9 @@ public interface PluginMonsters {
      * @throws IllegalArgumentException si un autre plugin a déjà pris son numéro
      */
     void add(MonsterTemplate monster, List<MonsterGradeStats> grades);
+
+    /** Ce monstre du jeu ou d'un plugin peut laisser cet objet, en plus de son butin et aux mêmes règles. */
+    void addDrop(int monsterId, MonsterLoot.Drop drop);
 
     /** Tous les monstres peuvent laisser cet objet, en plus de leur butin. Les règles de butin du serveur s'y appliquent. */
     void addDropToAll(MonsterLoot.Drop drop);

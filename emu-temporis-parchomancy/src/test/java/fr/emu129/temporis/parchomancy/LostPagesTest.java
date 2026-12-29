@@ -33,6 +33,11 @@ class LostPagesTest {
             }
 
             @Override
+            public void addDrop(int monsterId, MonsterLoot.Drop drop) {
+                throw new AssertionError("unexpected drop of " + monsterId);
+            }
+
+            @Override
             public void addDropToAll(MonsterLoot.Drop drop) {
                 drops.add(drop);
             }

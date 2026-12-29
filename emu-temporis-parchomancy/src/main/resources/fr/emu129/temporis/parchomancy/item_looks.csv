@@ -1,5 +1,6 @@
 # Objets de la saison déjà en jeu : leur type et leur dessin (ceux du jeu) et leur description, qui est inventée.
-# effects : effet:valeur, ceux du jeu (110 : points de vie rendus), et 3040, lié au personnage.
+# Sans description, l'objet est déjà dans le jeu, qui en garde le nom et le dessin : la saison change ses effets.
+# effects : effet:valeur ou effet:min-max, ceux du jeu (110 : points de vie rendus), et 3040, lié au personnage.
 # drop : réglage et pourcentage par monstre ; le serveur change le taux avec <réglage>-drop. « one » à la suite : seul celui
 # qui n'en a pas sur lui peut en recevoir.
 item;type;gfx;effects;drop;description
@@ -18,3 +19,11 @@ item;type;gfx;effects;drop;description
 20518;110;41;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point d'agilité. Elle te la rendra si tu changes d'avis.
 20519;110;491;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point de vitalité. Elle te la rendra si tu changes d'avis.
 20520;110;407;;;Donne-la à ta Parchouette : chaque pâtée lui apporte un point de sagesse. Elle te la rendra si tu changes d'avis.
+7043;23;5;214:1-10,210:1-10,213:1-10,211:1-10,212:1-10,244:1-10,240:1-10,243:1-10,241:1-10,242:1-10;;
+7112;23;8;182:3;;
+8574;23;13;158:1500-2000;;
+20508;23;6;178:15-20;;Bull Angry le couvait sans le savoir. Il fond dans la bouche, mais pas dans la main.
+20509;23;4;118:26-50,126:26-50,123:26-50,119:26-50;;Momie Nova l'a roulé dans ses bandelettes. On y voit tourner des étoiles.
+20510;23;11;160:26-50,161:26-50;;Bull Angry le gardait au frais. Qui le porte garde les idées claires et les jambes solides.
+20511;23;1;174:800-1200;;Nakunnoeil ne le quittait pas du regard. Qui le porte voit venir les coups avant les autres.
+20512;23;9;220:20-40;;Intimimicro et Intimimicrok se le disputaient. Il rend les coups qu'on lui donne.

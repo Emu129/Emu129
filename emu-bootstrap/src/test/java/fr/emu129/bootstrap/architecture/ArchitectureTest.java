@@ -173,7 +173,7 @@ class ArchitectureTest {
             .and().doNotHaveSimpleName("ServerRulesConfiguration")
             .should().dependOnClassesThat()
             .haveNameMatching(".*EmuProperties\\$(Characters|Fights|Drops|Jobs|Guilds|Archmonsters|Zaaps"
-                    + "|Events|Halloween|Christmas)");
+                    + "|Events|Halloween|Christmas|Grozilla)");
 
     /** Le lanceur ne fait qu'attendre : sans Spring ni serveur, son processus reste petit. */
     @ArchTest

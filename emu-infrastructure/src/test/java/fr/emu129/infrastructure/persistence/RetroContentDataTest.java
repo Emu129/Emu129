@@ -29,6 +29,7 @@ import org.sqlite.SQLiteDataSource;
 
 import fr.emu129.domain.calendar.GiftMission;
 import fr.emu129.domain.calendar.StolenCrate;
+import fr.emu129.domain.calendar.EggHunt;
 import fr.emu129.domain.calendar.WorldEvent;
 import fr.emu129.domain.item.SoulVessel;
 import fr.emu129.domain.item.UseAction;
@@ -321,6 +322,20 @@ class RetroContentDataTest {
         assertThat(events.findNpcs(WorldEvent.HALLOWEEN)).isEmpty();
         assertThat(events.findWanderers(WorldEvent.CHRISTMAS)).containsOnlyKeys(2819)
                 .hasEntrySatisfying(2819, maps -> assertThat(maps).hasSizeGreaterThan(20));
+    }
+
+    @Test
+    void theEggsOfTheDragoeufPeninsulaWakeItsTwoDragons() {
+        EggHunt hunt = new JdbcEventRepository(jdbc).findEggHunt(WorldEvent.GROZILLA).orElseThrow();
+
+        assertThat(hunt.eggId()).isEqualTo(2795);
+        assertThat(hunt.clutches()).hasSize(3).allSatisfy(clutch ->
+                assertThat(clutch.maps()).hasSizeGreaterThanOrEqualTo(clutch.eggs()));
+        assertThat(hunt.sleepers()).containsExactly(2800, 2801);
+        assertThat(hunt.lairs()).hasSizeGreaterThan(20);
+        assertThat(new JdbcEventRepository(jdbc).findEggHunt(WorldEvent.CHRISTMAS)).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM map_monster_candidates WHERE monster_id IN "
+                + "(2795, 2800, 2801)", Integer.class)).as("all year round").isZero();
     }
 
     @Test

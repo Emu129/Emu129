@@ -59,6 +59,9 @@ public final class DefaultBehaviorProfiles implements BehaviorProfiles {
         Map<Integer, BehaviorProfile> profiles = new HashMap<>();
         profiles.put(252, PASSIVE); // Coffre au trésor
         profiles.put(2795, BehaviorProfile.always(BehaviorKind.TIME_BOMB)); // Krokille
+        profiles.put(1181, BehaviorProfile.always(BehaviorKind.DEVOURER)); // Gloutoblop
+        // Gloutovore et son archimonstre, Gloubibou le Gars
+        List.of(216, 2495).forEach(eater -> profiles.put(eater, BehaviorProfile.always(BehaviorKind.PREDATOR)));
         // Les tofus, d'Incarnam au Tofulailler, avec le Batofu, le Tofu Royal et les archimonstres. Pas le Tofukaz,
         // la Tofoune ni les tofus obèses, qui viennent au contact.
         List.of(43, 98, 111, 120, 382, 473, 794, 796, 800, 801, 803, 805, 807, 841, 868, 970, 2355, 2356, 2357, 2788)

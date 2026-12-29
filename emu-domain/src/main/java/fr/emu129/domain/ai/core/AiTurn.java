@@ -63,6 +63,11 @@ public final class AiTurn {
         return endedByCast || !fight.isTurnOf(selfId) || fight.winner().isPresent() || !self().alive();
     }
 
+    /** L'un de ces choix, au hasard et à chances égales. */
+    public <T> T pick(List<T> options) {
+        return options.get(random.nextInt(options.size()));
+    }
+
     public int actionPoints() {
         return fight.remainingActionPoints();
     }

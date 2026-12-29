@@ -97,8 +97,8 @@ class AccountApiController {
     }
 
     @GetMapping("/session")
-    ResponseEntity<Object> session(HttpServletRequest request) {
-        return currentAccount.resolve(request)
+    ResponseEntity<Object> session(HttpServletRequest request, HttpServletResponse response) {
+        return currentAccount.resolveAndRenew(request, response)
                 .<ResponseEntity<Object>>map(account -> ResponseEntity.ok(Me.of(account)))
                 .orElseGet(ApiErrors::unauthorized);
     }
@@ -119,8 +119,8 @@ class AccountApiController {
      * l'envoie au serveur de connexion à la place du mot de passe. 401 sans session : la page garde le login classique.
      */
     @PostMapping("/session/play-token")
-    ResponseEntity<Object> playToken(HttpServletRequest request) {
-        return currentAccount.resolve(request)
+    ResponseEntity<Object> playToken(HttpServletRequest request, HttpServletResponse response) {
+        return currentAccount.resolveAndRenew(request, response)
                 .<ResponseEntity<Object>>map(account -> ResponseEntity.ok(new PlayToken(account.username().value(),
                         loginTokens.issueLoginToken(account.id()).value())))
                 .orElseGet(ApiErrors::unauthorized);

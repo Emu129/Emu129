@@ -678,8 +678,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   identifiants du jeu, voit ses personnages, change son mot de passe et sa question secrète. Un maître du jeu y crée
   des comptes, les bannit (le compte est aussitôt déconnecté du jeu) ou les débannit, change leur niveau de maître du
   jeu et réinitialise leur mot de passe ; il ne peut ni se bannir ni se retirer ses droits. Il y gère aussi les
-  guildes (fonder, membres, rangs, droits, niveau, nom, dissolution) et les personnages (niveau, camp, grade). Sessions en mémoire (une
-  journée sans activité, perdues au redémarrage), cookie `HttpOnly` et `SameSite=Strict`, cinq essais de mot de passe
+  guildes (fonder, membres, rangs, droits, niveau, nom, dissolution) et les personnages (niveau, camp, grade). Une session du site dure
+  trente jours après la dernière visite et survit au redémarrage du serveur : la base garde l'empreinte de son jeton dans
+  `web_sessions`. Elle s'arrête avec la déconnexion, un changement de mot de passe (sauf celle qui le fait) ou un
+  bannissement. Cookie `HttpOnly` et `SameSite=Strict`, cinq essais de mot de passe
   par quart d'heure et par compte. Routes : `POST/GET/DELETE /api/session`, `GET /api/session/game-master` (204 pour un maître du jeu, sert au site à protéger le wiki des maîtres du jeu), `GET /api/account`,
   `POST /api/account/password`, `POST /api/account/secret`, `GET/POST /api/admin/accounts`,
   `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`,
@@ -715,7 +717,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   lié au navigateur (cookie `emu129_oidc`, dix minutes, usage unique) et `nonce`. Routes : `GET /api/oidc` (le bouton
   est-il proposé, et son texte), `GET /api/oidc/login?next=/page/`, `GET /api/oidc/callback`. En cas d'échec, retour sur
   `/account/?oidc_error=<code>` (`no_game_account`, `not_in_group`, `banned`, `invalid_username`, `invalid_state`,
-  `access_denied`, `provider_unavailable`, `provider_error`, `account_creation_failed`). Réglages `emu.web.oidc.*` :
+  `access_denied`, `provider_unavailable`, `provider_error`, `account_creation_failed`). Avec `GET /api/oidc/login?silent=true`, le
+  site fait ce trajet dans un cadre caché (`prompt=none`) : un joueur déjà connecté à Authelia l'est aussitôt sur le site,
+  sinon rien ne se passe et aucun compte n'est créé. Authelia l'accepte si elle est sur le même domaine que le site
+  (`auth.exemple.fr` et `dofus.exemple.fr`) et si le client n'exige pas un accord à chaque connexion : `consent_mode`
+  vaut `implicit`, ou `pre-configured` une fois l'accord mémorisé. Réglages `emu.web.oidc.*` :
   `enabled`, `issuer` (ex. `https://auth.exemple.fr`), `client-id`, `client-secret` (variable
   `EMU_WEB_OIDC_CLIENTSECRET`), `redirect-uri` (`https://<site>/api/oidc/callback`), `scopes`, `username-claim`,
   `allowed-group` (réservé aux membres de ce groupe Authelia), `create-accounts` (crée le compte du jeu absent, pseudo =
@@ -730,6 +736,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
           client_name: Emu129
           client_secret: '$pbkdf2-sha512$…'   # authelia crypto hash generate pbkdf2 --variant sha512
           authorization_policy: one_factor
+          consent_mode: implicit              # sans page d'accord : nécessaire à la connexion silencieuse
           require_pkce: true
           pkce_challenge_method: S256
           redirect_uris:
@@ -837,8 +844,8 @@ d'actions que l'original (seul `guilds` change : son `VERSION` interne, 91, ne c
 
 ## Lancer avec Docker
 
-Chaque commit sur `main` publie une image prête à l'emploi sur `ghcr.io/emu129/emu129`, taguée `latest` et
-`sha-<commit>`. Le package doit rester **privé** : `lang/` et les migrations du monde contiennent des données
+Chaque commit sur `main` publie une image prête à l'emploi sur `ghcr.io/emu129/emu129`, taguée `sha-<commit>` ; celle de
+la dernière version en ligne est taguée `latest` et `v<version>`. Le package doit rester **privé** : `lang/` et les migrations du monde contiennent des données
 d'Ankama.
 
 1. Une fois, connecte Docker à ghcr.io avec un jeton GitHub (*classic*, droit `read:packages`) :
@@ -992,9 +999,9 @@ Construire l'image soi-même : `docker build -t emu129 .`
 
 ### Déploiement automatique (Dokploy)
 
-Après chaque push sur `main`, une fois l'image `latest` publiée, la CI appelle le webhook de déploiement Dokploy :
-le serveur hébergé se met à jour tout seul. L'URL du webhook est dans le secret `DOKPLOY_DEPLOY_URL` du dépôt
-(Settings, Secrets and variables, Actions) ; sans lui, la CI publie l'image sans déployer. Le client navigateur
+Un push sur `main` ne met rien en ligne. C'est la publication d'une version (ci-dessous) qui appelle le webhook de
+déploiement Dokploy. Son URL est dans le secret `DOKPLOY_DEPLOY_URL` du dépôt (Settings, Secrets and variables, Actions) ;
+sans lui, la publication échoue. Le client navigateur
 ([Emu129-client-ruffle](https://github.com/Emu129/Emu129-client-ruffle)) fait de même avec son propre secret.
 Avec un conteneur pour le jeu, son webhook va dans un second secret, `DOKPLOY_GAME_DEPLOY_URL` : les deux se mettent à
 jour ensemble. Les webhooks des autres serveurs de jeu vont dans `DOKPLOY_EXTRA_GAME_DEPLOY_URLS`, un par ligne : sans lui,
@@ -1002,6 +1009,43 @@ la connexion attendrait à la prochaine mise à jour des bases l'arrêt d'un ser
 
 Pour qu'un de ces serveurs reste fermé, l'arrêter dans Dokploy (Stop) et couper son interrupteur Autodeploy : la CI le
 laisse alors tel quel. Pour le rouvrir, remettre Autodeploy et cliquer sur Deploy.
+
+### Publier une version
+
+Le serveur et le client partagent un numéro, `1.x.y` : x pour des nouveautés (celles d'un même jour ensemble), y pour des
+correctifs. Chaque dépôt garde en plus son numéro de build, celui de l'exécution de sa CI. L'Uplauncher et le site ont leur
+propre rythme.
+
+```
+tools/publish.sh 1.2.0 notes.md
+```
+
+1. Le client est construit avec ce numéro (Emu129-client-ruffle, Actions, Build) et mis en ligne, une dizaine de minutes.
+2. L'image du serveur, déjà construite et essayée à la fusion, prend les tags `v1.2.0` et `latest`, puis est déployée
+   (Actions, Publish).
+3. La Release `v1.2.0` de ce dépôt porte les nouveautés et les numéros de build.
+
+**Version requise** : à la connexion, le client annonce son numéro (« Alaxar 1.2.0 »). Le serveur refuse un client plus ancien
+que `emu.login.required-client-version` (`docker/application.yml`, variable `EMU_LOGIN_REQUIREDCLIENTVERSION`, vide pour
+admettre tout le monde), et le jeu dit au joueur de recharger la page ou de relancer l'Uplauncher. Ce réglage n'est pas le
+numéro publié : le relever seulement quand les clients plus anciens ne marchent plus, jamais au-dessus de la version
+publiée en même temps. Le client part en premier, donc il est déjà en ligne quand le serveur l'exige.
+
+**Correctif urgent**, sans embarquer ce qui attend sur `main` : partir du tag de la version en ligne dans une branche
+`hotfix/1.2.1`, y lancer Build & publish Docker image (« Run workflow »), puis donner ce commit à `tools/publish.sh`. Pour
+le client, donner de même un commit d'Emu129-client. Reporter ensuite le correctif sur `main`.
+
+**Retour arrière**, sans rien reconstruire :
+
+- serveur : Actions, Publish, avec le numéro d'une version déjà publiée ;
+- client : dans Emu129-client-ruffle, Actions, Rollback, avec le même numéro.
+
+Le serveur recule **avant** le client : il refuse sinon un client plus ancien que sa `required-client-version`. Pour revenir
+avant la 1.2.0 (client 1.0.x), publier d'abord, sous un nouveau numéro, le dernier commit du serveur sans version requise.
+
+Les bases ne reviennent pas en arrière : les migrations de la version retirée restent, et l'ancien serveur les ignore. Une
+migration qui supprime ou renomme une colonne encore lue par la version en ligne interdit donc ce retour : la couper en
+deux versions.
 
 ## Architecture
 

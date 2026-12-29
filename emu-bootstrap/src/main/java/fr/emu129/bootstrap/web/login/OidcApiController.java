@@ -35,12 +35,17 @@ import jakarta.servlet.http.HttpServletResponse;
  * Connexion au site par Authelia (ou un autre fournisseur OpenID Connect). Le bouton de la page Mon compte mène à
  * /api/oidc/login, qui renvoie vers le fournisseur ; celui-ci ramène le joueur sur /api/oidc/callback, qui ouvre
  * une session du site pour le compte du jeu du même nom. La page /play s'en sert ensuite pour entrer en jeu.
+ *
+ * <p>Avec silent=true, le site fait le même trajet dans un cadre caché : un joueur déjà connecté chez le fournisseur
+ * l'est aussitôt sur le site, sinon rien ne se passe. Le site relit ensuite /api/session pour savoir.
  */
 @RestController
 @RequestMapping("/api/oidc")
 class OidcApiController {
 
     static final String STATE_COOKIE = "emu129_oidc";
+    /** À part : un essai silencieux ne doit pas annuler une connexion en cours dans un autre onglet. */
+    static final String SILENT_STATE_COOKIE = "emu129_oidc_silent";
     private static final String STATE_COOKIE_PATH = "/api/oidc";
     private static final String DEFAULT_NEXT = "/account/";
     private static final String ERROR_PAGE = "/account/?oidc_error=";
@@ -60,27 +65,29 @@ class OidcApiController {
         this.sessions = sessions;
     }
 
-    record OidcSettings(boolean enabled, String label) {
+    record OidcSettings(boolean enabled, String label, boolean silentLogin) {
     }
 
-    /** Ce que la page Mon compte affiche : le bouton, et son texte. */
+    /** Ce que le site propose : le bouton, son texte, et la connexion silencieuse. */
     @GetMapping
     OidcSettings settings() {
-        return new OidcSettings(oidc.enabled(), oidc.enabled() ? oidc.buttonLabel() : null);
+        return new OidcSettings(oidc.enabled(), oidc.enabled() ? oidc.buttonLabel() : null, oidc.enabled());
     }
 
     @GetMapping("/login")
     ResponseEntity<Object> login(@RequestParam(name = "next", required = false) String next,
+                                 @RequestParam(name = "silent", defaultValue = "false") boolean silent,
                                  HttpServletRequest request, HttpServletResponse response) {
         if (!oidc.enabled()) {
             return ApiErrors.error(HttpStatus.NOT_FOUND, "oidc_disabled");
         }
         try {
-            OidcLogin.Start start = oidc.start(safeNext(next));
-            response.addHeader(HttpHeaders.SET_COOKIE, stateCookie(request, start.state(), 600).toString());
+            OidcLogin.Start start = oidc.start(safeNext(next), silent);
+            response.addHeader(HttpHeaders.SET_COOKIE,
+                    stateCookie(request, stateCookieName(silent), start.state(), 600).toString());
             return ResponseEntity.status(HttpStatus.FOUND).location(start.authorizationUri()).build();
         } catch (OidcLogin.OidcException e) {
-            return redirect(ERROR_PAGE + e.code());
+            return failure(silent, e.code());
         }
     }
 
@@ -92,25 +99,27 @@ class OidcApiController {
         if (!oidc.enabled()) {
             return ApiErrors.error(HttpStatus.NOT_FOUND, "oidc_disabled");
         }
-        response.addHeader(HttpHeaders.SET_COOKIE, stateCookie(request, "", 0).toString());
+        boolean silent = state != null && state.equals(cookieValue(request, SILENT_STATE_COOKIE).orElse(null));
+        response.addHeader(HttpHeaders.SET_COOKIE, stateCookie(request, stateCookieName(silent), "", 0).toString());
         // Le state doit être celui que ce navigateur a reçu en partant : un lien de retour forgé ne connecte personne
-        if (state == null || !state.equals(stateCookieValue(request).orElse(null))) {
+        if (!silent && (state == null || !state.equals(cookieValue(request, STATE_COOKIE).orElse(null)))) {
             return redirect(ERROR_PAGE + "invalid_state");
         }
         try {
             OidcLogin.Completion completion = oidc.complete(state, error == null ? code : null);
             // (un refus chez le fournisseur arrive avec error et sans code : complete l'a déjà signalé)
-            Account account = accountOf(completion.identity());
+            Account account = accountOf(completion.identity(), oidc.createAccounts() && !silent);
             String token = sessions.open(account.id());
             CurrentAccount.writeCookie(request, response, token);
             LOGGER.info("Account {} logged in on the website with OpenID Connect", account.username().value());
-            return sameSiteRedirect(completion.next());
+            return silent ? silentEnd() : sameSiteRedirect(completion.next());
         } catch (OidcLogin.OidcException e) {
-            return redirect(ERROR_PAGE + e.code());
+            return failure(silent, e.code());
         }
     }
 
-    private Account accountOf(OidcLogin.Identity identity) throws OidcLogin.OidcException {
+    // Une simple visite du site ne crée pas de compte : il faut avoir cliqué sur le bouton
+    private Account accountOf(OidcLogin.Identity identity, boolean createMissing) throws OidcLogin.OidcException {
         Username username;
         try {
             username = new Username(identity.username());
@@ -121,7 +130,7 @@ class OidcApiController {
         Account account;
         if (existing.isPresent()) {
             account = existing.get();
-        } else if (oidc.createAccounts()) {
+        } else if (createMissing) {
             account = create(username);
         } else {
             throw new OidcLogin.OidcException("no_game_account");
@@ -163,6 +172,18 @@ class OidcApiController {
         return next;
     }
 
+    private static ResponseEntity<Object> failure(boolean silent, String code) {
+        return silent ? silentEnd() : redirect(ERROR_PAGE + code);
+    }
+
+    // La même page vide que la connexion ait réussi ou non : le site relit /api/session quand le cadre a fini
+    private static ResponseEntity<Object> silentEnd() {
+        return ResponseEntity.ok()
+                .contentType(new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8))
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body("<!DOCTYPE html><title>Connexion</title>");
+    }
+
     private static ResponseEntity<Object> redirect(String location) {
         return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, location).build();
     }
@@ -184,8 +205,9 @@ class OidcApiController {
     }
 
     // Lax et pas Strict : le retour du fournisseur est une navigation venue d'un autre site
-    private static ResponseCookie stateCookie(HttpServletRequest request, String value, long maxAgeSeconds) {
-        return ResponseCookie.from(STATE_COOKIE, value)
+    private static ResponseCookie stateCookie(HttpServletRequest request, String name, String value,
+                                              long maxAgeSeconds) {
+        return ResponseCookie.from(name, value)
                 .httpOnly(true)
                 .secure(request.isSecure() || "https".equalsIgnoreCase(request.getHeader("X-Forwarded-Proto")))
                 .sameSite("Lax")
@@ -194,13 +216,17 @@ class OidcApiController {
                 .build();
     }
 
-    private static Optional<String> stateCookieValue(HttpServletRequest request) {
+    private static String stateCookieName(boolean silent) {
+        return silent ? SILENT_STATE_COOKIE : STATE_COOKIE;
+    }
+
+    private static Optional<String> cookieValue(HttpServletRequest request, String name) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) {
             return Optional.empty();
         }
         for (Cookie cookie : cookies) {
-            if (STATE_COOKIE.equals(cookie.getName()) && !cookie.getValue().isEmpty()) {
+            if (name.equals(cookie.getName()) && !cookie.getValue().isEmpty()) {
                 return Optional.of(cookie.getValue());
             }
         }

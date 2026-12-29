@@ -1,9 +1,9 @@
 # Dialogues de la tour. Une ligne par question, puis une par réponse : a, son numéro, ses actions. source : « video » pour un texte
 # relevé tel quel à l'image ; vide pour un texte inventé, faute de source.
 # condition : à qui la réponse est proposée ; pour une question, « condition>question » : celle posée à sa place.
-# actions, dans l'ordre : quest:id, item:id, ask:question, teleport:carte:cellule, reset,
+# actions, dans l'ordre : quest:id, item:id[:quantité], done:objectif, ask:question, teleport:carte:cellule, reset,
 # identify:rareté (prend une page de cette rareté, donne un de ses parchemins), adopt (offre la première Parchouette),
-# challenge:étage (le combat de cet étage), pay:item:quantité:question (posée à qui n'en a pas assez), end.
+# evaluate (Mord compte les sorts du joueur), challenge:étage (le combat de cet étage), pay:item:quantité:question (posée à qui n'en a pas assez), end.
 source;kind;id;condition;content;text
 video;q;205001;PO=20506>205004,Qa=20501>205003,Qf=20501>205004;205101;Par ma moustache, de nouveaux aventuriers ?\nJe vous souhaite la bienvenue en ces terres. Protégez vos amis et méfiez vous de ce monde, car ce dernier regorges certes d'aventures mais est loin d'être sans danger.
 video;a;205101;;ask:205002;Lui demander ce qui lui est arrivé.
@@ -20,15 +20,23 @@ video;a;205111;;ask:205012;Ecouter sans dire un mot.
 ;a;205106;PO!20506;item:20506,end;Lui dire que la Clé de Sydre est perdue.
 ;a;205112;PO!20531&Qa!20531&Qf!20531;item:20531,ask:205013;Lui dire que la clé du premier sous-sol est perdue.
 ;q;205021;;{floors},205102;Ouiiiiiiii ? On veut descendre dans la tour ? Pas sans une clé. Et on ne touche à rien !
-video;q;205031;;205131;Ah vous voyez, je savais que ça vous intéresserait. Mais pas trop vite, que diriez-vous d'un échange de bons procédés ?\n\nJe vous échange ces jetons contre des reliques de créatures remarquables. Alors marché conclu ?
-video;a;205131;;ask:205032;Accepter en lui serrant la main
+video;q;205031;Qa=20504|Qf=20504>205032;205131;Ah vous voyez, je savais que ça vous intéresserait. Mais pas trop vite, que diriez-vous d'un échange de bons procédés ?\n\nJe vous échange ces jetons contre des reliques de créatures remarquables. Alors marché conclu ?
+video;a;205131;;quest:20504,ask:205032;Accepter en lui serrant la main
 video;q;205032;;205132,205133;Alors, est-ce que vous avez des reliques à m'échanger ?
 video;a;205132;;ask:205033;Lui montrer vos dernières trouvailles
 video;a;205133;;end;Revenir plus tard
-;q;205033;;205133;Rien de remarquable là-dedans. Revenez quand vous aurez affronté plus gros que vous.
+;q;205033;PO=20525>205034;205133;Rien de remarquable là-dedans. Revenez quand vous aurez affronté plus gros que vous : le maître d'un donjon, par exemple.
+;q;205034;;205134,205135,205133;Ah, voilà qui est remarquable ! Dix Parchotons et dix Tempotons pour chacune, c'est mon prix. Combien m'en laissez-vous ?
+;q;205035;PO=20525>205034;205133;Un plaisir de faire affaire avec vous. Mon reliquaire n'est pas encore plein : revenez !
+;q;205036;;205134,205133;Dix ? Vous n'en avez pas tant que ça.
+;a;205134;;pay:20525:1:205033,item:20504:10,item:20505:10,done:205041,ask:205035;Lui laisser une relique.
+;a;205135;;pay:20525:10:205036,item:20504:100,item:20505:100,done:205041,ask:205035;Lui laisser dix reliques.
 video;a;205165;;teleport:20500:389;Retourner à l'entrée.
-;q;205041;;205141,205142,205143,205144,205102;Des pages perdues, des sorts oubliés... Les monstres en ont plein les poches ! Apporte-les-moi : je te dirai quel sort elles cachent.
-;q;205042;;205141,205142,205143,205144,205102;Voilà, elle est lisible : regarde dans ton sac. Si tu connais déjà ce sort, lis-le quand même, il progressera. Une autre ?
+video;q;205041;;205145,205141,205142,205143,205144,205102;Ces mots me reviennent sans cesse...\n« Plus je suis courte, plus je suis mauvaise. Plus je suis mauvaise, plus je trahis »\nMais qu'est-ce que ça peut bien être à la fin ?!\nOui ? Vous désirez quelque chose ?
+video;a;205145;;evaluate,ask:205043;Sortir son grimoire pour faire évaluer sa maîtrise de la parchomancie
+video;q;205043;;205146;Merci, grâce à vous je recouvre petit à petit ma mémoire. Continuez à apprendre d'autres sortilèges et revenez me voir.
+video;a;205146;;end;Terminer la discussion.
+;q;205042;;205141,205142,205143,205144,205102;Voilà, elle est lisible : regardez dans votre sac. Si vous connaissez déjà ce sort, lisez-la quand même, il progressera. Une autre ?
 ;q;205051;;205151,205102;Je peux effacer ce que tu as investi dans tes caractéristiques et te rendre tes points. Attention, les points gagnés avec des parchemins de caractéristique disparaissent aussi. C'est gratuit, mais définitif.
 ;q;205071;;205171,205102;Trop de parchemins du même sort ? Je les recycle. Contre eux, je donne des Parchotons, et Cléo Melette, dans la salle de Mord, en raffole.
 ;q;205072;;205102;Choisis « Échanger » et pose devant moi les parchemins d'un même sort. Tu verras combien de Parchotons j'en donne avant d'accepter : un parchemin recyclé est perdu.
@@ -45,10 +53,10 @@ video;a;205165;;teleport:20500:389;Retourner à l'entrée.
 ;a;205193;;ask:205093;Comment la faire grandir ?
 ;a;205195;;pay:20505:10:205097,item:13068,ask:205092;J'en voudrais une autre, contre dix Tempotons.
 ;a;205102;;end;Au revoir.
-;a;205141;PO=20500;identify:common,ask:205042;Identifie cette page commune.
-;a;205142;PO=20501;identify:rare,ask:205042;Identifie cette page rare.
-;a;205143;PO=20502;identify:epic,ask:205042;Identifie cette page épique.
-;a;205144;PO=20503;identify:legendary,ask:205042;Identifie cette page légendaire.
+;a;205141;PO=20500;identify:common,ask:205042;Lui faire identifier une page commune.
+;a;205142;PO=20501;identify:rare,ask:205042;Lui faire identifier une page rare.
+;a;205143;PO=20502;identify:epic,ask:205042;Lui faire identifier une page épique.
+;a;205144;PO=20503;identify:legendary,ask:205042;Lui faire identifier une page légendaire.
 ;a;205151;;reset,end;Efface tout, je veux repartir de zéro.
 video;q;205801;Qf=20536>205803;205811;Ces livres sont une mine d'or d'informations, c'est ce qui m'a aidée à retrouver mon calme et me ressourcer... Laissez-moi quand même vous mettre en garde : Ce qui se cache ici est au-delà de tout ce que vous avez pu rencontrer jusqu'à présent !
 video;a;205811;;ask:205802;Continuer la discussion

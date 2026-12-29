@@ -485,6 +485,41 @@ class SeveralGameServersTest {
         }
     }
 
+    /** EMU129-385 : le maître des clefs prend les reliques, une par une ou par dix, contre des jetons. */
+    @Test
+    void theKeyMasterPaysForRelics() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        try (TestPlayer player = play(heroic, account("reliquaire"), "Reliquaire")) {
+            talk(player, goTo(player, 3573, 330), 20503, 205031);
+            answer(player, 205031, 205131, 205032);
+            answer(player, 205032, 205132, 205033);
+            player.command("ITEM 20525 11");
+            talk(player, goTo(player, 3573, 330), 20503, 205032);
+            answer(player, 205032, 205132, 205034);
+            answer(player, 205034, 205134, 205034);
+            assertThat(isFinished(player, 20504)).as("the first relic").isTrue();
+            assertThat(carriedOn(heroic, player, 20504)).as("ten, and twenty for the quest").isEqualTo(30);
+            answer(player, 205034, 205135, 205035);
+            assertThat(carriedOn(heroic, player, 20525)).isZero();
+            assertThat(carriedOn(heroic, player, 20505)).isEqualTo(130);
+        }
+    }
+
+    /** EMU129-385 : Mord juge le grimoire, et refuse d'ouvrir les coffres à qui ne connaît pas assez de sorts. */
+    @Test
+    void mordJudgesTheSpellbook() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        try (TestPlayer player = play(heroic, account("grimoire"), "Grimoire")) {
+            talk(player, goTo(player, 20550, 374), 20504, 205041);
+            player.client().send("DR205041|205145");
+            assertThat(readUntilPrefix(player.client(), "cs")).contains("quand vous en maîtriserez 20");
+            QuestPlaythroughTest.assertAsked(player, 205043, "his verdict");
+            talk(player, goTo(player, 20551, 374), 20513, 215002);
+        }
+    }
+
     /** EMU129-304 : on adopte une Parchouette, on la fait grandir, et elle rend tout ce qu'elle a mangé. */
     @Test
     void theOwlGrowsWithItsFoodThenGivesItBack() throws Exception {

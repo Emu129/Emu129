@@ -73,7 +73,7 @@ record TowerFloor(int number, String name, String says, FloorTrial trial, List<Q
 
     /** Lit « 12:3,45:6 ». */
     static Stream<int[]> pairs(String text) {
-        return Arrays.stream(text.split(","))
+        return Arrays.stream(text.split(",")).filter(pair -> !pair.isEmpty())
                 .map(pair -> Arrays.stream(pair.split(":")).mapToInt(Integer::parseInt).toArray());
     }
 

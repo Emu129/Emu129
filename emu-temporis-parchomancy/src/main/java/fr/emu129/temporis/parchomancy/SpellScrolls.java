@@ -79,7 +79,12 @@ final class SpellScrolls {
     /** La collection du joueur. */
     SeasonProgress.Gauge progress(Spellbook spellbook) {
         return new SeasonProgress.Gauge("TR2_PROGRESS_SPELLS",
-                (int) spells().stream().filter(spell -> spellbook.find(spell.id()).isPresent()).count(), scrolls.size());
+                known(spellbook), scrolls.size());
+    }
+
+    /** Combien de sorts de la saison ce grimoire contient. */
+    int known(Spellbook spellbook) {
+        return (int) spells().stream().filter(spell -> spellbook.find(spell.id()).isPresent()).count();
     }
 
     /** Les parchemins de cette rareté qui viennent des pages ; ceux des événements n'y sont pas. */

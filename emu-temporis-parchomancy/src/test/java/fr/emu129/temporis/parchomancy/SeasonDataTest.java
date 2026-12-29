@@ -123,6 +123,8 @@ class SeasonDataTest {
             assertThat(known).as(row.get("name")).isEqualTo(!row.get("game_item").isEmpty());
             if (known) {
                 assertThat(row.get("game_item")).isEqualTo(row.get("id"));
+            } else if (row.get("kind").equals("living")) {
+                assertThat(Integer.parseInt(row.get("id"))).as("the number of the official client").isBetween(12935, 12937);
             } else {
                 assertThat(Integer.parseInt(row.get("id"))).isBetween(20500, 20599);
             }

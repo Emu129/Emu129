@@ -79,4 +79,40 @@ class EffectTargetsTest {
                 .and(new EffectTargets(EffectTargets.NOT_ALLIES | EffectTargets.ODD_ROUNDS));
         assertThat(both).isEqualTo(new EffectTargets(EffectTargets.NOT_ALLIES + EffectTargets.ODD_ROUNDS));
     }
+
+    @Test
+    void someEffectsDependOnCards() {
+        assertThat(handsOf(EffectTargets.PAIR)).containsExactly(CardCombination.PAIR);
+        assertThat(handsOf(EffectTargets.TWO_PAIRS)).containsExactly(CardCombination.TWO_PAIRS);
+        assertThat(handsOf(EffectTargets.THREE_OF_A_KIND)).containsExactly(CardCombination.THREE_OF_A_KIND);
+        assertThat(handsOf(EffectTargets.FOUR_OF_A_KIND)).containsExactly(CardCombination.FOUR_OF_A_KIND);
+        assertThat(handsOf(0)).containsExactly(CardCombination.values());
+    }
+
+    private static List<CardCombination> handsOf(int mask) {
+        return Arrays.stream(CardCombination.values()).filter(new EffectTargets(mask)::acceptsCards).toList();
+    }
+
+    @Test
+    void aHandIsWorthItsBestCombination() {
+        assertThat(CardCombination.of(List.of())).isEqualTo(CardCombination.NOTHING);
+        assertThat(CardCombination.of(List.of(1, 2, 3, 4))).isEqualTo(CardCombination.NOTHING);
+        assertThat(CardCombination.of(List.of(1, 2, 1))).isEqualTo(CardCombination.PAIR);
+        assertThat(CardCombination.of(List.of(1, 2, 1, 2))).isEqualTo(CardCombination.TWO_PAIRS);
+        assertThat(CardCombination.of(List.of(3, 3, 1, 3))).isEqualTo(CardCombination.THREE_OF_A_KIND);
+        assertThat(CardCombination.of(List.of(4, 4, 4, 4))).isEqualTo(CardCombination.FOUR_OF_A_KIND);
+    }
+
+    @Test
+    void someEffectsDependOnTheWoundsOfTheirCaster() {
+        assertThat(woundsOf(EffectTargets.UNHURT)).containsExactly(0);
+        assertThat(woundsOf(EffectTargets.HURT)).containsExactly(1);
+        assertThat(woundsOf(EffectTargets.WOUNDED)).containsExactly(2);
+        assertThat(woundsOf(EffectTargets.DYING)).containsExactly(3);
+        assertThat(woundsOf(0)).containsExactly(0, 1, 2, 3);
+    }
+
+    private static List<Integer> woundsOf(int mask) {
+        return List.of(0, 1, 2, 3).stream().filter(new EffectTargets(mask)::acceptsWounds).toList();
+    }
 }

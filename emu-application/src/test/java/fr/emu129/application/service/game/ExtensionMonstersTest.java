@@ -1,0 +1,64 @@
+package fr.emu129.application.service.game;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.application.fake.InMemoryCombatData;
+import fr.emu129.application.fake.InMemoryMonsterRepository;
+import fr.emu129.application.port.out.CombatDataRepository;
+import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.domain.monster.MonsterGradeStats;
+import fr.emu129.domain.monster.MonsterTemplate;
+import fr.emu129.domain.monster.Resistances;
+
+/** Les monstres d'un module se trouvent comme ceux de la base monde, qui garde les siens. */
+class ExtensionMonstersTest {
+
+    private static final int TOTEM = 20420;
+    private static final int MAP = 7411;
+
+    private final InMemoryMonsterRepository world = new InMemoryMonsterRepository();
+    private final InMemoryCombatData worldCombat = new InMemoryCombatData();
+    private final ExtensionMonsters extensions = new ExtensionMonsters();
+    private final MonsterRepository monsters = extensions.over(world);
+    private final CombatDataRepository combatData = extensions.over(worldCombat);
+    private final MonsterTemplate totem = new MonsterTemplate(TOTEM, "Totem", 1147, "-1,-1,-1", List.of(1));
+    private final MonsterGradeStats grade = new MonsterGradeStats(TOTEM, 1, 1, 20, 0, 0, 0, 0,
+            new MonsterGradeStats.MonsterCharacteristics(0, 0, 0, 0, 0), Resistances.NONE, List.of());
+
+    @Test
+    void aModuleAddsAMonsterWithItsGrades() {
+        assertThat(monsters.findMonsters(List.of(TOTEM))).isEmpty();
+        extensions.add(totem, List.of(grade));
+
+        assertThat(monsters.findMonsters(List.of(TOTEM))).containsOnlyKeys(TOTEM).containsValue(totem);
+        assertThat(monsters.findMonsters(List.of(31))).isEqualTo(world.findMonsters(List.of(31)));
+        assertThat(combatData.findMonsterGrades(TOTEM)).containsExactly(grade);
+        assertThat(combatData.findMonsterGrades(31)).isEqualTo(worldCombat.findMonsterGrades(31));
+    }
+
+    @Test
+    void twoModulesCannotTakeTheSameMonster() {
+        extensions.add(totem, List.of(grade));
+        assertThatIllegalArgumentException().isThrownBy(() -> extensions.add(totem, List.of()))
+                .withMessageContaining("20420");
+        assertThat(combatData.findMonsterGrades(TOTEM)).containsExactly(grade);
+    }
+
+    @Test
+    void everythingElseComesFromTheWorld() {
+        assertThat(monsters.countMonsters()).isEqualTo(world.countMonsters());
+        assertThat(monsters.findUncapturable(List.of(31))).isEqualTo(world.findUncapturable(List.of(31)));
+        assertThat(monsters.findAggressions(MAP)).isEqualTo(world.findAggressions(MAP));
+        assertThat(monsters.findRules(MAP)).isEqualTo(world.findRules(MAP));
+        assertThat(monsters.findFixedGroups(MAP)).isEqualTo(world.findFixedGroups(MAP));
+        assertThat(monsters.findArchmonsters(MAP)).isEqualTo(world.findArchmonsters(MAP));
+        assertThat(combatData.findSpell(1)).isEqualTo(worldCombat.findSpell(1));
+        assertThat(combatData.findMonsterLoot(31)).isEqualTo(worldCombat.findMonsterLoot(31));
+        assertThat(combatData.findWeapon(40)).isEqualTo(worldCombat.findWeapon(40));
+    }
+}

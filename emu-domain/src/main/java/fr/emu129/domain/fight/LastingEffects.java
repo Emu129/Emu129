@@ -74,6 +74,12 @@ final class LastingEffects {
                 .map(carried::remove).orElse(false);
     }
 
+    /** @return le combattant avait des cartes */
+    boolean discardCards(long fighterId) {
+        return buffs.getOrDefault(fighterId, new ArrayList<>())
+                .removeIf(buff -> buff.effect() instanceof Buff.Effect.Card);
+    }
+
     /** @return le combattant était dans cet état */
     boolean removeState(long fighterId, int stateId) {
         List<Buff> carried = buffs.getOrDefault(fighterId, new ArrayList<>());

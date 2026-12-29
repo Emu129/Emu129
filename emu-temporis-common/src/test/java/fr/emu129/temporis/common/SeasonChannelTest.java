@@ -26,6 +26,7 @@ import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.EventSubscriptions;
 import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
+import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
@@ -115,6 +116,11 @@ class SeasonChannelTest {
         @Override
         public PluginSpells spells() {
             throw new AssertionError("The channel has no spell");
+        }
+
+        @Override
+        public PluginMonsters monsters() {
+            throw new AssertionError("The channel has no monster");
         }
 
         @Override

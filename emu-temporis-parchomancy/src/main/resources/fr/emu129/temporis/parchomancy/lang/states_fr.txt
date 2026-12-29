@@ -1,0 +1,1 @@
+ST[90] = {p: 0, n: "Meulou-Garou", d: true, s: "Meulou"};

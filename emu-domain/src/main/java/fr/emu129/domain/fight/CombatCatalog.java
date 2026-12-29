@@ -1,5 +1,6 @@
 package fr.emu129.domain.fight;
 
+import java.util.List;
 import java.util.Optional;
 
 import fr.emu129.domain.spell.SpellLevel;
@@ -32,4 +33,9 @@ public interface CombatCatalog {
      * @param id    identifiant à lui donner dans le combat
      */
     Optional<Fighter> summon(int monsterId, int grade, long id, FightTeam team, int cellId);
+
+    /** Les sorts passifs de ce combattant, au niveau où il les a. */
+    default List<SpellLevel> passivesOf(Fighter fighter) {
+        return List.of();
+    }
 }

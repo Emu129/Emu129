@@ -47,7 +47,7 @@ final class ClassSpells {
                 byBreed.put(Breed.fromId(breed).orElseThrow(), rows.stream().map(this::spell).toList());
             }
         });
-        triggered = read("triggered_spells.csv").map(this::spell).toList();
+        triggered = Stream.concat(read("triggered_spells.csv"), read("summon_spells.csv")).map(this::spell).toList();
     }
 
     static ClassSpells read() {
@@ -99,7 +99,12 @@ final class ClassSpells {
                         maxRange > 0 && !placed, placed || cell.contains("free")),
                 critical.isEmpty() ? 0 : CRITICAL_HIT_RATE, passive(row) ? 0 : CRITICAL_FAILURE_RATE, false,
                 new SpellLevel.CastLimits(number(row, "per_turn"), 0, number(row, "cooldown")),
-                normal, critical, Set.of(), passive(row) ? Set.of() : FORBIDDEN_STATES);
+                normal, critical, requiredStates(row), passive(row) ? Set.of() : FORBIDDEN_STATES);
+    }
+
+    private static Set<Integer> requiredStates(Map<String, String> row) {
+        int state = number(row, "state");
+        return state == 0 ? Set.of() : Set.of(state);
     }
 
     /** @return 0 si la case est vide, ou si la table n'a pas cette colonne */

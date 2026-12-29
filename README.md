@@ -1169,7 +1169,11 @@ dans `AdminConsoleConfiguration`.
 
 `PluginContext.spells` ajoute des sorts, ou remplace ceux d'une classe. Ils montent alors seuls avec le niveau du personnage.
 Un sort passif ne se lance pas : ses effets sont donnés au début du combat, et rien ne les retire. Les effets 3000 et plus
-(`EffectKind`) sont les nôtres : meilleur élément, tous les éléments, recul du lanceur, proie.
+(`EffectKind`) sont les nôtres : meilleur élément, tous les éléments, recul du lanceur, proie, sorts à chaque tour, cartes…
+Un effet peut aussi attendre une condition (`EffectTargets`) : tour pair ou impair, camp, cartes ou blessures du lanceur.
+
+`PluginContext.monsters` ajoute des monstres que ces sorts invoquent. Aucune carte ne les fait apparaître. Un sort passif
+d'un monstre agit dès qu'il entre en combat.
 
 ## Base de données
 

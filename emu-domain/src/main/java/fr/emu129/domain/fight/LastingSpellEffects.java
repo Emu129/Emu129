@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.random.RandomGenerator;
 
 import fr.emu129.domain.fight.SpellCasting.Event;
+import fr.emu129.domain.spell.AreaOfEffect;
 import fr.emu129.domain.spell.SpellEffect;
 
 /** Pose les effets de sort qui durent : poisons, bonus et malus, retraits de PA ou de PM, armures, états. */
@@ -14,6 +15,8 @@ final class LastingSpellEffects {
 
     private static final int PERCENT = 100;
     private static final int ELEMENTAL_ARMOR = 265;
+    /** Force, intelligence, chance et agilité. */
+    private static final List<Integer> STOLEN_CHARACTERISTICS = List.of(271, 269, 266, 268);
     /** Les armures de Féca et l'élément dont chacune protège ; le client ne le dit que dans leur description. */
     private static final Map<Integer, Set<Element>> ARMOR_ELEMENTS = Map.of(
             1, Set.of(Element.FIRE),
@@ -63,6 +66,10 @@ final class LastingSpellEffects {
             case EffectKind.Rage _ -> new Buff.Effect.Rage(roll);
             case EffectKind.HealingGift gift -> new Buff.Effect.HealingGift(roll, gift.toHealed());
             case EffectKind.Shelter _ -> new Buff.Effect.Shelter();
+            case EffectKind.DrawCards _ -> new Buff.Effect.CardDraw(roll);
+            case EffectKind.FinalDamage _ -> new Buff.Effect.FinalDamage(roll);
+            case EffectKind.DamagePerSummon _ -> new Buff.Effect.DamagePerSummon(roll);
+            case EffectKind.DamagePerWound _ -> new Buff.Effect.DamagePerWound(roll);
             case EffectKind.ReturnAtTurnEnd _ -> new Buff.Effect.ReturnAtTurnEnd(target.cellId());
             case EffectKind.CheaperWeapon _ -> new Buff.Effect.CheaperWeapon(roll);
             case EffectKind.Untackleable _ -> new Buff.Effect.Untackleable();
@@ -159,6 +166,29 @@ final class LastingSpellEffects {
             addBuff(thief, new Buff(caster.id(), spellId, effect, turns(thief, effect),
                     new Buff.Effect.Modifier(statistic, lost)));
         }
+    }
+
+    /** Vole les quatre caractéristiques d'un coup. */
+    void stealCharacteristics(Fighter caster, Fighter target, int spellId, SpellEffect effect, int amount) {
+        for (int stolen : STOLEN_CHARACTERISTICS) {
+            if (EffectKind.of(stolen).orElseThrow() instanceof EffectKind.StealStatistic steal) {
+                stealStatistic(caster, target, spellId, effect, steal, amount);
+            }
+        }
+    }
+
+    /** Le lanceur a joué un sort : s'il en a le don et que sa main n'est pas pleine, il tire une carte. */
+    void drawCard(Fighter caster) {
+        int hand = LifeChanges.total(fight, caster.id(), Buff.Effect.CardDraw.class, Buff.Effect.CardDraw::hand);
+        List<Buff> buffs = fight.buffs(caster.id());
+        if (buffs.stream().filter(buff -> buff.effect() instanceof Buff.Effect.Card).count() >= hand) {
+            return;
+        }
+        int spellId = buffs.stream().filter(buff -> buff.effect() instanceof Buff.Effect.CardDraw).findFirst()
+                .map(Buff::spellId).orElse(0);
+        int suit = 1 + random.nextInt(Buff.Effect.Card.SUITS);
+        addBuff(caster, new Buff(caster.id(), spellId, new SpellEffect(Buff.Effect.Card.SHOWN + suit, 0, 0, 0, -1, 0,
+                "", AreaOfEffect.SINGLE_CELL), Buff.FOREVER, new Buff.Effect.Card(suit)));
     }
 
     /** Vol de caractéristique : un malus sur la cible, le même bonus sur le lanceur. */

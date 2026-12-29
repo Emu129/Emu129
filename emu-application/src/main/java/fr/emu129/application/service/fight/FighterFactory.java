@@ -119,8 +119,14 @@ final class FighterFactory implements CombatCatalog {
                 .map(stats -> embodied(own, stats)).orElse(own);
     }
 
-    /** Les sorts passifs que connaît ce combattant, au niveau où il les a ; vide pour un monstre. */
-    List<SpellLevel> passivesOf(Fighter fighter) {
+    @Override
+    public List<SpellLevel> passivesOf(Fighter fighter) {
+        if (fighter.combatant() instanceof Combatant.Monster monster) {
+            return combatData.findMonsterGrades(monster.monster().id()).stream()
+                    .filter(stats -> stats.grade() == monster.grade()).flatMap(stats -> stats.spells().stream())
+                    .flatMap(known -> combatData.findSpell(known.spellId()).filter(Spell::passive)
+                            .flatMap(spell -> spell.level(known.level())).stream()).toList();
+        }
         if (!(fighter.combatant() instanceof Combatant.Player player)) {
             return List.of();
         }
@@ -239,8 +245,8 @@ final class FighterFactory implements CombatCatalog {
         FighterStats fighterStats = FighterStats.ofMonster(stats.characteristics());
         Map<Integer, SpellLevel> spells = new HashMap<>();
         for (MonsterGradeStats.MonsterSpell known : stats.spells()) {
-            combatData.findSpell(known.spellId()).flatMap(spell -> spell.level(known.level()))
-                    .ifPresent(level -> spells.put(known.spellId(), level));
+            combatData.findSpell(known.spellId()).filter(spell -> !spell.passive())
+                    .flatMap(spell -> spell.level(known.level())).ifPresent(level -> spells.put(known.spellId(), level));
         }
         return new Fighter(id, FightTeam.DEFENDERS, new Combatant.Monster(member.monster(), stats.grade()),
                 member.level(), cellId, life, life, stats.actionPoints(), stats.movementPoints(), stats.initiative(),

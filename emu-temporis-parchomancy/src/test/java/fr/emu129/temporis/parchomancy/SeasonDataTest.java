@@ -94,9 +94,9 @@ class SeasonDataTest {
     }
 
     @Test
-    void everyDemonTierHasTwoSpells() {
-        assertThat(read("summoned_demons.csv")).extracting(row -> row.get("tier"))
-                .containsExactly("1", "1", "2", "2", "3", "3", "4", "4");
+    void everyDemonHasAPassiveAndTwoSpells() {
+        assertThat(read("summons.csv")).filteredOn(row -> row.get("name").startsWith("Démon")).hasSize(4)
+                .allSatisfy(row -> assertThat(row.get("spells").split(",")).hasSize(3).contains("20430"));
     }
 
     @Test

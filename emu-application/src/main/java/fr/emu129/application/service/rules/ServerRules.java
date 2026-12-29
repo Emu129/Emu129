@@ -17,7 +17,7 @@ import fr.emu129.domain.world.ZaapFares;
  * configuration.
  *
  * @param characters         création des personnages et points gagnés à chaque niveau
- * @param sameIncarnam       arrivée commune des débutants renvoyés à Incarnam ; vide : chacun à la statue de sa classe
+ * @param sameIncarnam       arrivée commune de ceux qui remontent à Incarnam ; vide : chacun à la statue de sa classe
  * @param fights             multiplicateurs du gain des combats
  * @param allItemsDrop       vrai si tous les équipements tombent aussi sur les monstres de leur niveau
  * @param jobs               métiers

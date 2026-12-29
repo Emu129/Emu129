@@ -23,7 +23,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   20 kamas, ou 10 pour un citoyen de cette cité.
 - Objets du décor : les puits donnent de 1 à 10 eaux puis restent vides deux minutes (tous les joueurs de la
   carte voient le puits se vider et se remplir) ; les sources de jouvence (personnages jusqu'au niveau 5) et les
-  marmites rendent toute la vie ; les statues de classe ramènent à Incarnam jusqu'au niveau 15.
+  marmites rendent toute la vie ; les statues de classe ramènent à Incarnam, à tout niveau.
 - **Statues de classe** (table `class_statues`, V163) : chaque classe commence au pied de sa statue d'Incarnam, y revient par
   les statues du continent, et arrive à sa statue d'Astrub (à Pandala pour le Pandawa) en partant avec Avaulé Ganymede.
   `emu.characters.start-map-id` et `emu.characters.incarnam-map-id`, à 0 par défaut, imposent la même carte à toutes.

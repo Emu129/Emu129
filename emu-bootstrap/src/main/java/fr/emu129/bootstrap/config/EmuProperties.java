@@ -137,7 +137,7 @@ public record EmuProperties(
      * @param spellPointsPerLevel points de sorts gagnés à chaque niveau (1 : comme en 1.29, 0 : aucun)
      * @param startMapId  carte de départ commune à toutes les classes ; 0 : chacune à sa statue d'Incarnam
      * @param startCellId cellule de départ sur cette carte
-     * @param incarnamMapId  carte où les statues de classe envoient les débutants ; 0 : à la statue de leur classe
+     * @param incarnamMapId  carte où les statues de classe envoient ; 0 : à la statue de leur classe
      * @param incarnamCellId cellule d'arrivée sur cette carte
      */
     public record Characters(

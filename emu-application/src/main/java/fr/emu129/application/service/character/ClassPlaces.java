@@ -36,7 +36,7 @@ public final class ClassPlaces {
         return sameStart.orElseGet(() -> statues.get(breed).incarnam());
     }
 
-    /** Où arrive un débutant qui remonte à Incarnam. */
+    /** Où arrive un personnage qui remonte à Incarnam. */
     public MapPosition incarnam(Breed breed) {
         return sameIncarnam.orElseGet(() -> statues.get(breed).incarnam());
     }

@@ -10,6 +10,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +30,7 @@ import fr.emu129.application.port.out.CharacterRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.bootstrap.Emu129Application;
 import fr.emu129.domain.account.AccountDraft;
+import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Breed;
@@ -160,6 +162,24 @@ class SplitWebApiTest {
     }
 
     @Test
+    void theLadderShowsPlayersButNeitherGameMastersNorAccounts() throws Exception {
+        AccountId owner = accounts.add(new AccountDraft(new Username("comptecache"), passwordHasher.hash("secret"),
+                "Pseudocache", new SecretChallenge("", ""), 0)).id();
+        character("Maitresse");
+        character(owner, "Championne");
+
+        String characterLadder = site("GET", "/api/ladder/characters", null).body();
+        assertThat(characterLadder).contains("\"rank\":1,\"character\":{\"name\":\"Championne\"")
+                .doesNotContain("Maitresse", "omptecache", "seudocache", "ccount");
+        assertThat(site("GET", "/api/servers/4007/ladder/characters?breed=8", null).body()).isEqualTo(characterLadder);
+        for (String page : List.of("guilds", "jobs", "jobs/24", "achievements")) {
+            HttpResponse<String> ladder = site("GET", "/api/ladder/" + page, null);
+            assertThat(ladder.statusCode()).as(page).isEqualTo(200);
+            assertThat(ladder.headers().firstValue("Cache-Control").orElseThrow()).contains("public");
+        }
+    }
+
+    @Test
     void aGameServerIsAlsoNamedInTheAddress() throws Exception {
         assertThat(site("GET", "/api/servers/4007/encyclopedia/monsters/101", null).body()).contains("\"grades\":[");
         assertThat(send(gamePort, "GET", "/api/servers/4007/encyclopedia/monsters/101", null).body())
@@ -210,8 +230,11 @@ class SplitWebApiTest {
     }
 
     private long character(String name) {
-        return characters.add(new CharacterDraft(
-                accounts.findByUsername(new Username("admin")).orElseThrow().id(), new CharacterName(name), Breed.IOP,
+        return character(accounts.findByUsername(new Username("admin")).orElseThrow().id(), name);
+    }
+
+    private long character(AccountId owner, String name) {
+        return characters.add(new CharacterDraft(owner, new CharacterName(name), Breed.IOP,
                 Gender.MALE, new Level(1), new Progress(0, 0, 0), Colors.DEFAULT, Kamas.ZERO,
                 new MapPosition(7411, 311))).id().value();
     }

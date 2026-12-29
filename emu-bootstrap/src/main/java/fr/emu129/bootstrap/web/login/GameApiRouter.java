@@ -28,7 +28,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Le site n'a qu'une adresse, celle du serveur de connexion. Ce qui relève du jeu (personnages, guildes,
- * encyclopédie) part vers le serveur de jeu : celui de ce processus, ou un autre par {@link GameApiRelay}.
+ * encyclopédie, classements) part vers le serveur de jeu : celui de ce processus, ou un autre par {@link GameApiRelay}.
  * {@code /api/servers/{id}/…} nomme le serveur de jeu ; sans ce préfixe, c'est le premier.
  */
 @Component
@@ -37,7 +37,7 @@ class GameApiRouter extends OncePerRequestFilter {
     private static final Logger LOGGER = LoggerFactory.getLogger(GameApiRouter.class);
     private static final String ADMINISTRATION = "admin/";
     private static final Pattern GAME_PATH = Pattern.compile(
-            "/api/(?:servers/(\\d{1,9})/)?((?:admin/characters|admin/guilds|encyclopedia)(?:/.*)?)");
+            "/api/(?:servers/(\\d{1,9})/)?((?:admin/characters|admin/guilds|encyclopedia|ladder)(?:/.*)?)");
 
     private final CurrentAccount currentAccount;
     private final int firstServer;

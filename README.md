@@ -689,6 +689,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   `…/members`, `DELETE /api/admin/guilds/members/{personnage}`, `POST …/rank`, `…/rights`,
   `GET /api/admin/characters`, `POST /api/admin/characters/{id}/level`, `…/alignment`, `…/grade`,
   `POST /api/session/play-token`.
+- Classements sur le site : `GET /api/ladder/characters?breed=&page=`, `…/guilds`, `…/jobs`, `…/jobs/{id}` et
+  `…/achievements`, sans connexion. Ils sont relus dans la sauvegarde toutes les cinq minutes, sans les personnages des
+  maîtres du jeu ni des comptes bannis, et ne disent jamais à quel compte est un personnage. Un serveur de jeu en
+  particulier : `/api/servers/{id}/ladder/…`.
 - Jeu navigateur connecté avec la session du site : `POST /api/session/play-token` donne au joueur connecté sur le site
   son nom de compte et un jeton (`~` suivi de 24 caractères). La page `/play` le passe au client, qui
   l'envoie au serveur de connexion à la place du mot de passe : le joueur arrive directement à ses personnages. Le jeton

@@ -211,6 +211,9 @@ class SeveralGameServersTest {
             assertThat(page(login, "/api/servers/2/encyclopedia/monsters/101")).as("its own drops")
                     .contains("\"grades\":[").hasSizeGreaterThan(classicGobball.length());
             assertThat(page(login, "/api/servers/3/encyclopedia/monsters/101")).contains("unknown_server");
+            for (String ladder : List.of("characters", "guilds", "jobs/24", "achievements")) {
+                assertThat(page(login, "/api/servers/2/ladder/" + ladder)).as(ladder).contains("\"total\":");
+            }
         }
     }
 

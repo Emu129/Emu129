@@ -678,8 +678,10 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   identifiants du jeu, voit ses personnages, change son mot de passe et sa question secrète. Un maître du jeu y crée
   des comptes, les bannit (le compte est aussitôt déconnecté du jeu) ou les débannit, change leur niveau de maître du
   jeu et réinitialise leur mot de passe ; il ne peut ni se bannir ni se retirer ses droits. Il y gère aussi les
-  guildes (fonder, membres, rangs, droits, niveau, nom, dissolution) et les personnages (niveau, camp, grade). Sessions en mémoire (une
-  journée sans activité, perdues au redémarrage), cookie `HttpOnly` et `SameSite=Strict`, cinq essais de mot de passe
+  guildes (fonder, membres, rangs, droits, niveau, nom, dissolution) et les personnages (niveau, camp, grade). Une session du site dure
+  trente jours après la dernière visite et survit au redémarrage du serveur : la base garde l'empreinte de son jeton dans
+  `web_sessions`. Elle s'arrête avec la déconnexion, un changement de mot de passe (sauf celle qui le fait) ou un
+  bannissement. Cookie `HttpOnly` et `SameSite=Strict`, cinq essais de mot de passe
   par quart d'heure et par compte. Routes : `POST/GET/DELETE /api/session`, `GET /api/session/game-master` (204 pour un maître du jeu, sert au site à protéger le wiki des maîtres du jeu), `GET /api/account`,
   `POST /api/account/password`, `POST /api/account/secret`, `GET/POST /api/admin/accounts`,
   `POST /api/admin/accounts/{id}/password`, `…/banned`, `…/game-master-level`,
@@ -706,7 +708,11 @@ données d'Ankama. Le client lui-même n'est pas inclus.
   lié au navigateur (cookie `emu129_oidc`, dix minutes, usage unique) et `nonce`. Routes : `GET /api/oidc` (le bouton
   est-il proposé, et son texte), `GET /api/oidc/login?next=/page/`, `GET /api/oidc/callback`. En cas d'échec, retour sur
   `/account/?oidc_error=<code>` (`no_game_account`, `not_in_group`, `banned`, `invalid_username`, `invalid_state`,
-  `access_denied`, `provider_unavailable`, `provider_error`, `account_creation_failed`). Réglages `emu.web.oidc.*` :
+  `access_denied`, `provider_unavailable`, `provider_error`, `account_creation_failed`). Avec `GET /api/oidc/login?silent=true`, le
+  site fait ce trajet dans un cadre caché (`prompt=none`) : un joueur déjà connecté à Authelia l'est aussitôt sur le site,
+  sinon rien ne se passe et aucun compte n'est créé. Authelia l'accepte si elle est sur le même domaine que le site
+  (`auth.exemple.fr` et `dofus.exemple.fr`) et si le client n'exige pas un accord à chaque connexion : `consent_mode`
+  vaut `implicit`, ou `pre-configured` une fois l'accord mémorisé. Réglages `emu.web.oidc.*` :
   `enabled`, `issuer` (ex. `https://auth.exemple.fr`), `client-id`, `client-secret` (variable
   `EMU_WEB_OIDC_CLIENTSECRET`), `redirect-uri` (`https://<site>/api/oidc/callback`), `scopes`, `username-claim`,
   `allowed-group` (réservé aux membres de ce groupe Authelia), `create-accounts` (crée le compte du jeu absent, pseudo =
@@ -721,6 +727,7 @@ données d'Ankama. Le client lui-même n'est pas inclus.
           client_name: Emu129
           client_secret: '$pbkdf2-sha512$…'   # authelia crypto hash generate pbkdf2 --variant sha512
           authorization_policy: one_factor
+          consent_mode: implicit              # sans page d'accord : nécessaire à la connexion silencieuse
           require_pkce: true
           pkce_challenge_method: S256
           redirect_uris:

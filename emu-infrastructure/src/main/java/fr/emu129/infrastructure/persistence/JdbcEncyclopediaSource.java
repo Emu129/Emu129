@@ -31,7 +31,7 @@ public final class JdbcEncyclopediaSource implements EncyclopediaSource {
     @Override
     public Snapshot load() {
         return new Snapshot(monsters(), itemTypes(), items(), sets(), drops(), ingredients(), recipeJobs(),
-                spawns());
+                spawns(), dungeons());
     }
 
     private List<MonsterRow> monsters() {
@@ -120,6 +120,37 @@ public final class JdbcEncyclopediaSource implements EncyclopediaSource {
             jobs.putIfAbsent(row.getInt("item_template_id"), row.getString("name"));
         });
         return jobs;
+    }
+
+    /** Comme le client, un nom de sous-zone qui commence par « // » laisse la place à celui de la zone. */
+    private List<DungeonRow> dungeons() {
+        Map<Integer, List<Integer>> bosses = new HashMap<>();
+        jdbc.query("SELECT dungeon_id, monster_id FROM dungeon_guide_bosses ORDER BY dungeon_id, monster_id", row -> {
+            bosses.computeIfAbsent(row.getInt("dungeon_id"), key -> new ArrayList<>()).add(row.getInt("monster_id"));
+        });
+        Map<Integer, Map<Integer, List<Integer>>> rooms = new HashMap<>();
+        jdbc.query("""
+                SELECT r.dungeon_id, r.position, c.monster_id
+                FROM dungeon_guide_rooms r JOIN map_monster_candidates c ON c.map_id = r.map_id
+                UNION
+                SELECT r.dungeon_id, r.position, f.monster_id
+                FROM dungeon_guide_rooms r JOIN fixed_monster_groups g ON g.map_id = r.map_id
+                JOIN fixed_monster_group_members f ON f.group_id = g.id""", row -> {
+            rooms.computeIfAbsent(row.getInt(1), key -> new TreeMap<>())
+                    .computeIfAbsent(row.getInt(2), key -> new ArrayList<>()).add(row.getInt(3));
+        });
+        return jdbc.query("""
+                SELECT d.id, d.key_item_id, u.name, u.level, u.free_order, m.x, m.y,
+                       CASE WHEN s.name LIKE '//%' THEN a.name ELSE s.name END AS place
+                FROM dungeons d JOIN dungeon_guides u ON u.dungeon_id = d.id
+                JOIN maps m ON m.id = d.entrance_map_id JOIN sub_areas s ON s.id = m.sub_area_id
+                JOIN areas a ON a.id = s.area_id
+                ORDER BY d.id""",
+                (row, index) -> new DungeonRow(row.getInt("id"), row.getString("name"), row.getInt("level"),
+                        row.getBoolean("free_order"), row.getInt("key_item_id"),
+                        new PlaceRow(row.getInt("x"), row.getInt("y"), row.getString("place")),
+                        bosses.getOrDefault(row.getInt("id"), List.of()),
+                        List.copyOf(rooms.getOrDefault(row.getInt("id"), Map.of()).values())));
     }
 
     /** Sous-zones des cartes où le monstre peut apparaître, en groupe aléatoire ou fixe. */

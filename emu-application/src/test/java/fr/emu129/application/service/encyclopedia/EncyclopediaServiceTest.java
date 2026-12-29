@@ -11,6 +11,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.Drop;
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.DungeonMonster;
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.DungeonSheet;
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.DungeonSummary;
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.ItemSheet;
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.ItemSetSheet;
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.ItemSummary;
@@ -18,14 +21,17 @@ import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.Link
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.MonsterSheet;
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.MonsterSummary;
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.Page;
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.Place;
 import fr.emu129.application.port.out.EncyclopediaSource;
 import fr.emu129.application.port.out.EncyclopediaSource.DropRow;
+import fr.emu129.application.port.out.EncyclopediaSource.DungeonRow;
 import fr.emu129.application.port.out.EncyclopediaSource.EffectRow;
 import fr.emu129.application.port.out.EncyclopediaSource.GradeRow;
 import fr.emu129.application.port.out.EncyclopediaSource.IngredientRow;
 import fr.emu129.application.port.out.EncyclopediaSource.ItemRow;
 import fr.emu129.application.port.out.EncyclopediaSource.ItemTypeRow;
 import fr.emu129.application.port.out.EncyclopediaSource.MonsterRow;
+import fr.emu129.application.port.out.EncyclopediaSource.PlaceRow;
 import fr.emu129.application.port.out.EncyclopediaSource.SetRow;
 import fr.emu129.application.port.out.EncyclopediaSource.Snapshot;
 import fr.emu129.application.port.out.EncyclopediaSource.SpawnRow;
@@ -60,7 +66,11 @@ class EncyclopediaServiceTest {
                         new DropRow(GOBBALL, 77777, 1, 0, 0)),
                 List.of(new IngredientRow(HAT, WOOL, 10)),
                 Map.of(HAT, "Tailleur"),
-                List.of(new SpawnRow(GOBBALL, 2, "Prairie"), new SpawnRow(GOBBALL, 1, "Champs d'Astrub")));
+                List.of(new SpawnRow(GOBBALL, 2, "Prairie"), new SpawnRow(GOBBALL, 1, "Champs d'Astrub")),
+                List.of(new DungeonRow(6, "Donjon Bouftou", 30, false, WOOL, new PlaceRow(4, -7, "Le berceau"),
+                                List.of(102), List.of(List.of(GOBBALL), List.of(GOBBALL, 102))),
+                        new DungeonRow(37, "Donjon des Champs", 20, true, 0, new PlaceRow(0, 0, "Champs"),
+                                List.of(31, GOBBALL), List.of(List.of(31)))));
     }
 
     private static GradeRow grade(int grade, int level) {
@@ -153,7 +163,7 @@ class EncyclopediaServiceTest {
             many.add(new ItemRow(id, "Objet " + id, 15, 1, 1, 1, "", List.of()));
         }
         EncyclopediaSource source = () -> new Snapshot(List.of(), List.of(new ItemTypeRow(15, 9, "Laine")), many,
-                List.of(), List.of(), List.of(), Map.of(), List.of());
+                List.of(), List.of(), List.of(), Map.of(), List.of(), List.of());
         EncyclopediaService paged = new EncyclopediaService(source, new Texts());
         Page<ItemSummary> last = paged.items("", null, 0, 0, 3);
         assertThat(last.page()).isEqualTo(3);
@@ -165,6 +175,40 @@ class EncyclopediaServiceTest {
         service.monsters("", "", 1);
         service.items("", null, 0, 0, 1);
         assertThat(loads).hasValue(1);
+    }
+
+    @Test
+    void searchesDungeonsByNameOrBossFromTheEasiestToTheHardest() {
+        assertThat(service.dungeons("", 1).results()).extracting(DungeonSummary::name)
+                .containsExactly("Donjon des Champs", "Donjon Bouftou");
+        assertThat(service.dungeons("larve", 1).results()).extracting(DungeonSummary::id).containsExactly(37);
+        assertThat(service.dungeons("royal", 1).results()).singleElement().satisfies(dungeon ->
+                assertThat(dungeon.bosses()).containsExactly(new DungeonMonster(102, "Bouftou Royal", "", 40, 40)));
+    }
+
+    @Test
+    void aDungeonSheetTellsItsKeyItsRoomsAndWhatTheBossLeaves() {
+        DungeonSheet gobballs = service.dungeon(6).orElseThrow();
+        assertThat(gobballs.key().name()).isEqualTo("Laine de Bouftou");
+        assertThat(gobballs.keyRecipe()).isNull();
+        assertThat(gobballs.entrance()).isEqualTo(new Place(4, -7, "Le berceau"));
+        assertThat(gobballs.rooms()).hasSize(2);
+        assertThat(gobballs.rooms().getLast()).extracting(DungeonMonster::name).as("le plus fort d'abord")
+                .containsExactly("Bouftou Royal", "Bouftou");
+
+        DungeonSheet fields = service.dungeon(37).orElseThrow();
+        assertThat(fields.key()).isNull();
+        assertThat(fields.freeOrder()).isTrue();
+        assertThat(fields.drops()).extracting(Drop::itemName).contains("Laine de Bouftou");
+        assertThat(service.dungeon(1)).isEmpty();
+    }
+
+    @Test
+    void theKeyAndTheBossLeadToTheDungeon() {
+        assertThat(service.item(WOOL).orElseThrow().opens()).containsExactly(new Link(6, "Donjon Bouftou", ""));
+        assertThat(service.item(HAT).orElseThrow().opens()).isEmpty();
+        assertThat(service.monster(102).orElseThrow().bossOf()).extracting(Link::id).containsExactly(6);
+        assertThat(service.monster(GOBBALL).orElseThrow().bossOf()).extracting(Link::id).containsExactly(37);
     }
 
     private static final class Texts implements EncyclopediaTexts {

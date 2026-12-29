@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Le contenu de la base monde que montre l'encyclopédie du site : monstres, objets, panoplies, butins, recettes et
- * zones, lus d'un bloc. Rien ici ne change en cours de route.
+ * Le contenu de la base monde que montre l'encyclopédie du site : monstres, objets, panoplies, butins, recettes,
+ * zones et donjons, lus d'un bloc. Rien ici ne change en cours de route.
  */
 public interface EncyclopediaSource {
 
@@ -13,7 +13,7 @@ public interface EncyclopediaSource {
 
     record Snapshot(List<MonsterRow> monsters, List<ItemTypeRow> itemTypes, List<ItemRow> items, List<SetRow> sets,
                     List<DropRow> drops, List<IngredientRow> ingredients, Map<Integer, String> recipeJobs,
-                    List<SpawnRow> spawns) {
+                    List<SpawnRow> spawns, List<DungeonRow> dungeons) {
 
         public Snapshot {
             monsters = List.copyOf(monsters);
@@ -24,6 +24,7 @@ public interface EncyclopediaSource {
             ingredients = List.copyOf(ingredients);
             recipeJobs = Map.copyOf(recipeJobs);
             spawns = List.copyOf(spawns);
+            dungeons = List.copyOf(dungeons);
         }
     }
 
@@ -76,6 +77,29 @@ public interface EncyclopediaSource {
     }
 
     record IngredientRow(int itemId, int ingredientId, int quantity) {
+    }
+
+    /**
+     * Donjon.
+     *
+     * @param level      niveau conseillé par le client, 0 s'il n'en donne pas
+     * @param freeOrder  labyrinthe ou salles au choix : seule la dernière salle a sa place
+     * @param keyItemId  clef que demande le gardien, 0 si l'entrée est libre
+     * @param entrance   où se tient le gardien
+     * @param bosses     monstres à vaincre à la fin
+     * @param rooms      monstres de chaque salle où l'on se bat, dans l'ordre
+     */
+    record DungeonRow(int id, String name, int level, boolean freeOrder, int keyItemId, PlaceRow entrance,
+                      List<Integer> bosses, List<List<Integer>> rooms) {
+
+        public DungeonRow {
+            bosses = List.copyOf(bosses);
+            rooms = rooms.stream().map(List::copyOf).toList();
+        }
+    }
+
+    /** Une carte du monde : ses coordonnées et la zone que le client affiche. */
+    record PlaceRow(int x, int y, String area) {
     }
 
     /** Sous-zone où le monstre apparaît (groupe aléatoire ou fixe). */

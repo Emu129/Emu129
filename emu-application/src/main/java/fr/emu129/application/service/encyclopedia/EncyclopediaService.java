@@ -14,10 +14,12 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase;
 import fr.emu129.application.port.out.EncyclopediaSource;
 import fr.emu129.application.port.out.EncyclopediaSource.DropRow;
+import fr.emu129.application.port.out.EncyclopediaSource.DungeonRow;
 import fr.emu129.application.port.out.EncyclopediaSource.EffectRow;
 import fr.emu129.application.port.out.EncyclopediaSource.GradeRow;
 import fr.emu129.application.port.out.EncyclopediaSource.IngredientRow;
@@ -88,7 +90,8 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
                 .toList();
         return Optional.of(new MonsterSheet(monster.id(), monster.name(), image(monster),
                 family(monster.id()), monster.minKamas(),
-                monster.maxKamas(), grades, drops, current.areasByMonster.getOrDefault(id, List.of())));
+                monster.maxKamas(), grades, drops, current.areasByMonster.getOrDefault(id, List.of()),
+                links(current, dungeon -> dungeon.bosses().contains(id))));
     }
 
     @Override
@@ -138,7 +141,7 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
                 .toList();
         return Optional.of(new ItemSheet(item.id(), item.name(), itemImage(id), typeName(current, item),
                 item.level(), item.weight(), item.price(), texts.itemDescription(id).orElse(""), effects, conditions, set,
-                recipe, usedIn, droppedBy));
+                recipe, usedIn, droppedBy, links(current, dungeon -> dungeon.keyItemId() == id)));
     }
 
     @Override
@@ -161,6 +164,49 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
                 .filter(bonus -> !bonus.effects().isEmpty())
                 .toList();
         return Optional.of(new ItemSetSheet(set.id(), set.name(), setLevel(current, set), items, bonuses));
+    }
+
+    @Override
+    public Page<DungeonSummary> dungeons(String query, int page) {
+        Index current = index();
+        Predicate<DungeonRow> named = named(query, dungeon -> Stream.concat(Stream.of(dungeon.name()),
+                monsters(current, dungeon.bosses()).stream().map(DungeonMonster::name))
+                .collect(Collectors.joining("\n")));
+        return page(current.dungeons.stream().filter(named).map(dungeon -> new DungeonSummary(dungeon.id(),
+                dungeon.name(), dungeon.level(), monsters(current, dungeon.bosses()))).toList(), page);
+    }
+
+    @Override
+    public Optional<DungeonSheet> dungeon(int id) {
+        Index current = index();
+        return current.dungeons.stream().filter(dungeon -> dungeon.id() == id).findFirst().map(dungeon -> {
+            Optional<ItemSheet> key = item(dungeon.keyItemId());
+            return new DungeonSheet(id, dungeon.name(), dungeon.level(), dungeon.freeOrder(),
+                    key.map(item -> new Link(item.id(), item.name(), item.image())).orElse(null),
+                    key.map(ItemSheet::recipe).orElse(null),
+                    new Place(dungeon.entrance().x(), dungeon.entrance().y(), dungeon.entrance().area()),
+                    monsters(current, dungeon.bosses()),
+                    dungeon.rooms().stream().map(room -> monsters(current, room)).toList(),
+                    dungeon.bosses().stream().flatMap(boss -> monster(boss).stream())
+                            .flatMap(boss -> boss.drops().stream()).toList());
+        });
+    }
+
+    /** Les donjons qui conviennent, du plus facile au plus dur. */
+    private static List<Link> links(Index index, Predicate<DungeonRow> wanted) {
+        return index.dungeons.stream().filter(wanted)
+                .map(dungeon -> new Link(dungeon.id(), dungeon.name(), "")).toList();
+    }
+
+    /** Du plus fort au plus faible. */
+    private static List<DungeonMonster> monsters(Index index, List<Integer> ids) {
+        return ids.stream().map(index.monsters::get).filter(Objects::nonNull)
+                .map(monster -> new DungeonMonster(monster.id(), monster.name().strip(), image(monster),
+                        monster.grades().stream().mapToInt(GradeRow::level).min().orElse(0),
+                        monster.grades().stream().mapToInt(GradeRow::level).max().orElse(0)))
+                .sorted(Comparator.comparingInt(DungeonMonster::maxLevel).reversed()
+                        .thenComparing(monster -> simplified(monster.name())))
+                .toList();
     }
 
     private Index index() {
@@ -269,6 +315,7 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
         final List<ItemSetSummary> setSummaries;
         final List<String> families;
         final List<ItemTypeView> typeViews;
+        final List<DungeonRow> dungeons;
 
         Index(Snapshot snapshot) {
             snapshot.monsters().forEach(monster -> monsters.put(monster.id(), monster));
@@ -316,6 +363,11 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
                             counts.get(type.id()).intValue()))
                     .sorted(Comparator.comparingInt((ItemTypeView type) -> CATEGORY_ORDER.indexOf(type.category()))
                             .thenComparing(type -> simplified(type.name())))
+                    .toList();
+
+            dungeons = snapshot.dungeons().stream()
+                    .sorted(Comparator.comparingInt(DungeonRow::level)
+                            .thenComparing(dungeon -> simplified(dungeon.name())))
                     .toList();
 
             List<ItemSetSummary> summaries = new ArrayList<>();

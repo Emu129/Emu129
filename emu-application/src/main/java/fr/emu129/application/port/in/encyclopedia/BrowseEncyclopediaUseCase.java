@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * L'encyclopédie du site : monstres, objets et panoplies du serveur, à chercher et à consulter. Lecture seule,
+ * L'encyclopédie du site : monstres, objets, panoplies et donjons du serveur, à chercher et à consulter. Lecture seule,
  * ouverte à tous. Les champs image donnent le dessin du client (« items/16/41 », « artworks/1566 »), vide s'il n'en
  * a pas : le site les sert à partir des fichiers du client.
  */
@@ -28,6 +28,11 @@ public interface BrowseEncyclopediaUseCase {
     Page<ItemSetSummary> sets(String query, int page);
 
     Optional<ItemSetSheet> set(int id);
+
+    /** Donjons dont le nom ou celui d'un boss contient query, du plus facile au plus dur. */
+    Page<DungeonSummary> dungeons(String query, int page);
+
+    Optional<DungeonSheet> dungeon(int id);
 
     /** Une page de résultats ; page commence à 1. */
     record Page<T>(List<T> results, int page, int pageCount, int total) {
@@ -66,10 +71,12 @@ public interface BrowseEncyclopediaUseCase {
     record Link(int id, String name, String image) {
     }
 
+    /** bossOf : les donjons dont c'est le boss. */
     record MonsterSheet(int id, String name, String image, String family, int minKamas, int maxKamas,
-                        List<Grade> grades, List<Drop> drops, List<String> areas) {
+                        List<Grade> grades, List<Drop> drops, List<String> areas, List<Link> bossOf) {
 
         public MonsterSheet {
+            bossOf = List.copyOf(bossOf);
             grades = List.copyOf(grades);
             drops = List.copyOf(drops);
             areas = List.copyOf(areas);
@@ -90,11 +97,13 @@ public interface BrowseEncyclopediaUseCase {
                 String monsterImage, double percent, int threshold, int maxPerFight) {
     }
 
+    /** opens : les donjons dont c'est la clef. */
     record ItemSheet(int id, String name, String image, String type, int level, int weight, int price,
                      String description, List<String> effects, List<String> conditions, Link set, Recipe recipe,
-                     List<Link> usedIn, List<Drop> droppedBy) {
+                     List<Link> usedIn, List<Drop> droppedBy, List<Link> opens) {
 
         public ItemSheet {
+            opens = List.copyOf(opens);
             effects = List.copyOf(effects);
             conditions = List.copyOf(conditions);
             usedIn = List.copyOf(usedIn);
@@ -119,6 +128,38 @@ public interface BrowseEncyclopediaUseCase {
             items = List.copyOf(items);
             bonuses = List.copyOf(bonuses);
         }
+    }
+
+    /** level : 0 si le client n'en conseille pas. */
+    record DungeonSummary(int id, String name, int level, List<DungeonMonster> bosses) {
+
+        public DungeonSummary {
+            bosses = List.copyOf(bosses);
+        }
+    }
+
+    /**
+     * @param freeOrder labyrinthe ou salles au choix : seule la dernière salle a sa place
+     * @param key       clef que demande le gardien, ou null si l'entrée est libre
+     * @param keyRecipe recette de cette clef, ou null
+     * @param rooms     les salles où l'on se bat ; la dernière est celle du boss
+     * @param drops     ce que laissent ses boss
+     */
+    record DungeonSheet(int id, String name, int level, boolean freeOrder, Link key, Recipe keyRecipe,
+                        Place entrance, List<DungeonMonster> bosses, List<List<DungeonMonster>> rooms,
+                        List<Drop> drops) {
+
+        public DungeonSheet {
+            bosses = List.copyOf(bosses);
+            rooms = rooms.stream().map(List::copyOf).toList();
+            drops = List.copyOf(drops);
+        }
+    }
+
+    record DungeonMonster(int id, String name, String image, int minLevel, int maxLevel) {
+    }
+
+    record Place(int x, int y, String area) {
     }
 
     record SetBonus(int itemCount, List<String> effects) {

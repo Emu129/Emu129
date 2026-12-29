@@ -2,7 +2,7 @@
 C.TEMPORIS_CURRENT_VERSION = Number(2);
 TEMPORIS_2_NAME = "Parchomancie";
 PARCHOMANCIA_SPELLS = "Sorts de parchomancie";
-HELP_PARCHO_SPELL_DESCRIPTION = "Ces sorts s'apprennent en lisant des parchemins trouvés sur les monstres. Relire un sort déjà connu le fait progresser.";
+HELP_PARCHO_SPELL_DESCRIPTION = "Ces sorts viennent des pages perdues trouvées sur les monstres. Mord les identifie à la Tour des défis. Un sort déjà connu progresse avec un deuxième, puis un troisième exemplaire.";
 TR2_HELP_BREED_SPELL_DESCRIPTION = "Les sorts de ta classe, connus dès le départ. Ils progressent seuls aux niveaux 50 et 100.";
 SPELLS_DECK = "Sorts équipés";
 TR2_HELP_SPELLS_DECK = "Place ici jusqu'à 10 sorts de parchomancie. Seuls les sorts équipés servent en combat.";

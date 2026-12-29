@@ -1,5 +1,6 @@
-# Exemplaires d'un sort à lire, au total, pour chaque rang. Inventé ; le niveau requis est retrouvé.
-rank;character_level;copies_common;copies_rare;copies_epic;copies_legendary
-1;1;1;1;1;1
-2;50;4;3;3;2
-3;100;10;8;6;4
+# Retrouvé (devblog officiel). Sorts de classe : le rang vient avec le niveau du personnage.
+# Sorts à apprendre : le rang vient avec les exemplaires lus, au total. Un sort légendaire n'a qu'un rang.
+rank;class_spell_level;copies;copies_legendary
+1;1;1;1
+2;50;2;
+3;100;3;

@@ -1,6 +1,0 @@
-# Parchemins : chances sur cent de tirer chaque rareté. Inventé, comme les doublons.
-scroll;monster_level_from;common;rare;epic;legendary
-common;1;80;17;2.8;0.2
-rare;40;55;35;9;1
-epic;80;30;40;26;4
-legendary;120;10;30;45;15

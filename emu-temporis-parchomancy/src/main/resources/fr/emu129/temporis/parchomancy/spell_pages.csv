@@ -1,0 +1,7 @@
+# Pages de parchomancie : noms et raretés du devblog officiel. Tous les monstres en donnent ; Mord les identifie à la Tour des défis.
+# Une page donne un sort de sa rareté. Les taux, en pour cent par monstre, sont inventés.
+rarity;name;drop_percent
+common;Page de parchomancie - Commune;4
+rare;Page de parchomancie - Rare;1.5
+epic;Page de parchomancie - Épique;0.5
+legendary;Page de parchomancie - Légendaire;0.05

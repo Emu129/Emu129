@@ -55,9 +55,10 @@ class SeasonDataTest {
     void everyLearnableSpellHasItsEffectsAndTheirOrigin() throws IOException {
         String classicSpells = Files.readString(CLASSIC_SPELLS);
 
-        assertThat(read("learnable_spells.csv")).hasSize(32).allSatisfy(row -> {
+        assertThat(read("learnable_spells.csv")).hasSize(34).allSatisfy(row -> {
             assertThat(row.get("rarity")).isIn("common", "rare", "epic", "legendary");
             assertThat(row.get("rarity_from")).isIn("found", "invented");
+            assertThat(row.get("origin")).isIn("page", "event", "animation");
             assertThat(row.get("effects_from")).isIn("found", "classic", "invented");
             if (row.get("classic_spell").isEmpty()) {
                 assertThat(row.get("effects")).isNotBlank();
@@ -68,10 +69,25 @@ class SeasonDataTest {
     }
 
     @Test
-    void everyScrollGivesExactlyOneSpell() {
-        assertThat(read("spell_scrolls.csv")).hasSize(4).allSatisfy(row -> assertThat(
-                Stream.of("common", "rare", "epic", "legendary").mapToDouble(tier -> Double.parseDouble(row.get(tier)))
-                        .sum()).isEqualTo(100));
+    void everyRarityHasItsPage() {
+        assertThat(read("spell_pages.csv")).extracting(row -> row.get("rarity"))
+                .containsExactly("common", "rare", "epic", "legendary");
+        assertThat(read("spell_pages.csv")).allSatisfy(row ->
+                assertThat(Double.parseDouble(row.get("drop_percent"))).isBetween(0.01, 100.0));
+    }
+
+    @Test
+    void aLegendarySpellHasASingleRank() {
+        assertThat(read("spell_ranks.csv")).extracting(row -> row.get("copies_legendary"))
+                .containsExactly("1", "", "");
+        assertThat(read("learnable_spells.csv")).filteredOn(row -> row.get("rarity").equals("legendary"))
+                .hasSize(5).allSatisfy(row -> assertThat(row.get("effects")).doesNotContain("/"));
+    }
+
+    @Test
+    void everyDemonTierHasTwoSpells() {
+        assertThat(read("summoned_demons.csv")).extracting(row -> row.get("tier"))
+                .containsExactly("1", "1", "2", "2", "3", "3", "4", "4");
     }
 
     @Test

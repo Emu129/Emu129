@@ -27,6 +27,9 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.sqlite.SQLiteDataSource;
 
+import fr.emu129.domain.calendar.GiftMission;
+import fr.emu129.domain.calendar.StolenCrate;
+import fr.emu129.domain.calendar.EggHunt;
 import fr.emu129.domain.calendar.WorldEvent;
 import fr.emu129.domain.item.SoulVessel;
 import fr.emu129.domain.item.UseAction;
@@ -287,6 +290,52 @@ class RetroContentDataTest {
                 AND o.id NOT IN (SELECT objective_id FROM quest_objective_maps)
                 AND o.id NOT IN (SELECT objective_id FROM shrines WHERE objective_id IS NOT NULL)
                 AND o.monster_id IS NULL""", Integer.class)).as("objectives nothing completes").isEmpty();
+    }
+
+    @Test
+    void felixHasAMissionForEveryLevelFromTwenty() {
+        List<GiftMission> missions = new JdbcEventRepository(jdbc).findGiftMissions();
+
+        assertThat(missions).hasSize(29).extracting(GiftMission::questId).containsExactlyElementsOf(
+                IntStream.rangeClosed(495, 523).boxed().toList());
+        assertThat(missions).contains(new GiftMission(495, 147, 20, 50));
+        for (int level = 1; level <= 200; level++) {
+            int current = level;
+            // Deux au moins : on peut en demander une autre.
+            assertThat(missions.stream().filter(mission -> mission.suits(current)).count()).as("level " + level)
+                    .matches(count -> current < 20 ? count == 0 : count >= 2);
+        }
+        for (StolenCrate crate : StolenCrate.values()) {
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM item_surprises WHERE template_id = ?", Integer.class,
+                    crate.giftTemplateId())).as(crate.name()).isGreaterThan(500);
+        }
+    }
+
+    @Test
+    void theVisitorsOfChristmasLeaveWithIt() {
+        JdbcEventRepository events = new JdbcEventRepository(jdbc);
+
+        assertThat(events.findNpcs(WorldEvent.CHRISTMAS)).hasSize(3).allSatisfy(visitor ->
+                assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM npc_placements WHERE map_id = ? AND (cell_id = ? "
+                        + "OR template_id = ?)", Integer.class, visitor.position().mapId(), visitor.position().cellId(),
+                        visitor.templateId())).as(visitor.toString()).isZero());
+        assertThat(events.findNpcs(WorldEvent.HALLOWEEN)).isEmpty();
+        assertThat(events.findWanderers(WorldEvent.CHRISTMAS)).containsOnlyKeys(2819)
+                .hasEntrySatisfying(2819, maps -> assertThat(maps).hasSizeGreaterThan(20));
+    }
+
+    @Test
+    void theEggsOfTheDragoeufPeninsulaWakeItsTwoDragons() {
+        EggHunt hunt = new JdbcEventRepository(jdbc).findEggHunt(WorldEvent.GROZILLA).orElseThrow();
+
+        assertThat(hunt.eggId()).isEqualTo(2795);
+        assertThat(hunt.clutches()).hasSize(3).allSatisfy(clutch ->
+                assertThat(clutch.maps()).hasSizeGreaterThanOrEqualTo(clutch.eggs()));
+        assertThat(hunt.sleepers()).containsExactly(2800, 2801);
+        assertThat(hunt.lairs()).hasSizeGreaterThan(20);
+        assertThat(new JdbcEventRepository(jdbc).findEggHunt(WorldEvent.CHRISTMAS)).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM map_monster_candidates WHERE monster_id IN "
+                + "(2795, 2800, 2801)", Integer.class)).as("all year round").isZero();
     }
 
     @Test

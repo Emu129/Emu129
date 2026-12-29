@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntFunction;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -52,6 +53,7 @@ public final class MapPopulations {
     private final Map<Integer, MapPopulation> populations = new ConcurrentHashMap<>();
     /** Quand chaque monstre des groupes fixes vaincus revient. */
     private final Map<Integer, Instant> returns = new ConcurrentHashMap<>();
+    private volatile IntFunction<List<NpcSpawn>> visitors = mapId -> List.of();
     private volatile Substitution substitution = (mapId, monsterId) -> monsterId;
 
     public MapPopulations(NpcRepository npcs, MonsterRepository monsters, TeleporterRepository teleporters,
@@ -81,6 +83,11 @@ public final class MapPopulations {
 
         /** Le monstre qui apparaît sur cette carte à la place de celui-ci. */
         int monsterOn(int mapId, int monsterId);
+    }
+
+    /** @param guests ceux qui se tiennent en ce moment sur une carte, en plus de ses habitants de toujours */
+    public void welcomeNpcsWith(IntFunction<List<NpcSpawn>> guests) {
+        this.visitors = Objects.requireNonNull(guests, "guests");
     }
 
     /** Ce remplacement s'ajoute aux précédents et passe après eux. */
@@ -210,6 +217,22 @@ public final class MapPopulations {
                     leader.levels().get(random.nextInt(leader.levels().size()))));
             return addMonsterGroup(map, group.cellId(), group.orientation(), members, true);
         });
+    }
+
+    /**
+     * Pose sur la carte un groupe fait de ces espèces, dans cet ordre. Vaincu, il ne revient pas ; vainqueur, si.
+     *
+     * @return vide si la carte ne fait pas apparaître de monstres, n'a plus de place ou si une espèce n'existe pas
+     */
+    public Optional<MonsterGroup> addGroupOf(GameMap map, List<Integer> monsterIds, RandomGenerator random) {
+        Map<Integer, MonsterTemplate> templates = monsters.findMonsters(Set.copyOf(monsterIds));
+        if (!templates.keySet().containsAll(monsterIds)) {
+            return Optional.empty();
+        }
+        return addGroupLedBy(map, monsterIds.getFirst(), random).flatMap(group -> takeGroup(map.id(), group.actorId()))
+                .map(group -> addMonsterGroup(map, group.cellId(), group.orientation(), monsterIds.stream()
+                        .map(templates::get).map(monster -> new MonsterGroup.Member(monster,
+                                monster.levels().get(random.nextInt(monster.levels().size())))).toList(), true));
     }
 
     private Set<Integer> takenCells(GameMap map, MapPopulation population) {
@@ -351,7 +374,8 @@ public final class MapPopulations {
     }
 
     private MapPopulation populate(GameMap map) {
-        List<NpcSpawn> spawns = npcs.findSpawnsOn(map.id());
+        List<NpcSpawn> spawns = Stream.concat(npcs.findSpawnsOn(map.id()).stream(),
+                visitors.apply(map.id()).stream()).toList();
         Optional<MapMonsterRules> rules = rulesOf(map.id());
         List<FixedMonsterGroup> fixedGroups = fixedGroupsOf(map.id());
         Set<Integer> monsterIds = Stream.concat(

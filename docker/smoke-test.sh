@@ -37,6 +37,15 @@ wait_for_game() {
     fail "the game server did not start"
 }
 
+# Le site répond un peu avant que le port de connexion soit ouvert.
+wait_for_login() {
+    for _ in $(seq 30); do
+        [ "$(greeting "$login")" = HC ] && return
+        sleep 1
+    done
+    fail "$1"
+}
+
 stop_cleanly() {
     docker stop -t 30 "$1" >/dev/null
     if docker logs "$1" 2>&1 | grep -q "did not stop in time"; then fail "a server had to be killed"; fi
@@ -51,7 +60,7 @@ all_in_one() {
     web=$(port "$container" 8080)
 
     wait_for_game
-    [ "$(greeting "$login")" = HC ] || fail "the login server does not answer"
+    wait_for_login "the login server does not answer"
 
     game_process=$(docker top "$container" -eo pid,args | awk '/--emu.role=game/ {print $1}')
     sudo -n kill -9 "$game_process" 2>/dev/null || kill -9 "$game_process"
@@ -73,7 +82,7 @@ split() {
     web=$(port "$run-login" 8080)
 
     wait_for_game
-    [ "$(greeting "$login")" = HC ] || fail "the login server does not answer"
+    wait_for_login "the login server does not answer"
 
     stop_cleanly "$run-game"
     [ "$(greeting "$login")" = HC ] || fail "the login server fell with the game server"
@@ -113,7 +122,7 @@ open_second_game() {
     web=$(port "$run-login" 8080)
     game=$first
     wait_for_game
-    [ "$(greeting "$login")" = HC ] || fail "the login server needs the closed game server"
+    wait_for_login "the login server needs the closed game server"
     stop_cleanly "$run-login"
 }
 

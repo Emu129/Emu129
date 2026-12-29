@@ -219,6 +219,8 @@ public final class JdbcNpcRepository implements NpcRepository {
                     case "LEAVE_PRISON" -> new AnswerAction.LeavePrison(false);
                     case "START_HUNT" -> new AnswerAction.StartHunt();
                     case "HAND_OVER_SOUL_VESSEL" -> new AnswerAction.HandOverSoulVessel();
+                    case "ASSIGN_GIFT_MISSION" -> new AnswerAction.AssignGiftMission();
+                    case "RETURN_CRATE" -> new AnswerAction.ReturnCrate();
                     case "FORGET_SPELL" -> new AnswerAction.ForgetSpell();
                     case "RESET_CHARACTERISTICS" -> new AnswerAction.Reset(AnswerAction.Reset.Kind.CHARACTERISTICS);
                     case "RESET_HIGH_CHARACTERISTICS" ->

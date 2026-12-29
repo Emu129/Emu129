@@ -256,7 +256,8 @@ public record EmuProperties(
     }
 
     /** Événements de l'année, chacun à ses dates. */
-    public record Events(@Valid @DefaultValue Halloween halloween) {
+    public record Events(@Valid @DefaultValue Halloween halloween, @Valid @DefaultValue Christmas christmas,
+                         @Valid @DefaultValue Grozilla grozilla) {
     }
 
     /**
@@ -269,6 +270,30 @@ public record EmuProperties(
     public record Halloween(@NotNull @DefaultValue("auto") EventSchedule.Mode mode,
                             @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("10-20") String from,
                             @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("11-03") String to) {
+    }
+
+    /**
+     * Nowel : l'île d'Hector, les missions de Félix et le Minotoboule. La saison passe le nouvel an.
+     *
+     * @param mode auto : à ses dates ; on : tout le temps ; off : jamais
+     * @param from premier jour (mois-jour)
+     * @param to   dernier jour (mois-jour)
+     */
+    public record Christmas(@NotNull @DefaultValue("auto") EventSchedule.Mode mode,
+                            @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("12-01") String from,
+                            @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("01-06") String to) {
+    }
+
+    /**
+     * Grozilla et Grasmera : les Krokilles de la presqu'île des Dragoeufs et le réveil des deux dragons.
+     *
+     * @param mode auto : à ses dates ; on : tout le temps ; off : jamais
+     * @param from premier jour (mois-jour)
+     * @param to   dernier jour (mois-jour)
+     */
+    public record Grozilla(@NotNull @DefaultValue("auto") EventSchedule.Mode mode,
+                           @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("08-01") String from,
+                           @NotNull @Pattern(regexp = MONTH_DAY) @DefaultValue("08-31") String to) {
     }
 
     /**

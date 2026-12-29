@@ -50,6 +50,11 @@ public final class LangAchievementCatalog implements AchievementCatalog {
     private static final Set<Integer> RESOURCE_PROTECTORS = IntStream.concat(IntStream.rangeClosed(684, 739),
             IntStream.of(782)).boxed().collect(Collectors.toUnmodifiableSet());
 
+    /** Le tirage de quêtes de Félix Nowel dans les objectifs du client, et les quêtes « Joyeux Nowel » qui en font partie. */
+    private static final int GIFT_MISSIONS_POOL = 28;
+    private static final Set<Integer> GIFT_MISSIONS = IntStream.rangeClosed(495, 523).boxed()
+            .collect(Collectors.toUnmodifiableSet());
+
     private final Path file;
     private Cached cached = new Cached(null, List.of(), Map.of());
     private boolean missingReported;
@@ -181,6 +186,8 @@ public final class LangAchievementCatalog implements AchievementCatalog {
             case 22 -> new Goal.HireCrafter(count);
             case 23 -> new Goal.MergeRunes(count);
             case 24 -> new Goal.CrushRunes(count);
+            case 26 -> integers(asked, "pool").equals(List.of(GIFT_MISSIONS_POOL))
+                    ? new Goal.FinishQuests(GIFT_MISSIONS, count) : new Goal.OutOfReach(type, count);
             case 28 -> new Goal.CastrateMounts(count);
             case 29 -> new Goal.FreeMounts(count);
             case 30 -> new Goal.BreedMounts(count);

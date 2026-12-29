@@ -76,6 +76,14 @@ emu:
       mode: auto                   # auto : à ces dates ; on : tout le temps ; off : jamais
       from: "10-20"                # premier jour, mois-jour
       to: "11-03"                  # dernier jour compris
+    christmas:                     # Nowel : l'île d'Hector, les missions de Félix et le Minotoboule
+      mode: auto
+      from: "12-01"
+      to: "01-06"                  # la saison passe le nouvel an
+    grozilla:                      # Krokilles de la presqu'île des Dragoeufs, puis Grozilla et Grasmera
+      mode: auto
+      from: "08-01"
+      to: "08-31"
   plugins:
     enabled: []                    # aucun plugin : règles fidèles à la 1.29.1
     settings:

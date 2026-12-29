@@ -53,6 +53,18 @@ class LangAchievementCatalogTest {
     }
 
     @Test
+    void theMissionsOfFelixCountForTheirAchievement() {
+        List<Achievement> all = LangAchievementCatalog.french(Path.of("..", "lang")).all();
+
+        assertThat(all).filteredOn(achievement -> achievement.id() == 718).singleElement()
+                .satisfies(service -> assertThat(service.objectives()).extracting(Achievement.Objective::goal)
+                        .singleElement().isInstanceOfSatisfying(Goal.FinishQuests.class, goal -> {
+                            assertThat(goal.count()).isEqualTo(10);
+                            assertThat(goal.questIds()).hasSize(29).contains(495, 523);
+                        }));
+    }
+
+    @Test
     void hasNoAchievementWithoutTheFile() {
         assertThat(new LangAchievementCatalog(directory.resolve("absent.txt")).all()).isEmpty();
     }

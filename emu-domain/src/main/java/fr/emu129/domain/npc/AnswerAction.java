@@ -67,6 +67,14 @@ public sealed interface AnswerAction {
         }
     }
 
+    /** Félix Nowel désigne au joueur un voleur à punir ; le dialogue continue avec l'effet suivant. */
+    record AssignGiftMission() implements Gift {
+    }
+
+    /** Le joueur rend à Félix Nowel la caisse volée, contre un cadeau ; le dialogue continue avec l'effet suivant. */
+    record ReturnCrate() implements Gift {
+    }
+
     /** Le PNJ donne des kamas ; le dialogue continue avec l'effet suivant. */
     record GiveKamas(long amount) implements Gift {
 

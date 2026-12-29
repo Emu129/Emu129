@@ -136,6 +136,24 @@ public sealed interface Goal {
         }
     }
 
+    /** Terminer tant de fois une de ces quêtes. */
+    record FinishQuests(Set<Integer> questIds, int count) implements Goal {
+        public FinishQuests {
+            questIds = Set.copyOf(questIds);
+        }
+
+        @Override
+        public int target() {
+            return count;
+        }
+
+        @Override
+        public int after(int progress, Deed deed) {
+            return deed instanceof Deed.QuestFinished finished && questIds.contains(finished.questId())
+                    ? progress + 1 : progress;
+        }
+    }
+
     record ReachLevel(int level) implements Goal {
         @Override
         public int after(int progress, Deed deed) {

@@ -1583,6 +1583,7 @@ LONG_CHARACTER_NAME = "%1 est trop long (%2 caractères maximum).";
 LOOK = "look{~ps}";
 LOOSERS = "Perdants";
 LOOT = "Butin";
+LOOT_DROP_ALL_ITEMS = "Butin ajouté par ce serveur, absent du jeu d'origine";
 LOOT_DROP_BASE_RATE = "Obtention de base : %1%";
 LOOT_DROP_MAX_PER_MONSTER = "Limite d'obtention par monstre : %1";
 LOOT_DROP_PROSPECTING_RATE = "Obtention (prospection) : %1%";

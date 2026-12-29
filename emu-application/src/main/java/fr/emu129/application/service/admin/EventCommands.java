@@ -11,9 +11,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import fr.emu129.application.port.in.admin.ConsoleReply;
 import fr.emu129.application.port.out.OnlinePlayer;
+import fr.emu129.application.service.event.EggHunts;
 import fr.emu129.application.service.event.EventWanderers;
 import fr.emu129.application.service.event.WorldEvents;
 import fr.emu129.domain.calendar.EventSchedule;
@@ -28,18 +30,20 @@ public final class EventCommands implements ConsoleCommands {
 
     private final WorldEvents events;
     private final EventWanderers wanderers;
+    private final EggHunts hunts;
 
-    public EventCommands(WorldEvents events, EventWanderers wanderers) {
+    public EventCommands(WorldEvents events, EventWanderers wanderers, EggHunts hunts) {
         this.events = Objects.requireNonNull(events, "events");
         this.wanderers = Objects.requireNonNull(wanderers, "wanderers");
+        this.hunts = Objects.requireNonNull(hunts, "hunts");
     }
 
     @Override
     public List<ConsoleCommand> commands() {
         return List.of(ConsoleCommand.of("EVENT", SYNTAX,
-                "Événements de l'année : LIST dit lesquels ont lieu et où se tient leur monstre unique ; ON et OFF en lancent "
-                        + "ou en coupent un jusqu'au prochain démarrage, AUTO lui rend ses dates", this::event,
-                "EVENEMENT"));
+                "Événements de l'année : LIST dit lesquels ont lieu et où se tient leur monstre unique, leurs œufs ou leurs "
+                        + "dragons ; ON et OFF en lancent ou en coupent un jusqu'au prochain démarrage, AUTO lui rend "
+                        + "ses dates", this::event, "EVENEMENT"));
     }
 
     ConsoleReply event(OnlinePlayer admin, List<String> arguments) {
@@ -79,8 +83,9 @@ public final class EventCommands implements ConsoleCommands {
     }
 
     private String wandering() {
-        return wanderers.places().entrySet().stream().sorted(Map.Entry.comparingByKey())
-                .map(entry -> "\nMonstre " + entry.getKey() + " : carte " + entry.getValue())
+        return Stream.concat(wanderers.places().entrySet().stream().sorted(Map.Entry.comparingByKey())
+                .map(entry -> "\nMonstre " + entry.getKey() + " : carte " + entry.getValue()),
+                hunts.progress().stream().map(line -> "\n" + line))
                 .collect(Collectors.joining());
     }
 

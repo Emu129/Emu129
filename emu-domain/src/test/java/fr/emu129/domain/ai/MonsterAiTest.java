@@ -227,6 +227,38 @@ class MonsterAiTest {
     }
 
     @Test
+    void aBombChargesEveryTurnUntilItCanBlowItselfUp() {
+        SpellLevel charge = new SpellLevel(2173, 5, 0, 2, new SpellLevel.CastRange(0, 0, false, false, false, false),
+                0, 0, false, new SpellLevel.CastLimits(1, 0, 0),
+                List.of(new SpellEffect(111, 1, 0, 0, 12, 0, "0d0+1", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
+                Set.of());
+        SpellLevel blast = new SpellLevel(2174, 5, 0, 8, new SpellLevel.CastRange(0, 0, false, false, false, false),
+                0, 0, false, SpellLevel.CastLimits.NONE,
+                List.of(new SpellEffect(100, 8000, 0, 0, 0, 0, "0d0+8000", new AreaOfEffect('C', 9)),
+                        new SpellEffect(141, 0, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(),
+                Set.of());
+        MonsterTemplate egg = new MonsterTemplate(2795, "Krokille", 1096, "-1,-1,-1", List.of(1));
+        Fight fight = fight(monster(-1, egg, cell(10, 4), 8000, 8000, 0, Map.of(2173, charge, 2174, blast)),
+                target(cell(10, 2)));
+
+        int charges = 0;
+        while (fight.fighter(-1).orElseThrow().life() > 0 && charges < 10) {
+            List<AiStep> steps = new MonsterAi().play(fight, GRID, -1, new SplittableRandom(1));
+            assertThat(steps).as("one charge a turn, or the blast").hasSize(1);
+            int spell = ((AiStep.Cast) steps.getFirst()).spellId();
+            if (spell == 2174) {
+                break;
+            }
+            charges++;
+            fight.beginNextTurn();
+            fight.beginNextTurn();
+        }
+        assertThat(charges).as("from 6 to 8 action points").isEqualTo(2);
+        assertThat(lifeOf(fight, TARGET)).isZero();
+        assertThat(lifeOf(fight, -1)).isZero();
+    }
+
+    @Test
     void aTofuWalksUpHitsThenRunsAwayWithItsRemainingMovementPoints() {
         Fight fight = fight(monster(-1, TOFU, cell(10, 8), 10, 10, 12, Map.of(777, BITE)), target(cell(10, 2)));
 

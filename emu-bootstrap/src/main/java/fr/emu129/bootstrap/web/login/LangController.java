@@ -2,6 +2,7 @@ package fr.emu129.bootstrap.web.login;
 
 import java.nio.charset.StandardCharsets;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,6 +46,14 @@ class LangController {
     ResponseEntity<byte[]> temporisSwf(@PathVariable String name, @PathVariable String language,
                                        @PathVariable int version) {
         return swfOf(temporis, name, language, version);
+    }
+
+    /** Pour notre client : ce que les saisons ajoutent aux textes du jeu. Sans numéro de version, il n'est pas gardé. */
+    @GetMapping("/dofus/temporis/lang/swf/season_{language:[a-z]{2}}.swf")
+    ResponseEntity<byte[]> seasonSwf(@PathVariable String language) {
+        return temporis.additionsSwf(language)
+                .map(swf -> ResponseEntity.ok().contentType(FLASH).cacheControl(CacheControl.noStore()).body(swf))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     private static ResponseEntity<byte[]> versionsOf(LangFiles bank, String language) {

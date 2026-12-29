@@ -51,6 +51,8 @@ public final class LangFiles {
     private static final Logger LOGGER = LoggerFactory.getLogger(LangFiles.class);
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2}");
     private static final Pattern NAME = Pattern.compile("[A-Za-z]+");
+    /** Une table du client, déclarée vide : « I.u = new Object(); ». */
+    private static final Pattern DECLARATION = Pattern.compile("[A-Z]+(\\.[a-z]+)? = new (Object|Array)\\(\\);");
     private static final String SERVERS = "servers";
     private static final String NAME_PLACEHOLDER = "${server.name}";
     private static final String WEBSITE_PLACEHOLDER = "${server.website}";
@@ -138,6 +140,27 @@ public final class LangFiles {
         return Optional.of(swf.bytes());
     }
 
+    /**
+     * Les seules lignes que cette banque ajoute, en un SWF : notre client les lit par-dessus les textes du jeu, sans
+     * télécharger une seconde banque entière. Chaque table y est déclarée vide, comme au début du fichier d'origine.
+     */
+    public Optional<byte[]> additionsSwf(String language) {
+        if (!LANGUAGE.matcher(language).matches() || !Files.isDirectory(textDirectory())) {
+            return Optional.empty();
+        }
+        StringBuilder source = new StringBuilder();
+        names(language).stream().filter(name -> !generated.containsKey(name)).forEach(name -> {
+            String lines = additions.apply(name, language);
+            if (!lines.isEmpty()) {
+                new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8).lines()
+                        .filter(line -> DECLARATION.matcher(line).matches())
+                        .forEach(line -> source.append(line).append('\n'));
+                source.append(lines).append('\n');
+            }
+        });
+        return Optional.of(compile("additions", withServer(source.toString()), 0));
+    }
+
     private static byte[] compile(String name, String source, int version) {
         try {
             return LangSource.compile(source, version);
@@ -152,15 +175,18 @@ public final class LangFiles {
         if (written != null) {
             return written.get();
         }
-        String text = followedBy(new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8),
-                additions.apply(name, language))
-                .replace(NAME_PLACEHOLDER, escape(this.name))
-                .replace(WEBSITE_PLACEHOLDER, escape(servers.getFirst().website()));
+        String text = withServer(followedBy(new String(readBytes(textFile(language, name)), StandardCharsets.UTF_8),
+                additions.apply(name, language)));
         if (!name.equals(SERVERS)) {
             return text;
         }
         return followedBy(text, ScriptWriter.write(servers.stream()
                 .<Statement>map(server -> serverEntry(language, server)).toList()));
+    }
+
+    private String withServer(String text) {
+        return text.replace(NAME_PLACEHOLDER, escape(name))
+                .replace(WEBSITE_PLACEHOLDER, escape(servers.getFirst().website()));
     }
 
     private static String followedBy(String text, String lines) {

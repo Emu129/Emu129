@@ -842,6 +842,7 @@ tout fichier modifié. Il n'y a donc rien à générer ni à committer en plus.
   Un nouveau fichier `lang/text/<nom>_fr.txt` est annoncé après les autres.
 - Sur un serveur Temporis, le client Retro lit une seconde banque, `/dofus/temporis/lang/` : les mêmes textes, complétés
   par les saisons activées (fichiers `lang/<nom>_fr.txt` du module de la saison).
+  Le nôtre ne lit que les lignes ajoutées, servies en un seul fichier (`swf/season_fr.swf`), par-dessus les textes du jeu.
 - `${server.name}` et `${server.website}` y sont remplacés par le nom et le site du serveur (`emu.server`).
 - `tools/RetroLangToText.java` télécharge les lang de Dofus Retro et les convertit dans ce format, dans un dossier
   hors du dépôt, pour en reprendre les textes voulus (la commande est en tête du fichier).

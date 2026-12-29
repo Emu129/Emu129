@@ -12,9 +12,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 
 import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.domain.fight.FightPlaces;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
@@ -31,10 +33,14 @@ import fr.emu129.domain.quest.OrderQuest;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestGreeting;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.AddedMap;
+import fr.emu129.domain.world.GameMap;
+import fr.emu129.domain.world.MapCapabilities;
+import fr.emu129.domain.world.MapPlace;
 import fr.emu129.domain.world.MapPosition;
 
 /**
- * Ce que les modules de gameplay ajoutent au monde : objets, PNJ, dialogues, quêtes et sorties de carte. Rien n'en est
+ * Ce que les modules de gameplay ajoutent au monde : objets, PNJ, dialogues, quêtes, cartes et sorties de carte. Rien n'en est
  * écrit dans la base monde : tout disparaît avec le module.
  */
 public final class ExtensionWorld {
@@ -49,6 +55,7 @@ public final class ExtensionWorld {
     private final Map<Integer, NpcAnswer> answers = new ConcurrentHashMap<>();
     private final Map<Integer, Quest> quests = new ConcurrentHashMap<>();
     private final Map<MapPosition, Teleporter> exits = new ConcurrentHashMap<>();
+    private final Map<Integer, AddedMap> maps = new ConcurrentHashMap<>();
 
     public void addItem(ItemTemplate item, List<UseAction> itsUseActions) {
         add(items, item.id(), item, "Item");
@@ -88,6 +95,10 @@ public final class ExtensionWorld {
         add(exits, exit.location(), exit, "Exit");
     }
 
+    public void addMap(AddedMap map) {
+        add(maps, map.id(), map, "Map");
+    }
+
     private static <K, V> void add(Map<K, V> known, K key, V value, String kind) {
         if (known.putIfAbsent(key, value) != null) {
             throw new IllegalArgumentException(kind + " " + key + " is already added");
@@ -112,6 +123,11 @@ public final class ExtensionWorld {
     /** Les sorties de carte de cette base, avec celles des modules. */
     public TeleporterRepository over(TeleporterRepository world) {
         return new ExtendedExits(Objects.requireNonNull(world, "world"));
+    }
+
+    /** Les cartes de cette base, avec celles des modules. */
+    public MapRepository over(MapRepository world) {
+        return new ExtendedMaps(Objects.requireNonNull(world, "world"));
     }
 
     private final class ExtendedItems implements ItemTemplateRepository {
@@ -326,6 +342,83 @@ public final class ExtensionWorld {
         @Override
         public void remove(MapPosition location) {
             world.remove(location);
+        }
+    }
+
+    /** L'alignement sur le client ({@code findAll}, {@code updateAll}) ne regarde que les cartes de la base. */
+    private final class ExtendedMaps implements MapRepository {
+
+        private final MapRepository world;
+
+        private ExtendedMaps(MapRepository world) {
+            this.world = world;
+        }
+
+        private Optional<AddedMap> added(int mapId) {
+            return Optional.ofNullable(maps.get(mapId));
+        }
+
+        private Stream<MapPlace> addedAt(int x, int y) {
+            return maps.values().stream().filter(map -> map.coordinates().x() == x && map.coordinates().y() == y)
+                    .map(AddedMap::place);
+        }
+
+        @Override
+        public Optional<GameMap> findById(int mapId) {
+            return added(mapId).map(map -> map.place().map()).or(() -> world.findById(mapId));
+        }
+
+        @Override
+        public int count() {
+            return world.count();
+        }
+
+        @Override
+        public List<GameMap> findByCoordinates(int x, int y) {
+            return Stream.concat(world.findByCoordinates(x, y).stream().filter(map -> !maps.containsKey(map.id())),
+                    addedAt(x, y).map(MapPlace::map)).toList();
+        }
+
+        @Override
+        public List<GameMap> findAll() {
+            return world.findAll();
+        }
+
+        @Override
+        public void updateAll(Collection<GameMap> updated) {
+            world.updateAll(updated);
+        }
+
+        @Override
+        public Optional<MapPlace> findPlace(int mapId) {
+            return added(mapId).map(AddedMap::place).or(() -> world.findPlace(mapId));
+        }
+
+        @Override
+        public OptionalInt findAreaId(int mapId) {
+            return added(mapId).map(map -> OptionalInt.of(map.areaId())).orElseGet(() -> world.findAreaId(mapId));
+        }
+
+        @Override
+        public List<MapPlace> findPlacesAt(int x, int y) {
+            return Stream.concat(
+                    world.findPlacesAt(x, y).stream().filter(place -> !maps.containsKey(place.map().id())),
+                    addedAt(x, y)).toList();
+        }
+
+        @Override
+        public Optional<FightPlaces> findFightPlaces(int mapId) {
+            return added(mapId).flatMap(AddedMap::fightPlaces).or(() -> world.findFightPlaces(mapId));
+        }
+
+        @Override
+        public void saveFightPlaces(int mapId, FightPlaces places) {
+            world.saveFightPlaces(mapId, places);
+        }
+
+        @Override
+        public MapCapabilities findCapabilities(int mapId) {
+            return added(mapId).map(AddedMap::capabilities).orElseGet(() -> world.findCapabilities(mapId));
         }
     }
 }

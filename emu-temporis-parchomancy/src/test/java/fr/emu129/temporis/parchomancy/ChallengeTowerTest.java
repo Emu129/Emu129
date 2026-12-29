@@ -45,6 +45,7 @@ import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.AddedMap;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPlayers;
 import fr.emu129.plugin.api.PluginSettings;
@@ -443,6 +444,7 @@ class ChallengeTowerTest {
         private final Map<Integer, NpcAnswer> answers = new HashMap<>();
         private final Map<Integer, Quest> quests = new HashMap<>();
         private final List<Teleporter> exits = new ArrayList<>();
+        private final Map<Integer, AddedMap> maps = new HashMap<>();
 
         @Override
         public void addItem(ItemTemplate item, List<UseAction> useActions) {
@@ -488,6 +490,11 @@ class ChallengeTowerTest {
         @Override
         public void addExit(Teleporter exit) {
             exits.add(exit);
+        }
+
+        @Override
+        public void addMap(AddedMap map) {
+            assertThat(maps.put(map.id(), map)).isNull();
         }
     }
 }

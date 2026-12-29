@@ -27,6 +27,7 @@ import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.AddedMap;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
@@ -143,6 +144,11 @@ class SeasonItemsTest {
 
         @Override
         public void addExit(Teleporter exit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void addMap(AddedMap map) {
             throw new UnsupportedOperationException();
         }
     }

@@ -79,6 +79,7 @@ final class ChallengeTower {
     }
 
     void install(PluginWorld world, PluginSettings settings) {
+        TowerMaps.install(world);
         items.install(world);
         pages.explain(world);
         Parchouette.install(world);

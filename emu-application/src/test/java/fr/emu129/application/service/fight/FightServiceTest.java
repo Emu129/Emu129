@@ -753,6 +753,43 @@ class FightServiceTest {
     }
 
     @Test
+    void givingUpAloneAgainstMonstersLeavesOneLifePoint() {
+        startOnStoredPlaces();
+
+        fights.flee(player.id());
+
+        assertThat(lifeOf(player.id())).isEqualTo(1);
+    }
+
+    @Test
+    void givingUpAloneDuringThePlacementLeavesOneLifePoint() {
+        assertThat(fights.engageMonsters(player.id())).isTrue();
+
+        fights.flee(player.id());
+
+        assertThat(lifeOf(player.id())).isEqualTo(1);
+    }
+
+    @Test
+    void givingUpBesideTeammatesLeavesOneLifePointToWhoeverLeaves() {
+        int fightId = startWithTwoPlaces();
+        fights.joinFight(witness.id(), fightId, player.id().value());
+        fights.setReady(player.id(), true);
+        fights.setReady(witness.id(), true);
+
+        fights.flee(witness.id());
+
+        assertThat(lifeOf(witness.id())).isEqualTo(1);
+        assertThat(lifeOf(player.id())).isGreaterThan(1);
+    }
+
+    private int lifeOf(CharacterId id) {
+        PlayerCharacter character = lives.current(presence.find(id).orElseThrow().character());
+        assertThat(characters.findById(id).orElseThrow().lifeLost()).as("saved").isEqualTo(character.lifeLost());
+        return inventories.sheetOf(character, inventories.of(id)).characteristics().maxLife() - character.lifeLost();
+    }
+
+    @Test
     void aDefeatCostsEnergy() {
         savePoints.save(player.id(), new MapPosition(ASTRUB, 250));
         int cost = 10 * player.level().value();

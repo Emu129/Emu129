@@ -288,6 +288,24 @@ class GameServicesTest {
     }
 
     @Test
+    void vipChannelIsReservedToVips() {
+        SpeakService vipSpeak = new SpeakService(presence, events, new ChatAudience(presence, id -> List.of(),
+                id -> List.of(), players -> players.stream().filter(player -> player.character().id().value() < 3)
+                        .toList()));
+        RecordingConnection other = new RecordingConnection();
+        enterGame.enterGame(character(1, "Premier", MAP_ID), new RecordingConnection());
+        enterGame.enterGame(character(2, "Second", OTHER_MAP_ID), new RecordingConnection());
+        enterGame.enterGame(character(3, "Joueur", MAP_ID), other);
+        other.received().clear();
+
+        assertThat(vipSpeak.speak(new SpeakCommand(new CharacterId(1), ChatChannel.VIP, "entre nous", "")))
+                .isEqualTo(new SpeakResult.Sent(2));
+        assertThat(other.received()).isEmpty();
+        assertThat(vipSpeak.speak(new SpeakCommand(new CharacterId(3), ChatChannel.VIP, "moi aussi", "")))
+                .isInstanceOf(SpeakResult.Unavailable.class);
+    }
+
+    @Test
     void channelsOfGroupsThatDoNotExistYetAreUnavailable() {
         PlayerCharacter speakerCharacter = character(1, "Seul", MAP_ID);
         enterGame.enterGame(speakerCharacter, new RecordingConnection());

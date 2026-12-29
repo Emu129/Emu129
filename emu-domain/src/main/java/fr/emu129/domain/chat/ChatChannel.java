@@ -18,6 +18,8 @@ public enum ChatChannel {
     TEAM,
     /** Administrateurs (maîtres du jeu) connectés. */
     ADMIN,
+    /** Joueurs VIP connectés. */
+    VIP,
     /** Message privé à un joueur, désigné par son nom. */
     PRIVATE
 }

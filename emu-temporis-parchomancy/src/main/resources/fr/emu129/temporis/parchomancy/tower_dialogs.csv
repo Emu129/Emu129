@@ -14,6 +14,13 @@ q;205041;;205141,205142,205143,205144,205102;Des pages perdues, des sorts oubli�
 q;205042;;205141,205142,205143,205144,205102;Voilà, elle est lisible : regarde dans ton sac. Si tu connais déjà ce sort, lis-le quand même, il progressera. Une autre ?
 q;205051;;205151,205102;Je peux effacer ce que tu as investi dans tes caractéristiques et te rendre tes points. Attention, les points gagnés avec des parchemins de caractéristique disparaissent aussi. C'est gratuit, mais définitif.
 q;205061;;205161,205162,205163,205164,205102;Les portails sont stables aujourd'hui. Quelle destination ?
+q;205071;;205171,205102;Trop de parchemins du même sort ? Je les recycle. Contre eux, je donne des Parchotons, et le Marchand de Dofus, juste à côté, en raffole.
+q;205072;;205102;Choisis « Échanger » et pose devant moi les parchemins d'un même sort. Tu verras combien de Parchotons j'en donne avant d'accepter : un parchemin recyclé est perdu.
+q;205081;;{trades},205102;Je n'accepte que les Parchotons ! Regarde donc ce que j'ai. Mes plus belles pièces attendent ceux qui montent haut dans la tour.
+q;205082;;{trades},205102;Affaire conclue ! Autre chose ?
+q;205083;;{trades},205102;Il te manque des Parchotons. Va voir le Parcheminier, ou monte dans la tour.
+a;205171;;ask:205072;Comment ça marche ?
+a;205172;;ask:205081;Je préfère voir autre chose.
 a;205101;;quest:20501,item:20506,teleport:10937:325;Je te suis !
 a;205102;;end;Au revoir.
 a;205103;;teleport:10937:325;Oui, renvoie-moi à la tour.

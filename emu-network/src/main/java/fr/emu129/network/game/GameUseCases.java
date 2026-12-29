@@ -4,6 +4,7 @@ import java.util.Objects;
 
 import fr.emu129.application.port.in.account.RecordConnectionUseCase;
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
+import fr.emu129.application.port.in.account.VipMembershipUseCase;
 import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.character.AfterlifeUseCase;
@@ -16,6 +17,7 @@ import fr.emu129.application.port.in.character.SelectCharacterUseCase;
 import fr.emu129.application.port.in.character.ShowWingsUseCase;
 import fr.emu129.application.port.in.character.SuggestCharacterNameUseCase;
 import fr.emu129.application.port.in.chat.ChatCommandUseCase;
+import fr.emu129.application.port.in.conquest.ConquestUseCase;
 import fr.emu129.application.port.in.exchange.AuctionUseCase;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.JointCraftUseCase;
@@ -24,7 +26,6 @@ import fr.emu129.application.port.in.exchange.MerchantUseCase;
 import fr.emu129.application.port.in.exchange.MountBagUseCase;
 import fr.emu129.application.port.in.fight.FightUseCase;
 import fr.emu129.application.port.in.fight.WatchFightUseCase;
-import fr.emu129.application.port.in.conquest.ConquestUseCase;
 import fr.emu129.application.port.in.game.DescribeMapUseCase;
 import fr.emu129.application.port.in.game.EnterGameUseCase;
 import fr.emu129.application.port.in.game.ExtensionPacketUseCase;
@@ -46,9 +47,9 @@ import fr.emu129.application.port.in.mount.GuildParkUseCase;
 import fr.emu129.application.port.in.mount.MountUseCase;
 import fr.emu129.application.port.in.npc.TalkToNpcUseCase;
 import fr.emu129.application.port.in.quest.QuestJournalUseCase;
+import fr.emu129.application.port.in.social.AvailabilityUseCase;
 import fr.emu129.application.port.in.social.ExpressUseCase;
 import fr.emu129.application.port.in.social.ManageContactsUseCase;
-import fr.emu129.application.port.in.social.AvailabilityUseCase;
 import fr.emu129.application.port.in.social.MarriageUseCase;
 import fr.emu129.application.port.in.social.PartyUseCase;
 import fr.emu129.application.port.in.world.ReadDocumentUseCase;
@@ -97,6 +98,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            MarriageUseCase marriages, GuildParkUseCase guildParks,
                            GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
                            AvailabilityUseCase availability, RecordConnectionUseCase recordConnection,
+                           VipMembershipUseCase vipMemberships,
                            ExtensionPacketUseCase extensionPackets) {
 
     public GameUseCases {
@@ -152,6 +154,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(hunts, "hunts");
         Objects.requireNonNull(availability, "availability");
         Objects.requireNonNull(recordConnection, "recordConnection");
+        Objects.requireNonNull(vipMemberships, "vipMemberships");
         Objects.requireNonNull(extensionPackets, "extensionPackets");
     }
 }

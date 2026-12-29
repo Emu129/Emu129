@@ -188,6 +188,8 @@ abstract class EndToEndTest {
             assertThat(login.read()).isEqualTo("Af1|1|0|1|1");
 
             login.send("Ax");
+            assertThat(login.read()).as("a game master is VIP without limit")
+                    .isEqualTo(username.equals("voisin") ? "Av0" : "Av-1");
             assertThat(login.read()).startsWith("AxK31536000000");
 
             login.send("AX4007");
@@ -225,6 +227,7 @@ abstract class EndToEndTest {
         game.send("Ak0", "AV");
         assertThat(game.read()).isEqualTo("AV0");
         game.send("AL");
+        assertThat(game.read()).startsWith("Av");
         assertThat(game.read()).startsWith(SUBSCRIPTION);
         return game;
     }
@@ -285,7 +288,7 @@ abstract class EndToEndTest {
         assertThat(game.read()).startsWith("ASK|" + id + "|" + name + "|");
         // Les canaux @ et ¤ ne s'ouvrent qu'aux maîtres du jeu.
         assertThat(readUntil(game, "ILS2000")).contains("Rx0", "ZS0", "eL1|0", "Im189", "Im0153;***.***.***.1")
-                .containsAnyOf("cC+*#%!pi$:?^e@¤", "cC+*#%!pi$:?^e");
+                .containsAnyOf("cC+*#%!pi$:?^e@¤&", "cC+*#%!pi$:?^e");
 
         game.send("GC1");
         assertThat(game.read()).isEqualTo("GCK|1|" + name);

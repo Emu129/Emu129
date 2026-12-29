@@ -6,11 +6,11 @@ import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.in.character.CreateCharacterCommand;
 import fr.emu129.application.port.in.character.CreateCharacterResult;
 import fr.emu129.application.port.in.character.DeleteCharacterCommand;
 import fr.emu129.application.port.in.character.DeleteCharacterResult;
+import fr.emu129.application.port.in.character.SelectedCharacter;
 import fr.emu129.application.port.out.GameTicket;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.character.CharacterId;
@@ -22,8 +22,8 @@ import fr.emu129.network.transport.PacketSecrets;
 import fr.emu129.protocol.incoming.ClientMessage;
 import fr.emu129.protocol.incoming.GameMessageParser;
 import fr.emu129.protocol.incoming.GameRequest;
-import fr.emu129.protocol.outgoing.GameResponse;
 import fr.emu129.protocol.outgoing.GameResponse.CharacterCreationFailed.Reason;
+import fr.emu129.protocol.outgoing.GameResponse;
 
 /**
  * Une connexion au serveur de jeu. Tant que le ticket n'est pas validé, seul AT est accepté ;
@@ -109,7 +109,12 @@ public final class GameSession implements ConnectionSession {
             case GameRequest.Region region -> sink.send(new GameResponse.Region(REGION_EUROPE));
             case GameRequest.Acknowledged acknowledged -> LOGGER.trace("Acknowledged {}", acknowledged.prefix());
             case GameRequest.QueueStatus queue -> sink.send(new GameResponse.QueuePosition(1));
-            case GameRequest.CharacterList list -> sendCharacterList();
+            case GameRequest.CharacterList list -> {
+                // Avant la liste : le client affiche alors l'écran qui montre l'abonnement.
+                sink.send(new GameResponse.VipMembership(
+                        useCases.vipMemberships().membershipOf(account.id()).remainingMillis()));
+                sendCharacterList();
+            }
             case GameRequest.RandomName random ->
                     sink.send(new GameResponse.RandomName(useCases.suggestCharacterName().suggestName().value()));
             case GameRequest.CharacterCreation creation -> createCharacter(creation);

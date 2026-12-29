@@ -1,0 +1,14 @@
+# Ce que valent les parchemins et ce que les Parchotons achètent. Les Dofus et leurs prix sont retrouvés, le reste est inventé.
+# recycle : parchemins de cette rareté, contre ce nombre de Parchotons chacun. buy : cet objet, contre ce nombre de
+# Parchotons, une fois l'étage « floor » vaincu. setting : le réglage du serveur qui change ce nombre.
+kind;subject;parchotons;floor;setting;name
+recycle;common;1;;recycle-common;
+recycle;rare;3;;recycle-rare;
+recycle;epic;8;;recycle-epic;
+recycle;legendary;30;;recycle-legendary;
+buy;20500;5;;price-page-common;une page commune
+buy;20501;15;;price-page-rare;une page rare
+buy;20502;40;;price-page-epic;une page épique
+buy;20514;20;;price-horn;une Corne de ralliement
+buy;737;300;20;price-emerald;un Dofus Émeraude
+buy;694;400;30;price-crimson;un Dofus Pourpre

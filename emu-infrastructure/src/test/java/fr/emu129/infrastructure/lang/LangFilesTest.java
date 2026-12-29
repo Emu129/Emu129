@@ -81,6 +81,22 @@ class LangFilesTest {
     }
 
     @Test
+    void theAdditionsOfABankComeInOneFileWithTheirEmptyTables() throws IOException {
+        Files.writeString(text.resolve("guilds_fr.txt"), "GU = new Object();\nGU.x = new Array();\nGU.x[1] = 1;\n");
+        LangFiles bank = lang.completedWith((file, language) -> switch (file) {
+            case "guilds" -> "GU.x[2] = \"${server.name}\";";
+            case "extra" -> "EY = 2;\n";
+            default -> "";
+        });
+
+        assertThat(LangSource.toText(bank.additionsSwf("fr").orElseThrow()))
+                .contains("GU = new Object();\nGU.x = new Array();\nGU.x[2] = \"", "EY = 2;\n")
+                .doesNotContain("${", "GU.x[1]", "EX = 1");
+        assertThat(LangSource.toText(lang.additionsSwf("fr").orElseThrow())).isEmpty();
+        assertThat(lang.additionsSwf("../fr")).isEmpty();
+    }
+
+    @Test
     void versionFollowsTheTextSoThatTheClientReloadsAModifiedFile() throws IOException {
         int before = version("guilds");
         assertThat(before).isGreaterThanOrEqualTo(10_000);

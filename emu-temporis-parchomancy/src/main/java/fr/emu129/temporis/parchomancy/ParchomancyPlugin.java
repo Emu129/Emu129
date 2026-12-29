@@ -50,7 +50,9 @@ public final class ParchomancyPlugin implements GamePlugin {
         scrolls.install(context);
         new LostPages(scrolls).install(context.monsters(), context.settings());
         SeasonSummons.read().monsters().forEach(context.monsters()::add);
-        ChallengeTower.read().install(context.world());
+        ChallengeTower tower = ChallengeTower.read();
+        tower.install(context.world(), context.settings());
+        tower.drop(context.monsters(), context.settings());
 
         context.spells().limitFightsToBar(SpellDecks.CELLS);
         SpellDecks decks = new SpellDecks(channel, context.spells(), context.storage(), spells, scrolls);

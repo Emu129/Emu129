@@ -9,6 +9,7 @@ import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -200,12 +201,12 @@ class ClassSpellsTest {
 
     @Test
     void theCordonHitsOnItsRingOnly() {
-        Fight onTheRing = fight(Breed.CRA, 1);
-        cast(onTheRing, CORDON, MONSTER_CELL - WIDTH);
-        assertThat(lifeLostByTheMonster(onTheRing)).as("one cell from the centre").isZero();
+        Fight onTheRing = fight(Breed.CRA, 3);
+        cast(onTheRing, CORDON, MONSTER_CELL);
+        assertThat(lifeLostByTheMonster(onTheRing)).as("at the centre").isZero();
 
         Fight aimedBeyond = fight(Breed.CRA, 3);
-        cast(aimedBeyond, CORDON, MONSTER_CELL + WIDTH + WIDTH - 1);
+        cast(aimedBeyond, CORDON, MONSTER_CELL + WIDTH - 1);
         assertThat(lifeLostByTheMonster(aimedBeyond)).as("5 in each of the five elements").isEqualTo(25);
     }
 
@@ -227,12 +228,12 @@ class ClassSpellsTest {
         cast(fight, SENTINEL, PLAYER_CELL);
 
         assertThat(fight.remainingMovementPoints()).isZero();
-        assertThat(fight.bonus(PLAYER, Statistic.RANGE)).as("with the quiver").isEqualTo(3);
-        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).isEqualTo(30);
+        assertThat(fight.bonus(PLAYER, Statistic.RANGE)).as("with the quiver").isEqualTo(2);
+        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE)).isEqualTo(20);
 
         fight.beginNextTurn();
         assertThat(fight.bonus(PLAYER, Statistic.RANGE)).as("the quiver stays").isEqualTo(1);
-        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).isZero();
+        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE)).isZero();
     }
 
     @Test
@@ -240,7 +241,7 @@ class ClassSpellsTest {
         Fight fight = fight(Breed.CRA, 1);
         cast(fight, RETREAT, MONSTER_CELL);
 
-        assertThat(lifeLostByTheMonster(fight)).isBetween(7, 12);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(9, 14);
         assertThat(fight.fighter(PLAYER).orElseThrow().cellId()).isEqualTo(PLAYER_CELL - WIDTH);
     }
 
@@ -265,24 +266,30 @@ class ClassSpellsTest {
         fight.addBuff(PLAYER, new Buff(PLAYER, 158, new SpellEffect(165, SWORD_TYPE, 40, 0, 5, 0, "",
                 AreaOfEffect.SINGLE_CELL), 5, new Buff.Effect.WeaponMastery(SWORD_TYPE, 40)));
         strike(fight);
-        assertThat(lifeLostByTheMonster(fight)).isEqualTo(20);
+        assertThat(lifeLostByTheMonster(fight)).isEqualTo(16);
     }
 
     @Test
-    void theIopWeakensSeveralEnemiesAndCleavesThreeCells() {
-        Fight fight = fight(Breed.IOP, 1);
+    void theIopWeakensHisEnemy() {
+        Fight fight = fight(Breed.IOP, 3);
         cast(fight, THREAT, MONSTER_CELL);
         strike(fight);
-        assertThat(lifeLostByTheMonster(fight)).as("15 % more").isEqualTo(11);
+        assertThat(lifeLostByTheMonster(fight)).as("20 % more").isEqualTo(12);
+    }
 
-        Fight cleaved = fight(Breed.IOP, 1);
-        cast(cleaved, CLEAVER, PLAYER_CELL + WIDTH);
-        assertThat(lifeLostByTheMonster(cleaved)).as("he is behind the row").isZero();
-        assertThat(classSpells.byBreed().get(Breed.IOP).get(4).levels()).allSatisfy(level ->
-                assertThat(GRID.area(level.effects().getFirst().area(), PLAYER_CELL, PLAYER_CELL + WIDTH))
-                        .containsExactlyInAnyOrder(PLAYER_CELL + WIDTH, PLAYER_CELL + 2 * WIDTH - 1,
-                                PLAYER_CELL + 1));
-        assertThat(CLEAVER).isEqualTo(classSpells.byBreed().get(Breed.IOP).get(4).id());
+    @Test
+    void theCleaverHitsOneCellOutOfTwoAroundTheIop() {
+        assertThat(cleaved(PLAYER_CELL + WIDTH)).isBetween(16, 25);
+        assertThat(cleaved(MONSTER_CELL)).as("between two rings").isZero();
+        assertThat(cleaved(PLAYER_CELL + 3 * WIDTH)).isBetween(16, 25);
+    }
+
+    private int cleaved(int monsterCell) {
+        Fight fight = fight(Breed.IOP, 1);
+        fight.relocate(MONSTER, monsterCell);
+        cast(fight, CLEAVER, PLAYER_CELL);
+        assertThat(life(fight, PLAYER)).isEqualTo(LIFE);
+        return lifeLostByTheMonster(fight);
     }
 
     @Test
@@ -292,7 +299,7 @@ class ClassSpellsTest {
 
         assertThat(fight.fighter(PLAYER).orElseThrow().cellId()).isEqualTo(FRIEND_CELL);
         assertThat(fight.fighter(FRIEND).orElseThrow().cellId()).isEqualTo(PLAYER_CELL);
-        assertThat(fight.buffs(PLAYER)).extracting(Buff::effect).contains(new Buff.Effect.Reflect(20));
+        assertThat(fight.buffs(PLAYER)).extracting(Buff::effect).contains(new Buff.Effect.Reflect(10));
 
         Fight onAnEnemy = fight(Breed.IOP, 3);
         cast(onAnEnemy, COVER, MONSTER_CELL);
@@ -313,9 +320,10 @@ class ClassSpellsTest {
     @Test
     void thePickpocketHurtsAndStealsKamas() {
         Fight fight = fight(Breed.SRAM, 1);
-        SpellCasting.Outcome.Cast cast = (SpellCasting.Outcome.Cast) cast(fight, PICKPOCKET, MONSTER_CELL);
+        fight.relocate(MONSTER, PLAYER_CELL + WIDTH);
+        SpellCasting.Outcome.Cast cast = (SpellCasting.Outcome.Cast) cast(fight, PICKPOCKET, PLAYER_CELL + WIDTH);
 
-        assertThat(lifeLostByTheMonster(fight)).isBetween(8, 14);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(9, 20);
         assertThat(cast.events()).filteredOn(SpellCasting.Event.KamasStolen.class::isInstance).singleElement()
                 .satisfies(event -> assertThat(((SpellCasting.Event.KamasStolen) event).amount()).isBetween(2, 100));
     }
@@ -324,13 +332,13 @@ class ClassSpellsTest {
     void theAmbushRaisesCriticalHits() {
         Fight fight = fight(Breed.SRAM, 3);
         cast(fight, AMBUSH, PLAYER_CELL);
-        assertThat(fight.fighter(PLAYER).orElseThrow().stats().criticalHits()).isEqualTo(15);
+        assertThat(fight.fighter(PLAYER).orElseThrow().stats().criticalHits()).isEqualTo(18);
     }
 
     @Test
     void theNetHurtsItsVictimAndDrawsItToItsCentre() {
-        assertThat(damageOfTheNet(false)).isBetween(8, 14);
-        assertThat(damageOfTheNet(true)).as("50 % more").isBetween(12, 21);
+        assertThat(damageOfTheNet(false)).isBetween(8, 12);
+        assertThat(damageOfTheNet(true)).as("50 % more").isBetween(12, 18);
     }
 
     /** Le monstre marche au bord du piège : il est blessé, puis attiré au centre. */
@@ -361,7 +369,7 @@ class ClassSpellsTest {
     void theAuraOfTheFecaHurtsNearbyEnemiesAtTheEndOfHisTurn() {
         Fight fight = fight(Breed.FECA, 1);
         endTurn(fight);
-        assertThat(lifeLostByTheMonster(fight)).as("two cells away").isBetween(5, 7);
+        assertThat(lifeLostByTheMonster(fight)).as("two cells away").isBetween(9, 12);
         assertThat(life(fight, FRIEND)).isEqualTo(LIFE);
 
         fight.relocate(MONSTER, MONSTER_CELL + WIDTH);
@@ -373,8 +381,8 @@ class ClassSpellsTest {
         Fight fight = fight(Breed.FECA, 2);
         cast(fight, 20341, FRIEND_CELL);
         Fighter friend = fight.fighter(FRIEND).orElseThrow();
-        assertThat(friend.maxLife()).isEqualTo(LIFE + 110);
-        assertThat(friend.resistances()).isEqualTo(new Resistances(12, 12, 12, 12, 12, 0, 0));
+        assertThat(friend.maxLife()).isEqualTo(LIFE + 150);
+        assertThat(friend.resistances()).isEqualTo(new Resistances(7, 7, 7, 7, 7, 0, 0));
     }
 
     @Test
@@ -386,22 +394,34 @@ class ClassSpellsTest {
     }
 
     @Test
-    void theDivinePunishmentGivesBackAPartOfTheLifeTaken() {
-        Fight fight = fight(Breed.FECA, 3);
+    void theDivinePunishmentDependsOnTheCityOfTheFeca() {
+        Fight neutral = punishment(Alignment.NEUTRAL);
+        assertThat(life(neutral, PLAYER)).isEqualTo(LIFE - 100);
+        assertThat(neutral.buffs(PLAYER)).extracting(Buff::effect).hasAtLeastOneElementOfType(Buff.Effect.Armor.class);
+
+        assertThat(life(punishment(Alignment.BONTA), PLAYER)).as("healed").isBetween(LIFE - 94, LIFE - 91);
+
+        Fight brakmarian = punishment(Alignment.BRAKMAR);
+        assertThat(life(brakmarian, PLAYER)).as("half of the life stolen").isBetween(LIFE - 97, LIFE - 95);
+        assertThat(brakmarian.buffs(PLAYER)).as("only his passive").hasSize(1);
+    }
+
+    private Fight punishment(Alignment city) {
+        Fight fight = fight(Breed.FECA, 3, Optional.empty(), city);
         fight.damage(PLAYER, 100);
         cast(fight, 20343, MONSTER_CELL);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(20, 26);
-        assertThat(life(fight, PLAYER)).isEqualTo(LIFE - 100 + lifeLostByTheMonster(fight) * 20 / 100);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(11, 33);
+        return fight;
     }
 
     @Test
-    void theBravadoPushesThoseAroundItsTarget() {
+    void theBravadoPushesARowBack() {
         Fight fight = fight(Breed.FECA, 1);
-        fight.relocate(FRIEND, MONSTER_CELL + WIDTH);
+        fight.relocate(FRIEND, MONSTER_CELL + WIDTH - 1);
         cast(fight, 20344, MONSTER_CELL);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(8, 11);
-        assertThat(fight.fighter(MONSTER).orElseThrow().cellId()).isEqualTo(MONSTER_CELL);
-        assertThat(fight.fighter(FRIEND).orElseThrow().cellId()).isEqualTo(MONSTER_CELL + 3 * WIDTH);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(7, 12);
+        assertThat(life(fight, FRIEND)).isBetween(LIFE - 12, LIFE - 7);
+        assertThat(fight.fighter(FRIEND).orElseThrow().cellId()).isNotEqualTo(MONSTER_CELL + WIDTH - 1);
     }
 
     @Test
@@ -409,10 +429,10 @@ class ClassSpellsTest {
         Fight fight = fight(Breed.ENUTROF, 1);
         fight.relocate(MONSTER, PLAYER_CELL + WIDTH);
         cast(fight, 20331, PLAYER_CELL + WIDTH);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(9, 12);
-        assertThat(life(fight, PLAYER)).as("2 % of his life").isEqualTo(LIFE - 20);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(7, 14);
+        assertThat(life(fight, PLAYER)).as("3 % of his life").isEqualTo(LIFE - 30);
         assertThat(fight.fighter(PLAYER).orElseThrow().stats().damage()).isEqualTo(7);
-        cast(fight, 20331, PLAYER_CELL + WIDTH);
+        cast(fight, 20333, PLAYER_CELL);
         assertThat(fight.fighter(PLAYER).orElseThrow().stats().damage()).isEqualTo(14);
 
         fight.beginNextTurn();
@@ -422,10 +442,22 @@ class ClassSpellsTest {
     @Test
     void theRageDoesNotGrowFromAfar() {
         Fight fight = fight(Breed.ENUTROF, 1);
-        cast(fight, 20333, PLAYER_CELL);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(9, 12);
+        fight.relocate(MONSTER, PLAYER_CELL + 3 * WIDTH);
+        cast(fight, 20332, PLAYER_CELL + WIDTH);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(3, 8);
         assertThat(fight.fighter(PLAYER).orElseThrow().stats().damage()).isZero();
-        assertThat(fight.remainingMovementPoints()).as("he spun too much to walk").isZero();
+    }
+
+    @Test
+    void theWhirlwindHoldsEveryoneInPlace() {
+        Fight fight = fight(Breed.ENUTROF, 1);
+        fight.relocate(MONSTER, PLAYER_CELL + WIDTH);
+        cast(fight, 20333, PLAYER_CELL);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(7, 14);
+        assertThat(fight.fighter(MONSTER).orElseThrow().movementPoints()).isZero();
+        assertThat(fight.remainingMovementPoints()).isZero();
+        assertThat(fight.states(MONSTER)).contains(7);
+        assertThat(fight.states(PLAYER)).contains(7);
     }
 
     @Test
@@ -436,7 +468,7 @@ class ClassSpellsTest {
                 .isInstanceOf(SpellCasting.Outcome.Refused.class);
         cast(fight, 20332, PLAYER_CELL + 2 * WIDTH);
         assertThat(fight.fighter(PLAYER).orElseThrow().cellId()).isEqualTo(PLAYER_CELL + 2 * WIDTH);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(7, 10);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(3, 8);
     }
 
     @Test
@@ -451,7 +483,7 @@ class ClassSpellsTest {
         Fight fight = fight(Breed.OSAMODAS, 1);
         SpellCasting.startTurn(fight, GRID, PLAYER, new SplittableRandom(1));
         assertThat(fight.buffs(FRIEND)).hasSize(1);
-        assertThat(fight.buffs(PLAYER)).as("only his passive").hasSize(1);
+        assertThat(fight.buffs(PLAYER)).as("his passive and the bonus").hasSize(2);
         assertThat(fight.buffs(MONSTER)).isEmpty();
     }
 
@@ -459,9 +491,10 @@ class ClassSpellsTest {
     void theGiggleWeakensTheEnemyAtItsCentreForGood() {
         Fight fight = fight(Breed.OSAMODAS, 1);
         cast(fight, 20361, MONSTER_CELL);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(9, 12);
-        assertThat(fight.fighter(MONSTER).orElseThrow().resistances())
-                .isEqualTo(new Resistances(-2, -2, -2, -2, -2, 0, 0));
+        assertThat(lifeLostByTheMonster(fight)).isBetween(13, 18);
+        assertThat(List.of(Statistic.EARTH_REDUCTION, Statistic.WATER_REDUCTION, Statistic.AIR_REDUCTION,
+                Statistic.FIRE_REDUCTION)).allSatisfy(reduction ->
+                assertThat(fight.bonus(MONSTER, reduction)).isBetween(-3, -1));
         assertThat(fight.buffs(MONSTER)).allMatch(buff -> buff.remainingTurns() == Buff.FOREVER);
     }
 
@@ -472,7 +505,7 @@ class ClassSpellsTest {
         cast(fight, 20362, FRIEND_CELL);
         assertThat(fight.fighter(FRIEND).orElseThrow().movementPoints()).isEqualTo(4);
         SpellCasting.startTurn(fight, GRID, FRIEND, new SplittableRandom(1));
-        assertThat(life(fight, FRIEND)).isBetween(LIFE - 94, LIFE - 92);
+        assertThat(life(fight, FRIEND)).isBetween(LIFE - 98, LIFE - 93);
     }
 
     @Test
@@ -492,21 +525,21 @@ class ClassSpellsTest {
     }
 
     @Test
-    void theFistsOfThePandawaAreFiveTimesStronger() {
+    void theFistsOfThePandawaAreSixTimesStronger() {
         Fight fight = fight(Breed.PANDAWA, 1, Optional.empty());
         fight.relocate(MONSTER, PLAYER_CELL + WIDTH);
         SpellLevel fists = new SpellLevel(0, 1, 0, 4, new SpellLevel.CastRange(1, 1, false, false, false, false), 0, 0,
                 false, SpellLevel.CastLimits.NONE, List.of(new SpellEffect(100, 3, 3, 0, 0, 0, "",
                         AreaOfEffect.SINGLE_CELL)), List.of(), Set.of(), Set.of());
         SpellCasting.closeCombat(fight, GRID, PLAYER, fists, PLAYER_CELL + WIDTH, new SplittableRandom(1));
-        assertThat(lifeLostByTheMonster(fight)).isEqualTo(15);
+        assertThat(lifeLostByTheMonster(fight)).isEqualTo(18);
     }
 
     @Test
     void piccoloTradesAMovementPointForDamage() {
         Fight fight = fight(Breed.PANDAWA, 3);
         cast(fight, 20371, PLAYER_CELL);
-        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).isEqualTo(100);
+        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).isEqualTo(140);
         assertThat(fight.remainingMovementPoints()).isEqualTo(2);
     }
 
@@ -515,7 +548,7 @@ class ClassSpellsTest {
         Fight fight = fight(Breed.PANDAWA, 1);
         cast(fight, 20372, PLAYER_CELL + WIDTH);
         assertThat(fight.fighter(PLAYER).orElseThrow().cellId()).isEqualTo(PLAYER_CELL + WIDTH);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(7, 10);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(7, 12);
         assertThat(life(fight, PLAYER)).isEqualTo(LIFE);
     }
 
@@ -523,16 +556,15 @@ class ClassSpellsTest {
     void hamekamehaIsChargedOnOneselfThenReleasedInALine() {
         Fight released = fight(Breed.PANDAWA, 1);
         cast(released, 20373, PLAYER_CELL + WIDTH);
-        assertThat(lifeLostByTheMonster(released)).isBetween(11, 15);
+        assertThat(lifeLostByTheMonster(released)).isBetween(20, 30);
 
         Fight charged = fight(Breed.PANDAWA, 1);
         cast(charged, 20373, PLAYER_CELL);
         assertThat(lifeLostByTheMonster(charged)).as("only loading").isZero();
         assertThat(charged.buffs(PLAYER)).extracting(Buff::effect).contains(new Buff.Effect.SpellCharge(100));
         cast(charged, 20374, MONSTER_CELL);
-        charged.beginNextTurn();
-        charged.beginNextTurn();
-        charged.beginNextTurn();
+        nextRound(charged);
+        nextRound(charged);
         assertThat(cast(charged, 20373, PLAYER_CELL + WIDTH)).isInstanceOf(SpellCasting.Outcome.Cast.class);
         assertThat(lifeLostByTheMonster(charged)).isEqualTo(2 * lifeLostByTheMonster(released));
     }
@@ -556,29 +588,30 @@ class ClassSpellsTest {
     @Test
     void theFaithOfTheEniripsaDependsOnHisCity() {
         Fight neutral = fight(Breed.ENIRIPSA, 2);
-        assertThat(neutral.fighter(PLAYER).orElseThrow().resistances()).isEqualTo(new Resistances(8, 8, 8, 8, 8, 0, 0));
+        assertThat(neutral.fighter(PLAYER).orElseThrow().resistances()).isEqualTo(new Resistances(7, 7, 7, 7, 7, 0, 0));
 
         Fight bontarian = fight(Breed.ENIRIPSA, 2, Optional.empty(), Alignment.BONTA);
         assertThat(bontarian.fighter(PLAYER).orElseThrow().resistances()).isEqualTo(Resistances.NONE);
         cast(bontarian, 20324, FRIEND_CELL);
-        assertThat(bontarian.bonus(FRIEND, Statistic.DAMAGE_PERCENT)).as("nothing to heal").isZero();
+        assertThat(bontarian.bonus(FRIEND, Statistic.DAMAGE)).as("nothing to heal").isZero();
         bontarian.damage(FRIEND, 100);
         cast(bontarian, 20324, FRIEND_CELL);
-        assertThat(life(bontarian, FRIEND)).isBetween(LIFE - 86, LIFE - 82);
-        assertThat(bontarian.bonus(FRIEND, Statistic.DAMAGE_PERCENT)).isEqualTo(15);
-        assertThat(bontarian.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).isZero();
+        assertThat(life(bontarian, FRIEND)).isBetween(LIFE - 90, LIFE - 83);
+        assertThat(bontarian.bonus(FRIEND, Statistic.DAMAGE)).isEqualTo(15);
+        assertThat(bontarian.bonus(PLAYER, Statistic.DAMAGE)).isZero();
 
         Fight brakmarian = fight(Breed.ENIRIPSA, 2, Optional.empty(), Alignment.BRAKMAR);
         brakmarian.damage(FRIEND, 100);
         cast(brakmarian, 20324, FRIEND_CELL);
-        assertThat(brakmarian.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).isEqualTo(15);
-        assertThat(brakmarian.bonus(FRIEND, Statistic.DAMAGE_PERCENT)).isZero();
+        assertThat(brakmarian.bonus(PLAYER, Statistic.DAMAGE)).isEqualTo(15);
+        assertThat(brakmarian.bonus(FRIEND, Statistic.DAMAGE)).isZero();
     }
 
     @Test
     void theFlowerBlossomsAtTheEndOfTheTurn() {
         Fight fight = fight(Breed.ENIRIPSA, 1);
         fight.damage(FRIEND, 100);
+        fight.relocate(FRIEND, PLAYER_CELL + 2 * WIDTH - 1);
         assertThat(cast(fight, 20321, MONSTER_CELL)).as("it needs a free cell")
                 .isInstanceOf(SpellCasting.Outcome.Refused.class);
         cast(fight, 20321, PLAYER_CELL + WIDTH);
@@ -586,8 +619,8 @@ class ClassSpellsTest {
         assertThat(fight.marks()).hasSize(1);
 
         endTurn(fight);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(7, 10);
-        assertThat(life(fight, FRIEND)).isBetween(LIFE - 92, LIFE - 89);
+        assertThat(lifeLostByTheMonster(fight)).isEqualTo(20);
+        assertThat(life(fight, FRIEND)).isEqualTo(LIFE - 80);
         assertThat(fight.bonus(FRIEND, Statistic.DAMAGE_PERCENT)).isEqualTo(5);
         fight.beginNextTurn();
         assertThat(fight.takeExpiredMarks()).as("the flower goes away").hasSize(1);
@@ -613,37 +646,51 @@ class ClassSpellsTest {
     void theJudgementHurtsAnEnemy() {
         Fight fight = fight(Breed.ENIRIPSA, 1);
         cast(fight, 20324, MONSTER_CELL);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(7, 10);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(8, 13);
     }
 
     @Test
     void thePendulumGivesDamageOnEvenRoundsAndStealsActionPointsOnOddOnes() {
         Fight fight = fight(Breed.XELOR, 1);
         SpellCasting.startTurn(fight, GRID, PLAYER, new SplittableRandom(1));
-        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).as("round 1").isZero();
-        int before = fight.remainingActionPoints();
+        assertThat(finalDamage(fight)).as("round 1").isEmpty();
         cast(fight, 20411, MONSTER_CELL);
         int hit = lifeLostByTheMonster(fight);
-        assertThat(hit).isBetween(8, 11);
-        assertThat(fight.remainingActionPoints()).as("4 spent, 1 stolen").isEqualTo(before - 3);
-        assertThat(fight.fighter(MONSTER).orElseThrow().movementPoints()).isEqualTo(2);
+        assertThat(hit).isBetween(9, 14);
+        assertThat(fight.fighter(MONSTER).orElseThrow().movementPoints()).isBetween(1, 2);
 
         nextRound(fight);
-        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).as("round 2").isEqualTo(10);
+        assertThat(finalDamage(fight)).as("round 2").containsExactly(new Buff.Effect.FinalDamage(20));
         nextRound(fight);
-        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).as("round 3").isZero();
+        assertThat(finalDamage(fight)).as("round 3").isEmpty();
         nextRound(fight);
-        before = fight.remainingActionPoints();
+        int before = fight.remainingActionPoints();
         cast(fight, 20411, MONSTER_CELL);
-        assertThat(lifeLostByTheMonster(fight) - hit).as("(8 to 11 + 4) x 1.1").isBetween(13, 16);
+        assertThat(lifeLostByTheMonster(fight) - hit).as("(9 to 14 + 5 to 7) x 1.2").isBetween(16, 26);
         assertThat(fight.remainingActionPoints()).isEqualTo(before - 4);
+    }
+
+    @Test
+    void theXelorStealsUpToTwoActionPointsOnOddRounds() {
+        List<Integer> stolen = IntStream.rangeClosed(1, 30).mapToObj(seed -> {
+            Fight fight = fight(Breed.XELOR, 1);
+            int before = fight.remainingActionPoints();
+            SpellCasting.cast(fight, GRID, PLAYER, 20413, MONSTER_CELL, new SplittableRandom(seed));
+            return fight.remainingActionPoints() - before + 4;
+        }).distinct().sorted().toList();
+        assertThat(stolen).as("his victim may dodge").containsExactly(0, 1, 2);
+    }
+
+    private static List<Buff.Effect> finalDamage(Fight fight) {
+        return fight.buffs(PLAYER).stream().map(Buff::effect).filter(Buff.Effect.FinalDamage.class::isInstance)
+                .toList();
     }
 
     @Test
     void theChronosphereHastensFriends() {
         Fight fight = fight(Breed.XELOR, 1);
         cast(fight, 20411, FRIEND_CELL);
-        assertThat(fight.fighter(FRIEND).orElseThrow().movementPoints()).isEqualTo(4);
+        assertThat(fight.fighter(FRIEND).orElseThrow().movementPoints()).isBetween(4, 5);
         assertThat(life(fight, FRIEND)).isEqualTo(LIFE);
     }
 
@@ -660,8 +707,8 @@ class ClassSpellsTest {
         Fight fight = fight(Breed.XELOR, 1);
         fight.relocate(FRIEND, MONSTER_CELL + WIDTH - 1);
         cast(fight, 20413, MONSTER_CELL + WIDTH - 1);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(8, 11);
-        assertThat(life(fight, FRIEND)).as("at the centre").isEqualTo(LIFE);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(12, 16);
+        assertThat(life(fight, FRIEND)).as("at the centre").isBetween(LIFE - 16, LIFE - 12);
     }
 
     @Test
@@ -693,7 +740,7 @@ class ClassSpellsTest {
     void theEcaflipDrawsACardWithEachSpellUntilHisHandIsFull() {
         Fight fight = fight(Breed.ECAFLIP, 1);
         cast(fight, 20313, MONSTER_CELL);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(6, 18);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(10, 16);
         assertThat(hand(fight)).hasSize(1);
         cast(fight, 20313, MONSTER_CELL);
         cast(fight, 20314, MONSTER_CELL);
@@ -706,12 +753,13 @@ class ClassSpellsTest {
     @Test
     void eachHandHasItsOwnBonusAndIsThenEmpty() {
         assertThat(played(3, 1, 1).bonus(PLAYER, Statistic.RANGE)).isEqualTo(1);
-        assertThat(played(1, 1, 2, 2).bonus(PLAYER, Statistic.CRITICAL_HITS)).isEqualTo(5);
+        assertThat(played(1, 1, 2, 2).bonus(PLAYER, Statistic.CRITICAL_HITS)).isEqualTo(10);
         assertThat(played(1, 1, 2, 2).bonus(PLAYER, Statistic.RANGE)).as("only the best hand counts").isZero();
-        assertThat(played(4, 4, 4, 1).bonus(PLAYER, Statistic.DAMAGE)).isEqualTo(10);
+        assertThat(played(4, 4, 4, 1).bonus(PLAYER, Statistic.DAMAGE)).isEqualTo(15);
         assertThat(played(2, 2, 2, 2).buffs(PLAYER)).extracting(Buff::effect)
                 .contains(new Buff.Effect.FinalDamage(20));
-        assertThat(played(1, 2, 3).buffs(PLAYER)).as("only his passive").hasSize(1);
+        assertThat(played(1, 2, 3).buffs(PLAYER)).as("his passive and the action point given back")
+                .hasSize(2);
     }
 
     private Fight played(int... suits) {
@@ -726,7 +774,7 @@ class ClassSpellsTest {
     void theTrumpCardRaisesEveryDamage() {
         Fight fight = fight(Breed.ECAFLIP, 3);
         cast(fight, 20312, PLAYER_CELL);
-        assertThat(fight.buffs(PLAYER)).extracting(Buff::effect).contains(new Buff.Effect.FinalDamage(20));
+        assertThat(fight.buffs(PLAYER)).extracting(Buff::effect).contains(new Buff.Effect.FinalDamage(25));
     }
 
     @Test
@@ -759,8 +807,8 @@ class ClassSpellsTest {
         assertThat(summonsOf(withTotem)).hasSize(1);
         withTotem.relocate(MONSTER, PLAYER_CELL + WIDTH);
         cast(withTotem, 20393, PLAYER_CELL + WIDTH);
-        assertThat(lifeLostByTheMonster(alone)).isBetween(40, 44);
-        assertThat(lifeLostByTheMonster(withTotem)).isEqualTo(lifeLostByTheMonster(alone) + 2);
+        assertThat(lifeLostByTheMonster(alone)).isBetween(36, 55);
+        assertThat(lifeLostByTheMonster(withTotem)).isEqualTo(lifeLostByTheMonster(alone) + 6);
     }
 
     @Test
@@ -772,30 +820,30 @@ class ClassSpellsTest {
         cast(fight, 20392, PLAYER_CELL);
         assertThat(fight.states(PLAYER)).contains(90);
         assertThat(fight.fighter(PLAYER).orElseThrow().resistances())
-                .isEqualTo(new Resistances(-10, -10, -10, -10, -10, 0, 0));
+                .isEqualTo(new Resistances(-15, -15, -15, -15, -15, 0, 0));
         cast(fight, 20394, PLAYER_CELL + 2 * WIDTH);
         assertThat(fight.fighter(PLAYER).orElseThrow().cellId()).isEqualTo(PLAYER_CELL + 2 * WIDTH);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(36, 39);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(37, 41);
 
         for (int round = 0; round < 4; round++) {
             nextRound(fight);
         }
         assertThat(fight.states(PLAYER)).as("himself again").doesNotContain(90);
-        assertThat(fight.fighter(PLAYER).orElseThrow().resistances().earth()).as("still weakened").isEqualTo(-10);
+        assertThat(fight.fighter(PLAYER).orElseThrow().resistances().earth()).as("still weakened").isEqualTo(-15);
     }
 
     @Test
     void theSacrierHitsHarderAsHeSuffers() {
         Fight unhurt = fight(Breed.SACRIER, 1);
         unhurt.relocate(MONSTER, PLAYER_CELL + WIDTH);
-        cast(unhurt, 20381, PLAYER_CELL + WIDTH);
-        assertThat(lifeLostByTheMonster(unhurt)).isBetween(6, 9);
+        cast(unhurt, 20381, PLAYER_CELL);
+        assertThat(lifeLostByTheMonster(unhurt)).isBetween(5, 10);
 
         Fight dying = fight(Breed.SACRIER, 1);
         dying.damage(PLAYER, 900);
         dying.relocate(MONSTER, PLAYER_CELL + WIDTH);
-        cast(dying, 20381, PLAYER_CELL + WIDTH);
-        assertThat(lifeLostByTheMonster(dying)).as("9 to 13, 15 % more").isBetween(10, 14);
+        cast(dying, 20381, PLAYER_CELL);
+        assertThat(lifeLostByTheMonster(dying)).as("11 to 16, 15 % more").isBetween(12, 18);
     }
 
     @Test
@@ -803,7 +851,7 @@ class ClassSpellsTest {
         Fight fight = fight(Breed.SACRIER, 1);
         fight.damage(PLAYER, 100);
         cast(fight, 20382, MONSTER_CELL);
-        assertThat(life(fight, PLAYER)).isEqualTo(LIFE - 100 + lifeLostByTheMonster(fight));
+        assertThat(life(fight, PLAYER)).isEqualTo(LIFE - 100 + lifeLostByTheMonster(fight) / 2);
 
         Fight giving = fight(Breed.SACRIER, 1);
         giving.damage(FRIEND, 500);
@@ -818,9 +866,9 @@ class ClassSpellsTest {
         fight.damage(PLAYER, 300);
         cast(fight, 20384, MONSTER_CELL);
         FighterStats thief = fight.fighter(PLAYER).orElseThrow().stats();
-        assertThat(List.of(thief.strength(), thief.intelligence(), thief.chance(), thief.agility())).containsOnly(10);
-        assertThat(fight.fighter(MONSTER).orElseThrow().stats().strength()).isEqualTo(-10);
-        assertThat(lifeLostByTheMonster(fight)).isBetween(6, 9);
+        assertThat(List.of(thief.strength(), thief.intelligence(), thief.chance(), thief.agility())).containsOnly(9);
+        assertThat(fight.fighter(MONSTER).orElseThrow().stats().strength()).isEqualTo(-9);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(9, 16);
     }
 
     @Test

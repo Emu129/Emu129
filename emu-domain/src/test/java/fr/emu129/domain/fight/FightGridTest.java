@@ -67,6 +67,9 @@ class FightGridTest {
                 .containsExactlyInAnyOrder(230, 245, 215, 230 - WIDTH + 1);
         assertThat(grid.area(new AreaOfEffect('L', 2), 200, 215)).containsExactly(215, 230, 245);
         assertThat(grid.area(new AreaOfEffect('T', 1), 200, 260)).containsExactlyInAnyOrder(260, 274, 246);
+        assertThat(grid.area(new AreaOfEffect('D', 1), 200, 260)).containsExactlyInAnyOrder(275, 245, 274, 246);
+        assertThat(grid.area(new AreaOfEffect('D', 2), 200, 230)).as("one ring out of two").hasSize(9)
+                .contains(230, 260, 200).doesNotContain(245);
         assertThat(grid.area(new AreaOfEffect('O', 1), 200, 260)).containsExactlyInAnyOrder(275, 245, 274, 246);
     }
 }

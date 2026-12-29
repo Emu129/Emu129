@@ -51,6 +51,7 @@ public final class DamageForecast {
                     hit.element(), target);
             case EffectKind.MissingLifeDamage hit -> resisted(
                     Math.max(0, caster.maxLife() - caster.life()) * roll / PERCENT, hit.element(), target);
+            case EffectKind.FixedDamage hit -> resisted(roll, hit.element(), target);
             case EffectKind.EveryElementDamage hit -> Arrays.stream(Element.values())
                     .mapToInt(element -> resisted(roll, element, target)).sum();
             case EffectKind.PunishmentDamage hit -> resisted(

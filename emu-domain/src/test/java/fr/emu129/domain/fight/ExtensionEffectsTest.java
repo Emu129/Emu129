@@ -74,6 +74,7 @@ class ExtensionEffectsTest {
     private static final int DAMAGE_PER_SUMMON = 3025;
     private static final int DAMAGE_PER_WOUND = 3026;
     private static final int STEAL_CHARACTERISTICS = 3027;
+    private static final int FIXED_DAMAGE = 3028;
     private static final int STATIC_SUMMON = 185;
     private static final int TELEPORT = 4;
     private static final int FIXED_HEAL = 143;
@@ -152,6 +153,18 @@ class ExtensionEffectsTest {
         cast(fight, 1, MONSTER_CELL);
 
         assertThat(fighter(fight, MONSTER).life()).as("10 + 5 + 10 + 0 + 10").isEqualTo(65);
+    }
+
+    @Test
+    void fixedDamageIgnoresCharacteristicsButNotTheResistanceToTheBestElement() {
+        spell(1, effect(FIXED_DAMAGE, 20, 0));
+        Fight fight = started(FighterStats.ofCharacteristics(500, 0, 0, 0), new Resistances(0, 50, 0, 0, 0, 0, 0));
+
+        assertThat(DamageForecast.of(fight, GRID, fighter(fight, PLAYER), spells.get(1), MONSTER_CELL))
+                .containsEntry(MONSTER, 10);
+        cast(fight, 1, MONSTER_CELL);
+
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(90);
     }
 
     @Test
@@ -382,18 +395,18 @@ class ExtensionEffectsTest {
         Fight toHealed = started(FighterStats.NONE, Resistances.NONE);
         cast(toHealed, 1, PLAYER_CELL);
         cast(toHealed, 3, MONSTER_CELL);
-        assertThat(toHealed.bonus(MONSTER, Statistic.DAMAGE_PERCENT)).as("already in full health").isZero();
+        assertThat(toHealed.bonus(MONSTER, Statistic.DAMAGE)).as("already in full health").isZero();
         toHealed.damage(MONSTER, 20);
         cast(toHealed, 3, MONSTER_CELL);
-        assertThat(toHealed.bonus(MONSTER, Statistic.DAMAGE_PERCENT)).isEqualTo(10);
-        assertThat(toHealed.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).isZero();
+        assertThat(toHealed.bonus(MONSTER, Statistic.DAMAGE)).isEqualTo(10);
+        assertThat(toHealed.bonus(PLAYER, Statistic.DAMAGE)).isZero();
 
         Fight toHealer = started(FighterStats.NONE, Resistances.NONE);
         cast(toHealer, 2, PLAYER_CELL);
         toHealer.damage(MONSTER, 20);
         cast(toHealer, 3, MONSTER_CELL);
-        assertThat(toHealer.bonus(MONSTER, Statistic.DAMAGE_PERCENT)).isZero();
-        assertThat(toHealer.bonus(PLAYER, Statistic.DAMAGE_PERCENT)).isEqualTo(20);
+        assertThat(toHealer.bonus(MONSTER, Statistic.DAMAGE)).isZero();
+        assertThat(toHealer.bonus(PLAYER, Statistic.DAMAGE)).isEqualTo(20);
     }
 
     @Test

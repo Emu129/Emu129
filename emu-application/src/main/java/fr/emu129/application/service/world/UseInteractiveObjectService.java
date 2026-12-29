@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -35,6 +36,7 @@ import fr.emu129.application.service.item.Inventories;
 import fr.emu129.application.service.job.Jobs;
 import fr.emu129.application.service.job.ResourceProtectors;
 import fr.emu129.application.service.vitality.Lives;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
@@ -121,7 +123,7 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     private final Lives lives;
     private final FightScheduler scheduler;
     private final RandomGenerator random;
-    private final MapPosition incarnam;
+    private final Function<Breed, MapPosition> incarnam;
     private final Optional<Jobs> jobs;
     private final Optional<ExchangeUseCase> exchanges;
     private volatile ZoneBonus zoneBonus = ZoneBonus.NONE;
@@ -132,12 +134,12 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
 
     /**
      * @param scheduler minuteur des objets (fin de l'action, remplissage des puits)
-     * @param incarnam  où les statues de classe envoient les débutants
+     * @param incarnam  où les statues de classe envoient les débutants, selon leur classe
      */
     public UseInteractiveObjectService(PresenceRegistry presence, MapRepository maps,
                                        InteractiveObjectRepository objects, TeleportUseCase teleport, Gifts gifts,
                                        Lives lives, FightScheduler scheduler, RandomGenerator random,
-                                       MapPosition incarnam) {
+                                       Function<Breed, MapPosition> incarnam) {
         this(presence, maps, objects, teleport, gifts, lives, scheduler, random, incarnam, Optional.empty(),
                 Optional.empty(), Optional.empty());
     }
@@ -150,7 +152,8 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
     public UseInteractiveObjectService(PresenceRegistry presence, MapRepository maps,
                                        InteractiveObjectRepository objects, TeleportUseCase teleport, Gifts gifts,
                                        Lives lives, FightScheduler scheduler, RandomGenerator random,
-                                       MapPosition incarnam, Optional<Jobs> jobs, Optional<ExchangeUseCase> exchanges,
+                                       Function<Breed, MapPosition> incarnam, Optional<Jobs> jobs,
+                                       Optional<ExchangeUseCase> exchanges,
                                        Optional<ResourceProtectors> protectors) {
         this.protectors = Objects.requireNonNull(protectors, "protectors");
         this.jobs = Objects.requireNonNull(jobs, "jobs");
@@ -212,10 +215,16 @@ public final class UseInteractiveObjectService implements UseInteractiveObjectUs
                     openWorkshop(characterId, skillId);
             case CRAFTER_BOOK_SKILL -> openCrafterBook(player);
             case RETURN_TO_INCARNAM_SKILL -> level <= INCARNAM_MAX_LEVEL
-                    ? teleported(teleport.teleport(characterId, incarnam.mapId(), OptionalInt.of(incarnam.cellId())))
+                    ? returnToIncarnam(player)
                     : new Refused(Reason.INCARNAM_CLOSED);
             default -> new Refused(Reason.NOT_SUPPORTED);
         };
+    }
+
+    private InteractionResult returnToIncarnam(OnlinePlayer player) {
+        MapPosition arrival = incarnam.apply(player.character().breed());
+        return teleported(teleport.teleport(player.character().id(), arrival.mapId(),
+                OptionalInt.of(arrival.cellId())));
     }
 
     @Override

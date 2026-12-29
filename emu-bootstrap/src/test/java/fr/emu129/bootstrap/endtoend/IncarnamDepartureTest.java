@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
-/** EMU129-273 : au bout d'Incarnam, en (7,4), Avaulé Ganymede envoie le joueur à Astrub. */
+/** EMU129-273, EMU129-348 : au bout d'Incarnam, en (7,4), Avaulé Ganymede envoie le joueur à la statue de sa classe. */
 class IncarnamDepartureTest extends QuestPlaythroughTest {
 
     private static final int IOP = 8;
@@ -18,9 +20,10 @@ class IncarnamDepartureTest extends QuestPlaythroughTest {
     private static final int GO_TO_ASTRUB = 3373;
     private static final int STAY = 3380;
 
-    @Test
-    void ganymedeSendsThePlayerToAstrub() throws Exception {
-        try (TestPlayer player = newPlayer("Partante", IOP)) {
+    @ParameterizedTest
+    @CsvSource({"Partante, 8, 7427", "Archere, 9, 7378", "Brasseuse, 12, 8035"})
+    void ganymedeSendsThePlayerToTheStatueOfItsClass(String name, int breed, int statueMap) throws Exception {
+        try (TestPlayer player = newPlayer(name, breed)) {
             int before = neighbourOf(layoutOf(LAKESIDE), WAY_TO_THE_EDGE);
             goTo(player, LAKESIDE, before);
             assertThat(walk(player, before, WAY_TO_THE_EDGE)).isTrue();
@@ -33,7 +36,7 @@ class IncarnamDepartureTest extends QuestPlaythroughTest {
             assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ" + READY_FOR_ADVENTURE)
                     .contains(String.valueOf(GO_TO_ASTRUB), String.valueOf(STAY));
             player.client().send("DR" + READY_FOR_ADVENTURE + '|' + GO_TO_ASTRUB);
-            assertThat(readUntilPrefix(player.client(), "GDM|")).startsWith("GDM|" + START_MAP + '|');
+            assertThat(readUntilPrefix(player.client(), "GDM|")).startsWith("GDM|" + statueMap + '|');
         }
     }
 

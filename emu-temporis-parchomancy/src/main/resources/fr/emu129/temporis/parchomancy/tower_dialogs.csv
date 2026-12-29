@@ -1,6 +1,6 @@
 # Dialogues de la tour, tous inventés. Une ligne par question, puis une par réponse : a, son numéro, ses actions.
 # condition : à qui la réponse est proposée ; pour une question, « condition>question » : celle posée à sa place.
-# actions, dans l'ordre : quest:id, item:id, ask:question, teleport:carte:cellule, reset, identify:rareté
+# actions, dans l'ordre : quest:id, item:id, ask:question, teleport:carte:cellule, incarnam (statue de sa classe), reset, identify:rareté
 # (prend une page de cette rareté, donne un de ses parchemins), end.
 kind;id;condition;content;text
 q;205001;Qa=20501|Qf=20501>205002;205101,205102;Ah, un nouveau visage ! Je m'appelle Lazarus. Une tour s'est rouverte dans les plaines de Cania, et des pages de magie perdue se sont répandues partout. J'ai besoin de bras. Tu viens ?
@@ -26,7 +26,7 @@ a;205142;PO=20501;identify:rare,ask:205042;Identifie cette page rare.
 a;205143;PO=20502;identify:epic,ask:205042;Identifie cette page épique.
 a;205144;PO=20503;identify:legendary,ask:205042;Identifie cette page légendaire.
 a;205151;;reset,end;Efface tout, je veux repartir de zéro.
-a;205161;;teleport:10298:314;Incarnam
+a;205161;;incarnam;Incarnam
 a;205162;;teleport:7411:311;Astrub
 a;205163;;teleport:6159:211;Bonta
 a;205164;;teleport:6167:183;Brâkmar

@@ -226,6 +226,8 @@ public final class JdbcNpcRepository implements NpcRepository {
                     case "RESET_HIGH_CHARACTERISTICS" ->
                             new AnswerAction.Reset(AnswerAction.Reset.Kind.HIGH_CHARACTERISTICS);
                     case "RESET_SPELLS" -> new AnswerAction.Reset(AnswerAction.Reset.Kind.SPELLS);
+                    case "GO_TO_ASTRUB_STATUE" ->
+                            new AnswerAction.GoToClassStatue(AnswerAction.GoToClassStatue.Place.ASTRUB);
                     default -> throw new IllegalStateException("Unknown dialog service " + row.getString("service"));
                 },
                 id));

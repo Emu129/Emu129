@@ -2,6 +2,7 @@ package fr.emu129.application.service.rules;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import fr.emu129.application.service.game.Archmonsters;
 import fr.emu129.domain.calendar.EventSchedule;
@@ -16,7 +17,7 @@ import fr.emu129.domain.world.ZaapFares;
  * configuration.
  *
  * @param characters         création des personnages et points gagnés à chaque niveau
- * @param incarnam           arrivée des débutants que les statues de classe renvoient à Incarnam
+ * @param sameIncarnam       arrivée commune des débutants renvoyés à Incarnam ; vide : chacun à la statue de sa classe
  * @param fights             multiplicateurs du gain des combats
  * @param allItemsDrop       vrai si tous les équipements tombent aussi sur les monstres de leur niveau
  * @param jobs               métiers
@@ -26,14 +27,14 @@ import fr.emu129.domain.world.ZaapFares;
  * @param zaapsKnownFromStart vrai si chacun connaît tous les zaaps sans les avoir découverts
  * @param events             quand a lieu chaque événement de l'année
  */
-public record ServerRules(CharacterRules characters, MapPosition incarnam, FightRates fights, boolean allItemsDrop,
+public record ServerRules(CharacterRules characters, Optional<MapPosition> sameIncarnam, FightRates fights, boolean allItemsDrop,
                           JobRates jobs, int guildMinMembers, Archmonsters.Settings archmonsters,
                           ZaapFares zaapFares, boolean zaapsKnownFromStart,
                           Map<WorldEvent, EventSchedule> events) {
 
     public ServerRules {
         Objects.requireNonNull(characters, "characters");
-        Objects.requireNonNull(incarnam, "incarnam");
+        Objects.requireNonNull(sameIncarnam, "sameIncarnam");
         Objects.requireNonNull(fights, "fights");
         Objects.requireNonNull(jobs, "jobs");
         Objects.requireNonNull(archmonsters, "archmonsters");

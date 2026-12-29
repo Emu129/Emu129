@@ -149,13 +149,13 @@ class InteractiveObjectsTest {
     private final UseInteractiveObjectService service = new UseInteractiveObjectService(presence, maps, objects,
             new TeleportService(presence, maps, characters, events),
             new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler, new SplittableRandom(1),
-            new MapPosition(INCARNAM, 200));
+            breed -> new MapPosition(INCARNAM, 200 + breed.id()));
     private final InMemoryCharacterJobRepository jobRepository = new InMemoryCharacterJobRepository();
     private final Jobs jobs = new Jobs(new InMemoryJobCatalog(), jobRepository, presence, inventories, 1);
     private final UseInteractiveObjectService harvesting = new UseInteractiveObjectService(presence, maps, objects,
             new TeleportService(presence, maps, characters, events),
             new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler, new SplittableRandom(1),
-            new MapPosition(INCARNAM, 200), Optional.of(jobs), Optional.empty(), Optional.empty());
+            breed -> new MapPosition(INCARNAM, 200), Optional.of(jobs), Optional.empty(), Optional.empty());
     private final RecordingConnection connection = new RecordingConnection();
     private final RecordingConnection neighbour = new RecordingConnection();
     private final PlayerCharacter player;
@@ -327,7 +327,7 @@ class InteractiveObjectsTest {
         UseInteractiveObjectService forest = new UseInteractiveObjectService(presence, maps, objects,
                 new TeleportService(presence, maps, characters, events),
                 new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler, new SplittableRandom(1),
-                new MapPosition(INCARNAM, 200), Optional.of(jobs), Optional.empty(), Optional.of(protectors));
+                breed -> new MapPosition(INCARNAM, 200), Optional.of(jobs), Optional.empty(), Optional.of(protectors));
         assertThat(forest.use(player.id(), ASH_CELL, InMemoryJobCatalog.CUT_ASH)).isInstanceOf(Started.class);
         scheduler.runNext();
         scheduler.runNext();
@@ -363,6 +363,8 @@ class InteractiveObjectsTest {
     void classStatuesTakeBeginnersBackToIncarnam() {
         assertThat(service.use(player.id(), STATUE_CELL, 183)).isInstanceOf(Teleported.class);
         assertThat(presence.find(player.id()).orElseThrow().mapId()).isEqualTo(INCARNAM);
+        assertThat(presence.find(player.id()).orElseThrow().cellId()).as("by the statue of its class")
+                .isEqualTo(200 + player.breed().id());
 
         PlayerCharacter veteran = add("Ancien", 16);
         enterGame.enterGame(veteran, new RecordingConnection(), false);
@@ -398,7 +400,7 @@ class InteractiveObjectsTest {
         TeleportService teleport = new TeleportService(presence, maps, characters, events);
         UseInteractiveObjectService fitted = new UseInteractiveObjectService(presence, maps, objects, teleport,
                 new Gifts(templates, inventories, new SplittableRandom(1)), lives, scheduler,
-                new SplittableRandom(seed), new MapPosition(INCARNAM, 200));
+                new SplittableRandom(seed), breed -> new MapPosition(INCARNAM, 200));
         ExchangeService exchanges = new ExchangeService(presence, maps,
                 new MapPopulations(new InMemoryNpcRepository(), new InMemoryMonsterRepository(),
                         new InMemoryTeleporters(), new MapPopulator(new SplittableRandom(1))),

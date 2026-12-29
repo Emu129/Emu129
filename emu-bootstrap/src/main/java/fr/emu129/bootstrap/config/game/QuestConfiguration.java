@@ -21,6 +21,7 @@ import fr.emu129.application.port.out.QuestRepository;
 import fr.emu129.application.port.out.SoulVesselRepository;
 import fr.emu129.application.service.achievement.Achievements;
 import fr.emu129.application.service.character.Allegiances;
+import fr.emu129.application.service.character.ClassPlaces;
 import fr.emu129.application.service.character.Progressions;
 import fr.emu129.application.service.character.Spellbooks;
 import fr.emu129.application.service.character.Titles;
@@ -66,7 +67,7 @@ class QuestConfiguration {
                                       Wearers wearers, Allegiances allegiances,
                                       Spellbooks spellbooks, Progressions progressions, MarriageService marriages,
                                       JackpotRepository jackpots, ManageInventoryService equipment,
-                                      KnownEmotes emotes, Clock clock) {
+                                      KnownEmotes emotes, Clock clock, ClassPlaces places) {
         Passages passages = new Passages(npcs, inventories, clock);
         TalkToNpcService talk = new TalkToNpcService(presence, maps, populations, npcs, teleport, gifts, banks,
                 Optional.of(jobs), Optional.of(quests), Optional.of(passages),
@@ -79,6 +80,7 @@ class QuestConfiguration {
         talk.teachEmotesWith(emotes);
         talk.playWith(new Minigames(presence, teleport, gifts, jackpots));
         talk.tellHourWith(() -> LocalTime.now(clock.withZone(ZoneId.systemDefault())).getHour());
+        talk.leadToClassStatuesWith(places);
         talk.gambleWith(randoms.forUser(TalkToNpcService.class)::nextInt);
         return talk;
     }

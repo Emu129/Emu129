@@ -34,6 +34,7 @@ import fr.emu129.infrastructure.persistence.JdbcBreedRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterJobRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterQuestRepository;
 import fr.emu129.infrastructure.persistence.JdbcCharacterRepository;
+import fr.emu129.infrastructure.persistence.JdbcClassStatueRepository;
 import fr.emu129.infrastructure.persistence.JdbcCombatDataRepository;
 import fr.emu129.infrastructure.persistence.JdbcContactRepository;
 import fr.emu129.infrastructure.persistence.JdbcCustomCommandRepository;
@@ -221,6 +222,11 @@ class GameInfrastructureConfiguration {
     @Bean
     JdbcDocumentRepository documentRepository(WorldDatabase world) {
         return new JdbcDocumentRepository(world.jdbc());
+    }
+
+    @Bean
+    JdbcClassStatueRepository classStatueRepository(WorldDatabase world) {
+        return new JdbcClassStatueRepository(world.jdbc());
     }
 
     @Bean

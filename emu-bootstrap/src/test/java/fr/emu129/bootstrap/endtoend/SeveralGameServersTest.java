@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.ServiceLoader;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,16 +28,20 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.in.account.LoginTokenUseCase;
 import fr.emu129.application.port.out.AccountRepository;
+import fr.emu129.application.port.out.ClassStatueRepository;
 import fr.emu129.application.port.out.GameTicketIssuer;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.NpcRepository;
 import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.application.service.character.ClassPlaces;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.Emu129Application;
 import fr.emu129.bootstrap.TestPorts;
@@ -47,6 +52,7 @@ import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.account.PasswordHash;
 import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
+import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.infrastructure.lang.LangSource;
 import fr.emu129.plugin.api.GamePlugin;
@@ -117,6 +123,8 @@ class SeveralGameServersTest {
                 "--emu.servers[1].rules.fights.experience-rate=3",
                 "--emu.servers[1].rules.drops.all-items=true",
                 "--emu.servers[1].rules.characters.start-level=60",
+                // Là, chaque classe commence à sa statue.
+                "--emu.servers[1].rules.characters.start-map-id=0",
                 "--emu.servers[1].rules.characters.spell-points-per-level=0",
                 "--emu.servers[1].rules.plugins.enabled[0]=" + SEASON));
         if (EndToEndTest.onPostgresql()) {
@@ -326,12 +334,37 @@ class SeveralGameServersTest {
         }
     }
 
+    /** EMU129-348 : chaque classe commence à sa statue, et Lazarus l'y attend. */
+    @ParameterizedTest
+    @EnumSource
+    void eachClassStartsByItsStatueWhereLazarusWaits(Breed breed) throws Exception {
+        String name = breed.name().charAt(0) + breed.name().substring(1).toLowerCase(Locale.ROOT) + "neuf";
+        try (FakeClient game = join(heroic, account(name.toLowerCase(Locale.ROOT)))) {
+            game.send("AA" + name + '|' + breed.id() + "|0|-1|-1|-1");
+            readUntilPrefix(game, "AAK");
+            game.send("AS" + readUntilPrefix(game, "ALK").split("\\|")[2].split(";")[0]);
+            game.send("GC1");
+            int statue = heroic.getBean(ClassPlaces.class).start(breed).mapId();
+            assertThat(readUntilPrefix(game, "GDM|")).startsWith("GDM|" + statue + '|');
+            if (ServiceLoader.load(GamePlugin.class).stream().anyMatch(plugin -> plugin.get().id().equals(SEASON))) {
+                game.send("GI");
+                List<String> arrival = new ArrayList<>();
+                do {
+                    arrival.add(game.read());
+                } while (!arrival.getLast().startsWith("GDK"));
+                assertThat(QuestPlaythroughTest.actorOf(20500, arrival)).isNotEmpty();
+            }
+        }
+    }
+
     /** EMU129-301 : personne n'est dans un mur, et chaque passage de la tour se franchit. */
     @Test
     void everyPlaceOfTheTowerCanBeReached() {
         assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
                 .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
-        for (int map : List.of(10937, 10938, 10941, 6887, 3615, 10298)) {
+        List<Integer> maps = new ArrayList<>(List.of(10937, 10938, 10941, 6887, 3615));
+        heroic.getBean(ClassStatueRepository.class).findAll().values().forEach(statue -> maps.add(statue.incarnam().mapId()));
+        for (int map : maps) {
             MapLayout layout = layoutOf(map);
             assertThat(heroic.getBean(NpcRepository.class).findSpawnsOn(map)).as("NPCs of " + map).isNotEmpty()
                     .allSatisfy(spawn -> assertThat(layout.isWalkable(spawn.position().cellId())).as(spawn.toString())

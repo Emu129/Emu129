@@ -1,7 +1,18 @@
 # PNJ de la Tour des défis. Noms et rôles : devblog officiel, sauf le Passeur ; dessins de PNJ du jeu, places et phrases inventés.
-# Un PNJ sans dessin est celui du jeu. question : sa première phrase ; vide pour garder la sienne.
+# Un PNJ sans dessin est celui du jeu, ou déjà décrit plus haut : Lazarus attend près de la statue de chaque classe. question : sa première phrase ; vide pour garder la sienne.
 id;name;gfx;question;map;cell;orientation
-20500;Lazarus;9066;205001;10298;327;1
+20500;Lazarus;9066;205001;10298;328;1
+20500;Lazarus;;;10276;324;1
+20500;Lazarus;;;10279;284;1
+20500;Lazarus;;;10283;327;1
+20500;Lazarus;;;10284;400;1
+20500;Lazarus;;;10285;293;1
+20500;Lazarus;;;10289;264;1
+20500;Lazarus;;;10292;314;1
+20500;Lazarus;;;10294;250;1
+20500;Lazarus;;;10296;286;1
+20500;Lazarus;;;10299;314;1
+20500;Lazarus;;;10300;351;1
 20501;Lazarus;9066;205011;10937;340;1
 20502;Kirdor;1076;205021;3615;284;1
 20503;Maître des Clés;9045;205031;10937;283;1

@@ -114,6 +114,7 @@ final class ChallengeTower {
             case "ask" -> new AnswerAction.AskQuestion(Integer.parseInt(parts[1]));
             case "teleport" -> new AnswerAction.Teleport(
                     new MapPosition(Integer.parseInt(parts[1]), Integer.parseInt(parts[2])));
+            case "incarnam" -> new AnswerAction.GoToClassStatue(AnswerAction.GoToClassStatue.Place.INCARNAM);
             case "reset" -> new AnswerAction.Reset(AnswerAction.Reset.Kind.CHARACTERISTICS);
             case "end" -> new AnswerAction.EndDialog();
             default -> throw new IllegalArgumentException("Unknown dialog action: " + text);

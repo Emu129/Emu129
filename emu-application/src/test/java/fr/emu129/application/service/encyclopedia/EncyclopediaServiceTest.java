@@ -44,10 +44,10 @@ class EncyclopediaServiceTest {
     private Snapshot snapshot() {
         loads.incrementAndGet();
         return new Snapshot(
-                List.of(new MonsterRow(GOBBALL, "Bouftou", 10, 20, List.of(grade(1, 1), grade(2, 3))),
-                        new MonsterRow(102, "Bouftou Royal", 0, 0, List.of(grade(1, 40))),
-                        new MonsterRow(31, "Larve Bleue", 0, 0, List.of(grade(1, 2))),
-                        new MonsterRow(999, "Sans grade", 0, 0, List.of())),
+                List.of(new MonsterRow(GOBBALL, "Bouftou", 1566, 10, 20, List.of(grade(1, 1), grade(2, 3))),
+                        new MonsterRow(102, "Bouftou Royal", 0, 0, 0, List.of(grade(1, 40))),
+                        new MonsterRow(31, "Larve Bleue", 0, 0, 0, List.of(grade(1, 2))),
+                        new MonsterRow(999, "Sans grade", 0, 0, 0, List.of())),
                 List.of(new ItemTypeRow(10, 10, "Chapeau"), new ItemTypeRow(17, 11, "Cape"),
                         new ItemTypeRow(15, 9, "Laine"), new ItemTypeRow(99, 9, "Vide")),
                 List.of(new ItemRow(WOOL, "Laine de Bouftou", 15, 1, 1, 10, "", List.of()),
@@ -71,7 +71,8 @@ class EncyclopediaServiceTest {
     void searchesMonstersWithoutCaringAboutCaseOrAccentsAndByFamily() {
         Page<MonsterSummary> found = service.monsters("BOUFTÔU", "", 1);
         assertThat(found.results()).extracting(MonsterSummary::name).containsExactly("Bouftou", "Bouftou Royal");
-        assertThat(found.results().getFirst()).isEqualTo(new MonsterSummary(GOBBALL, "Bouftou", "Bouftous", 1, 3));
+        assertThat(found.results().getFirst()).isEqualTo(new MonsterSummary(GOBBALL, "Bouftou", "Bouftous", 1, 3,
+                "artworks/1566"));
 
         assertThat(service.monsters("", "Larves", 1).results()).extracting(MonsterSummary::id).containsExactly(31);
         assertThat(service.monsters("", "", 1).total()).as("un monstre sans grade est laissé de côté").isEqualTo(3);
@@ -95,7 +96,7 @@ class EncyclopediaServiceTest {
         assertThat(hat.effects()).containsExactly("+5 à 10 en force");
         assertThat(hat.conditions()).containsExactly("Force > 10", "Niveau > 9 ou Classe : Iop",
                 "Alignement : Bonta");
-        assertThat(hat.set()).isEqualTo(new Link(1, "Panoplie du Bouftou"));
+        assertThat(hat.set()).isEqualTo(new Link(1, "Panoplie du Bouftou", ""));
         assertThat(hat.recipe().job()).isEqualTo("Tailleur");
         assertThat(hat.recipe().ingredients()).singleElement()
                 .satisfies(ingredient -> assertThat(ingredient.quantity()).isEqualTo(10));
@@ -103,7 +104,7 @@ class EncyclopediaServiceTest {
         assertThat(hat.description()).isEqualTo("Description 2411");
 
         ItemSheet wool = service.item(WOOL).orElseThrow();
-        assertThat(wool.usedIn()).containsExactly(new Link(HAT, "Coiffe du Bouftou"));
+        assertThat(wool.usedIn()).containsExactly(new Link(HAT, "Coiffe du Bouftou", "items/2411"));
         assertThat(wool.recipe()).isNull();
     }
 
@@ -129,6 +130,20 @@ class EncyclopediaServiceTest {
         });
         assertThat(service.sets("bouftou", 1).results()).singleElement()
                 .satisfies(summary -> assertThat(summary.itemCount()).isEqualTo(2));
+    }
+
+    @Test
+    void givesTheImageOfEveryItemAndMonsterItShows() {
+        ItemSheet hat = service.item(HAT).orElseThrow();
+        assertThat(hat.image()).isEqualTo("items/2411");
+        assertThat(hat.recipe().ingredients().getFirst().image()).isEqualTo("items/" + WOOL);
+        assertThat(hat.droppedBy().getFirst().monsterImage()).isEqualTo("artworks/1566");
+        assertThat(service.monster(GOBBALL).orElseThrow().image()).isEqualTo("artworks/1566");
+        assertThat(service.monster(GOBBALL).orElseThrow().drops().getFirst().itemImage()).isEqualTo("items/" + WOOL);
+        assertThat(service.item(CAPE).orElseThrow().image()).as("un objet sans dessin").isEmpty();
+        assertThat(service.set(1).orElseThrow().items()).extracting(ItemSummary::image)
+                .containsExactly("items/2411", "");
+        assertThat(service.sets("", 1).results().getFirst().images()).containsExactly("items/2411");
     }
 
     @Test
@@ -174,6 +189,11 @@ class EncyclopediaServiceTest {
                 case 31 -> Optional.of("Larves");
                 default -> Optional.empty();
             };
+        }
+
+        @Override
+        public Optional<String> itemImage(int itemId) {
+            return itemId == CAPE ? Optional.empty() : Optional.of("items/" + itemId);
         }
     }
 }

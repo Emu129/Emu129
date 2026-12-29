@@ -28,6 +28,8 @@ class LangEncyclopediaTextsTest {
         assertThat(texts.itemDescription(39)).hasValueSatisfying(text -> assertThat(text).contains("intelligence"));
         assertThat(texts.monsterFamily(31)).hasValue("Larves");
         assertThat(texts.effect(999_999, 1, 1)).isEmpty();
+        assertThat(texts.itemImage(2411)).hasValue("items/16/41");
+        assertThat(texts.itemImage(999_999)).isEmpty();
     }
 
     @Test

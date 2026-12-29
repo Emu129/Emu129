@@ -49,9 +49,9 @@ public final class JdbcEncyclopediaSource implements EncyclopediaSource {
                     row.getInt("resist_fire"), row.getInt("resist_water"), row.getInt("resist_air"),
                     row.getInt("dodge_action_points"), row.getInt("dodge_movement_points")));
         });
-        return jdbc.query("SELECT id, name, min_kamas, max_kamas FROM monsters ORDER BY id",
-                (row, index) -> new MonsterRow(row.getInt("id"), row.getString("name"), row.getInt("min_kamas"),
-                        row.getInt("max_kamas"), grades.getOrDefault(row.getInt("id"), List.of())));
+        return jdbc.query("SELECT id, name, gfx_id, min_kamas, max_kamas FROM monsters ORDER BY id",
+                (row, index) -> new MonsterRow(row.getInt("id"), row.getString("name"), row.getInt("gfx_id"),
+                        row.getInt("min_kamas"), row.getInt("max_kamas"), grades.getOrDefault(row.getInt("id"), List.of())));
     }
 
     private List<ItemTypeRow> itemTypes() {

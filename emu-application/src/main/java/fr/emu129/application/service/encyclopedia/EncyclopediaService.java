@@ -366,7 +366,8 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
                     .toList();
 
             dungeons = snapshot.dungeons().stream()
-                    .sorted(Comparator.comparingInt(DungeonRow::level)
+                    .sorted(Comparator.comparing((DungeonRow dungeon) -> dungeon.level() == 0)
+                            .thenComparingInt(DungeonRow::level)
                             .thenComparing(dungeon -> simplified(dungeon.name())))
                     .toList();
 

@@ -29,7 +29,7 @@ final class TowerBosses {
     static Map<MonsterTemplate, List<MonsterGradeStats>> read() {
         Map<MonsterTemplate, List<MonsterGradeStats>> bosses = new LinkedHashMap<>();
         SeasonTable.read(TowerBosses.class, "tower_bosses.csv").forEach(row -> bosses.put(new MonsterTemplate(
-                number(row, "id"), row.get("name"), number(row, "gfx"), MonsterTemplate.DEFAULT_COLORS,
+                number(row, "id"), row.get("name"), number(row, "gfx"), colors(row.get("colors")),
                 List.of(number(row, "level"))), List.of(grade(row))));
         return bosses;
     }
@@ -55,7 +55,20 @@ final class TowerBosses {
                         Integer.parseInt(parts[0]), Integer.parseInt(parts[1]))).toList();
         return new MonsterGradeStats(number(row, "id"), ONLY_GRADE, number(row, "level"), number(row, "life"),
                 number(row, "ap"), number(row, "mp"), 0, number(row, "experience"),
-                new MonsterGradeStats.MonsterCharacteristics(points, 0, points, points, points), Resistances.NONE, spells);
+                new MonsterGradeStats.MonsterCharacteristics(points, 0, points, points, points),
+                resistances(row.get("resistances")), spells);
+    }
+
+    private static String colors(String written) {
+        return written.isEmpty() ? MonsterTemplate.DEFAULT_COLORS : written;
+    }
+
+    private static Resistances resistances(String written) {
+        if (written.isEmpty()) {
+            return Resistances.NONE;
+        }
+        int[] found = Arrays.stream(written.split(":")).mapToInt(Integer::parseInt).toArray();
+        return new Resistances(found[0], found[1], found[2], found[3], found[4], found[5], found[6]);
     }
 
     private static int number(Map<String, String> row, String column) {

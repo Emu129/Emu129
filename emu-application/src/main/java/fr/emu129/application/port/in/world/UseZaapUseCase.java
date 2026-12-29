@@ -11,7 +11,10 @@ public interface UseZaapUseCase {
 
     ZaapMenu open(CharacterId characterId);
 
-    /** @return vide si le joueur n'est pas devant un zaap, s'il ne connaît pas la destination ou ne peut la payer */
+    /** La même liste sans être devant un zaap, pour qui en a le droit. */
+    ZaapMenu openAnywhere(CharacterId characterId);
+
+    /** @return vide si le joueur ne peut pas ouvrir la liste d'ici, s'il ne connaît pas la destination ou ne peut la payer */
     Optional<TeleportResult.Teleported> travel(CharacterId characterId, int destinationMapId);
 
     /**
@@ -33,6 +36,10 @@ public interface UseZaapUseCase {
     }
 
     record NoZaapHere() implements ZaapMenu {
+    }
+
+    /** @param reason ce qu'on répond au joueur */
+    record Refused(String reason) implements ZaapMenu {
     }
 
     record Destination(int mapId, int cost) {

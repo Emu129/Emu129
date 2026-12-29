@@ -5,6 +5,7 @@ import java.util.Objects;
 import fr.emu129.application.port.in.account.RecordConnectionUseCase;
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
 import fr.emu129.application.port.in.account.VipMembershipUseCase;
+import fr.emu129.application.port.in.account.VipPerksUseCase;
 import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.character.AfterlifeUseCase;
@@ -98,7 +99,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
                            MarriageUseCase marriages, GuildParkUseCase guildParks,
                            GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
                            AvailabilityUseCase availability, RecordConnectionUseCase recordConnection,
-                           VipMembershipUseCase vipMemberships,
+                           VipMembershipUseCase vipMemberships, VipPerksUseCase vipPerks,
                            ExtensionPacketUseCase extensionPackets) {
 
     public GameUseCases {
@@ -155,6 +156,7 @@ public record GameUseCases(RedeemGameTicketUseCase redeemGameTicket,
         Objects.requireNonNull(availability, "availability");
         Objects.requireNonNull(recordConnection, "recordConnection");
         Objects.requireNonNull(vipMemberships, "vipMemberships");
+        Objects.requireNonNull(vipPerks, "vipPerks");
         Objects.requireNonNull(extensionPackets, "extensionPackets");
     }
 }

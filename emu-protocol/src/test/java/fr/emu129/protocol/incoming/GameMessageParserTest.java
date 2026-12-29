@@ -177,6 +177,8 @@ class GameMessageParserTest {
         assertThat(parser.parse("DR318|259")).isEqualTo(new GameRequest.DialogAnswer(318, 259));
         assertThat(parser.parse("Wu4263")).isEqualTo(new GameRequest.ZaapiTravel(4263));
         assertThat(parser.parse("Wv")).isEqualTo(new GameRequest.ZaapiClose());
+        assertThat(parser.parse("VB")).isEqualTo(new GameRequest.BankAnywhere());
+        assertThat(parser.parse("VZ")).isEqualTo(new GameRequest.ZaapAnywhere());
         assertThat(parser.parse("WS")).isEqualTo(new GameRequest.ZaapSave());
         assertThat(parser.parse("WU7411")).isEqualTo(new GameRequest.ZaapTravel(7411));
     }

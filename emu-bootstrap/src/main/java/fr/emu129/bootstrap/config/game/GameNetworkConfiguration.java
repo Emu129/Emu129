@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import fr.emu129.application.port.in.account.RecordConnectionUseCase;
 import fr.emu129.application.port.in.account.RedeemGameTicketUseCase;
 import fr.emu129.application.port.in.account.VipMembershipUseCase;
+import fr.emu129.application.port.in.account.VipPerksUseCase;
 import fr.emu129.application.port.in.achievement.AchievementsUseCase;
 import fr.emu129.application.port.in.admin.AdminConsoleUseCase;
 import fr.emu129.application.port.in.character.AfterlifeUseCase;
@@ -121,7 +122,7 @@ class GameNetworkConfiguration {
                           HouseUseCase houses, MarriageUseCase marriages, GuildParkUseCase guildParks,
                           GuildHouseUseCase guildHouses, ConquestUseCase conquest, HuntUseCase hunts,
                           AvailabilityUseCase availability, RecordConnectionUseCase recordConnection,
-                          VipMembershipUseCase vipMemberships,
+                          VipMembershipUseCase vipMemberships, VipPerksUseCase vipPerks,
                           ExtensionPacketUseCase extensionPackets, ServerRules rules, Clock clock) {
         GameSettings settings = new GameSettings(properties.login().serverId(), properties.login().subscriptionMillis(),
                 properties.game().welcomeMessage(), properties.game().welcomeColor(),
@@ -133,7 +134,7 @@ class GameNetworkConfiguration {
                 equipmentSets, itemShortcuts, auctions, merchants, useZaapi, afterlife,
                 jointCrafts, jointForges, achievements, mountBags, watchFights, documents, guilds,
                 taxCollectors, showWings, houses, marriages, guildParks, guildHouses, conquest, hunts,
-                availability, recordConnection, vipMemberships, extensionPackets);
+                availability, recordConnection, vipMemberships, vipPerks, extensionPackets);
         return new GameServer(new TcpServer(properties.network().listener("game", properties.game().port()),
                 sink -> new GameSession(sink, settings, useCases, gameConnections)));
     }

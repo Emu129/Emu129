@@ -96,6 +96,8 @@ public final class GameMessageParser {
             case "WU" -> Numbers.parseInt(body)
                     .<ClientMessage>map(GameRequest.ZaapTravel::new)
                     .orElseGet(() -> new ClientMessage.Malformed(raw, "map id is not a number"));
+            case "VB" -> new GameRequest.BankAnywhere();
+            case "VZ" -> new GameRequest.ZaapAnywhere();
             case "WS" -> new GameRequest.ZaapSave();
             case "WV" -> new GameRequest.ZaapClose();
             case "Wu" -> Numbers.parseInt(body)

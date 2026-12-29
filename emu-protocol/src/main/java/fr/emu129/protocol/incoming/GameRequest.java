@@ -192,6 +192,14 @@ public sealed interface GameRequest extends ClientMessage {
     record Aggression(int targetId) implements GameRequest {
     }
 
+    /** VB : un VIP ouvre sa banque sans banquier. */
+    record BankAnywhere() implements GameRequest {
+    }
+
+    /** VZ : un VIP ouvre la liste des zaaps sans être devant l'un d'eux. */
+    record ZaapAnywhere() implements GameRequest {
+    }
+
     /** WU : voyager vers le zaap de cette carte. */
     record ZaapTravel(int mapId) implements GameRequest {
     }

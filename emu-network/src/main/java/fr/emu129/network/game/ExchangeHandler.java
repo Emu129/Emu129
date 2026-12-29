@@ -5,6 +5,7 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import fr.emu129.application.port.in.account.VipPerksUseCase;
 import fr.emu129.application.port.in.exchange.BankOpening;
 import fr.emu129.application.port.in.exchange.ExchangeUseCase;
 import fr.emu129.application.port.in.exchange.ShopOpening;
@@ -107,6 +108,7 @@ final class ExchangeHandler implements RequestHandler {
                     useCases.exchange().offerKamas(player.id(), kamas.amount());
                 }
             }
+            case GameRequest.BankAnywhere anywhere -> openBankAnywhere();
             case GameRequest.CraftRepeat repeat -> useCases.exchange().repeatCraft(player.id(), repeat.times());
             case GameRequest.CraftRepeatStop stop -> {
                 if (!jointCrafts.stop()) {
@@ -217,6 +219,15 @@ final class ExchangeHandler implements RequestHandler {
                 LOGGER.debug("Exchange type {} not supported yet", request.type());
                 sink.send(new ExchangeResponse.ExchangeRequestRefused(EXCHANGE_IMPOSSIBLE));
             }
+        }
+    }
+
+    /** Sa banque sans banquier, pour les VIP, au même prix. */
+    private void openBankAnywhere() {
+        if (player.inGame()) {
+            useCases.vipPerks().refusal(player.id(), VipPerksUseCase.Perk.BANK).ifPresentOrElse(
+                    reason -> sink.send(new ChatResponse.ServerNotice(reason, ChatHandler.COMMAND_COLOR)),
+                    this::openBank);
         }
     }
 

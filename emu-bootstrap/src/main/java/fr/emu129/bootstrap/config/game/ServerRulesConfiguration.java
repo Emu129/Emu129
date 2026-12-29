@@ -45,6 +45,7 @@ class ServerRulesConfiguration {
                 new Archmonsters.Settings(properties.archmonsters().chance(), properties.archmonsters().respawnDelay()),
                 new ZaapFares(properties.zaaps().kamasPerMap()),
                 properties.zaaps().knownFromStart(),
+                new ServerRules.AnywherePerks(properties.vip().bankAnywhere(), properties.vip().zaapAnywhere()),
                 schedules(properties.events()));
     }
 

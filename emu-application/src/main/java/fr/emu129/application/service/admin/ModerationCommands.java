@@ -32,7 +32,7 @@ public final class ModerationCommands implements ConsoleCommands {
      * La prison des maîtres du jeu, en [666,666] : la carte interdit téléportations, défis et sauvegardes, et ses quatre
      * cellules ne s'ouvrent que si l'on se tient sur une dalle du couloir (portes 19 à 22 de la base monde).
      */
-    static final int JAIL_MAP = 666;
+    public static final int JAIL_MAP = 666;
     /** Le milieu de chaque cellule. */
     static final List<Integer> JAIL_CELLS = List.of(148, 156, 380, 388);
 

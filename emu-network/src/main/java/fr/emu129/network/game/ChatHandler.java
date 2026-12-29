@@ -26,8 +26,8 @@ final class ChatHandler implements RequestHandler {
     private static final String FLOOD_MESSAGE_ID = "0115";
     private static final String REPEATED_MESSAGE_ID = "184";
     static final String COMMAND_COLOR = "00a0c0";
-    private static final String VIP_ONLY = "Le canal VIP est réservé aux joueurs VIP. Clique sur « Abonne-toi » au choix du"
-            + " personnage pour découvrir l'abonnement.";
+    private static final String VIP_ONLY = "Seuls les joueurs VIP peuvent écrire dans le canal VIP. Clique sur"
+            + " « Abonne-toi » au choix du personnage pour découvrir l'abonnement.";
     /** cMKT : copie d'un message privé envoyé, affichée « à destinataire ». */
     private static final String PRIVATE_ECHO = "T";
 

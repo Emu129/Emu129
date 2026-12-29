@@ -58,6 +58,7 @@ final class InteractionHandler implements RequestHandler {
     @Override
     public boolean handle(GameRequest request) {
         switch (request) {
+            case GameRequest.ZaapAnywhere anywhere -> openZaapsAnywhere();
             case GameRequest.ZaapTravel travel -> travelByZaap(travel.mapId());
             case GameRequest.ZaapSave save -> saveAtZaap();
             case GameRequest.ZaapClose close -> sink.send(new DialogResponse.ZaapClosed());
@@ -78,15 +79,7 @@ final class InteractionHandler implements RequestHandler {
             return;
         }
         if (interaction.skillId() == USE_ZAAP_SKILL) {
-            switch (useCases.useZaap().open(player.id())) {
-                case UseZaapUseCase.Opened opened -> sink.send(new DialogResponse.ZaapList(opened.savedMapId(),
-                        opened.destinations().stream()
-                                .map(destination -> new DialogResponse.ZaapList.ZaapDestination(destination.mapId(),
-                                        destination.cost()))
-                                .toList()));
-                case UseZaapUseCase.NoZaapHere none -> LOGGER.debug("No zaap on the map of {}",
-                        player.name().value());
-            }
+            showZaaps(useCases.useZaap().open(player.id()));
         } else if (interaction.skillId() == USE_ZAAPI_SKILL) {
             useCases.useZaapi().open(player.id()).ifPresent(menu -> sink.send(new DialogResponse.ZaapiList(
                     menu.currentMapId(), menu.destinationMapIds(), menu.cost())));
@@ -100,6 +93,26 @@ final class InteractionHandler implements RequestHandler {
             useCases.houses().use(player.id(), interaction.cellId(), interaction.skillId());
         } else {
             useObject(interaction);
+        }
+    }
+
+    /** La liste des zaaps sans être devant l'un d'eux, pour les VIP. */
+    private void openZaapsAnywhere() {
+        if (player.inGame() && !allegiance.refuses(Sanction.ZAAP)) {
+            showZaaps(useCases.useZaap().openAnywhere(player.id()));
+        }
+    }
+
+    private void showZaaps(UseZaapUseCase.ZaapMenu menu) {
+        switch (menu) {
+            case UseZaapUseCase.Opened opened -> sink.send(new DialogResponse.ZaapList(opened.savedMapId(),
+                    opened.destinations().stream()
+                            .map(destination -> new DialogResponse.ZaapList.ZaapDestination(destination.mapId(),
+                                    destination.cost()))
+                            .toList()));
+            case UseZaapUseCase.NoZaapHere none -> LOGGER.debug("No zaap on the map of {}", player.name().value());
+            case UseZaapUseCase.Refused refused ->
+                    sink.send(new ChatResponse.ServerNotice(refused.reason(), ChatHandler.COMMAND_COLOR));
         }
     }
 

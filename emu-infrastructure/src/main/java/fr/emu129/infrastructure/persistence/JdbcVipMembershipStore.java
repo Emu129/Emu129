@@ -3,7 +3,6 @@ package fr.emu129.infrastructure.persistence;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -25,13 +24,5 @@ public final class JdbcVipMembershipStore implements VipMembershipStore {
                 .param(accountId.value())
                 .query((row, index) -> Instant.ofEpochMilli(row.getLong("expires_at")))
                 .optional();
-    }
-
-    @Override
-    public Set<AccountId> findActive(Instant now) {
-        return jdbc.sql("SELECT account_id FROM account_vip WHERE expires_at > ?")
-                .param(now.toEpochMilli())
-                .query((row, index) -> new AccountId(row.getLong("account_id")))
-                .set();
     }
 }

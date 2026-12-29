@@ -96,13 +96,23 @@ class OidcApiTest {
 
     /** Le passage chez le fournisseur : il renvoie le navigateur vers le site avec un code et le state reçu. */
     private String authorize(HttpClient client, String next) throws Exception {
-        HttpResponse<String> start = get(client, "/api/oidc/login?next=" + next);
+        Map<String, String> params = startLogin(client, "next=" + next);
+        assertThat(params).doesNotContainKey("prompt");
+        return callback(params);
+    }
+
+    private Map<String, String> startLogin(HttpClient client, String options) throws Exception {
+        HttpResponse<String> start = get(client, "/api/oidc/login?" + options);
         assertThat(start.statusCode()).isEqualTo(302);
         String location = start.headers().firstValue("Location").orElseThrow();
         assertThat(location).startsWith(provider.issuer() + "/authorize?");
         Map<String, String> params = query(location);
         assertThat(params).containsEntry("client_id", "emu129").containsEntry("code_challenge_method", "S256")
                 .containsEntry("redirect_uri", "https://dofus.example/api/oidc/callback");
+        return params;
+    }
+
+    private static String callback(Map<String, String> params) {
         String code = provider.issueCode(params.get("code_challenge"), params.get("nonce"));
         return "/api/oidc/callback?code=" + code + "&state=" + params.get("state");
     }
@@ -111,7 +121,8 @@ class OidcApiTest {
     void thePageKnowsWhetherToShowTheButton() throws Exception {
         HttpResponse<String> settings = get(browser(), "/api/oidc");
         assertThat(settings.statusCode()).isEqualTo(200);
-        assertThat(settings.body()).contains("\"enabled\":true").contains("Se connecter avec Authelia");
+        assertThat(settings.body()).contains("\"enabled\":true").contains("Se connecter avec Authelia")
+                .contains("\"silentLogin\":true");
     }
 
     @Test
@@ -164,6 +175,42 @@ class OidcApiTest {
         HttpClient client = browser();
         HttpResponse<String> back = get(client, authorize(client, "/account/"));
         assertThat(back.headers().firstValue("Location")).hasValue("/account/?oidc_error=not_in_group");
+    }
+
+    @Test
+    void aSilentLoginOpensTheSessionOfAPlayerAlreadyKnownToAuthelia() throws Exception {
+        HttpClient client = browser();
+        Map<String, String> params = startLogin(client, "silent=true");
+        assertThat(params).containsEntry("prompt", "none");
+
+        HttpResponse<String> back = get(client, callback(params));
+
+        assertThat(back.statusCode()).isEqualTo(200);
+        assertThat(back.body()).doesNotContain("refresh");
+        assertThat(get(client, "/api/session").body()).contains("\"username\":\"admin\"");
+    }
+
+    @Test
+    void aRefusedSilentLoginShowsNothing() throws Exception {
+        HttpClient client = browser();
+        Map<String, String> params = startLogin(client, "silent=true");
+
+        HttpResponse<String> back = get(client, "/api/oidc/callback?error=login_required&state=" + params.get("state"));
+
+        assertThat(back.statusCode()).isEqualTo(200);
+        assertThat(back.headers().firstValue("Location")).isEmpty();
+        assertThat(get(client, "/api/session").statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void aSilentLoginDoesNotCancelTheOneStartedInAnotherTab() throws Exception {
+        HttpClient client = browser();
+        String clicked = authorize(client, "/account/");
+        Map<String, String> silent = startLogin(client, "silent=true");
+        get(client, "/api/oidc/callback?error=login_required&state=" + silent.get("state"));
+
+        assertThat(get(client, clicked).body()).contains("url=/account/");
+        assertThat(get(client, "/api/session").statusCode()).isEqualTo(200);
     }
 
     @Test

@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.net.ServerSocket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -45,6 +49,7 @@ class SeveralGameServersTest {
     private static Path directory;
 
     private static int classicLinkPort;
+    private static int heroicLinkPort;
     private static ConfigurableApplicationContext classic;
     private static ConfigurableApplicationContext heroic;
 
@@ -58,7 +63,8 @@ class SeveralGameServersTest {
                 "--emu.launch-plan=" + directory.resolve("plan.txt")).close();
         classicLinkPort = freePort();
         classic = start("game", "--emu.server-id=1", "--emu.game.link-port=" + classicLinkPort);
-        heroic = start("game", "--emu.server-id=2", "--emu.game.link-port=" + freePort());
+        heroicLinkPort = freePort();
+        heroic = start("game", "--emu.server-id=2", "--emu.game.link-port=" + heroicLinkPort);
     }
 
     @AfterAll
@@ -189,6 +195,33 @@ class SeveralGameServersTest {
             assertThat(charactersSeenBy(login, owner, "prevoyant")).endsWith("|2,1").doesNotContain("|1,");
             assertThat(charactersSeenBy(login, newcomer, "nouveau")).doesNotContain("|");
         }
+    }
+
+    /** EMU129-293 : le site n'a qu'une adresse, et y trouve les pages de chaque serveur. */
+    @Test
+    void theSiteReachesEveryServer() throws Exception {
+        try (ConfigurableApplicationContext login = start("login", "--emu.login.port=0",
+                "--emu.login.game-addresses=127.0.0.1:" + classicLinkPort + ":" + webPort(classic)
+                        + ",127.0.0.1:" + heroicLinkPort + ":" + webPort(heroic))) {
+            assertThat(page(login, "/api/servers")).contains("{\"id\":1,\"name\":\"Classique\"")
+                    .contains("{\"id\":2,\"name\":\"Rapide\"");
+            String classicGobball = page(login, "/api/servers/1/encyclopedia/monsters/101");
+            assertThat(page(login, "/api/encyclopedia/monsters/101")).as("the first by default")
+                    .isEqualTo(classicGobball);
+            assertThat(page(login, "/api/servers/2/encyclopedia/monsters/101")).as("its own drops")
+                    .contains("\"grades\":[").hasSizeGreaterThan(classicGobball.length());
+            assertThat(page(login, "/api/servers/3/encyclopedia/monsters/101")).contains("unknown_server");
+        }
+    }
+
+    private static int webPort(ConfigurableApplicationContext server) {
+        return server.getEnvironment().getRequiredProperty("local.server.port", Integer.class);
+    }
+
+    private static String page(ConfigurableApplicationContext server, String path) throws Exception {
+        URI address = URI.create("http://127.0.0.1:" + webPort(server) + path);
+        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(address).build(),
+                HttpResponse.BodyHandlers.ofString()).body();
     }
 
     private static String charactersSeenBy(ConfigurableApplicationContext login, AccountId account, String username)

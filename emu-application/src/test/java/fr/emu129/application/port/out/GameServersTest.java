@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,8 @@ class GameServersTest {
 
         assertThat(servers.byId().keySet()).containsExactly(22, 1);
         assertThat(servers.characters(ACCOUNT)).containsExactly(iop, cra);
+        assertThat(servers.charactersByServer(ACCOUNT))
+                .containsExactly(Map.entry(22, List.of(iop)), Map.entry(1, List.of(cra)));
         assertThat(servers.find(1)).containsSame(second);
         assertThat(servers.find(2)).isEmpty();
     }

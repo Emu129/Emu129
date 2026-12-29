@@ -4,6 +4,9 @@ import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +48,8 @@ class ManageOwnAccountServiceTest {
         AccountOverview overview = service.overview(player.id()).orElseThrow();
 
         assertThat(overview.account().nickname()).isEqualTo("Joueur");
-        assertThat(overview.characters()).containsExactly(new CharacterSummary("Bouftou", Breed.IOP.id(), 12));
+        assertThat(overview.characters())
+                .containsExactly(Map.entry(1, List.of(new CharacterSummary("Bouftou", Breed.IOP.id(), 12))));
     }
 
     @Test

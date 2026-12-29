@@ -1,6 +1,9 @@
 package fr.emu129.bootstrap.web.login;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -12,7 +15,10 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import fr.emu129.bootstrap.config.AnnouncedServer;
+import fr.emu129.bootstrap.config.AnnouncedServers;
 import fr.emu129.bootstrap.config.EmuProperties;
+import fr.emu129.bootstrap.config.GameAddress;
 import fr.emu129.domain.account.Account;
 import fr.emu129.domain.account.AccountId;
 import jakarta.servlet.FilterChain;
@@ -34,14 +40,25 @@ class GameApiRouter extends OncePerRequestFilter {
             "/api/(?:servers/(\\d{1,9})/)?((?:admin/characters|admin/guilds|encyclopedia)(?:/.*)?)");
 
     private final CurrentAccount currentAccount;
-    private final int serverId;
-    private final Optional<GameApiRelay> relay;
+    private final int firstServer;
+    /** Vide : le seul serveur de jeu est dans ce processus. */
+    private final Map<Integer, GameApiRelay> relays;
 
-    GameApiRouter(CurrentAccount currentAccount, EmuProperties properties) {
+    GameApiRouter(CurrentAccount currentAccount, AnnouncedServers announced, EmuProperties properties) {
         this.currentAccount = currentAccount;
-        this.serverId = properties.login().serverId();
-        this.relay = properties.login().gameAddresses().stream().findFirst()
-                .map(address -> new GameApiRelay(address, properties.network().linkSecret()));
+        this.firstServer = announced.servers().getFirst().id();
+        this.relays = relays(announced.servers(), properties.login().gameAddresses(),
+                properties.network().linkSecret());
+    }
+
+    /** @param addresses adresse de chaque serveur, dans le même ordre ; leur nombre est vérifié au démarrage */
+    private static Map<Integer, GameApiRelay> relays(List<AnnouncedServer> servers, List<GameAddress> addresses,
+                                                     String secret) {
+        Map<Integer, GameApiRelay> relays = new LinkedHashMap<>();
+        for (int index = 0; index < Math.min(servers.size(), addresses.size()); index++) {
+            relays.put(servers.get(index).id(), new GameApiRelay(addresses.get(index), secret));
+        }
+        return relays;
     }
 
     @Override
@@ -52,12 +69,12 @@ class GameApiRouter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        String server = path.group(1);
-        if (server != null && Integer.parseInt(server) != serverId) {
+        int server = path.group(1) == null ? firstServer : Integer.parseInt(path.group(1));
+        if (relays.containsKey(server)) {
+            relay(relays.get(server), request, response, path.group(2));
+        } else if (!relays.isEmpty() || server != firstServer) {
             refuse(response, HttpStatus.NOT_FOUND, "unknown_server");
-        } else if (relay.isPresent()) {
-            relay(relay.get(), request, response, path.group(2));
-        } else if (server != null) {
+        } else if (path.group(1) != null) {
             request.getRequestDispatcher("/api/" + path.group(2)).forward(request, response);
         } else {
             chain.doFilter(request, response);

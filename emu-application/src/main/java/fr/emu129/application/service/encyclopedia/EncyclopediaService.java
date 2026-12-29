@@ -86,7 +86,8 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
                 .filter(Objects::nonNull)
                 .sorted(Comparator.comparingDouble(Drop::percent).reversed())
                 .toList();
-        return Optional.of(new MonsterSheet(monster.id(), monster.name(), family(monster.id()), monster.minKamas(),
+        return Optional.of(new MonsterSheet(monster.id(), monster.name(), image(monster),
+                family(monster.id()), monster.minKamas(),
                 monster.maxKamas(), grades, drops, current.areasByMonster.getOrDefault(id, List.of())));
     }
 
@@ -113,7 +114,7 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
         List<String> effects = effects(item.effects());
         List<String> conditions = ItemConditionText.lines(item.condition(),
                 other -> Optional.ofNullable(current.items.get(other)).map(ItemRow::name).orElse("l'objet " + other));
-        Link set = Optional.ofNullable(current.setByItem.get(id)).map(row -> new Link(row.id(), row.name()))
+        Link set = Optional.ofNullable(current.setByItem.get(id)).map(row -> new Link(row.id(), row.name(), ""))
                 .orElse(null);
         Recipe recipe = null;
         List<IngredientRow> ingredients = current.recipes.getOrDefault(id, List.of());
@@ -121,21 +122,22 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
             recipe = new Recipe(current.recipeJobs.getOrDefault(id, ""), ingredients.stream()
                     .filter(ingredient -> current.items.containsKey(ingredient.ingredientId()))
                     .map(ingredient -> new Ingredient(ingredient.ingredientId(),
-                            current.items.get(ingredient.ingredientId()).name(), ingredient.quantity()))
+                            current.items.get(ingredient.ingredientId()).name(),
+                            itemImage(ingredient.ingredientId()), ingredient.quantity()))
                     .toList());
         }
         List<Link> usedIn = current.usedIn.getOrDefault(id, List.of()).stream()
                 .map(current.items::get).filter(Objects::nonNull)
                 .sorted(Comparator.comparing(ItemRow::level).thenComparing(row -> simplified(row.name())))
-                .map(row -> new Link(row.id(), row.name()))
+                .map(row -> new Link(row.id(), row.name(), itemImage(row.id())))
                 .toList();
         List<Drop> droppedBy = current.dropsByItem.getOrDefault(id, List.of()).stream()
                 .map(drop -> drop(current, drop))
                 .filter(Objects::nonNull)
                 .sorted(Comparator.comparingDouble(Drop::percent).reversed())
                 .toList();
-        return Optional.of(new ItemSheet(item.id(), item.name(), typeName(current, item), item.level(),
-                item.weight(), item.price(), texts.itemDescription(id).orElse(""), effects, conditions, set,
+        return Optional.of(new ItemSheet(item.id(), item.name(), itemImage(id), typeName(current, item),
+                item.level(), item.weight(), item.price(), texts.itemDescription(id).orElse(""), effects, conditions, set,
                 recipe, usedIn, droppedBy));
     }
 
@@ -191,18 +193,26 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
                 row.dodgeMovementPoints());
     }
 
-    private static Drop drop(Index index, DropRow row) {
+    private Drop drop(Index index, DropRow row) {
         ItemRow item = index.items.get(row.itemId());
         MonsterRow monster = index.monsters.get(row.monsterId());
         if (item == null || monster == null) {
             return null;
         }
-        return new Drop(item.id(), item.name(), monster.id(), monster.name(), row.percent(), row.threshold(),
-                row.maxPerFight());
+        return new Drop(item.id(), item.name(), itemImage(item.id()), monster.id(), monster.name(),
+                image(monster), row.percent(), row.threshold(), row.maxPerFight());
     }
 
-    private static ItemSummary summary(Index index, ItemRow item) {
-        return new ItemSummary(item.id(), item.name(), typeName(index, item), item.level());
+    private ItemSummary summary(Index index, ItemRow item) {
+        return new ItemSummary(item.id(), item.name(), typeName(index, item), item.level(), itemImage(item.id()));
+    }
+
+    private String itemImage(int itemId) {
+        return texts.itemImage(itemId).orElse("");
+    }
+
+    private static String image(MonsterRow monster) {
+        return monster.gfxId() > 0 ? "artworks/" + monster.gfxId() : "";
     }
 
     private static String typeName(Index index, ItemRow item) {
@@ -286,7 +296,8 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
                     .filter(monster -> !monster.grades().isEmpty())
                     .map(monster -> new MonsterSummary(monster.id(), monster.name(), family(monster.id()),
                             monster.grades().stream().mapToInt(GradeRow::level).min().orElse(0),
-                            monster.grades().stream().mapToInt(GradeRow::level).max().orElse(0)))
+                            monster.grades().stream().mapToInt(GradeRow::level).max().orElse(0),
+                            image(monster)))
                     .sorted(Comparator.comparing((MonsterSummary monster) -> simplified(monster.name()))
                             .thenComparingInt(MonsterSummary::id))
                     .toList();
@@ -309,9 +320,10 @@ public final class EncyclopediaService implements BrowseEncyclopediaUseCase {
 
             List<ItemSetSummary> summaries = new ArrayList<>();
             for (SetRow set : sets.values()) {
-                long known = set.itemIds().stream().filter(items::containsKey).count();
-                if (known > 0) {
-                    summaries.add(new ItemSetSummary(set.id(), set.name(), (int) known, setLevel(this, set)));
+                List<Integer> known = set.itemIds().stream().filter(items::containsKey).toList();
+                if (!known.isEmpty()) {
+                    summaries.add(new ItemSetSummary(set.id(), set.name(), known.size(), setLevel(this, set),
+                            known.stream().map(item -> itemImage(item)).filter(image -> !image.isEmpty()).toList()));
                 }
             }
             summaries.sort(Comparator.comparingInt(ItemSetSummary::level)

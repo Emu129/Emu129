@@ -29,7 +29,7 @@ import fr.emu129.infrastructure.lang.script.Statement.SetMember;
 
 /**
  * Textes de l'encyclopédie, lus dans les sources des fichiers lang du client (lang/text) : effets (effects),
- * descriptions des objets (items) et familles de monstres (monsters). Lus une fois, au premier besoin.
+ * descriptions et dessins des objets (items), familles des monstres (monsters). Lus une fois, au premier besoin.
  */
 public final class LangEncyclopediaTexts implements EncyclopediaTexts {
 
@@ -66,6 +66,11 @@ public final class LangEncyclopediaTexts implements EncyclopediaTexts {
     public Optional<String> monsterFamily(int monsterId) {
         Texts current = texts();
         return Optional.ofNullable(current.monsterRaces.get(monsterId)).map(current.raceNames::get);
+    }
+
+    @Override
+    public Optional<String> itemImage(int itemId) {
+        return Optional.ofNullable(texts().itemImages.get(itemId));
     }
 
     /**
@@ -122,6 +127,10 @@ public final class LangEncyclopediaTexts implements EncyclopediaTexts {
                                 && name.value().equals("u")) {
                             string(entry, "d").filter(text -> !text.isBlank())
                                     .ifPresent(text -> loading.itemDescriptions.put(id.value(), text));
+                            // g : 0 pour les objets sans dessin
+                            integer(entry, "g").filter(image -> image > 0).ifPresent(image ->
+                                    integer(entry, "t").ifPresent(type -> loading.itemImages.put(id.value(),
+                                            "items/" + type + "/" + image)));
                         }
                     });
                     read("monsters_fr.txt", (line, entry) -> {
@@ -183,6 +192,7 @@ public final class LangEncyclopediaTexts implements EncyclopediaTexts {
         final Map<Integer, String> effects = new HashMap<>();
         final Map<Integer, String> itemDescriptions = new HashMap<>();
         final Map<Integer, Integer> monsterRaces = new HashMap<>();
+        final Map<Integer, String> itemImages = new HashMap<>();
         final Map<Integer, String> raceNames = new HashMap<>();
     }
 }

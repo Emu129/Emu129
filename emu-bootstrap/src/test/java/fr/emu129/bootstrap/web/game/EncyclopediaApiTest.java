@@ -7,9 +7,18 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase;
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.ItemSummary;
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.MonsterSummary;
+import fr.emu129.application.port.in.encyclopedia.BrowseEncyclopediaUseCase.Page;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -32,6 +41,8 @@ class EncyclopediaApiTest {
         registry.add("emu.world.database.url", () -> "jdbc:sqlite:" + databaseDirectory.resolve("world.db"));
     }
 
+    @Autowired
+    private BrowseEncyclopediaUseCase encyclopedia;
     @LocalServerPort
     private int port;
 
@@ -56,7 +67,7 @@ class EncyclopediaApiTest {
 
         HttpResponse<String> hat = get("/api/encyclopedia/items/2411");
         assertThat(hat.statusCode()).isEqualTo(200);
-        assertThat(hat.body()).contains("\"set\":{\"id\":1,\"name\":\"Panoplie du Bouftou\"}")
+        assertThat(hat.body()).contains("\"set\":{\"id\":1,\"name\":\"Panoplie du Bouftou\",\"image\":\"\"}")
                 .contains("\"effects\":[\"");
 
         HttpResponse<String> set = get("/api/encyclopedia/sets/1");
@@ -68,5 +79,22 @@ class EncyclopediaApiTest {
                 .contains("\"category\":\"Équipements\"");
         assertThat(get("/api/encyclopedia/monsters/999999").statusCode()).isEqualTo(404);
         assertThat(get("/api/encyclopedia/sets?q=").body()).contains("\"total\":");
+    }
+
+    /** Le site montre une icône neutre pour eux : leur liste ne doit pas s'allonger sans qu'on le voie. */
+    @Test
+    void onlyAFewItemsAndMonstersHaveNoImage() {
+        assertThat(encyclopedia.monsters("", "", 1).results()).isNotEmpty();
+        assertThat(withoutImage(page -> encyclopedia.items("", null, 0, 0, page), ItemSummary::image,
+                ItemSummary::id)).containsExactlyInAnyOrder(8511, 7057, 10929, 9037, 6657);
+        assertThat(withoutImage(page -> encyclopedia.monsters("", "", page), MonsterSummary::image,
+                MonsterSummary::id)).containsExactly(151);
+    }
+
+    private static <T> List<Integer> withoutImage(IntFunction<Page<T>> pages, Function<T, String> image,
+                                                  Function<T, Integer> id) {
+        return IntStream.rangeClosed(1, pages.apply(1).pageCount()).mapToObj(pages)
+                .flatMap(page -> page.results().stream()).filter(result -> image.apply(result).isEmpty())
+                .map(id).toList();
     }
 }

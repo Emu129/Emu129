@@ -5,7 +5,8 @@ import java.util.Optional;
 
 /**
  * L'encyclopédie du site : monstres, objets et panoplies du serveur, à chercher et à consulter. Lecture seule,
- * ouverte à tous.
+ * ouverte à tous. Les champs image donnent le dessin du client (« items/16/41 », « artworks/1566 »), vide s'il n'en
+ * a pas : le site les sert à partir des fichiers du client.
  */
 public interface BrowseEncyclopediaUseCase {
 
@@ -48,21 +49,25 @@ public interface BrowseEncyclopediaUseCase {
     record ItemTypeView(int id, String name, String category, int count) {
     }
 
-    record MonsterSummary(int id, String name, String family, int minLevel, int maxLevel) {
+    record MonsterSummary(int id, String name, String family, int minLevel, int maxLevel, String image) {
     }
 
-    record ItemSummary(int id, String name, String type, int level) {
+    record ItemSummary(int id, String name, String type, int level, String image) {
     }
 
-    record ItemSetSummary(int id, String name, int itemCount, int level) {
+    record ItemSetSummary(int id, String name, int itemCount, int level, List<String> images) {
+
+        public ItemSetSummary {
+            images = List.copyOf(images);
+        }
     }
 
-    /** Lien vers une autre fiche. */
-    record Link(int id, String name) {
+    /** Lien vers une autre fiche ; image vide pour une panoplie. */
+    record Link(int id, String name, String image) {
     }
 
-    record MonsterSheet(int id, String name, String family, int minKamas, int maxKamas, List<Grade> grades,
-                        List<Drop> drops, List<String> areas) {
+    record MonsterSheet(int id, String name, String image, String family, int minKamas, int maxKamas,
+                        List<Grade> grades, List<Drop> drops, List<String> areas) {
 
         public MonsterSheet {
             grades = List.copyOf(grades);
@@ -81,12 +86,12 @@ public interface BrowseEncyclopediaUseCase {
     }
 
     /** Ce qu'un monstre laisse : percent à 100 de prospection, à partir de threshold de prospection d'équipe. */
-    record Drop(int itemId, String itemName, int monsterId, String monsterName, double percent, int threshold,
-                int maxPerFight) {
+    record Drop(int itemId, String itemName, String itemImage, int monsterId, String monsterName,
+                String monsterImage, double percent, int threshold, int maxPerFight) {
     }
 
-    record ItemSheet(int id, String name, String type, int level, int weight, int price, String description,
-                     List<String> effects, List<String> conditions, Link set, Recipe recipe,
+    record ItemSheet(int id, String name, String image, String type, int level, int weight, int price,
+                     String description, List<String> effects, List<String> conditions, Link set, Recipe recipe,
                      List<Link> usedIn, List<Drop> droppedBy) {
 
         public ItemSheet {
@@ -105,7 +110,7 @@ public interface BrowseEncyclopediaUseCase {
         }
     }
 
-    record Ingredient(int id, String name, int quantity) {
+    record Ingredient(int id, String name, String image, int quantity) {
     }
 
     record ItemSetSheet(int id, String name, int level, List<ItemSummary> items, List<SetBonus> bonuses) {

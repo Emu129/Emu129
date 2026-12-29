@@ -27,8 +27,12 @@ public interface EncyclopediaSource {
         }
     }
 
-    /** Espèce de monstre et ses grades, du plus faible au plus fort. */
-    record MonsterRow(int id, String name, int minKamas, int maxKamas, List<GradeRow> grades) {
+    /**
+     * Espèce de monstre et ses grades, du plus faible au plus fort.
+     *
+     * @param gfxId son dessin dans le client, 0 s'il n'en a pas
+     */
+    record MonsterRow(int id, String name, int gfxId, int minKamas, int maxKamas, List<GradeRow> grades) {
 
         public MonsterRow {
             grades = List.copyOf(grades);

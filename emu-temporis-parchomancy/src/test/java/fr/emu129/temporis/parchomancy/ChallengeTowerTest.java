@@ -1,6 +1,7 @@
 package fr.emu129.temporis.parchomancy;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -22,6 +23,7 @@ import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
@@ -41,6 +43,7 @@ class ChallengeTowerTest {
 
     private final RecordedWorld world = new RecordedWorld();
     private static final Set<Integer> GAME_DOFUS = Set.of(737, 694);
+    private static final int LAST_FLOOR = 10;
     private static final int RECYCLER = 20507;
     private static final int PARCHOTON = 20504;
     private static final int MERCHANT_GREETING = 205081;
@@ -105,6 +108,81 @@ class ChallengeTowerTest {
             assertThat(objective.monsterId()).isEqualTo(fight.monsters().getFirst().monsterId());
             assertThat(objective.quantity()).isEqualTo(fight.monsters().size()).isEqualTo(3);
         });
+    }
+
+    @Test
+    void everyFloorIsWonByItsOwnTrialAndLeadsToTheNextKey() {
+        for (int floor = 1; floor <= LAST_FLOOR; floor++) {
+            int quest = 20530 + floor;
+            assertThat(world.quests).containsKey(quest);
+            NpcAnswer accepted = world.answers.get(205600 + floor);
+            assertThat(accepted.actions()).as("floor " + floor).isNotEmpty();
+            if (!(accepted.actions().getFirst() instanceof AnswerAction.StartFight)) {
+                int objective = world.quests.get(quest).firstStep().objectives().getFirst().id();
+                int won = 205500 + floor;
+                assertThat(world.answers.values()).filteredOn(answer -> answer.actions().contains(
+                        new AnswerAction.CompleteObjective(objective))).as("floor " + floor).singleElement()
+                        .satisfies(answer -> assertThat(answer.actions()).endsWith(new AnswerAction.AskQuestion(won)));
+            }
+        }
+        assertThat(world.quests).doesNotContainKey(20531 + LAST_FLOOR);
+        assertThat(tower.texts("dialog")).contains("D.q[205501] = \"Cet étage est à toi. Celle de l'étage 2 ")
+                .contains("D.q[205510] = \"Cet étage est à toi. Garde tes forces");
+    }
+
+    @Test
+    void aHiddenKeyWaitsForWhoeverDefeatedTheFloorBefore() {
+        for (int floor = 2; floor <= LAST_FLOOR; floor++) {
+            NpcQuestion chest = world.questions.get(206000 + floor);
+            ItemConditions deserved = ItemConditions.parse("Qf=%d&PO!%2$d&Qa!%2$d&Qf!%2$d"
+                    .formatted(20529 + floor, 20530 + floor));
+            assertThat(chest.redirects()).containsExactly(new NpcQuestion.Redirect(deserved, 206200 + floor));
+            assertThat(world.questions.get(206200 + floor).conditionsOf(206300 + floor)).isEqualTo(deserved);
+            assertThat(world.answers.get(206300 + floor).actions())
+                    .contains(new AnswerAction.GiveItem(20530 + floor, 1));
+        }
+        assertThat(world.npcs).containsKey(20702).doesNotContainKey(20701);
+    }
+
+    @Test
+    void onlyTheRightAnswersCrossTheHoles() {
+        AnswerAction hall = new AnswerAction.Teleport(ChallengeTower.HALL);
+        assertThat(world.answers.get(205604).actions()).containsExactly(new AnswerAction.AskQuestion(207400));
+        assertThat(world.answers.get(207401).actions()).containsExactly(hall);
+        assertThat(world.answers.get(207402).actions()).containsExactly(new AnswerAction.AskQuestion(207410));
+        assertThat(world.answers.get(207411).actions()).containsExactly(new AnswerAction.AskQuestion(207420));
+        assertThat(world.answers.get(207425).actions()).containsExactly(hall);
+        assertThat(tower.texts("dialog")).contains("D.a[207411] = \"Le rouge.\";");
+    }
+
+    @Test
+    void theMasterTakesHisBedOnlyWhenNothingIsMissing() {
+        assertThat(world.answers.get(205603).actions().getFirst()).isInstanceOfSatisfying(AnswerAction.Pay.class,
+                bed -> {
+                    assertThat(bed.items()).extracting(DialogPassage.RequiredItem::templateId)
+                            .containsExactly(384, 301, 303);
+                    assertThat(bed.items()).allMatch(DialogPassage.RequiredItem::consumed);
+                    assertThat(bed.refusedQuestion()).hasValue(206103);
+                });
+    }
+
+    @Test
+    void theBossesHaveTheirOwnNameAndOneGrade() {
+        assertThat(TowerBosses.read()).hasSize(2).allSatisfy((boss, grades) -> {
+            assertThat(grades).singleElement().satisfies(grade -> assertThat(grade.spells()).isNotEmpty());
+            assertThat(actions(AnswerAction.StartFight.class).flatMap(fight -> fight.monsters().stream()))
+                    .anyMatch(champion -> champion.monsterId() == boss.id() && champion.grade() == 1);
+        });
+        assertThat(TowerBosses.texts()).contains("n: \"Bouftoutou\"").contains("n: \"Bull Angry\"");
+    }
+
+    @Test
+    void aTrialMustBeWinnable() {
+        assertThatThrownBy(() -> new FloorTrial.Riddles(List.of())).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new FloorTrial.Riddles.Riddle("?", List.of("a", "b"), 3))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new FloorTrial.Riddles.Riddle("?", List.of("a", "b"), 0))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

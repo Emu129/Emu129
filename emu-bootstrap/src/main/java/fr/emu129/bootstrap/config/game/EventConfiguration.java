@@ -11,6 +11,7 @@ import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MapRepository;
 import fr.emu129.application.port.out.MonsterRepository;
 import fr.emu129.application.port.out.PresenceRegistry;
+import fr.emu129.application.service.event.EggHunts;
 import fr.emu129.application.service.event.EventMonsters;
 import fr.emu129.application.service.event.EventNpcs;
 import fr.emu129.application.service.event.EventWanderers;
@@ -81,6 +82,18 @@ class EventConfiguration {
                                   FightScheduler scheduler, FightService fights) {
         EventWanderers created = new EventWanderers(events, repository, populations, maps, presence, scheduler,
                 randoms.forUser(EventWanderers.class));
+        fights.onMonstersDefeated(created::defeated);
+        events.onChange(created::changed);
+        created.release();
+        return created;
+    }
+
+    @Bean
+    EggHunts eggHunts(WorldEvents events, EventRepository repository, EventMonsters residents, EventNpcs visitors,
+                      MapPopulations populations, MapRepository maps, PresenceRegistry presence,
+                      FightScheduler scheduler, FightService fights) {
+        EggHunts created = new EggHunts(events, repository, populations, maps, presence, scheduler,
+                randoms.forUser(EggHunts.class));
         fights.onMonstersDefeated(created::defeated);
         events.onChange(created::changed);
         created.release();

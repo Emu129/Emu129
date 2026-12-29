@@ -21,6 +21,13 @@ public record FighterStats(int strength, int intelligence, int chance, int agili
 
     public static final FighterStats NONE = new FighterStats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
+    /** Les mêmes, avec ces dommages fixes et ce pourcentage de dommages en plus. */
+    FighterStats withMoreDamage(int fixed, int percent) {
+        return new FighterStats(strength, intelligence, chance, agility, damage + fixed, damagePercent + percent, heals,
+                criticalHits, range, neutralReduction, earthReduction, fireReduction, waterReduction, airReduction,
+                wisdom, prospection);
+    }
+
     /** Des caractéristiques seules, sans aucun bonus. */
     public static FighterStats ofCharacteristics(int strength, int intelligence, int chance, int agility) {
         return new FighterStats(strength, intelligence, chance, agility, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);

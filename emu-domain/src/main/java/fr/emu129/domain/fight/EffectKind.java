@@ -84,6 +84,30 @@ public sealed interface EffectKind {
     record Mirror() implements EffectKind {
     }
 
+    /** Chaque sort que lance le porteur lui fait tirer une carte, jusqu'à param1 en main. */
+    record DrawCards() implements EffectKind {
+    }
+
+    /** La cible jette ses cartes. */
+    record DiscardCards() implements EffectKind {
+    }
+
+    /** Tous les dommages du porteur, une fois calculés, augmentent de param1 %. */
+    record FinalDamage() implements EffectKind {
+    }
+
+    /** Param1 dommages de plus par invocation du porteur encore debout. */
+    record DamagePerSummon() implements EffectKind {
+    }
+
+    /** Param1 % de dommages en plus par quart de vie perdu. */
+    record DamagePerWound() implements EffectKind {
+    }
+
+    /** Vole param1 points de force, d'intelligence, de chance et d'agilité. */
+    record StealCharacteristics() implements EffectKind {
+    }
+
     /** Personne ne tacle le porteur. */
     record Untackleable() implements EffectKind {
     }
@@ -427,6 +451,12 @@ public sealed interface EffectKind {
             case 3019 -> new Shelter();
             case 3020 -> new ReturnAtTurnEnd();
             case 3021 -> new Mirror();
+            case 3022 -> new DrawCards();
+            case 3023 -> new DiscardCards();
+            case 3024 -> new FinalDamage();
+            case 3025 -> new DamagePerSummon();
+            case 3026 -> new DamagePerWound();
+            case 3027 -> new StealCharacteristics();
             case 750 -> new CaptureSouls();
             case 751 -> new Tame();
             case 666, 333, 201, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->

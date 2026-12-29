@@ -22,6 +22,7 @@ import fr.emu129.domain.world.MapPosition;
 import fr.emu129.plugin.api.EventSubscriptions;
 import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
+import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
@@ -56,6 +57,11 @@ class StartBoostPluginTest {
             @Override
             public PluginSpells spells() {
                 throw new AssertionError("This plugin has no spell");
+            }
+
+            @Override
+            public PluginMonsters monsters() {
+                throw new AssertionError("This plugin has no monster");
             }
 
             @Override

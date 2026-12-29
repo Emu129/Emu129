@@ -5,7 +5,9 @@
 # chance : en %, vide pour toujours ; dans un sort, un seul des effets qui ont une chance part.
 # area : forme et taille, vide pour la case visée. targets : anyone, enemies, allies, friends (alliés sans le lanceur),
 # others (tous sauf le lanceur), caster, aimed_self (le lanceur s'il se vise), aimed_elsewhere (sauf s'il se vise).
-# Une condition s'ajoute après un + : odd_rounds et even_rounds (tours impairs, pairs), bontarian, brakmarian, no_city.
+# Une condition s'ajoute après un + : odd_rounds et even_rounds (tours impairs, pairs), bontarian, brakmarian, no_city,
+# pair, two_pairs, three_of_a_kind, four_of_a_kind (les cartes en main), unhurt, hurt, wounded, dying (0 à 3 quarts de vie
+# perdus par le lanceur).
 spell;effect;min;max;param3;duration;chance;area;targets
 # Crâ
 20300;117;1/2/3;;;-1;;;caster
@@ -112,3 +114,70 @@ spell;effect;min;max;param3;duration;chance;area;targets
 20415;138;10/20/30;;;0;;;caster+even_rounds
 20415;293;20411;;4/7/10;0;;;caster+even_rounds
 20415;293;20413;;4/7/10;0;;;caster+even_rounds
+# Ecaflip
+20310;3022;4;;;-1;;;caster
+20311;117;1/2/3;;;0;;;caster+pair
+20311;115;5/10/15;;;0;;;caster+two_pairs
+20311;112;10/20/30;;;0;;;caster+three_of_a_kind
+20311;3024;20/30/40;;;0;;;caster+four_of_a_kind
+20311;3023;1;;;0;;;caster
+20312;3024;10/15/20;;;3;;;anyone
+20313;3000;6/12/20;18/32/46;;0;;;anyone
+20314;3000;6/11/17;9/15/23;;0;;C1;others
+# Sadida : 90 est l'état Meulou-Garou. La fragilité dure deux tours de plus que la forme.
+20390;3025;2/4/6;;;-1;;;caster
+20391;185;20420;1/2/3;;0;25;;anyone
+20391;185;20421;1/2/3;;0;25;;anyone
+20391;185;20422;1/2/3;;0;25;;anyone
+20391;185;20423;1/2/3;;0;25;;anyone
+20392;149;1;;1134;3;;;caster
+20392;950;1;;90;3;;;caster
+20392;112;30/60/90;;;3;;;caster
+20392;219;10;;;5;;;caster
+20392;215;10;;;5;;;caster
+20392;218;10;;;5;;;caster
+20392;216;10;;;5;;;caster
+20392;217;10;;;5;;;caster
+20393;3000;10/19/31;14/25/39;;0;;;others
+20394;4;1;;;0;;;caster
+20394;3000;6/11/17;9/15/23;;0;;C1;others
+20416;3009;20424;1/2/3;;-1;;;caster
+20424;97;4/7/11;6/10/15;;1;;C3;enemies
+20424;118;10/25/40;;;1;;C3;friends
+20417;3009;20425;1/2/3;;-1;;;caster
+20425;99;4/7/11;6/10/15;;1;;C3;enemies
+20425;126;10/25/40;;;1;;C3;friends
+20418;3009;20426;1/2/3;;-1;;;caster
+20426;96;4/7/11;6/10/15;;1;;C3;enemies
+20426;123;10/25/40;;;1;;C3;friends
+20419;3009;20427;1/2/3;;-1;;;caster
+20427;98;4/7/11;6/10/15;;1;;C3;enemies
+20427;119;10/25/40;;;1;;C3;friends
+# Sacrieur : la Souffrance est le nombre de quarts de vie perdus
+20380;3026;5/8/10;;;-1;;;caster
+20381;3000;6/11/17;9/15/23;;0;;C1;enemies+unhurt
+20381;3000;7/13/20;10/17/26;;0;;C1;enemies+hurt
+20381;3000;8/14/22;12/20/30;;0;;C1;enemies+wounded
+20381;3000;9/16/25;13/22/33;;0;;C1;enemies+dying
+20382;3010;5/10/16;8/14/21;100;0;;;enemies
+20382;90;20;;;0;;;friends
+20383;181;20430;1/2/3;;0;;;anyone+unhurt
+20383;181;20431;1/2/3;;0;;;anyone+hurt
+20383;181;20432;1/2/3;;0;;;anyone+wounded
+20383;181;20433;1/2/3;;0;;;anyone+dying
+20384;3000;6/11/17;9/15/23;;0;;;others
+20384;3027;5/10/18;;;3;;;enemies+unhurt
+20384;3027;10/20/35;;;3;;;enemies+hurt
+20384;3027;15/30/52;;;3;;;enemies+wounded
+20384;3027;20/40/70;;;3;;;enemies+dying
+20430;3009;20439;1;;-1;;;caster
+20439;3011;35;;;0;;;caster
+20431;111;1;;;-1;;;caster
+20432;3000;20/38/60;28/50/78;;0;;;others
+20432;141;1;;;0;;;caster
+20433;3000;7/13/20;10/17/26;;0;;;enemies
+20434;122;5/10/15;;;2;;;enemies
+20435;3000;9/16/25;12/21/32;;0;;;enemies
+20436;3000;4/7/11;6/10/15;;3;;;enemies
+20437;4;1;;;0;;;caster
+20438;3000;9/17/28;12/22/35;;0;;C1;others

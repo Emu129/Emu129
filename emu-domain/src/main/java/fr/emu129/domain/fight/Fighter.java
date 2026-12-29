@@ -36,6 +36,12 @@ public record Fighter(long id, FightTeam team, Combatant combatant, int level, i
         return combatant instanceof Combatant.Player;
     }
 
+    /** Quarts de vie perdus : 0 au-dessus des trois quarts de sa vie maximale, 3 au dernier quart. */
+    public int wounds() {
+        int quarter = Math.ceilDiv(4 * Math.max(0, life), Math.max(1, maxLife));
+        return Math.clamp(4L - quarter, 0, 3);
+    }
+
     public boolean alive() {
         return !dead;
     }

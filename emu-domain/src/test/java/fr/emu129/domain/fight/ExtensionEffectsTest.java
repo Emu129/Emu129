@@ -68,6 +68,13 @@ class ExtensionEffectsTest {
     private static final int SHELTER = 3019;
     private static final int RETURN_AT_TURN_END = 3020;
     private static final int MIRROR = 3021;
+    private static final int DRAW_CARDS = 3022;
+    private static final int DISCARD_CARDS = 3023;
+    private static final int FINAL_DAMAGE = 3024;
+    private static final int DAMAGE_PER_SUMMON = 3025;
+    private static final int DAMAGE_PER_WOUND = 3026;
+    private static final int STEAL_CHARACTERISTICS = 3027;
+    private static final int STATIC_SUMMON = 185;
     private static final int TELEPORT = 4;
     private static final int FIXED_HEAL = 143;
     private static final int RANGE = 117;
@@ -397,7 +404,8 @@ class ExtensionEffectsTest {
         cast(fight, 1, MONSTER_CELL);
 
         assertThat(((SpellCasting.Outcome.Cast) cast(fight, 2, MONSTER_CELL)).events())
-                .containsExactly(new SpellCasting.Event.DamageReduced(MONSTER, 10));
+                .containsExactly(new SpellCasting.Event.DamageReduced(MONSTER, 10),
+                        new SpellCasting.Event.BuffsRefreshed(MONSTER, List.of()));
         assertThat(fight.buffs(MONSTER)).isEmpty();
         cast(fight, 2, MONSTER_CELL);
         assertThat(fighter(fight, MONSTER).life()).isEqualTo(90);
@@ -453,5 +461,114 @@ class ExtensionEffectsTest {
         assertThat(DamageForecast.of(fight, GRID, fighter(fight, PLAYER), spells.get(1), MONSTER_CELL)).isEmpty();
         cast(fight, 1, MONSTER_CELL);
         assertThat(fighter(fight, MONSTER).life()).isEqualTo(90);
+    }
+
+    @Test
+    void cardsAreDrawnUntilTheHandIsFullThenDiscarded() {
+        spell(1, effect(DRAW_CARDS, 2, -1));
+        spell(2, effect(HIT, 1, 0));
+        spell(3, effect(DISCARD_CARDS, 1, 0));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        cast(fight, 2, MONSTER_CELL);
+        assertThat(fight.buffs(PLAYER)).as("he does not know how to draw yet").isEmpty();
+        cast(fight, 1, PLAYER_CELL);
+        assertThat(fight.buffs(PLAYER)).hasSize(2);
+        cast(fight, 2, MONSTER_CELL);
+        cast(fight, 2, MONSTER_CELL);
+        assertThat(fight.buffs(PLAYER)).as("two cards and the gift").hasSize(3).last().satisfies(card -> {
+            assertThat(card.effectId()).isBetween(3031, 3034);
+            assertThat(card.effect()).isEqualTo(new Buff.Effect.Card(card.effectId() - 3030));
+        });
+
+        assertThat(((SpellCasting.Outcome.Cast) cast(fight, 3, PLAYER_CELL)).events())
+                .containsExactly(new SpellCasting.Event.BuffsRefreshed(PLAYER, fight.buffs(PLAYER)));
+        assertThat(fight.buffs(PLAYER)).hasSize(1);
+        assertThat(((SpellCasting.Outcome.Cast) cast(fight, 3, PLAYER_CELL)).events()).as("empty hand").isEmpty();
+    }
+
+    @Test
+    void finalDamageComesAfterEverythingElse() {
+        spell(1, effect(FINAL_DAMAGE, 50, -1));
+        spell(2, effect(HIT, 10, 0));
+        Fight fight = started(FighterStats.ofCharacteristics(100, 0, 0, 0), Resistances.NONE);
+        cast(fight, 1, PLAYER_CELL);
+        cast(fight, 2, MONSTER_CELL);
+        assertThat(fighter(fight, MONSTER).life()).as("10, doubled by strength, half more").isEqualTo(70);
+    }
+
+    @Test
+    void woundsMakeTheCasterStronger() {
+        spell(1, effect(DAMAGE_PER_WOUND, 50, -1));
+        spell(2, effect(HIT, 10, 0));
+        int[] lost = {10, 25, 48};
+        int[] expected = {90, 80, 75};
+        for (int i = 0; i < lost.length; i++) {
+            Fight fight = started(FighterStats.NONE, Resistances.NONE);
+            cast(fight, 1, PLAYER_CELL);
+            fight.damage(PLAYER, lost[i]);
+            cast(fight, 2, MONSTER_CELL);
+            assertThat(fighter(fight, MONSTER).life()).isEqualTo(expected[i]);
+        }
+    }
+
+    @Test
+    void woundsAreCountedInQuartersOfLife() {
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        assertThat(fighter(fight, MONSTER).wounds()).isZero();
+        fight.damage(MONSTER, 24);
+        assertThat(fighter(fight, MONSTER).wounds()).as("76 %").isZero();
+        fight.damage(MONSTER, 1);
+        assertThat(fighter(fight, MONSTER).wounds()).as("75 %").isEqualTo(1);
+        fight.damage(MONSTER, 25);
+        assertThat(fighter(fight, MONSTER).wounds()).as("50 %").isEqualTo(2);
+        fight.damage(MONSTER, 25);
+        assertThat(fighter(fight, MONSTER).wounds()).as("25 %").isEqualTo(3);
+        fight.damage(MONSTER, 25);
+        assertThat(fighter(fight, MONSTER).wounds()).isEqualTo(3);
+    }
+
+    @Test
+    void aSummonGetsItsPassivesAndStrengthensItsSummoner() {
+        spell(1, effect(DAMAGE_PER_SUMMON, 4, -1));
+        spell(2, effect(STATIC_SUMMON, 31, 0));
+        spell(3, effect(HIT, 10, 0));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        fight.useCatalog(new CombatCatalog() {
+            @Override
+            public Optional<SpellLevel> spellLevel(int id, int grade) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<Fighter> summon(int monsterId, int grade, long id, FightTeam team, int cellId) {
+                return Optional.of(monster(id, cellId, Resistances.NONE).inTeam(team));
+            }
+
+            @Override
+            public List<SpellLevel> passivesOf(Fighter fighter) {
+                return List.of(level(70, effect(RANGE, 2, -1)));
+            }
+        });
+        cast(fight, 1, PLAYER_CELL);
+        cast(fight, 3, MONSTER_CELL);
+        assertThat(fighter(fight, MONSTER).life()).as("no summon yet").isEqualTo(90);
+        cast(fight, 2, PLAYER_CELL + WIDTH);
+        long summon = fight.fighterAt(PLAYER_CELL + WIDTH).orElseThrow().id();
+        assertThat(fight.bonus(summon, Statistic.RANGE)).isEqualTo(2);
+        assertThat(fight.survivesDispel(summon, fight.buffs(summon).getFirst())).isTrue();
+        cast(fight, 3, MONSTER_CELL);
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(76);
+        fight.kill(summon);
+        cast(fight, 3, MONSTER_CELL);
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(66);
+    }
+
+    @Test
+    void theFourCharacteristicsAreStolenTogether() {
+        spell(1, effect(STEAL_CHARACTERISTICS, 15, 2));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        cast(fight, 1, MONSTER_CELL);
+        assertThat(fighter(fight, PLAYER).stats()).isEqualTo(FighterStats.ofCharacteristics(15, 15, 15, 15));
+        assertThat(fighter(fight, MONSTER).stats()).isEqualTo(FighterStats.ofCharacteristics(-15, -15, -15, -15));
     }
 }

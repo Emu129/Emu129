@@ -1,0 +1,12 @@
+# Invocations de la saison : les totems du Sadida, et les démons du Sacrieur, un par palier de Souffrance.
+# Le grade est le rang du sort qui les appelle. gfx : dessin d'un monstre du jeu. life : par rang. Tout est inventé, sauf
+# les noms et les sorts des démons (devblog officiel).
+id;name;gfx;life;ap;mp;spells
+20420;Totem de terre;1147;20/60/120;0;0;20416
+20421;Totem de feu;1145;20/60/120;0;0;20417
+20422;Totem d'eau;1146;20/60/120;0;0;20418
+20423;Totem d'air;1148;20/60/120;0;0;20419
+20430;Démon mineur;1664;30/90/180;5;4;20430,20431,20432
+20431;Démon;1664;40/120/240;6;3;20430,20433,20434
+20432;Démon majeur;1664;50/150/300;7;4;20430,20435,20436
+20433;Démon colossal;1664;70/200/400;7;4;20430,20437,20438

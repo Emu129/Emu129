@@ -29,7 +29,14 @@ public final class ParchomancyPlugin implements GamePlugin {
     @Override
     public String texts(String file, String language) {
         String written = SeasonTexts.read(ParchomancyPlugin.class, file, language);
-        return file.equals("spells") && language.equals("fr") ? written + ClassSpells.read().texts() : written;
+        if (!language.equals("fr")) {
+            return written;
+        }
+        return switch (file) {
+            case "spells" -> written + ClassSpells.read().texts();
+            case "monsters" -> written + SeasonSummons.read().texts();
+            default -> written;
+        };
     }
 
     @Override
@@ -38,5 +45,6 @@ public final class ParchomancyPlugin implements GamePlugin {
         ClassSpells spells = ClassSpells.read();
         spells.byBreed().forEach(context.spells()::replaceSpellsOf);
         spells.triggered().forEach(context.spells()::add);
+        SeasonSummons.read().monsters().forEach(context.monsters()::add);
     }
 }

@@ -129,8 +129,15 @@ public final class SpellCasting {
         for (SpellEffect effect : drawn(effects, random)) {
             applied.apply(caster, level.spellId(), effect, targetCell);
         }
+        if (level.spellId() != Weapon.SPELL_ID && effects.stream().noneMatch(SpellCasting::playsCards)) {
+            new LastingSpellEffects(scene).drawCard(caster);
+        }
         return new Outcome.Cast(level, targetCell, critical ? Kind.CRITICAL_HIT : Kind.NORMAL, scene.events(),
                 false);
+    }
+
+    private static boolean playsCards(SpellEffect effect) {
+        return EffectKind.of(effect.effectId()).filter(EffectKind.DiscardCards.class::isInstance).isPresent();
     }
 
     /**
@@ -211,14 +218,7 @@ public final class SpellCasting {
     public static List<Event> applyPassives(Fight fight, FightGrid grid, long fighterId, List<SpellLevel> passives,
                                             RandomGenerator random) {
         EffectScene scene = EffectScene.of(fight, grid, random);
-        SpellEffects effects = new SpellEffects(scene);
-        for (SpellLevel passive : passives) {
-            fight.keepPassive(fighterId, passive.spellId());
-            for (SpellEffect effect : passive.effects()) {
-                fight.fighter(fighterId).filter(Fighter::alive).ifPresent(fighter ->
-                        effects.apply(fighter, passive.spellId(), effect, fighter.cellId()));
-            }
-        }
+        new SpellEffects(scene).givePassives(fighterId, passives);
         return scene.events();
     }
 
@@ -311,6 +311,13 @@ public final class SpellCasting {
 
         /** Désenvoûtement : tous ses effets qui duraient sont partis. */
         record BuffsRemoved(long fighterId) implements Event {
+        }
+
+        /** Des effets sont partis avant la fin de leur durée : voici ceux qui restent. */
+        record BuffsRefreshed(long fighterId, List<Buff> kept) implements Event {
+            public BuffsRefreshed {
+                kept = List.copyOf(kept);
+            }
         }
 
         /** Il passera son prochain tour. */

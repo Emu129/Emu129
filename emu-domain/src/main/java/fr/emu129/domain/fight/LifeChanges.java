@@ -36,6 +36,7 @@ final class LifeChanges {
     int loseLife(Fighter target, int amount, Optional<Element> element) {
         if (element.isPresent() && amount > 0 && fight.takeShelter(target.id())) {
             events.add(new Event.DamageReduced(target.id(), amount));
+            events.add(new Event.BuffsRefreshed(target.id(), fight.buffs(target.id())));
             return 0;
         }
         int lost = fight.damage(target.id(), amount);

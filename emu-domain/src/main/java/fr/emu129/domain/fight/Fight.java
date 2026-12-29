@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.monster.MonsterGroup;
+import fr.emu129.domain.spell.CardCombination;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.MapLayout;
 import fr.emu129.domain.world.MovementPath;
@@ -835,6 +836,22 @@ public final class Fight {
     /** Un abri ne sert qu'une fois. @return ce combattant en avait un */
     boolean takeShelter(long fighterId) {
         return effects.takeShelter(fighterId);
+    }
+
+    /** @return ce combattant avait des cartes */
+    boolean discardCards(long fighterId) {
+        return effects.discardCards(fighterId);
+    }
+
+    /** Ce que valent les cartes de ce combattant. */
+    CardCombination cards(long fighterId) {
+        return CardCombination.of(buffs(fighterId).stream().map(Buff::effect)
+                .filter(Buff.Effect.Card.class::isInstance).map(card -> ((Buff.Effect.Card) card).suit()).toList());
+    }
+
+    /** Ses invocations encore debout, statiques comprises. */
+    int livingSummons(long fighterId) {
+        return (int) summons.of(fighterId).stream().filter(this::standing).count();
     }
 
     /** Le camp de ce combattant ; aucun pour un monstre. */

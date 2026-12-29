@@ -91,7 +91,7 @@ final class SpellEffects {
         switch (kind) {
             case EffectKind.SelfDamage _ -> blows.hurt(caster, caster, Element.NEUTRAL,
                     scene.roll(caster.id(), effect), false);
-            case EffectKind.Summon summon -> summoning.summon(caster, effect, targetCell, summon.playing());
+            case EffectKind.Summon summon -> summon(caster, effect, targetCell, summon.playing());
             case EffectKind.Trap _ -> marks.mark(caster, effect, targetCell, true);
             case EffectKind.Glyph _ -> marks.mark(caster, effect, targetCell, false);
             case EffectKind.DelayedSpell _ -> {
@@ -199,6 +199,8 @@ final class SpellEffects {
                  EffectKind.CheaperWeapon _, EffectKind.Untackleable _, EffectKind.EveryTurnSpell _,
                  EffectKind.StrongFists _, EffectKind.ChargeSpell _, EffectKind.Rage _,
                  EffectKind.HealingGift _, EffectKind.Shelter _, EffectKind.ReturnAtTurnEnd _,
+                 EffectKind.DrawCards _, EffectKind.FinalDamage _, EffectKind.DamagePerSummon _,
+                 EffectKind.DamagePerWound _,
                  EffectKind.ReflectSpells _, EffectKind.Erosion _, EffectKind.ActionPointPoison _,
                  EffectKind.Gamble _, EffectKind.FixedRolls _, EffectKind.Punishment _, EffectKind.Appearance _ ->
                     lasting.place(caster, target, spellId, effect, kind, roll);
@@ -215,6 +217,13 @@ final class SpellEffects {
                             .forEach(buff -> events.add(new Event.BuffAdded(target.id(), buff)));
                 }
             }
+            case EffectKind.DiscardCards _ -> {
+                if (fight.discardCards(target.id())) {
+                    events.add(new Event.BuffsRefreshed(target.id(), fight.buffs(target.id())));
+                }
+            }
+            case EffectKind.StealCharacteristics _ ->
+                    lasting.stealCharacteristics(caster, target, spellId, effect, roll);
             case EffectKind.SkipTurn _ -> {
                 fight.skipNextTurn(target.id());
                 events.add(new Event.TurnSkipped(target.id()));
@@ -227,7 +236,7 @@ final class SpellEffects {
             case EffectKind.Kill _ -> life.kill(target);
             case EffectKind.KillAndSummon _ -> {
                 life.kill(target);
-                summoning.summon(caster, effect, target.cellId(), true);
+                summon(caster, effect, target.cellId(), true);
             }
             case EffectKind.Carry _ -> displacements.carry(caster, target);
             case EffectKind.BestElementDamage _ -> throw new IllegalStateException("An element was chosen: castBy");
@@ -241,6 +250,23 @@ final class SpellEffects {
                  EffectKind.BoostSpell _, EffectKind.StepBack _, EffectKind.Exertion _,
                  EffectKind.DelayedSpell _, EffectKind.NoEffect _ -> {
                 // une seule fois, avant la boucle des cibles : voir appliedOnce
+            }
+        }
+    }
+
+    /** Invoque, et donne à l'invoqué ce que font ses sorts passifs. */
+    private void summon(Fighter caster, SpellEffect effect, int targetCell, boolean playing) {
+        summoning.summon(caster, effect, targetCell, playing).ifPresent(summoned ->
+                givePassives(summoned.id(), fight.catalog().passivesOf(summoned)));
+    }
+
+    /** Donne à ce combattant ce que font ces sorts passifs, sans qu'il les lance. */
+    void givePassives(long fighterId, List<SpellLevel> passives) {
+        for (SpellLevel passive : passives) {
+            fight.keepPassive(fighterId, passive.spellId());
+            for (SpellEffect effect : passive.effects()) {
+                fight.fighter(fighterId).filter(Fighter::alive).ifPresent(fighter ->
+                        apply(fighter, passive.spellId(), effect, fighter.cellId()));
             }
         }
     }
@@ -319,9 +345,11 @@ final class SpellEffects {
                 .findFirst().orElse(target);
     }
 
-    /** Vrai si l'effet peut partir à ce tour de table, d'un lanceur de ce camp. */
+    /** Vrai si l'effet peut partir : à ce tour de table, d'un lanceur de ce camp, avec ces cartes et ces blessures. */
     private static boolean happens(Fight fight, Fighter caster, EffectTargets allowed) {
-        return allowed.acceptsRound(fight.round()) && allowed.acceptsCasterOf(fight.alignment(caster.id()));
+        Fighter current = fight.fighter(caster.id()).orElse(caster);
+        return allowed.acceptsRound(fight.round()) && allowed.acceptsCasterOf(fight.alignment(caster.id()))
+                && allowed.acceptsCards(fight.cards(caster.id())) && allowed.acceptsWounds(current.wounds());
     }
 
     /**

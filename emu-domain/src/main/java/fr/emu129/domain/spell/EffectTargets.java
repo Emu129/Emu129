@@ -39,6 +39,19 @@ public record EffectTargets(int mask) {
     public static final int BRAKMARIAN = 2048;
     /** N'agit que si le lanceur n'est d'aucune des deux cités. */
     public static final int OF_NO_CITY = 4096;
+    /** N'agit que si les cartes du lanceur font exactement une paire. */
+    public static final int PAIR = 8192;
+    /** N'agit que si les cartes du lanceur font deux paires. */
+    public static final int TWO_PAIRS = 16384;
+    /** N'agit que si les cartes du lanceur font un brelan. */
+    public static final int THREE_OF_A_KIND = 32768;
+    /** N'agit que si les cartes du lanceur font un carré. */
+    public static final int FOUR_OF_A_KIND = 65536;
+    /** N'agit que si le lanceur a plus des trois quarts de sa vie. Les suivants : un quart de moins à chaque fois. */
+    public static final int UNHURT = 131072;
+    public static final int HURT = 262144;
+    public static final int WOUNDED = 524288;
+    public static final int DYING = 1048576;
 
     public static final EffectTargets ANYONE = new EffectTargets(0);
 
@@ -68,6 +81,20 @@ public record EffectTargets(int mask) {
         return !(has(BONTARIAN) && alignment != Alignment.BONTA)
                 && !(has(BRAKMARIAN) && alignment != Alignment.BRAKMAR)
                 && !(has(OF_NO_CITY) && alignment.isCity());
+    }
+
+    /** @param cards ce que valent les cartes du lanceur */
+    public boolean acceptsCards(CardCombination cards) {
+        return !(has(PAIR) && cards != CardCombination.PAIR)
+                && !(has(TWO_PAIRS) && cards != CardCombination.TWO_PAIRS)
+                && !(has(THREE_OF_A_KIND) && cards != CardCombination.THREE_OF_A_KIND)
+                && !(has(FOUR_OF_A_KIND) && cards != CardCombination.FOUR_OF_A_KIND);
+    }
+
+    /** @param wounds quarts de vie perdus par le lanceur, de 0 à 3 */
+    public boolean acceptsWounds(int wounds) {
+        return !(has(UNHURT) && wounds != 0) && !(has(HURT) && wounds != 1) && !(has(WOUNDED) && wounds != 2)
+                && !(has(DYING) && wounds != 3);
     }
 
     /** @param atSelf le lanceur vise sa propre case */

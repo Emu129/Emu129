@@ -51,3 +51,36 @@ spell;like;sprite;sprite_infos;description
 20413;98;507;11,1,1;Occasionne des dommages dans le meilleur élément à tous ceux qui sont autour de la case visée.
 20414;99;515;51,1,1;Envoie tous ceux de la zone de l'autre côté de son centre.
 20415;88;505;51,1,1;Augmente les dommages du Xélor et de ses sorts de classe.
+20310;;-1;0,0,0;Passif : chaque sort lancé fait tirer une carte à l'Ecaflip, jusqu'à quatre en main.
+20311;101;602;10,1,1;Joue la main. Paire : portée, deux paires : coups critiques, brelan : dommages, carré : dommages finaux.
+20312;104;605;10,1,1;Augmente tous les dommages de la cible, une fois calculés.
+20313;102;601;31,1,1;Occasionne des dommages très variables dans le meilleur élément.
+20314;109;611;31,1,1;Occasionne des dommages dans le meilleur élément à la cible et à ceux qui la touchent.
+20380;;-1;0,0,0;Passif : plus le Sacrieur est blessé, plus il souffre, et plus il fait de dommages.
+20381;434;1052;51,1,1;Occasionne des dommages à la cible et autour d'elle. La Souffrance les augmente.
+20382;436;1053;31,6,1;Vole de la vie à un ennemi, ou donne à un allié une part de celle du Sacrieur.
+20383;435;1050;51,1,1;Appelle un démon pour quelques tours. Plus le Sacrieur souffre, plus le démon est puissant.
+20384;447;1054;11,1,1;Occasionne des dommages et vole des caractéristiques à la cible. La Souffrance augmente le vol.
+20390;;-1;0,0,0;Passif : chaque totem du Sadida encore debout augmente ses dommages.
+20391;198;1009;51,1,1;Pose un totem d'un élément au hasard : il empoisonne les ennemis proches et renforce les alliés.
+20392;196;1011;10,1,1;Change le Sadida en Meulou : plus de dommages, mais des résistances plus faibles pour longtemps.
+20393;183;1001;11,1,1;Occasionne de lourds dommages au contact. Il faut être changé en Meulou.
+20394;194;1010;51,1,1;Bondit sur la case visée et blesse ceux qui la touchent. Il faut être changé en Meulou.
+20416;;-1;0,0,0;Passif : empoisonne à la terre les ennemis proches et donne de la force aux alliés.
+20417;;-1;0,0,0;Passif : empoisonne au feu les ennemis proches et donne de l'intelligence aux alliés.
+20418;;-1;0,0,0;Passif : empoisonne à l'eau les ennemis proches et donne de la chance aux alliés.
+20419;;-1;0,0,0;Passif : empoisonne à l'air les ennemis proches et donne de l'agilité aux alliés.
+20424;198;1009;51,1,1;Empoisonne à la terre les ennemis proches et donne de la force aux alliés.
+20425;198;1009;51,1,1;Empoisonne au feu les ennemis proches et donne de l'intelligence aux alliés.
+20426;198;1009;51,1,1;Empoisonne à l'eau les ennemis proches et donne de la chance aux alliés.
+20427;198;1009;51,1,1;Empoisonne à l'air les ennemis proches et donne de l'agilité aux alliés.
+20430;;-1;0,0,0;Passif : le démon perd un tiers de sa vie à chaque tour.
+20431;433;1051;10,1,1;Donne un PA de plus au démon jusqu'à la fin du combat.
+20432;435;1050;51,1,1;Occasionne de très lourds dommages au contact, et le démon en meurt.
+20433;436;1053;31,6,1;Occasionne des dommages à distance dans le meilleur élément.
+20434;447;1054;11,1,1;La cible fait plus souvent des échecs critiques.
+20435;447;1054;11,1,1;Occasionne des dommages dans le meilleur élément.
+20436;447;1054;11,1,1;Empoisonne la cible pendant trois tours.
+20437;438;1055;51,1,0;Téléporte le démon près de sa proie.
+20438;434;1052;51,1,1;Occasionne des dommages à la cible et à ceux qui la touchent.
+20439;434;1052;51,1,1;Le démon perd un tiers de sa vie.

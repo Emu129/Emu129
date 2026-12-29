@@ -35,7 +35,22 @@ final class Blows {
     }
 
     private int finalDamage(Fighter caster, int boosted) {
-        return Math.max(0, boosted) * (PERCENT + fight.gear(caster.id()).finalDamagePercent()) / PERCENT;
+        return Math.max(0, boosted) * (PERCENT + fight.gear(caster.id()).finalDamagePercent()
+                + LifeChanges.total(fight, caster.id(), Buff.Effect.FinalDamage.class, Buff.Effect.FinalDamage::percent))
+                / PERCENT;
+    }
+
+    /** Ses caractéristiques au moment du coup : ses invocations et ses blessures peuvent le rendre plus fort. */
+    private FighterStats strengthOf(Fighter caster) {
+        int perSummon = LifeChanges.total(fight, caster.id(), Buff.Effect.DamagePerSummon.class,
+                Buff.Effect.DamagePerSummon::damage);
+        int perWound = LifeChanges.total(fight, caster.id(), Buff.Effect.DamagePerWound.class,
+                Buff.Effect.DamagePerWound::percent);
+        if (perSummon == 0 && perWound == 0) {
+            return caster.stats();
+        }
+        int wounds = fight.fighter(caster.id()).orElse(caster).wounds();
+        return caster.stats().withMoreDamage(perSummon * fight.livingSummons(caster.id()), perWound * wounds);
     }
 
     /**
@@ -51,7 +66,7 @@ final class Blows {
         int multiplier = fight.buffs(caster.id()).stream().map(Buff::effect)
                 .filter(Buff.Effect.DamageMultiplier.class::isInstance)
                 .mapToInt(found -> ((Buff.Effect.DamageMultiplier) found).factor()).reduce(1, (a, b) -> a * b);
-        int boosted = FightFormulas.damage(roll, element, caster.stats())
+        int boosted = FightFormulas.damage(roll, element, strengthOf(caster))
                 + (element.physical() ? fight.bonus(caster.id(), Statistic.PHYSICAL_DAMAGE) : 0);
         int dealt = FightFormulas.afterResistances(finalDamage(caster, boosted) * multiplier, element, current);
         dealt = Math.max(0, dealt - fight.bonus(current.id(), element.physical()

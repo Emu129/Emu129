@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 import fr.emu129.domain.account.AccountId;
+import fr.emu129.domain.ai.MonsterAi;
 import fr.emu129.domain.alignment.Alignment;
 import fr.emu129.domain.alignment.Allegiance;
 import fr.emu129.domain.character.Breed;
@@ -41,6 +42,7 @@ import fr.emu129.domain.fight.Weapon;
 import fr.emu129.domain.item.Accessories;
 import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.WeaponStats;
+import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
@@ -126,7 +128,26 @@ class ClassSpellsTest {
 
             @Override
             public Optional<Fighter> summon(int monsterId, int grade, long id, FightTeam team, int cellId) {
-                return Optional.empty();
+                return SeasonSummons.read().monsters().entrySet().stream()
+                        .filter(entry -> entry.getKey().id() == monsterId).findFirst().map(entry -> {
+                            MonsterGradeStats stats = entry.getValue().get(grade - 1);
+                            return new Fighter(id, team, new Combatant.Monster(entry.getKey(), grade), stats.level(),
+                                    cellId, stats.life(), stats.life(), stats.actionPoints(), stats.movementPoints(), 0,
+                                    Resistances.NONE, FighterStats.NONE, spellsOf(stats, false).stream()
+                                    .collect(Collectors.toMap(SpellLevel::spellId, Function.identity())), true, false);
+                        });
+            }
+
+            @Override
+            public List<SpellLevel> passivesOf(Fighter fighter) {
+                Combatant.Monster monster = (Combatant.Monster) fighter.combatant();
+                return spellsOf(SeasonSummons.read().monsters().get(monster.monster()).get(monster.grade() - 1), true);
+            }
+
+            private List<SpellLevel> spellsOf(MonsterGradeStats stats, boolean passive) {
+                return stats.spells().stream().flatMap(known -> classSpells.triggered().stream()
+                        .filter(spell -> spell.id() == known.spellId() && spell.passive() == passive)
+                        .map(spell -> spell.level(known.level()).orElseThrow())).toList();
             }
         });
         fight.start();
@@ -148,8 +169,7 @@ class ClassSpellsTest {
 
     @Test
     void everySeasonClassHasAPassiveAndFourActivesThatTheFightKnows() {
-        assertThat(classSpells.byBreed()).containsOnlyKeys(Breed.CRA, Breed.IOP, Breed.SRAM, Breed.FECA,
-                Breed.ENUTROF, Breed.OSAMODAS, Breed.PANDAWA, Breed.ENIRIPSA, Breed.XELOR).allSatisfy((breed, spells) -> {
+        assertThat(classSpells.byBreed()).containsOnlyKeys(Breed.values()).allSatisfy((breed, spells) -> {
             assertThat(spells).extracting(Spell::passive).containsExactly(true, false, false, false, false);
             assertThat(spells).allSatisfy(spell -> {
                 assertThat(spell.levels()).extracting(SpellLevel::requiredLevel).containsExactly(1, 50, 100);
@@ -161,7 +181,7 @@ class ClassSpellsTest {
 
     @Test
     void theTextsGiveEverySpellItsNameAndDescription() {
-        assertThat(classSpells.texts().lines()).hasSize(50)
+        assertThat(classSpells.texts().lines()).hasSize(83)
                 .allSatisfy(line -> assertThat(line).matches("S\\[20[34]\\d\\d] = \\{l1: .+, l2: .+, l3: .+, "
                         + "d: \".{20,}\", n: \".{4,}\"};"));
     }
@@ -650,5 +670,211 @@ class ClassSpellsTest {
         cast(fight, 20414, PLAYER_CELL + WIDTH);
         assertThat(fight.fighter(PLAYER).orElseThrow().cellId()).isEqualTo(MONSTER_CELL);
         assertThat(fight.fighter(MONSTER).orElseThrow().cellId()).isEqualTo(PLAYER_CELL);
+    }
+
+    private static List<Fighter> summonsOf(Fight fight) {
+        return fight.fighters().stream().filter(fighter -> fight.isSummon(fighter.id()) && fighter.alive()).toList();
+    }
+
+    private static List<Integer> hand(Fight fight) {
+        return fight.buffs(PLAYER).stream().map(Buff::effect).filter(Buff.Effect.Card.class::isInstance)
+                .map(card -> ((Buff.Effect.Card) card).suit()).toList();
+    }
+
+    /** Donne ces cartes à l'Ecaflip, comme s'il les avait tirées. */
+    private static void deal(Fight fight, int... suits) {
+        for (int suit : suits) {
+            fight.addBuff(PLAYER, new Buff(PLAYER, 20310, new SpellEffect(3030 + suit, 0, 0, 0, -1, 0, "",
+                    AreaOfEffect.SINGLE_CELL), Buff.FOREVER, new Buff.Effect.Card(suit)));
+        }
+    }
+
+    @Test
+    void theEcaflipDrawsACardWithEachSpellUntilHisHandIsFull() {
+        Fight fight = fight(Breed.ECAFLIP, 1);
+        cast(fight, 20313, MONSTER_CELL);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(6, 18);
+        assertThat(hand(fight)).hasSize(1);
+        cast(fight, 20313, MONSTER_CELL);
+        cast(fight, 20314, MONSTER_CELL);
+        cast(fight, 20314, MONSTER_CELL);
+        assertThat(hand(fight)).hasSize(4);
+        cast(fight, 20312, FRIEND_CELL);
+        assertThat(hand(fight)).as("no fifth card").hasSize(4);
+    }
+
+    @Test
+    void eachHandHasItsOwnBonusAndIsThenEmpty() {
+        assertThat(played(3, 1, 1).bonus(PLAYER, Statistic.RANGE)).isEqualTo(1);
+        assertThat(played(1, 1, 2, 2).bonus(PLAYER, Statistic.CRITICAL_HITS)).isEqualTo(5);
+        assertThat(played(1, 1, 2, 2).bonus(PLAYER, Statistic.RANGE)).as("only the best hand counts").isZero();
+        assertThat(played(4, 4, 4, 1).bonus(PLAYER, Statistic.DAMAGE)).isEqualTo(10);
+        assertThat(played(2, 2, 2, 2).buffs(PLAYER)).extracting(Buff::effect)
+                .contains(new Buff.Effect.FinalDamage(20));
+        assertThat(played(1, 2, 3).buffs(PLAYER)).as("only his passive").hasSize(1);
+    }
+
+    private Fight played(int... suits) {
+        Fight fight = fight(Breed.ECAFLIP, 1);
+        deal(fight, suits);
+        cast(fight, 20311, PLAYER_CELL);
+        assertThat(hand(fight)).isEmpty();
+        return fight;
+    }
+
+    @Test
+    void theTrumpCardRaisesEveryDamage() {
+        Fight fight = fight(Breed.ECAFLIP, 3);
+        cast(fight, 20312, PLAYER_CELL);
+        assertThat(fight.buffs(PLAYER)).extracting(Buff::effect).contains(new Buff.Effect.FinalDamage(20));
+    }
+
+    @Test
+    void theTotemPoisonsNearbyEnemiesAndHelpsFriends() {
+        Fight fight = fight(Breed.SADIDA, 1);
+        cast(fight, 20391, PLAYER_CELL + WIDTH);
+        Fighter totem = summonsOf(fight).getFirst();
+        assertThat(totem.combatant().gfxId()).isBetween(1145, 1148);
+        assertThat(fight.playsTurns(totem.id())).isFalse();
+
+        SpellCasting.startTurn(fight, GRID, totem.id(), new SplittableRandom(1));
+        assertThat(fight.buffs(MONSTER)).singleElement()
+                .satisfies(buff -> assertThat(buff.effect()).isInstanceOf(Buff.Effect.Poison.class));
+        assertThat(fight.buffs(FRIEND)).singleElement()
+                .satisfies(buff -> assertThat(buff.effect()).isInstanceOf(Buff.Effect.Modifier.class));
+        SpellCasting.startTurn(fight, GRID, MONSTER, new SplittableRandom(1));
+        assertThat(lifeLostByTheMonster(fight)).isBetween(4, 6);
+    }
+
+    @Test
+    void theMaelstromGrowsWithTotems() {
+        Fight alone = fight(Breed.SADIDA, 1);
+        cast(alone, 20392, PLAYER_CELL);
+        alone.relocate(MONSTER, PLAYER_CELL + WIDTH);
+        cast(alone, 20393, PLAYER_CELL + WIDTH);
+
+        Fight withTotem = fight(Breed.SADIDA, 1);
+        cast(withTotem, 20392, PLAYER_CELL);
+        cast(withTotem, 20391, PLAYER_CELL + 2 * (WIDTH - 1) + WIDTH);
+        assertThat(summonsOf(withTotem)).hasSize(1);
+        withTotem.relocate(MONSTER, PLAYER_CELL + WIDTH);
+        cast(withTotem, 20393, PLAYER_CELL + WIDTH);
+        assertThat(lifeLostByTheMonster(alone)).isBetween(40, 44);
+        assertThat(lifeLostByTheMonster(withTotem)).isEqualTo(lifeLostByTheMonster(alone) + 2);
+    }
+
+    @Test
+    void theSadidaBitesOnlyAsAMeulou() {
+        Fight fight = fight(Breed.SADIDA, 1);
+        fight.relocate(MONSTER, PLAYER_CELL + 3 * WIDTH);
+        assertThat(cast(fight, 20394, PLAYER_CELL + 2 * WIDTH)).isInstanceOf(SpellCasting.Outcome.Refused.class);
+
+        cast(fight, 20392, PLAYER_CELL);
+        assertThat(fight.states(PLAYER)).contains(90);
+        assertThat(fight.fighter(PLAYER).orElseThrow().resistances())
+                .isEqualTo(new Resistances(-10, -10, -10, -10, -10, 0, 0));
+        cast(fight, 20394, PLAYER_CELL + 2 * WIDTH);
+        assertThat(fight.fighter(PLAYER).orElseThrow().cellId()).isEqualTo(PLAYER_CELL + 2 * WIDTH);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(36, 39);
+
+        for (int round = 0; round < 4; round++) {
+            nextRound(fight);
+        }
+        assertThat(fight.states(PLAYER)).as("himself again").doesNotContain(90);
+        assertThat(fight.fighter(PLAYER).orElseThrow().resistances().earth()).as("still weakened").isEqualTo(-10);
+    }
+
+    @Test
+    void theSacrierHitsHarderAsHeSuffers() {
+        Fight unhurt = fight(Breed.SACRIER, 1);
+        unhurt.relocate(MONSTER, PLAYER_CELL + WIDTH);
+        cast(unhurt, 20381, PLAYER_CELL + WIDTH);
+        assertThat(lifeLostByTheMonster(unhurt)).isBetween(6, 9);
+
+        Fight dying = fight(Breed.SACRIER, 1);
+        dying.damage(PLAYER, 900);
+        dying.relocate(MONSTER, PLAYER_CELL + WIDTH);
+        cast(dying, 20381, PLAYER_CELL + WIDTH);
+        assertThat(lifeLostByTheMonster(dying)).as("9 to 13, 15 % more").isBetween(10, 14);
+    }
+
+    @Test
+    void thePunctureStealsLifeOrGivesIt() {
+        Fight fight = fight(Breed.SACRIER, 1);
+        fight.damage(PLAYER, 100);
+        cast(fight, 20382, MONSTER_CELL);
+        assertThat(life(fight, PLAYER)).isEqualTo(LIFE - 100 + lifeLostByTheMonster(fight));
+
+        Fight giving = fight(Breed.SACRIER, 1);
+        giving.damage(FRIEND, 500);
+        cast(giving, 20382, FRIEND_CELL);
+        assertThat(life(giving, FRIEND)).isEqualTo(LIFE - 300);
+        assertThat(life(giving, PLAYER)).isEqualTo(LIFE - 200);
+    }
+
+    @Test
+    void theVampiricTouchStealsTheFourCharacteristics() {
+        Fight fight = fight(Breed.SACRIER, 1);
+        fight.damage(PLAYER, 300);
+        cast(fight, 20384, MONSTER_CELL);
+        FighterStats thief = fight.fighter(PLAYER).orElseThrow().stats();
+        assertThat(List.of(thief.strength(), thief.intelligence(), thief.chance(), thief.agility())).containsOnly(10);
+        assertThat(fight.fighter(MONSTER).orElseThrow().stats().strength()).isEqualTo(-10);
+        assertThat(lifeLostByTheMonster(fight)).isBetween(6, 9);
+    }
+
+    @Test
+    void theForbiddenPactCallsADemonThatDependsOnSuffering() {
+        assertThat(demonAt(0).combatant()).isEqualTo(demonAt(200).combatant());
+        assertThat(List.of(name(demonAt(0)), name(demonAt(300)), name(demonAt(600)), name(demonAt(900))))
+                .containsExactly("Démon mineur", "Démon", "Démon majeur", "Démon colossal");
+    }
+
+    private static String name(Fighter demon) {
+        return ((Combatant.Monster) demon.combatant()).monster().name();
+    }
+
+    private Fighter demonAt(int lifeLost) {
+        return summonsOf(withDemon(lifeLost)).getFirst();
+    }
+
+    private Fight withDemon(int lifeLost) {
+        Fight fight = fight(Breed.SACRIER, 1);
+        if (lifeLost > 0) {
+            fight.damage(PLAYER, lifeLost);
+        }
+        cast(fight, 20383, PLAYER_CELL + WIDTH);
+        return fight;
+    }
+
+    @Test
+    void aDemonDiesAtItsThirdTurn() {
+        Fight fight = withDemon(300);
+        long demon = summonsOf(fight).getFirst().id();
+        for (int turn = 0; turn < 3; turn++) {
+            assertThat(fight.fighter(demon).orElseThrow().alive()).isTrue();
+            SpellCasting.startTurn(fight, GRID, demon, new SplittableRandom(1));
+        }
+        assertThat(fight.fighter(demon).orElseThrow().alive()).isFalse();
+    }
+
+    @Test
+    void demonsFightByThemselves() {
+        for (int lifeLost : List.of(0, 300, 600, 900)) {
+            Fight fight = withDemon(lifeLost);
+            long demon = summonsOf(fight).getFirst().id();
+            fight.beginNextTurn();
+            assertThat(fight.isTurnOf(demon)).isTrue();
+            new MonsterAi().play(fight, GRID, demon, new SplittableRandom(1));
+            assertThat(lifeLostByTheMonster(fight)).as("demon called after losing " + lifeLost).isPositive();
+        }
+    }
+
+    @Test
+    void theClientKnowsTheSummons() {
+        assertThat(SeasonSummons.read().texts().lines()).hasSize(8)
+                .contains("M[20421] = {g1: {r: [0, 0, 0, 0, 0, 0, 0], l: 1}, g2: {r: [0, 0, 0, 0, 0, 0, 0], l: 50}, "
+                        + "g3: {r: [0, 0, 0, 0, 0, 0, 0], l: 100}, k: false, a: -1, b: 0, g: 1145, "
+                        + "n: \"Totem de feu\"};");
     }
 }

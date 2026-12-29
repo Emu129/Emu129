@@ -217,6 +217,12 @@ final class FightNotificationTranslator {
                     sink.send(new FightResponse.DamageReduced(reduced.fighterId(), reduced.amount()));
             case SpellCasting.Event.StateRemoved removed ->
                     sink.send(new FightResponse.StateChanged(source, removed.fighterId(), removed.stateId(), false));
+            case SpellCasting.Event.BuffsRefreshed refreshed -> {
+                // le client ne sait pas retirer un seul effet : il oublie tout, puis reprend ceux qui restent
+                sink.send(new FightResponse.BuffsRemoved(source, refreshed.fighterId()));
+                refreshed.kept().stream().filter(buff -> !Fight.isRidingState(buff))
+                        .forEach(buff -> showBuff(refreshed.fighterId(), buff, false));
+            }
             case SpellCasting.Event.BuffsRemoved removed ->
                     sink.send(new FightResponse.BuffsRemoved(source, removed.fighterId()));
             case SpellCasting.Event.TurnSkipped skipped ->
@@ -300,6 +306,13 @@ final class FightNotificationTranslator {
             case Buff.Effect.DelayedSpell delayed -> {
                 // le sort et son rang sont dans les paramètres du sort
             }
+            case Buff.Effect.CardDraw draw -> param1 = String.valueOf(draw.hand());
+            case Buff.Effect.Card card -> {
+                // sa couleur est dans le numéro de l'effet
+            }
+            case Buff.Effect.FinalDamage more -> param1 = String.valueOf(more.percent());
+            case Buff.Effect.DamagePerSummon more -> param1 = String.valueOf(more.damage());
+            case Buff.Effect.DamagePerWound more -> param1 = String.valueOf(more.percent());
             case Buff.Effect.Shelter shelter -> {
                 // rien à préciser
             }

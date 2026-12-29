@@ -14,6 +14,9 @@ public interface PluginContext {
     /** Sorts ajoutés à ceux du jeu. */
     PluginSpells spells();
 
+    /** Monstres ajoutés à ceux du jeu. */
+    PluginMonsters monsters();
+
     /**
      * Ajoute une commande à la console des maîtres du jeu.
      *

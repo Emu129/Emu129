@@ -17,6 +17,7 @@ import fr.emu129.application.port.in.admin.ConsoleReply.ConsoleLine;
 import fr.emu129.application.service.admin.ConsoleCommand;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
 import fr.emu129.application.service.game.ExtensionPackets;
+import fr.emu129.application.service.game.ExtensionMonsters;
 import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.domain.character.Breed;
@@ -26,6 +27,7 @@ import fr.emu129.plugin.api.EventSubscriptions;
 import fr.emu129.plugin.api.GamePlugin;
 import fr.emu129.plugin.api.PluginCommand;
 import fr.emu129.plugin.api.PluginContext;
+import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
@@ -41,14 +43,17 @@ class PluginInstaller implements SmartInitializingSingleton {
     private final ConsoleCommandRegistry console;
     private final PluginPackets packets;
     private final PluginSpells spells;
+    private final PluginMonsters monsters;
 
     PluginInstaller(EmuProperties properties, EventSubscriptions subscriptions, ConsoleCommandRegistry console,
-                    ExtensionPackets extensionPackets, ExtensionSpells extensionSpells) {
+                    ExtensionPackets extensionPackets, ExtensionSpells extensionSpells,
+                    ExtensionMonsters extensionMonsters) {
         this.properties = properties;
         this.subscriptions = subscriptions;
         this.console = console;
         this.packets = packetsOf(extensionPackets);
         this.spells = spellsOf(extensionSpells);
+        this.monsters = extensionMonsters::add;
     }
 
     @Override
@@ -115,6 +120,11 @@ class PluginInstaller implements SmartInitializingSingleton {
             @Override
             public PluginSpells spells() {
                 return spells;
+            }
+
+            @Override
+            public PluginMonsters monsters() {
+                return monsters;
             }
 
             @Override

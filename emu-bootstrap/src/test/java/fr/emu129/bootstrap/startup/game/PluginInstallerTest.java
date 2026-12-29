@@ -17,6 +17,7 @@ import fr.emu129.application.port.out.GameNotification;
 import fr.emu129.application.port.out.OnlinePlayer;
 import fr.emu129.application.service.admin.ConsoleCommandRegistry;
 import fr.emu129.application.service.game.ExtensionPackets;
+import fr.emu129.application.service.game.ExtensionMonsters;
 import fr.emu129.application.service.game.ExtensionSpells;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.domain.account.AccountId;
@@ -43,7 +44,8 @@ class PluginInstallerTest {
     private void install(Map<String, String> settings) {
         EmuProperties properties = new Binder(new MapConfigurationPropertySource(settings))
                 .bindOrCreate("emu", EmuProperties.class);
-        new PluginInstaller(properties, null, console, packets, new ExtensionSpells()).afterSingletonsInstantiated();
+        new PluginInstaller(properties, null, console, packets, new ExtensionSpells(),
+                new ExtensionMonsters()).afterSingletonsInstantiated();
     }
 
     private OnlinePlayer player() {

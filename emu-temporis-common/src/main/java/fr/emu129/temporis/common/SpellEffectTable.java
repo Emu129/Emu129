@@ -33,7 +33,15 @@ public final class SpellEffectTable {
             Map.entry("even_rounds", new EffectTargets(EffectTargets.EVEN_ROUNDS)),
             Map.entry("bontarian", new EffectTargets(EffectTargets.BONTARIAN)),
             Map.entry("brakmarian", new EffectTargets(EffectTargets.BRAKMARIAN)),
-            Map.entry("no_city", new EffectTargets(EffectTargets.OF_NO_CITY)));
+            Map.entry("no_city", new EffectTargets(EffectTargets.OF_NO_CITY)),
+            Map.entry("pair", new EffectTargets(EffectTargets.PAIR)),
+            Map.entry("two_pairs", new EffectTargets(EffectTargets.TWO_PAIRS)),
+            Map.entry("three_of_a_kind", new EffectTargets(EffectTargets.THREE_OF_A_KIND)),
+            Map.entry("four_of_a_kind", new EffectTargets(EffectTargets.FOUR_OF_A_KIND)),
+            Map.entry("unhurt", new EffectTargets(EffectTargets.UNHURT)),
+            Map.entry("hurt", new EffectTargets(EffectTargets.HURT)),
+            Map.entry("wounded", new EffectTargets(EffectTargets.WOUNDED)),
+            Map.entry("dying", new EffectTargets(EffectTargets.DYING)));
 
     private final Map<Integer, List<Map<String, String>>> rows;
 

@@ -28,18 +28,22 @@ final class Summoning {
     /**
      * Invocation du monstre param1 au grade param2 sur la case visée, si elle est libre et que le lanceur peut
      * encore invoquer (les invocations statiques ne comptent pas).
+     *
+     * @return l'invoqué, s'il est venu
      */
-    void summon(Fighter caster, SpellEffect effect, int targetCell, boolean playing) {
+    Optional<Fighter> summon(Fighter caster, SpellEffect effect, int targetCell, boolean playing) {
         if (!grid.walkable(targetCell) || fight.fighterAt(targetCell).isPresent()
                 || playing && !fight.canSummon(caster.id())) {
-            return;
+            return Optional.empty();
         }
         long id = fight.nextSummonId();
-        fight.catalog().summon(effect.param1(), Math.max(1, effect.param2()), id, caster.team(), targetCell)
-                .ifPresent(summoned -> {
-                    fight.addSummon(summoned, caster.id(), playing);
-                    events.add(new Event.Summoned(caster.id(), summoned, fight.order()));
-                });
+        Optional<Fighter> called = fight.catalog().summon(effect.param1(), Math.max(1, effect.param2()), id,
+                caster.team(), targetCell);
+        called.ifPresent(summoned -> {
+            fight.addSummon(summoned, caster.id(), playing);
+            events.add(new Event.Summoned(caster.id(), summoned, fight.order()));
+        });
+        return called;
     }
 
     /** Double : une copie du lanceur, sans sorts, sur la case visée si elle est libre. */

@@ -169,6 +169,30 @@ public record Buff(long casterId, int spellId, SpellEffect source, int remaining
         record ReturnAtTurnEnd(int cellId) implements Effect {
         }
 
+        /** Chaque sort lancé fait tirer une carte au porteur, jusqu'à {@code hand} en main. */
+        record CardDraw(int hand) implements Effect {
+        }
+
+        /** Une carte en main. */
+        record Card(int suit) implements Effect {
+
+            public static final int SUITS = 4;
+            /** Effet qui montre une carte au client : ce numéro plus sa couleur, de 1 à 4. */
+            static final int SHOWN = 3030;
+        }
+
+        /** Les dommages du porteur, une fois calculés, augmentent de {@code percent} %. */
+        record FinalDamage(int percent) implements Effect {
+        }
+
+        /** Dommages de plus par invocation du porteur encore debout. */
+        record DamagePerSummon(int damage) implements Effect {
+        }
+
+        /** Pourcentage de dommages en plus par quart de vie perdu. */
+        record DamagePerWound(int percent) implements Effect {
+        }
+
         /** Personne ne tacle le porteur. */
         record Untackleable() implements Effect {
         }

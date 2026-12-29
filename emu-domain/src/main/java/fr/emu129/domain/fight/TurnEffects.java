@@ -167,11 +167,7 @@ final class TurnEffects {
         if (gear.trapDamage() == 0 && percent == 0) {
             return current;
         }
-        FighterStats s = current.stats();
-        return current.withStats(new FighterStats(s.strength(), s.intelligence(), s.chance(), s.agility(),
-                s.damage() + gear.trapDamage(), s.damagePercent() + percent, s.heals(),
-                s.criticalHits(), s.range(), s.neutralReduction(), s.earthReduction(), s.fireReduction(),
-                s.waterReduction(), s.airReduction(), s.wisdom(), s.prospection()));
+        return current.withStats(current.stats().withMoreDamage(gear.trapDamage(), percent));
     }
 
     /**

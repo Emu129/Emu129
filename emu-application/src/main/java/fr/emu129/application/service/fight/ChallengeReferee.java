@@ -3,12 +3,14 @@ package fr.emu129.application.service.fight;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
 import fr.emu129.application.port.out.FightNotification;
+import fr.emu129.application.service.world.Dungeons;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.fight.Combatant;
 import fr.emu129.domain.fight.Fight;
@@ -22,13 +24,18 @@ final class ChallengeReferee {
 
     /** Challenges tirés pour un combat contre des monstres. */
     static final int CHALLENGES_PER_FIGHT = 1;
+    /** Challenges tirés pour un combat contre des monstres dans un donjon. */
+    static final int CHALLENGES_IN_DUNGEON = 2;
 
     private final RunningFights fights;
+    private final Optional<Dungeons> dungeons;
     private final RandomGenerator random;
     private volatile FightService.TrialSource trialSource = (monsterId, players) -> Map.of();
 
-    ChallengeReferee(RunningFights fights, RandomGenerator random) {
+    /** @param dungeons vide sans donjons */
+    ChallengeReferee(RunningFights fights, Optional<Dungeons> dungeons, RandomGenerator random) {
         this.fights = Objects.requireNonNull(fights, "fights");
+        this.dungeons = Objects.requireNonNull(dungeons, "dungeons");
         this.random = Objects.requireNonNull(random, "random");
     }
 
@@ -39,7 +46,9 @@ final class ChallengeReferee {
 
     /** Tire les challenges d'un combat contre des monstres et les montre aux joueurs. */
     void draw(RunningFight running) {
-        FightChallenges challenges = FightChallenges.draw(running.fight(), CHALLENGES_PER_FIGHT, random);
+        boolean inDungeon = dungeons.filter(all -> all.contains(running.map().id())).isPresent();
+        FightChallenges challenges = FightChallenges.draw(running.fight(),
+                inDungeon ? CHALLENGES_IN_DUNGEON : CHALLENGES_PER_FIGHT, random);
         running.challenges(challenges);
         for (Challenge challenge : challenges.challenges()) {
             fights.notifyPlayers(running, new FightNotification.ChallengeShown(challenge));

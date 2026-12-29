@@ -10,17 +10,15 @@ import org.junit.jupiter.api.Test;
 class VipPerksJourneyTest extends EndToEndTest {
 
     private static final int ASTRUB = 7411;
+    /** La carte voisine, sans zaap ni banquier. */
+    private static final int NEXT_TO_ASTRUB = 7410;
     private static final int GAME_MASTER_JAIL = 666;
 
     @Test
     void aVipOpensTheBankAndTravelsByZaapFromAMapWithoutEither() throws Exception {
-        int away = database("world.db").queryForObject("SELECT MIN(m.id) FROM maps m JOIN maps astrub ON astrub.id = ? "
-                + "WHERE m.sub_area_id = astrub.sub_area_id "
-                + "AND m.id NOT IN (SELECT map_id FROM map_capabilities) "
-                + "AND m.id NOT IN (SELECT map_id FROM waypoints)", Integer.class, ASTRUB);
         int dungeon = database("world.db").queryForObject("SELECT MIN(map_id) FROM dungeon_maps", Integer.class);
         try (TestPlayer vip = newPlayer("Abonnee", 8)) {
-            vip.command("TELEPORT " + away);
+            vip.command("TELEPORT " + NEXT_TO_ASTRUB);
             vip.client().send("VB");
             assertThat(readUntilPrefix(vip.client(), "ECK")).startsWith("ECK5");
             readUntilPrefix(vip.client(), "EL");

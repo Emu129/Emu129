@@ -42,6 +42,7 @@ public final class ExtensionWorld {
     private final Map<Integer, List<UseAction>> useActions = new ConcurrentHashMap<>();
     private final Map<Integer, NpcTemplate> npcs = new ConcurrentHashMap<>();
     private final List<NpcSpawn> spawns = new CopyOnWriteArrayList<>();
+    private final Map<Integer, List<NpcBarter>> barters = new ConcurrentHashMap<>();
     private final Map<Integer, NpcQuestion> questions = new ConcurrentHashMap<>();
     private final Map<Integer, NpcAnswer> answers = new ConcurrentHashMap<>();
     private final Map<Integer, Quest> quests = new ConcurrentHashMap<>();
@@ -58,6 +59,11 @@ public final class ExtensionWorld {
 
     public void placeNpc(NpcSpawn spawn) {
         spawns.add(Objects.requireNonNull(spawn, "spawn"));
+    }
+
+    public void addBarters(int npcTemplateId, List<NpcBarter> added) {
+        barters.merge(npcTemplateId, List.copyOf(added),
+                (one, other) -> Stream.concat(one.stream(), other.stream()).toList());
     }
 
     public void addQuestion(NpcQuestion question) {
@@ -130,7 +136,8 @@ public final class ExtensionWorld {
 
         @Override
         public List<NpcBarter> findBartersOf(int npcTemplateId) {
-            return world.findBartersOf(npcTemplateId);
+            return Stream.concat(world.findBartersOf(npcTemplateId).stream(),
+                    barters.getOrDefault(npcTemplateId, List.of()).stream()).toList();
         }
 
         @Override

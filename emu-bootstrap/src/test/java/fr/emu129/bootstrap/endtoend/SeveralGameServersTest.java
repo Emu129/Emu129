@@ -333,6 +333,37 @@ class SeveralGameServersTest {
         }
     }
 
+    /** EMU129-303 : le Parcheminier annonce ce qu'il donne, et le Marchand de Dofus dit ses prix. */
+    @Test
+    void spareScrollsBecomeParchotonsThenGoods() throws Exception {
+        assumeTrue(ServiceLoader.load(GamePlugin.class).stream()
+                .anyMatch(plugin -> plugin.get().id().equals(SEASON)), "the season is not in this build");
+        try (TestPlayer player = play(heroic, account("recycleur"), "Recycleur")) {
+            List<String> arrival = goTo(player, 10937, 325);
+            player.command("ITEM 20600 6");
+            String recycler = QuestPlaythroughTest.actorOf(20507, arrival);
+            player.client().send("ER2|" + recycler);
+            assertThat(readUntilPrefix(player.client(), "ECK")).isEqualTo("ECK2|" + recycler);
+            player.client().send("EMO+" + itemOn(heroic, player, 20600) + "|6");
+            assertThat(readUntilPrefix(player.client(), "EmKO+")).startsWith("EmKO+20504|6|20504");
+            player.client().send("EK");
+            assertThat(readUntilPrefix(player.client(), "EV")).isEqualTo("EVa");
+            assertThat(carriedOn(heroic, player, 20600)).isZero();
+
+            talk(player, arrival, 20508, 205081);
+            player.client().send("DR205081|205700");
+            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205750;5|");
+            player.client().send("DR205750|205800");
+            assertThat(readUntilPrefix(player.client(), "DQ")).startsWith("DQ205082");
+            assertThat(carriedOn(heroic, player, 20500)).isEqualTo(1);
+            assertThat(carriedOn(heroic, player, 20504)).isEqualTo(1);
+            player.client().send("DR205082|205700", "DR205750|205800");
+            readUntilPrefix(player.client(), "DQ");
+            assertThat(readUntilPrefix(player.client(), "DQ")).as("not enough").startsWith("DQ205083");
+            assertThat(carriedOn(heroic, player, 20500)).isEqualTo(1);
+        }
+    }
+
     /** EMU129-301 : personne n'est dans un mur, et chaque passage de la tour se franchit. */
     @Test
     void everyPlaceOfTheTowerCanBeReached() {

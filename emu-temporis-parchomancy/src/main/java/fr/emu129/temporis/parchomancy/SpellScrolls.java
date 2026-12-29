@@ -69,6 +69,11 @@ final class SpellScrolls {
                 .map(Scroll::itemId).toList();
     }
 
+    /** Tous les parchemins de cette rareté, d'où qu'ils viennent. */
+    List<Integer> ofRarity(String rarity) {
+        return scrolls.stream().filter(scroll -> scroll.rarity().equals(rarity)).map(Scroll::itemId).toList();
+    }
+
     void install(PluginContext context) {
         spells().forEach(context.spells()::add);
         scrolls.forEach(scroll -> context.world().addItem(scroll.item(),

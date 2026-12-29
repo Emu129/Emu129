@@ -19,6 +19,7 @@ import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
@@ -100,6 +101,11 @@ class SeasonItemsTest {
 
         @Override
         public void placeNpc(NpcSpawn spawn) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void addBarters(int npcTemplateId, List<NpcBarter> barters) {
             throw new UnsupportedOperationException();
         }
 

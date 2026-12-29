@@ -1023,6 +1023,8 @@ emu:
               page-drop-common: 4     # pages perdues, en % par monstre ; de même -rare, -epic et -legendary
               cookie-drop: 100        # Sablé Yé, en % par monstre, à qui n'en a pas sur lui
               horn-drop: 1            # Corne de ralliement, en % par monstre
+              recycle-common: 1       # Parchotons rendus par parchemin ; de même -rare, -epic et -legendary
+              price-emerald: 300      # prix chez le Marchand de Dofus ; les autres réglages sont dans parchotons.csv
         characters:
           spell-points-per-level: 0   # les sorts viennent des parchemins
         fights:

@@ -18,16 +18,19 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import fr.emu129.domain.item.ItemConditions;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginWorld;
 
 /** La tour se tient : tout ce qu'elle cite existe, et le client sait le nommer. */
@@ -37,11 +40,16 @@ class ChallengeTowerTest {
     private static final int KEY_MASTER_QUESTION = 205031;
 
     private final RecordedWorld world = new RecordedWorld();
+    private static final Set<Integer> GAME_DOFUS = Set.of(737, 694);
+    private static final int RECYCLER = 20507;
+    private static final int PARCHOTON = 20504;
+    private static final int MERCHANT_GREETING = 205081;
+
     private final ChallengeTower tower = ChallengeTower.read();
 
     @BeforeEach
     void open() {
-        tower.install(world);
+        tower.install(world, PluginSettings.EMPTY);
     }
 
     @Test
@@ -56,7 +64,8 @@ class ChallengeTowerTest {
         actions(AnswerAction.AskQuestion.class)
                 .forEach(next -> assertThat(world.questions).containsKey(next.questionId()));
         actions(AnswerAction.StartQuest.class).forEach(start -> assertThat(world.quests).containsKey(start.questId()));
-        actions(AnswerAction.GiveItem.class).forEach(gift -> assertThat(world.items).containsKey(gift.templateId()));
+        actions(AnswerAction.GiveItem.class).filter(gift -> !GAME_DOFUS.contains(gift.templateId()))
+                .forEach(gift -> assertThat(world.items).containsKey(gift.templateId()));
         assertThat(world.quests.values()).allSatisfy(quest -> assertThat(rewardsOf(quest)).isNotEmpty()
                 .allSatisfy(item -> assertThat(world.items).containsKey(item.templateId())));
     }
@@ -107,6 +116,40 @@ class ChallengeTowerTest {
     }
 
     @Test
+    void everyScrollIsWorthParchotonsByItsRarity() {
+        List<NpcBarter> barters = world.barters.get(RECYCLER);
+
+        assertThat(barters).hasSize(34).contains(new NpcBarter(PARCHOTON, 1, Map.of(20600, 1)))
+                .allSatisfy(barter -> assertThat(barter.itemTemplateId()).isEqualTo(PARCHOTON));
+        assertThat(barters).filteredOn(barter -> barter.quantity() == 30).hasSize(5);
+        assertThat(barters).extracting(NpcBarter::cost).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void theServerChoosesWhatAParchotonIsWorth() {
+        RecordedWorld cheap = new RecordedWorld();
+        tower.install(cheap, new PluginSettings(Map.of("recycle-common", "0", "recycle-legendary", "50",
+                "price-emerald", "12")));
+
+        assertThat(cheap.barters.get(RECYCLER)).as("nobody takes the common ones").hasSizeLessThan(34)
+                .noneMatch(barter -> barter.quantity() == 1).anyMatch(barter -> barter.quantity() == 50);
+        assertThat(cheap.questions.values()).filteredOn(question -> question.values().contains("12")).singleElement()
+                .satisfies(question -> assertThat(cheap.answers.get(question.answers().getFirst()).actions())
+                        .contains(new AnswerAction.GiveItem(737, 1)));
+    }
+
+    @Test
+    void theDofusWaitForTheirFloor() {
+        NpcQuestion greeting = world.questions.get(MERCHANT_GREETING);
+
+        assertThat(greeting.answers()).hasSize(7);
+        assertThat(greeting.conditions().values()).contains(ItemConditions.parse("Qf=20550"),
+                ItemConditions.parse("Qf=20560"));
+        assertThat(world.questions.values()).flatExtracting(NpcQuestion::values)
+                .containsExactlyInAnyOrder("5", "15", "40", "20", "300", "400");
+    }
+
+    @Test
     void theClientHasATextForEverythingAndNoneIsTakenFromTheGame() throws IOException {
         assertNamed("npc", "N.d", world.npcs.keySet());
         assertNamed("dialog", "D.q", world.questions.keySet());
@@ -147,6 +190,7 @@ class ChallengeTowerTest {
         private final Map<Integer, List<UseAction>> uses = new HashMap<>();
         private final Map<Integer, NpcTemplate> npcs = new HashMap<>();
         private final List<NpcSpawn> spawns = new ArrayList<>();
+        private final Map<Integer, List<NpcBarter>> barters = new HashMap<>();
         private final Map<Integer, NpcQuestion> questions = new HashMap<>();
         private final Map<Integer, NpcAnswer> answers = new HashMap<>();
         private final Map<Integer, Quest> quests = new HashMap<>();
@@ -166,6 +210,11 @@ class ChallengeTowerTest {
         @Override
         public void placeNpc(NpcSpawn spawn) {
             spawns.add(spawn);
+        }
+
+        @Override
+        public void addBarters(int npcTemplateId, List<NpcBarter> added) {
+            assertThat(barters.put(npcTemplateId, added)).isNull();
         }
 
         @Override

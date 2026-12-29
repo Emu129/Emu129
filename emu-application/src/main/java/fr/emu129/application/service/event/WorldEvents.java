@@ -94,8 +94,13 @@ public final class WorldEvents {
         });
     }
 
+    /** La date en France, celle qui fait commencer et finir les événements. */
+    LocalDate today() {
+        return LocalDate.ofInstant(clock.instant(), ZONE);
+    }
+
     private Set<WorldEvent> due() {
-        LocalDate today = LocalDate.ofInstant(clock.instant(), ZONE);
+        LocalDate today = today();
         Set<WorldEvent> due = EnumSet.noneOf(WorldEvent.class);
         schedules.forEach((event, schedule) -> {
             if (schedule.runsOn(today)) {

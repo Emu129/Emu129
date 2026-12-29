@@ -325,6 +325,24 @@ class RetroContentDataTest {
     }
 
     @Test
+    void theSiteTellsWhatEachEventBrings() {
+        JdbcEventGuideSource guides = new JdbcEventGuideSource(jdbc);
+
+        assertThat(guides.load(WorldEvent.HALLOWEEN)).satisfies(guide -> {
+            assertThat(guide.monsters()).hasSize(8).contains(793, 3019);
+            assertThat(guide.items()).contains(8168, 13106);
+            assertThat(guide.visitors()).isEmpty();
+        });
+        assertThat(guides.load(WorldEvent.CHRISTMAS)).satisfies(guide -> {
+            assertThat(guide.monsters()).containsExactly(2819);
+            assertThat(guide.items()).contains(6962, 11732);
+            assertThat(guide.visitors()).extracting(visitor -> visitor.name())
+                    .containsExactly("Félix Nowel", "Hector Nowel", "Zezette Nowel");
+        });
+        assertThat(guides.load(WorldEvent.GROZILLA).monsters()).containsExactly(2795, 2800, 2801);
+    }
+
+    @Test
     void theEggsOfTheDragoeufPeninsulaWakeItsTwoDragons() {
         EggHunt hunt = new JdbcEventRepository(jdbc).findEggHunt(WorldEvent.GROZILLA).orElseThrow();
 

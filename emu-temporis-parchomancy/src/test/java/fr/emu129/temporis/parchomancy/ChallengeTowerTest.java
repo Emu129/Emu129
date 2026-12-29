@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,6 +30,7 @@ import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
 import fr.emu129.domain.npc.NpcSpawn;
 import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.quest.ObjectiveType;
 import fr.emu129.domain.quest.Quest;
 import fr.emu129.domain.quest.QuestReward;
 import fr.emu129.domain.scene.Teleporter;
@@ -43,7 +45,7 @@ class ChallengeTowerTest {
 
     private final RecordedWorld world = new RecordedWorld();
     private static final Set<Integer> GAME_DOFUS = Set.of(737, 694);
-    private static final int LAST_FLOOR = 20;
+    private static final int LAST_FLOOR = 42;
     private static final int RECYCLER = 20507;
     private static final int PARCHOTON = 20504;
     private static final int MERCHANT_GREETING = 205081;
@@ -93,7 +95,7 @@ class ChallengeTowerTest {
         NpcQuestion master = world.questions.get(KEY_MASTER_QUESTION);
         assertThat(master.answers()).startsWith(205201, 205301);
         assertThat(master.conditionsOf(205201).expression()).isEqualTo("PO=20531&Qa!20531&Qf!20531");
-        assertThat(master.conditionsOf(205301).expression()).isEqualTo("Qa=20531|Qf=20531");
+        assertThat(master.conditionsOf(205301).expression()).isEqualTo("Qa=20531");
         assertThat(world.answers.get(205201).actions().getFirst()).isInstanceOfSatisfying(AnswerAction.Pay.class,
                 price -> assertThat(price.items()).singleElement().satisfies(item -> {
                     assertThat(item.templateId()).isEqualTo(key);
@@ -117,7 +119,7 @@ class ChallengeTowerTest {
             assertThat(world.quests).containsKey(quest);
             NpcAnswer accepted = world.answers.get(205600 + floor);
             assertThat(accepted.actions()).as("floor " + floor).isNotEmpty();
-            if (!(accepted.actions().getFirst() instanceof AnswerAction.StartFight)) {
+            if (world.quests.get(quest).firstStep().objectives().getFirst().type() == ObjectiveType.FREE_TEXT) {
                 int objective = world.quests.get(quest).firstStep().objectives().getFirst().id();
                 int won = 205500 + floor;
                 assertThat(world.answers.values()).filteredOn(answer -> answer.actions().contains(
@@ -127,7 +129,7 @@ class ChallengeTowerTest {
         }
         assertThat(world.quests).doesNotContainKey(20531 + LAST_FLOOR);
         assertThat(tower.texts("dialog")).contains("D.q[205501] = \"Cet étage est à toi. Celle de l'étage 2 ")
-                .contains("D.q[205520] = \"Cet étage est à toi. Garde tes forces");
+                .contains("D.q[205542] = \"Cet étage est à toi. Garde tes forces");
     }
 
     @Test
@@ -156,6 +158,26 @@ class ChallengeTowerTest {
     }
 
     @Test
+    void theLastFloorAsksThenFights() {
+        assertThat(world.answers.get(205642).actions()).containsExactly(new AnswerAction.AskQuestion(211200));
+        AnswerAction.StartFight last = (AnswerAction.StartFight) world.answers.get(211221).actions().getFirst();
+        assertThat(world.quests.get(20572).firstStep().objectives()).singleElement().satisfies(objective -> {
+            assertThat(objective.type()).isEqualTo(ObjectiveType.DEFEAT_IN_ONE_FIGHT);
+            assertThat(last.monsters()).singleElement()
+                    .satisfies(boss -> assertThat(boss.monsterId()).isEqualTo(objective.monsterId()));
+        });
+    }
+
+    @Test
+    void mordTakesKamas() {
+        assertThat(world.answers.get(205622).actions().getFirst()).isInstanceOfSatisfying(AnswerAction.Pay.class,
+                debt -> {
+                    assertThat(debt.kamas()).isEqualTo(20_000);
+                    assertThat(debt.items()).isEmpty();
+                });
+    }
+
+    @Test
     void theMasterTakesHisBedOnlyWhenNothingIsMissing() {
         assertThat(world.answers.get(205603).actions().getFirst()).isInstanceOfSatisfying(AnswerAction.Pay.class,
                 bed -> {
@@ -168,7 +190,7 @@ class ChallengeTowerTest {
 
     @Test
     void theBossesHaveTheirOwnNameAndOneGrade() {
-        assertThat(TowerBosses.read()).hasSize(5).allSatisfy((boss, grades) -> {
+        assertThat(TowerBosses.read()).hasSize(8).allSatisfy((boss, grades) -> {
             assertThat(grades).singleElement().satisfies(grade -> assertThat(grade.spells()).isNotEmpty());
             assertThat(actions(AnswerAction.StartFight.class).flatMap(fight -> fight.monsters().stream()))
                     .anyMatch(champion -> champion.monsterId() == boss.id() && champion.grade() == 1);
@@ -179,7 +201,8 @@ class ChallengeTowerTest {
 
     @Test
     void aTrialMustBeWinnable() {
-        assertThatThrownBy(() -> new FloorTrial.Riddles(List.of())).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new FloorTrial.Riddles(List.of(), Optional.empty()))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new FloorTrial.Riddles.Riddle("?", List.of("a", "b"), 3))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new FloorTrial.Riddles.Riddle("?", List.of("a", "b"), 0))

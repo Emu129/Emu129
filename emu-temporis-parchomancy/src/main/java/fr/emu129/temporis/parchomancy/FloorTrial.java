@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -58,19 +59,25 @@ sealed interface FloorTrial {
     }
 
     static FloorTrial of(Map<String, String> row) {
-        if (!row.get("monsters").isEmpty()) {
-            return new Fight(TowerFloor.pairs(row.get("monsters")).map(pair -> new SummonedMonster(pair[0], pair[1]))
-                    .toList());
-        }
         if (!row.get("offering").isEmpty()) {
-            return new Offering(TowerFloor.pairs(row.get("offering"))
-                    .map(pair -> new DialogPassage.RequiredItem(pair[0], pair[1], true)).toList());
+            List<int[]> offered = TowerFloor.pairs(row.get("offering")).toList();
+            return new Offering(offered.stream().filter(pair -> pair[0] == Offering.KAMAS).mapToLong(pair -> pair[1]).sum(),
+                    offered.stream().filter(pair -> pair[0] != Offering.KAMAS)
+                            .map(pair -> new DialogPassage.RequiredItem(pair[0], pair[1], true)).toList());
         }
-        return new Riddles(SeasonTable.read(FloorTrial.class, "tower_riddles.csv").stream()
-                .filter(riddle -> riddle.get("floor").equals(row.get("floor")))
+        Optional<Fight> fight = Optional.of(row.get("monsters")).filter(monsters -> !monsters.isEmpty())
+                .map(monsters -> new Fight(TowerFloor.pairs(monsters)
+                        .map(pair -> new SummonedMonster(pair[0], pair[1])).toList()));
+        List<Riddles.Riddle> riddles = riddlesOf(row.get("floor"));
+        return fight.isPresent() && riddles.isEmpty() ? fight.get() : new Riddles(riddles, fight);
+    }
+
+    private static List<Riddles.Riddle> riddlesOf(String floor) {
+        return SeasonTable.read(FloorTrial.class, "tower_riddles.csv").stream()
+                .filter(riddle -> riddle.get("floor").equals(floor))
                 .map(riddle -> new Riddles.Riddle(riddle.get("question"),
                         Arrays.asList(riddle.get("answers").split("\\|")), Integer.parseInt(riddle.get("right"))))
-                .toList());
+                .toList();
     }
 
     /** Vaincre tous ces monstres dans un même combat. */
@@ -112,9 +119,11 @@ sealed interface FloorTrial {
         }
     }
 
-    /** Apporter ces objets, que le gardien décrit sans les nommer. */
-    record Offering(List<DialogPassage.RequiredItem> items) implements FloorTrial {
+    /** Apporter ces kamas et ces objets, que le gardien décrit sans les nommer. */
+    record Offering(long kamas, List<DialogPassage.RequiredItem> items) implements FloorTrial {
 
+        /** À la place d'un objet, dans la table : des kamas. */
+        private static final int KAMAS = 0;
         private static final int REFUSED = 206100;
 
         @Override
@@ -125,7 +134,7 @@ sealed interface FloorTrial {
         @Override
         public void install(PluginWorld world, Steps steps) {
             List<AnswerAction> given = new ArrayList<>();
-            given.add(new AnswerAction.Pay(0, items, OptionalInt.empty(), OptionalInt.of(REFUSED + steps.floor())));
+            given.add(new AnswerAction.Pay(kamas, items, OptionalInt.empty(), OptionalInt.of(REFUSED + steps.floor())));
             given.addAll(steps.success());
             world.addAnswer(new NpcAnswer(steps.accept(), given));
             world.addQuestion(new NpcQuestion(REFUSED + steps.floor(), List.of(), List.of(steps.leave())));
@@ -148,8 +157,12 @@ sealed interface FloorTrial {
         }
     }
 
-    /** Répondre juste à ces questions, à la suite. Une erreur renvoie au hall. */
-    record Riddles(List<Riddle> riddles) implements FloorTrial {
+    /**
+     * Répondre juste à ces questions, à la suite. Une erreur renvoie au hall.
+     *
+     * @param fight le combat qui attend après la dernière ; vide si répondre suffit
+     */
+    record Riddles(List<Riddle> riddles, Optional<Fight> fight) implements FloorTrial {
 
         /** Cent numéros par étage, dix par question : la question, puis ses réponses. */
         private static final int FIRST = 207000;
@@ -173,7 +186,7 @@ sealed interface FloorTrial {
 
         @Override
         public List<QuestObjective> objectives(int firstObjective) {
-            return List.of(freeText(firstObjective));
+            return fight.map(last -> last.objectives(firstObjective)).orElseGet(() -> List.of(freeText(firstObjective)));
         }
 
         @Override
@@ -195,8 +208,11 @@ sealed interface FloorTrial {
             if (!right) {
                 return List.of(new AnswerAction.Teleport(ChallengeTower.HALL));
             }
-            return step == riddles.size() - 1 ? steps.success()
-                    : List.of(new AnswerAction.AskQuestion(question(steps.floor(), step + 1)));
+            if (step < riddles.size() - 1) {
+                return List.of(new AnswerAction.AskQuestion(question(steps.floor(), step + 1)));
+            }
+            return fight.<List<AnswerAction>>map(last -> List.of(new AnswerAction.StartFight(last.monsters())))
+                    .orElseGet(steps::success);
         }
 
         private static int question(int floor, int step) {
@@ -210,7 +226,14 @@ sealed interface FloorTrial {
 
         @Override
         public String task() {
-            return "Répondre juste aux énigmes du gardien.";
+            return fight.isPresent() ? "Répondre juste aux énigmes du gardien, puis vaincre son champion."
+                    : "Répondre juste aux énigmes du gardien.";
+        }
+
+        @Override
+        public String objectiveTexts(int firstObjective) {
+            return fight.map(last -> last.objectiveTexts(firstObjective))
+                    .orElseGet(() -> FloorTrial.super.objectiveTexts(firstObjective));
         }
 
         @Override

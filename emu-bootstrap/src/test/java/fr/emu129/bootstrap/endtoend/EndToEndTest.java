@@ -49,6 +49,7 @@ import fr.emu129.protocol.codec.PasswordCipher;
     "emu.archmonsters.chance=0",
     // Les tests donnent le même résultat toute l'année.
     "emu.events.halloween.mode=off",
+    "emu.events.christmas.mode=off",
     "emu.zaaps.known-from-start=true",
     "emu.characters.max-per-account=8",
     "emu.characters.start-map-id=7411",

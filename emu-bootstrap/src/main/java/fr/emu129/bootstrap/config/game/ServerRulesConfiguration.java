@@ -43,11 +43,18 @@ class ServerRulesConfiguration {
                 new Archmonsters.Settings(properties.archmonsters().chance(), properties.archmonsters().respawnDelay()),
                 new ZaapFares(properties.zaaps().kamasPerMap()),
                 properties.zaaps().knownFromStart(),
-                Map.of(WorldEvent.HALLOWEEN, schedule(properties.events().halloween())));
+                schedules(properties.events()));
     }
 
-    private static EventSchedule schedule(EmuProperties.Halloween settings) {
-        return new EventSchedule(settings.mode(), new EventSeason(day(settings.from()), day(settings.to())));
+    private static Map<WorldEvent, EventSchedule> schedules(EmuProperties.Events events) {
+        EmuProperties.Halloween halloween = events.halloween();
+        EmuProperties.Christmas christmas = events.christmas();
+        return Map.of(WorldEvent.HALLOWEEN, schedule(halloween.mode(), halloween.from(), halloween.to()),
+                WorldEvent.CHRISTMAS, schedule(christmas.mode(), christmas.from(), christmas.to()));
+    }
+
+    private static EventSchedule schedule(EventSchedule.Mode mode, String from, String to) {
+        return new EventSchedule(mode, new EventSeason(day(from), day(to)));
     }
 
     private static MonthDay day(String monthDay) {

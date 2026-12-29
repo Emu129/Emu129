@@ -9,9 +9,13 @@ import java.util.Objects;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.EventRepository;
+import fr.emu129.domain.calendar.GiftMission;
 import fr.emu129.domain.calendar.LuckyMask;
 import fr.emu129.domain.calendar.MonsterReplacement;
 import fr.emu129.domain.calendar.WorldEvent;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.world.MapPosition;
+import fr.emu129.domain.world.Orientation;
 
 /** Événements de la base monde (tables event_monsters, monster_curses et event_masks). */
 public final class JdbcEventRepository implements EventRepository {
@@ -49,6 +53,27 @@ public final class JdbcEventRepository implements EventRepository {
                 (row, rowNumber) -> new LuckyMask(row.getInt("item_template_id"),
                         WorldEvent.valueOf(row.getString("event")), row.getInt("gift_template_id"),
                         row.getInt("one_in")));
+    }
+
+    @Override
+    public List<NpcSpawn> findNpcs(WorldEvent event) {
+        return jdbc.query("""
+                SELECT map_id, cell_id, template_id, orientation FROM event_npcs
+                WHERE event = ? ORDER BY map_id, cell_id""",
+                (row, rowNumber) -> new NpcSpawn(row.getInt("template_id"),
+                        new MapPosition(row.getInt("map_id"), row.getInt("cell_id")),
+                        Orientation.fromId(row.getInt("orientation")).orElse(Orientation.DEFAULT)), event.name());
+    }
+
+    @Override
+    public List<GiftMission> findGiftMissions() {
+        return jdbc.query("""
+                SELECT m.quest_id, o.monster_id, m.min_level, m.max_level FROM gift_missions m
+                JOIN quest_steps s ON s.quest_id = m.quest_id
+                JOIN quest_objectives o ON o.step_id = s.id AND o.monster_id IS NOT NULL
+                ORDER BY m.quest_id""",
+                (row, rowNumber) -> new GiftMission(row.getInt("quest_id"), row.getInt("monster_id"),
+                        row.getInt("min_level"), row.getInt("max_level")));
     }
 
     @Override

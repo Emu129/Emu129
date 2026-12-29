@@ -6,7 +6,8 @@ import java.util.Optional;
 
 /** Un événement qui revient chaque année : son contenu paraît quand il commence et disparaît quand il finit. */
 public enum WorldEvent {
-    HALLOWEEN("Halouine");
+    HALLOWEEN("Halouine"),
+    CHRISTMAS("Nowel");
 
     private final String title;
 

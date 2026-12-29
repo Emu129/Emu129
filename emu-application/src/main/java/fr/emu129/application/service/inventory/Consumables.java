@@ -230,7 +230,8 @@ public final class Consumables {
             return Outcome.USELESS;
         }
         boolean reading = useful.stream().anyMatch(action -> action instanceof UseAction.ReadDocument
-                || action instanceof UseAction.OpenGuildEstates || action instanceof UseAction.CallMount);
+                || action instanceof UseAction.OpenGuildEstates || action instanceof UseAction.CallMount
+                || action instanceof UseAction.Teleport travel && travel.kept());
         if (!reading) {
             consume.run();
         }

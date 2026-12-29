@@ -1,0 +1,37 @@
+package fr.emu129.plugin.api;
+
+import java.util.List;
+
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.scene.Teleporter;
+
+/**
+ * Ce qu'un plugin ajoute au monde de ce serveur : des objets, des PNJ et leurs dialogues, des quêtes et des sorties de
+ * carte. Le plugin en donne aussi les textes. Un numéro déjà pris par un autre plugin est refusé par une
+ * {@link IllegalArgumentException}.
+ */
+public interface PluginWorld {
+
+    /** @param useActions ce que fait l'objet quand on l'utilise ; vide s'il ne s'utilise pas */
+    void addItem(ItemTemplate item, List<UseAction> useActions);
+
+    void addNpc(NpcTemplate npc);
+
+    /** Place un PNJ, du plugin ou du jeu, sur une carte. */
+    void placeNpc(NpcSpawn spawn);
+
+    void addQuestion(NpcQuestion question);
+
+    void addAnswer(NpcAnswer answer);
+
+    void addQuest(Quest quest);
+
+    /** Ouvre une sortie de carte, à la place de celle que le jeu aurait sur la même cellule. */
+    void addExit(Teleporter exit);
+}

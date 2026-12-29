@@ -9,6 +9,7 @@ import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.TaxCollectorRepository;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.PlayerCharacter;
@@ -28,7 +29,7 @@ public final class JdbcTaxCollectorRepository implements TaxCollectorRepository 
     private final JdbcClient jdbc;
     private final StoredItems items;
 
-    public JdbcTaxCollectorRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    public JdbcTaxCollectorRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.items = new StoredItems(jdbc, templates, "tax_collector_items", "tax_collector_item_effects",
                 "tax_collector_id");

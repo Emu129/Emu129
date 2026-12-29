@@ -9,6 +9,7 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.HouseChestRepository;
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.bank.Bank;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.house.AccessCode;
@@ -26,7 +27,7 @@ public final class JdbcHouseChestRepository implements HouseChestRepository {
     private final JdbcClient jdbc;
     private final StoredItems items;
 
-    public JdbcHouseChestRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    public JdbcHouseChestRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.items = new StoredItems(jdbc, templates, "house_chest_items", "house_chest_item_effects", "chest_id");
     }

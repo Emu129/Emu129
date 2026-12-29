@@ -71,12 +71,21 @@ public sealed interface UseAction {
     record ReturnToSavePoint() implements UseAction {
     }
 
-    /** Emmène sur une carte (potions de cité, de village…). */
-    record Teleport(int mapId, int cellId) implements UseAction {
+    /**
+     * Emmène sur une carte (potions de cité, de village…).
+     *
+     * @param kept l'objet reste dans le sac et peut resservir
+     */
+    record Teleport(int mapId, int cellId, boolean kept) implements UseAction {
         public Teleport {
             if (mapId < 0 || cellId < 0) {
                 throw new IllegalArgumentException("Invalid destination " + mapId + ", " + cellId);
             }
+        }
+
+        /** Objet détruit par son usage. */
+        public Teleport(int mapId, int cellId) {
+            this(mapId, cellId, false);
         }
     }
 

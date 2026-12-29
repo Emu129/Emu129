@@ -30,6 +30,7 @@ import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
+import fr.emu129.plugin.api.PluginWorld;
 
 class SeasonChannelTest {
 
@@ -121,6 +122,11 @@ class SeasonChannelTest {
         @Override
         public PluginMonsters monsters() {
             throw new AssertionError("The channel has no monster");
+        }
+
+        @Override
+        public PluginWorld world() {
+            throw new AssertionError("The channel has no world");
         }
 
         @Override

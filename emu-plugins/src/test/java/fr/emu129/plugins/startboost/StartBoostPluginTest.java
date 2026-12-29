@@ -26,6 +26,7 @@ import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginPackets;
 import fr.emu129.plugin.api.PluginSettings;
 import fr.emu129.plugin.api.PluginSpells;
+import fr.emu129.plugin.api.PluginWorld;
 
 class StartBoostPluginTest {
 
@@ -62,6 +63,11 @@ class StartBoostPluginTest {
             @Override
             public PluginMonsters monsters() {
                 throw new AssertionError("This plugin has no monster");
+            }
+
+            @Override
+            public PluginWorld world() {
+                throw new AssertionError("This plugin has no world");
             }
 
             @Override

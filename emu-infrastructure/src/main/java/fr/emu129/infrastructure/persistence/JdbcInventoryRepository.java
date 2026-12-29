@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.InventoryRepository;
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.EquipmentSlot;
 import fr.emu129.domain.item.Inventory;
@@ -31,9 +32,9 @@ public final class JdbcInventoryRepository implements InventoryRepository {
     private static final Logger LOGGER = LoggerFactory.getLogger(JdbcInventoryRepository.class);
 
     private final JdbcClient jdbc;
-    private final JdbcItemTemplateRepository templates;
+    private final ItemTemplateRepository templates;
 
-    public JdbcInventoryRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    public JdbcInventoryRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.templates = Objects.requireNonNull(templates, "templates");
     }

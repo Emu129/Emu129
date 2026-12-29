@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.item.Inventory;
 import fr.emu129.domain.item.Item;
 import fr.emu129.domain.item.ItemDraft;
@@ -29,13 +30,13 @@ final class StoredItems {
     private static final Logger LOGGER = LoggerFactory.getLogger(StoredItems.class);
 
     private final JdbcClient jdbc;
-    private final JdbcItemTemplateRepository templates;
+    private final ItemTemplateRepository templates;
     private final String itemTable;
     private final String effectTable;
     private final String ownerColumn;
 
     /** Les noms viennent du code, jamais d'un joueur : ils sont écrits tels quels dans les requêtes. */
-    StoredItems(JdbcClient jdbc, JdbcItemTemplateRepository templates, String itemTable, String effectTable,
+    StoredItems(JdbcClient jdbc, ItemTemplateRepository templates, String itemTable, String effectTable,
                 String ownerColumn) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.templates = Objects.requireNonNull(templates, "templates");

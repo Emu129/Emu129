@@ -1,0 +1,11 @@
+# PNJ de la Tour des défis. Noms et rôles : devblog officiel, sauf le Passeur ; dessins de PNJ du jeu, places et phrases inventés.
+# Un PNJ sans dessin est celui du jeu. question : sa première phrase ; vide pour garder la sienne.
+id;name;gfx;question;map;cell;orientation
+20500;Lazarus;9066;205001;10298;327;1
+20501;Lazarus;9066;205011;10937;340;1
+20502;Kirdor;1076;205021;3615;284;1
+20503;Maître des Clés;9045;205031;10937;283;1
+20504;Mord;9079;205041;10937;235;1
+20505;Erand Lestat;9040;205051;10937;231;3
+20506;Passeur;9049;205061;10941;177;1
+100;Banquier;;;10938;294;1

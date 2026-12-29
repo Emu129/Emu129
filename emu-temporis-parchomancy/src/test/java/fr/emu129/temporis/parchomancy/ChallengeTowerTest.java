@@ -1,0 +1,191 @@
+package fr.emu129.temporis.parchomancy;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcQuestion;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.quest.QuestReward;
+import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.plugin.api.PluginWorld;
+
+/** La tour se tient : tout ce qu'elle cite existe, et le client sait le nommer. */
+class ChallengeTowerTest {
+
+    private static final int BANKER = 100;
+    private static final int KEY_MASTER_QUESTION = 205031;
+
+    private final RecordedWorld world = new RecordedWorld();
+    private final ChallengeTower tower = ChallengeTower.read();
+
+    @BeforeEach
+    void open() {
+        tower.install(world);
+    }
+
+    @Test
+    void everyDialogLeadsSomewhere() {
+        assertThat(world.npcs.values()).allSatisfy(npc -> assertThat(world.questions)
+                .containsKey(npc.greetingQuestionId()));
+        assertThat(world.questions.values()).allSatisfy(question -> {
+            assertThat(world.answers).containsKeys(question.answers().toArray(Integer[]::new));
+            assertThat(question.redirects()).allSatisfy(redirect ->
+                    assertThat(world.questions).containsKey(redirect.questionId()));
+        });
+        actions(AnswerAction.AskQuestion.class)
+                .forEach(next -> assertThat(world.questions).containsKey(next.questionId()));
+        actions(AnswerAction.StartQuest.class).forEach(start -> assertThat(world.quests).containsKey(start.questId()));
+        actions(AnswerAction.GiveItem.class).forEach(gift -> assertThat(world.items).containsKey(gift.templateId()));
+        assertThat(world.quests.values()).allSatisfy(quest -> assertThat(rewardsOf(quest)).isNotEmpty()
+                .allSatisfy(item -> assertThat(world.items).containsKey(item.templateId())));
+    }
+
+    @Test
+    void everyInhabitantHasItsOwnPlace() {
+        assertThat(world.spawns).extracting(NpcSpawn::position).doesNotHaveDuplicates();
+        assertThat(world.spawns).extracting(NpcSpawn::templateId).contains(BANKER)
+                .containsAll(world.npcs.keySet());
+        Set<Object> doors = new HashSet<>();
+        world.exits.forEach(exit -> doors.add(exit.location()));
+        assertThat(world.exits).noneMatch(exit -> doors.contains(exit.destination()));
+        assertThat(world.spawns).noneMatch(spawn -> doors.contains(spawn.position()));
+    }
+
+    @Test
+    void theFirstKeyComesFromLazarusAndOpensTheFirstFloorOnce() {
+        int key = 20531;
+        assertThat(rewardsOf(world.quests.get(ChallengeTower.INTRODUCTION)))
+                .containsExactly(new QuestReward.Item(key, 1));
+
+        NpcQuestion master = world.questions.get(KEY_MASTER_QUESTION);
+        assertThat(master.answers()).startsWith(205201, 205301);
+        assertThat(master.conditionsOf(205201).expression()).isEqualTo("PO=20531&Qa!20531&Qf!20531");
+        assertThat(master.conditionsOf(205301).expression()).isEqualTo("Qa=20531|Qf=20531");
+        assertThat(world.answers.get(205201).actions().getFirst()).isInstanceOfSatisfying(AnswerAction.Pay.class,
+                price -> assertThat(price.items()).singleElement().satisfies(item -> {
+                    assertThat(item.templateId()).isEqualTo(key);
+                    assertThat(item.consumed()).isTrue();
+                }));
+    }
+
+    @Test
+    void theFloorAsksForEveryChampionOfItsFight() {
+        AnswerAction.StartFight fight = (AnswerAction.StartFight) world.answers.get(205601).actions().getFirst();
+        assertThat(world.quests.get(20531).firstStep().objectives()).singleElement().satisfies(objective -> {
+            assertThat(objective.monsterId()).isEqualTo(fight.monsters().getFirst().monsterId());
+            assertThat(objective.quantity()).isEqualTo(fight.monsters().size()).isEqualTo(3);
+        });
+    }
+
+    @Test
+    void theKeyOfSydreIsKeptAndLeadsToTheHall() {
+        assertThat(world.uses.get(20506)).containsExactly(new UseAction.Teleport(ChallengeTower.HALL.mapId(),
+                ChallengeTower.HALL.cellId(), true));
+        assertThat(tower.texts("items")).contains("I.u[20506] = {n: \"Clé de Sydre\"").contains("u: true");
+        assertThat(world.uses.get(20531)).isEmpty();
+    }
+
+    @Test
+    void theClientHasATextForEverythingAndNoneIsTakenFromTheGame() throws IOException {
+        assertNamed("npc", "N.d", world.npcs.keySet());
+        assertNamed("dialog", "D.q", world.questions.keySet());
+        assertNamed("dialog", "D.a", world.answers.keySet());
+        assertNamed("quests", "Q.q", world.quests.keySet());
+        assertNamed("quests", "Q.s", Set.copyOf(world.quests.values().stream().map(quest -> quest.firstStep().id())
+                .toList()));
+        assertNamed("quests", "Q.o", Set.copyOf(world.quests.values().stream()
+                .flatMap(quest -> quest.firstStep().objectives().stream()).map(objective -> objective.id()).toList()));
+        assertNamed("items", "I.u", world.items.keySet());
+        assertThat(tower.texts("spells")).isEmpty();
+    }
+
+    private void assertNamed(String file, String table, Set<Integer> expected) throws IOException {
+        String classic = Files.readString(Path.of("..", "lang", "text", file + "_fr.txt"));
+        Matcher entry = Pattern.compile("(?m)^" + Pattern.quote(table) + "\\[(\\d+)] = .*;$").matcher(tower.texts(file));
+        List<Integer> named = new ArrayList<>();
+        while (entry.find()) {
+            named.add(Integer.valueOf(entry.group(1)));
+        }
+        assertThat(named).as(table).containsExactlyInAnyOrderElementsOf(expected)
+                .allSatisfy(id -> assertThat(classic).doesNotContain("\n" + table + "[" + id + "] ="));
+    }
+
+    private static List<QuestReward.Item> rewardsOf(Quest quest) {
+        return quest.firstStep().reward().items();
+    }
+
+    private <A extends AnswerAction> Stream<A> actions(Class<A> type) {
+        return world.answers.values().stream().flatMap(answer -> answer.actions().stream())
+                .filter(type::isInstance).map(type::cast);
+    }
+
+    /** Le monde vu d'un plugin : retient ce qu'il y ajoute. */
+    private static final class RecordedWorld implements PluginWorld {
+
+        private final Map<Integer, ItemTemplate> items = new HashMap<>();
+        private final Map<Integer, List<UseAction>> uses = new HashMap<>();
+        private final Map<Integer, NpcTemplate> npcs = new HashMap<>();
+        private final List<NpcSpawn> spawns = new ArrayList<>();
+        private final Map<Integer, NpcQuestion> questions = new HashMap<>();
+        private final Map<Integer, NpcAnswer> answers = new HashMap<>();
+        private final Map<Integer, Quest> quests = new HashMap<>();
+        private final List<Teleporter> exits = new ArrayList<>();
+
+        @Override
+        public void addItem(ItemTemplate item, List<UseAction> useActions) {
+            assertThat(items.put(item.id(), item)).isNull();
+            uses.put(item.id(), useActions);
+        }
+
+        @Override
+        public void addNpc(NpcTemplate npc) {
+            assertThat(npcs.put(npc.id(), npc)).isNull();
+        }
+
+        @Override
+        public void placeNpc(NpcSpawn spawn) {
+            spawns.add(spawn);
+        }
+
+        @Override
+        public void addQuestion(NpcQuestion question) {
+            assertThat(questions.put(question.id(), question)).isNull();
+        }
+
+        @Override
+        public void addAnswer(NpcAnswer answer) {
+            assertThat(answers.put(answer.id(), answer)).isNull();
+        }
+
+        @Override
+        public void addQuest(Quest quest) {
+            assertThat(quests.put(quest.id(), quest)).isNull();
+        }
+
+        @Override
+        public void addExit(Teleporter exit) {
+            exits.add(exit);
+        }
+    }
+}

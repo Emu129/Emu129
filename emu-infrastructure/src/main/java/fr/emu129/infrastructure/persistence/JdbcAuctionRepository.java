@@ -17,6 +17,7 @@ import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.AuctionRepository;
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.account.AccountId;
 import fr.emu129.domain.auction.AuctionListing;
 import fr.emu129.domain.auction.AuctionNotice;
@@ -33,9 +34,9 @@ public final class JdbcAuctionRepository implements AuctionRepository {
     private static final Logger LOGGER = LoggerFactory.getLogger(JdbcAuctionRepository.class);
 
     private final JdbcClient jdbc;
-    private final JdbcItemTemplateRepository templates;
+    private final ItemTemplateRepository templates;
 
-    public JdbcAuctionRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    public JdbcAuctionRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.templates = Objects.requireNonNull(templates, "templates");
     }

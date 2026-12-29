@@ -126,6 +126,7 @@ class ConsumablesTest {
     private static final int SURPRISE = 8335;
     private static final int BWAK_EGG = 1515;
     private static final int MOUNT_WHISTLE = 7799;
+    private static final int TRAVEL_KEY = 7800;
     private static final int CHAMELEON_POTION = 2;
     private static final int POINTS_SCROLL = 10001;
     private static final int SPELL_POINTS_SCROLL = 10002;
@@ -173,6 +174,7 @@ class ConsumablesTest {
                     consumable(HEALING_POTION, "Potion de soin de masse", 14),
                     consumable(PHOENIX_BLOOD, "Sang de Phénix", 14), consumable(SURPRISE, "Cadeau de Nowel", 89),
                     consumable(BWAK_EGG, "Oeuf de Bwak de feu", 72), consumable(MOUNT_WHISTLE, "Le Saut Sifflard", 94),
+                    consumable(TRAVEL_KEY, "Clé de voyage", 84),
                     consumable(CHAMELEON_POTION, "Potion Kraméléhone", 12),
                     new ItemTemplate(HAT, "Coiffe du Bouftou", 16, ItemSuperType.HAT, 1, 5, 1000, List.of()))
             .useActions(BONTA_POTION, new UseAction.Teleport(BONTA, 211))
@@ -195,6 +197,7 @@ class ConsumablesTest {
             .useActions(SURPRISE, new UseAction.GiveOneOf(Map.of(PET, 1)))
             .useActions(BWAK_EGG, new UseAction.HatchMonster(265, 20))
             .useActions(MOUNT_WHISTLE, new UseAction.CallMount())
+            .useActions(TRAVEL_KEY, new UseAction.Teleport(BONTA, 211, true))
             .useActions(CHAMELEON_POTION, new UseAction.MakeMountChameleon())
             .useActions(BOOK, new UseAction.ReadDocument(BOOK_DOCUMENT))
             .save(consumable(POINTS_SCROLL, "Parchemin de caractéristiques", 76, new ItemEffect(612, 5, 5)),
@@ -762,6 +765,14 @@ class ConsumablesTest {
         assertThat(hatched).containsExactly(new SoulStone.Soul(265, 20));
         assertThat(riders).containsExactly(player.id());
         assertThat(quantityOf(MOUNT_WHISTLE)).as("the whistle is kept").isEqualTo(1);
+    }
+
+    @Test
+    void aTravelKeyIsKeptAndTakesItsOwnerThere() {
+        assertThat(use(give(TRAVEL_KEY, 1))).isEqualTo(new InventoryResult.Read());
+
+        assertThat(presence.find(player.id()).orElseThrow().mapId()).isEqualTo(BONTA);
+        assertThat(quantityOf(TRAVEL_KEY)).isEqualTo(1);
     }
 
     @Test

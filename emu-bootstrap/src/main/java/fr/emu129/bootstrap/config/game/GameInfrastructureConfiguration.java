@@ -5,13 +5,19 @@ import java.time.Clock;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import fr.emu129.application.port.out.BreedRepository;
 import fr.emu129.application.port.out.CombatDataRepository;
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MonsterRepository;
+import fr.emu129.application.port.out.NpcRepository;
+import fr.emu129.application.port.out.QuestRepository;
+import fr.emu129.application.port.out.TeleporterRepository;
 import fr.emu129.application.service.game.ExtensionMonsters;
 import fr.emu129.application.service.game.ExtensionSpells;
+import fr.emu129.application.service.game.ExtensionWorld;
 import fr.emu129.application.service.rules.ServerRules;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.WorldDatabase;
@@ -192,13 +198,13 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcTeleporterRepository teleporterRepository(WorldDatabase world) {
-        return new JdbcTeleporterRepository(world.jdbc());
+    TeleporterRepository teleporterRepository(WorldDatabase world, ExtensionWorld extensions) {
+        return extensions.over(new JdbcTeleporterRepository(world.jdbc()));
     }
 
     @Bean
-    JdbcNpcRepository npcRepository(WorldDatabase world) {
-        return new JdbcNpcRepository(world.jdbc());
+    NpcRepository npcRepository(WorldDatabase world, ExtensionWorld extensions) {
+        return extensions.over(new JdbcNpcRepository(world.jdbc()));
     }
 
     @Bean
@@ -262,6 +268,18 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
+    ExtensionWorld extensionWorld() {
+        return new ExtensionWorld();
+    }
+
+    // Tout le jeu voit les objets des modules ; la base monde, que l'authentification lit aussi, n'en sait rien.
+    @Bean
+    @Primary
+    ItemTemplateRepository gameItemTemplates(JdbcItemTemplateRepository world, ExtensionWorld extensions) {
+        return extensions.over(world);
+    }
+
+    @Bean
     ExtensionMonsters extensionMonsters() {
         return new ExtensionMonsters();
     }
@@ -314,7 +332,7 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcHouseChestRepository houseChestRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    JdbcHouseChestRepository houseChestRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         return new JdbcHouseChestRepository(jdbc, templates);
     }
 
@@ -324,7 +342,7 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcTaxCollectorRepository taxCollectorRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    JdbcTaxCollectorRepository taxCollectorRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         return new JdbcTaxCollectorRepository(jdbc, templates);
     }
 
@@ -389,8 +407,8 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcQuestRepository questRepository(WorldDatabase world) {
-        return new JdbcQuestRepository(world.jdbc());
+    QuestRepository questRepository(WorldDatabase world, ExtensionWorld extensions) {
+        return extensions.over(new JdbcQuestRepository(world.jdbc()));
     }
 
     @Bean
@@ -409,12 +427,12 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcInventoryRepository inventoryRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    JdbcInventoryRepository inventoryRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         return new JdbcInventoryRepository(jdbc, templates);
     }
 
     @Bean
-    JdbcBankRepository bankRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    JdbcBankRepository bankRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         return new JdbcBankRepository(jdbc, templates);
     }
 
@@ -424,17 +442,17 @@ class GameInfrastructureConfiguration {
     }
 
     @Bean
-    JdbcAuctionRepository auctionRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    JdbcAuctionRepository auctionRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         return new JdbcAuctionRepository(jdbc, templates);
     }
 
     @Bean
-    JdbcMountBagRepository mountBagRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates) {
+    JdbcMountBagRepository mountBagRepository(JdbcClient jdbc, ItemTemplateRepository templates) {
         return new JdbcMountBagRepository(jdbc, templates);
     }
 
     @Bean
-    JdbcMerchantRepository merchantRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates, Clock clock) {
+    JdbcMerchantRepository merchantRepository(JdbcClient jdbc, ItemTemplateRepository templates, Clock clock) {
         return new JdbcMerchantRepository(jdbc, templates, clock);
     }
 

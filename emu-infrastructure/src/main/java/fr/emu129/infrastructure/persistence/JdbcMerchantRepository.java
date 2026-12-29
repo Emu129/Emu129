@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.application.port.out.MerchantRepository;
 import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.item.Item;
@@ -35,10 +36,10 @@ public final class JdbcMerchantRepository implements MerchantRepository {
     private static final Logger LOGGER = LoggerFactory.getLogger(JdbcMerchantRepository.class);
 
     private final JdbcClient jdbc;
-    private final JdbcItemTemplateRepository templates;
+    private final ItemTemplateRepository templates;
     private final Clock clock;
 
-    public JdbcMerchantRepository(JdbcClient jdbc, JdbcItemTemplateRepository templates, Clock clock) {
+    public JdbcMerchantRepository(JdbcClient jdbc, ItemTemplateRepository templates, Clock clock) {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
         this.templates = Objects.requireNonNull(templates, "templates");
         this.clock = Objects.requireNonNull(clock, "clock");

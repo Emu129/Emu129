@@ -1,0 +1,312 @@
+package fr.emu129.application.service.game;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Stream;
+
+import fr.emu129.application.port.out.ItemTemplateRepository;
+import fr.emu129.application.port.out.NpcRepository;
+import fr.emu129.application.port.out.QuestRepository;
+import fr.emu129.application.port.out.TeleporterRepository;
+import fr.emu129.domain.item.ItemSet;
+import fr.emu129.domain.item.ItemTemplate;
+import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.npc.AnswerAction;
+import fr.emu129.domain.npc.DialogPassage;
+import fr.emu129.domain.npc.NpcAnswer;
+import fr.emu129.domain.npc.NpcBarter;
+import fr.emu129.domain.npc.NpcQuestion;
+import fr.emu129.domain.npc.NpcSpawn;
+import fr.emu129.domain.npc.NpcTemplate;
+import fr.emu129.domain.quest.CityQuest;
+import fr.emu129.domain.quest.OrderQuest;
+import fr.emu129.domain.quest.Quest;
+import fr.emu129.domain.quest.QuestGreeting;
+import fr.emu129.domain.scene.Teleporter;
+import fr.emu129.domain.world.MapPosition;
+
+/**
+ * Ce que les modules de gameplay ajoutent au monde : objets, PNJ, dialogues, quêtes et sorties de carte. Rien n'en est
+ * écrit dans la base monde : tout disparaît avec le module.
+ */
+public final class ExtensionWorld {
+
+    private final Map<Integer, ItemTemplate> items = new ConcurrentHashMap<>();
+    private final Map<Integer, List<UseAction>> useActions = new ConcurrentHashMap<>();
+    private final Map<Integer, NpcTemplate> npcs = new ConcurrentHashMap<>();
+    private final List<NpcSpawn> spawns = new CopyOnWriteArrayList<>();
+    private final Map<Integer, NpcQuestion> questions = new ConcurrentHashMap<>();
+    private final Map<Integer, NpcAnswer> answers = new ConcurrentHashMap<>();
+    private final Map<Integer, Quest> quests = new ConcurrentHashMap<>();
+    private final Map<MapPosition, Teleporter> exits = new ConcurrentHashMap<>();
+
+    public void addItem(ItemTemplate item, List<UseAction> itsUseActions) {
+        add(items, item.id(), item, "Item");
+        useActions.put(item.id(), List.copyOf(itsUseActions));
+    }
+
+    public void addNpc(NpcTemplate npc) {
+        add(npcs, npc.id(), npc, "NPC");
+    }
+
+    public void placeNpc(NpcSpawn spawn) {
+        spawns.add(Objects.requireNonNull(spawn, "spawn"));
+    }
+
+    public void addQuestion(NpcQuestion question) {
+        add(questions, question.id(), question, "Question");
+    }
+
+    public void addAnswer(NpcAnswer answer) {
+        add(answers, answer.id(), answer, "Answer");
+    }
+
+    public void addQuest(Quest quest) {
+        add(quests, quest.id(), quest, "Quest");
+    }
+
+    public void addExit(Teleporter exit) {
+        add(exits, exit.location(), exit, "Exit");
+    }
+
+    private static <K, V> void add(Map<K, V> known, K key, V value, String kind) {
+        if (known.putIfAbsent(key, value) != null) {
+            throw new IllegalArgumentException(kind + " " + key + " is already added");
+        }
+    }
+
+    /** Les objets de cette base, avec ceux des modules. */
+    public ItemTemplateRepository over(ItemTemplateRepository world) {
+        return new ExtendedItems(Objects.requireNonNull(world, "world"));
+    }
+
+    /** Les PNJ de cette base, avec ceux des modules. */
+    public NpcRepository over(NpcRepository world) {
+        return new ExtendedNpcs(Objects.requireNonNull(world, "world"));
+    }
+
+    /** Les quêtes de cette base, avec celles des modules. */
+    public QuestRepository over(QuestRepository world) {
+        return new ExtendedQuests(Objects.requireNonNull(world, "world"));
+    }
+
+    /** Les sorties de carte de cette base, avec celles des modules. */
+    public TeleporterRepository over(TeleporterRepository world) {
+        return new ExtendedExits(Objects.requireNonNull(world, "world"));
+    }
+
+    private final class ExtendedItems implements ItemTemplateRepository {
+
+        private final ItemTemplateRepository world;
+
+        private ExtendedItems(ItemTemplateRepository world) {
+            this.world = world;
+        }
+
+        @Override
+        public Optional<ItemTemplate> findById(int id) {
+            return Optional.ofNullable(items.get(id)).or(() -> world.findById(id));
+        }
+
+        @Override
+        public Map<Integer, ItemTemplate> findByIds(Collection<Integer> ids) {
+            Map<Integer, ItemTemplate> found = new HashMap<>(
+                    world.findByIds(ids.stream().filter(id -> !items.containsKey(id)).toList()));
+            ids.stream().filter(items::containsKey).forEach(id -> found.put(id, items.get(id)));
+            return found;
+        }
+
+        @Override
+        public List<ItemTemplate> findSoldBy(int npcTemplateId) {
+            return world.findSoldBy(npcTemplateId);
+        }
+
+        @Override
+        public List<NpcBarter> findBartersOf(int npcTemplateId) {
+            return world.findBartersOf(npcTemplateId);
+        }
+
+        @Override
+        public Optional<ItemSet> findSet(int setId) {
+            return world.findSet(setId);
+        }
+
+        @Override
+        public List<ItemSet> findSetsNamed(String text) {
+            return world.findSetsNamed(text);
+        }
+
+        @Override
+        public List<ItemSet> findSetsContaining(int templateId) {
+            return world.findSetsContaining(templateId);
+        }
+
+        @Override
+        public List<UseAction> findUseActions(int templateId) {
+            List<UseAction> added = useActions.get(templateId);
+            return added == null ? world.findUseActions(templateId) : added;
+        }
+
+        @Override
+        public boolean isCosmetic(int templateId) {
+            return world.isCosmetic(templateId);
+        }
+
+        @Override
+        public boolean isTargetable(int templateId) {
+            return world.isTargetable(templateId);
+        }
+    }
+
+    private final class ExtendedNpcs implements NpcRepository {
+
+        private final NpcRepository world;
+
+        private ExtendedNpcs(NpcRepository world) {
+            this.world = world;
+        }
+
+        @Override
+        public int countSpawns() {
+            return world.countSpawns() + spawns.size();
+        }
+
+        @Override
+        public List<NpcSpawn> findSpawnsOn(int mapId) {
+            return Stream.concat(world.findSpawnsOn(mapId).stream(),
+                    spawns.stream().filter(spawn -> spawn.position().mapId() == mapId)).toList();
+        }
+
+        @Override
+        public Map<Integer, NpcTemplate> findTemplates(Collection<Integer> ids) {
+            Map<Integer, NpcTemplate> found = new HashMap<>(world.findTemplates(ids));
+            ids.stream().filter(npcs::containsKey).forEach(id -> found.put(id, npcs.get(id)));
+            return found;
+        }
+
+        @Override
+        public Optional<NpcQuestion> findQuestion(int id) {
+            return Optional.ofNullable(questions.get(id)).or(() -> world.findQuestion(id));
+        }
+
+        @Override
+        public Optional<NpcAnswer> findAnswer(int id) {
+            return Optional.ofNullable(answers.get(id)).or(() -> world.findAnswer(id));
+        }
+
+        @Override
+        public OptionalInt findGreetingOn(int mapId, int templateId) {
+            return world.findGreetingOn(mapId, templateId);
+        }
+
+        @Override
+        public List<DialogPassage> findPassages(int mapId, int questionId) {
+            return world.findPassages(mapId, questionId);
+        }
+
+        @Override
+        public OptionalInt findCurrency(int templateId) {
+            return world.findCurrency(templateId);
+        }
+
+        @Override
+        public void placeNpc(NpcSpawn spawn) {
+            world.placeNpc(spawn);
+        }
+
+        @Override
+        public boolean removeNpc(MapPosition position) {
+            return world.removeNpc(position);
+        }
+    }
+
+    private final class ExtendedQuests implements QuestRepository {
+
+        private final QuestRepository world;
+
+        private ExtendedQuests(QuestRepository world) {
+            this.world = world;
+        }
+
+        @Override
+        public Optional<Quest> findQuest(int questId) {
+            return Optional.ofNullable(quests.get(questId)).or(() -> world.findQuest(questId));
+        }
+
+        @Override
+        public Optional<Quest> findQuestOfObjective(int objectiveId) {
+            return quests.values().stream().filter(quest -> quest.stepOf(objectiveId).isPresent()).findFirst()
+                    .or(() -> world.findQuestOfObjective(objectiveId));
+        }
+
+        @Override
+        public List<QuestGreeting> findGreetings(int npcTemplateId) {
+            return world.findGreetings(npcTemplateId);
+        }
+
+        @Override
+        public boolean completedByDialog(int objectiveId) {
+            return world.completedByDialog(objectiveId) || answers.values().stream()
+                    .anyMatch(answer -> answer.actions().contains(new AnswerAction.CompleteObjective(objectiveId)));
+        }
+
+        @Override
+        public Optional<Integer> findQuestIdOfStep(int stepId) {
+            return quests.values().stream().filter(quest -> quest.step(stepId).isPresent()).map(Quest::id).findFirst()
+                    .or(() -> world.findQuestIdOfStep(stepId));
+        }
+
+        @Override
+        public List<CityQuest> findCityQuests() {
+            return world.findCityQuests();
+        }
+
+        @Override
+        public List<OrderQuest> findOrderQuests() {
+            return world.findOrderQuests();
+        }
+    }
+
+    private final class ExtendedExits implements TeleporterRepository {
+
+        private final TeleporterRepository world;
+
+        private ExtendedExits(TeleporterRepository world) {
+            this.world = world;
+        }
+
+        @Override
+        public Optional<Teleporter> findAt(MapPosition location) {
+            return Optional.ofNullable(exits.get(location)).or(() -> world.findAt(location));
+        }
+
+        @Override
+        public List<Teleporter> findOnMap(int mapId) {
+            return Stream.concat(
+                    world.findOnMap(mapId).stream().filter(exit -> !exits.containsKey(exit.location())),
+                    exits.values().stream().filter(exit -> exit.location().mapId() == mapId)).toList();
+        }
+
+        @Override
+        public int count() {
+            return world.count() + exits.size();
+        }
+
+        @Override
+        public void save(Teleporter teleporter) {
+            world.save(teleporter);
+        }
+
+        @Override
+        public void remove(MapPosition location) {
+            world.remove(location);
+        }
+    }
+}

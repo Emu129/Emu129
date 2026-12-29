@@ -106,7 +106,12 @@ class LoginSessionTest {
     }
 
     private LoginSession newSession(RecordingSink target) {
-        return new LoginSession(target, new LoginSettings("1.29.1", 1000, "127.0.0.1", false), useCases,
+        return newSession(target, "");
+    }
+
+    private LoginSession newSession(RecordingSink target, String requiredClientVersion) {
+        ClientVersionPolicy versions = new ClientVersionPolicy("1.29.1", requiredClientVersion);
+        return new LoginSession(target, new LoginSettings(versions, 1000, "127.0.0.1", false), useCases,
                 gameServers, new SplittableRandom(1), connections);
     }
 
@@ -183,6 +188,25 @@ class LoginSessionTest {
         session.onMessage("1.29.0");
         assertThat(sink.last()).isEqualTo("AlEv1.29.1");
         assertThat(sink.isClosed()).isTrue();
+    }
+
+    @Test
+    void aClientFromBeforeTheRequiredVersionIsToldToUpdate() {
+        LoginSession strict = newSession(sink, "1.2.0");
+        strict.onMessage("1.29.1");
+        assertThat(sink.last()).isEqualTo("AlEv1.2.0");
+        assertThat(sink.isClosed()).isTrue();
+    }
+
+    @Test
+    void anUpToDateClientLogsIn() {
+        LoginSession strict = newSession(sink, "1.2.0");
+        strict.onConnected();
+        ConnectionKey loginKey = new ConnectionKey(sink.last().substring(2));
+        strict.onMessage("Alaxar 1.2.0");
+        strict.onMessage("admin");
+        strict.onMessage(PasswordCipher.encrypt("secret", loginKey));
+        assertThat(sink.sent()).contains("AlK0");
     }
 
     @Test

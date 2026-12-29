@@ -2,13 +2,18 @@ package fr.emu129.infrastructure.persistence;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.Objects;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import fr.emu129.application.port.out.EventRepository;
+import fr.emu129.domain.calendar.EggHunt;
 import fr.emu129.domain.calendar.GiftMission;
 import fr.emu129.domain.calendar.LuckyMask;
 import fr.emu129.domain.calendar.MonsterReplacement;
@@ -88,5 +93,32 @@ public final class JdbcEventRepository implements EventRepository {
                     maps.computeIfAbsent(row.getInt("monster_id"), monster -> new ArrayList<>()).add(row.getInt("id"));
                 }, event.name());
         return maps;
+    }
+
+    @Override
+    public Optional<EggHunt> findEggHunt(WorldEvent event) {
+        Map<Integer, List<Integer>> nests = new LinkedHashMap<>();
+        Map<Integer, Integer> eggs = new HashMap<>();
+        Set<Integer> species = new HashSet<>();
+        jdbc.query("""
+                SELECT c.sub_area_id, c.egg_id, c.eggs, m.id FROM event_clutches c
+                JOIN maps m ON m.sub_area_id = c.sub_area_id
+                JOIN map_monster_spawns s ON s.map_id = m.id AND s.group_count > 0
+                WHERE c.event = ? ORDER BY c.sub_area_id, m.id""", row -> {
+                    nests.computeIfAbsent(row.getInt("sub_area_id"), subArea -> new ArrayList<>()).add(row.getInt("id"));
+                    eggs.put(row.getInt("sub_area_id"), row.getInt("eggs"));
+                    species.add(row.getInt("egg_id"));
+                }, event.name());
+        if (nests.isEmpty()) {
+            return Optional.empty();
+        }
+        List<Integer> sleepers = jdbc.queryForList("SELECT monster_id FROM event_sleepers WHERE event = ? "
+                + "ORDER BY position", Integer.class, event.name());
+        List<Integer> lairs = jdbc.queryForList("""
+                SELECT DISTINCT m.id FROM event_sleepers e JOIN maps m ON m.sub_area_id = e.sub_area_id
+                JOIN map_monster_spawns s ON s.map_id = m.id AND s.group_count > 0
+                WHERE e.event = ? ORDER BY m.id""", Integer.class, event.name());
+        return Optional.of(new EggHunt(species.iterator().next(), nests.entrySet().stream()
+                .map(nest -> new EggHunt.Clutch(nest.getValue(), eggs.get(nest.getKey()))).toList(), sleepers, lairs));
     }
 }

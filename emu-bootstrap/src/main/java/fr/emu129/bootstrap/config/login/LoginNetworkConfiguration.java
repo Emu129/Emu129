@@ -16,6 +16,7 @@ import fr.emu129.application.port.out.GameServers;
 import fr.emu129.bootstrap.config.AnnouncedServers;
 import fr.emu129.bootstrap.config.EmuProperties;
 import fr.emu129.bootstrap.config.LoginServer;
+import fr.emu129.network.login.ClientVersionPolicy;
 import fr.emu129.network.login.LoginConnections;
 import fr.emu129.network.login.LoginSession;
 import fr.emu129.network.login.LoginSettings;
@@ -65,7 +66,8 @@ class LoginNetworkConfiguration {
                             AuthenticateAccountUseCase authenticateAccount,
                             LoginTokenUseCase loginTokens, CharacterCountStore characterCounts) {
         EmuProperties.Login login = properties.login();
-        LoginSettings settings = new LoginSettings(login.clientVersion(), login.subscriptionMillis(),
+        LoginSettings settings = new LoginSettings(
+                new ClientVersionPolicy(login.clientVersion(), login.requiredClientVersion()), login.subscriptionMillis(),
                 properties.network().publicAddress(), login.encryptedAddress());
         LoginUseCases useCases = new LoginUseCases(authenticateAccount, loginTokens, characterCounts);
         SecureRandom random = new SecureRandom();

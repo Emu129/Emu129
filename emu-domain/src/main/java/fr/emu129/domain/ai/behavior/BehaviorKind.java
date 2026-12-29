@@ -14,6 +14,8 @@ public enum BehaviorKind {
     HIT_AND_RUN,
     /** Fuyard : frappe s'il le peut de là où il est, puis s'éloigne le plus possible. */
     COWARD,
+    /** Bombe : se charge sur place tour après tour, puis explose. */
+    TIME_BOMB,
     /** Passeur : passe son tour sans rien faire. */
     PASSIVE
 }

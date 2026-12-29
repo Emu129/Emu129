@@ -78,6 +78,14 @@ public sealed interface ChatNotification extends GameNotification {
         }
     }
 
+    /** Message d'un maître du jeu à ce seul joueur, au nom de la modération. */
+    record ModeratorMessage(String moderatorName, ChatText text) implements ChatNotification {
+        public ModeratorMessage {
+            Objects.requireNonNull(moderatorName, "moderatorName");
+            Objects.requireNonNull(text, "text");
+        }
+    }
+
     /** Un ami vient d'entrer en jeu. */
     record FriendArrived(String accountNickname, String characterName) implements ChatNotification {
         public FriendArrived {

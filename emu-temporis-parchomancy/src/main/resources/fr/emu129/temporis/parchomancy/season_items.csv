@@ -4,16 +4,16 @@
 # effects : bonus retrouvés dans les guides. invented dit ce qui reste inventé.
 # Les clés des étages (20531 à 20572) viennent de tower_floors.csv.
 id;name;kind;game_item;effects;origin;invented
-20500;Page de parchomancie - Commune;page;;;monster;
-20501;Page de parchomancie - Rare;page;;;monster;
-20502;Page de parchomancie - Épique;page;;;monster;
-20503;Page de parchomancie - Légendaire;page;;;monster;
+20500;Page cryptée de Parchomancie : Commun;page;;;monster;
+20501;Page cryptée de Parchomancie : Rare;page;;;monster;
+20502;Page cryptée de Parchomancie : Épique;page;;;monster;
+20503;Page cryptée de Parchomancie : Légendaire;page;;;monster;
 20504;Parchoton;currency;;;recycled_page;
 20505;Tempoton;currency;;;tower_floor;
 20506;Clé de Sydre;teleport;;teleport:tower;lazarus;origin
 13068;Parchouette;pet;13068;action_points:1;ellie_nyage;
 20513;Sablé Yé;food;;life:50,bound;monster;
-20514;Corne de ralliement;rally;;rally:50:300,bound;monster;origin
+20514;Corne de ralliement;rally;;rally:50:300,bound;none;origin
 20515;Pâtée Fraise;pet_food;;strength:1;ellie_nyage;name,effects
 20516;Pâtée Citron;pet_food;;intelligence:1;ellie_nyage;name,effects
 20517;Pâtée Myrtille;pet_food;;chance:1;ellie_nyage;name,effects

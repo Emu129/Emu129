@@ -82,6 +82,9 @@ final class InventoryHandler implements RequestHandler {
     void refuseIfNeeded(InventoryResult result) {
         if (result instanceof InventoryResult.Refused refused) {
             LOGGER.debug("Item action of {} refused: {}", player.name().value(), refused.reason());
+            if (refused.reason() == InventoryResult.Reason.EXPLAINED) {
+                return;
+            }
             Optional<String> errorMessage = switch (refused.reason()) {
                 case CONDITIONS_NOT_MET -> Optional.of(CONDITIONS_NOT_MET_MESSAGE_ID);
                 case LIVING_ITEM_NEEDS_HOST -> Optional.of(LIVING_ITEM_NEEDS_HOST_MESSAGE_ID);
@@ -105,8 +108,8 @@ final class InventoryHandler implements RequestHandler {
                 case LEVEL_TOO_LOW -> ItemResponse.ItemRefused.Reason.LEVEL_TOO_LOW;
                 case ALREADY_EQUIPPED -> ItemResponse.ItemRefused.Reason.ALREADY_EQUIPPED;
                 case INVENTORY_FULL -> ItemResponse.ItemRefused.Reason.INVENTORY_FULL;
-                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, NOT_USABLE, USELESS, FORBIDDEN_ON_MAP,
-                     LIVING_ITEM_NEEDS_HOST, LIVING_ITEM_HOST_NOT_EXCHANGEABLE, LIVING_ITEM_NOT_HUNGRY,
+                case NOT_IN_GAME, UNKNOWN_ITEM, WRONG_SLOT, CONDITIONS_NOT_MET, EXPLAINED, NOT_USABLE, USELESS,
+                     FORBIDDEN_ON_MAP, LIVING_ITEM_NEEDS_HOST, LIVING_ITEM_HOST_NOT_EXCHANGEABLE, LIVING_ITEM_NOT_HUNGRY,
                      PET_DISLIKES_FOOD, FAVORITE_ITEM, NOT_DROPPABLE, NO_ROOM_ON_GROUND ->
                         ItemResponse.ItemRefused.Reason.OTHER;
             }));

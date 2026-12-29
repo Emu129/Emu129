@@ -4,6 +4,7 @@ import java.util.List;
 
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.npc.NpcAnswer;
 import fr.emu129.domain.npc.NpcBarter;
 import fr.emu129.domain.npc.NpcQuestion;
@@ -21,6 +22,9 @@ public interface PluginWorld {
 
     /** @param useActions ce que fait l'objet quand on l'utilise ; vide s'il ne s'utilise pas */
     void addItem(ItemTemplate item, List<UseAction> useActions);
+
+    /** Dit où s'utilise un objet, du plugin ou du jeu, et ce qu'on répond au joueur qui n'en fait rien. */
+    void addUseRule(int itemId, UseRule rule);
 
     void addNpc(NpcTemplate npc);
 

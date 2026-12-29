@@ -379,7 +379,8 @@ final class InGameMapper {
             case BreedingItem.DURABILITY_EFFECT, Item.COSMETIC_RESISTANCE_EFFECT ->
                     ItemView.Effect.raw(effect.effectId(), 0, effect.min(), effect.max());
             case BreedingItem.EFFICIENCY_EFFECT -> ItemView.Effect.raw(effect.effectId(), 0, 0, effect.min());
-            default -> SpellModifierEffect.is(effect.effectId())
+            default -> !effect.text().isEmpty() ? ItemView.Effect.named(effect.effectId(), effect.text())
+                    : SpellModifierEffect.is(effect.effectId())
                     // bonus de sort d'un objet de classe : le sort en premier paramètre, la valeur en troisième
                     ? ItemView.Effect.raw(effect.effectId(), SpellModifierEffect.spellId(effect), 0,
                     SpellModifierEffect.value(effect))

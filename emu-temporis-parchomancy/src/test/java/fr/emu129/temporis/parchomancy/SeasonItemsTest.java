@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +15,7 @@ import fr.emu129.domain.item.ItemEffect;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.ItemUse;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.monster.DropCondition;
 import fr.emu129.domain.monster.MonsterGradeStats;
 import fr.emu129.domain.monster.MonsterLoot;
@@ -58,16 +60,21 @@ class SeasonItemsTest {
     @Test
     void whoeverHasNoCookieAlwaysReceivesOne() {
         assertThat(dropsWith(Map.of())).containsExactly(
-                new MonsterLoot.Drop(COOKIE, 100, 0, 0, new DropCondition.FirstCopy(), Set.of()),
-                new MonsterLoot.Drop(HORN, 1, 0, 0));
-        assertThat(dropsWith(Map.of("cookie-drop", "50", "horn-drop", "0"))).extracting(MonsterLoot.Drop::percent)
-                .containsExactly(50.0, 0.0);
+                new MonsterLoot.Drop(COOKIE, 100, 0, 0, new DropCondition.FirstCopy(), Set.of()));
+        assertThat(dropsWith(Map.of("cookie-drop", "50"))).extracting(MonsterLoot.Drop::percent).containsExactly(50.0);
+    }
+
+    @Test
+    void aPageGivesAScrollOfItsRarity() {
+        assertThat(uses.get(20503).actions()).containsExactly(new UseAction.GiveOneOf(SpellScrolls.read()
+                .hiddenInPages("legendary").stream().collect(Collectors.toMap(scroll -> scroll, scroll -> 1))));
     }
 
     @Test
     void theClientOffersToUseThem() {
         assertThat(items.texts().lines()).filteredOn(line -> line.contains("u: true"))
-                .extracting(line -> line.substring(4, 9)).containsExactly("20506", "20513", "20514");
+                .extracting(line -> line.substring(4, 9)).containsExactly("20500", "20501", "20502", "20503",
+                "20506", "20513", "20514");
     }
 
     private List<MonsterLoot.Drop> dropsWith(Map<String, String> settings) {
@@ -97,6 +104,11 @@ class SeasonItemsTest {
         public void addItem(ItemTemplate item, List<UseAction> useActions) {
             templates.put(item.id(), item);
             uses.put(item.id(), ItemUse.of(item, item.effects(), useActions));
+        }
+
+        @Override
+        public void addUseRule(int itemId, UseRule rule) {
+            throw new UnsupportedOperationException();
         }
 
         @Override

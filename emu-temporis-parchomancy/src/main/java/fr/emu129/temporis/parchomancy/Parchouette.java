@@ -58,6 +58,16 @@ final class Parchouette {
         return List.of(new AnswerAction.StartQuest(QUEST), new AnswerAction.CompleteObjective(STEP));
     }
 
+    /** Le jeu la range parmi les objets d'apparat (« ce ») ; ici, c'est un familier comme un autre. */
+    static String itemText() {
+        String description = "Cette créature est extrêmement mignonne, il suffit de croiser son regard pour tomber sous son "
+                + "charme. De plus, le parchemin qu'elle emmène partout avec elle comporte des informations "
+                + "absolument essentielles pour tout aventurier qui se respecte. En somme, une créature très "
+                + "chouette.";
+        return "I.u[%d] = {n: \"Parchouette\", t: %d, d: \"%s\", ep: 1, g: 80, l: 1, wd: true, fm: true, w: 1, p: 1, u: true};%n"
+                .formatted(ITEM, PET_TYPE, description);
+    }
+
     static String questTexts() {
         return """
                 Q.q[%d] = "Une chouette rencontre";

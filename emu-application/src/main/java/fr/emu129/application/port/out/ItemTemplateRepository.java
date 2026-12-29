@@ -9,6 +9,7 @@ import java.util.Optional;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.npc.NpcBarter;
 
 /** Modèles d'objets de la base monde. */
@@ -43,6 +44,11 @@ public interface ItemTemplateRepository {
      * d'un parchemin, contenu d'un cadeau, fée d'artifice. Vide pour la plupart des objets.
      */
     List<UseAction> findUseActions(int templateId);
+
+    /** Où il s'utilise et ce qu'on répond sinon ; vide si le jeu n'a rien de plus à dire que ses conditions. */
+    default Optional<UseRule> findUseRule(int templateId) {
+        return Optional.empty();
+    }
 
     /** Objet d'apparat : il s'utilise pour donner son apparence à l'objet porté au même emplacement. */
     boolean isCosmetic(int templateId);

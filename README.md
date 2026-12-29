@@ -1042,7 +1042,6 @@ emu:
             parchomancy:
               page-drop-common: 4     # pages perdues, en % par monstre ; de même -rare, -epic et -legendary
               cookie-drop: 100        # Sablé Yé, en % par monstre, à qui n'en a pas sur lui
-              horn-drop: 1            # Corne de ralliement, en % par monstre
               recycle-common: 1       # Parchotons rendus par parchemin ; de même -rare, -epic et -legendary
               tower-dofus-drop: 100   # Dofus des boss de la tour, en %, à chaque vainqueur qui n'en a pas sur lui
               price-emerald: 300      # prix chez le Marchand de Dofus ; les autres réglages sont dans parchotons.csv

@@ -13,6 +13,7 @@ import fr.emu129.application.port.out.ItemTemplateRepository;
 import fr.emu129.domain.item.ItemSet;
 import fr.emu129.domain.item.ItemTemplate;
 import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.npc.NpcBarter;
 
 public final class InMemoryItemTemplates implements ItemTemplateRepository {
@@ -22,6 +23,7 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     private final Map<Integer, List<NpcBarter>> barters = new HashMap<>();
     private final Map<Integer, ItemSet> sets = new TreeMap<>();
     private final Map<Integer, List<UseAction>> useActions = new HashMap<>();
+    private final Map<Integer, UseRule> useRules = new HashMap<>();
     private final Set<Integer> cosmetics = new HashSet<>();
     private final Set<Integer> targetables = new HashSet<>();
 
@@ -48,6 +50,17 @@ public final class InMemoryItemTemplates implements ItemTemplateRepository {
     public InMemoryItemTemplates useActions(int templateId, UseAction... actions) {
         useActions.put(templateId, List.of(actions));
         return this;
+    }
+
+    /** Pour préparer un test : où s'utilise ce modèle, et ce qu'on répond sinon. */
+    public InMemoryItemTemplates useRule(int templateId, UseRule rule) {
+        useRules.put(templateId, rule);
+        return this;
+    }
+
+    @Override
+    public Optional<UseRule> findUseRule(int templateId) {
+        return Optional.ofNullable(useRules.get(templateId));
     }
 
     /** Pour préparer un test : ces modèles sont des objets d'apparat. */

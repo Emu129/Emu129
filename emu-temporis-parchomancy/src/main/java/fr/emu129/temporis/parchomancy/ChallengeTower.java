@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -39,6 +40,9 @@ final class ChallengeTower {
 
     /** Où arrive celui qui entre dans la tour. */
     static final MapPosition HALL = new MapPosition(10937, 325);
+
+    /** Le hall et les salles qui y mènent : les pages s'y lisent. */
+    static final Set<Integer> ROOMS = Set.of(HALL.mapId(), 10938, 10941);
 
     /** La quête de Lazarus : qui l'a terminée sait se servir des parchemins. */
     static final int INTRODUCTION = 20501;
@@ -76,6 +80,7 @@ final class ChallengeTower {
 
     void install(PluginWorld world, PluginSettings settings) {
         items.install(world);
+        pages.explain(world);
         Parchouette.install(world);
         trades.install(world, settings);
         npcs.forEach(row -> {
@@ -167,7 +172,7 @@ final class ChallengeTower {
     /** Les textes de la tour, au format de ceux du jeu ; vide si ce fichier n'en a pas. */
     String texts(String file) {
         return switch (file) {
-            case "items" -> items.texts();
+            case "items" -> items.texts() + Parchouette.itemText();
             case "lang" -> each(TowerFloor::windowTexts);
             case "npc" -> npcs.stream().filter(row -> !row.get("gfx").isEmpty())
                     .map(row -> "N.d[%s] = {n: \"%s\", a: [%s]};%n".formatted(row.get("id"), row.get("name"),

@@ -3,17 +3,22 @@ package fr.emu129.temporis.parchomancy;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.stream.Collectors;
 
+import fr.emu129.domain.item.UseAction;
+import fr.emu129.domain.item.UseRule;
 import fr.emu129.domain.monster.MonsterLoot;
 import fr.emu129.domain.npc.AnswerAction;
 import fr.emu129.domain.npc.DialogPassage;
 import fr.emu129.plugin.api.PluginMonsters;
 import fr.emu129.plugin.api.PluginSettings;
+import fr.emu129.plugin.api.PluginWorld;
 import fr.emu129.temporis.common.SeasonTable;
 
 /**
- * Les pages de parchomancie : tous les monstres en laissent, d'une des quatre raretés, et Mord en tire un parchemin de sort
- * de la même rareté. La table spell_pages.csv donne les taux de chute ; le serveur peut les changer.
+ * Les pages cryptées de Parchomancie : tous les monstres en laissent, d'une des quatre raretés. Lue dans la tour, ou
+ * confiée à Mord, une page donne la page d'un sort de la même rareté. La table spell_pages.csv donne les taux de chute ;
+ * le serveur peut les changer.
  */
 final class LostPages {
 
@@ -41,6 +46,19 @@ final class LostPages {
                         OptionalInt.empty(), OptionalInt.empty()),
                 new AnswerAction.GiveOneOf(scrolls.hiddenInPages(rarity).stream()
                         .map(scroll -> new AnswerAction.GiveItem(scroll, 1)).toList()));
+    }
+
+    /** Ce que donne cette page à qui la lit dans la tour : un des parchemins qu'elle peut cacher, à chances égales. */
+    UseAction read(int itemId) {
+        String rarity = pages.stream().filter(page -> itemOf(page) == itemId).map(page -> page.get("rarity")).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Not a page: " + itemId));
+        return new UseAction.GiveOneOf(scrolls.hiddenInPages(rarity).stream()
+                .collect(Collectors.toMap(scroll -> scroll, scroll -> 1)));
+    }
+
+    void explain(PluginWorld world) {
+        pages.forEach(page -> world.addUseRule(itemOf(page), new UseRule(ChallengeTower.ROOMS, "Impossible de lire cette "
+                + "page ici. Double-clique dessus dans la Tour des défis pour découvrir le sort qu'elle cache.", "")));
     }
 
     private static int itemOf(Map<String, String> page) {

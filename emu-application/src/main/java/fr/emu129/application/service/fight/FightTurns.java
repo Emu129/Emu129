@@ -231,7 +231,7 @@ final class FightTurns {
                 fights.notifyPlayers(running, new FightNotification.FighterMoved(fighter.id(), cost)));
         referee.watch(running, challenges ->
                 challenges.turnEnded(fight, running.grid(), fighter.id()));
-        List<SpellCasting.Event> lasting = SpellCasting.endTurn(fight, fighter.id());
+        List<SpellCasting.Event> lasting = SpellCasting.endTurn(fight, running.grid(), fighter.id(), random);
         if (!lasting.isEmpty()) {
             fights.notifyPlayers(running, new FightNotification.LastingEffectsTriggered(fighter.id(), lasting));
             referee.watch(running, challenges ->

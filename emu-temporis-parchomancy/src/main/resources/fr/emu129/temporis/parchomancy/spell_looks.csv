@@ -17,3 +17,25 @@ spell;like;sprite;sprite_infos;description
 20403;73;409;0,1,1;Pose un piège qui occasionne des dommages en croix et attire ses victimes vers son centre.
 20404;65;407;0,1,1;Augmente les dommages des pièges que pose la cible.
 20405;73;409;0,1,1;Occasionne des dommages dans le meilleur élément et attire vers le centre du piège.
+20340;;-1;0,0,0;Passif : à la fin de son tour, le Féca blesse tous les ennemis à deux cases ou moins.
+20341;6;110;10,1,1;Augmente la vitalité de la cible et ses résistances à tous les éléments.
+20342;5;101;10,1,1;Le lanceur encaisse les coups que reçoivent les alliés de la zone.
+20343;3;103;30,1,1;Occasionne des dommages dans le meilleur élément et rend une partie de la vie prise.
+20344;1;108;10,1,1;Occasionne des dommages dans le meilleur élément et repousse ceux qui entourent la cible.
+20345;1;108;10,1,1;Occasionne des dommages dans le meilleur élément aux ennemis autour du Féca.
+20330;;-1;0,0,0;Passif : chaque coup donné au contact augmente les dommages jusqu'à la fin du tour.
+20331;43;310;30,1,1;Occasionne des dommages dans le meilleur élément, au prix d'un peu de vie.
+20332;43;310;30,1,1;Le lanceur fonce sur la case visée et blesse celui qui se trouve juste derrière.
+20333;49;309;51,1,1;Occasionne des dommages tout autour du lanceur, qui ne peut plus bouger ce tour.
+20334;50;303;11,1,1;Retire un PM à la cible, sans esquive possible.
+20360;;-1;0,0,0;Passif : au début de son tour, l'Osamodas donne un bonus au hasard à ses alliés.
+20361;23;202;11,1,1;Occasionne des dommages en zone et réduit les résistances de l'ennemi au centre.
+20362;25;1005;11,1,1;Donne un PM à un allié et le soigne au début de ses prochains tours.
+20363;30;211;51,0,1;Attire vers la case visée tous ceux qui se trouvent en croix autour d'elle.
+20364;26;213;10,1,1;Retire tous les envoûtements de la cible.
+20365;27;205;51,1,1;Donne aux alliés un bonus de dommages, de coups critiques, de portée ou de soins.
+20370;;-1;0,0,0;Passif : les coups de poing du Pandawa font cinq fois plus de dommages.
+20371;699;1213;10,1,1;Augmente beaucoup les dommages du lanceur, qui perd un PM.
+20372;687;1208;11,1,1;Téléporte sur la case visée et occasionne des dommages en croix autour d'elle.
+20373;690;1201;11,2,1;Lancé sur soi, charge le sort. Lancé devant soi, occasionne des dommages sur toute une ligne.
+20374;687;1208;11,1,1;Occasionne des dommages au contact et immobilise l'ennemi pendant un tour.

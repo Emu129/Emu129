@@ -1,6 +1,5 @@
 package fr.emu129.domain.fight;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -48,6 +47,7 @@ final class TurnEffects {
                 }
             }
         }
+        castEveryTurn(fighterId, true);
         for (Buff buff : fight.buffs(fighterId)) {
             Optional<Fighter> carrier = fight.fighter(fighterId).filter(Fighter::alive);
             if (carrier.isEmpty()) {
@@ -80,6 +80,21 @@ final class TurnEffects {
             }
         }
         return events;
+    }
+
+    /** Les sorts que ce combattant lance de lui-même sur sa case, au début ou à la fin de chacun de ses tours. */
+    private void castEveryTurn(long fighterId, boolean atStart) {
+        for (Buff buff : fight.buffs(fighterId)) {
+            if (!(buff.effect() instanceof Buff.Effect.EveryTurnSpell cast) || cast.atStart() != atStart) {
+                continue;
+            }
+            List<SpellEffect> spell = fight.catalog().spellLevel(cast.spellId(), cast.grade())
+                    .map(SpellLevel::effects).orElse(List.of());
+            for (SpellEffect effect : SpellCasting.drawn(spell, random)) {
+                fight.fighter(fighterId).filter(Fighter::alive).ifPresent(caster ->
+                        effects.apply(caster, cast.spellId(), effect, caster.cellId()));
+            }
+        }
     }
 
     /** Mot Lotof : le porteur lance lui-même le sort de l'effet sur sa propre case. */
@@ -137,14 +152,14 @@ final class TurnEffects {
     }
 
     /**
-     * Fin du tour de ce combattant, avant que ses effets perdent un tour : chaque poison de PA lui fait perdre de
+     * Fin du tour de ce combattant, avant que ses effets perdent un tour : il lance ses sorts de fin de tour, puis
+     * chaque poison de PA lui fait perdre de
      * la vie pour les PA dépensés pendant le tour, moins son armure et sa réduction physique.
      *
      * @return ce qui s'est passé, dans l'ordre
      */
-    static List<Event> endTurn(Fight fight, long fighterId) {
-        List<Event> events = new ArrayList<>();
-        LifeChanges life = new LifeChanges(fight, events);
+    List<Event> endTurn(long fighterId) {
+        castEveryTurn(fighterId, false);
         int used = fight.actionPointsUsed();
         for (Buff buff : fight.buffs(fighterId)) {
             Optional<Fighter> carrier = fight.fighter(fighterId).filter(Fighter::alive);

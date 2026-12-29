@@ -73,7 +73,8 @@ public final class SpellCasting {
     /** Le coup d'arme du combattant : son arme, avec son habileté et ses maîtrises, ou le coup de poing. */
     static SpellLevel closeCombatLevel(Fight fight, Fighter caster, SpellLevel bareHands) {
         if (!(caster.combatant() instanceof Combatant.Player player) || player.weapon().isEmpty()) {
-            return bareHands;
+            return withFists(bareHands, LifeChanges.total(fight, caster.id(), Buff.Effect.StrongFists.class,
+                    Buff.Effect.StrongFists::percent));
         }
         Weapon weapon = player.weapon().get();
         int mastery = Math.max(mastery(fight, caster, weapon.typeId()),
@@ -81,6 +82,25 @@ public final class SpellCasting {
         int discount = LifeChanges.total(fight, caster.id(), Buff.Effect.CheaperWeapon.class,
                 Buff.Effect.CheaperWeapon::actionPoints);
         return weapon.asSpellLevel(Weapon.ability(player.character().breed(), weapon.typeId()) + mastery, discount);
+    }
+
+    /** @param percent part des dommages que font les poings, 0 pour les laisser tels quels */
+    private static SpellLevel withFists(SpellLevel bareHands, int percent) {
+        if (percent == 0) {
+            return bareHands;
+        }
+        return new SpellLevel(bareHands.spellId(), bareHands.grade(), bareHands.requiredLevel(),
+                bareHands.actionPoints(), bareHands.range(), bareHands.criticalHitRate(),
+                bareHands.criticalFailureRate(), bareHands.criticalFailureEndsTurn(), bareHands.limits(),
+                multiplied(bareHands.effects(), percent), multiplied(bareHands.criticalEffects(), percent),
+                bareHands.requiredStates(), bareHands.forbiddenStates());
+    }
+
+    private static List<SpellEffect> multiplied(List<SpellEffect> effects, int percent) {
+        return effects.stream().map(effect -> EffectKind.of(effect.effectId()).filter(EffectKind::hurts).isEmpty()
+                ? effect : new SpellEffect(effect.effectId(), effect.param1() * percent / PERCENT,
+                effect.param2() * percent / PERCENT, effect.param3(), effect.duration(), effect.chance(), "",
+                effect.area(), effect.targets())).toList();
     }
 
     private static int mastery(Fight fight, Fighter caster, int weaponTypeId) {
@@ -208,8 +228,8 @@ public final class SpellCasting {
      *
      * @return ce qui s'est passé, dans l'ordre
      */
-    public static List<Event> endTurn(Fight fight, long fighterId) {
-        return TurnEffects.endTurn(fight, fighterId);
+    public static List<Event> endTurn(Fight fight, FightGrid grid, long fighterId, RandomGenerator random) {
+        return new TurnEffects(EffectScene.of(fight, grid, random)).endTurn(fighterId);
     }
 
     public enum Kind {

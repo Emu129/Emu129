@@ -92,10 +92,11 @@ final class ClassSpells {
         int maxRange = number(row, "max_range");
         List<SpellEffect> normal = effects.effects(id, rank);
         List<SpellEffect> critical = effects.criticalEffects(id, rank);
+        String cell = row.getOrDefault("cell", "");
         boolean placed = normal.stream().anyMatch(effect -> PLACED_EFFECTS.contains(effect.effectId()));
         return new SpellLevel(id, rank, rankLevels.get(rank - 1), number(row, "ap"),
-                new SpellLevel.CastRange(number(row, "min_range"), maxRange, maxRange > 1, false,
-                        maxRange > 0 && !placed, placed),
+                new SpellLevel.CastRange(number(row, "min_range"), maxRange, maxRange > 1, cell.contains("line"),
+                        maxRange > 0 && !placed, placed || cell.contains("free")),
                 critical.isEmpty() ? 0 : CRITICAL_HIT_RATE, passive(row) ? 0 : CRITICAL_FAILURE_RATE, false,
                 new SpellLevel.CastLimits(number(row, "per_turn"), 0, number(row, "cooldown")),
                 normal, critical, Set.of(), passive(row) ? Set.of() : FORBIDDEN_STATES);

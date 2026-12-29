@@ -251,7 +251,8 @@ class LastingEffectsTest {
         cast(fight, 2, PLAYER_CELL);
 
         // 4 PA dépensés : 2 fois 2 PA, 5 PDV chaque fois.
-        assertThat(SpellCasting.endTurn(fight, PLAYER)).containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
+        assertThat(SpellCasting.endTurn(fight, GRID, PLAYER, new SplittableRandom(1)))
+                .containsExactly(new SpellCasting.Event.LifeChanged(PLAYER,
                 -10));
         assertThat(fighter(fight, PLAYER).life()).isEqualTo(40);
     }

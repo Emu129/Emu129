@@ -26,6 +26,7 @@ import fr.emu129.domain.monster.MonsterGroup;
 import fr.emu129.domain.monster.MonsterTemplate;
 import fr.emu129.domain.monster.Resistances;
 import fr.emu129.domain.spell.AreaOfEffect;
+import fr.emu129.domain.spell.EffectTargets;
 import fr.emu129.domain.spell.SpellEffect;
 import fr.emu129.domain.spell.SpellLevel;
 import fr.emu129.domain.world.GameMap;
@@ -53,6 +54,14 @@ class ExtensionEffectsTest {
     private static final int EVERY_ELEMENT = 3001;
     private static final int STEP_BACK = 3002;
     private static final int PREY = 3003;
+    private static final int END_OF_TURN_SPELL = 3008;
+    private static final int START_OF_TURN_SPELL = 3009;
+    private static final int LEECH = 3010;
+    private static final int EXERTION = 3011;
+    private static final int PULL_TO_CENTRE = 3012;
+    private static final int STRONG_FISTS = 3013;
+    private static final int CHARGE_SPELL = 3014;
+    private static final int RAGE = 3015;
     private static final int RANGE = 117;
     private static final int DISPEL = 132;
 
@@ -203,5 +212,127 @@ class ExtensionEffectsTest {
         assertThat(fight.buffs(PLAYER)).singleElement().satisfies(kept -> assertThat(kept.spellId()).isEqualTo(50));
         assertThat(events).as("the client forgets everything, then learns what stays")
                 .containsExactly(new SpellCasting.Event.BuffsRemoved(PLAYER), given.getFirst());
+    }
+
+    private static Fight withSpell(Fight fight, int spellId, SpellLevel level) {
+        fight.useCatalog(new CombatCatalog() {
+            @Override
+            public Optional<SpellLevel> spellLevel(int id, int grade) {
+                return id == spellId && grade == 1 ? Optional.of(level) : Optional.empty();
+            }
+
+            @Override
+            public Optional<Fighter> summon(int monsterId, int grade, long id, FightTeam team, int cellId) {
+                return Optional.empty();
+            }
+        });
+        return fight;
+    }
+
+    @Test
+    void aSpellCastEveryTurnActsOnlyAtItsOwnMoment() {
+        spell(1, effect(END_OF_TURN_SPELL, 60, -1));
+        spell(2, effect(START_OF_TURN_SPELL, 60, -1));
+        SpellLevel around = level(60, new SpellEffect(HIT, 5, 0, 0, 0, 0, "", new AreaOfEffect('C', 2),
+                new EffectTargets(EffectTargets.NOT_CASTER)));
+        Fight atEnd = withSpell(started(FighterStats.NONE, Resistances.NONE), 60, around);
+        cast(atEnd, 1, PLAYER_CELL);
+        assertThat(SpellCasting.startTurn(atEnd, GRID, PLAYER, new SplittableRandom(1))).isEmpty();
+        assertThat(SpellCasting.endTurn(atEnd, GRID, PLAYER, new SplittableRandom(1)))
+                .containsExactly(new SpellCasting.Event.LifeChanged(MONSTER, -5, Optional.of(Element.NEUTRAL)));
+
+        Fight atStart = withSpell(started(FighterStats.NONE, Resistances.NONE), 60, around);
+        cast(atStart, 2, PLAYER_CELL);
+        assertThat(SpellCasting.endTurn(atStart, GRID, PLAYER, new SplittableRandom(1))).isEmpty();
+        assertThat(SpellCasting.startTurn(atStart, GRID, PLAYER, new SplittableRandom(1))).hasSize(1);
+        assertThat(fighter(atStart, MONSTER).life()).isEqualTo(95);
+    }
+
+    @Test
+    void leechedDamageGivesBackItsShareInTheBestElement() {
+        spell(1, new SpellEffect(LEECH, 20, 0, 50, 0, 0, "", AreaOfEffect.SINGLE_CELL));
+        Fight fight = started(FighterStats.ofCharacteristics(0, 0, 100, 0), Resistances.NONE);
+        fight.damage(PLAYER, 30);
+
+        assertThat(DamageForecast.of(fight, GRID, fighter(fight, PLAYER), spells.get(1), MONSTER_CELL))
+                .containsEntry(MONSTER, 40);
+        cast(fight, 1, MONSTER_CELL);
+
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(60);
+        assertThat(fighter(fight, PLAYER).life()).isEqualTo(40);
+    }
+
+    @Test
+    void anExertionCostsAShareOfTheCasterSMaximumLife() {
+        spell(1, effect(EXERTION, 10, 0));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        cast(fight, 1, MONSTER_CELL);
+        assertThat(fighter(fight, PLAYER).life()).isEqualTo(45);
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(100);
+    }
+
+    @Test
+    void everyoneButTheCasterIsPulledToTheCentre() {
+        spell(1, new SpellEffect(PULL_TO_CENTRE, 1, 0, 0, 0, 0, "", new AreaOfEffect('C', 5)));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        cast(fight, 1, PLAYER_CELL + WIDTH);
+        assertThat(fighter(fight, MONSTER).cellId()).isEqualTo(PLAYER_CELL + WIDTH);
+        assertThat(fighter(fight, OTHER).cellId()).isEqualTo(OTHER_CELL - WIDTH);
+        assertThat(fighter(fight, PLAYER).cellId()).isEqualTo(PLAYER_CELL);
+    }
+
+    @Test
+    void strongFistsMultiplyOnlyTheDamageOfBareHands() {
+        spell(1, effect(STRONG_FISTS, 300, -1));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        SpellLevel fists = level(0, new SpellEffect(HIT, 4, 4, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL),
+                effect(RANGE, 2, 3));
+        SpellCasting.closeCombat(fight, GRID, PLAYER, fists, MONSTER_CELL, new SplittableRandom(1));
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(96);
+        cast(fight, 1, PLAYER_CELL);
+        SpellCasting.closeCombat(fight, GRID, PLAYER, fists, MONSTER_CELL, new SplittableRandom(1));
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(84);
+        assertThat(fight.bonus(MONSTER, Statistic.RANGE)).as("the other effects are left alone").isEqualTo(4);
+    }
+
+    @Test
+    void aChargedSpellHitsHarderAndTheOthersDoNot() {
+        spell(1, new SpellEffect(CHARGE_SPELL, 50, 0, 0, 2, 0, "", AreaOfEffect.SINGLE_CELL,
+                        new EffectTargets(EffectTargets.AIMED_AT_SELF)),
+                new SpellEffect(HIT, 10, 0, 0, 0, 0, "", AreaOfEffect.SINGLE_CELL,
+                        new EffectTargets(EffectTargets.AIMED_ELSEWHERE)));
+        spell(2, effect(HIT, 10, 0));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        cast(fight, 1, MONSTER_CELL);
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(90);
+        assertThat(fight.buffs(PLAYER)).as("nothing charged when aimed elsewhere").isEmpty();
+
+        cast(fight, 1, PLAYER_CELL);
+        assertThat(fighter(fight, PLAYER).life()).isEqualTo(50);
+        assertThat(fight.buffs(PLAYER)).hasSize(1);
+        cast(fight, 1, MONSTER_CELL);
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(75);
+        cast(fight, 2, MONSTER_CELL);
+        assertThat(fighter(fight, MONSTER).life()).isEqualTo(65);
+    }
+
+    @Test
+    void rageGrowsOnlyWhenAnEnemyIsHitAtContact() {
+        spell(1, effect(RAGE, 5, -1));
+        spell(2, effect(HIT, 10, 0));
+        Fight fight = started(FighterStats.NONE, Resistances.NONE);
+        cast(fight, 1, PLAYER_CELL);
+
+        cast(fight, 2, MONSTER_CELL);
+        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE)).as("two cells away").isZero();
+        cast(fight, 2, PLAYER_CELL);
+        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE)).as("himself").isZero();
+
+        fight.relocate(MONSTER, PLAYER_CELL + WIDTH);
+        cast(fight, 2, PLAYER_CELL + WIDTH);
+        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE)).isEqualTo(5);
+        cast(fight, 2, PLAYER_CELL + WIDTH);
+        assertThat(fighter(fight, MONSTER).life()).as("10, 10 then 15").isEqualTo(65);
+        assertThat(fight.bonus(PLAYER, Statistic.DAMAGE)).isEqualTo(10);
     }
 }

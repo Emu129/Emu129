@@ -36,6 +36,34 @@ public sealed interface EffectKind {
     record CheaperWeapon() implements EffectKind {
     }
 
+    /** Le porteur lance de lui-même le sort param1 au rang param2 sur sa case, au début ou à la fin de chaque tour. */
+    record EveryTurnSpell(boolean atStart) implements EffectKind {
+    }
+
+    /** Dégâts dont le lanceur récupère param3 % en vie ; voir {@link #castBy} pour l'élément. */
+    record LeechDamage(Element element) implements EffectKind {
+    }
+
+    /** Le lanceur perd param1 % de sa vie maximale. */
+    record Exertion() implements EffectKind {
+    }
+
+    /** La cible est attirée de param1 cases vers la case visée. */
+    record PullToCentre() implements EffectKind {
+    }
+
+    /** Les coups de poing du porteur font param1 % de leurs dommages. */
+    record StrongFists() implements EffectKind {
+    }
+
+    /** Le prochain tour de ce sort est chargé : ses jets font param1 % de dommages en plus. */
+    record ChargeSpell() implements EffectKind {
+    }
+
+    /** Chaque coup que le porteur donne au contact pendant son tour lui donne param1 dommages jusqu'à la fin de celui-ci. */
+    record Rage() implements EffectKind {
+    }
+
     /** Personne ne tacle le porteur. */
     record Untackleable() implements EffectKind {
     }
@@ -259,12 +287,16 @@ public sealed interface EffectKind {
         return this instanceof Damage || this instanceof LifeSteal || this instanceof FixedSteal
                 || this instanceof CasterLifeDamage || this instanceof MissingLifeDamage
                 || this instanceof PunishmentDamage || this instanceof BestElementDamage
-                || this instanceof EveryElementDamage;
+                || this instanceof EveryElementDamage || this instanceof LeechDamage;
     }
 
     /** Ce que fait cet effet quand il vient d'un lanceur qui a ces caractéristiques. */
     default EffectKind castBy(FighterStats caster) {
-        return this instanceof BestElementDamage ? new Damage(Element.bestOf(caster)) : this;
+        return switch (this) {
+            case BestElementDamage _ -> new Damage(Element.bestOf(caster));
+            case LeechDamage _ -> new LeechDamage(Element.bestOf(caster));
+            default -> this;
+        };
     }
 
     static Optional<EffectKind> of(int effectId) {
@@ -361,6 +393,14 @@ public sealed interface EffectKind {
             case 3005 -> new CheaperWeapon();
             case 3006 -> new WeaponMastery(true);
             case 3007 -> new Untackleable();
+            case 3008 -> new EveryTurnSpell(false);
+            case 3009 -> new EveryTurnSpell(true);
+            case 3010 -> new LeechDamage(Element.NEUTRAL);
+            case 3011 -> new Exertion();
+            case 3012 -> new PullToCentre();
+            case 3013 -> new StrongFists();
+            case 3014 -> new ChargeSpell();
+            case 3015 -> new Rage();
             case 750 -> new CaptureSouls();
             case 751 -> new Tame();
             case 666, 333, 201, 770, 771, 772, 773, 774, 775, 284, 285, 286, 287, 288, 289, 290 ->

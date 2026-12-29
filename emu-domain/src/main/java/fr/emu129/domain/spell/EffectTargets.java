@@ -23,6 +23,11 @@ public record EffectTargets(int mask) {
     /** Ne touche que le lanceur, même hors de la zone. */
     public static final int ONLY_CASTER = 32;
 
+    /** Ne touche que le lanceur, et seulement s'il se vise lui-même. */
+    public static final int AIMED_AT_SELF = 64;
+    /** Ne touche personne si le lanceur se vise lui-même. */
+    public static final int AIMED_ELSEWHERE = 128;
+
     public static final EffectTargets ANYONE = new EffectTargets(0);
 
     public EffectTargets {
@@ -33,6 +38,11 @@ public record EffectTargets(int mask) {
 
     public boolean onlyCaster() {
         return has(ONLY_CASTER);
+    }
+
+    /** @param atSelf le lanceur vise sa propre case */
+    public boolean acceptsAim(boolean atSelf) {
+        return !(has(AIMED_AT_SELF) && !atSelf) && !(has(AIMED_ELSEWHERE) && atSelf);
     }
 
     /**
@@ -48,7 +58,8 @@ public record EffectTargets(int mask) {
                 && !(has(NOT_ENEMIES) && !isAlly)
                 && !(has(ONLY_SUMMONS) && !isSummon)
                 && !(has(NOT_SUMMONS) && isSummon)
-                && !(has(ONLY_CASTER) && !isCaster);
+                && !(has(ONLY_CASTER) && !isCaster)
+                && !(has(AIMED_AT_SELF) && !isCaster);
     }
 
     private boolean has(int flag) {

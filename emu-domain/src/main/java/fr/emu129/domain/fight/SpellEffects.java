@@ -64,6 +64,11 @@ final class SpellEffects {
             switch (kind) {
                 case EffectKind.Push _ -> displacements.push(source, current, targetCell, scene.roll(effect));
                 case EffectKind.Pull _ -> displacements.pull(source, current, scene.roll(effect));
+                case EffectKind.PullToCentre _ -> {
+                    if (current.id() != source.id()) {
+                        displacements.pull(source.at(targetCell), current, scene.roll(effect));
+                    }
+                }
                 case EffectKind.Swap _ -> displacements.swap(source, current);
                 default -> applyTo(source, current, spellId, effect, kind);
             }
@@ -90,6 +95,7 @@ final class SpellEffects {
             case EffectKind.PushTowardTarget _ -> displacements.pushTowardTarget(caster, targetCell);
             case EffectKind.Teleport _ -> displacements.teleport(caster, targetCell);
             case EffectKind.Advance _ -> displacements.advance(caster, targetCell, scene.roll(effect));
+            case EffectKind.Exertion _ -> life.loseLife(caster, caster.maxLife() * scene.roll(effect) / PERCENT);
             case EffectKind.StepBack _ -> displacements.stepBack(caster, targetCell, scene.roll(effect));
             // Colère de Iop : le bonus va à celui qui lance le sort, pas à ceux qu'il frappe
             case EffectKind.BoostSpell _ -> lasting.addBuff(caster, new Buff(caster.id(), spellId, effect,
@@ -113,10 +119,14 @@ final class SpellEffects {
             target = redirected(caster, hit, spellId);
         }
         int roll = scene.roll(caster.id(), effect);
-        if (kind instanceof EffectKind.Damage || kind instanceof EffectKind.LifeSteal) {
+        if (kind instanceof EffectKind.Damage || kind instanceof EffectKind.LifeSteal
+                || kind instanceof EffectKind.LeechDamage) {
             roll += fight.buffs(caster.id()).stream().map(Buff::effect)
                     .filter(found -> found instanceof Buff.Effect.SpellBoost boost && boost.spellId() == spellId)
                     .mapToInt(found -> ((Buff.Effect.SpellBoost) found).amount()).sum();
+            roll += roll * fight.buffs(caster.id()).stream().filter(buff -> buff.spellId() == spellId)
+                    .map(Buff::effect).filter(Buff.Effect.SpellCharge.class::isInstance)
+                    .mapToInt(found -> ((Buff.Effect.SpellCharge) found).percent()).sum() / PERCENT;
         }
         strike(caster, target, spellId, effect, kind, roll);
     }
@@ -134,6 +144,8 @@ final class SpellEffects {
                     lasting.place(caster, target, spellId, effect, kind, roll);
             case EffectKind.Damage damage -> blows.hurt(caster, target, damage.element(), roll, false);
             case EffectKind.LifeSteal steal -> blows.hurt(caster, target, steal.element(), roll, true);
+            case EffectKind.LeechDamage leech -> life.heal(caster,
+                    blows.hurt(caster, target, leech.element(), roll, false) * effect.param3() / PERCENT);
             case EffectKind.Heal _ -> life.heal(target, FightFormulas.heal(roll, caster.stats()));
             case EffectKind.FixedHeal _ -> life.heal(target, roll);
             case EffectKind.FixedSteal _ -> life.heal(caster, life.loseLife(target, roll));
@@ -172,7 +184,8 @@ final class SpellEffects {
             case EffectKind.HealOnAttack _, EffectKind.TriggeredSpell _, EffectKind.Modify _, EffectKind.Armor _,
                  EffectKind.Reflect _, EffectKind.Tame _, EffectKind.CaptureSouls _, EffectKind.Invisibility _,
                  EffectKind.MultiplyDamage _, EffectKind.WeaponMastery _, EffectKind.DodgeHits _, EffectKind.MarkPrey _,
-                 EffectKind.CheaperWeapon _, EffectKind.Untackleable _,
+                 EffectKind.CheaperWeapon _, EffectKind.Untackleable _, EffectKind.EveryTurnSpell _,
+                 EffectKind.StrongFists _, EffectKind.ChargeSpell _, EffectKind.Rage _,
                  EffectKind.ReflectSpells _, EffectKind.Erosion _, EffectKind.ActionPointPoison _,
                  EffectKind.Gamble _, EffectKind.FixedRolls _, EffectKind.Punishment _, EffectKind.Appearance _ ->
                     lasting.place(caster, target, spellId, effect, kind, roll);
@@ -205,13 +218,14 @@ final class SpellEffects {
             }
             case EffectKind.Carry _ -> displacements.carry(caster, target);
             case EffectKind.BestElementDamage _ -> throw new IllegalStateException("An element was chosen: castBy");
-            case EffectKind.Push _, EffectKind.Pull _, EffectKind.Swap _ -> {
+            case EffectKind.Push _, EffectKind.Pull _, EffectKind.PullToCentre _, EffectKind.Swap _ -> {
                 // déplacements : avant applyTo
             }
             case EffectKind.SelfDamage _, EffectKind.Summon _, EffectKind.Trap _, EffectKind.Glyph _,
                  EffectKind.Double _, EffectKind.Throw _, EffectKind.Resurrect _, EffectKind.BackToStart _,
                  EffectKind.PushTowardTarget _, EffectKind.Teleport _, EffectKind.Advance _,
-                 EffectKind.BoostSpell _, EffectKind.StepBack _, EffectKind.NoEffect _ -> {
+                 EffectKind.BoostSpell _, EffectKind.StepBack _, EffectKind.Exertion _,
+                 EffectKind.NoEffect _ -> {
                 // une seule fois, avant la boucle des cibles : voir appliedOnce
             }
         }
@@ -283,6 +297,9 @@ final class SpellEffects {
         EffectTargets allowed = effect.targets();
         if (allowed.onlyCaster()) {
             return List.of(caster);
+        }
+        if (!allowed.acceptsAim(targetCell == caster.cellId())) {
+            return List.of();
         }
         return grid.area(effect.area(), caster.cellId(), targetCell).stream()
                 .map(fight::fighterAt).flatMap(Optional::stream)

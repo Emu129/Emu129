@@ -10,7 +10,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import fr.emu129.application.port.out.AccountRepository;
 import fr.emu129.application.port.out.CharacterRepository;
+import fr.emu129.application.port.out.GuildRepository;
 import fr.emu129.application.port.out.PasswordHasher;
 import fr.emu129.bootstrap.Emu129Application;
 import fr.emu129.application.service.community.Community;
@@ -36,12 +39,18 @@ import fr.emu129.domain.account.SecretChallenge;
 import fr.emu129.domain.account.Username;
 import fr.emu129.domain.character.Breed;
 import fr.emu129.domain.character.CharacterDraft;
+import fr.emu129.domain.character.CharacterId;
 import fr.emu129.domain.character.CharacterName;
 import fr.emu129.domain.character.Colors;
 import fr.emu129.domain.character.Gender;
 import fr.emu129.domain.character.Kamas;
 import fr.emu129.domain.character.Level;
 import fr.emu129.domain.character.Progress;
+import fr.emu129.domain.guild.Guild;
+import fr.emu129.domain.guild.GuildEmblem;
+import fr.emu129.domain.guild.GuildMember;
+import fr.emu129.domain.guild.GuildName;
+import fr.emu129.domain.guild.GuildText;
 import fr.emu129.domain.world.MapPosition;
 
 /**
@@ -80,6 +89,9 @@ class SplitWebApiTest {
 
     @Autowired
     private CharacterRepository characters;
+
+    @Autowired
+    private GuildRepository guilds;
 
     @Autowired
     private Community community;
@@ -229,6 +241,34 @@ class SplitWebApiTest {
         assertThat(unknown.statusCode()).isEqualTo(404);
         assertThat(unknown.body()).isEqualTo("{\"error\":\"unknown_server\"}");
         assertThat(site("GET", "/api/servers/4007/account", null).statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void aGuildSheetKeepsWhatIsInternalToTheGuild() throws Exception {
+        AccountId owner = accounts.add(new AccountDraft(new Username("comptemeneur"), passwordHasher.hash("secret"),
+                "Pseudomeneur", new SecretChallenge("", ""), 0)).id();
+        CharacterId leader = new CharacterId(character(owner, "Meneuse"));
+        CharacterId master = new CharacterId(character("Surveillante"));
+        Guild guild = guilds.add(new GuildName("Les Discrets"), new GuildEmblem(3, 0x112233, 4, 0x445566));
+        GuildText secret = new GuildText("Rendez-vous secret", "Meneuse", Instant.EPOCH);
+        guilds.update(new Guild(guild.id(), guild.name(), guild.emblem(), 0, guild.boosts(), secret, secret, Map.of(),
+                false));
+        guilds.addMember(guild.id(), GuildMember.leader(leader));
+        guilds.addMember(guild.id(), GuildMember.newcomer(master));
+        community.forget();
+
+        String path = "/api/servers/4007/guilds/" + guild.id().value();
+        HttpResponse<String> sheet = site("GET", path, null);
+        assertThat(sheet.statusCode()).isEqualTo(200);
+        assertThat(sheet.body()).contains("\"name\":\"Les Discrets\"", "\"rank\":1,\"character\":{\"name\":\"Meneuse\"")
+                .doesNotContain("Rendez-vous", "omptemeneur", "seudomeneur", "Surveillante", "ccount", "ight", "note",
+                        "ollector");
+
+        guilds.removeMember(leader);
+        guilds.removeMember(master);
+        guilds.remove(guild.id());
+        community.forget();
+        assertThat(site("GET", path, null).statusCode()).as("dissoute").isEqualTo(404);
     }
 
     @Test

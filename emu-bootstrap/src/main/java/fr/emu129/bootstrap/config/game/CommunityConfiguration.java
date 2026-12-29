@@ -16,9 +16,10 @@ import fr.emu129.application.port.out.PresenceRegistry;
 import fr.emu129.application.service.community.CharacterProfileService;
 import fr.emu129.application.service.community.Community;
 import fr.emu129.application.service.community.CountPlayersService;
+import fr.emu129.application.service.community.GuildSheetService;
 import fr.emu129.application.service.community.LadderService;
 
-/** Les joueurs vus par le site : classements et pages des personnages. */
+/** Les joueurs vus par le site : classements, pages des personnages et des guildes. */
 @Configuration(proxyBeanMethods = false)
 class CommunityConfiguration {
 
@@ -36,6 +37,11 @@ class CommunityConfiguration {
     LadderService ladderService(Community community, ExperienceRepository experience, JobCatalog jobs,
                                 AchievementCatalog achievements) {
         return new LadderService(community, experience, jobs, achievements);
+    }
+
+    @Bean
+    GuildSheetService guildSheetService(Community community, ExperienceRepository experience) {
+        return new GuildSheetService(community, experience);
     }
 
     @Bean

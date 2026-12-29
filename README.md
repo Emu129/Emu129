@@ -688,6 +688,8 @@ données d'Ankama. Le client lui-même n'est pas inclus.
 - Page d'un personnage : `GET /api/characters/{nom}` (classe, guilde, équipement porté, métiers, succès). Son joueur la
   masque depuis « Mon compte » (`GET /api/account/characters`, `PUT /api/account/characters/{nom}` avec
   `{"hidden":true}`) : elle répond alors 404, comme celle d'un maître du jeu.
+- Page d'une guilde : `GET /api/guilds/{id}` (blason, niveau, expérience, membres et leur rang, sans les maîtres du jeu).
+  Ses textes, ses droits et ses percepteurs restent internes.
 - Jeu navigateur connecté avec la session du site : `POST /api/session/play-token` donne au joueur connecté sur le site
   son nom de compte et un jeton (`~` suivi de 24 caractères). La page `/play` le passe au client, qui
   l'envoie au serveur de connexion à la place du mot de passe : le joueur arrive directement à ses personnages. Le jeton
